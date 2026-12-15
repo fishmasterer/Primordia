@@ -110,6 +110,7 @@ public final class ImpressEncounter {
     private void start(CreatureEntity c, ServerPlayer p, long now) {
         player = p.getUUID();
         rapport = Social.band(p, c).startingRapport();
+        dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
         misses = 0;
         foodGiven = false;
         c.setTarget(null);
