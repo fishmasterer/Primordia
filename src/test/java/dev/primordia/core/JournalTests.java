@@ -25,6 +25,8 @@ public final class JournalTests {
         partsShowHowFoundAndWhereToLook();
         dnaPageAddsUp();
         stageProgressFollowsLevels();
+        guidePagesCoverTheBasics();
+        bookIsGivenOnce();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -121,6 +123,37 @@ public final class JournalTests {
         var top = JournalPages.progress(Journal.EMPTY, 10_000, Map.of(), PARTS, Set.of());
         check("top level", top.level() == 5 && top.atTop() && top.progress() == 1.0);
         check("level 1 at zero", JournalPages.progress(Journal.EMPTY, 0, Map.of(), PARTS, Set.of()).progress() == 0.0);
+    }
+
+    static void guidePagesCoverTheBasics() {
+        var ids = dev.primordia.core.journal.JournalGuide.PAGES.stream().map(dev.primordia.core.journal.JournalGuide.Page::id).toList();
+        check("guide covers nest, editor, diet, abilities, social and pack",
+                ids.containsAll(List.of("nest", "editor", "diet", "abilities", "social", "pack", "team")));
+        check("page ids are unique", Set.copyOf(ids).size() == ids.size());
+        for (var page : dev.primordia.core.journal.JournalGuide.PAGES) {
+            check("page " + page.id() + " has a title and text", !page.title().isBlank() && !page.paragraphs().isEmpty());
+            for (String para : page.paragraphs()) {
+                for (String key : dev.primordia.core.journal.JournalGuide.keysIn(para)) {
+                    check("page " + page.id() + " uses a known key: " + key, dev.primordia.core.journal.JournalGuide.KEYS.contains(key));
+                }
+                check("page " + page.id() + " paragraph is short", para.length() <= 240);
+            }
+        }
+        check("every key is explained somewhere", dev.primordia.core.journal.JournalGuide.KEYS.stream().allMatch(k ->
+                dev.primordia.core.journal.JournalGuide.PAGES.stream().flatMap(p -> p.paragraphs().stream())
+                        .anyMatch(t -> dev.primordia.core.journal.JournalGuide.keysIn(t).contains(k))));
+        String resolved = dev.primordia.core.journal.JournalGuide.resolve("Press [key:stance] then [key:ability1].",
+                k -> k.equals("stance") ? "V" : "Z");
+        check("keys resolve to bound names", resolved.equals("Press V then Z."));
+        check("social page names the stance key", dev.primordia.core.journal.JournalGuide.page("social").paragraphs().get(0).contains("[key:stance]"));
+    }
+
+    static void bookIsGivenOnce() {
+        Journal j = Journal.EMPTY.hunt("a", "x", 0);
+        check("new journals have no book", !j.bookGiven());
+        Journal given = j.giveBook();
+        check("book given", given.bookGiven() && given.giveBook() == given);
+        check("records keep the flag", given.hunt("a", "x", 0).earned(DnaSource.HUNTING, 5).foundPart("p", PartFind.FOSSIL).bookGiven());
     }
 
     static void check(String name, boolean ok) {

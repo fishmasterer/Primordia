@@ -49,6 +49,7 @@ public final class JournalCodecs {
     public static final Codec<Journal> JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
-            DNA.optionalFieldOf("dna_by_source", Map.of()).forGetter(Journal::dnaBySource)
+            DNA.optionalFieldOf("dna_by_source", Map.of()).forGetter(Journal::dnaBySource),
+            Codec.BOOL.optionalFieldOf("book_given", false).forGetter(Journal::bookGiven)
     ).apply(i, Journal::new));
 }

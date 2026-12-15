@@ -64,6 +64,23 @@ public final class JournalGameTests {
         var tag = JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
         Journal loaded = JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, tag).getOrThrow();
         helper.assertTrue(loaded.equals(saved), "Journal round-trips: " + saved + " vs " + loaded);
+
+        // The pages survive the trip to the client.
+        var snap = Journals.snapshot(p);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
+        var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
+        helper.assertTrue(back.equals(snap), "Journal pages round-trip over the network: " + snap + " vs " + back);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "journal")
+    public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.getInventory().clearContent();
+        helper.assertTrue(Journals.giveBookOnce(p), "First time gives the book");
+        helper.assertTrue(!Journals.giveBookOnce(p), "Second time doesn't");
+        helper.assertTrue(p.getInventory().countItem(Primordia.JOURNAL_ITEM.get()) == 1, "Exactly one journal in the inventory");
         helper.succeed();
     }
 }
