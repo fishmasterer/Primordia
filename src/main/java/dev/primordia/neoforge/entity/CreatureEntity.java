@@ -103,6 +103,11 @@ public class CreatureEntity extends TamableAnimal {
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Integer> RAPPORT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** Alpha or apex (a StageGoals.Rank ordinal), synced for the name and size. */
+    private static final EntityDataAccessor<Integer> RANK =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** An apex's health bar, shown to players nearby. */
+    @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
     // Client-side animation state.
     @Nullable private CreatureRig rig;
@@ -128,6 +133,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(DOWNED, false);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
+        builder.define(RANK, 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -143,11 +149,66 @@ public class CreatureEntity extends TamableAnimal {
 
     public int rapport() { return entityData.get(RAPPORT); }
 
-    /** Alphas arrive with the late creature-stage goals. */
-    public boolean isAlpha() { return false; }
+    public dev.primordia.core.progress.StageGoals.Rank rank() {
+        return dev.primordia.core.progress.StageGoals.Rank.of(entityData.get(RANK));
+    }
+
+    /** Leads its herd: harder to impress, leaves its extra part (see Goals.alphaDealt). */
+    public boolean isAlpha() { return rank() == dev.primordia.core.progress.StageGoals.Rank.ALPHA; }
+
+    /** The extra biome part an alpha carries ("" if none). */
+    private String alphaPart = "";
+
+    public String alphaPart() { return alphaPart; }
+
+    /** Wild creatures calmed by Lullaby Call don't attack until this game time. */
+    private long calmUntil;
+
+    public void calm(int ticks) {
+        calmUntil = level().getGameTime() + ticks;
+        setTarget(null);
+        getNavigation().stop();
+        if (level() instanceof net.minecraft.server.level.ServerLevel sl)
+            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0);
+    }
+
+    public boolean isCalm() { return level().getGameTime() < calmUntil; }
+
+    /** Makes a herd's alpha: carries one extra fossil part from its biome, if the biome has any. */
+    public void makeAlpha(java.util.List<dev.primordia.core.part.PartDefinition> biomeParts) {
+        if (genome == null) return;
+        if (!biomeParts.isEmpty()) {
+            var extra = biomeParts.get(getRandom().nextInt(biomeParts.size()));
+            alphaPart = extra.id();
+            setGenome(dev.primordia.core.genome.GenomeEdits.addPart(genome, extra));
+        }
+        setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+    }
+
+    public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
+
+    /** Makes this wild creature an alpha or apex: bigger and tougher, named for it, at full health. */
+    public void setRank(dev.primordia.core.progress.StageGoals.Rank rank) {
+        entityData.set(RANK, rank.ordinal());
+        if (genome != null) {
+            applyGenome(genome);
+            setHealth(getMaxHealth());
+        }
+        if (rank != dev.primordia.core.progress.StageGoals.Rank.NORMAL) setPersistenceRequired();
+    }
 
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
+        if (isApex()) {
+            // An apex can't be led, but a calmed one accepts you and its species with it.
+            setTarget(null);
+            level().broadcastEntityEvent(this, (byte) 7);
+            playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.7f);
+            player.sendSystemMessage(Component.literal(getName().getString() + " is calmed and accepts you.").withStyle(net.minecraft.ChatFormatting.GOLD));
+            dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
+            return;
+        }
+        if (isAlpha()) dev.primordia.neoforge.progress.Goals.alphaDealt(player, this);
         int max = packLimit(player);
         boolean full = packSize(player) >= max;
         if (full && !Nests.hasRoom(player)) {
@@ -182,8 +243,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     private boolean attacksOnSight(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || !diet().eatsMeat()) return false;
-        double range = dev.primordia.neoforge.social.Social.band(p, this).attackRange();
+        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
+        var band = dev.primordia.neoforge.social.Social.band(p, this);
+        double range = band.attackRange();
+        if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
+            range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
+        } else if (!diet().eatsMeat()) return false;
         return range > 0 && distanceTo(p) < range;
     }
 
@@ -202,6 +267,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf).
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
@@ -213,7 +279,9 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private boolean isWildHerbivore() {
-        return !isTame() && genome != null && diet() == Diet.HERBIVORE;
+        // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
+        return !isTame() && !isApex() && genome != null && diet() == Diet.HERBIVORE
+                && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
     // ---- genome ------------------------------------------------------------------------------------------
@@ -233,7 +301,8 @@ public class CreatureEntity extends TamableAnimal {
     private void applyGenome(Genome g) {
         this.genome = g;
         this.rig = null; // rebuilt lazily on the client
-        setCustomName(net.minecraft.network.chat.Component.literal(g.name()));
+        String title = rank().title;
+        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? g.name() : title + " " + g.name()));
         if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
         refreshDimensions();
     }
@@ -255,6 +324,20 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.ARMOR, s.defence());
         setBase(Attributes.FOLLOW_RANGE, s.perception());
         setBase(Attributes.JUMP_STRENGTH, s.jump());
+        var rank = rank();
+        if (rank == dev.primordia.core.progress.StageGoals.Rank.ALPHA && !isTame()) {
+            setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * rank.healthMultiplier);
+            setBase(Attributes.KNOCKBACK_RESISTANCE, 0.3);
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.APEX) {
+            // The apex's numbers come from the gear-aware fight model, not from its parts.
+            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.StageGoals.APEX_HEALTH);
+            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.StageGoals.APEX_ATTACK);
+            setBase(Attributes.ARMOR, dev.primordia.core.progress.StageGoals.APEX_ARMOUR);
+            setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
+            setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
+            setBase(Attributes.FOLLOW_RANGE, 24);
+        }
+        setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
         setHealth(Math.min(getHealth(), getMaxHealth()));
     }
 
@@ -282,11 +365,15 @@ public class CreatureEntity extends TamableAnimal {
         tag.put("Genome", entityData.get(GENOME).copy());
         tag.putString("Order", order.id());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
+        tag.putInt("Rank", entityData.get(RANK));
+        tag.putString("AlphaPart", alphaPart);
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        entityData.set(RANK, tag.getInt("Rank"));
+        alphaPart = tag.getString("AlphaPart");
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
         if (tag.getInt("DownedTicks") > 0) {
@@ -308,7 +395,60 @@ public class CreatureEntity extends TamableAnimal {
             }
             serverAbilityTick();
             impress.tick(this);
+            if (isApex() && !isTame()) {
+                if (tickCount % 10 == 0) apexBarTick();
+                chargeTick();
+            }
         }
+    }
+
+    private void apexBarTick() {
+        if (apexBar == null) {
+            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(), net.minecraft.world.BossEvent.BossBarColor.RED,
+                    net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+        apexBar.setProgress(getHealth() / getMaxHealth());
+        double r = dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE;
+        for (ServerPlayer p : java.util.List.copyOf(apexBar.getPlayers())) {
+            if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) apexBar.removePlayer(p);
+        }
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r)) apexBar.addPlayer(p);
+    }
+
+    private int chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS, chargeLeft;
+
+    /** The apex's signature move: it lowers its head and rushes its target, hitting hard and throwing it back. */
+    private void chargeTick() {
+        LivingEntity t = getTarget();
+        if (chargeLeft > 0) {
+            chargeLeft--;
+            if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
+                float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
+                t.hurt(damageSources().mobAttack(this), dmg);
+                var dir = t.position().subtract(position()).normalize();
+                t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -dir.x, -dir.z);
+                playSound(SoundEvents.RAVAGER_ATTACK, 1.2f, 0.8f);
+                chargeLeft = 0;
+            }
+            return;
+        }
+        if (--chargeCooldown > 0 || t == null || !t.isAlive()) return;
+        double d = distanceTo(t);
+        if (d < dev.primordia.core.progress.StageGoals.CHARGE_MIN || d > dev.primordia.core.progress.StageGoals.CHARGE_MAX) return;
+        chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS;
+        chargeLeft = dev.primordia.core.progress.StageGoals.CHARGE_TICKS;
+        var dir = t.position().subtract(position()).multiply(1, 0, 1).normalize();
+        setDeltaMovement(dir.x * dev.primordia.core.progress.StageGoals.CHARGE_SPEED, 0.15, dir.z * dev.primordia.core.progress.StageGoals.CHARGE_SPEED);
+        hurtMarked = true;
+        playSound(SoundEvents.RAVAGER_ROAR, 1.5f, 0.7f);
+    }
+
+    public boolean isCharging() { return chargeLeft > 0; }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (apexBar != null) apexBar.removeAllPlayers();
+        super.remove(reason);
     }
 
     // ---- abilities (M4) ----------------------------------------------------------------------------------
@@ -389,10 +529,16 @@ public class CreatureEntity extends TamableAnimal {
         return super.canAttack(target);
     }
 
+    /** A befriended creature sides with its owner's whole team: their players and their creatures. */
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        if (isTame() && dev.primordia.neoforge.team.Teams.allied(this, other)) return true;
+        return super.isAlliedTo(other);
+    }
+
     /** Same owner, or owners on the same team. */
     public boolean isFriendlyWith(CreatureEntity other) {
-        LivingEntity a = getOwner(), b = other.getOwner();
-        return a != null && b != null && (a == b || a.isAlliedTo(b));
+        return isTame() && other.isTame() && dev.primordia.neoforge.team.Teams.allied(this, other);
     }
 
     @Override
@@ -470,8 +616,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Who may revive this companion: its owner or anyone on the owner's team. */
     public boolean canBeRevivedBy(Player player) {
-        LivingEntity owner = getOwner();
-        return owner != null && (owner == player || player.isAlliedTo(owner));
+        return getOwnerUUID() != null && dev.primordia.neoforge.team.Teams.allied(player, this);
     }
 
     private void revive(Player by) {
@@ -639,9 +784,29 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
                                         @Nullable SpawnGroupData data) {
-        SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data);
-        if (genome == null && !isTame()) setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), getRandom().nextLong()));
-        return out;
+        // A natural spawn group is a herd: one species, and its third member leads it as the alpha.
+        Herd herd = data instanceof Herd h ? h : new Herd(getRandom().nextLong());
+        herd.members++;
+        super.finalizeSpawn(level, difficulty, reason, herd);
+        if (genome == null && !isTame()) {
+            setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
+            if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
+                    && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
+                makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
+            }
+        }
+        return herd;
+    }
+
+    /** Shared by a spawn group: its species seed and how many have spawned. */
+    static final class Herd extends net.minecraft.world.entity.AgeableMob.AgeableMobGroupData {
+        final long seed;
+        int members;
+
+        Herd(long seed) {
+            super(false); // no babies
+            this.seed = seed;
+        }
     }
 
     /** Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. */

@@ -1,0 +1,86 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.journal.DnaSource;
+import dev.primordia.core.journal.Journal;
+import dev.primordia.core.journal.PartFind;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.JournalCodecs;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.social.Social;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** In-game checks for the creature journal (0.9.0): what the game records, and that it saves. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class JournalGameTests {
+    private JournalGameTests() {}
+
+    private static CreatureEntity wild(GameTestHelper helper) {
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        wild.setNoAi(true);
+        return wild;
+    }
+
+    @GameTest(template = "floor", batch = "journal")
+    public static void journalRecordsHuntsDnaAndParts(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        CreatureEntity wild = wild(helper);
+        String species = Social.species(wild);
+        helper.assertTrue(!species.isEmpty(), "A wild creature has a species");
+        helper.assertTrue(Journals.get(p).species().isEmpty(), "A new player's journal is empty");
+
+        Social.killed(p, wild, 5);
+        Journal j = Journals.get(p);
+        helper.assertTrue(j.hasMet(species) && j.species().get(species).hunted() == 1, "A kill is a hunt: " + j.species());
+        helper.assertTrue(j.dnaFrom(DnaSource.NEW_SPECIES) > 0, "The first-meeting bonus is filed under new species: " + j.dnaBySource());
+        helper.assertTrue(Journals.species(p).get(0).reputation() == Evolution.get(p).reputationWith(species),
+                "The species page reads reputation from evolution data");
+
+        Progression.giveDna(p, 12, "hunt");
+        helper.assertTrue(Journals.get(p).dnaFrom(DnaSource.HUNTING) == 12, "Hunting DNA is recorded");
+
+        String part = "primordia:mouth_crusher";
+        Evolution.set(p, Evolution.get(p).withDna(0));
+        helper.assertTrue(Progression.unlockPart(p, part, PartFind.FOSSIL), "Part unlocks");
+        helper.assertTrue(Journals.get(p).parts().get(part) == PartFind.FOSSIL, "Part find recorded");
+        helper.assertTrue(Journals.parts(p).stream().anyMatch(r -> r.id().equals(part) && r.found() && r.note().equals("Dug from a fossil")),
+                "Parts page shows the find");
+        helper.assertTrue(Journals.parts(p).stream().anyMatch(r -> !r.found() && !r.note().isEmpty()), "Locked parts have a hint");
+        helper.assertTrue(Journals.progress(p).speciesMet() == 1, "Stage page counts species met");
+
+        // Saves and loads.
+        Journal saved = Journals.get(p);
+        var tag = JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, saved).getOrThrow();
+        Journal loaded = JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        helper.assertTrue(loaded.equals(saved), "Journal round-trips: " + saved + " vs " + loaded);
+
+        // The pages survive the trip to the client.
+        var snap = Journals.snapshot(p);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
+        var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
+        helper.assertTrue(back.equals(snap), "Journal pages round-trip over the network: " + snap + " vs " + back);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "journal")
+    public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.getInventory().clearContent();
+        helper.assertTrue(Journals.giveBookOnce(p), "First time gives the book");
+        helper.assertTrue(!Journals.giveBookOnce(p), "Second time doesn't");
+        helper.assertTrue(p.getInventory().countItem(Primordia.JOURNAL_ITEM.get()) == 1, "Exactly one journal in the inventory");
+        helper.succeed();
+    }
+}

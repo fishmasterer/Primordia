@@ -57,7 +57,8 @@ public final class Social {
     }
 
     public static int power(Player p, Display d) {
-        return Forms.genome(p).map(g -> SocialRules.powers(g, PartDataLoader.INSTANCE).get(d)).orElse(0);
+        int base = Forms.genome(p).map(g -> SocialRules.powers(g, PartDataLoader.INSTANCE).get(d)).orElse(0);
+        return base;
     }
 
     /** A display key: checks stance, the body's power and the key's cooldown, then answers the nearest encounter. */
@@ -74,7 +75,7 @@ public final class Social {
         used[d.ordinal()] = now;
         Effects.display(p, d);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
-                c -> c.impress().isWith(p))) {
+                c -> c.impress().includes(p))) {
             c.impress().answer(c, p, d, power);
         }
         return true;
@@ -116,6 +117,7 @@ public final class Social {
         if (!Evolution.get(p).hasMet(species(c))) {
             Progression.giveDna(p, SocialRules.NEW_SPECIES_DNA, "new species: " + c.getName().getString());
         }
+        dev.primordia.neoforge.data.Journals.met(p, species(c), c.getName().getString());
     }
 
     /** Called when an Impress encounter succeeds. */
@@ -126,6 +128,7 @@ public final class Social {
         count[1]++;
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
+        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
     }
 
     /**
@@ -134,8 +137,9 @@ public final class Social {
      */
     public static int killed(ServerPlayer p, CreatureEntity c, int dna) {
         firstMeeting(p, c);
-        changeReputation(p, c, Reputation.KILL);
+        changeReputation(p, c, c.isAlpha() || c.isApex() ? Reputation.KILL_ALPHA : Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
+        dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
         return dna;
     }
 

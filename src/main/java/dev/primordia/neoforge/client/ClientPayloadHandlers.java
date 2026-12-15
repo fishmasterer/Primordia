@@ -26,8 +26,12 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void teamInfo(dev.primordia.neoforge.network.TeamInfoPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TeamScreen.accept(msg));
+    }
+
     public static void syncEvolution(SyncEvolutionPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna()));
+        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna(), msg.style(), msg.stage()));
     }
 
     public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {

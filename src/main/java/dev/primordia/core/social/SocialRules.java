@@ -61,9 +61,12 @@ public final class SocialRules {
 
     /** Rapport for a correct display. */
     public static int match(double quality, boolean liked, boolean alpha) {
-        double v = 25 * quality * (liked ? 1.5 : 1.0);
-        if (alpha) v *= ALPHA_GAIN;
-        return (int) Math.round(v);
+        return match(quality, liked, alpha ? ALPHA_GAIN : 1.0);
+    }
+
+    /** Rapport for a correct display, scaled by the creature's rank (alphas 0.75, apexes 0.5). */
+    public static int match(double quality, boolean liked, double rankGain) {
+        return (int) Math.round(25 * quality * (liked ? 1.5 : 1.0) * rankGain);
     }
 
     /** Rapport for a wrong display. */

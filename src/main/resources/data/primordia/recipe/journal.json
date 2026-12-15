@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [ { "item": "minecraft:book" }, { "item": "minecraft:bone" } ],
+  "result": { "id": "primordia:journal", "count": 1 }
+}

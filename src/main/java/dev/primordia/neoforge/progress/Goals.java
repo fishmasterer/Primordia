@@ -1,0 +1,260 @@
+package dev.primordia.neoforge.progress;
+
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.progress.StageGoals.Style;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Server side of the creature-stage goal: alpha and apex rewards, the lair, play style and its ability. */
+public final class Goals {
+    private Goals() {}
+
+    // ---- alphas --------------------------------------------------------------------------------------------
+
+    /** Parts this player doesn't have, from {@code preferred} first, then from every non-starter part. */
+    static List<String> missingParts(ServerPlayer player, List<String> preferred, int count, net.minecraft.util.RandomSource random) {
+        var have = Evolution.get(player).unlockedParts();
+        List<String> own = new ArrayList<>(preferred.stream().filter(id -> !have.contains(id)).distinct().toList());
+        Collections.shuffle(own, new java.util.Random(random.nextLong()));
+        List<String> out = new ArrayList<>(own.subList(0, Math.min(count, own.size())));
+        if (out.size() < count) {
+            List<String> rest = new ArrayList<>();
+            PartDataLoader.INSTANCE.all().forEach((id, def) -> {
+                if (def.unlock().type() != UnlockRule.Type.STARTER && !have.contains(id) && !out.contains(id)) rest.add(id);
+            });
+            Collections.sort(rest);
+            Collections.shuffle(rest, new java.util.Random(random.nextLong()));
+            out.addAll(rest.subList(0, Math.min(count - out.size(), rest.size())));
+        }
+        return out;
+    }
+
+    /**
+     * An alpha defeated or impressed: a sample of its extra biome part the first time for each species, and a
+     * 25% chance after that, so alphas don't replace fossils.
+     */
+    public static void alphaDealt(ServerPlayer player, CreatureEntity alpha) {
+        String species = dev.primordia.neoforge.social.Social.species(alpha);
+        String part = alpha.alphaPart();
+        EvolutionData d = Evolution.get(player);
+        boolean first = !d.goals().alphaSpecies().contains(species);
+        if (first) Evolution.set(player, d.withGoals(d.goals().withAlpha(species)));
+        if (part.isEmpty()) return;
+        if (first || alpha.getRandom().nextDouble() < StageGoals.ALPHA_REPEAT_SAMPLE_CHANCE) {
+            alpha.spawnAtLocation(GeneticSampleItem.of(part));
+        }
+    }
+
+    // ---- the apex ------------------------------------------------------------------------------------------
+
+    /** The apex defeated or calmed: the first time, a lot of DNA, part samples and the stage goal. */
+    public static void apexDealt(ServerPlayer player, CreatureEntity apex, String how) {
+        EvolutionData d = Evolution.get(player);
+        if (d.goals().apexDealt()) {
+            player.displayClientMessage(Component.literal("You have already dealt with the apex."), true);
+            return;
+        }
+        Evolution.set(player, d.withGoals(d.goals().withApexDealt()));
+        Progression.giveDna(player, StageGoals.APEX_DNA, how + " " + apex.getName().getString());
+        List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
+        for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) apex.spawnAtLocation(GeneticSampleItem.of(id));
+        player.serverLevel().playSound(null, apex.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+        player.sendSystemMessage(Component.literal("You " + how + " the apex!").withStyle(ChatFormatting.GOLD));
+        checkComplete(player);
+    }
+
+    /** Calming the apex needs Allied standing with a species of its biome. */
+    public static boolean mayCalm(ServerPlayer player, CreatureEntity apex) {
+        if (!(apex.level() instanceof ServerLevel level)) return false;
+        var biome = level.getBiome(apex.blockPosition());
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        EvolutionData d = Evolution.get(player);
+        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
+            String species = WildSpawns.designFor(level, biomeId, biome, i).id().toString();
+            if (dev.primordia.core.social.Reputation.band(d.reputationWith(species)) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
+        }
+        return false;
+    }
+
+    /** A fossil dug at level 3 or above may hold the lair map, until you have one. */
+    public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
+        EvolutionData d = Evolution.get(player);
+        if (d.goals().hasLair() || d.goals().apexDealt() || d.level() < StageGoals.LAIR_MAP_LEVEL) return;
+        if (level.getRandom().nextDouble() >= StageGoals.LAIR_MAP_CHANCE) return;
+        giveLairMap(player);
+    }
+
+    /** Finds the nearest badlands, remembers it as this player's lair and hands over a map marked with it. */
+    public static boolean giveLairMap(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        var found = level.findClosestBiome3d(b -> b.is(BiomeTags.IS_BADLANDS), player.blockPosition(), 6400, 32, 64);
+        if (found == null) {
+            player.displayClientMessage(Component.literal("The fossil shows a lair map, but no badlands are near enough."), true);
+            return false;
+        }
+        BlockPos lair = found.getFirst();
+        EvolutionData d = Evolution.get(player);
+        Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ())));
+        ItemStack map = net.minecraft.world.item.MapItem.create(level, lair.getX(), lair.getZ(), (byte) 2, true, true);
+        net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, lair, "+",
+                net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
+        map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Apex Lair Map"));
+        if (!player.getInventory().add(map)) player.drop(map, false);
+        player.sendSystemMessage(Component.literal("Inside the fossil: a map to an apex lair in the badlands.").withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** Near your lair with the apex still to deal with: build the lair if needed and make sure its apex is there. */
+    static void lairTick(ServerPlayer player) {
+        var g = Evolution.get(player).goals();
+        if (!g.hasLair() || g.apexDealt()) return;
+        double dx = g.lairX() + 0.5 - player.getX(), dz = g.lairZ() + 0.5 - player.getZ();
+        if (dx * dx + dz * dz > StageGoals.LAIR_WAKE_RANGE * StageGoals.LAIR_WAKE_RANGE) return;
+        ServerLevel level = player.serverLevel();
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) return;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, g.lairX(), g.lairZ());
+        BlockPos centre = new BlockPos(g.lairX(), y, g.lairZ());
+        boolean apexHere = !level.getEntitiesOfClass(CreatureEntity.class, new AABB(centre).inflate(StageGoals.LAIR_WAKE_RANGE),
+                CreatureEntity::isApex).isEmpty();
+        if (apexHere) return;
+        buildLair(level, centre);
+        CreatureEntity apex = Primordia.CREATURE.get().create(level);
+        if (apex == null) return;
+        apex.setGenome(ApexDesigns.badlands(level));
+        apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
+        apex.setRank(StageGoals.Rank.APEX);
+        level.addFreshEntity(apex);
+        player.sendSystemMessage(Component.literal("Something huge stirs in the lair...").withStyle(ChatFormatting.RED));
+    }
+
+    /** A ring of bones and red terracotta around a cleared floor. Only replaces air and plants. */
+    static void buildLair(ServerLevel level, BlockPos centre) {
+        int r = StageGoals.LAIR_RADIUS;
+        for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
+            double d = Math.sqrt(x * x + z * z);
+            if (d > r + 0.5) continue;
+            BlockPos floor = new BlockPos(centre.getX() + x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, centre.getX() + x, centre.getZ() + z) - 1, centre.getZ() + z);
+            for (int up = 1; up <= 4; up++) {
+                BlockPos above = floor.above(up);
+                var state = level.getBlockState(above);
+                if (state.canBeReplaced() && !state.isAir()) level.setBlock(above, Blocks.AIR.defaultBlockState(), 3);
+            }
+            if (d > r - 1) {
+                boolean bone = Math.floorMod(x * 7 + z * 3, 4) == 0;
+                level.setBlock(floor.above(), bone ? Blocks.BONE_BLOCK.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState(), 3);
+            } else if (level.getRandom().nextInt(9) == 0) {
+                level.setBlock(floor, Blocks.COARSE_DIRT.defaultBlockState(), 3);
+            }
+        }
+    }
+
+    // ---- play style ----------------------------------------------------------------------------------------
+
+    /** Reaching the top level fixes your play style and its ability. */
+    public static void onLevelUp(ServerPlayer player, int level) {
+        EvolutionData d = Evolution.get(player);
+        if (level >= dev.primordia.core.progress.DnaRewards.MAX_LEVEL && d.goals().style().isEmpty()) {
+            Style s = StageGoals.style(d.socialActs(), d.predatorActs());
+            Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
+            player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal(" (" + s.effect + "). Press R to use it.").withStyle(ChatFormatting.GRAY)));
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
+        checkComplete(player);
+    }
+
+    static void checkComplete(ServerPlayer player) {
+        EvolutionData d = Evolution.get(player);
+        if (StageGoals.complete(d.level(), d.goals().apexDealt())) {
+            player.sendSystemMessage(Component.literal("Creature stage complete. You are ready to found a tribe.").withStyle(ChatFormatting.GREEN));
+        }
+    }
+
+    public static Style style(Player player) {
+        return player instanceof ServerPlayer sp ? Evolution.get(sp).goals().parsedStyle() : Style.NONE;
+    }
+
+    private static final Map<UUID, Long> abilityUsed = new HashMap<>();
+
+    /** The play-style ability. Returns false if there is none yet or it is cooling down. */
+    public static boolean useStyleAbility(ServerPlayer p) {
+        Style s = style(p);
+        if (s == Style.NONE) {
+            p.displayClientMessage(Component.literal("Your play-style ability arrives at level " + dev.primordia.core.progress.DnaRewards.MAX_LEVEL + "."), true);
+            return false;
+        }
+        long now = p.serverLevel().getGameTime();
+        long last = abilityUsed.getOrDefault(p.getUUID(), Long.MIN_VALUE / 2);
+        if (now - last < StageGoals.ABILITY_COOLDOWN_TICKS) {
+            p.displayClientMessage(Component.literal(s.ability + " is ready in " + (StageGoals.ABILITY_COOLDOWN_TICKS - (now - last)) / 20 + "s."), true);
+            return false;
+        }
+        abilityUsed.put(p.getUUID(), now);
+        ServerLevel level = p.serverLevel();
+        AABB area = p.getBoundingBox().inflate(StageGoals.ABILITY_RADIUS);
+        switch (s) {
+            case KINDRED -> {
+                for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame())) c.calm(StageGoals.CALM_TICKS);
+                level.playSound(null, p.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITH_ITEM, SoundSource.PLAYERS, 1.0f, 0.8f);
+                level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
+            }
+            case ADAPTIVE -> {
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, StageGoals.RALLY_TICKS, 1));
+                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, StageGoals.RALLY_TICKS, 0));
+                for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> c.isOwnedBy(p))) {
+                    c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, StageGoals.RALLY_TICKS, 1));
+                    c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, StageGoals.RALLY_TICKS, 0));
+                }
+                level.playSound(null, p.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+            }
+            case HUNTER -> {
+                for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame() && !c.isApex())) {
+                    c.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, StageGoals.DREAD_TICKS, 1));
+                    c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, StageGoals.DREAD_TICKS, 1));
+                    var away = c.position().subtract(p.position()).normalize();
+                    c.knockback(1.0, -away.x, -away.z);
+                }
+                level.playSound(null, p.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.2f, 0.7f);
+            }
+            default -> { }
+        }
+        return true;
+    }
+
+    /** Every couple of seconds per player. */
+    public static void tick(ServerPlayer player) {
+        lairTick(player);
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        abilityUsed.clear();
+    }
+
+}

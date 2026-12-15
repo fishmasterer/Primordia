@@ -68,9 +68,8 @@ public final class Progression {
     /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
     public static void giveDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
-        if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA) && player.getTeam() != null) {
-            List<ServerPlayer> team = player.server.getPlayerList().getPlayers().stream()
-                    .filter(o -> o != player && player.isAlliedTo(o)).toList();
+        if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA)) {
+            List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player);
             if (!team.isEmpty()) {
                 int share = amount / (team.size() + 1);
                 int mine = amount - share * team.size(); // the earner keeps the remainder
@@ -86,12 +85,14 @@ public final class Progression {
         if (amount <= 0) return;
         int before = Evolution.get(player).level();
         Evolution.set(player, Evolution.get(player).addDna(amount));
+        dev.primordia.neoforge.data.Journals.earned(player, reason, amount);
         int after = Evolution.get(player).level();
         if (after > before) {
             player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal("Your pack can now have " + dev.primordia.neoforge.entity.CreatureEntity.packLimit(player) + " creatures.")
                             .withStyle(ChatFormatting.GRAY)));
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+            Goals.onLevelUp(player, after);
         }
         player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
                 .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
@@ -99,9 +100,15 @@ public final class Progression {
 
     /** Unlocks a part with a chat message and sound. Returns false if the player already had it. */
     public static boolean unlockPart(ServerPlayer player, String partId) {
+        return unlockPart(player, partId, dev.primordia.core.journal.PartFind.OTHER);
+    }
+
+    /** {@link #unlockPart(ServerPlayer, String)}, noting in the journal how the part was found. */
+    public static boolean unlockPart(ServerPlayer player, String partId, dev.primordia.core.journal.PartFind how) {
         EvolutionData d = Evolution.get(player);
         if (d.unlockedParts().contains(partId)) return false;
         Evolution.set(player, d.unlock(partId));
+        dev.primordia.neoforge.data.Journals.foundPart(player, partId, how);
         player.sendSystemMessage(Component.literal("New part unlocked: ").withStyle(ChatFormatting.GREEN)
                 .append(Component.literal(prettyPart(partId)).withStyle(ChatFormatting.YELLOW))
                 .append(Component.literal(". Open the editor at your Nest to use it.").withStyle(ChatFormatting.GRAY)));
@@ -122,7 +129,13 @@ public final class Progression {
         Entity killer = e.getSource().getEntity();
         boolean hostile = victim instanceof Enemy;
         // A wild creature that falls to you or your creature may leave a sample of one of its parts.
-        if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
+        // Alphas and apexes always leave parts (see Goals).
+        ServerPlayer credited = killer instanceof ServerPlayer sp ? sp
+                : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
+        if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex()) && credited != null) {
+            if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
+            else Goals.alphaDealt(credited, ranked);
+        } else if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
                 && (killer instanceof ServerPlayer || killer instanceof CreatureEntity)
                 && victim.getRandom().nextDouble() < WILD_SAMPLE_CHANCE) {
             var parts = wild.genome().get().parts();
@@ -156,6 +169,7 @@ public final class Progression {
 
     private static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
+        Goals.tick(player);
         if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
             var mine = recentKills.get(player.getUUID());
             if (mine != null) {
@@ -198,9 +212,10 @@ public final class Progression {
         List<String> candidates = fossilCandidates(player, level, pos);
         DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
         if (find.part().isPresent()) {
-            unlockPart(player, find.part().get());
+            unlockPart(player, find.part().get(), dev.primordia.core.journal.PartFind.FOSSIL);
         } else {
             giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
         }
+        Goals.maybeLairMap(player, level, pos);
     }
 }

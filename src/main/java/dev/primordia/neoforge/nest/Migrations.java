@@ -1,0 +1,195 @@
+package dev.primordia.neoforge.nest;
+
+import dev.primordia.core.nest.MigrationRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.progress.Progression;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.QuartPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemLore;
+import net.minecraft.world.item.component.LodestoneTracker;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+
+/**
+ * Nest migration: a Migration Scent (a compass that smells of somewhere else) on reaching levels 2, 3 and 4.
+ * Placing a Nest at the site within three days, with half your pack, pays DNA and gives the new Nest more herd
+ * room. The old Nest stays as a second Nest; the new one becomes your home and respawn point.
+ */
+public final class Migrations {
+    private Migrations() {}
+
+    /** Marks a compass as a Migration Scent, in its custom data. */
+    public static final String SCENT_TAG = "primordia_migration_scent";
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 40 == 0) check(p);
+        });
+        NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getPlacedBlock().is(Primordia.NEST.get())
+                    && p.level().getBlockEntity(e.getPos()) instanceof NestBlockEntity nest) {
+                tryArrive(p, nest);
+            }
+        });
+    }
+
+    private static long now(ServerPlayer p) {
+        return p.server.overworld().getGameTime();
+    }
+
+    /** Gives a scent for a newly reached level, and lets an old one fade after three days. */
+    public static void check(ServerPlayer p) {
+        if (!Forms.isEvolved(p)) return;
+        NestProgress np = NestFeatures.get(p);
+        int level = MigrationRules.newScentLevel(np.scentsUpTo(), Evolution.get(p).level());
+        if (level > 0) {
+            if (NestConfig.get(NestConfig.MIGRATION)) issue(p, level);
+            else NestFeatures.set(p, np.skipScentsTo(level));
+        } else if (np.migrating() && MigrationRules.expired(np.issuedAt(), now(p))) {
+            fade(p);
+        }
+    }
+
+    /** Starts a migration: picks a site, gives the scent. Returns the site. */
+    public static BlockPos issue(ServerPlayer p, int level) {
+        NestBlockEntity home = Nests.home(p);
+        ServerLevel world = home != null && home.getLevel() instanceof ServerLevel sl ? sl : p.serverLevel();
+        BlockPos origin = home != null ? home.getBlockPos() : p.blockPosition();
+        BlockPos site = findSite(world, origin, MigrationRules.fittingTags(Forms.diet(p)), new Random(p.getRandom().nextLong()));
+        int required = MigrationRules.requiredPack(CreatureEntity.packSize(p));
+        NestFeatures.set(p, NestFeatures.get(p).withScent(level, world.dimension().location().toString(),
+                site.getX(), site.getZ(), now(p), required));
+        removeScent(p);
+        ItemStack scent = scentFor(world.dimension(), site);
+        if (!p.getInventory().add(scent)) p.drop(scent, false);
+        p.sendSystemMessage(Component.literal("You catch a Migration Scent. ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("Follow it about " + (int) Math.sqrt(origin.distSqr(site)) + " blocks and place a new Nest there within 3 days"
+                        + (required > 0 ? ", with at least " + required + " of your pack," : "") + " for DNA and more herd room. "
+                        + "Your old Nest stays where it is.").withStyle(ChatFormatting.GRAY)));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.FOX_SNIFF, SoundSource.PLAYERS, 1.0f, 0.9f);
+        return site;
+    }
+
+    /** A random site 300 to 600 blocks away, in a biome that fits {@code tags} if one turns up, never in water. */
+    public static BlockPos findSite(ServerLevel level, BlockPos origin, List<String> tags, Random rng) {
+        var source = level.getChunkSource().getGenerator().getBiomeSource();
+        var sampler = level.getChunkSource().randomState().sampler();
+        List<TagKey<Biome>> want = tags.stream().map(Migrations::tag).flatMap(Optional::stream).toList();
+        List<TagKey<Biome>> avoid = MigrationRules.AVOID_TAGS.stream().map(Migrations::tag).flatMap(Optional::stream).toList();
+        BlockPos fallback = null;
+        for (int i = 0; i < MigrationRules.SITE_TRIES; i++) {
+            int[] off = MigrationRules.siteOffset(rng);
+            BlockPos pos = new BlockPos(origin.getX() + off[0], level.getSeaLevel(), origin.getZ() + off[1]);
+            if (fallback == null) fallback = pos;
+            Holder<Biome> biome = source.getNoiseBiome(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()),
+                    QuartPos.fromBlock(pos.getZ()), sampler);
+            if (avoid.stream().anyMatch(biome::is)) continue;
+            if (want.isEmpty() || want.stream().anyMatch(biome::is)) return pos;
+            fallback = pos; // dry land at least
+        }
+        return fallback;
+    }
+
+    private static Optional<TagKey<Biome>> tag(String id) {
+        return Optional.ofNullable(ResourceLocation.tryParse(id)).map(rl -> TagKey.create(Registries.BIOME, rl));
+    }
+
+    public static ItemStack scentFor(ResourceKey<net.minecraft.world.level.Level> dim, BlockPos site) {
+        ItemStack s = new ItemStack(Items.COMPASS);
+        s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(dim, site)), false));
+        s.set(DataComponents.CUSTOM_NAME, Component.literal("Migration Scent").withStyle(ChatFormatting.GOLD));
+        s.set(DataComponents.LORE, new ItemLore(List.of(
+                Component.literal("Leads to a site for a new Nest.").withStyle(ChatFormatting.GRAY),
+                Component.literal("Place a Nest there within 3 days.").withStyle(ChatFormatting.GRAY))));
+        CompoundTag tag = new CompoundTag();
+        tag.putBoolean(SCENT_TAG, true);
+        s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        return s;
+    }
+
+    public static boolean isScent(ItemStack s) {
+        CustomData d = s.get(DataComponents.CUSTOM_DATA);
+        return d != null && d.copyTag().getBoolean(SCENT_TAG);
+    }
+
+    private static void removeScent(ServerPlayer p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (isScent(inv.getItem(i))) inv.setItem(i, ItemStack.EMPTY);
+    }
+
+    private static void fade(ServerPlayer p) {
+        NestFeatures.set(p, NestFeatures.get(p).endMigration());
+        removeScent(p);
+        p.sendSystemMessage(Component.literal("The Migration Scent has faded. Your Nest stays where it is.").withStyle(ChatFormatting.GRAY));
+    }
+
+    /**
+     * A Nest was placed: if it is at the migration site, in time and with enough of the pack, the migration is done.
+     * Returns true if it finished.
+     */
+    public static boolean tryArrive(ServerPlayer p, NestBlockEntity nest) {
+        NestProgress np = NestFeatures.get(p);
+        if (!np.migrating() || !(nest.getLevel() instanceof ServerLevel level)) return false;
+        if (MigrationRules.expired(np.issuedAt(), now(p))) {
+            fade(p);
+            return false;
+        }
+        BlockPos pos = nest.getBlockPos();
+        if (!level.dimension().location().toString().equals(np.siteDim())
+                || !MigrationRules.arrived(pos.getX() - np.siteX(), pos.getZ() - np.siteZ())) {
+            return false; // an ordinary extra Nest
+        }
+        int pack = packNear(p, level, pos);
+        if (pack < np.requiredPack()) {
+            p.sendSystemMessage(Component.literal("This is the place, but your pack isn't here yet: bring at least "
+                    + np.requiredPack() + " (" + pack + " nearby), then place a Nest again.").withStyle(ChatFormatting.YELLOW));
+            return false;
+        }
+        if (!nest.isOwner(p)) nest.claim(p);
+        nest.addHerdCapacity(MigrationRules.HERD_BONUS);
+        Nests.setHome(p, nest);
+        p.setRespawnPosition(level.dimension(), pos.above(), p.getYRot(), true, false);
+        NestFeatures.set(p, np.endMigration());
+        removeScent(p);
+        Progression.giveDna(p, MigrationRules.rewardDna(np.scentLevel()), "migration");
+        p.sendSystemMessage(Component.literal("Migration complete! ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal("This Nest is your new home and respawn point, and has room for "
+                        + nest.herdCapacity() + " waiting creatures. Your old Nest still works.").withStyle(ChatFormatting.GRAY)));
+        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
+        return true;
+    }
+
+    static int packNear(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        return level.getEntitiesOfClass(CreatureEntity.class, new AABB(pos).inflate(MigrationRules.PACK_RANGE),
+                c -> c.isAlive() && c.isOwnedBy(p)).size();
+    }
+}

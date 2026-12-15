@@ -119,7 +119,7 @@ public class NestBlock extends BaseEntityBlock {
                 if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
             } else {
                 sp.displayClientMessage(Component.literal(nest.ownerName() + "'s Nest: food " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY
-                        + ", waiting " + nest.herdSize() + "/" + NestBlockEntity.HERD_CAPACITY
+                        + ", waiting " + nest.herdSize() + "/" + nest.herdCapacity()
                         + (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
             }
             return InteractionResult.CONSUME;
@@ -130,6 +130,10 @@ public class NestBlock extends BaseEntityBlock {
             server.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
             sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
                     .withStyle(ChatFormatting.GREEN));
+            if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
+                sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
+                        .withStyle(ChatFormatting.GRAY));
+            }
         } else {
             Primordia.openSelfEditor(sp);
         }

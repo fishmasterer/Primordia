@@ -51,7 +51,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
         double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
-        renderBody(entity, genome, rig, entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw, entity.isDowned(), 1.0f,
+        renderBody(entity, genome, rig, entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw, entity.isDowned(), entity.getScale(),
                 x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0));
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);

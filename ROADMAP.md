@@ -46,7 +46,7 @@ parts of each that are out of date.
 | DNA | From kills, meals, new biomes, fossils, samples and befriending (3 times a kill, because it takes about three times as long). Repeated kills of one mob type pay less after 4 in a row. Impress DNA from one species halves after 5 in a day. |
 | Hands | Arm parts use tools at full strength. Without them tools work at 70%, while strong jaws and claws dig well bare-handed. |
 | Seen by others | Armour as plates on the matching body boxes, held items in claw or mouth, name tags, first-person limb or jaw. |
-| Co-op | With a teammate within 64 blocks you are knocked down instead of dying, and they feed you within 30 s to revive you. Same for pack creatures. Teams are vanilla scoreboard teams today, which breaks rule 2 and is fixed in 0.9.0. |
+| Co-op | With a teammate within 64 blocks you are knocked down instead of dying, and they feed you within 30 s to revive you. Same for pack creatures. Teams are formed with a Kinship Charm (0.9.0 branch); a server config can mirror vanilla scoreboard teams instead. |
 
 ## Where things stand
 
@@ -61,9 +61,9 @@ parts of each that are out of date.
 | 0.7.0 | Body gaps: first person, armour, held items, name tags, step height, arms | Built, checked in a game client |
 | 0.8.0 | Social path, reputation, levels, combat feel, movement feel, balance pass | Built and merged (PRs 1 to 4), passes game tests, not yet played |
 | 0.8.1 | Tuning from the first play test, part costs, full balance model | Model, part costs and gear balance built; play-test fixes still to come |
-| 0.9.0 | Nest, teams without commands, journal | Nest block entity built early (PR 6); teams and journal planned |
-| 0.10.0 | Creature-stage goal: alphas, one apex, play style, completion | Planned |
-| 0.11.0 | Nest migration and raids | Planned |
+| 0.9.0 | Nest, teams without commands, journal | Nest (PR 6), teams (PR 8) and journal data (PR 9) built; journal screen planned |
+| 0.10.0 | Creature-stage goal: alphas, one apex, play style, completion | Built, passes tests, not yet played |
+| 0.11.0 | Nest migration and raids | Built (PR 12: Migration Scent, raids on the Nest food store), passes core and game tests, not yet played |
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
 

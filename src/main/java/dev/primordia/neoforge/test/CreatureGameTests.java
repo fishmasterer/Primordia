@@ -361,16 +361,18 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
-    // Mock players all share one name, so scoreboard teams would leak between tests running together:
-    // tests that use teams each run in their own batch.
-    @GameTest(template = "floor", batch = "team_creature")
+    /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
+    private static void formTeam(ServerPlayer a, ServerPlayer b) {
+        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+        charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
+        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+    }
+
+    @GameTest(template = "floor")
     public static void teammateCanRevive(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
-        var board = helper.getLevel().getScoreboard();
-        var team = board.getPlayerTeam("primordia_test") != null ? board.getPlayerTeam("primordia_test") : board.addPlayerTeam("primordia_test");
-        board.addPlayerToTeam(owner.getScoreboardName(), team);
-        board.addPlayerToTeam(mate.getScoreboardName(), team);
+        formTeam(owner, mate);
         CreatureEntity c = starterFor(helper, owner);
         c.hurt(helper.getLevel().damageSources().generic(), 1000);
         try {
@@ -378,6 +380,93 @@ public final class CreatureGameTests {
             c.mobInteract(mate, InteractionHand.MAIN_HAND);
             helper.assertFalse(c.isDowned(), "A teammate should be able to revive");
         } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        helper.succeed();
+    }
+
+    // ---- 0.9.0 teams without commands ---------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void kinshipCharmFormsAndLeavingEndsATeam(GameTestHelper helper) {
+        ServerPlayer a = playerNear(helper);
+        ServerPlayer b = playerNear(helper);
+        helper.assertFalse(a.getUUID().equals(b.getUUID()), "Mock players need their own ids");
+        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+        var r = charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
+        helper.assertTrue(r.consumesAction(), "Using the charm on a player should do something");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "An invite alone is not a team");
+        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        try {
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b) && dev.primordia.neoforge.team.Teams.allied(b, a), "Answering forms the team");
+            helper.assertTrue(charm.getCount() == 1, "The charm isn't used up");
+            var info = dev.primordia.neoforge.team.Teams.info(a);
+            helper.assertTrue(info.inTeam() && info.members().size() == 2 && info.members().get(0).self(), "Team screen lists both, you first: " + info);
+            helper.assertTrue(info.maxSize() == 8, "Default team cap is 8");
+            // Creatures side with their owner's team.
+            CreatureEntity c = starterFor(helper, a);
+            helper.assertTrue(c.isAlliedTo(b), "A teammate's creature is an ally");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.data(helper.getLevel().getServer()).isDirty(), "The team is saved with the world");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(a);
+        }
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "Leaving ends a team of two");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.info(b).inTeam(), "The one left behind has no team");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void teammatesShareTheNest(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        var nest = new dev.primordia.neoforge.entity.NestBlockEntity(BlockPos.ZERO, Primordia.NEST.get().defaultBlockState());
+        nest.claim(owner);
+        helper.assertFalse(nest.mayUse(mate), "Before teaming, someone else's Nest is closed");
+        formTeam(owner, mate);
+        try {
+            helper.assertTrue(nest.mayUse(mate), "A teammate may use the Nest");
+            helper.assertFalse(nest.mayUse(stranger), "A stranger may not");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        helper.assertFalse(nest.mayUse(mate), "After leaving, the Nest is closed again");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void packDefendsATeammate(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        formTeam(owner, mate);
+        CreatureEntity c = starterFor(helper, owner);
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 1, 5));
+        mate.setLastHurtByMob(z);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.getTarget() == z, "The pack should go after whoever hurt a teammate, target=" + c.getTarget());
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        });
+    }
+
+    // Vanilla scoreboard teams are shared by every mock player (they all have one name), so these run alone.
+    @GameTest(template = "floor", batch = "team_scoreboard")
+    public static void scoreboardModeMirrorsVanillaTeams(GameTestHelper helper) {
+        ServerPlayer a = playerNear(helper);
+        ServerPlayer b = playerNear(helper);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.getPlayerTeam("primordia_test") != null ? board.getPlayerTeam("primordia_test") : board.addPlayerTeam("primordia_test");
+        dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(true);
+        try {
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "No scoreboard team yet");
+            board.addPlayerToTeam(a.getScoreboardName(), team);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Scoreboard teammates are allies in this mode");
+            formTeam(a, b);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.roster(helper.getLevel().getServer()).teamOf(a.getUUID()).isEmpty(),
+                    "The charm doesn't form Primordia teams in scoreboard mode");
+            dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(false);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "By default the scoreboard is ignored");
+        } finally {
+            dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(null);
             board.removePlayerTeam(team);
         }
         helper.succeed();
@@ -579,14 +668,12 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "team_player", timeoutTicks = 200)
+    @GameTest(template = "floor", timeoutTicks = 200)
     public static void downedPlayerIsRevivedByTeammate(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
-        var board = helper.getLevel().getScoreboard();
-        var team = board.getPlayerTeam("primordia_t2") != null ? board.getPlayerTeam("primordia_t2") : board.addPlayerTeam("primordia_t2");
-        board.addPlayerToTeam(p.getScoreboardName(), team);
+        formTeam(p, mate);
         // New players can't be hurt for their first 3 seconds, so wait that out.
         helper.runAfterDelay(70, () -> {
             try {
@@ -599,7 +686,7 @@ public final class CreatureGameTests {
                 helper.assertFalse(dev.primordia.neoforge.form.Forms.isDowned(p), "Teammate's food should revive");
                 helper.succeed();
             } finally {
-                board.removePlayerTeam(team);
+                dev.primordia.neoforge.team.Teams.leave(p);
             }
         });
     }
@@ -846,6 +933,35 @@ public final class CreatureGameTests {
         });
     }
 
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void teammateDisplaysCountAndCreatureJoinsTheStarter(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        ServerPlayer mate = helper.makeMockServerPlayerInLevel(); // not in stance, so the encounter starts with p
+        mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        dev.primordia.neoforge.entity.NestBlock.hatch(mate);
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        formTeam(p, mate);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active() || enc.wish().isEmpty()) return;
+            helper.assertTrue(enc.isWith(p), "The encounter should be with the player in stance");
+            helper.assertFalse(enc.includes(stranger), "A stranger can't join in");
+            var wish = enc.wish().get();
+            if (wish.isFood()) {
+                ItemStack food = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food())));
+                enc.giveFood(wild, mate, food);
+            } else {
+                enc.answer(wild, mate, wish.display().get(), taste.power());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Only the teammate answered, but the creature should join the starter. rapport=" + wild.impress().rapport());
+            dev.primordia.neoforge.team.Teams.leave(p);
+        });
+    }
+
     @GameTest(template = "floor", batch = "social1", timeoutTicks = 1200)
     public static void wrongDisplaysEndTheEncounter(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);
@@ -970,6 +1086,82 @@ public final class CreatureGameTests {
         int low = hits[hits.length / 10], mid = hits[hits.length / 2], high = hits[hits.length * 9 / 10];
         System.out.println("Iron sword hits to kill a wild creature: 10% " + low + ", median " + mid + ", 90% " + high);
         helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 8, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
+        helper.succeed();
+    }
+
+    // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void thirdOfAHerdLeadsItAsAlpha(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity first = null, third = null;
+        net.minecraft.world.entity.SpawnGroupData herd = null;
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + 2 * i, 1, 3));
+            c.setNoAi(true);
+            herd = c.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(c.blockPosition()),
+                    net.minecraft.world.entity.MobSpawnType.NATURAL, herd);
+            if (i == 0) first = c;
+            if (i == 2) third = c;
+        }
+        helper.assertTrue(!first.isAlpha() && third.isAlpha(), "The third member of a herd is its alpha");
+        helper.assertTrue(first.genome().get().id().equals(third.genome().get().id()), "A herd is one species");
+        helper.assertTrue(Math.abs(third.getScale() - 1.25) < 1e-3, "Alphas are 1.25 times the size");
+        helper.assertTrue(third.getName().getString().startsWith("Alpha "), "Alphas are named for it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void alphaSampleFirstTimePerSpecies(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity alpha = wildNear(helper);
+        var parts = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values().stream()
+                .filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.FOSSIL).toList());
+        alpha.makeAlpha(parts.subList(0, 1));
+        helper.assertTrue(alpha.isAlpha() && alpha.alphaPart().equals(parts.get(0).id()), "The alpha carries an extra biome part");
+        dev.primordia.neoforge.progress.Goals.alphaDealt(p, alpha);
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, alpha.getBoundingBox().inflate(3));
+        helper.assertTrue(drops.size() == 1, "The first alpha of a species always leaves a sample (" + drops.size() + ")");
+        helper.assertTrue(Evolution.get(p).goals().alphaSpecies().contains(dev.primordia.neoforge.social.Social.species(alpha)), "The species is remembered");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void apexHasFightStatsAndPaysOnce(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        apex.setNoAi(true);
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        helper.assertTrue(apex.isApex() && apex.getMaxHealth() == (float) dev.primordia.core.progress.StageGoals.APEX_HEALTH, "Apex health " + apex.getMaxHealth());
+        helper.assertTrue(apex.getArmorValue() == (int) dev.primordia.core.progress.StageGoals.APEX_ARMOUR, "Apex armour " + apex.getArmorValue());
+        helper.assertTrue(apex.getName().getString().equals("Apex Redcrag Ravager"), "Apex name: " + apex.getName().getString());
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.mayCalm(p, apex), "A stranger to its biome can't calm it");
+        int before = Evolution.get(p).dna();
+        dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+        int once = Evolution.get(p).dna() - before;
+        dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+        helper.assertTrue(once >= dev.primordia.core.progress.StageGoals.APEX_DNA && Evolution.get(p).dna() - before == once, "The apex pays once per player");
+        helper.assertTrue(Evolution.get(p).goals().apexDealt(), "The apex counts toward the stage goal");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void topLevelFixesPlayStyleAndItsAbility(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()).addActs(0, 10));
+        dev.primordia.neoforge.progress.Goals.reset();
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "No ability before the top level");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.LEVEL_DNA[dev.primordia.core.progress.DnaRewards.MAX_LEVEL - 1], "test");
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.HUNTER, "Ten kills and no befriends: Hunter");
+        CreatureEntity wild = wildNear(helper);
+        helper.assertTrue(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Dread Roar works");
+        helper.assertTrue(wild.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "Dread Roar weakens wild creatures");
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Then it cools down");
+        wild.calm(100);
+        helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
         helper.succeed();
     }
 }
