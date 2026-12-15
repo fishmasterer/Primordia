@@ -22,6 +22,24 @@ public final class ClientState {
 
     public static int lifetimeDna() { return lifetimeDna; }
 
+    private static volatile String style = "";
+    /** {social acts, predator acts, apex dealt (0 or 1)}. */
+    private static volatile java.util.List<Integer> stage = java.util.List.of(0, 0, 0);
+
+    public static void set(int newDna, Set<String> newUnlocked, int newLifetime, String newStyle, java.util.List<Integer> newStage) {
+        style = newStyle;
+        stage = newStage.size() == 3 ? java.util.List.copyOf(newStage) : java.util.List.of(0, 0, 0);
+        set(newDna, newUnlocked, newLifetime);
+    }
+
+    public static dev.primordia.core.progress.StageGoals.Style style() { return dev.primordia.core.progress.StageGoals.Style.parse(style); }
+
+    public static int socialActs() { return stage.get(0); }
+
+    public static int predatorActs() { return stage.get(1); }
+
+    public static boolean apexDealt() { return stage.get(2) == 1; }
+
     public static void set(int newDna, Set<String> newUnlocked) {
         dna = newDna;
         unlocked = Set.copyOf(newUnlocked);

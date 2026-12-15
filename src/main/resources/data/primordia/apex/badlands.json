@@ -1,0 +1,10 @@
+{
+  "name": "Redcrag Ravager",
+  "length": 2.2,
+  "paint": { "base": "B4532A", "accent": "E8C9A0", "detail": "3A1E14", "pattern": "stripes" },
+  "parts": [
+    "primordia:leg_armored", "primordia:leg_armored", "primordia:leg_armored",
+    "primordia:mouth_tusks", "primordia:eyes_basic", "primordia:detail_horns",
+    "primordia:body_plates", "primordia:spikes_back", "primordia:detail_tail_club"
+  ]
+}
