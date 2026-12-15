@@ -30,7 +30,7 @@ public final class RigAnimator {
     /** Strides lengthen up to this much at speed before the legs start stepping faster. */
     public static final double MAX_STRIDE = 1.7;
     /** Feet paddle at least this often (cycles per second) while swimming, even when holding still. */
-    static final double IDLE_PADDLE = 0.5;
+    static final double IDLE_PADDLE = 0.8;
     /** Ticks off the ground before the legs tuck up, so walking off a stair edge doesn't twitch. */
     static final int AIR_DELAY = 3;
 
@@ -77,7 +77,7 @@ public final class RigAnimator {
         double freq;
         if (plan.legs().isEmpty()) freq = Math.min(3.0, effective / Math.max(0.2, 0.5 * bodyLength));
         else freq = plan.stepLength() <= 0 ? 0 : Math.min(4.0, effective * plan.duty() / (plan.stepLength() * stride));
-        if (water) freq = Math.max(freq, IDLE_PADDLE);
+        if (water) freq = Math.max(freq, IDLE_PADDLE + 0.8 * Math.min(effective, 2.0));
         cyclePhase += freq / 20.0 * (1 - 0.8 * airborne);
 
         prevMoving = moving;
