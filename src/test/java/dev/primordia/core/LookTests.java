@@ -54,7 +54,7 @@ final class LookTests {
         ArtLookup art = LookPreview.classpathArt();
         for (String id : ART) {
             PartSlot sl = slot(id);
-            if (sl != PartSlot.MOUTH && sl != PartSlot.EYES) continue;
+            if (!sl.is(PartSlot.MOUTH) && !sl.is(PartSlot.EYES)) continue;
             Genome g = LookPreview.withPart(id, Paint.DEFAULT);
             int last = g.parts().size() - 1;
             double[] vol = new double[3];
@@ -90,7 +90,7 @@ final class LookTests {
                 ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
             }
             check(id + ": sculpted, still well-formed", ok);
-            if (slot(id) == PartSlot.EYES) continue;
+            if (slot(id).is(PartSlot.EYES)) continue;
             boolean changed = plain.size() != shaped.size();
             for (int i = 0; !changed && i < plain.size(); i++)
                 changed = plain.get(i).center().sub(shaped.get(i).center()).length() > 1e-4

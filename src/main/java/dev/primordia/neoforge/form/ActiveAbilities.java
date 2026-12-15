@@ -40,7 +40,26 @@ import java.util.UUID;
 public final class ActiveAbilities {
     private ActiveAbilities() {}
 
-    private static final Map<UUID, long[]> lastUsed = new HashMap<>();
+    /** Per player: ability id → game tick it was last used. */
+    private static final Map<UUID, Map<String, Long>> lastUsed = new HashMap<>();
+    /**
+     * What each effect id does. Datapack abilities pick one of these with their "effect" field, so a new
+     * ability can reuse a built-in behaviour with its own numbers, key and required part.
+     */
+    private static final Map<String, java.util.function.BiConsumer<ServerPlayer, Long>> EFFECTS = new HashMap<>();
+    static {
+        effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
+        effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
+        effect(ActiveAbility.DASH.effect, ActiveAbilities::dash);
+    }
+
+    /** Adds a coded effect that ability files can name. Call during mod construction, before data loads. */
+    public static void effect(String id, java.util.function.BiConsumer<ServerPlayer, Long> run) {
+        EFFECTS.put(id, run);
+        dev.primordia.core.companion.Abilities.registerEffect(id);
+    }
+    /** The ability that started each player's current lunge, for its miss cooldown. */
+    private static final Map<UUID, ActiveAbility> lastLunge = new HashMap<>();
     /** Players mid-lunge: the game tick their lunge stops being able to bite. */
     private static final Map<UUID, Long> lunging = new HashMap<>();
     /** Players mid-dash: the game tick their dodge ends. */
@@ -64,25 +83,25 @@ public final class ActiveAbilities {
             return false;
         }
         long now = p.level().getGameTime();
-        long[] used = lastUsed.computeIfAbsent(p.getUUID(), k -> new long[]{-100000, -100000, -100000});
-        int left = ability.cooldownLeft(used[slot], now);
+        var run = EFFECTS.get(ability.effect);
+        if (run == null) return false; // the registry only accepts known effects, so this is a client/server mismatch
+        Map<String, Long> used = lastUsed.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+        int left = ability.cooldownLeft(used.getOrDefault(ability.id, -100000L), now);
         if (left > 0) {
             Net.send(p, new CombatFeedbackPayload(0, slot, left)); // keep the HUD honest
             return false;
         }
-        used[slot] = now;
-        switch (ability) {
-            case LUNGE -> lunge(p, now);
-            case ROAR -> roar(p);
-            case DASH -> dash(p, now);
-        }
+        used.put(ability.id, now);
+        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.put(p.getUUID(), ability);
+        run.accept(p, now);
         return true;
     }
 
     /** Ticks left on an ability for a player (test hook and HUD sync). */
     public static int cooldownLeft(ServerPlayer p, ActiveAbility a) {
-        long[] used = lastUsed.get(p.getUUID());
-        return used == null ? 0 : a.cooldownLeft(used[a.ordinal()], p.level().getGameTime());
+        Map<String, Long> used = lastUsed.get(p.getUUID());
+        a = a.live();
+        return used == null ? 0 : a.cooldownLeft(used.getOrDefault(a.id, -100000L), p.level().getGameTime());
     }
 
     public static boolean isLunging(Player p) { return lunging.containsKey(p.getUUID()); }
@@ -124,11 +143,12 @@ public final class ActiveAbilities {
         if (now >= until || landed || p.isInWater()) {
             lunging.remove(p.getUUID());
             // A whiff only costs part of the cooldown.
-            long[] used = lastUsed.get(p.getUUID());
-            int slot = ActiveAbility.LUNGE.ordinal();
-            int keep = (int) Math.round(ActiveAbility.LUNGE.cooldownTicks * CombatRules.LUNGE_MISS_COOLDOWN);
-            used[slot] = now - (ActiveAbility.LUNGE.cooldownTicks - keep);
-            Net.send(p, new CombatFeedbackPayload(0, slot, ActiveAbility.LUNGE.cooldownLeft(used[slot], now)));
+            // Whichever ability on this player's keys runs the lunge effect (the built-in Lunge, or a datapack one).
+            Map<String, Long> used = lastUsed.computeIfAbsent(p.getUUID(), k -> new HashMap<>());
+            ActiveAbility a = lastLunge.getOrDefault(p.getUUID(), ActiveAbility.LUNGE).live();
+            int keep = (int) Math.round(a.cooldownTicks * CombatRules.LUNGE_MISS_COOLDOWN);
+            used.put(a.id, now - (a.cooldownTicks - keep));
+            Net.send(p, new CombatFeedbackPayload(0, a.key, a.cooldownLeft(used.get(a.id), now)));
         }
     }
 
@@ -237,6 +257,7 @@ public final class ActiveAbilities {
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
         UUID id = e.getEntity().getUUID();
         lastUsed.remove(id);
+        lastLunge.remove(id);
         lunging.remove(id);
         dodging.remove(id);
     }

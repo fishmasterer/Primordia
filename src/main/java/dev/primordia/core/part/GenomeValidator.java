@@ -57,6 +57,15 @@ public final class GenomeValidator {
             out.add(new Violation("too_many_parts", "Too many parts (" + after.placedCount() + "/" + MAX_PLACED_PARTS + ")"));
         }
 
+        // Slots from data can cap how many of their parts one body carries.
+        java.util.Map<PartSlot, Integer> perSlot = new java.util.HashMap<>();
+        for (PartPlacement p : after.parts())
+            parts.get(p.partId()).ifPresent(d -> perSlot.merge(d.slot(), p.mirror() ? 2 : 1, Integer::sum));
+        perSlot.forEach((slot, n) -> {
+            if (slot.maxPerCreature() > 0 && n > slot.maxPerCreature())
+                out.add(new Violation("slot_full", "Too many " + slot.displayName() + " parts (" + n + "/" + slot.maxPerCreature() + ")"));
+        });
+
         CreatureProfile profile = StatCalculator.profile(after, parts);
         if (profile.complexity() > MAX_COMPLEXITY) {
             out.add(new Violation("over_complexity", "Over complexity cap (" + profile.complexity() + "/" + MAX_COMPLEXITY + ")"));
@@ -105,10 +114,10 @@ public final class GenomeValidator {
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
-            double reach = def.reach() * (def.slot() == PartSlot.LEG || def.slot() == PartSlot.ARM ? p.reachScale()
+            double reach = def.reach() * (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM) ? p.reachScale()
                     : p.scale() * Math.max(p.shape().length(), p.shape().width()));
             double a = Math.toRadians(p.angleDeg());
-            if (def.slot() == PartSlot.LEG) {
+            if (def.slot().is(PartSlot.LEG)) {
                 // Legs attach at the side but hang down: mostly height, a little splay sideways.
                 below = Math.max(below, reach);
                 side = Math.max(side, LEG_SPLAY * reach);
