@@ -1,3 +1,23 @@
-{ "model": "primordia:parts/spikes_back", "slot": "detail", "socket": "surface", "complexity": 6, "cost": 25, "reach": 0.4,
-  "stats": { "defence": 3 }, "abilities": ["primordia:intimidate"],
-  "unlock": { "type": "loot", "loot_table": "minecraft:chests/desert_pyramid", "chance": 0.6 } }
+{
+ "model": "primordia:parts/spikes_back",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 25,
+ "reach": 0.4,
+ "stats": {
+  "defence": 3
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/desert_pyramid",
+  "chance": 0.6
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

@@ -123,6 +123,7 @@ public final class Primordia {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
         modBus.addListener(Primordia::spawnPlacements);
         Progression.register();
+        dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
 
@@ -189,7 +190,11 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("3");
+        var r = e.registrar("4");
+        r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.SetStancePayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.UseDisplayPayload::handle);
         r.playToServer(SaveGenomePayload.TYPE, SaveGenomePayload.STREAM_CODEC, SaveGenomePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);

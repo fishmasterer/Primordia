@@ -1,0 +1,177 @@
+package dev.primordia.neoforge.social;
+
+import dev.primordia.core.social.Display;
+import dev.primordia.core.social.SocialRules;
+import dev.primordia.core.social.Taste;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * One wild creature's side of the Impress encounter: who it is watching, its rapport, its current wish and the
+ * players who have bored it today. The wish and rapport are synced to clients for the bubble over its head.
+ */
+public final class ImpressEncounter {
+    private UUID player;
+    private int rapport;
+    private Taste.Wish wish;
+    private long wishEnds;
+    private boolean answered, foodGiven;
+    private int misses;
+    private final Map<UUID, Long> snubbedUntil = new HashMap<>();
+
+    public boolean active() { return player != null; }
+
+    public boolean isWith(Player p) { return p.getUUID().equals(player); }
+
+    public int rapport() { return rapport; }
+
+    public Optional<Taste.Wish> wish() { return Optional.ofNullable(wish); }
+
+    public static Taste taste(CreatureEntity c) {
+        var g = c.genome().orElseThrow();
+        return Taste.generate(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(),
+                SocialRules.powers(g, PartDataLoader.INSTANCE), c.diet());
+    }
+
+    /** The item shown in the wish bubble. */
+    public static ItemStack icon(Taste.Wish wish, Taste taste) {
+        if (wish.isFood()) {
+            Item food = BuiltInRegistries.ITEM.get(ResourceLocation.parse(taste.food()));
+            return new ItemStack(food == Items.AIR ? Items.APPLE : food);
+        }
+        return new ItemStack(switch (wish.display().get()) {
+            case CALL -> Items.NOTE_BLOCK;
+            case DANCE -> Items.RABBIT_FOOT;
+            case FLARE -> Items.BLAZE_POWDER;
+            case GLOW -> Items.GLOWSTONE_DUST;
+        });
+    }
+
+    /** Server tick from the creature: start, run and end encounters. */
+    public void tick(CreatureEntity c) {
+        if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()) { end(c); return; }
+        long now = level.getGameTime();
+        if (!active()) {
+            if (c.tickCount % 10 != 0) return;
+            for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE))) {
+                if (!Social.inStance(p) || p.isSpectator() || p.distanceTo(c) > SocialRules.RANGE) continue;
+                if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) continue;
+                if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) continue;
+                start(c, p, now);
+                return;
+            }
+            return;
+        }
+        ServerPlayer p = level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE * 2),
+                o -> o.getUUID().equals(player)).stream().findFirst().orElse(null);
+        if (p == null || !Social.inStance(p) || p.distanceTo(c) > SocialRules.RANGE * 1.5) { end(c); return; }
+        c.getNavigation().stop();
+        c.getLookControl().setLookAt(p);
+        if (now >= wishEnds) {
+            if (!answered) {
+                rapport += SocialRules.NO_ANSWER;
+                misses++;
+                if (failed(c, p, now)) return;
+            }
+            nextWish(c, now);
+        }
+    }
+
+    private void start(CreatureEntity c, ServerPlayer p, long now) {
+        player = p.getUUID();
+        rapport = Social.band(p, c).startingRapport();
+        misses = 0;
+        foodGiven = false;
+        c.setTarget(null);
+        nextWish(c, now);
+    }
+
+    private void nextWish(CreatureEntity c, long now) {
+        Taste taste = taste(c);
+        wish = taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven);
+        wishEnds = now + SocialRules.WISH_TICKS;
+        answered = false;
+        sync(c, taste);
+    }
+
+    private void sync(CreatureEntity c, Taste taste) {
+        c.setImpressDisplay(active() && wish != null ? icon(wish, taste) : ItemStack.EMPTY, active() ? rapport : -1);
+    }
+
+    /** A display key pressed by the player this creature is watching. */
+    public void answer(CreatureEntity c, ServerPlayer p, Display d, int power) {
+        if (!isWith(p) || wish == null || answered) return;
+        Taste taste = taste(c);
+        ServerLevel level = (ServerLevel) c.level();
+        if (wish.display().isPresent() && wish.display().get() == d) {
+            rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.isAlpha());
+            misses = 0;
+            answered = true;
+            level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 1.0f, 1.0f + rapport / 200f);
+            level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return; }
+            wishEnds = Math.min(wishEnds, level.getGameTime() + 20); // a short pause, then the next wish
+        } else {
+            rapport += SocialRules.wrong(taste.dislike() == d);
+            misses++;
+            answered = true;
+            level.playSound(null, c.blockPosition(), SoundEvents.VILLAGER_NO, c.getSoundSource(), 0.8f, 1.2f);
+            if (failed(c, p, level.getGameTime())) return;
+        }
+        sync(c, taste);
+    }
+
+    /** Its favourite food, given while it wishes for food. Returns true if the food was taken. */
+    public boolean giveFood(CreatureEntity c, ServerPlayer p, ItemStack stack) {
+        if (!isWith(p) || wish == null || !wish.isFood() || answered) return false;
+        Taste taste = taste(c);
+        if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
+        stack.consume(1, p);
+        rapport += SocialRules.FOOD_ANSWER;
+        foodGiven = true;
+        answered = true;
+        misses = 0;
+        c.playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+        if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return true; }
+        sync(c, taste);
+        return true;
+    }
+
+    private boolean failed(CreatureEntity c, ServerPlayer p, long now) {
+        if (rapport > 0 && misses < SocialRules.MAX_MISSES) return false;
+        snubbedUntil.put(p.getUUID(), now + SocialRules.SNUB_TICKS);
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal(c.getName().getString() + " wasn't impressed and walks away."), true);
+        ((ServerLevel) c.level()).sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
+        end(c);
+        return true;
+    }
+
+    private void succeed(CreatureEntity c, ServerPlayer p) {
+        end(c);
+        Social.impressed(p, c);
+        c.befriendBy(p);
+    }
+
+    /** Ends the encounter (also when the creature is attacked). */
+    public void end(CreatureEntity c) {
+        boolean was = active();
+        player = null;
+        wish = null;
+        if (was) c.setImpressDisplay(ItemStack.EMPTY, -1);
+    }
+}

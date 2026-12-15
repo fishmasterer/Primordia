@@ -16,5 +16,9 @@
   "type": "loot",
   "loot_table": "minecraft:chests/simple_dungeon",
   "chance": 0.4
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 1
  }
 }

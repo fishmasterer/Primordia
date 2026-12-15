@@ -47,7 +47,9 @@ public final class Progression {
 
     /** Counts this kill and returns how many of the same kind came before it. */
     private static int recordKill(ServerPlayer player, LivingEntity victim) {
-        String kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+        // Wild creatures are counted per species (they all share one entity type), everything else per mob type.
+        String kind = victim instanceof CreatureEntity c && c.genome().isPresent() ? "species:" + c.genome().get().id()
+                : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
         var mine = recentKills.computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
         int before = mine.getOrDefault(kind, 0);
         mine.put(kind, before + 1);
@@ -82,7 +84,15 @@ public final class Progression {
 
     private static void addDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
+        int before = Evolution.get(player).level();
         Evolution.set(player, Evolution.get(player).addDna(amount));
+        int after = Evolution.get(player).level();
+        if (after > before) {
+            player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal("Your pack can now have " + dev.primordia.neoforge.entity.CreatureEntity.packLimit(player) + " creatures.")
+                            .withStyle(ChatFormatting.GRAY)));
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
                 .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
     }
@@ -123,11 +133,19 @@ public final class Progression {
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
-            giveDna(owner, DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim)), creature.getName().getString() + " hunted");
+            int dna = DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim));
+            if (victim instanceof CreatureEntity wild && !wild.isTame()) dna = dev.primordia.neoforge.social.Social.killed(owner, wild, dna);
+            giveDna(owner, dna, creature.getName().getString() + " hunted");
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
-            if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true, recordKill(player, victim)), "hunt");
-            else if (hasCreatureNearby(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, false, recordKill(player, victim)), "hunt");
+            boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
+            if (victim instanceof CreatureEntity wild && !wild.isTame()) {
+                // Wild creatures always count (they also change your standing with their species).
+                int dna = DnaRewards.kill(maxHealth, hostile, counts, recordKill(player, victim));
+                giveDna(player, dev.primordia.neoforge.social.Social.killed(player, wild, dna), "hunt");
+            } else if (counts) {
+                giveDna(player, DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)), "hunt");
+            }
         }
     }
 

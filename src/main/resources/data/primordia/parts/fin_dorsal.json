@@ -15,5 +15,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_deep_ocean"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
  }
 }

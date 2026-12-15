@@ -11,5 +11,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_forest"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
  }
 }

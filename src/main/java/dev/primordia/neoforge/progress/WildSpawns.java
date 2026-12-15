@@ -20,8 +20,18 @@ import java.util.Random;
 public final class WildSpawns {
     private WildSpawns() {}
 
+    /** How many wild species live in each biome. */
+    public static final int SPECIES_PER_BIOME = 3;
+
+    /**
+     * A design for a new wild creature: one of the biome's few species, so creatures of a species look alike and
+     * share a species id (the genome id), which reputation is tracked by.
+     */
     public static Genome designFor(ServerLevel level, BlockPos pos, long seed) {
         var biome = level.getBiome(pos);
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        long speciesSeed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + Math.floorMod(seed, SPECIES_PER_BIOME);
+        seed = speciesSeed;
         List<PartDefinition> common = new ArrayList<>(), nativeParts = new ArrayList<>();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
