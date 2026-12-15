@@ -82,7 +82,7 @@ public final class DnaRewards {
     // ---- evolution level -----------------------------------------------------------------------------------
 
     /** Lifetime DNA needed for levels 1 to 5. */
-    public static final int[] LEVEL_DNA = {0, 500, 1200, 2600, 4500};
+    public static final int[] LEVEL_DNA = {0, 500, 1350, 2950, 4950};
     public static final int MAX_LEVEL = LEVEL_DNA.length;
 
     /** Evolution level from all the DNA you've ever earned (spending never lowers it). */

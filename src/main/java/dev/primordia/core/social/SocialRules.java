@@ -29,7 +29,7 @@ public final class SocialRules {
     /** Alphas are harder to impress. */
     public static final double ALPHA_GAIN = 0.75;
     /** A befriend is worth this many kills of the same creature (it takes about that much longer). */
-    public static final int IMPRESS_DNA_MULTIPLIER = 3;
+    public static final int IMPRESS_DNA_MULTIPLIER = 4;
     /** DNA the first time you befriend or defeat any member of a new species. */
     public static final int NEW_SPECIES_DNA = 5;
     /** After this many impresses of one species in a day, its DNA halves. (Kills use DnaRewards' recent-kill falloff.) */
