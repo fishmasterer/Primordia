@@ -48,6 +48,9 @@ public final class GenomeValidator {
             if (p.scale() < MIN_SCALE || p.scale() > MAX_SCALE) {
                 out.add(new Violation("bad_scale", "Part scale must be 0.5 to 1.5: " + p.partId()));
             }
+            if (!p.shape().valid()) {
+                out.add(new Violation("bad_shape", "Part stretched or turned too far: " + p.partId()));
+            }
         }
 
         if (after.placedCount() > MAX_PLACED_PARTS) {
@@ -82,6 +85,9 @@ public final class GenomeValidator {
             if (s.radius() <= 0 || s.radius() > 0.75) {
                 out.add(new Violation("bad_spine", "Body radius must be above 0 and at most 0.75"));
             }
+            if (Math.abs(s.pitchDeg()) > dev.primordia.core.genome.GenomeEdits.MAX_PITCH) {
+                out.add(new Violation("bad_spine", "Spine bent too far"));
+            }
             if (i > 0 && s.t() <= segs.get(i - 1).t()) {
                 out.add(new Violation("bad_spine", "Spine segments must run tail to head"));
             }
@@ -99,7 +105,8 @@ public final class GenomeValidator {
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
-            double reach = def.reach() * p.scale();
+            double reach = def.reach() * (def.slot() == PartSlot.LEG || def.slot() == PartSlot.ARM ? p.reachScale()
+                    : p.scale() * Math.max(p.shape().length(), p.shape().width()));
             double a = Math.toRadians(p.angleDeg());
             if (def.slot() == PartSlot.LEG) {
                 // Legs attach at the side but hang down: mostly height, a little splay sideways.
@@ -111,7 +118,9 @@ public final class GenomeValidator {
             if (p.seg() <= 0.05 || p.seg() >= 0.95) ends = Math.max(ends, Math.abs(Math.cos(a)) * reach * 0.5);
         }
         double width = 2 * (radius + side);
-        double height = 2 * radius + below;
+        // A bent spine stands taller (or sags lower) than a straight one.
+        double[] rise = dev.primordia.core.anim.CreatureRig.spineRise(g);
+        double height = 2 * radius + below + (rise[1] - rise[0]);
         double length = g.spineLength() + 2 * ends;
         if (width > MAX_WIDTH || height > MAX_HEIGHT || length > MAX_LENGTH) {
             out.add(new Violation("too_big", String.format(

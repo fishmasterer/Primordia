@@ -116,6 +116,7 @@ public final class CoreTests {
         socialPath();
         stageGoal();
         editorManipulation();
+        sculpting();
         movementFeel();
         bodyFit();
         teams();
@@ -1066,6 +1067,78 @@ public final class CoreTests {
     }
 
     // ---- 0.12 editor overhaul: picking, surface drags, symmetry, undo, test pen ------------------------------
+
+    /** Spore-style sculpting: vertebrae, spine bends and per-part Shape values, and the server's limits on them. */
+    static void sculpting() {
+        var E = dev.primordia.core.genome.GenomeEdits.class;
+        Genome g = gravelback();
+        // Vertebrae.
+        Genome more = dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.25);
+        check("a vertebra can be added", more.segments().size() == 4 && E != null);
+        near("a new vertebra takes the body's thickness there", more.segments().get(1).radius(), 0.375, 1e-9);
+        check("a vertebra too close to another is refused", dev.primordia.core.genome.GenomeEdits.addVertebra(more, 0.27) == more);
+        Genome full = g;
+        for (double t : new double[]{0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9}) full = dev.primordia.core.genome.GenomeEdits.addVertebra(full, t);
+        check("at most 8 vertebrae (" + full.segments().size() + ")", full.segments().size() == 8);
+        check("a full spine still validates", GenomeValidator.validate(g, full, PARTS, new PlayerContext(ALL_UNLOCKED, 1000)).isEmpty());
+        check("end vertebrae can't be removed", dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 0) == more
+                && dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 3) == more);
+        check("an inner vertebra can be removed", dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 1).segments().size() == 3);
+        Genome slid = dev.primordia.core.genome.GenomeEdits.moveVertebra(more, 1, 0.9);
+        check("a slid vertebra stays between its neighbours", slid.segments().get(1).t() < slid.segments().get(2).t());
+        check("ends don't slide", dev.primordia.core.genome.GenomeEdits.moveVertebra(more, 0, 0.3) == more);
+        // Bending.
+        Genome straight = g.withSegments(g.segments().stream().map(s -> new SpineSegment(s.t(), s.radius(), 0)).toList());
+        Genome up = dev.primordia.core.genome.GenomeEdits.bendVertebra(straight, 1, 100);
+        double headFlat = new CreatureRig(straight, PARTS).spinePoint(1).y() - new CreatureRig(straight, PARTS).spinePoint(0).y();
+        double headUp = new CreatureRig(up, PARTS).spinePoint(1).y() - new CreatureRig(up, PARTS).spinePoint(0).y();
+        check("bending a vertebra up raises the head (" + String.format("%.2f -> %.2f", headFlat, headUp) + ")", headUp > headFlat + 0.2);
+        check("bends are capped", dev.primordia.core.genome.GenomeEdits.bendVertebra(g, 1, 999).segments().get(1).pitchDeg() == dev.primordia.core.genome.GenomeEdits.MAX_PITCH);
+        Genome overBent = g.withSegments(List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.5, 0.45, 500), new SpineSegment(1, 0.25, 0)));
+        check("the server refuses an over-bent spine", GenomeValidator.validate(g, overBent, PARTS, new PlayerContext(ALL_UNLOCKED, 1000))
+                .stream().anyMatch(v -> v.code().equals("bad_spine")));
+        double[] rise = CreatureRig.spineRise(up);
+        check("a bent spine adds height to the size check (" + String.format("%.2f", rise[1] - rise[0]) + ")", rise[1] - rise[0] > 0.2);
+        // Part shape.
+        var P = dev.primordia.core.genome.PartShape.DEFAULT;
+        PartPlacement leg = g.parts().get(0);
+        PartPlacement longLeg = leg.withShape(P.withLength(1.5));
+        check("shape survives moving, turning, resizing and mirroring",
+                dev.primordia.core.genome.GenomeEdits.withSeg(longLeg, 0.3).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withAngle(longLeg, 80).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withScale(longLeg, 1.2).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withMirror(longLeg, false).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.EditorGeometry.moveTo(longLeg, PartSlot.LEG, new dev.primordia.core.genome.EditorGeometry.Surface(0.4, 90), false).shape().equals(longLeg.shape()));
+        List<PartPlacement> ps = new ArrayList<>(g.parts());
+        ps.set(0, longLeg);
+        ps.set(1, g.parts().get(1).withShape(P.withLength(1.5)));
+        Genome tall = g.withParts(ps);
+        double legReach = GaitPlanner.extractLegs(tall, PARTS).get(0).reach();
+        near("a longer leg reaches further", legReach, 0.6 * 1.5, 1e-9);
+        check("longer legs stand the body higher", new CreatureRig(tall, PARTS).bodyHeight() > new CreatureRig(g, PARTS).bodyHeight() + 0.1);
+        ps = new ArrayList<>(g.parts());
+        ps.set(0, leg.withShape(P.withBend(0.8)));
+        ps.set(1, g.parts().get(1).withShape(P.withBend(0.8)));
+        Genome crouched = g.withParts(ps);
+        check("bent knees stand lower", new CreatureRig(crouched, PARTS).bodyHeight() < new CreatureRig(g, PARTS).bodyHeight() - 0.05);
+        ps.set(0, leg.withShape(P.withBend(-0.8)));
+        ps.set(1, g.parts().get(1).withShape(P.withBend(-0.8)));
+        Genome reversed = g.withParts(ps);
+        var normalPose = new CreatureRig(crouched, PARTS).pose(0, CreatureRig.FLAT);
+        var revPose = new CreatureRig(reversed, PARTS).pose(0, CreatureRig.FLAT);
+        var nl = normalPose.legs().get(0);
+        var rl = revPose.legs().get(0);
+        double nKnee = nl.knee().z() - (nl.hip().z() + nl.foot().z()) / 2, rKnee = rl.knee().z() - (rl.hip().z() + rl.foot().z()) / 2;
+        check("a negative bend flips the knee (" + String.format("%.2f vs %.2f", nKnee, rKnee) + ")", Math.signum(nKnee) == -Math.signum(rKnee) && nKnee != 0);
+        check("Shape values clamp to their limits", P.withLength(9).length() == dev.primordia.core.genome.PartShape.MAX_LENGTH
+                && P.withYaw(-400).yaw() == -dev.primordia.core.genome.PartShape.MAX_TURN);
+        ps = new ArrayList<>(g.parts());
+        ps.set(3, g.parts().get(3).withShape(new dev.primordia.core.genome.PartShape(5, 1, 0, 0, 0, 0)));
+        check("the server refuses an out-of-range shape", GenomeValidator.validate(g, g.withParts(ps), PARTS, new PlayerContext(ALL_UNLOCKED, 1000))
+                .stream().anyMatch(v -> v.code().equals("bad_shape")));
+        check("sculpting is free: no DNA for shape or vertebrae",
+                StatCalculator.editCost(g, tall, PARTS) == 0 && StatCalculator.editCost(g, full, PARTS) == 0);
+    }
 
     static void editorManipulation() {
         var G = dev.primordia.core.genome.EditorGeometry.class;

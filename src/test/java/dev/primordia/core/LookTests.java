@@ -44,6 +44,57 @@ final class LookTests {
         LocomotionTests.run();
         headParts();
         quirks();
+        sculptedParts();
+        vertebraeShapeTheKit();
+    }
+
+    /**
+     * The editor's Shape sliders reach the look: every part with art, stretched, thickened, turned and bent,
+     * still poses well-formed boxes, and they differ from the unsculpted part (eyes excepted: they sit in the face).
+     */
+    static void sculptedParts() {
+        ArtLookup art = LookPreview.classpathArt();
+        var shape = new dev.primordia.core.genome.PartShape(1.5, 1.4, 0.6, 30, 20, -15);
+        for (String id : ART) {
+            Genome g = LookPreview.withPart(id, Paint.DEFAULT);
+            int last = g.parts().size() - 1;
+            List<dev.primordia.core.genome.PartPlacement> ps = new java.util.ArrayList<>(g.parts());
+            ps.set(last, ps.get(last).withShape(shape));
+            Genome sculpted = g.withParts(ps);
+            var plain = mesh(g, art);
+            var shaped = mesh(sculpted, art);
+            boolean ok = true;
+            for (OrientedBox b : shaped) {
+                ok &= b.skin() != null && b.hx() > 0 && b.hy() > 0 && b.hz() > 0 && Double.isFinite(b.center().x() + b.center().y() + b.center().z());
+                ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
+            }
+            check(id + ": sculpted, still well-formed", ok);
+            if (slot(id) == PartSlot.EYES) continue;
+            boolean changed = plain.size() != shaped.size();
+            for (int i = 0; !changed && i < plain.size(); i++)
+                changed = plain.get(i).center().sub(shaped.get(i).center()).length() > 1e-4
+                        || Math.abs(plain.get(i).hx() - shaped.get(i).hx()) > 1e-6 || Math.abs(plain.get(i).hy() - shaped.get(i).hy()) > 1e-6;
+            check(id + ": Shape sliders change how it looks", changed);
+        }
+    }
+
+    /** Vertebra thickness at the ends reaches the kit: a fat head vertebra makes a bigger head; the starter is unchanged. */
+    static void vertebraeShapeTheKit() {
+        ArtLookup art = LookPreview.classpathArt();
+        Genome g = LookPreview.starter(Paint.DEFAULT);
+        Genome fat = dev.primordia.core.genome.GenomeEdits.sizeVertebra(g, g.segments().size() - 1, 0.4);
+        int plain = CreatureLook.build(g, LookPreview.PARTS, new CreatureRig(g, LookPreview.PARTS), art).piece(CreatureLook.Kind.HEAD).h();
+        int big = CreatureLook.build(fat, LookPreview.PARTS, new CreatureRig(fat, LookPreview.PARTS), art).piece(CreatureLook.Kind.HEAD).h();
+        check("a thicker head vertebra makes a bigger head (" + plain + " -> " + big + " px)", big > plain);
+        check("an unsculpted starter keeps its head size", CreatureLook.endFactor(0.274 / 0.376, 0.73) == 1);
+    }
+
+    private static List<OrientedBox> mesh(Genome g, ArtLookup art) {
+        CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+        CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, art);
+        var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
+        var pose = rig.pose(motion, CreatureRig.FLAT);
+        return look.mesh(LookPreview.PARTS, rig, pose, motion, 0, FaceInput.NONE).boxes();
     }
 
     static void ramps() {

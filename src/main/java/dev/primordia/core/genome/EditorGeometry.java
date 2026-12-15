@@ -90,7 +90,7 @@ public final class EditorGeometry {
         double seg = Math.max(0, Math.min(1, s.seg()));
         double angle = s.angleDeg();
         boolean mirror;
-        if (slot == PartSlot.MOUTH) return new PartPlacement(p.partId(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror());
+        if (slot == PartSlot.MOUTH) return p;
         if (slot == PartSlot.LEG) {
             // Legs hang below the sides; only the spine position and side follow the drag.
             angle = angle > 180 ? 270 : 90;
@@ -106,7 +106,7 @@ public final class EditorGeometry {
         }
         // Keep the primary copy on the right so the mirrored one is on the left; it reads the same either way.
         if (mirror && angle > 180) angle = 360 - angle;
-        return new PartPlacement(p.partId(), seg, angle, p.offset(), p.scale(), mirror);
+        return new PartPlacement(p.partId(), seg, angle, p.offset(), p.scale(), mirror, p.shape());
     }
 
     /**
@@ -121,7 +121,7 @@ public final class EditorGeometry {
         double bestDist = Double.MAX_VALUE;
         for (int i = 0; i < g.parts().size(); i++) {
             PartPlacement p = g.parts().get(i);
-            double reach = parts.get(p.partId()).map(d -> d.reach()).orElse(0.3) * p.scale();
+            double reach = parts.get(p.partId()).map(d -> d.reach()).orElse(0.3) * p.reachScale();
             for (double a : p.mirror() ? new double[]{p.angleDeg(), 360 - p.angleDeg()} : new double[]{p.angleDeg()}) {
                 Vec3[] seg = anchorAndTip(p, a, reach, spine, radiusAt, parts.get(p.partId()).map(d -> d.slot()).orElse(PartSlot.DETAIL));
                 double d = distanceToSegment(hit.point(), seg[0], seg[1]);

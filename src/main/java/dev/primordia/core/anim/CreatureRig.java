@@ -39,7 +39,7 @@ public final class CreatureRig {
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
         this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
-        double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
+        double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach() * standFraction(l.leg()) / STAND_FRACTION).average().orElse(0);
         // Crawlers rest their belly on the ground.
         // Legs hang from the belly (HIP_DROP below the spine), so the body stands that much higher.
         double meanHipDrop = plan.legs().stream().mapToDouble(l -> HIP_DROP * radiusAt(l.leg().seg())).average().orElse(0);
@@ -52,6 +52,21 @@ public final class CreatureRig {
 
     /** Spine point at s in [0, 1] (0 = tail). Pitch bends are applied cumulatively from tail to head. */
     public Vec3 spinePoint(double s) {
+        return spinePoint(genome, bodyHeight, s);
+    }
+
+    /** Lowest and highest point of the rest spine relative to its tail, in blocks: how much bends add to height. */
+    public static double[] spineRise(Genome genome) {
+        double lo = 0, hi = 0;
+        for (int i = 1; i <= 16; i++) {
+            double y = spinePoint(genome, 0, i / 16.0).y();
+            lo = Math.min(lo, y);
+            hi = Math.max(hi, y);
+        }
+        return new double[]{lo, hi};
+    }
+
+    static Vec3 spinePoint(Genome genome, double bodyHeight, double s) {
         List<SpineSegment> segs = genome.segments();
         double len = genome.spineLength();
         // Walk along the spine in small steps, turning by the interpolated pitch.
@@ -249,7 +264,16 @@ public final class CreatureRig {
      */
     static Vec3 poleFor(GaitPlanner.Leg leg) {
         double forward = leg.seg() > FRONT_LEG_SEG ? -1 : 1;
+        if (leg.bend() < 0) forward = -forward; // a flipped joint, like a bird's knee
         return new Vec3(0.3 * leg.side(), 0, forward).normalize();
+    }
+
+    /** A bent knee stands lower: up to this much less of the leg's reach at full bend. */
+    static final double BEND_DROP = 0.3;
+
+    /** Fraction of reach a leg stands at, lower the more its joint is bent either way. */
+    static double standFraction(GaitPlanner.Leg leg) {
+        return STAND_FRACTION - BEND_DROP * Math.min(1, Math.abs(leg.bend()));
     }
 
     /** Legs attached further forward than this count as front legs. */

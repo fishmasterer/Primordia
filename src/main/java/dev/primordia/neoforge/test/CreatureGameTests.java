@@ -53,6 +53,26 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** Sculpted parts and an extra, bent vertebra survive the save/network codec; old files load unsculpted. */
+    @GameTest(template = "floor")
+    public static void sculptingRoundTrips(GameTestHelper helper) {
+        var codec = dev.primordia.neoforge.data.GenomeCodecs.GENOME;
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        Genome g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        g = dev.primordia.core.genome.GenomeEdits.bendVertebra(dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.3), 1, 60);
+        var ps = new java.util.ArrayList<>(g.parts());
+        ps.set(0, ps.get(0).withShape(new dev.primordia.core.genome.PartShape(1.3, 0.8, -0.5, 10, 20, 30)));
+        g = g.withParts(ps);
+        var json = codec.encodeStart(ops, g).getOrThrow();
+        Genome back = codec.parse(ops, json).getOrThrow();
+        helper.assertTrue(back.equals(g), "Sculpted genome changed in a round trip: " + json);
+        var plain = json.deepCopy().getAsJsonObject();
+        for (var part : plain.getAsJsonArray("parts")) part.getAsJsonObject().remove("shape");
+        Genome old = codec.parse(ops, plain).getOrThrow();
+        helper.assertTrue(old.parts().stream().allMatch(p -> p.shape().isDefault()), "A file without shapes should load unsculpted");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void presetsAreValidWithRealParts(GameTestHelper helper) {
         var all = new GenomeValidator.PlayerContext(PartDataLoader.INSTANCE.all().keySet(), 100_000);
