@@ -130,6 +130,34 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** A herd syncs by reference: one content key per design, shared by every member; a variant gets its own. */
+    @GameTest(template = "floor")
+    public static void herdSharesOneGenomeKey(GameTestHelper helper) {
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        java.util.List<CreatureEntity> herd = new java.util.ArrayList<>();
+        for (int i = 0; i < 24; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 5, 1, 1 + i / 5));
+            c.setGenome(g);
+            herd.add(c);
+        }
+        long key = herd.get(0).genomeKey();
+        helper.assertTrue(key != 0, "Creature with a genome has no key");
+        helper.assertTrue(herd.stream().allMatch(c -> c.genomeKey() == key), "Same design, different keys");
+        int tagBytes = herd.get(0).genomeTag().sizeInBytes();
+        helper.assertTrue(tagBytes > 64, "Genome tag suspiciously small: " + tagBytes);
+
+        CreatureEntity variant = herd.get(1);
+        variant.setGenome(g.withParts(g.parts().subList(0, g.parts().size() - 1)));
+        helper.assertTrue(variant.genomeKey() != key && variant.genomeKey() != 0, "A changed body must get a new key");
+
+        CompoundTag saved = new CompoundTag();
+        herd.get(0).saveWithoutId(saved);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+        copy.load(saved);
+        helper.assertTrue(copy.genomeKey() == key, "Key changed after save and load");
+        helper.succeed();
+    }
+
     // ---- editor saves (M2) -------------------------------------------------------------------------------
 
     private static CreatureEntity starterFor(GameTestHelper helper, ServerPlayer owner) {

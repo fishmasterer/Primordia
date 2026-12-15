@@ -29,6 +29,10 @@ public final class CreatureLooks {
 
     private static final Map<Genome, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private static int counter;
+    /** Bumped whenever an entry is released, so holders of an Entry know to fetch it again. */
+    private static int evictions;
+
+    public static int evictions() { return evictions; }
 
     /** The look for a genome, or null if the client has no part art loaded (fall back to the plain boxes). */
     public static Entry get(Genome genome, CreatureRig rig) {
@@ -63,6 +67,7 @@ public final class CreatureLooks {
     }
 
     static void release(Entry e) {
+        evictions++;
         var tm = Minecraft.getInstance().getTextureManager();
         tm.release(e.atlas());
         if (e.glow() != null) tm.release(e.glow());
@@ -73,6 +78,8 @@ public final class CreatureLooks {
         Minecraft.getInstance().execute(() -> {
             for (Entry e : CACHE.values()) release(e);
             CACHE.clear();
+            evictions++;
+            dev.primordia.neoforge.client.CreatureMeshes.clear();
         });
     }
 }
