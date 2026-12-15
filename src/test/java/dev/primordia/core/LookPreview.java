@@ -144,14 +144,14 @@ public final class LookPreview {
         PartSlot slot = PARTS.get("primordia:" + id).orElseThrow().slot();
         for (PartPlacement q : s.parts()) {
             PartSlot qs = PARTS.get(q.partId()).orElseThrow().slot();
-            if (qs != slot || slot == PartSlot.LEG) parts.add(q);
+            if (qs != slot || slot.is(PartSlot.LEG)) parts.add(q);
         }
         parts.add(switch (id) {
             case "detail_horns" -> p(id, 0.9, 35, true);
             case "detail_frill" -> p(id, 0.86, 0, false);
             case "detail_quills", "body_plates" -> p(id, 0.5, 0, false);
             case "arm_claw", "arm_pincer", "arm_grasper" -> p(id, 0.72, 100, true);
-            default -> slot == PartSlot.EYES ? p(id, 0.95, 30, true) : p(id, 1.0, 0, false);
+            default -> slot.is(PartSlot.EYES) ? p(id, 0.95, 30, true) : p(id, 1.0, 0, false);
         });
         return new Genome(Genome.CURRENT_FORMAT, new UUID(id.hashCode(), 2), id, new UUID(3, 4), s.segments(), s.spineLength(), parts, paint, 1, 0);
     }

@@ -40,7 +40,7 @@ public enum Diet {
         Diet d = NONE;
         for (PartPlacement p : g.parts()) {
             Optional<PartDefinition> def = parts.get(p.partId());
-            if (def.isPresent() && def.get().slot() == PartSlot.MOUTH) d = d.combine(def.get().diet());
+            if (def.isPresent() && def.get().slot().is(PartSlot.MOUTH)) d = d.combine(def.get().diet());
         }
         return d;
     }

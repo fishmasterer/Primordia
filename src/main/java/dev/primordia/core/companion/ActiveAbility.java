@@ -4,38 +4,69 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Abilities you trigger yourself with a key while playing as your creature. Each needs a part that grants the
- * matching passive ability, and has a cooldown.
+ * An ability you trigger yourself with a key while playing as your creature. Each needs a part that grants a
+ * passive ability, and has a cooldown. The three built-ins are below; the live set (possibly retuned or extended
+ * by a datapack) is in {@link Abilities#REGISTRY}, so look abilities up with {@link #slot} or {@link #byId}.
  */
-public enum ActiveAbility {
+public final class ActiveAbility {
     /** Leap forward and bite the first thing you touch in flight. Needs a biting mouth. */
-    LUNGE("Lunge", Abilities.BITE, 80),
+    public static final ActiveAbility LUNGE = new ActiveAbility("primordia:lunge", "Lunge", Abilities.BITE, "primordia:lunge", 80, 0);
     /** Push back, weaken and slow hostile mobs around you. Needs spikes or another intimidating part. */
-    ROAR("Roar", Abilities.INTIMIDATE, 300),
+    public static final ActiveAbility ROAR = new ActiveAbility("primordia:roar", "Roar", Abilities.INTIMIDATE, "primordia:roar", 300, 1);
     /** A quick burst forward that also dodges hits for a moment. Needs sprinting legs. */
-    DASH("Dash", Abilities.SPRINT, 120);
+    public static final ActiveAbility DASH = new ActiveAbility("primordia:dash", "Dash", Abilities.SPRINT, "primordia:dash", 120, 2);
 
+    public final String id;
     public final String displayName;
+    /** The passive ability a part must grant. */
     public final String requires;
+    /** Which coded behaviour runs: one of {@link Abilities#effects()}. */
+    public final String effect;
     public final int cooldownTicks;
+    /** Key slot: 0, 1 or 2. */
+    public final int key;
 
-    ActiveAbility(String displayName, String requires, int cooldownTicks) {
+    public ActiveAbility(String id, String displayName, String requires, String effect, int cooldownTicks, int key) {
+        this.id = id;
         this.displayName = displayName;
         this.requires = requires;
+        this.effect = effect;
         this.cooldownTicks = cooldownTicks;
+        this.key = key;
+    }
+
+    ActiveAbility withId(String newId) {
+        return new ActiveAbility(newId, displayName, requires, effect, cooldownTicks, key);
+    }
+
+    public ActiveAbility withName(String name) {
+        return new ActiveAbility(id, name, requires, effect, cooldownTicks, key);
     }
 
     public boolean availableWith(Set<String> abilities) {
         return abilities.contains(requires);
     }
 
-    /** Key slot 0, 1, 2 → ability. */
+    /** The key slot, kept under its old enum name for callers that index arrays by it. */
+    public int ordinal() { return key; }
+
+    /** Key slot 0, 1, 2 → the live ability on that key. */
     public static Optional<ActiveAbility> slot(int i) {
-        return i >= 0 && i < values().length ? Optional.of(values()[i]) : Optional.empty();
+        for (ActiveAbility a : Abilities.active()) if (a.key == i) return Optional.of(a);
+        return Optional.empty();
     }
+
+    public static Optional<ActiveAbility> byId(String id) {
+        return Abilities.get(id).flatMap(AbilityDef::active);
+    }
+
+    /** The live version of a built-in (a datapack may have changed its cooldown). */
+    public ActiveAbility live() { return byId(id).orElse(this); }
 
     /** Ticks left before it can be used again, given when it was last used (or a very old time). */
     public int cooldownLeft(long lastUsedTick, long nowTick) {
         return (int) Math.max(0, lastUsedTick + cooldownTicks - nowTick);
     }
+
+    @Override public String toString() { return id; }
 }
