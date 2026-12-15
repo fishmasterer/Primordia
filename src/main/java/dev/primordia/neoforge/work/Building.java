@@ -261,10 +261,48 @@ public final class Building {
         return rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
     }
 
-    /** Where an order's builders get materials: chests and barrels around the site. */
+    /** A group stockpile within this many blocks of a site pays for blocks the site chests don't have. */
+    public static final int GROUP_RANGE = 128;
+    /** Stockpile MATERIALS units one block costs. */
+    public static final long MATERIALS_PER_BLOCK = 1;
+
+    /**
+     * Where an order's builders get materials: first the chests and barrels around the site (the exact item), then
+     * the stockpiles of the owner's groups nearby, at {@link #MATERIALS_PER_BLOCK} MATERIALS a block whatever the block.
+     * Site chests go first so items a player put out on purpose are used before the shared stores.
+     */
     public static MaterialStore storeFor(ServerLevel level, WorkOrder o) {
         if (o.free()) return MaterialStore.FREE;
-        return storeOf(containers(level, new BlockPos(o.x(), o.y(), o.z()), JobRules.SUPPLY_RADIUS));
+        MaterialStore chests = storeOf(containers(level, new BlockPos(o.x(), o.y(), o.z()), JobRules.SUPPLY_RADIUS));
+        return MaterialStore.chain(List.of(chests, groupStore(level, o)));
+    }
+
+    /** The owner's group stockpiles near the site, nearest first, as a store that takes MATERIALS for any block. */
+    static MaterialStore groupStore(ServerLevel level, WorkOrder o) {
+        var groups = dev.primordia.neoforge.sim.GroupRegistry.get(level.getServer());
+        List<UUID> ids = groups.ownedBy(o.owner()).stream()
+                .filter(g -> g.dimension().equals(o.dimension()))
+                .filter(g -> o.distanceSq(g.x(), o.y(), g.z()) <= (double) GROUP_RANGE * GROUP_RANGE)
+                .sorted(java.util.Comparator.comparingDouble(g -> o.distanceSq(g.x(), o.y(), g.z())))
+                .map(dev.primordia.core.sim.SimGroup::id).toList();
+        return new MaterialStore() {
+            @Override
+            public int count(String itemId) {
+                long n = 0;
+                for (UUID id : ids) n += groups.find(id).map(g -> g.stock().amount(dev.primordia.core.sim.Resource.MATERIALS)).orElse(0L);
+                return (int) Math.min(Integer.MAX_VALUE, n / MATERIALS_PER_BLOCK);
+            }
+
+            @Override
+            public int take(String itemId, int n) {
+                int got = 0;
+                for (UUID id : ids) {
+                    while (got < n && groups.withdraw(id, Map.of(dev.primordia.core.sim.Resource.MATERIALS, MATERIALS_PER_BLOCK))) got++;
+                    if (got >= n) break;
+                }
+                return got;
+            }
+        };
     }
 
     /** Blocks still to be paid for, by item id: for the "needs" message and the plans tooltip. */

@@ -44,7 +44,7 @@ public final class JournalGameTests {
         Journal j = Journals.get(p);
         helper.assertTrue(j.hasMet(species) && j.species().get(species).hunted() == 1, "A kill is a hunt: " + j.species());
         helper.assertTrue(j.dnaFrom(DnaSource.NEW_SPECIES) > 0, "The first-meeting bonus is filed under new species: " + j.dnaBySource());
-        helper.assertTrue(Journals.species(p).get(0).reputation() == Evolution.get(p).reputationWith(species),
+        helper.assertTrue(Journals.species(p).get(0).reputation() == dev.primordia.neoforge.faction.Relations.standing(p, species),
                 "The species page reads reputation from evolution data");
 
         Progression.giveDna(p, 12, "hunt");

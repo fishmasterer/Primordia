@@ -53,7 +53,7 @@ public final class Journals {
     // ---- pages, for the journal screen ---------------------------------------------------------------------
 
     public static List<JournalPages.SpeciesRow> species(ServerPlayer p) {
-        return JournalPages.species(get(p), Evolution.get(p).reputation());
+        return JournalPages.species(get(p), dev.primordia.neoforge.faction.Relations.speciesStandings(p));
     }
 
     public static List<JournalPages.PartRow> parts(ServerPlayer p) {
@@ -66,7 +66,7 @@ public final class Journals {
 
     public static JournalPages.Snapshot snapshot(ServerPlayer p) {
         EvolutionData d = Evolution.get(p);
-        return JournalPages.snapshot(get(p), d.lifetimeDna(), d.reputation(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());
+        return JournalPages.snapshot(get(p), d.lifetimeDna(), dev.primordia.neoforge.faction.Relations.speciesStandings(p), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());
     }
 
     /** Sends the journal's pages to the player and asks their client to open it. */
@@ -85,6 +85,6 @@ public final class Journals {
 
     public static JournalPages.StageProgress progress(ServerPlayer p) {
         EvolutionData d = Evolution.get(p);
-        return JournalPages.progress(get(p), d.lifetimeDna(), d.reputation(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());
+        return JournalPages.progress(get(p), d.lifetimeDna(), dev.primordia.neoforge.faction.Relations.speciesStandings(p), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());
     }
 }
