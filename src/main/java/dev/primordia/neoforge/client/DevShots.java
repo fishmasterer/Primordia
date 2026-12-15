@@ -125,7 +125,14 @@ public final class DevShots {
             case 490 -> shot(mc, "after-6-hud");
             case 495 -> ClientState.socialStance = true;
             case 520 -> shot(mc, "after-7-hud-social-stance");
-            case 530 -> mc.stop();
+            case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
+                    net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 2, 4, 2, 3)));
+            case 560 -> shot(mc, "after-8-nest-screen");
+            case 565 -> mc.setScreen(new TeamScreen());
+            case 600 -> shot(mc, "after-9-team-screen");
+            case 605 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
+            case 650 -> shot(mc, "after-10-editor");
+            case 660 -> mc.stop();
             default -> { }
         }
     }

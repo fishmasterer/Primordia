@@ -63,7 +63,7 @@ public final class Hud {
 
     static void render(GuiGraphics g, Minecraft mc) {
         if (mc.player == null || mc.player.isSpectator()) return;
-        Font font = mc.font;
+        Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
         roster(g, font, mc);
         dna(g, font, mc, w, h);

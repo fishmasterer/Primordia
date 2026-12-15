@@ -4,6 +4,7 @@ import dev.primordia.neoforge.network.TeamActionPayload;
 import dev.primordia.neoforge.network.TeamInfoPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import net.minecraft.client.gui.screens.Screen;
@@ -26,13 +27,17 @@ public class TeamScreen extends Screen {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof TeamScreen s) s.refresh();
     }
 
+    /** The team screen is a camp hide with lacing and a painted band. */
+    private static final Theme T = Theme.CAMP;
+
     @Override
     protected void init() {
+        this.font = Tidepool.font();
         Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
         leave = addRenderableWidget(TidepoolButton.of("Leave team", b -> {
             PacketDistributor.sendToServer(new TeamActionPayload(true));
             b.active = false;
-        }, f.right() - 10 - 90, f.bottom() - 28, 90));
+        }, f.right() - 12 - 90, f.bottom() - 30, 90).theme(T));
         refresh();
         PacketDistributor.sendToServer(new TeamActionPayload(false));
     }
@@ -55,12 +60,10 @@ public class TeamScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
-        Tidepool.panel(g, f);
+        T.panel(g, f);
         String title = last.inTeam() ? "Your Team" : "No Team Yet";
-        int bw = Math.min(f.w() - 60, font.width(title) + 80);
-        Tidepool.banner(g, f.cx() - bw / 2, f.y() - 5, bw, 22);
-        Tidepool.glowText(g, font, title, f.cx() - font.width(title) / 2, f.y() + 2, Tidepool.GILT, Tidepool.GILT_SHADOW);
-        int x = f.x() + 10, y = f.y() + 24, w = f.w() - 20;
+        T.titlePlate(g, font, title, f.cx(), f.y() + 4);
+        int x = f.x() + 12, y = f.y() + 24, w = f.w() - 24;
         if (!last.inTeam()) {
             Tidepool.glyphLarge(g, "team", f.cx() - 16, y);
             y += 38;
@@ -69,29 +72,28 @@ public class TeamScreen extends Screen {
                     : new String[]{"Craft a Kinship Charm (bone, string,", "gold nugget) and use it on a player.",
                     "They use theirs on you to accept.", "", "Teammates can revive you, use your", "Nest, and your packs defend each other."};
             for (String line : help) {
-                Tidepool.centred(g, font, line, f.cx(), y, Tidepool.TEXT, false);
+                Tidepool.centred(g, font, line, f.cx(), y, T.text(), false);
                 y += 11;
             }
             for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
             return;
         }
-        String count = last.members().size() + " / " + last.maxSize() + " members";
-        Tidepool.centred(g, font, count, f.cx(), y - 4, Tidepool.MUTED, false);
+        String count = last.members().size() + " of " + last.maxSize() + " members";
+        Tidepool.centred(g, font, count, f.cx(), y - 4, T.muted(), false);
         y += 8;
         for (TeamInfoPayload.Member m : last.members()) {
             if (y + 26 > f.bottom() - 32) break;
-            if (m.self()) Tidepool.cardSelected(g, x, y, w, 26);
-            else Tidepool.card(g, x, y, w, 26);
+            if (m.self()) T.cardSelected(g, x, y, w, 26);
+            else T.card(g, x, y, w, 26);
             Tidepool.medallion(g, x + 1, y + 1, m.downed());
             Tidepool.glyph(g, m.downed() ? "rapport" : "team", x + 5, y + 5);
             if (m.downed()) Tidepool.icon(g, "downed", x + 8, y + 8);
             Tidepool.medallionRim(g, x + 1, y + 1, m.downed());
-            int nameColour = m.downed() ? Tidepool.BAD_LIGHT : m.self() ? Tidepool.GILT : Tidepool.TEXT;
-            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " (you)" : ""), w - 120), x + 30, y + 5, nameColour, false);
-            g.drawString(font, m.state(), x + 30, y + 15, m.downed() ? Tidepool.BAD : Tidepool.MUTED, false);
-            // Level as a small gem badge on the right.
+            int down = 0xFFA4301E;
+            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " (you)" : ""), w - 80), x + 30, y + 5, m.downed() ? down : T.cardText(), false);
+            g.drawString(font, Tidepool.fit(font, m.state(), w - 80), x + 30, y + 15, m.downed() ? down : T.cardMuted(), false);
             String lv = "Lv " + m.level();
-            Tidepool.chip(g, font, x + w - 8 - font.width(lv) - 8, y + 7, lv, Tidepool.SAND);
+            Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
             y += 29;
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);

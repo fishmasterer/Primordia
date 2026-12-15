@@ -28,6 +28,7 @@ import dev.primordia.neoforge.network.SaveGenomePayload;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import net.minecraft.client.gui.components.Checkbox;
@@ -125,8 +126,16 @@ public class EditorScreen extends Screen {
 
     // ---- layout and widgets ------------------------------------------------------------------------------
 
+    /** The editor is a rock pool: basalt rims, teal water, glassy cards. */
+    private static final Theme T = Theme.POOL;
+
+    private static TidepoolButton.Builder tb(Component text, Button.OnPress onPress) {
+        return TidepoolButton.tide(text, onPress).theme(T);
+    }
+
     @Override
     protected void init() {
+        this.font = Tidepool.font();
         leftW = Math.min(130, width / 4);
         rightW = Math.min(150, width / 3);
         rightX = width - rightW - 6;
@@ -146,16 +155,16 @@ public class EditorScreen extends Screen {
     private void buildToolbar() {
         toolbar.clear();
         int y = prevY0 + 2, x = prevX1 - 2;
-        Button penButton = TidepoolButton.tide(Component.literal(pen ? "Back to editing" : "Test pen"), b -> togglePen())
+        Button penButton = tb(Component.literal(pen ? "Back to editing" : "Test pen"), b -> togglePen())
                 .bounds(x - 86, y, 86, 14)
                 .tooltip(Tooltip.create(Component.literal("Walk this body around before you spend DNA. W/S to walk, A/D to turn, Space to jump.")))
                 .build();
         addRenderableWidget(penButton);
         toolbar.add(penButton);
         if (pen) return;
-        Button redo = TidepoolButton.tide(Component.literal("Redo"), b -> redo()).bounds(x - 86 - 36, y, 34, 14).build();
+        Button redo = tb(Component.literal("Redo"), b -> redo()).bounds(x - 86 - 36, y, 34, 14).build();
         redo.active = history.canRedo();
-        Button undo = TidepoolButton.tide(Component.literal("Undo"), b -> undo()).bounds(x - 86 - 72, y, 34, 14).build();
+        Button undo = tb(Component.literal("Undo"), b -> undo()).bounds(x - 86 - 72, y, 34, 14).build();
         undo.active = history.canUndo();
         addRenderableWidget(undo);
         addRenderableWidget(redo);
@@ -198,8 +207,8 @@ public class EditorScreen extends Screen {
         for (int i = from; i < Math.min(parts.size(), from + perPage); i++) {
             PartDefinition def = parts.get(i);
             boolean unlocked = ClientState.unlocked().contains(def.id());
-            String label = prettyName(def.id()) + "  " + def.cost();
-            Button b = TidepoolButton.tide(Component.literal(label), btn -> {
+            String label = prettyName(def.id());
+            Button b = tb(Component.literal(label), btn -> {
                         draft = GenomeEdits.addPart(draft, def);
                         selected = draft.parts().size() - 1;
                         rebuildWidgets();
@@ -208,15 +217,16 @@ public class EditorScreen extends Screen {
                     .tooltip(Tooltip.create(Component.literal(unlocked
                             ? describe(def)
                             : "Locked. " + def.unlock().hint() + ".")))
+                    .cost(def.cost())
                     .build();
             b.active = unlocked;
             addRenderableWidget(b);
         }
         if (pages > 1) {
             int y = height - 26;
-            addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> { palettePage = (palettePage + pages - 1) % pages; rebuildWidgets(); })
+            addRenderableWidget(tb(Component.literal("<"), b -> { palettePage = (palettePage + pages - 1) % pages; rebuildWidgets(); })
                     .bounds(6, y, 20, 16).build());
-            addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> { palettePage = (palettePage + 1) % pages; rebuildWidgets(); })
+            addRenderableWidget(tb(Component.literal(">"), b -> { palettePage = (palettePage + 1) % pages; rebuildWidgets(); })
                     .bounds(leftW - 14, y, 20, 16).build());
         }
     }
@@ -231,9 +241,9 @@ public class EditorScreen extends Screen {
         selected = Math.max(0, Math.min(selected, draft.parts().size() - 1));
         PartPlacement p = draft.parts().get(selected);
 
-        addRenderableWidget(TidepoolButton.tide(Component.literal("<"), b -> { selected = (selected + draft.parts().size() - 1) % draft.parts().size(); rebuildWidgets(); })
+        addRenderableWidget(tb(Component.literal("<"), b -> { selected = (selected + draft.parts().size() - 1) % draft.parts().size(); rebuildWidgets(); })
                 .bounds(x, y, 16, 16).build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal(">"), b -> { selected = (selected + 1) % draft.parts().size(); rebuildWidgets(); })
+        addRenderableWidget(tb(Component.literal(">"), b -> { selected = (selected + 1) % draft.parts().size(); rebuildWidgets(); })
                 .bounds(x + w - 16, y, 16, 16).build());
 
         int half = (w - 4) / 2;
@@ -248,7 +258,7 @@ public class EditorScreen extends Screen {
                 .pos(x + half + 4, y + 36).selected(p.mirror())
                 .onValueChange((cb, v) -> { updateSelected(GenomeEdits.withMirror(current(), v)); rebuildWidgets(); })
                 .build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal("Remove part"), b -> {
+        addRenderableWidget(tb(Component.literal("Remove part"), b -> {
                     draft = GenomeEdits.removePart(draft, selected);
                     selected = Math.min(selected, draft.parts().size() - 1);
                     rebuildWidgets();
@@ -277,16 +287,16 @@ public class EditorScreen extends Screen {
         y += 20;
 
         int third = (w - 4) / 3;
-        addRenderableWidget(TidepoolButton.tide(Component.literal("Base"), b -> cyclePaint(0)).bounds(x, y, third, 16).build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal("Accent"), b -> cyclePaint(1)).bounds(x + third + 2, y, third, 16).build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal("Detail"), b -> cyclePaint(2)).bounds(x + 2 * third + 4, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal("Base"), b -> cyclePaint(0)).bounds(x, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal("Accent"), b -> cyclePaint(1)).bounds(x + third + 2, y, third, 16).build());
+        addRenderableWidget(tb(Component.literal("Detail"), b -> cyclePaint(2)).bounds(x + 2 * third + 4, y, third, 16).build());
 
         int by = height - 22;
         int halfW = (w - 4) / 2;
-        Button save = TidepoolButton.tide(Component.literal("Save"), b -> save()).bounds(x, by, halfW, 18).primary().build();
+        Button save = tb(Component.literal("Save"), b -> save()).bounds(x, by, halfW, 18).primary().build();
         save.active = canSave();
         addRenderableWidget(save);
-        addRenderableWidget(TidepoolButton.tide(Component.literal("Cancel"), b -> onClose()).bounds(x + halfW + 4, by, halfW, 18).build());
+        addRenderableWidget(tb(Component.literal("Cancel"), b -> onClose()).bounds(x + halfW + 4, by, halfW, 18).build());
     }
 
     private PartPlacement current() {
@@ -342,28 +352,26 @@ public class EditorScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         Tidepool.scrim(g, width, height);
-        Tidepool.panel(g, 1, 1, leftW + 10, height - 2);
-        Tidepool.panel(g, rightX - 5, 1, rightW + 10, height - 2);
-        g.blitSprite(Tidepool.sprite("well"), prevX0 - 2, prevY0 - 2, prevX1 - prevX0 + 4, prevY1 - prevY0 + 4);
+        // Three pools side by side; the rims run off the screen edges so the content keeps clear of them.
+        T.panel(g, -4, -4, leftW + 15, height + 8);
+        T.panel(g, rightX - 8, -4, rightW + 13, height + 8);
+        T.panel(g, leftW + 12, -4, rightX - 9 - (leftW + 12), height + 8);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        Tidepool.heading(g, font, "Parts", 8, 8);
-        String title = draft.name() + "  ·  generation " + original.generation();
+        T.heading(g, font, "Parts", 8, 8, 0);
         int tcx = (prevX0 + prevX1) / 2;
-        int bw = Math.min(prevX1 - prevX0, font.width(title) + 56);
-        Tidepool.banner(g, tcx - bw / 2, 0, bw, 18);
-        Tidepool.glowText(g, font, Tidepool.fit(font, title, bw - 40), tcx - Math.min(font.width(title), bw - 40) / 2, 5, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
 
         // Preview creature.
         renderPreview(g);
         if (selected >= 0) {
             g.drawCenteredString(font, "Part " + (selected + 1) + "/" + draft.parts().size() + ": "
-                    + prettyName(current().partId()), (prevX0 + prevX1) / 2, controlsY + 4, Tidepool.SAND);
+                    + prettyName(current().partId()), (prevX0 + prevX1) / 2, controlsY + 4, T.head());
         } else {
-            Tidepool.centred(g, font, "Click a part on the left to add it", (prevX0 + prevX1) / 2, controlsY + 4, Tidepool.MUTED, false);
+            Tidepool.centred(g, font, "Click a part on the left to add it", (prevX0 + prevX1) / 2, controlsY + 4, T.muted(), false);
         }
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
@@ -408,19 +416,19 @@ public class EditorScreen extends Screen {
         int[] colours = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
         for (int i = 0; i < 6; i++) {
             int ry = y + i * 10;
-            g.drawString(font, STAT_NAMES[i], x, ry, Tidepool.TEXT, false);
+            g.drawString(font, STAT_NAMES[i], x, ry, T.text(), false);
             double was = Math.min(1, b[i] / STAT_MAX[i]), is = Math.min(1, n[i] / STAT_MAX[i]);
-            Tidepool.bar(g, barX, ry + 1, barW, was, colours[i], is - was); // the live change shows as a green or red sliver
+            T.bar(g, barX, ry + 1, barW, was, colours[i], is - was); // the live change shows as a green or red sliver
         }
         y += 64;
 
         g.drawString(font, "Complexity " + now.complexity() + "/" + GenomeValidator.MAX_COMPLEXITY, x, y,
-                now.complexity() > GenomeValidator.MAX_COMPLEXITY ? Tidepool.BAD : Tidepool.TEXT, false);
+                now.complexity() > GenomeValidator.MAX_COMPLEXITY ? Tidepool.BAD : T.text(), false);
         y += 10;
         int cost = StatCalculator.editCost(original, draft, PartDataLoader.INSTANCE);
         Tidepool.icon(g, "dna", x, y - 1);
         g.drawString(font, "Cost " + cost + "  (have " + ClientState.dna() + ")", x + 11, y,
-                cost > ClientState.dna() ? Tidepool.BAD : Tidepool.DNA, false);
+                cost > ClientState.dna() ? Tidepool.BAD : T.dna(), false);
         y += 10;
         dev.primordia.core.progress.Diet diet = dev.primordia.core.progress.Diet.of(draft, PartDataLoader.INSTANCE);
         g.drawString(font, "Diet: " + switch (diet) {
@@ -428,12 +436,12 @@ public class EditorScreen extends Screen {
             case HERBIVORE -> "herbivore (plants)";
             case CARNIVORE -> "carnivore (meat, fish)";
             case OMNIVORE -> "omnivore (anything)";
-        }, x, y, diet == dev.primordia.core.progress.Diet.NONE ? Tidepool.ATTACK : Tidepool.TEXT, false);
+        }, x, y, diet == dev.primordia.core.progress.Diet.NONE ? Tidepool.ATTACK : T.text(), false);
         y += 10;
         if (!now.abilities().isEmpty()) {
             String abilities = String.join(", ", now.abilities().stream().map(EditorScreen::prettyName).sorted().toList());
             for (var line : font.split(Component.literal(abilities), w)) {
-                g.drawString(font, line, x, y, Tidepool.DNA_LIGHT, false);
+                g.drawString(font, line, x, y, T.dna(), false);
                 y += 9;
             }
         }

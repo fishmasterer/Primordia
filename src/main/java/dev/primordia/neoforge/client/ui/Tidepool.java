@@ -1,8 +1,11 @@
 package dev.primordia.neoforge.client.ui;
 
 import dev.primordia.neoforge.Primordia;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -16,7 +19,8 @@ import java.util.Map;
  * {@code textures/gui/sprites/tidepool/} (made by tools/art/make_ui.py and make_ui_ornate.py). Screens and HUD
  * layers draw only through this class so they all look the same. See docs/ui-kit.md for the guide.
  *
- * <p>Everything sits on whole GUI pixels and uses vanilla's font at 1x. Panels, cards, buttons and gauges are
+ * <p>Everything sits on whole GUI pixels. Text uses Primordia's own fonts: {@link #font()} (the rounded body face)
+ * for everything, and {@link #title} (the chunky title face) for titles and headings. Menus pick a {@link Theme}. Panels, cards, buttons and gauges are
  * nine-slice sprites; medallions, slots and badges are fixed-size sprites.
  */
 public final class Tidepool {
@@ -127,9 +131,46 @@ public final class Tidepool {
 
     // ---- text --------------------------------------------------------------------------------------------------
 
+    // ---- fonts -------------------------------------------------------------------------------------------------
+
+    /** The chunky title face (assets/primordia/font/title.json). */
+    public static final ResourceLocation TITLE_FONT = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "title");
+    /** The rounded body face (assets/primordia/font/body.json); falls back to vanilla for missing characters. */
+    public static final ResourceLocation BODY_FONT = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "body");
+    private static Font bodyFont;
+
+    /**
+     * A Font whose default face is Primordia's body face, so plain {@code drawString} calls and widgets use it.
+     * Screens set {@code this.font = Tidepool.font()} in init. Other styled fonts (the title face) pass through.
+     */
+    public static Font font() {
+        if (bodyFont == null) {
+            Font base = Minecraft.getInstance().font;
+            bodyFont = new Font(rl -> base.getFontSet(Style.DEFAULT_FONT.equals(rl) ? BODY_FONT : rl), false);
+        }
+        return bodyFont;
+    }
+
+    /** Text in the title face. Its caps sit 2px above the body caps and share their baseline. */
+    public static Component title(String s) {
+        return Component.literal(s).withStyle(st -> st.withFont(TITLE_FONT));
+    }
+
+    /** A title-face line with a soft glow, as on the stone banner. */
+    public static void glowTitle(GuiGraphics g, Font font, String s, int x, int y, int colour, int glow) {
+        Component c = title(s);
+        int halo = (glow & 0x00FFFFFF) | 0x90000000;
+        g.drawString(font, c, x - 1, y, halo, false);
+        g.drawString(font, c, x + 1, y, halo, false);
+        g.drawString(font, c, x, y - 1, halo, false);
+        g.drawString(font, c, x, y + 1, halo, false);
+        g.drawString(font, c, x + 1, y + 1, INK, false);
+        g.drawString(font, c, x, y, colour, false);
+    }
+
     /** A heading: sand, no shadow (on panels). */
     public static void heading(GuiGraphics g, Font font, String s, int x, int y) {
-        g.drawString(font, s, x, y, SAND, false);
+        g.drawString(font, title(s), x, y, SAND, false);
     }
 
     /** A title with a soft outline glow: gilt on banners, DNA light on DNA counts. */

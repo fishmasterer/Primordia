@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
+import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.network.NestActionPayload;
 import dev.primordia.neoforge.network.OpenNestPayload;
@@ -33,6 +34,15 @@ public class NestScreen extends Screen {
         else mc.setScreen(new NestScreen(msg));
     }
 
+    /** The Nest hub is woven twigs over a down lining, with eggshell cards. */
+    private static final Theme T = Theme.NEST;
+    private static final int CARD_TITLE = 0xFF6A2410;
+
+    @Override
+    protected void init() {
+        this.font = Tidepool.font();
+    }
+
     @Override
     public boolean isPauseScreen() {
         return false;
@@ -46,33 +56,36 @@ public class NestScreen extends Screen {
     private Card[] cards() {
         boolean room = nest.pack() < nest.packLimit();
         return new Card[]{
-                new Card("nest_evolve", "Evolve", "Spend DNA on your body", true, true),
-                new Card("nest_call", "Call Out", nest.herd() == 0 ? "No one is waiting" : room ? nest.herd() + " waiting here" : "Your pack is full",
+                new Card("nest_evolve", "Evolve", "Reshape body", true, true),
+                new Card("nest_call", "Call Out", nest.herd() == 0 ? "No one waiting" : room ? nest.herd() + " waiting" : "Pack is full",
                         true, nest.herd() > 0 && room),
-                new Card("nest_food", "Food Store", nest.food() + " / " + nest.foodCapacity(), false, true),
-                new Card("nest_home", "Home", "You respawn here", false, true)};
+                new Card("nest_food", "Food Store", nest.food() + " of " + nest.foodCapacity(), false, true),
+                new Card("nest_home", "Home", "Your respawn", false, true)};
     }
 
     private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
-        int cw = 104, ch = 54;
-        int x = i % 2 == 0 ? f.x() + 10 : f.right() - 10 - cw;
-        int y = f.y() + 30 + (i / 2) * (ch + 8);
+        int cw = 112, ch = 52;
+        int x = i % 2 == 0 ? f.x() + 12 : f.right() - 12 - cw;
+        int y = f.y() + 26 + (i / 2) * (ch + 8);
         return new Tidepool.Rect(x, y, cw, ch);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = Tidepool.frame(width, height, 340, 186);
-        Tidepool.panel(g, f);
-        String title = nest.owner().isEmpty() ? "Nest" : nest.owner() + "'s Nest";
-        int bw = Math.min(f.w() - 60, font.width(title) + 80);
-        Tidepool.banner(g, f.cx() - bw / 2, f.y() - 5, bw, 22);
-        Tidepool.glowText(g, font, title, f.cx() - font.width(title) / 2, f.y() + 2, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+        T.panel(g, f);
+        String title = Tidepool.fit(font, nest.owner().isEmpty() ? "Nest" : nest.owner() + "'s Nest", 150);
+        T.titlePlate(g, font, title, f.cx(), f.y() + 4);
 
         // Your creature in the middle, on a floor disc.
         int px0 = f.cx() - 52, py0 = f.y() + 26, px1 = f.cx() + 52, py1 = f.bottom() - 30;
-        Tidepool.card(g, px0, py0, px1 - px0, py1 - py0);
+        // A soft hollow in the lining for the creature to stand in.
+        int hy = py1 - 12;
+        for (int k = 0; k < 8; k++) {
+            int half = (int) Math.round(48 * Math.sqrt(1 - Math.pow((k - 3.5) / 4.0, 2)));
+            g.fill(f.cx() - half, hy + k, f.cx() + half, hy + k + 1, 0x70140C06);
+        }
         ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px1 - 4, py1 - 4,
                 (float) (-35 + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, true,
                 new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
@@ -83,14 +96,14 @@ public class NestScreen extends Screen {
             Card c = cards[i];
             Tidepool.Rect r = cardRect(f, i);
             boolean hot = c.action && c.enabled && r.contains(mouseX, mouseY);
-            if (hot) Tidepool.cardSelected(g, r.x(), r.y(), r.w(), r.h());
-            else Tidepool.card(g, r.x(), r.y(), r.w(), r.h());
+            if (hot) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
+            else T.card(g, r.x(), r.y(), r.w(), r.h());
             if (!c.enabled) g.setColor(0.55f, 0.6f, 0.6f, 0.7f);
             Tidepool.glyphLarge(g, c.icon, r.x() + 5, r.y() + 5);
             g.setColor(1, 1, 1, 1);
-            g.drawString(font, c.title, r.x() + 41, r.y() + 9, hot ? Tidepool.GILT : c.enabled ? Tidepool.SAND : Tidepool.FAINT, false);
-            g.drawString(font, Tidepool.fit(font, c.line, r.w() - 46), r.x() + 41, r.y() + 21, c.enabled ? Tidepool.TEXT : Tidepool.FAINT, false);
-            if (i == 2) Tidepool.gauge(g, r.x() + 40, r.y() + 34, r.w() - 46, nest.food() / (double) Math.max(1, nest.foodCapacity()), Tidepool.ATTACK, 4);
+            g.drawString(font, Tidepool.title(c.title), r.x() + 41, r.y() + 8, c.enabled ? CARD_TITLE : T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, c.line, r.w() - 46), r.x() + 41, r.y() + 20, c.enabled ? T.cardText() : T.cardMuted(), false);
+            if (i == 2) Theme.SPECIMEN.bar(g, r.x() + 41, r.y() + 34, r.w() - 48, nest.food() / (double) Math.max(1, nest.foodCapacity()), Tidepool.ATTACK);
             if (i == 1) {
                 for (int k = 0; k < Math.min(8, nest.herdCapacity()); k++) {
                     Tidepool.gem(g, k < nest.herd() ? "dna" : "sand", r.x() + 40 + k * 8, r.y() + 34);
@@ -98,7 +111,7 @@ public class NestScreen extends Screen {
             }
             if (c.action) {
                 String hint = c.enabled ? "Click" : "";
-                g.drawString(font, hint, r.right() - 5 - font.width(hint), r.bottom() - 11, Tidepool.MUTED, false);
+                g.drawString(font, hint, r.right() - 6 - font.width(hint), r.bottom() - 11, T.cardMuted(), false);
             }
             if (r.contains(mouseX, mouseY)) {
                 tip = switch (i) {
@@ -110,16 +123,15 @@ public class NestScreen extends Screen {
                 };
             }
         }
-        String foot = "Pack " + nest.pack() + "/" + nest.packLimit();
-        Tidepool.icon(g, "parts", f.cx() - (font.width(foot) + 12) / 2, f.bottom() - 21);
-        g.drawString(font, foot, f.cx() - (font.width(foot) + 12) / 2 + 12, f.bottom() - 20, Tidepool.MUTED, false);
-        if (tip != null) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        String foot = "Pack " + nest.pack() + " of " + nest.packLimit();
+        Tidepool.centred(g, font, foot, f.cx(), f.bottom() - 20, T.text(), false);
+        if (tip != null) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
-            Tidepool.Rect f = Tidepool.frame(width, height, 340, 186);
+            Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
             Card[] cards = cards();
             for (int i = 0; i < 2; i++) {
                 if (cards[i].enabled && cardRect(f, i).contains(mx, my)) {

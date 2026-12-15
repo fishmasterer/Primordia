@@ -1,0 +1,138 @@
+# Tidepool UI kit
+
+Every Primordia screen and HUD element draws through one kit: shared fonts, icons, medallions, slots and gauges,
+with a skin (a `Theme`) per menu so each one fits its context. The HUD and anything without a skin of its own use the
+ornate sea-stone and gold. The rules come from the "Interface style"
+section of the art style guide (https://claude.ai/artifact/CGWmU4X4CBh652VyS1fwkV).
+
+| Piece | Where |
+| --- | --- |
+| Palette, layout constants, drawing helpers | `client/ui/Tidepool.java` |
+| Menu skins: sprite family plus colours | `client/ui/Theme.java` |
+| Buttons (normal, primary, part palette rows with a DNA cost) | `client/ui/TidepoolButton.java` |
+| Live creature portrait in a GUI rectangle | `client/ui/CreaturePortrait.java` |
+| Sprites (GUI atlas, `primordia:tidepool/<name>`) | `assets/primordia/textures/gui/sprites/tidepool/` |
+| Sprite generators (run from the repo root) | `tools/art/make_ui.py` (calls `make_ui_ornate.py`, `make_ui_themes.py`) |
+| Fonts | `assets/primordia/font/{title,body}.json`, made by `tools/art/make_title_font.py` and `make_body_font.py` |
+
+Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by hand: change the script and run it.
+
+## Rules
+
+- Everything sits on whole GUI pixels. Text uses Primordia's fonts at 1x: set `this.font = Tidepool.font()` at the
+  top of `init()` (the rounded body face becomes the default, so widgets and `drawString` use it), and draw titles and
+  headings with `Tidepool.title("…")`, the chunky title face. Test at 427x240 (GUI scale 2 on the smallest
+  window) and 960x540.
+- Screens draw a centred frame: `Tidepool.frame(width, height, w, h)` caps it at 400x230. Bigger GUI spaces get more
+  margin, not wider screens.
+- Override `renderBackground` to call `Tidepool.scrim(g, width, height)` instead of the vanilla blur.
+- Pick the `Theme` that fits the menu and draw panels, cards, buttons, bars, title plates, headings and tooltips
+  through it. Text colours come from the theme (`text`, `muted`, `head`, `dna`, `cardText`, `cardMuted`, `title`).
+- Never put text on a busy texture. Card and button faces in every skin are flat for that reason.
+- Other colours come from `Tidepool` constants only. Stats always use their own colour: `HEALTH`, `SPEED`, `ATTACK`,
+  `ARMOUR`, `SENSES`, `JUMP`. DNA amounts use `DNA` (with `glowText` for big numbers). Headings use `SAND`.
+- One primary (gold) button per screen: `TidepoolButton.of("Save", b -> save(), x, y, 80).primary()`.
+- HUD text has a shadow; text on panels does not.
+- 3D content (portraits, items) draws at z 150 or so. Anything that must sit over it (the medallion rim, tooltips)
+  is drawn at a higher z by the kit already.
+
+## Building a screen
+
+```java
+public class MyScreen extends Screen {
+    @Override
+    public void renderBackground(GuiGraphics g, int mx, int my, float pt) {
+        Tidepool.scrim(g, width, height);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mx, int my, float pt) {
+        super.render(g, mx, my, pt);                       // scrim, then widgets
+        Tidepool.Rect f = Tidepool.frame(width, height, 320, 200);
+        Tidepool.panel(g, f);
+        // A title banner over the top edge.
+        int bw = font.width("Journal") + 80;
+        Tidepool.banner(g, f.cx() - bw / 2, f.y() - 5, bw, 22);
+        Tidepool.glowText(g, font, "Journal", f.cx() - font.width("Journal") / 2, f.y() + 2, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        // Sections: a heading with a gilded rule.
+        Tidepool.heading(g, font, "Species", f.x() + 10, f.y() + 30);
+        Tidepool.divider(g, f.x() + 60, f.y() + 33, f.w() - 70);
+        // Cards for list rows; cardSelected for the chosen one.
+        Tidepool.cardSelected(g, f.x() + 10, f.y() + 44, 120, 26);
+        // A creature on a floor disc.
+        CreaturePortrait.draw(g, genome, x0, y0, x1, y1, -35, 12, true, FaceInput.NONE);
+        // Tooltips last.
+        if (hovering) Tidepool.tooltip(g, font, List.of("Grazer", "+2 health", "-1 speed"), mx, my, width, height);
+    }
+}
+```
+
+If widgets must draw over your panel, do not call `super.render` after the panel (it would draw the scrim again);
+render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see `TeamScreen`).
+
+## Themes and fonts
+
+| Theme | Used by | Look |
+| --- | --- | --- |
+| `STONE` | HUD, fallback | sea-stone, gilded trim, rivets |
+| `SPECIMEN` | status card (B) | cream paper, sepia rules, rust title plate, "Fig. 1" sketch frame |
+| `NEST` | Nest hub | woven twigs, down lining, plain eggshell cards, straw selection |
+| `CAMP` | team screen (K) | tanned hide, lacing, painted band |
+| `POOL` | body editor | basalt rim, teal water, glassy cards |
+| `JOURNAL` | creature journal | stitched leather, ruled pages |
+
+```java
+private static final Theme T = Theme.JOURNAL;
+
+@Override protected void init() {
+    this.font = Tidepool.font();
+    addRenderableWidget(TidepoolButton.tide(Component.literal("Close"), b -> onClose()).bounds(x, y, 60, 16).theme(T).build());
+}
+
+@Override public void render(GuiGraphics g, int mx, int my, float pt) {
+    super.render(g, mx, my, pt);
+    Tidepool.Rect f = Tidepool.frame(width, height, 340, 200);
+    T.panel(g, f);
+    T.titlePlate(g, font, "Journal", f.cx(), f.y() + 4);   // plate straddles the top edge
+    T.heading(g, font, "Species met", f.x() + 12, f.y() + 24, 120); // title face plus a hairline
+    T.card(g, f.x() + 12, f.y() + 36, 120, 26);
+    g.drawString(font, "Plains grazer", f.x() + 18, f.y() + 41, T.cardText(), false);
+    T.bar(g, f.x() + 12, f.y() + 70, 100, 0.6, 0xFF4FA25E);
+    if (hovering) T.tooltip(g, font, List.of("Plains grazer", "+ likes dancing"), mx, my, width, height);
+}
+```
+
+The title face's caps are 9px tall and sit 2px above the body face's 7px caps, on the same baseline, so a heading
+drawn at the same `y` as body text lines up. Sprites for a skin are `<prefix>_panel`, `_card`, `_card_selected`,
+`_button`, `_button_hover`, `_button_primary`, `_button_primary_hover`, `_button_disabled`, `_tab`, `_tab_selected`
+and `_plate`.
+
+## Helpers
+
+| Call | Draws |
+| --- | --- |
+| `panel`, `card`, `cardSelected`, `hudPanel` | Nine-slice frames: main panel (min 16x16, rivets in corners), raised card, gilt-edged card, quiet HUD plate |
+| `banner(x, y, w, h)` | Title plate with scroll ends (min 34x18) |
+| `divider(x, y, w)` | Gilded rule with a centre gem |
+| `heading`, `glowText`, `right`, `centred`, `fit`, `number` | Text helpers (`fit` adds an ellipsis, `number` adds thousands separators) |
+| `icon(name)` | 9x9 icons: `health speed attack armour senses jump dna complexity parts level diet_plant diet_meat diet_omni order_follow order_stay order_hunt lock downed miss miss_empty heart_social` |
+| `glyph(name)`, `glyphLarge(name)` | 16x16 icons at 16 or 32 px: `ability_lunge ability_roar ability_dash ability_style display_call display_dance display_flare display_glow stance_combat stance_social nest_evolve nest_call nest_food nest_home team pack rapport` |
+| `gem("dna" / "sand" / "coral")` | 7x7 cut gem bullet |
+| `bar(x, y, w, frac, colour[, delta])` | Compact 5 px bar for 9 px rows; `delta` shows a green or red sliver for a live change |
+| `gauge(x, y, w, frac, colour, ticks)` | Ornate 7 px bar with gilded caps and tick marks |
+| `chip(font, x, y, text, colour)` | Rounded tag, returns its width |
+| `medallion(x, y, downed)` + `medallionRim(...)` | 24x24 round portrait frame; draw contents at (x+4, y+4, 16x16) between the two |
+| `levelBadge(font, x, y, level, frac)` | 24x24 badge with a clockwise DNA ring |
+| `slot(font, x, y, glyph, key, cooldown, usable, tint)` | 22x22 carved ability slot with clockwise cooldown sweep, stance glow when ready, lock when unusable |
+| `sweep`, `ring` | Clockwise cooldown sweep over a square; progress ring |
+| `tooltip(font, lines, mx, my, w, h)` | First line in sand; lines starting with + or - in green or red |
+
+## HUD layout (see `client/Hud.java`)
+
+- Top left: pack roster from `HudStatePayload` (portrait medallion, name, order icon, health gauge; coral medallion and
+  a pulsing countdown when downed; free slots up to the pack limit).
+- Left of the hotbar: level badge and DNA (moves left when the offhand slot shows).
+- Right of the hotbar: stance medallion (V) then the ability or display slots (moves right for the offhand slot or
+  the hotbar attack indicator).
+- Beside the hunger bar: diet icon (survival only).
+- Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.

@@ -735,4 +735,6 @@ if __name__ == "__main__":
     art_icons16()
     import make_ui_ornate
     make_ui_ornate.run()
+    import make_ui_themes
+    make_ui_themes.run()
     print("wrote", OUT)

@@ -1,0 +1,160 @@
+package dev.primordia.neoforge.client.ui;
+
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+/**
+ * A menu skin: which sprite family to draw ({@code <prefix>_panel}, {@code _card}, {@code _button} and so on, made
+ * by tools/art/make_ui_themes.py) and the colours that read well on it. Each menu picks the theme that fits its
+ * context, so the status card looks like a naturalist's specimen sheet and the Nest like woven twigs.
+ *
+ * <p>{@link #STONE} is the ornate sea-stone and gold used by the HUD and anything without a theme of its own.
+ *
+ * @param prefix     sprite family; empty for the stone kit
+ * @param text       body text on the panel
+ * @param muted      secondary text on the panel
+ * @param head       headings and the selected accent
+ * @param dna        DNA counts
+ * @param trough     bar outline
+ * @param troughFill bar background
+ * @param title      text on a title plate or a primary button
+ * @param cardText   text on a card or a normal button
+ * @param cardMuted  secondary text on a card
+ * @param rule       hairlines under headings
+ */
+public record Theme(String prefix, int text, int muted, int head, int dna, int trough, int troughFill,
+                    int title, int cardText, int cardMuted, int rule) {
+
+    public static final Theme STONE = new Theme("", Tidepool.TEXT, Tidepool.MUTED, Tidepool.SAND, Tidepool.DNA,
+            Tidepool.INK, Tidepool.TRACK, 0xFF2A2214, Tidepool.TEXT, Tidepool.MUTED, 0xFF8C6A2A);
+    /** Status card: cream paper, sepia ink, rust plate. */
+    public static final Theme SPECIMEN = new Theme("specimen", 0xFF3B2A1A, 0xFF7A6448, 0xFFA4472E, 0xFF1F8A7C,
+            0xFF3B2A1A, 0xFFE2D2AE, 0xFFFBEFD8, 0xFF3B2A1A, 0xFF7A6448, 0xFFB79E78);
+    /** Nest hub: woven twigs, down lining, eggshell cards. */
+    public static final Theme NEST = new Theme("nest", 0xFFF3E6CC, 0xFFBFA888, 0xFFE2B85A, 0xFF7FE3D4,
+            0xFF24180E, 0xFF2A1E14, 0xFF3A2B1E, 0xFF2A1E12, 0xFF6E5034, 0xFF7C5A36);
+    /** Journal: stitched leather and ruled pages. */
+    public static final Theme JOURNAL = new Theme("journal", 0xFF2E2A3A, 0xFF7B6E5C, 0xFF7A3B2A, 0xFF1F8A7C,
+            0xFF5A3A22, 0xFFE6D9B8, 0xFFF2E8D0, 0xFF2E2A3A, 0xFF7B6E5C, 0xFFC98C7C);
+    /** Editor: basalt rock pool with teal water. */
+    public static final Theme POOL = new Theme("pool", 0xFFE6F4EF, 0xFF8FBFB8, 0xFFF0D58C, 0xFF7FE3D4,
+            0xFF07262C, 0xFF0A2E34, 0xFF06302F, 0xFFE6F4EF, 0xFF8FBFB8, 0xFF5FA9A6);
+    /** Team screen: tanned hide with lacing and a painted band. */
+    public static final Theme CAMP = new Theme("camp", 0xFF2E1C10, 0xFF6B4A2E, 0xFF7A2E1E, 0xFF1F7F73,
+            0xFF3A2414, 0xFF9C7A56, 0xFFF6E2B8, 0xFF2E1C10, 0xFF6B4A2E, 0xFF7A2E1E);
+
+    /** The sprite name for a part of this skin, e.g. {@code part("card")} → {@code "pool_card"}. */
+    public String part(String part) {
+        return prefix.isEmpty() ? part : prefix + "_" + part;
+    }
+
+    private void blit(GuiGraphics g, String part, int x, int y, int w, int h) {
+        g.blitSprite(Tidepool.sprite(part(part)), x, y, w, h);
+    }
+
+    public void panel(GuiGraphics g, int x, int y, int w, int h) { blit(g, "panel", x, y, w, h); }
+
+    public void panel(GuiGraphics g, Tidepool.Rect r) { panel(g, r.x(), r.y(), r.w(), r.h()); }
+
+    public void card(GuiGraphics g, int x, int y, int w, int h) { blit(g, "card", x, y, w, h); }
+
+    public void cardSelected(GuiGraphics g, int x, int y, int w, int h) { blit(g, "card_selected", x, y, w, h); }
+
+    public void tab(GuiGraphics g, int x, int y, int w, int h, boolean selected) {
+        blit(g, selected ? "tab_selected" : "tab", x, y, w, h);
+    }
+
+    /**
+     * A button face. {@code state}: 0 normal, 1 hover, 2 pressed, 3 disabled. The stone kit has its own pressed
+     * sprite; the skins reuse hover.
+     */
+    public void button(GuiGraphics g, int x, int y, int w, int h, int state, boolean primary) {
+        String s = switch (state) {
+            case 3 -> "button_disabled";
+            case 1, 2 -> primary ? "button_primary_hover" : (state == 2 && prefix.isEmpty() ? "button_pressed" : "button_hover");
+            default -> primary ? "button_primary" : "button";
+        };
+        blit(g, s, x, y, w, h);
+    }
+
+    /** Text colour for a button label. */
+    public int buttonText(boolean primary, boolean active) {
+        return !active ? cardMuted : primary ? title : cardText;
+    }
+
+    /**
+     * A title plate centred on {@code cx}, with the name in the title font. {@code y} is the panel's top edge: the
+     * plate straddles it. The stone kit uses its gilded banner.
+     */
+    public void titlePlate(GuiGraphics g, Font font, String name, int cx, int y) {
+        Component c = Tidepool.title(name);
+        int tw = font.width(c);
+        if (prefix.isEmpty()) {
+            int w = Math.max(tw + 40, 90);
+            Tidepool.banner(g, cx - w / 2, y - 9, w, 22);
+            Tidepool.glowTitle(g, font, name, cx - tw / 2, y + 1, Tidepool.GILT, Tidepool.GILT_SHADOW);
+            return;
+        }
+        int w = tw + 24;
+        blit(g, "plate", cx - w / 2, y - 7, w, 19);
+        g.drawString(font, c, cx - tw / 2, y - 1, title, false);
+    }
+
+    /** A heading in the title font with a hairline running to {@code x + w}. */
+    public void heading(GuiGraphics g, Font font, String s, int x, int y, int w) {
+        Component c = Tidepool.title(s);
+        int tw = font.width(c);
+        g.drawString(font, c, x, y, head, false);
+        if (w > tw + 8) g.fill(x + tw + 5, y + 4, x + w, y + 5, rule);
+    }
+
+    /** A thin bar on this theme's trough, with an optional green/red preview delta. */
+    public void bar(GuiGraphics g, int x, int y, int w, double frac, int colour, double delta) {
+        g.fill(x, y, x + w, y + 5, trough);
+        g.fill(x + 1, y + 1, x + w - 1, y + 4, troughFill);
+        int inner = w - 2;
+        double a = Math.max(0, Math.min(1, Math.min(frac, frac + delta)));
+        double b = Math.max(0, Math.min(1, Math.max(frac, frac + delta)));
+        int fa = (int) Math.round(inner * a), fb = (int) Math.round(inner * b);
+        if (fa > 0) {
+            g.fill(x + 1, y + 1, x + 1 + fa, y + 4, colour);
+            g.fill(x + 1, y + 1, x + 1 + fa, y + 2, Tidepool.lighten(colour));
+        }
+        if (fb > fa) g.fill(x + 1 + fa, y + 1, x + 1 + fb, y + 4, delta > 0 ? 0xFF4FA25E : 0xFFC24F35);
+    }
+
+    public void bar(GuiGraphics g, int x, int y, int w, double frac, int colour) { bar(g, x, y, w, frac, colour, 0); }
+
+    /** A small label chip on a card face; returns its width. */
+    public int chip(GuiGraphics g, Font font, int x, int y, String s, int colour) {
+        int w = font.width(s) + 8;
+        blit(g, "card", x, y, w, 12);
+        g.drawString(font, s, x + 4, y + 2, colour, false);
+        return w;
+    }
+
+    /** A tooltip on this theme's card: first line in the heading colour, '+'/'-' lines in good/bad. */
+    public void tooltip(GuiGraphics g, Font font, java.util.List<String> lines, int mx, int my, int sw, int sh) {
+        if (prefix.isEmpty()) { Tidepool.tooltip(g, font, lines, mx, my, sw, sh); return; }
+        if (lines.isEmpty()) return;
+        int w = 0;
+        for (String l : lines) w = Math.max(w, font.width(l));
+        w += 12;
+        int h = lines.size() * 10 + 8;
+        int x = mx + 10, y = my - 4;
+        if (x + w > sw - 2) x = mx - 10 - w;
+        if (y + h > sh - 2) y = sh - 2 - h;
+        x = Math.max(2, x);
+        y = Math.max(2, y);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        blit(g, "card", x, y, w, h);
+        for (int i = 0; i < lines.size(); i++) {
+            String l = lines.get(i);
+            int c = i == 0 ? head : l.startsWith("+") ? 0xFF4FA25E : l.startsWith("-") ? 0xFFC24F35 : cardText;
+            g.drawString(font, l, x + 6, y + 5 + i * 10, c, false);
+        }
+        g.pose().popPose();
+    }
+}
