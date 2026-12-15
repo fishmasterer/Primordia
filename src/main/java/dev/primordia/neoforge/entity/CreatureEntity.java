@@ -402,8 +402,13 @@ public class CreatureEntity extends TamableAnimal {
 
     private void clientAnimationTick() {
         CreatureRig r = rig();
-        animator.tick(r.plan(), getX() - xo, getZ() - zo, getY() - yo, onGround(),
-                net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO));
+        animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false));
+    }
+
+    /** Client only: nose-up pitch while swimming, radians. */
+    public double bodyPitch(float partialTick) {
+        return animator.pitch(partialTick);
     }
 
     /** Client only: everything the rig needs besides leg phase, interpolated for this frame. */

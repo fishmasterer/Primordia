@@ -126,6 +126,22 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor")
+    public static void bodyFitsHitboxAndEyes(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Genome body = Presets.ALL.get("starter").apply(player.getUUID());
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(body));
+        var fit = dev.primordia.neoforge.form.Forms.fit(body);
+        var box = player.getBoundingBox();
+        helper.assertTrue(Math.abs(box.getXsize() - fit.width()) < 0.01, "Hitbox width " + box.getXsize() + " should be " + fit.width());
+        helper.assertTrue(Math.abs(box.getYsize() - fit.height()) < 0.01, "Hitbox height " + box.getYsize() + " should be " + fit.height());
+        helper.assertTrue(player.getEyeHeight() <= fit.height() && player.getEyeHeight() > 0.2, "Eye height " + player.getEyeHeight());
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.empty());
+        helper.assertTrue(Math.abs(player.getBoundingBox().getXsize() - 0.6) < 0.01, "Back to a human hitbox");
+        helper.assertTrue(player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT).getValue() == 0.6, "Step height reset");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
     public static void validEditChargesDnaAndEvolves(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
         Evolution.set(player, new EvolutionData(200, PartDataLoader.INSTANCE.all().keySet()));

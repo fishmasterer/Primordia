@@ -66,13 +66,12 @@ public final class PlayerFormClient {
             e.setCanceled(true);
             float pt = e.getPartialTick();
             var rig = form.rig();
-            double height = rig.bodyHeight() + form.genome.maxRadius();
-            float scale = (float) (player.getScale() * 1.8 / Math.max(0.2, height));
-            if (Math.abs(scale - 1) < 0.03) scale = 1.0f;
+            float scale = form.drawScale(player);
             var cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-            CreatureRenderer.renderBody(player, form.genome, rig, form.animator.motion(pt), form.animator.stepOffset(pt),
+            double stepOffset = form.animator.stepOffset(pt);
+            CreatureRenderer.renderBody(player, form.genome, rig, form.animator.motion(pt), stepOffset, form.animator.pitch(pt),
                     Mth.rotLerp(pt, player.yBodyRotO, player.yBodyRot), form.downed, scale,
-                    Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()), Mth.lerp(pt, player.zo, player.getZ()),
+                    Mth.lerp(pt, player.xo, player.getX()), Mth.lerp(pt, player.yo, player.getY()) + stepOffset, Mth.lerp(pt, player.zo, player.getZ()),
                     cam, Minecraft.getInstance().getEntityRenderDispatcher().shouldRenderHitBoxes(),
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), LivingEntityRenderer.getOverlayCoords(player, 0));
             nameTag(e, pt);

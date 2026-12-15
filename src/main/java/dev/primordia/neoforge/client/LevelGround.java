@@ -18,9 +18,11 @@ public final class LevelGround implements CreatureRig.GroundHeight {
     static final double RAY_UP = 1.0, RAY_DOWN = 2.5;
 
     private final Entity entity;
-    private final double ox, oy, oz, cos, sin;
+    private final double ox, oy, oz, cos, sin, scale;
 
-    public LevelGround(Entity entity, double renderX, double renderY, double renderZ, float bodyYawDegrees) {
+    /** @param scale blocks per rig unit (players are drawn scaled to their body height) */
+    public LevelGround(Entity entity, double renderX, double renderY, double renderZ, float bodyYawDegrees, double scale) {
+        this.scale = scale > 0 ? scale : 1;
         this.entity = entity;
         this.ox = renderX;
         this.oy = renderY;
@@ -31,15 +33,16 @@ public final class LevelGround implements CreatureRig.GroundHeight {
     }
 
     @Override
-    public double at(double x, double z) {
+    public double at(double rx, double rz) {
+        double x = rx * scale, z = rz * scale;
         // Rig (x right, z forward) -> world. Forward is (-sin, cos) for Minecraft yaw; right is (-cos, -sin).
         double wx = ox - x * cos - z * sin;
         double wz = oz - x * sin + z * cos;
-        Vec3 from = new Vec3(wx, oy + RAY_UP, wz);
-        Vec3 to = new Vec3(wx, oy - RAY_DOWN, wz);
+        Vec3 from = new Vec3(wx, oy + RAY_UP * scale, wz);
+        Vec3 to = new Vec3(wx, oy - RAY_DOWN * scale, wz);
         BlockHitResult hit = entity.level().clip(
                 new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, entity));
         if (hit.getType() == HitResult.Type.MISS) return -RAY_DOWN;
-        return hit.getLocation().y - oy;
+        return (hit.getLocation().y - oy) / scale;
     }
 }
