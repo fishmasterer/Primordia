@@ -104,6 +104,9 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Integer> RAPPORT =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** Alpha or apex (a StageGoals.Rank ordinal), synced for the name and size. */
+    /** True while winding up a strike at a player: readable on the client (particles, pose). */
+    private static final EntityDataAccessor<Boolean> WINDUP =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
@@ -134,6 +137,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
+        builder.define(WINDUP, false);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -260,7 +264,7 @@ public class CreatureEntity extends TamableAnimal {
         // Wild herbivores keep their distance, further from players their species distrusts.
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
-        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -383,6 +387,15 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     // ---- client animation --------------------------------------------------------------------------------
+
+    public boolean isWindingUp() { return entityData.get(WINDUP); }
+
+    public void setWindingUp(boolean w) { entityData.set(WINDUP, w); }
+
+    /** Melee reach, widened by {@code grace} blocks sideways, for a wound-up strike. */
+    public boolean inStrikeReach(LivingEntity target, double grace) {
+        return getAttackBoundingBox().inflate(grace, 0, grace).intersects(target.getHitbox());
+    }
 
     @Override
     public void tick() {
@@ -631,6 +644,12 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void clientAnimationTick() {
+        // A readable tell before a strike at a player: angry puffs over the head while it winds up.
+        if (isWindingUp() && tickCount % 2 == 0) {
+            level().addParticle(net.minecraft.core.particles.ParticleTypes.ANGRY_VILLAGER,
+                    getX() + (random.nextDouble() - 0.5) * getBbWidth(), getY() + getBbHeight() + 0.3,
+                    getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
+        }
         CreatureRig r = rig();
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
                 onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false));
