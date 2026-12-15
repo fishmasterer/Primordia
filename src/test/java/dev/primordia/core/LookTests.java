@@ -1,0 +1,186 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.look.ArtLookup;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.GeoModel;
+import dev.primordia.core.look.Img;
+import dev.primordia.core.look.PartArt;
+import dev.primordia.core.look.Quirks;
+import dev.primordia.core.look.Ramp;
+import dev.primordia.core.part.PartSlot;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import static dev.primordia.core.CoreTests.check;
+
+/** The Tidepool look: colour ramps, the art rules the style guide says code should enforce, and the posed kit. */
+final class LookTests {
+    private LookTests() {}
+
+    static final List<String> ART = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back");
+    /** Bones each slot's art must have, besides socket. */
+    static final Map<PartSlot, List<String>> REQUIRED = Map.of(
+            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of());
+    static final Map<String, PartSlot> SLOT = Map.of("eyes_basic", PartSlot.EYES, "mouth_basic", PartSlot.MOUTH, "leg_stout", PartSlot.LEG,
+            "mouth_grazer", PartSlot.MOUTH, "spikes_back", PartSlot.DETAIL);
+    static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784);
+
+    static void run() {
+        ramps();
+        artFollowsTheRules();
+        lookBuildsAndPoses();
+        quirks();
+    }
+
+    static void ramps() {
+        int[] r = Ramp.of(0x6B5A3E);
+        check("ramp mid is the chosen colour when it needs no clamping", r[Ramp.MID] == 0x6B5A3E);
+        check("ramp steps get darker from highlight to deep", lum(r[0]) > lum(r[1]) && lum(r[1]) > lum(r[2]) && lum(r[2]) > lum(r[3]) && lum(r[3]) > lum(r[4]));
+        int[] white = Ramp.of(0xFFFFFF), black = Ramp.of(0x000000);
+        check("pure white is pulled in so it still shades", lum(white[Ramp.MID]) < 0.9 * 255 && lum(white[Ramp.HIGHLIGHT]) > lum(white[Ramp.MID]));
+        check("pure black is lifted so it still shades", lum(black[Ramp.MID]) > 40 && lum(black[Ramp.DEEP]) < lum(black[Ramp.MID]));
+        check("greys snap to the nearest of five levels", Ramp.step(240) == 0 && Ramp.step(200) == 1 && Ramp.step(140) == 2 && Ramp.step(90) == 3 && Ramp.step(10) == 4);
+        // Shadows of a green turn toward blue: their blue share grows.
+        int[] g = Ramp.of(0x4C9A3A);
+        check("shadows shift hue toward blue", share(g[Ramp.SHADOW], 0) > share(g[Ramp.MID], 0));
+        check("lights shift hue toward yellow", share(g[Ramp.LIGHT], 2) > share(g[Ramp.MID], 2));
+    }
+
+    static double lum(int c) { return 0.3 * ((c >> 16) & 255) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255); }
+
+    /** Fraction of a channel (0 blue, 1 green, 2 red) in a colour. */
+    static double share(int c, int ch) {
+        int r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
+        double sum = r + gg + b + 1e-9;
+        return (ch == 0 ? b : ch == 1 ? gg : r) / sum;
+    }
+
+    static void artFollowsTheRules() {
+        ArtLookup art = LookPreview.classpathArt();
+        for (String id : ART) {
+            PartArt a = art.get("primordia:" + id).orElse(null);
+            check(id + ": art loads", a != null);
+            if (a == null) continue;
+            GeoModel geo = a.geo();
+            var socket = geo.bone("socket");
+            check(id + ": has a socket bone at the origin", socket.isPresent() && socket.get().pivot().length() < 1e-9);
+            for (String b : REQUIRED.get(SLOT.get(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
+            boolean grid = true, uvInside = true, inflate = true;
+            for (GeoModel.Bone b : geo.bones()) {
+                for (GeoModel.Cube c : b.cubes()) {
+                    grid &= whole(c.size().x()) && whole(c.size().y()) && whole(c.size().z());
+                    grid &= half(c.origin().x()) && half(c.origin().y()) && half(c.origin().z());
+                    double i = c.inflate();
+                    inflate &= i == 0 || i == 0.25 || i == 0.5 || Math.abs(i) == 0.01;
+                    int bw = (int) (2 * c.size().z() + 2 * c.size().x()), bh = (int) (c.size().z() + c.size().y());
+                    uvInside &= c.u() >= 0 && c.v() >= 0 && c.u() + bw <= geo.textureWidth() && c.v() + bh <= geo.textureHeight();
+                }
+            }
+            check(id + ": cube sizes are whole pixels and origins on half pixels", grid);
+            check(id + ": inflate only 0.25, 0.5 or +-0.01", inflate);
+            check(id + ": every box-UV block fits the texture", uvInside);
+            check(id + ": texture matches the geometry's texture size", a.texture().w() == geo.textureWidth() && a.texture().h() == geo.textureHeight());
+            check(id + ": mask is the texture's size", a.mask().w() == a.texture().w() && a.mask().h() == a.texture().h());
+            boolean alpha = true, greys = true, mask = true;
+            int opaque = 0, glowing = 0;
+            for (int y = 0; y < a.texture().h(); y++) {
+                for (int x = 0; x < a.texture().w(); x++) {
+                    int t = a.texture().get(x, y), al = Img.alpha(t);
+                    alpha &= al == 0 || al == 255;
+                    if (al == 0) continue;
+                    opaque++;
+                    int ch = a.channel(x, y);
+                    mask &= ch >= 0;
+                    int rgb = t & 0xFFFFFF;
+                    if (ch == 3) greys &= FIXED.contains(rgb) || isGrey(rgb);
+                    else greys &= isGrey(rgb) && Ramp.GREYS[Ramp.step(rgb & 255)] == (rgb & 255);
+                    int m = a.mask().get(x, y) & 0xFFFFFF;
+                    mask &= m == 0xFF0000 || m == 0x00FF00 || m == 0x0000FF || m == 0;
+                    if (a.glow() != null && Img.alpha(a.glow().get(x, y)) > 0) glowing++;
+                }
+            }
+            check(id + ": texture alpha is only 0 or 255", alpha);
+            check(id + ": texture uses the five greys or listed fixed colours", greys);
+            check(id + ": every opaque pixel is masked red, green, blue or black", mask);
+            check(id + ": glow covers under 5% of opaque pixels", glowing <= opaque * 0.05);
+            if (a.glow() != null) check(id + ": glow matches the texture's size", a.glow().w() == a.texture().w() && a.glow().h() == a.texture().h());
+        }
+    }
+
+    static boolean whole(double v) { return Math.abs(v - Math.rint(v)) < 1e-9; }
+
+    static boolean half(double v) { return whole(v * 2); }
+
+    static boolean isGrey(int rgb) { return ((rgb >> 16) & 255) == (rgb & 255) && ((rgb >> 8) & 255) == (rgb & 255); }
+
+    static void lookBuildsAndPoses() {
+        ArtLookup art = LookPreview.classpathArt();
+        for (Paint paint : List.of(Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"),
+                new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "glow_spots"), new Paint(0xFFFFFF, 0x000000, 0xFF00FF, "spots"))) {
+            Genome g = LookPreview.starter(paint);
+            CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+            CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, art);
+            String name = "look (" + paint.pattern() + ")";
+            var pose = rig.pose(new CreatureRig.Motion(0.3, 2.5, 0.3, 1), CreatureRig.FLAT);
+            List<OrientedBox> boxes = BodyMesher.build(g, LookPreview.PARTS, rig, pose, new CreatureRig.Motion(0.3, 2.5, 0.3, 1), 0.2, look,
+                    new FaceInput(0.3, -0.1, 7, false, false));
+            boolean ok = true, skinned = true, inAtlas = true;
+            for (OrientedBox b : boxes) {
+                ok &= b.hx() > 0 && b.hy() > 0 && b.hz() > 0 && Double.isFinite(b.center().x() + b.center().y() + b.center().z());
+                ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6; // orthonormal (mirrored parts are left-handed)
+                skinned &= b.skin() != null;
+                if (b.skin() != null) for (float f : b.skin().uv()) inAtlas &= f >= 0 && f <= Math.max(look.atlas().w(), look.atlas().h());
+            }
+            check(name + ": every box is well formed", ok);
+            check(name + ": with art for every part, every box is textured", skinned);
+            check(name + ": every face's texture sits inside the atlas", inAtlas);
+            // Head size targets: head at least 0.6 of the chest's height and 25% of the body's length.
+            var head = look.piece(CreatureLook.Kind.HEAD);
+            var chest = look.piece(CreatureLook.Kind.CHEST);
+            int bodyLen = look.pieces().stream().mapToInt(CreatureLook.Piece::d).sum();
+            check(name + ": head is 0.6 to 1.2 of the chest height", head.h() >= 0.6 * chest.h() && head.h() <= 1.2 * chest.h());
+            check(name + ": head is at least a fifth of the body length (snout adds the rest)", head.d() >= 0.2 * bodyLen);
+            check(name + ": tail tapers", look.piece(CreatureLook.Kind.TAIL1).w() > look.piece(CreatureLook.Kind.TAIL2).w()
+                    && look.piece(CreatureLook.Kind.TAIL2).w() > look.piece(CreatureLook.Kind.TAIL3).w());
+            boolean pixelsFromRamps = true;
+            for (int c : look.atlas().argb()) pixelsFromRamps &= Img.alpha(c) == 0 || Img.alpha(c) == 255;
+            check(name + ": atlas alpha is only 0 or 255", pixelsFromRamps);
+        }
+        // Feet stand on the ground in a still pose.
+        Genome g = LookPreview.starter(Paint.DEFAULT);
+        CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+        CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, art);
+        var pose = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
+        var mesh = look.mesh(LookPreview.PARTS, rig, pose, null, 0, FaceInput.NONE);
+        double lowest = Double.MAX_VALUE;
+        for (OrientedBox b : mesh.boxes()) for (int i = 0; i < 8; i++) lowest = Math.min(lowest, b.corner(i).y());
+        check("feet touch the ground in the rest pose (lowest point " + lowest + ")", Math.abs(lowest) < 0.02);
+        check("eyes, mouth and legs are drawn from their art", mesh.drawnPlacements().size() == g.parts().size());
+        Vec3 headFront = mesh.head().o().add(mesh.head().z().scale(mesh.headHalfL()));
+        check("the head is the front of the body", headFront.z() > pose.spine().get(pose.spine().size() - 1).z());
+        check("the body kit comes first and is counted for the editor's picking",
+                look.bodyBoxes() >= 7 && look.bodyBoxes() < mesh.boxes().size()
+                        && mesh.boxes().subList(0, look.bodyBoxes()).stream().allMatch(b -> b.skin() != null));
+    }
+
+    static void quirks() {
+        int blinks = 0, samples = 20 * 600;
+        for (int i = 0; i < samples; i++) if (Quirks.blinking(42, i / 20.0)) blinks++;
+        double frac = (double) blinks / samples;
+        // 2 to 3 ticks every 4 to 12 seconds (plus some doubles): roughly 1% to 3% of the time.
+        check("blinks take about 1-4% of the time (" + frac + ")", frac > 0.008 && frac < 0.04);
+        check("blink timing is the same on every client", Quirks.blinking(42, 123.45) == Quirks.blinking(42, 123.45));
+        double maxSniff = 0;
+        for (int i = 0; i < samples; i++) maxSniff = Math.max(maxSniff, Quirks.sniff(42, i / 20.0));
+        check("sniffs happen", maxSniff > 0.9);
+    }
+}

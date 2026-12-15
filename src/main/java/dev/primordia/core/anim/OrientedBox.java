@@ -9,7 +9,19 @@ import java.util.List;
  * @param ax, ay, az unit axes (right-handed, orthogonal)
  * @param hx, hy, hz half sizes along each axis, in blocks
  */
-public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint) {
+public record OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint,
+                          dev.primordia.core.look.Skin skin) {
+    /** A box tinted by its paint over the plain creature skin (parts that have no hand-built art yet). */
+    public OrientedBox(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz, Paint paint) {
+        this(center, ax, ay, az, hx, hy, hz, paint, null);
+    }
+
+    /** A box textured from a creature's atlas; paint is only a fallback for callers that ignore skins. */
+    public static OrientedBox skinned(Vec3 center, Vec3 ax, Vec3 ay, Vec3 az, double hx, double hy, double hz,
+                                      dev.primordia.core.look.Skin skin) {
+        return new OrientedBox(center, ax, ay, az, hx, hy, hz, Paint.BASE, skin);
+    }
+
     /** BASE/ACCENT/DETAIL come from the genome's paint; WHITE is fixed (eye whites, teeth). */
     public enum Paint { BASE, ACCENT, DETAIL, WHITE }
 

@@ -71,7 +71,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         CreatureRig.Pose pose = rig.pose(motion, ground);
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
-        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
+        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack, look.look(), face(entity, bodyYaw, downed));
 
         poseStack.pushPose();
         poseStack.translate(0, stepOffset, 0);
@@ -92,14 +93,62 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.scale(-1, 1, 1);
         PoseStack.Pose last = poseStack.last();
 
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
-        for (OrientedBox box : boxes) drawBox(vc, last, box, colour(genome, box.paint()), packedLight, overlay);
+        drawLook(boxes, genome, look, last, buffers, packedLight, overlay);
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, last, buffers, packedLight, overlay);
         }
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         poseStack.popPose();
+    }
+
+    /** What the face is doing: head turn and tilt relative to the body, a stable seed for blink timers. */
+    static dev.primordia.core.look.FaceInput face(net.minecraft.world.entity.Entity entity, float bodyYaw, boolean downed) {
+        if (!(entity instanceof net.minecraft.world.entity.LivingEntity l)) return dev.primordia.core.look.FaceInput.NONE;
+        float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        double yaw = Math.toRadians(Mth.wrapDegrees(Mth.rotLerp(pt, l.yHeadRotO, l.yHeadRot) - bodyYaw));
+        double pitch = Math.toRadians(Mth.lerp(pt, l.xRotO, l.getXRot()));
+        long seed = entity.getUUID().getMostSignificantBits() ^ entity.getUUID().getLeastSignificantBits();
+        return new dev.primordia.core.look.FaceInput(yaw, pitch, seed, downed, false);
+    }
+
+    /**
+     * Draws a posed creature: skinned boxes from its look atlas (plus a full-bright pass for glow accents), and
+     * the plain tinted boxes for parts that have no hand-built art yet.
+     */
+    public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay) {
+        VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+        for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box, colour(genome, box.paint()), light, overlay);
+        VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
+        for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay);
+        if (look.glow() != null) {
+            VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
+            for (OrientedBox box : boxes) {
+                if (box.skin() != null && box.skin().glow()) {
+                    drawSkinned(glow, last, box, look.width(), look.height(), net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, overlay);
+                }
+            }
+        }
+    }
+
+    /** A box textured from an atlas: each face takes its own rectangle, 16 texture pixels per block. */
+    public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay) {
+        for (int f = 0; f < OrientedBox.FACES.size(); f++) {
+            int[] idx = OrientedBox.FACES.get(f);
+            Vec3 n = box.faceNormal(f);
+            for (int k = 0; k < 4; k++) {
+                int ci = idx[k];
+                Vec3 c = box.corner(ci);
+                float[] uv = box.skin().corner(f, (ci & 1) != 0 ? 1 : -1, (ci & 2) != 0 ? 1 : -1, (ci & 4) != 0 ? 1 : -1);
+                vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z())
+                        .setColor(0xFFFFFFFF)
+                        .setUv(uv[0] / texW, uv[1] / texH)
+                        .setOverlay(overlay)
+                        .setLight(light)
+                        .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+            }
+        }
     }
 
     /** The Impress wish bubble: the wished-for item over the creature's head, with a rapport bar under it. */

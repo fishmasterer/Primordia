@@ -1,0 +1,313 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.look.ArtLookup;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.GeoModel;
+import dev.primordia.core.look.Img;
+import dev.primordia.core.look.PartArt;
+import dev.primordia.core.look.Skin;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.progress.Diet;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Renders creatures in the Tidepool look to PNG with a tiny software rasteriser (nearest-neighbour textures,
+ * z-buffer, vanilla-like two-light entity shading), so the art can be reviewed without starting the game.
+ *
+ * <p>Usage: java -cp ... dev.primordia.core.LookPreview out.png [before|after|sheet]
+ */
+public final class LookPreview {
+    static final PartLookup PARTS = PartLookup.of(Map.of(
+            "primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6),
+            "primordia:mouth_basic", new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
+                    Diet.OMNIVORE, null),
+            "primordia:mouth_grazer", new PartDefinition("primordia:mouth_grazer", PartSlot.MOUTH, 6, 40, new Stats(4, 0, 0, 0, 1, 0), Set.of(), 0.25,
+                    Diet.HERBIVORE, null),
+            "primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 35, new Stats(0, 0, 0, 3, 0, 0), Set.of(), 0.4),
+            "primordia:eyes_basic", new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1)));
+
+    public static ArtLookup classpathArt() {
+        Map<String, PartArt> map = new HashMap<>();
+        for (String id : List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back")) {
+            try {
+                String base = "/assets/primordia/parts/" + id + "/";
+                InputStream geo = LookPreview.class.getResourceAsStream(base + "geo.json");
+                if (geo == null) continue;
+                GeoModel model = GeoModel.parse(new String(geo.readAllBytes(), StandardCharsets.UTF_8));
+                map.put("primordia:" + id, new PartArt("primordia:" + id, model, png(base + "texture.png"), png(base + "mask.png"), png(base + "glow.png")));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        return ArtLookup.of(map);
+    }
+
+    static Img png(String path) throws IOException {
+        InputStream in = LookPreview.class.getResourceAsStream(path);
+        if (in == null) return null;
+        BufferedImage bi = ImageIO.read(in);
+        Img img = new Img(bi.getWidth(), bi.getHeight());
+        for (int y = 0; y < bi.getHeight(); y++) for (int x = 0; x < bi.getWidth(); x++) img.set(x, y, bi.getRGB(x, y));
+        return img;
+    }
+
+    public static Genome starter(Paint paint) {
+        return new Genome(Genome.CURRENT_FORMAT, new UUID(1, 2), "Starter", new UUID(3, 4),
+                List.of(new SpineSegment(0, 0.25, 0), new SpineSegment(0.5, 0.4, -5), new SpineSegment(1, 0.25, 10)), 1.2,
+                List.of(p("leg_stout", 0.25, 90, true), p("leg_stout", 0.75, 90, true), p("mouth_basic", 1.0, 0, false),
+                        p("eyes_basic", 0.95, 30, true)), paint, 1, 0);
+    }
+
+    /** The style guide's first-batch creature: grazer mouth, basic eyes, four stout legs, back spikes. */
+    public static Genome grazer(Paint paint) {
+        return new Genome(Genome.CURRENT_FORMAT, new UUID(5, 6), "Grazer", new UUID(3, 4),
+                List.of(new SpineSegment(0, 0.27, 0), new SpineSegment(0.5, 0.42, -5), new SpineSegment(1, 0.27, 10)), 1.3,
+                List.of(p("leg_stout", 0.22, 90, true), p("leg_stout", 0.75, 90, true), p("mouth_grazer", 1.0, 0, false),
+                        p("eyes_basic", 0.95, 40, true), new PartPlacement("primordia:spikes_back", 0.55, 0, Vec3.ZERO, 1.25, false)),
+                paint, 1, 0);
+    }
+
+    static PartPlacement p(String id, double seg, double angle, boolean mirror) {
+        return new PartPlacement("primordia:" + id, seg, angle, Vec3.ZERO, 1.0, mirror);
+    }
+
+    // ------------------------------------------------------------------------------------------ raster
+
+    final int w, h;
+    final int[] rgb;
+    final float[] depth;
+
+    LookPreview(int w, int h) {
+        this.w = w;
+        this.h = h;
+        rgb = new int[w * h];
+        depth = new float[w * h];
+    }
+
+    /** Camera: looks at {@code target} from yaw/pitch (degrees) at distance, field of view 30 degrees. */
+    record Cam(Vec3 eye, Vec3 right, Vec3 up, Vec3 fwd, double focal, int ox, int oy, int vw, int vh) {
+        static Cam orbit(Vec3 target, double yawDeg, double pitchDeg, double dist, int ox, int oy, int vw, int vh) {
+            double y = Math.toRadians(yawDeg), p = Math.toRadians(pitchDeg);
+            Vec3 dir = new Vec3(Math.sin(y) * Math.cos(p), -Math.sin(p), Math.cos(y) * Math.cos(p)); // view direction
+            Vec3 eye = target.sub(dir.scale(dist));
+            Vec3 right = dir.cross(Vec3.UP).normalize();
+            Vec3 up = right.cross(dir).normalize();
+            return new Cam(eye, right, up, dir, vh / 2.0 / Math.tan(Math.toRadians(15)), ox, oy, vw, vh);
+        }
+
+        double[] project(Vec3 p) {
+            Vec3 d = p.sub(eye);
+            double z = d.dot(fwd);
+            return new double[]{ox + vw / 2.0 + d.dot(right) * focal / z, oy + vh / 2.0 - d.dot(up) * focal / z, z};
+        }
+    }
+
+    void clear(int top, int bottom, Cam c) {
+        for (int y = c.oy; y < c.oy + c.vh; y++) {
+            double t = (double) (y - c.oy) / c.vh;
+            int col = lerp(top, bottom, t);
+            for (int x = c.ox; x < c.ox + c.vw; x++) {
+                rgb[y * w + x] = col;
+                depth[y * w + x] = Float.MAX_VALUE;
+            }
+        }
+    }
+
+    static int lerp(int a, int b, double t) {
+        int r = (int) (((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = (int) (((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = (int) ((a & 255) * (1 - t) + (b & 255) * t);
+        return (r << 16) | (g << 8) | bl;
+    }
+
+    static final Vec3 L0 = new Vec3(0.2, 1, -0.7).normalize(), L1 = new Vec3(-0.2, 1, 0.7).normalize();
+
+    static double light(Vec3 n) {
+        return Math.min(1, 0.4 + 0.6 * (Math.max(0, n.dot(L0)) + Math.max(0, n.dot(L1))));
+    }
+
+    /** Draws a textured or flat quad (corners in order a b c d). */
+    void quad(Cam c, Vec3[] pts, float[][] uv, Img tex, int flat, double shade, boolean additive) {
+        tri(c, pts[0], pts[1], pts[2], uv == null ? null : new float[][]{uv[0], uv[1], uv[2]}, tex, flat, shade, additive);
+        tri(c, pts[0], pts[2], pts[3], uv == null ? null : new float[][]{uv[0], uv[2], uv[3]}, tex, flat, shade, additive);
+    }
+
+    void tri(Cam c, Vec3 a, Vec3 b, Vec3 d, float[][] uv, Img tex, int flat, double shade, boolean additive) {
+        double[] p0 = c.project(a), p1 = c.project(b), p2 = c.project(d);
+        if (p0[2] < 0.05 || p1[2] < 0.05 || p2[2] < 0.05) return;
+        int minX = (int) Math.max(c.ox, Math.floor(Math.min(p0[0], Math.min(p1[0], p2[0]))));
+        int maxX = (int) Math.min(c.ox + c.vw - 1, Math.ceil(Math.max(p0[0], Math.max(p1[0], p2[0]))));
+        int minY = (int) Math.max(c.oy, Math.floor(Math.min(p0[1], Math.min(p1[1], p2[1]))));
+        int maxY = (int) Math.min(c.oy + c.vh - 1, Math.ceil(Math.max(p0[1], Math.max(p1[1], p2[1]))));
+        double area = (p1[0] - p0[0]) * (p2[1] - p0[1]) - (p2[0] - p0[0]) * (p1[1] - p0[1]);
+        if (Math.abs(area) < 1e-9) return;
+        for (int y = minY; y <= maxY; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                double px = x + 0.5, py = y + 0.5;
+                double w0 = ((p1[0] - px) * (p2[1] - py) - (p2[0] - px) * (p1[1] - py)) / area;
+                double w1 = ((p2[0] - px) * (p0[1] - py) - (p0[0] - px) * (p2[1] - py)) / area;
+                double w2 = 1 - w0 - w1;
+                if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
+                double iz = w0 / p0[2] + w1 / p1[2] + w2 / p2[2];
+                double z = 1 / iz;
+                int i = y * w + x;
+                if (z >= depth[i] - (additive ? -1e-4 : 0)) {
+                    if (!additive) continue;
+                    if (z > depth[i] + 1e-3) continue;
+                }
+                int col;
+                if (tex != null) {
+                    double u = (w0 * uv[0][0] / p0[2] + w1 * uv[1][0] / p1[2] + w2 * uv[2][0] / p2[2]) * z;
+                    double v = (w0 * uv[0][1] / p0[2] + w1 * uv[1][1] / p1[2] + w2 * uv[2][1] / p2[2]) * z;
+                    int tx = Math.max(0, Math.min(tex.w() - 1, (int) Math.floor(u)));
+                    int ty = Math.max(0, Math.min(tex.h() - 1, (int) Math.floor(v)));
+                    col = tex.get(tx, ty);
+                    if (additive) {
+                        if ((col & 0xFFFFFF) == 0) continue;
+                        rgb[i] = add(rgb[i], col);
+                        continue;
+                    }
+                    if (Img.alpha(col) < 128) continue;
+                } else col = flat;
+                rgb[i] = scale(col, shade);
+                depth[i] = (float) z;
+            }
+        }
+    }
+
+    static int scale(int c, double s) {
+        int r = (int) Math.min(255, ((c >> 16) & 255) * s), g = (int) Math.min(255, ((c >> 8) & 255) * s), b = (int) Math.min(255, (c & 255) * s);
+        return (r << 16) | (g << 8) | b;
+    }
+
+    static int add(int a, int b) {
+        int r = Math.min(255, ((a >> 16) & 255) + ((b >> 16) & 255)), g = Math.min(255, ((a >> 8) & 255) + ((b >> 8) & 255)),
+                bl = Math.min(255, (a & 255) + (b & 255));
+        return (r << 16) | (g << 8) | bl;
+    }
+
+    void box(Cam c, OrientedBox b, Img atlas, int flat, boolean additive) {
+        for (int f = 0; f < 6; f++) {
+            int[] idx = OrientedBox.FACES.get(f);
+            Vec3 n = b.faceNormal(f);
+            Vec3[] pts = new Vec3[4];
+            float[][] uv = b.skin() == null ? null : new float[4][];
+            for (int k = 0; k < 4; k++) {
+                int ci = idx[k];
+                pts[k] = b.corner(ci);
+                if (uv != null) uv[k] = b.skin().corner(f, (ci & 1) != 0 ? 1 : -1, (ci & 2) != 0 ? 1 : -1, (ci & 4) != 0 ? 1 : -1);
+            }
+            quad(c, pts, uv, b.skin() == null ? null : atlas, flat, light(n), additive);
+        }
+    }
+
+    void ground(Cam c) {
+        // Grass blocks: 1-block checker in two greens, with a 1 px darker grid every 16 px.
+        for (int gx = -3; gx < 3; gx++) {
+            for (int gz = -3; gz < 3; gz++) {
+                int col = ((gx + gz) & 1) == 0 ? 0x6FA048 : 0x679843;
+                Vec3[] pts = {new Vec3(gx, 0, gz), new Vec3(gx + 1, 0, gz), new Vec3(gx + 1, 0, gz + 1), new Vec3(gx, 0, gz + 1)};
+                quad(c, pts, null, null, col, 1.0, false);
+            }
+        }
+    }
+
+    void creature(Cam c, Genome g, CreatureLook look, CreatureRig.Motion m, double attack, FaceInput face) {
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
+        List<OrientedBox> boxes = look == null ? BodyMesher.build(g, PARTS, rig, pose, m, attack)
+                : BodyMesher.build(g, PARTS, rig, pose, m, attack, look, face);
+        // Soft shadow blob.
+        for (int i = 0; i < 24; i++) {
+            double a0 = 2 * Math.PI * i / 24, a1 = 2 * Math.PI * (i + 1) / 24;
+            Vec3[] pts = {new Vec3(0, 0.001, 0), new Vec3(0.55 * Math.sin(a0), 0.001, 0.7 * Math.cos(a0)),
+                    new Vec3(0.55 * Math.sin(a1), 0.001, 0.7 * Math.cos(a1)), new Vec3(0, 0.001, 0)};
+            tri(c, pts[0], pts[1], pts[2], null, null, 0x557A38, 1.0, false);
+        }
+        for (OrientedBox b : boxes) {
+            int flat = 0;
+            if (b.skin() == null) {
+                int rgbv = switch (b.paint()) {
+                    case BASE -> g.paint().base();
+                    case ACCENT -> g.paint().accent();
+                    case DETAIL -> g.paint().detail();
+                    case WHITE -> 0xF2EFE6;
+                };
+                flat = rgbv;
+            }
+            box(c, b, look == null ? null : look.atlas(), flat, false);
+        }
+        if (look != null && look.glows()) for (OrientedBox b : boxes) if (b.skin() != null && b.skin().glow()) box(c, b, look.glow(), 0, true);
+    }
+
+    void save(String path) throws IOException {
+        BufferedImage bi = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        bi.setRGB(0, 0, w, h, rgb, 0, w);
+        ImageIO.write(bi, "png", new File(path));
+    }
+
+    void label(String text, int x, int y) {
+        // Tiny 3x5 caps font is overkill; leave labels to the caller's image tools.
+    }
+
+    public static void main(String[] args) throws IOException {
+        String out = args.length > 0 ? args[0] : "preview.png";
+        String mode = args.length > 1 ? args[1] : "sheet";
+        ArtLookup art = classpathArt();
+        Paint[] palettes = {Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "spots")};
+        if (mode.equals("sheet") || mode.equals("grazer")) {
+            int cw = 420, ch = 360;
+            LookPreview r = new LookPreview(cw * 3, ch * 3);
+            double[][] views = {{150, 18}, {90, 8}, {200, 22}};
+            for (int row = 0; row < 3; row++) {
+                Genome g = mode.equals("grazer") ? grazer(palettes[row]) : starter(palettes[row]);
+                CreatureLook look = CreatureLook.build(g, PARTS, new CreatureRig(g, PARTS), art);
+                for (int col = 0; col < 3; col++) {
+                    Cam c = Cam.orbit(new Vec3(0, 0.45, 0.05), views[col][0], views[col][1], 3.6, col * cw, row * ch, cw, ch);
+                    r.clear(0x9CC7F0, 0xD7E8F7, c);
+                    r.ground(c);
+                    double phase = col == 1 ? 0.25 : 0;
+                    r.creature(c, g, look, new CreatureRig.Motion(phase, 1.0 + col, 0, col == 1 ? 1 : 0), 0, new FaceInput(col == 2 ? 0.4 : 0, 0, 0, false, false));
+                }
+            }
+            r.save(out);
+        } else {
+            boolean after = mode.equals("after");
+            LookPreview r = new LookPreview(900, 600);
+            Genome g = starter("stripes".equals(System.getProperty("palette")) ? new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes") : Paint.DEFAULT);
+            CreatureLook look = after ? CreatureLook.build(g, PARTS, new CreatureRig(g, PARTS), art) : null;
+            boolean close = System.getProperty("close") != null;
+            Cam c = close ? Cam.orbit(new Vec3(0, 0.45, 0.15), 145, 22, 3.3, 0, 0, 900, 600)
+                    : Cam.orbit(new Vec3(0, 0.4, 0.15), 140, 14, 4.2, 0, 0, 900, 600);
+            r.clear(0x9CC7F0, 0xD7E8F7, c);
+            r.ground(c);
+            r.creature(c, g, look, new CreatureRig.Motion(0, 1, 0, 0), 0, FaceInput.NONE);
+            r.save(out);
+        }
+    }
+}

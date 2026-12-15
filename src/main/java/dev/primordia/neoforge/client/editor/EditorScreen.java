@@ -464,7 +464,9 @@ public class EditorScreen extends Screen {
             motion = new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0);
         }
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
-        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose);
+        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(draft, rig);
+        List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose, motion, 0, look.look(),
+                dev.primordia.core.look.FaceInput.NONE);
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
@@ -489,17 +491,13 @@ public class EditorScreen extends Screen {
             view = new Matrix4f(ps.last().pose());
             lastBoxes = boxes;
             lastPose = pose;
-            bodyBoxes = pose.spine().size() - 1;
+            bodyBoxes = look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1;
         }
 
         Lighting.setupForEntityInInventory();
         var buffers = g.bufferSource();
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));
         PoseStack.Pose last = ps.last();
-        for (OrientedBox box : boxes) {
-            CreatureRenderer.drawBox(vc, last, box, CreatureRenderer.colour(draft, box.paint()),
-                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        }
+        CreatureRenderer.drawLook(boxes, draft, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
