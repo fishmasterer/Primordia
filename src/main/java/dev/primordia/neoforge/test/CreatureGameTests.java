@@ -727,6 +727,9 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor")
     public static void lungeBitesAZombieAndPushesIt(GameTestHelper helper) {
+        // Low-eyed bodies (body-fitted eye height) see along the ground, so clear the air layer the test world leaves solid.
+        for (int x = 2; x <= 4; x++) for (int z = 3; z <= 6; z++) for (int y = 1; y <= 2; y++)
+            helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
         ServerPlayer p = fighter(helper, "primordia:mouth_fangs");
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 4.5)));
         Zombie z = helper.spawn(EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(3.5, 1, 5.1));
