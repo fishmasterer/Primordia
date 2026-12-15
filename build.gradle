@@ -97,3 +97,13 @@ tasks.register('lookPreview', JavaExec) {
     if (project.hasProperty('close')) systemProperty 'close', 'true'
     if (project.hasProperty('palette')) systemProperty 'palette', project.property('palette').toString()
 }
+
+// ./gradlew locomotionSheet -Pout=/tmp/loco.png [-Pframes=wing_membrane]   (contact sheet of legs, wings, fins, tail tips)
+tasks.register('locomotionSheet', JavaExec) {
+    group = 'verification'
+    description = 'Renders every locomotion part on the starter body to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LocomotionSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
+    if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
+}

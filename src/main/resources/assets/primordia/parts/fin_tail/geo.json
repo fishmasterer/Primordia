@@ -1,0 +1,83 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.fin_tail",
+    "texture_width": 64,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tail_end",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -2
+       ],
+       "size": [
+        3,
+        3,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "fin",
+     "parent": "tail_end",
+     "pivot": [
+      0,
+      0,
+      -1
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0,
+        -6.5,
+        -9
+       ],
+       "size": [
+        0,
+        13,
+        8
+       ],
+       "uv": [
+        10,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

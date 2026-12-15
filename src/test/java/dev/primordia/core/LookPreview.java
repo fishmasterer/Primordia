@@ -42,18 +42,33 @@ import java.util.UUID;
  * <p>Usage: java -cp ... dev.primordia.core.LookPreview out.png [before|after|sheet]
  */
 public final class LookPreview {
-    static final PartLookup PARTS = PartLookup.of(Map.of(
-            "primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6),
-            "primordia:mouth_basic", new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
-                    Diet.OMNIVORE, null),
-            "primordia:mouth_grazer", new PartDefinition("primordia:mouth_grazer", PartSlot.MOUTH, 6, 40, new Stats(4, 0, 0, 0, 1, 0), Set.of(), 0.25,
-                    Diet.HERBIVORE, null),
-            "primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 35, new Stats(0, 0, 0, 3, 0, 0), Set.of(), 0.4),
-            "primordia:eyes_basic", new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1)));
+    static final PartLookup PARTS = PartLookup.of(Map.ofEntries(
+            Map.entry("primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6)),
+            Map.entry("primordia:mouth_basic", new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
+                    Diet.OMNIVORE, null)),
+            Map.entry("primordia:mouth_grazer", new PartDefinition("primordia:mouth_grazer", PartSlot.MOUTH, 6, 40, new Stats(4, 0, 0, 0, 1, 0), Set.of(), 0.25,
+                    Diet.HERBIVORE, null)),
+            Map.entry("primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 35, new Stats(0, 0, 0, 3, 0, 0), Set.of(), 0.4)),
+            Map.entry("primordia:eyes_basic", new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1)),
+            // Locomotion parts (tools/art/make_locomotion.py).
+            loco("leg_fast", PartSlot.LEG, 0.7), loco("leg_jumper", PartSlot.LEG, 0.7), loco("leg_armored", PartSlot.LEG, 0.6),
+            loco("leg_strider", PartSlot.LEG, 0.9), loco("leg_paddle", PartSlot.LEG, 0.5),
+            loco("wing_membrane", PartSlot.WING, 0.75), loco("wing_feather", PartSlot.WING, 0.75), loco("wing_stub", PartSlot.WING, 0.4),
+            loco("fin_dorsal", PartSlot.FIN, 0.4), loco("fin_side", PartSlot.FIN, 0.3), loco("fin_tail", PartSlot.FIN, 0.4),
+            loco("detail_tail_club", PartSlot.DETAIL, 0.5)));
+
+    static Map.Entry<String, PartDefinition> loco(String id, PartSlot slot, double reach) {
+        return Map.entry("primordia:" + id, new PartDefinition("primordia:" + id, slot, 10, 50, new Stats(0, 0, 0, 0, 0, 0), Set.of(), reach));
+    }
+
+    /** Every part with art, by id. */
+    static final List<String> ART_IDS = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back",
+            "leg_fast", "leg_jumper", "leg_armored", "leg_strider", "leg_paddle", "wing_membrane", "wing_feather", "wing_stub",
+            "fin_dorsal", "fin_side", "fin_tail", "detail_tail_club");
 
     public static ArtLookup classpathArt() {
         Map<String, PartArt> map = new HashMap<>();
-        for (String id : List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back")) {
+        for (String id : ART_IDS) {
             try {
                 String base = "/assets/primordia/parts/" + id + "/";
                 InputStream geo = LookPreview.class.getResourceAsStream(base + "geo.json");
