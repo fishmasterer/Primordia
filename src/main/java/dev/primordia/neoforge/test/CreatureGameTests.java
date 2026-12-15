@@ -224,9 +224,9 @@ public final class CreatureGameTests {
 
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 2));
         c.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(Evolution.get(player).dna() == 8, "First steak should pay 8, DNA is " + Evolution.get(player).dna());
+        helper.assertTrue(Evolution.get(player).dna() == DnaRewards.food(8, 0), "First steak should pay " + DnaRewards.food(8, 0) + ", DNA is " + Evolution.get(player).dna());
         c.mobInteract(player, InteractionHand.MAIN_HAND);
-        helper.assertTrue(Evolution.get(player).dna() == 12, "Second steak should pay 4, DNA is " + Evolution.get(player).dna());
+        helper.assertTrue(Evolution.get(player).dna() == DnaRewards.food(8, 0) + DnaRewards.food(8, 1), "Second steak should pay " + DnaRewards.food(8, 1) + ", DNA is " + Evolution.get(player).dna());
         helper.assertTrue(player.getMainHandItem().isEmpty(), "Both steaks should be eaten");
 
         // Swap the mouth for a plant mouth: now meat is refused and costs nothing.

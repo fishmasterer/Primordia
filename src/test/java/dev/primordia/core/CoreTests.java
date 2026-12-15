@@ -104,6 +104,7 @@ public final class CoreTests {
         dietsComeFromMouths();
         unlockHintsReadWell();
         dnaRewardsAreBalanced();
+        dnaPerHourMeetsTargets();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         companionRules();
@@ -528,13 +529,55 @@ public final class CoreTests {
         check("big kills are capped at 40", warden == 40);
         check("your own kill pays half of your creature's", zombieByPlayer < zombie && zombieByPlayer >= 1);
         check("a tiny mob still pays 1", dev.primordia.core.progress.DnaRewards.kill(1, false, false) == 1);
-        check("first meal pays its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 8);
-        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 4
-                && dev.primordia.core.progress.DnaRewards.food(8, 7) == 1);
+        check("first meal pays half its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 4
+                && dev.primordia.core.progress.DnaRewards.food(3, 0) == 2);
+        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 2
+                && dev.primordia.core.progress.DnaRewards.food(8, 7) == 0);
+        check("the first few kills of a kind pay in full",
+                dev.primordia.core.progress.DnaRewards.kill(20, true, true, 3) == zombie);
+        check("farming one mob pays less and less",
+                dev.primordia.core.progress.DnaRewards.kill(20, true, true, 7) < zombie
+                        && dev.primordia.core.progress.DnaRewards.kill(20, true, true, 40) == 0);
+        check("no upkeep for a starter body", dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(24) == 0);
+        check("upkeep grows with complexity", dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(60)
+                < dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(100)
+                && dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(100) == dev.primordia.core.progress.DietRules.UPKEEP_AT_CAP);
         check("no nutrition, no DNA", dev.primordia.core.progress.DnaRewards.food(0, 0) == 0);
         int starter = 100, legCost = 20;
         check("a new biome buys most of a leg", dev.primordia.core.progress.DnaRewards.NEW_BIOME * 2 >= legCost
                 && dev.primordia.core.progress.DnaRewards.NEW_BIOME < starter);
+    }
+
+    /** Balance targets from ROADMAP.md, checked against the DNA-per-hour model in {@link DnaPerHourSim}. */
+    static void dnaPerHourMeetsTargets() {
+        System.out.print(DnaPerHourSim.table());
+        var now = DnaPerHourSim.run(DnaPerHourSim.NOW, 12);
+        int first = now.get(0).total();
+        check("first hour earns 400-700 DNA (" + first + ")", first >= 400 && first <= 700);
+        check("later hours still earn 300+ DNA (" + now.get(7).total() + ")", now.get(7).total() >= 300);
+        int fossilHours = DnaPerHourSim.hoursToUnlock(DnaPerHourSim.NOW, DnaPerHourSim.FOSSIL_PARTS, 30);
+        check("fossil parts take about 7-11 hours to collect (" + fossilHours + ")", fossilHours >= 7 && fossilHours <= 11);
+        int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
+        check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
+        // Part prices track complexity, so a full 100-complexity body costs roughly 300-550 DNA.
+        boolean fair = true;
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
+            for (var f : files.toList()) {
+                String json = java.nio.file.Files.readString(f);
+                if (json.contains("\"starter\"")) continue;
+                int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
+                double ratio = cost / (double) c;
+                if (ratio < 2.5 || ratio > 5.5) { fair = false; System.out.println("  price out of line: " + f.getFileName() + " " + ratio); }
+            }
+        } catch (java.io.IOException e) {
+            fair = false;
+        }
+        check("every found part costs 2.5-5.5 DNA per complexity point", fair);
+    }
+
+    static int jsonInt(String json, String key) {
+        var m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     static void fossilsRollFairly() {

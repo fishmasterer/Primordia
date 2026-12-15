@@ -42,7 +42,21 @@ public final class Progression {
     /** Chance that a wild creature drops a Genetic Sample of one of its parts when killed. */
     public static final double WILD_SAMPLE_CHANCE = 0.3;
 
+    /** Recent kills per player and mob type, for {@link DnaRewards#kill(double, boolean, boolean, int)}. */
+    private static final java.util.Map<java.util.UUID, java.util.Map<String, Integer>> recentKills = new java.util.HashMap<>();
+
+    /** Counts this kill and returns how many of the same kind came before it. */
+    private static int recordKill(ServerPlayer player, LivingEntity victim) {
+        String kind = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+        var mine = recentKills.computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
+        int before = mine.getOrDefault(kind, 0);
+        mine.put(kind, before + 1);
+        return before;
+    }
+
     public static void register() {
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
+                recentKills.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
     }
@@ -109,11 +123,11 @@ public final class Progression {
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
-            giveDna(owner, DnaRewards.kill(maxHealth, hostile, true), creature.getName().getString() + " hunted");
+            giveDna(owner, DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim)), creature.getName().getString() + " hunted");
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
-            if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true), "hunt");
-            else if (hasCreatureNearby(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, false), "hunt");
+            if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true, recordKill(player, victim)), "hunt");
+            else if (hasCreatureNearby(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, false, recordKill(player, victim)), "hunt");
         }
     }
 
@@ -124,6 +138,13 @@ public final class Progression {
 
     private static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
+        if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
+            var mine = recentKills.get(player.getUUID());
+            if (mine != null) {
+                mine.replaceAll((k, v) -> v - 1);
+                mine.values().removeIf(v -> v <= 0);
+            }
+        }
         player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
             String id = key.location().toString();
             EvolutionData d = Evolution.get(player);

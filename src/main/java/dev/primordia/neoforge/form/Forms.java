@@ -238,6 +238,10 @@ public final class Forms {
         }
         if (p.tickCount % 1200 == 0) recentMeals.computeIfPresent(uuid, (k, v) -> v > 1 ? v - 1 : null);
         if (!isEvolved(p) || p.tickCount % 5 != 0) return;
+        if (p.tickCount % 20 == 0 && !p.getAbilities().invulnerable) {
+            genome(p).ifPresent(g -> p.causeFoodExhaustion((float) DietRules.upkeepExhaustionPerSecond(
+                    StatCalculator.profile(g, PartDataLoader.INSTANCE).complexity())));
+        }
 
         Set<String> ab = abilities(p);
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);

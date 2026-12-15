@@ -69,6 +69,12 @@ About an hour of normal survival should earn 400 to 700 DNA: roughly 10 new biom
 20 meals (60) and 10 fossils (140). A full 100-complexity body costs about 300 to 450 DNA in parts, so a
 player can rebuild their body once or twice an hour. Starter DNA (100) buys one or two parts straight away.
 
+Checked by a DNA-per-hour model in the core tests (`DnaPerHourSim`, run with `./gradlew coreTests`): about 540
+DNA in hour 1, falling to about 450 later as new biomes run out, and the 23 fossil parts take about 9 hours to
+collect. Anti-farming: kills of the same mob type pay less after 4 in a row (a mob farm earns about 100 DNA an
+hour), meals pay half their nutrition, and complex bodies burn extra hunger (`DietRules.upkeepExhaustionPerSecond`).
+The social path's befriend reward (3x a kill) is added on top of these numbers.
+
 ## Visual polish (planned, not now)
 
 **Quality target: Book of Dragons.** Its creatures read as their original species and as Minecraft at once. Ours
