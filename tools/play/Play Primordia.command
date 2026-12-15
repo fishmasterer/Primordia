@@ -3,7 +3,7 @@
 # "Primordia" instance (making that instance if needed) and starts the game.
 # Double-click to run. Every launch checks for a new build automatically.
 
-BUILDS_REPO="fishmasterer/primordia-builds"   # public repo that holds the playtest jars
+BUILDS_REPO="fishmasterer/primordia-builds"   # public repo: latest.txt + builds/*.jar
 NEOFORGE_VERSION="21.1.268"                   # used only when the instance is created
 MC_VERSION="1.21.1"
 
@@ -19,20 +19,22 @@ pause_exit() { echo ""; read -n 1 -s -r -p "Press any key to close."; exit "${1:
 echo "=== Play Primordia ==="
 
 # 1. Download the newest build, if there is one we don't have yet.
+#    latest.txt in the builds repo holds the jar's file name on line 1 and
+#    optional "what's new" notes on the lines after it.
 echo "Checking for a new build..."
-API="https://api.github.com/repos/$BUILDS_REPO/releases/latest"
-INFO="$(curl -fsSL --max-time 15 -H 'Accept: application/vnd.github+json' "$API" 2>/dev/null)"
-URL="$(printf '%s' "$INFO" | grep -o '"browser_download_url": *"[^"]*\.jar"' | grep -v -- '-sources' | head -n 1 | sed 's/.*"\(https[^"]*\)"/\1/')"
-if [ -n "$URL" ]; then
-  NAME="$(basename "$URL")"
+RAW="https://raw.githubusercontent.com/$BUILDS_REPO/main"
+LATEST="$(curl -fsSL --max-time 15 "$RAW/latest.txt?t=$(date +%s)" 2>/dev/null)"
+NAME="$(printf '%s\n' "$LATEST" | head -n 1 | tr -d '\r[:space:]')"
+if [[ "$NAME" =~ ^primordia-[A-Za-z0-9._-]+\.jar$ ]]; then
   if [ -s "$CACHE/$NAME" ]; then
     echo "You already have the newest build ($NAME)."
   else
     echo "Downloading $NAME..."
-    if curl -fL --max-time 300 --progress-bar -o "$CACHE/$NAME.part" "$URL"; then
+    if curl -fL --max-time 300 --progress-bar -o "$CACHE/$NAME.part" "$RAW/builds/$NAME" \
+       && unzip -tq "$CACHE/$NAME.part" >/dev/null 2>&1; then
       mv "$CACHE/$NAME.part" "$CACHE/$NAME"
       for old in "$CACHE"/primordia-*.jar; do [ "$old" != "$CACHE/$NAME" ] && rm -f "$old"; done
-      NOTES="$(printf '%s' "$INFO" | grep -o '"body": *"[^"]*"' | head -n 1 | sed 's/^"body": *"//; s/"$//; s/\\r//g; s/\\n/\n/g')"
+      NOTES="$(printf '%s\n' "$LATEST" | tail -n +2)"
       [ -n "$NOTES" ] && { echo ""; echo "What's new:"; echo "$NOTES"; echo ""; }
     else
       rm -f "$CACHE/$NAME.part"
