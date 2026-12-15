@@ -1,0 +1,108 @@
+package dev.primordia.core.tidepool;
+
+/**
+ * The numbers of the Tide Pool stage: growth, size, food and DNA. A Spawnling eats Drift Food to grow through
+ * {@link #STEPS} steps; each step makes it bigger, pays DNA and unlocks new swim parts ({@link SwimParts}). At full
+ * size it can crawl onto land ({@link SwimToLand}).
+ *
+ * <p>Balance target: 30 to 60 minutes from hatching to crawling out, earning about what a land start earns in the
+ * same time (see {@link #expectedDna}), so neither start is the better deal.
+ */
+public final class TidePoolRules {
+    private TidePoolRules() {}
+
+    /** Growth steps from hatchling to full size. */
+    public static final int STEPS = 5;
+    /** Growth needed to finish each step, in order. 500 in all, about 140 morsels of mixed food. */
+    private static final int[] GROWTH_PER_STEP = {40, 60, 90, 130, 180};
+    /** Body height in blocks at each step, from hatchling (0) to full size ({@link #STEPS}). Ends where land bodies start. */
+    private static final double[] HEIGHT = {0.18, 0.24, 0.30, 0.36, 0.43, 0.50};
+    /** DNA for reaching each step (1 to 5). */
+    private static final int[] STEP_DNA = {20, 25, 30, 35, 40};
+    /** DNA for crawling onto land at full size. */
+    public static final int CRAWL_OUT_DNA = 60;
+
+    /** Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). */
+    public static final int PLANT_GROWTH = 3, MEAT_GROWTH = 5;
+    /** DNA from one morsel. Meat pays more because it has to be hunted. */
+    public static final int PLANT_DNA = 1, MEAT_DNA = 2;
+
+    /** Ticks a Spawnling can stay out of water before it starts drying out, and the damage each second after. */
+    public static final int DRY_TICKS = 200;
+    public static final float DRY_DAMAGE = 1.0f;
+
+    /** How far from a Nest the water for a sea start may be, in blocks. */
+    public static final int SEA_START_RANGE = 12;
+    /** How many water blocks a sea start needs around the start point, so it is a pool and not a puddle. */
+    public static final int SEA_START_MIN_WATER = 24;
+
+    /** Total growth needed to reach {@code step} (0 for step 0). */
+    public static int growthFor(int step) {
+        int total = 0;
+        for (int i = 0; i < Math.min(step, STEPS); i++) total += GROWTH_PER_STEP[i];
+        return total;
+    }
+
+    /** Total growth to full size. */
+    public static int fullGrowth() {
+        return growthFor(STEPS);
+    }
+
+    /** The step a Spawnling with this much growth has reached, 0 to {@link #STEPS}. */
+    public static int step(int growth) {
+        int s = 0;
+        while (s < STEPS && growth >= growthFor(s + 1)) s++;
+        return s;
+    }
+
+    public static boolean fullSize(int growth) {
+        return step(growth) >= STEPS;
+    }
+
+    /** Progress through the current step, 0 to 1 (1 at full size), for the growth meter. */
+    public static double stepProgress(int growth) {
+        int s = step(growth);
+        if (s >= STEPS) return 1;
+        int lo = growthFor(s), hi = growthFor(s + 1);
+        return Math.max(0, Math.min(1, (growth - lo) / (double) (hi - lo)));
+    }
+
+    /** Body height in blocks at a step. Smoothly between steps would look like constant stretching, so it jumps. */
+    public static double height(int step) {
+        return HEIGHT[Math.max(0, Math.min(STEPS, step))];
+    }
+
+    /** The vanilla scale attribute value for a step (a player is 1.8 blocks tall at scale 1). */
+    public static double scale(int step) {
+        return height(step) / 1.8;
+    }
+
+    /** Hitbox width at a step: a swimmer is about as wide as it is tall. */
+    public static double width(int step) {
+        return height(step) * 0.9;
+    }
+
+    /** DNA for reaching {@code step} (1 to {@link #STEPS}); 0 otherwise. */
+    public static int stepDna(int step) {
+        return step >= 1 && step <= STEPS ? STEP_DNA[step - 1] : 0;
+    }
+
+    /** Steps newly reached when growth goes from {@code before} to {@code after}, oldest first. */
+    public static int[] stepsReached(int before, int after) {
+        int a = step(before), b = step(after);
+        if (b <= a) return new int[0];
+        int[] out = new int[b - a];
+        for (int i = 0; i < out.length; i++) out[i] = a + 1 + i;
+        return out;
+    }
+
+    /**
+     * DNA a whole Tide Pool run pays: morsels, every step and crawling out. With about 140 morsels at a third meat
+     * this is roughly 400, against 300 to 525 for 45 minutes on land (ROADMAP balance target of 400 to 700 an hour).
+     */
+    public static int expectedDna(int plantMorsels, int meatMorsels) {
+        int dna = plantMorsels * PLANT_DNA + meatMorsels * MEAT_DNA + CRAWL_OUT_DNA;
+        for (int s = 1; s <= STEPS; s++) dna += stepDna(s);
+        return dna;
+    }
+}

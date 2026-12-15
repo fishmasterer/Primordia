@@ -142,6 +142,13 @@ tasks.register('sharedFoundationTests', JavaExec) {
     mainClass = 'dev.primordia.core.SharedFoundationTests'
 }
 tasks.named('check') { dependsOn 'sharedFoundationTests' }
+tasks.register('tidePoolTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Tide Pool and stage rule tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TidePoolTests'
+}
+tasks.named('check') { dependsOn 'tidePoolTests' }
 tasks.register('workTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free creature job, blueprint and work order tests.'
