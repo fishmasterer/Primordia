@@ -23,7 +23,8 @@ public final class TeamSavedData extends SavedData {
     final Map<UUID, String> names = new HashMap<>();
     final Map<UUID, Integer> levels = new HashMap<>();
 
-    static TeamSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TeamSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TEAMS);
         TeamSavedData d = new TeamSavedData();
         for (Tag t : tag.getList("Teams", Tag.TAG_COMPOUND)) {
             CompoundTag team = (CompoundTag) t;
@@ -63,6 +64,6 @@ public final class TeamSavedData extends SavedData {
             }
         }
         tag.put("Known", known);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TEAMS);
     }
 }

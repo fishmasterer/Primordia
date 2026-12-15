@@ -1,0 +1,46 @@
+package dev.primordia.core.stage;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * One evolution stage. The list is the single place the stage order lives; see ROADMAP.md, "Later stages".
+ *
+ * @param id       saved id ("creature", "tribe", ...); never rename one, saves and species records hold it
+ * @param title    display name
+ * @param next     the stage this one leads to, "" for the last
+ * @param playable whether the stage is built yet. Finishing a stage whose next stage isn't playable records the
+ *                 completion and keeps the player where they are; they move on once that stage ships.
+ * @param optional whether the stage can be skipped (the Tide Pool is chosen at a Nest, not required)
+ */
+public record Stage(String id, String title, String next, boolean playable, boolean optional) {
+    public static final String NONE = "none", TIDE_POOL = "tide_pool", CREATURE = "creature", TRIBE = "tribe",
+            CIVILIZATION = "civilization", VOYAGE = "voyage";
+
+    /** Every stage, in play order. Players who have not hatched yet are in {@link #NONE}, which is not listed. */
+    public static final List<Stage> ALL = List.of(
+            new Stage(TIDE_POOL, "Tide Pool", CREATURE, false, true),
+            new Stage(CREATURE, "Creature", TRIBE, true, false),
+            new Stage(TRIBE, "Tribe", CIVILIZATION, false, false),
+            new Stage(CIVILIZATION, "Civilization", VOYAGE, false, false),
+            new Stage(VOYAGE, "Voyage", "", false, false));
+
+    public static Optional<Stage> byId(String id) {
+        for (Stage s : ALL) if (s.id.equals(id)) return Optional.of(s);
+        return Optional.empty();
+    }
+
+    public static boolean known(String id) {
+        return NONE.equals(id) || byId(id).isPresent();
+    }
+
+    /** Position in {@link #ALL}; -1 for "none" or an unknown id. */
+    public static int order(String id) {
+        for (int i = 0; i < ALL.size(); i++) if (ALL.get(i).id.equals(id)) return i;
+        return -1;
+    }
+
+    public Optional<Stage> nextStage() {
+        return byId(next);
+    }
+}
