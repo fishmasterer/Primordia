@@ -1,0 +1,61 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
+
+/**
+ * Server → client: what the HUD shows that the client can't see for itself. The pack (including members outside
+ * render range), the pack limit, and the Impress encounter this player is in. Sent when it changes, checked twice
+ * a second.
+ *
+ * @param impressId entity id of the creature you are impressing, or -1
+ */
+public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses) implements CustomPacketPayload {
+    public static final Type<HudStatePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hud_state"));
+
+    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0);
+
+    /**
+     * One pack member. {@code order} is an Order ordinal; {@code downedSeconds} is the revive time left;
+     * {@code near} is false beyond 48 blocks (the roster greys the row).
+     */
+    public record Member(int entityId, String name, float health, float maxHealth, int order, boolean downed, int downedSeconds,
+                         boolean near) {
+        public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
+            @Override
+            public Member decode(ByteBuf b) {
+                return new Member(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), b.readFloat(), b.readFloat(),
+                        ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean());
+            }
+
+            @Override
+            public void encode(ByteBuf b, Member m) {
+                ByteBufCodecs.VAR_INT.encode(b, m.entityId);
+                ByteBufCodecs.STRING_UTF8.encode(b, m.name);
+                b.writeFloat(m.health);
+                b.writeFloat(m.maxHealth);
+                ByteBufCodecs.VAR_INT.encode(b, m.order);
+                b.writeBoolean(m.downed);
+                ByteBufCodecs.VAR_INT.encode(b, m.downedSeconds);
+                b.writeBoolean(m.near);
+            }
+        };
+    }
+
+    public static final StreamCodec<ByteBuf, HudStatePayload> STREAM_CODEC = StreamCodec.composite(
+            Member.STREAM_CODEC.apply(ByteBufCodecs.list(16)), HudStatePayload::pack,
+            ByteBufCodecs.VAR_INT, HudStatePayload::packLimit,
+            ByteBufCodecs.INT, HudStatePayload::impressId,
+            ByteBufCodecs.VAR_INT, HudStatePayload::rapport,
+            ByteBufCodecs.VAR_INT, HudStatePayload::misses,
+            HudStatePayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+}

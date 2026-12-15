@@ -134,10 +134,34 @@ public class NestBlock extends BaseEntityBlock {
                 sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
                         .withStyle(ChatFormatting.GRAY));
             }
-        } else {
-            Primordia.openSelfEditor(sp);
+        } else if (!openScreen(sp, nest)) {
+            Primordia.openSelfEditor(sp); // clients without the screen's channel go straight to the editor
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Sends the Nest screen with what this Nest holds. False if the client can't show it. */
+    public static boolean openScreen(ServerPlayer sp, NestBlockEntity nest) {
+        return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
+                nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY, nest.herdSize(), nest.herdCapacity(),
+                CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp)));
+    }
+
+    /** An action from the Nest screen: evolve (open the editor) or call a waiting creature out. */
+    public static void action(ServerPlayer sp, BlockPos pos, int action) {
+        if (sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
+        if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
+        switch (action) {
+            case dev.primordia.neoforge.network.NestActionPayload.EVOLVE -> Primordia.openSelfEditor(sp);
+            case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {
+                if (nest.herdSize() > 0 && CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp)) {
+                    CreatureEntity c = nest.release(sp);
+                    if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
+                }
+                openScreen(sp, nest);
+            }
+            default -> { }
+        }
     }
 
     public static void hatch(ServerPlayer sp) {

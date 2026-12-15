@@ -6,6 +6,9 @@ Usage: python3 tools/art/make_ui.py   (from the repository root)
 """
 import json
 import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "src", "main", "resources", "assets", "primordia",
@@ -186,7 +189,552 @@ def icons():
         save(icon(rows, col, 16, 2), name)
 
 
+# ---- hand-pixelled icons (override the generated ones above) --------------------------------------------------------------------------------------------------
+# Each icon is a grid of characters. 'o' outline, '.' clear, digits are shades from the icon's ramp
+# (1 lightest .. 4 darkest), 'w' warm white, 'k' near black detail.
+
+def art(name, rows, ramp, extra=None, prefix=""):
+    h = len(rows)
+    w = len(rows[0])
+    im = Image.new("RGBA", (w, h), CLEAR)
+    px = im.load()
+    cmap = {"o": OUTLINE, ".": CLEAR, "w": hexc("F1EBDD"), "k": hexc("0B1316")}
+    for i, c in enumerate(ramp):
+        cmap[str(i + 1)] = hexc(c)
+    if extra:
+        cmap.update({k: hexc(v) for k, v in extra.items()})
+    for y, row in enumerate(rows):
+        assert len(row) == w, (name, y, row)
+        for x, ch in enumerate(row):
+            px[x, y] = cmap[ch]
+    save(im, prefix + name)
+    return im
+
+
+CORAL = ["F7A58F", "E76F51", "C24F35", "8E3523"]
+LIME = ["D3F08F", "A7D65A", "7DAA36", "557822"]
+ORANGE = ["FBD0A0", "F4A261", "D4793A", "9E5524"]
+STEEL = ["D3DBE6", "9AA8BD", "6F7D93", "4B566A"]
+VIOLET = ["DCCDF7", "B79CEB", "8D6FC9", "63499A"]
+SKY = ["B6E6F6", "6EC5E9", "3F9BC4", "286E90"]
+CYAN = ["B4F5EC", "5CE1CF", "2FB3A2", "1B7F73"]
+SANDR = ["FFF0C2", "E9C46A", "C49A45", "8C6A2A"]
+LEAF = ["C8EE9A", "7BD389", "4FA25E", "2F6E3E"]
+BONE = ["FFFFFF", "F1EBDD", "C9BFA8", "8F8573"]
+MEAT = ["F7A58F", "E5646B", "B8434A", "7E2A30"]
+GREY = ["C9D2D0", "9FB3B0", "6F807E", "4A5856"]
+
+
+def art9(name, rows, ramp, extra=None):
+    """9x9 icons are read as Tidepool.icon(name), i.e. the sprite icon_<name>."""
+    return art(name, rows, ramp, extra, prefix="icon_")
+
+
+def art_icons9():
+    art9("health", [
+        ".oo...oo.",
+        "o12o.o22o",
+        "o122o223o",
+        "o2222223o",
+        ".o22223o.",
+        "..o223o..",
+        "...o3o...",
+        "....o....",
+        ".........",
+    ], CORAL)
+    art9("speed", [
+        ".........",
+        "oo..oo...",
+        "o1o.o1o..",
+        ".o2o.o2o.",
+        "..o2o.o2o",
+        ".o3o.o3o.",
+        "o3o.o3o..",
+        "oo..oo...",
+        ".........",
+    ], LIME)
+    art9("attack", [
+        "......o.o",
+        ".....o1o1",
+        "..o.o1o1o",
+        ".o1o12o2o",
+        "o1o12o2o.",
+        "o2o22o3o.",
+        "o2o3o3o..",
+        "o3o3oo...",
+        ".oooo....",
+    ], ORANGE)
+    art9("armour", [
+        "ooooooooo",
+        "o1112223o",
+        "o1122223o",
+        "o1222233o",
+        ".o222233o",
+        ".o222333o",
+        "..o2333o.",
+        "...o33o..",
+        "....oo...",
+    ], STEEL)
+    art9("senses", [
+        ".........",
+        "..ooooo..",
+        ".o11111o.",
+        "o12okk21o",
+        "o2okwk32o",
+        "o23okk33o",
+        ".o33333o.",
+        "..ooooo..",
+        ".........",
+    ], VIOLET)
+    art9("jump", [
+        "....o....",
+        "...o1o...",
+        "..o112o..",
+        ".o11223o.",
+        "ooo223ooo",
+        "..o223o..",
+        "..o233o..",
+        "..o333o..",
+        "..ooooo..",
+    ], SKY)
+    art9("dna", [
+        ".oo...oo.",
+        ".o1o.o3o.",
+        ".o1wwww3o",
+        "..o1oo3o.",
+        "...o13o..",
+        "..o3oo1o.",
+        ".o3wwww1o",
+        ".o3o.o1o.",
+        ".oo...oo.",
+    ], CYAN)
+    art9("complexity", [
+        "...ooo...",
+        ".oo111oo.",
+        "o1111222o",
+        "oo1122ooo",
+        "o3oo2o33o",
+        "o333o333o",
+        "o333o334o",
+        ".oo3o4oo.",
+        "...ooo...",
+    ], SANDR)
+    art9("diet_plant", [
+        ".....ooo.",
+        "...oo112o",
+        "..o11122o",
+        ".o11222o.",
+        ".o1223o..",
+        "o1233o...",
+        "o233o....",
+        "oo3o.....",
+        "o.o......",
+    ], LEAF)
+    art9("diet_meat", [
+        "....ooo..",
+        "...o122o.",
+        "..o12223o",
+        "..o22233o",
+        ".oo2233o.",
+        "o1oo33o..",
+        "o11ooo...",
+        ".o1o.....",
+        "..o......",
+    ], MEAT, {"5": "F1EBDD"})
+    art9("diet_omni", [
+        ".....ooo.",
+        "...oo112o",
+        "..o11122o",
+        ".o1122oo.",
+        ".o12oo2o.",
+        "o12o223o.",
+        "o2o2333o.",
+        "ooo.ooo..",
+        "o........",
+    ], LEAF, {"2": "7BD389", "3": "E5646B"})
+    art9("order_follow", [
+        ".........",
+        ".o..o....",
+        "o1oo1o...",
+        ".oo1oo...",
+        ".o122o.o.",
+        ".o233oo1o",
+        "..ooo.oo.",
+        ".....o12o",
+        "......oo.",
+    ], SANDR)
+    art9("order_stay", [
+        ".........",
+        ".ooo.ooo.",
+        ".o1o.o1o.",
+        ".o2o.o2o.",
+        ".o2o.o2o.",
+        ".o2o.o2o.",
+        ".o3o.o3o.",
+        ".ooo.ooo.",
+        ".........",
+    ], SANDR)
+    art9("order_hunt", [
+        "...ooo...",
+        "..o.1.o..",
+        ".o..1..o.",
+        "o...o...o",
+        "o11o2o22o",
+        "o...o...o",
+        ".o..2..o.",
+        "..o.2.o..",
+        "...ooo...",
+    ], MEAT)
+    art9("lock", [
+        "..ooooo..",
+        ".o1ooo1o.",
+        ".o2o.o2o.",
+        "ooooooooo",
+        "o1112223o",
+        "o112k223o",
+        "o122k233o",
+        "o2223333o",
+        "ooooooooo",
+    ], SANDR)
+    art9("downed", [
+        "..ooooo..",
+        ".o11111o.",
+        "o1kk1kk2o",
+        "o1kk2kk2o",
+        "o2222223o",
+        ".o2k2k3o.",
+        ".oo3o3oo.",
+        "..ooooo..",
+        ".........",
+    ], BONE)
+    art9("heart_social", [
+        ".oo...oo.",
+        "o12o.o22o",
+        "o122o223o",
+        "o2222223o",
+        ".o22223o.",
+        "..o223o..",
+        "...o3o...",
+        "....o....",
+        ".........",
+    ], LEAF)
+    art9("miss", [
+        ".........",
+        ".oo...oo.",
+        "o12o.o12o",
+        ".o22o22o.",
+        "..o222o..",
+        ".o23o33o.",
+        "o23o.o33o",
+        ".oo...oo.",
+        ".........",
+    ], MEAT)
+    art9("miss_empty", [
+        ".........",
+        "..ooooo..",
+        ".o.....o.",
+        ".o.....o.",
+        ".o.....o.",
+        ".o.....o.",
+        ".o.....o.",
+        "..ooooo..",
+        ".........",
+    ], GREY)
+
+
+def art_icons16():
+    art("ability_lunge", [
+        "................",
+        "..oooooooooooo..",
+        ".o111111111122o.",
+        ".o1ow1ow1ow22o..",
+        "..oo.oo.oo.oo...",
+        "................",
+        "................",
+        "..oo.oo.oo.oo...",
+        ".o3ow3ow3ow33o..",
+        ".o333333333334o.",
+        "..oooooooooooo..",
+        "................",
+        "....ooo..ooo....",
+        "...o1o....o2o...",
+        "....o......o....",
+        "................",
+    ], ORANGE)
+    art("ability_roar", [
+        "................",
+        "..........o.....",
+        "...oooo....o.o..",
+        "..o1122o...o..o.",
+        ".o112222o.o.o.o.",
+        ".o12kk22o.o.o.o.",
+        ".o2kwkk3o.o.o.o.",
+        ".o2kkkk3o.o.o.o.",
+        ".o2kkk33o.o.o.o.",
+        ".o223333o.o.o.o.",
+        "..o2333o...o..o.",
+        "...oooo....o.o..",
+        "..........o.....",
+        "................",
+        "................",
+        "................",
+    ], CORAL)
+    art("ability_dash", [
+        "................",
+        "................",
+        "........oo......",
+        ".......o1o......",
+        "..ooo...o1o.....",
+        ".........o1o....",
+        ".oooooo...o12o..",
+        "..........o122o.",
+        ".oooooo...o233o.",
+        ".........o23o...",
+        "..ooo...o3o.....",
+        ".......o3o......",
+        "........oo......",
+        "................",
+        "................",
+        "................",
+    ], LIME)
+    art("display_call", [
+        "................",
+        ".......oooooo...",
+        ".......o1122o...",
+        ".......oooo2o...",
+        ".......o...o2o..",
+        ".......o...o2o..",
+        ".......o....oo..",
+        ".......o........",
+        "....oooo........",
+        "...o1122o.......",
+        "..o112223o......",
+        "..o122333o......",
+        "..o223334o......",
+        "...o3344o.......",
+        "....oooo........",
+        "................",
+    ], SKY)
+    art("display_dance", [
+        "................",
+        "......ooo.......",
+        ".....o112o......",
+        ".....o122o......",
+        "......ooo.......",
+        "....oo2oo..oo...",
+        "...o1o22oooo2o..",
+        "..o1o.o22oo.oo..",
+        "..oo..o223o.....",
+        "......o2o3o.....",
+        ".....o2o.o3o....",
+        "....o2o...o3o...",
+        "...o3o.....o3o..",
+        "...oo.......oo..",
+        "................",
+        "................",
+    ], VIOLET)
+    art("display_flare", [
+        "................",
+        "...o...oo...o...",
+        "..o1o.o11o.o1o..",
+        "..o12oo12oo12o..",
+        "...o12o12o12o...",
+        "...o122222o2o...",
+        "..oo12222222oo..",
+        ".o112222222233o.",
+        ".o222222233333o.",
+        "..oo2222333333o.",
+        "....oo233333oo..",
+        "......o333oo....",
+        ".......o3o......",
+        "........o.......",
+        "................",
+        "................",
+    ], ORANGE)
+    art("display_glow", [
+        "................",
+        ".......oo.......",
+        ".......o1o......",
+        ".......o1o......",
+        "......o112o.....",
+        ".....o11122o....",
+        "..ooo1111222ooo.",
+        ".o111111122223o.",
+        "..ooo1222223ooo.",
+        ".....o12223o....",
+        "......o223o.....",
+        ".......o3o......",
+        ".......o3o......",
+        "........o.......",
+        "................",
+        "................",
+    ], SANDR)
+    art("stance_combat", [
+        "................",
+        ".oo..........oo.",
+        ".o1o........o1o.",
+        "..o1o......o1o..",
+        "...o2o....o2o...",
+        "....o2o..o2o....",
+        ".....o2oo2o.....",
+        "......o22o......",
+        "......o23o......",
+        ".....o3oo3o.....",
+        "..oo.o3o.o3o.oo.",
+        "..o3o3o...o3o3o.",
+        "...o3o.....o3o..",
+        "..o4oo.....oo4o.",
+        "..ooo.......ooo.",
+        "................",
+    ], CORAL)
+    art("stance_social", [
+        "................",
+        "................",
+        "..oooo....oooo..",
+        ".o1122o..o1122o.",
+        "o111222oo122223o",
+        "o11222222222223o",
+        "o12222222222233o",
+        ".o222222222233o.",
+        "..o2222222233o..",
+        "...o22222233o...",
+        "....o222233o....",
+        ".....o2233o.....",
+        "......o33o......",
+        ".......oo.......",
+        "................",
+        "................",
+    ], LEAF)
+    art("ability_style", [
+        "................",
+        ".......oo.......",
+        "......o11o......",
+        "......o12o......",
+        ".....o1122o.....",
+        "ooooo111222ooooo",
+        "o11111112222223o",
+        ".o112222222233o.",
+        "..o1222222233o..",
+        "...o22222333o...",
+        "...o2223o333o...",
+        "..o223oo.o33o...",
+        "..o23o....o34o..",
+        ".o23o......o4o..",
+        ".ooo........ooo.",
+        "................",
+    ], SANDR)
+    art("nest_evolve", [
+        "..oo........oo..",
+        "..o1o......o3o..",
+        "...o1o....o3o...",
+        "...o11oooo33o...",
+        "....o1wwww3o....",
+        ".....o1oo3o.....",
+        "......o13o......",
+        "......o31o......",
+        ".....o3oo1o.....",
+        "....o3wwww1o....",
+        "...o33oooo11o...",
+        "...o3o....o1o...",
+        "..o3o......o1o..",
+        "..o2o......o2o..",
+        "..oo........oo..",
+        "................",
+    ], CYAN)
+    art("nest_call", [
+        "................",
+        "......oooo......",
+        ".....o1112o.....",
+        "....o111222o....",
+        "...o1112222o....",
+        "...o1122o22o....",
+        "..o1122o.o23o...",
+        "..o122o...o3o...",
+        "..o2223o.o33o...",
+        "..o2222oo333o...",
+        "..o222233333o...",
+        "...o2233333o....",
+        "....o33333o.....",
+        ".....ooooo......",
+        "................",
+        "................",
+    ], BONE)
+    art("nest_food", [
+        "................",
+        "...........oo...",
+        "..........o1o...",
+        ".....ooo.o12o...",
+        "....o112oo2o....",
+        "...o1122223o....",
+        "..o1122222oo....",
+        "..o122223o......",
+        "..o22223oo.oo...",
+        "...o233o..o12o..",
+        "....ooo..o1223o.",
+        ".........o2233o.",
+        "..........o33o..",
+        "...........oo...",
+        "................",
+        "................",
+    ], MEAT)
+    art("nest_home", [
+        "................",
+        "................",
+        "................",
+        "....oooooooo....",
+        "...o11o11o12o...",
+        "..o1o22o22o23o..",
+        ".o1222222222223o",
+        ".o2oo22oo23oo3o.",
+        ".o22o2o22o3o33o.",
+        "..o2222223333o..",
+        "...oo233333oo...",
+        ".....ooooooo....",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], SANDR)
+    art("team", [
+        "................",
+        "....ooo...ooo...",
+        "...o112o.o112o..",
+        "...o123o.o123o..",
+        "....ooo...ooo...",
+        "...o1122oo1122o.",
+        "..o112223112223o",
+        "..o122233122233o",
+        "..o222333222333o",
+        "...ooooooooooooo",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+        "................",
+    ], SKY)
+
+
+def extras():
+    """Frames added for the HUD and screens: an inset well, a selected card, and a white slot edge tinted by stance."""
+    save(rounded(16, 16, hexc("142127"), BEVEL_DARK, BEVEL_LIGHT), "well", 4)
+    save(outlined(rounded(16, 16, RAISED, BEVEL_LIGHT, BEVEL_DARK), RAISED, SAND), "card_selected", 4)
+    edge = Image.new("RGBA", (18, 18), CLEAR)
+    for i in range(18):
+        for (x, y) in ((i, 0), (i, 17), (0, i), (17, i)):
+            if min(x, 17 - x) + min(y, 17 - y) >= 1:
+                edge.putpixel((x, y), (255, 255, 255, 255))
+    save(edge, "slot_edge", 3)
+
+
 if __name__ == "__main__":
     kit()
     icons()
+    extras()
+    art_icons9()
+    art_icons16()
+    import make_ui_ornate
+    make_ui_ornate.run()
+    import make_ui_themes
+    make_ui_themes.run()
     print("wrote", OUT)

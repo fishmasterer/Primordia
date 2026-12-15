@@ -60,22 +60,22 @@ public final class GenomeEdits {
     }
 
     public static PartPlacement withSeg(PartPlacement p, double seg) {
-        return new PartPlacement(p.partId(), clamp(seg, 0, 1), p.angleDeg(), p.offset(), p.scale(), p.mirror());
+        return new PartPlacement(p.partId(), clamp(seg, 0, 1), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape());
     }
 
     public static PartPlacement withAngle(PartPlacement p, double angleDeg) {
-        return new PartPlacement(p.partId(), p.seg(), ((angleDeg % 360) + 360) % 360, p.offset(), p.scale(), p.mirror());
+        return new PartPlacement(p.partId(), p.seg(), ((angleDeg % 360) + 360) % 360, p.offset(), p.scale(), p.mirror(), p.shape());
     }
 
     public static PartPlacement withScale(PartPlacement p, double scale) {
-        return new PartPlacement(p.partId(), p.seg(), p.angleDeg(), p.offset(), clamp(scale, 0.5, 1.5), p.mirror());
+        return new PartPlacement(p.partId(), p.seg(), p.angleDeg(), p.offset(), clamp(scale, 0.5, 1.5), p.mirror(), p.shape());
     }
 
     public static PartPlacement withMirror(PartPlacement p, boolean mirror) {
         // A mirrored part on the centre line would overlap itself; nudge it to the side.
         double angle = p.angleDeg();
         if (mirror && (Math.abs(angle) < 1e-6 || Math.abs(angle - 180) < 1e-6)) angle = 90;
-        return new PartPlacement(p.partId(), p.seg(), angle, p.offset(), p.scale(), mirror);
+        return new PartPlacement(p.partId(), p.seg(), angle, p.offset(), p.scale(), mirror, p.shape());
     }
 
     /** Sets spine length and the thickest body radius; the body's taper is kept. */
@@ -109,6 +109,85 @@ public final class GenomeEdits {
             segs.add(new SpineSegment(s.t(), clamp(s.radius() * k, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
         }
         return new Genome(g.format(), g.id(), g.name(), g.author(), segs, g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent());
+    }
+
+    // ---- vertebrae: the spine's control points ----------------------------------------------------------
+
+    /** Most a vertebra can bend the spine, in degrees (the rig turns the spine by a quarter of this). */
+    public static final double MAX_PITCH = 120;
+    /** Closest two vertebrae may sit, as a fraction of the spine. */
+    public static final double MIN_GAP = 0.06;
+    public static final int MAX_VERTEBRAE = 8;
+
+    /** Adds a vertebra at {@code t} with the body's current thickness and bend there; unchanged if full or crowded. */
+    public static Genome addVertebra(Genome g, double t) {
+        List<SpineSegment> segs = g.segments();
+        if (segs.size() >= MAX_VERTEBRAE) return g;
+        double at = clamp(t, MIN_GAP, 1 - MIN_GAP);
+        for (SpineSegment s : segs) if (Math.abs(s.t() - at) < MIN_GAP) return g;
+        List<SpineSegment> out = new ArrayList<>(segs);
+        int i = 0;
+        while (i < out.size() && out.get(i).t() < at) i++;
+        out.add(i, new SpineSegment(at, interpolate(segs, at, true), interpolate(segs, at, false)));
+        return g.withSegments(out);
+    }
+
+    /** Removes an inner vertebra; the two ends always stay. */
+    public static Genome removeVertebra(Genome g, int index) {
+        List<SpineSegment> segs = g.segments();
+        if (index <= 0 || index >= segs.size() - 1) return g;
+        List<SpineSegment> out = new ArrayList<>(segs);
+        out.remove(index);
+        return g.withSegments(out);
+    }
+
+    /** Slides an inner vertebra along the spine, keeping it between its neighbours. Ends don't move. */
+    public static Genome moveVertebra(Genome g, int index, double t) {
+        List<SpineSegment> segs = g.segments();
+        if (index <= 0 || index >= segs.size() - 1) return g;
+        double lo = segs.get(index - 1).t() + MIN_GAP, hi = segs.get(index + 1).t() - MIN_GAP;
+        if (lo > hi) return g;
+        SpineSegment s = segs.get(index);
+        return setVertebra(g, index, new SpineSegment(clamp(t, lo, hi), s.radius(), s.pitchDeg()));
+    }
+
+    /** Sets how much the spine bends at a vertebra: positive turns the body upward toward the head. */
+    public static Genome bendVertebra(Genome g, int index, double pitchDeg) {
+        if (index < 0 || index >= g.segments().size()) return g;
+        SpineSegment s = g.segments().get(index);
+        return setVertebra(g, index, new SpineSegment(s.t(), s.radius(), clamp(pitchDeg, -MAX_PITCH, MAX_PITCH)));
+    }
+
+    /** Sets the body's thickness at a vertebra. */
+    public static Genome sizeVertebra(Genome g, int index, double radius) {
+        if (index < 0 || index >= g.segments().size()) return g;
+        SpineSegment s = g.segments().get(index);
+        return setVertebra(g, index, new SpineSegment(s.t(), clamp(radius, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
+    }
+
+    private static Genome setVertebra(Genome g, int index, SpineSegment s) {
+        List<SpineSegment> out = new ArrayList<>(g.segments());
+        out.set(index, s);
+        return g.withSegments(out);
+    }
+
+    /** Radius (or pitch) of the spine at {@code t}, linearly between vertebrae as the rig does it. */
+    static double interpolate(List<SpineSegment> segs, double t, boolean radius) {
+        SpineSegment first = segs.get(0), last = segs.get(segs.size() - 1);
+        if (t <= first.t()) return radius ? first.radius() : first.pitchDeg();
+        for (int i = 1; i < segs.size(); i++) {
+            SpineSegment a = segs.get(i - 1), b = segs.get(i);
+            if (t <= b.t()) {
+                double f = (t - a.t()) / Math.max(1e-9, b.t() - a.t());
+                return radius ? a.radius() + f * (b.radius() - a.radius()) : a.pitchDeg() + f * (b.pitchDeg() - a.pitchDeg());
+            }
+        }
+        return radius ? last.radius() : last.pitchDeg();
+    }
+
+    /** Puts every sculpt value of a part back to its default. */
+    public static PartPlacement resetShape(PartPlacement p) {
+        return p.withShape(PartShape.DEFAULT);
     }
 
     public static Genome withPaint(Genome g, Paint paint) {

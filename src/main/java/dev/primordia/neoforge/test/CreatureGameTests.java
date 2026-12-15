@@ -53,6 +53,26 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** Sculpted parts and an extra, bent vertebra survive the save/network codec; old files load unsculpted. */
+    @GameTest(template = "floor")
+    public static void sculptingRoundTrips(GameTestHelper helper) {
+        var codec = dev.primordia.neoforge.data.GenomeCodecs.GENOME;
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        Genome g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        g = dev.primordia.core.genome.GenomeEdits.bendVertebra(dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.3), 1, 60);
+        var ps = new java.util.ArrayList<>(g.parts());
+        ps.set(0, ps.get(0).withShape(new dev.primordia.core.genome.PartShape(1.3, 0.8, -0.5, 10, 20, 30)));
+        g = g.withParts(ps);
+        var json = codec.encodeStart(ops, g).getOrThrow();
+        Genome back = codec.parse(ops, json).getOrThrow();
+        helper.assertTrue(back.equals(g), "Sculpted genome changed in a round trip: " + json);
+        var plain = json.deepCopy().getAsJsonObject();
+        for (var part : plain.getAsJsonArray("parts")) part.getAsJsonObject().remove("shape");
+        Genome old = codec.parse(ops, plain).getOrThrow();
+        helper.assertTrue(old.parts().stream().allMatch(p -> p.shape().isDefault()), "A file without shapes should load unsculpted");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void presetsAreValidWithRealParts(GameTestHelper helper) {
         var all = new GenomeValidator.PlayerContext(PartDataLoader.INSTANCE.all().keySet(), 100_000);
@@ -1298,6 +1318,26 @@ public final class CreatureGameTests {
         helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Then it cools down");
         wild.calm(100);
         helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
+        helper.succeed();
+    }
+
+    /** The HUD state lists the pack with health, order and downed timer, and the pack limit. */
+    @GameTest(template = "floor")
+    public static void hudStateListsPack(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        CreatureEntity c = starterFor(helper, player);
+        c.setOrder(dev.primordia.core.companion.Order.STAY);
+        var hud = dev.primordia.neoforge.hud.HudSync.build(player);
+        helper.assertTrue(hud.pack().size() == 1, "Pack should have 1 member, has " + hud.pack().size());
+        var m = hud.pack().get(0);
+        helper.assertTrue(m.entityId() == c.getId() && m.near(), "Member should be the starter, nearby");
+        helper.assertTrue(m.order() == dev.primordia.core.companion.Order.STAY.ordinal(), "Order should be stay");
+        helper.assertTrue(!m.downed() && m.downedSeconds() == 0, "Not downed");
+        helper.assertTrue(hud.packLimit() == CreatureEntity.packLimit(player), "Pack limit");
+        helper.assertTrue(hud.impressId() == -1, "No Impress encounter");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        var down = dev.primordia.neoforge.hud.HudSync.build(player).pack().get(0);
+        helper.assertTrue(down.downed() && down.downedSeconds() > 0, "Downed with a timer, got " + down);
         helper.succeed();
     }
 }
