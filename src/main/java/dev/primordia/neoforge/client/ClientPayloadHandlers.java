@@ -5,7 +5,6 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.OpenEditorPayload;
 import dev.primordia.neoforge.network.SyncEvolutionPayload;
-import dev.primordia.neoforge.network.SyncPartsPayload;
 import net.minecraft.client.Minecraft;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -18,11 +17,11 @@ import java.util.HashSet;
 public final class ClientPayloadHandlers {
     private ClientPayloadHandlers() {}
 
-    public static void syncParts(SyncPartsPayload msg, IPayloadContext ctx) {
+    public static void syncContent(dev.primordia.neoforge.network.SyncContentPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            // In single-player the integrated server already filled the shared loader; skip the copy.
+            // In single-player the integrated server already filled the shared registries; skip the copy.
             if (Minecraft.getInstance().hasSingleplayerServer()) return;
-            PartDataLoader.INSTANCE.acceptSync(msg.parts());
+            dev.primordia.neoforge.content.ContentPipeline.INSTANCE.acceptSync(msg);
         });
     }
 

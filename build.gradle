@@ -107,3 +107,10 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('sharedFoundationTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free content registry, ownership and editor-core tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SharedFoundationTests'
+}
+tasks.named('check') { dependsOn 'sharedFoundationTests' }
