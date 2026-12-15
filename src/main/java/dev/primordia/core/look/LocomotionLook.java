@@ -77,17 +77,18 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
-                pose(out, look, art, tailTip, pose, size(p.scale()));
+                pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), true));
                 drawn.add(i);
-            } else if (def.slot() == PartSlot.WING) {
+            } else if (def.slot().is(PartSlot.WING)) {
                 double span = span(art);
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
-                    pose(out, look, art, wingSocket(look, spine, p.seg(), angle), wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()));
+                    pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
+                            wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
-            } else if (def.slot() == PartSlot.FIN) {
+            } else if (def.slot().is(PartSlot.FIN)) {
                 boolean sail = art.geo().bone("fin_tip").isPresent();
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
@@ -104,7 +105,8 @@ final class LocomotionLook {
                         double amp = 8 + 8 * moving + 22 * swim;
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
                     }
-                    pose(out, look, art, look.surface(spine, p.seg(), angle), pose, size(p.scale()));
+                    pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
+                            pose, size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
             }
@@ -190,6 +192,11 @@ final class LocomotionLook {
      * whole part scaled by {@code k} about the socket.
      */
     static void pose(List<OrientedBox> out, CreatureLook look, PartArt art, CreatureLook.Frame socket, Map<String, Vec3> anim, double k) {
+        pose(out, look, art, socket, anim, k, new Vec3(1, 1, 1));
+    }
+
+    /** As above, stretched per model axis by {@code st} (the part's Length and Width) on top of the uniform {@code k}. */
+    static void pose(List<OrientedBox> out, CreatureLook look, PartArt art, CreatureLook.Frame socket, Map<String, Vec3> anim, double k, Vec3 st) {
         int[] at = look.sheetAt(art.partId());
         boolean lit = art.glow() != null;
         Map<String, Xf> bones = new HashMap<>();
@@ -200,12 +207,14 @@ final class LocomotionLook {
             bones.put(b.name(), xf);
             for (GeoModel.Cube c : b.cubes()) {
                 Xf cx = c.rotation().length() < 1e-9 ? xf : xf.then(Xf.turn(c.rotation(), c.pivot()));
-                Vec3 mc = cx.apply(c.centre()).scale(k);
+                Vec3 c0 = cx.apply(c.centre()).scale(k);
+                Vec3 mc = new Vec3(c0.x() * st.x(), c0.y() * st.y(), c0.z() * st.z());
                 Vec3 ex = cx.dir(new Vec3(1, 0, 0)), ey = cx.dir(new Vec3(0, 1, 0)), en = cx.dir(new Vec3(0, 0, -1));
                 double inf = c.inflate() * PX * k;
                 Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
                 out.add(OrientedBox.skinned(socket.at(mc.x(), mc.y(), mc.z()), dir(socket, ex), dir(socket, ey), dir(socket, en),
-                        half(c.size().x(), k) + inf, half(c.size().y(), k) + inf, half(c.size().z(), k) + inf, skin));
+                        half(c.size().x(), k * CreatureLook.axisScale(ex, st)) + inf, half(c.size().y(), k * CreatureLook.axisScale(ey, st)) + inf,
+                        half(c.size().z(), k * CreatureLook.axisScale(en, st)) + inf, skin));
             }
         }
     }
@@ -222,6 +231,11 @@ final class LocomotionLook {
      * Further cubes on a bone keep their size and ride at the same fraction of the bone's length.
      */
     static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k) {
+        leg(out, art, at, leg, spine, k, 1);
+    }
+
+    /** As above, with the bones {@code thick} times as thick (the leg's Width slider); the foot keeps its size. */
+    static void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k, double thick) {
         GeoModel.Bone upper = art.geo().bone("ik_upper").orElse(null);
         GeoModel.Bone lower = art.geo().bone("ik_lower").orElse(null);
         GeoModel.Bone foot = art.geo().bone("ik_foot").orElse(null);
@@ -239,8 +253,8 @@ final class LocomotionLook {
         GeoModel.Cube shin = lower.cubes().get(0);
         Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * s), 0));
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
-        bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s);
-        bone(out, at, lower, leg.knee(), ankle, flat, side, s);
+        bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s * thick);
+        bone(out, at, lower, leg.knee(), ankle, flat, side, s * thick);
         // The foot: model space with the sole's bottom on the ground under the ankle.
         Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
         double bottom = sole.origin().y();

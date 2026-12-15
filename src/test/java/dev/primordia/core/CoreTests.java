@@ -116,6 +116,8 @@ public final class CoreTests {
         socialPath();
         stageGoal();
         editorManipulation();
+        partHooks();
+        sculpting();
         movementFeel();
         bodyFit();
         teams();
@@ -1108,6 +1110,91 @@ public final class CoreTests {
 
     // ---- 0.12 editor overhaul: picking, surface drags, symmetry, undo, test pen ------------------------------
 
+    /** Spore-style sculpting: vertebrae, spine bends and per-part Shape values, and the server's limits on them. */
+    static void sculpting() {
+        var E = dev.primordia.core.genome.GenomeEdits.class;
+        Genome g = gravelback();
+        // Vertebrae.
+        Genome more = dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.25);
+        check("a vertebra can be added", more.segments().size() == 4 && E != null);
+        near("a new vertebra takes the body's thickness there", more.segments().get(1).radius(), 0.375, 1e-9);
+        check("a vertebra too close to another is refused", dev.primordia.core.genome.GenomeEdits.addVertebra(more, 0.27) == more);
+        Genome full = g;
+        for (double t : new double[]{0.1, 0.2, 0.3, 0.4, 0.6, 0.7, 0.8, 0.9}) full = dev.primordia.core.genome.GenomeEdits.addVertebra(full, t);
+        check("at most 8 vertebrae (" + full.segments().size() + ")", full.segments().size() == 8);
+        check("a full spine still validates", GenomeValidator.validate(g, full, PARTS, new PlayerContext(ALL_UNLOCKED, 1000)).isEmpty());
+        check("end vertebrae can't be removed", dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 0) == more
+                && dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 3) == more);
+        check("an inner vertebra can be removed", dev.primordia.core.genome.GenomeEdits.removeVertebra(more, 1).segments().size() == 3);
+        Genome slid = dev.primordia.core.genome.GenomeEdits.moveVertebra(more, 1, 0.9);
+        check("a slid vertebra stays between its neighbours", slid.segments().get(1).t() < slid.segments().get(2).t());
+        check("ends don't slide", dev.primordia.core.genome.GenomeEdits.moveVertebra(more, 0, 0.3) == more);
+        // Bending.
+        Genome straight = g.withSegments(g.segments().stream().map(s -> new SpineSegment(s.t(), s.radius(), 0)).toList());
+        Genome up = dev.primordia.core.genome.GenomeEdits.bendVertebra(straight, 1, 100);
+        double headFlat = new CreatureRig(straight, PARTS).spinePoint(1).y() - new CreatureRig(straight, PARTS).spinePoint(0).y();
+        double headUp = new CreatureRig(up, PARTS).spinePoint(1).y() - new CreatureRig(up, PARTS).spinePoint(0).y();
+        check("bending a vertebra up raises the head (" + String.format("%.2f -> %.2f", headFlat, headUp) + ")", headUp > headFlat + 0.2);
+        check("bends are capped", dev.primordia.core.genome.GenomeEdits.bendVertebra(g, 1, 999).segments().get(1).pitchDeg() == dev.primordia.core.genome.GenomeEdits.MAX_PITCH);
+        Genome overBent = g.withSegments(List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.5, 0.45, 500), new SpineSegment(1, 0.25, 0)));
+        check("the server refuses an over-bent spine", GenomeValidator.validate(g, overBent, PARTS, new PlayerContext(ALL_UNLOCKED, 1000))
+                .stream().anyMatch(v -> v.code().equals("bad_spine")));
+        double[] rise = CreatureRig.spineRise(up);
+        check("a bent spine adds height to the size check (" + String.format("%.2f", rise[1] - rise[0]) + ")", rise[1] - rise[0] > 0.2);
+        // Part shape.
+        var P = dev.primordia.core.genome.PartShape.DEFAULT;
+        PartPlacement leg = g.parts().get(0);
+        PartPlacement longLeg = leg.withShape(P.withLength(1.5));
+        check("shape survives moving, turning, resizing and mirroring",
+                dev.primordia.core.genome.GenomeEdits.withSeg(longLeg, 0.3).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withAngle(longLeg, 80).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withScale(longLeg, 1.2).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.GenomeEdits.withMirror(longLeg, false).shape().equals(longLeg.shape())
+                        && dev.primordia.core.genome.EditorGeometry.moveTo(longLeg, PartSlot.LEG, new dev.primordia.core.genome.EditorGeometry.Surface(0.4, 90), false).shape().equals(longLeg.shape()));
+        List<PartPlacement> ps = new ArrayList<>(g.parts());
+        ps.set(0, longLeg);
+        ps.set(1, g.parts().get(1).withShape(P.withLength(1.5)));
+        Genome tall = g.withParts(ps);
+        double legReach = GaitPlanner.extractLegs(tall, PARTS).get(0).reach();
+        near("a longer leg reaches further", legReach, 0.6 * 1.5, 1e-9);
+        check("longer legs stand the body higher", new CreatureRig(tall, PARTS).bodyHeight() > new CreatureRig(g, PARTS).bodyHeight() + 0.1);
+        ps = new ArrayList<>(g.parts());
+        ps.set(0, leg.withShape(P.withBend(0.8)));
+        ps.set(1, g.parts().get(1).withShape(P.withBend(0.8)));
+        Genome crouched = g.withParts(ps);
+        check("bent knees stand lower", new CreatureRig(crouched, PARTS).bodyHeight() < new CreatureRig(g, PARTS).bodyHeight() - 0.05);
+        ps.set(0, leg.withShape(P.withBend(-0.8)));
+        ps.set(1, g.parts().get(1).withShape(P.withBend(-0.8)));
+        Genome reversed = g.withParts(ps);
+        var normalPose = new CreatureRig(crouched, PARTS).pose(0, CreatureRig.FLAT);
+        var revPose = new CreatureRig(reversed, PARTS).pose(0, CreatureRig.FLAT);
+        var nl = normalPose.legs().get(0);
+        var rl = revPose.legs().get(0);
+        double nKnee = nl.knee().z() - (nl.hip().z() + nl.foot().z()) / 2, rKnee = rl.knee().z() - (rl.hip().z() + rl.foot().z()) / 2;
+        check("a negative bend flips the knee (" + String.format("%.2f vs %.2f", nKnee, rKnee) + ")", Math.signum(nKnee) == -Math.signum(rKnee) && nKnee != 0);
+        check("Shape values clamp to their limits", P.withLength(9).length() == dev.primordia.core.genome.PartShape.MAX_LENGTH
+                && P.withYaw(-400).yaw() == -dev.primordia.core.genome.PartShape.MAX_TURN);
+        ps = new ArrayList<>(g.parts());
+        ps.set(3, g.parts().get(3).withShape(new dev.primordia.core.genome.PartShape(5, 1, 0, 0, 0, 0)));
+        check("the server refuses an out-of-range shape", GenomeValidator.validate(g, g.withParts(ps), PARTS, new PlayerContext(ALL_UNLOCKED, 1000))
+                .stream().anyMatch(v -> v.code().equals("bad_shape")));
+        // Dragging on the head (Sky: moving eyes around was clunky): the face maps to eye height and side.
+        var head = new dev.primordia.core.anim.OrientedBox(new Vec3(0, 1, 1), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.3, 0.3, 0.25,
+                dev.primordia.core.anim.OrientedBox.Paint.WHITE);
+        var high = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.2, 1.25, 1.25), head, PartSlot.EYES);
+        var low = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.2, 0.8, 1.25), head, PartSlot.EYES);
+        var leftEye = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(-0.2, 1.0, 1.25), head, PartSlot.EYES);
+        check("higher on the face reads as a smaller eye angle (higher eye)", high.angleDeg() < low.angleDeg() && high.angleDeg() < 180);
+        check("the left of the face reads as the left side", leftEye.angleDeg() > 180);
+        var horn = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.3, 1.0, 1.0), head, PartSlot.DETAIL);
+        check("a horn dragged to the head's right side sits on it (" + (int) horn.angleDeg() + ")", Math.abs(horn.angleDeg() - 90) < 5 && horn.seg() >= 0.84);
+        var spineLine = List.of(new Vec3(0, 1, -1), new Vec3(0, 1, 1));
+        Vec3 aim = dev.primordia.core.genome.EditorGeometry.nearestOnRay(new Vec3(2, 3, 0.5), new Vec3(0, -1, 0), spineLine);
+        check("a drag off the body still aims at the nearest spine spot", Math.abs(aim.y() - 1) < 1e-6 && Math.abs(aim.z() - 0.5) < 1e-6);
+        check("sculpting is free: no DNA for shape or vertebrae",
+                StatCalculator.editCost(g, tall, PARTS) == 0 && StatCalculator.editCost(g, full, PARTS) == 0);
+    }
+
     static void editorManipulation() {
         var G = dev.primordia.core.genome.EditorGeometry.class;
         Genome g = gravelback();
@@ -1178,6 +1265,45 @@ public final class CoreTests {
         pen.update(0.05, 0, 0, true, 0.1, 1.2, 2);
         for (int i = 0; i < 40; i++) { pen.update(0.05, 0, 0, false, 0.1, 1.2, 2); peak = Math.max(peak, pen.y); }
         check("jump height follows the jump stat (" + String.format("%.2f", peak) + ")", Math.abs(peak - 1.2) < 0.25 && pen.y == 0);
+    }
+
+    // ---- 0.12.0 one hook per part -----------------------------------------------------------------------
+
+    static void partHooks() {
+        var R = dev.primordia.core.companion.CompanionRules.class;
+        // Facing +z (yaw 0): something at -z is behind, at +z or to the side is not.
+        check("behind: straight back", dev.primordia.core.companion.CompanionRules.isBehind(0, 0, -2) && R != null);
+        check("not behind: in front or beside", !dev.primordia.core.companion.CompanionRules.isBehind(0, 0, 2)
+                && !dev.primordia.core.companion.CompanionRules.isBehind(0, 2, 0) && !dev.primordia.core.companion.CompanionRules.isBehind(0, -2, 0));
+        // Yaw 90 faces -x, so +x is behind.
+        check("behind follows the facing", dev.primordia.core.companion.CompanionRules.isBehind(90, 2, 0)
+                && !dev.primordia.core.companion.CompanionRules.isBehind(90, -2, 0));
+        int ticks = dev.primordia.core.companion.CompanionRules.flightTicks();
+        check("a pounce stays in the air 8 to 16 ticks (" + ticks + ")", ticks >= 8 && ticks <= 16);
+        boolean lands = true;
+        for (double d = dev.primordia.core.companion.CompanionRules.POUNCE_MIN; d <= dev.primordia.core.companion.CompanionRules.POUNCE_MAX; d += 1) {
+            double v = dev.primordia.core.companion.CompanionRules.pounceSpeed(d), x = 0;
+            for (int i = 0; i < ticks; i++) { x += v; v *= 0.91; }
+            if (Math.abs(x - d) > 0.5) { lands = false; System.out.println("  pounce for " + d + " lands at " + x); }
+        }
+        check("pounces land within half a block of the aim, 4 to 9 blocks", lands);
+        // Every part with a hook names an ability the game knows.
+        var known = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE, dev.primordia.core.companion.Abilities.SPRINT,
+                dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
+                dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
+                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES);
+        boolean allKnown = true;
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
+            for (var f : files.toList()) {
+                var m = java.util.regex.Pattern.compile("\"(primordia:[a-z_]+)\"").matcher(java.nio.file.Files.readString(f));
+                String json = java.nio.file.Files.readString(f);
+                int ab = json.indexOf("\"abilities\"");
+                if (ab < 0) continue;
+                var am = java.util.regex.Pattern.compile("\"(primordia:[a-z_]+)\"").matcher(json.substring(ab, json.indexOf(']', ab)));
+                while (am.find()) if (!known.contains(am.group(1))) { allKnown = false; System.out.println("  unknown ability " + am.group(1) + " in " + f.getFileName()); }
+            }
+        } catch (java.io.IOException e) { allKnown = false; }
+        check("every part ability is one the game implements", allKnown);
     }
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------

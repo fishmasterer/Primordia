@@ -100,6 +100,7 @@ public final class Forms {
     /** Changes the player's body (empty = back to a normal player), reapplies stats and tells every client. */
     public static void set(ServerPlayer player, Optional<Genome> genome) {
         player.setData(Primordia.FORM, get(player).withBody(genome));
+        dev.primordia.neoforge.stage.Stages.recordSpecies(player);
         applyStats(player);
         player.refreshDimensions();
         sync(player);
@@ -288,6 +289,10 @@ public final class Forms {
         }
         if (ab.contains(Abilities.SWIM) && p.isInWater())
             p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
+        // Glowing eyes see in the dark (kept above 10 s so night vision never flickers).
+        if (ab.contains(Abilities.NIGHT_EYES) && p.tickCount % 40 == 0
+                && p.level().getMaxLocalRawBrightness(p.blockPosition()) < 8)
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false));
         if (ab.contains(Abilities.INTIMIDATE) && p.tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             for (Monster m : p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
                 if (m.getTarget() == p) {
@@ -304,7 +309,7 @@ public final class Forms {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) return;
         boolean graspers = g.get().parts().stream().anyMatch(pl -> PartDataLoader.INSTANCE.get(pl.partId())
-                .map(d -> d.slot() == dev.primordia.core.part.PartSlot.ARM).orElse(false));
+                .map(d -> d.slot().is(dev.primordia.core.part.PartSlot.ARM)).orElse(false));
         boolean tool = p.getMainHandItem().get(DataComponents.TOOL) != null;
         double attack = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE).stats().attack();
         boolean dig = has(p, Abilities.DIG);
@@ -322,6 +327,8 @@ public final class Forms {
             e.setCanceled(true);
             return;
         }
+        if (e.getEntity() instanceof ServerPlayer victim && isEvolved(victim) && e.getAmount() > 0)
+            dev.primordia.neoforge.entity.PartHooks.onHurt(victim, abilities(victim), e.getSource());
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
             if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {

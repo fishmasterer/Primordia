@@ -1,0 +1,146 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.neoforge.client.ui.CreaturePortrait;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.network.NestActionPayload;
+import dev.primordia.neoforge.network.OpenNestPayload;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.List;
+
+/**
+ * The Nest screen: a hub of four large action cards around your creature. Evolve opens the editor; Call Out brings a
+ * waiting creature into your pack; Food Store and Home explain what the Nest does for you.
+ */
+public class NestScreen extends Screen {
+    private OpenNestPayload nest;
+
+    private record Card(String icon, String title, String line, boolean action, boolean enabled) {}
+
+    public NestScreen(OpenNestPayload nest) {
+        super(Component.literal("Nest"));
+        this.nest = nest;
+    }
+
+    static void open(OpenNestPayload msg) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof NestScreen s && s.nest.pos().equals(msg.pos())) s.nest = msg;
+        else mc.setScreen(new NestScreen(msg));
+    }
+
+    /** The Nest hub is woven twigs over a down lining, with eggshell cards. */
+    private static final Theme T = Theme.NEST;
+    private static final int CARD_TITLE = 0xFF6A2410;
+
+    @Override
+    protected void init() {
+        this.font = Tidepool.font();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Tidepool.scrim(g, width, height);
+    }
+
+    private Card[] cards() {
+        boolean room = nest.pack() < nest.packLimit();
+        return new Card[]{
+                new Card("nest_evolve", Tidepool.tr("nest.evolve"), Tidepool.tr("nest.evolve.line"), true, true),
+                new Card("nest_call", Tidepool.tr("nest.call"), nest.herd() == 0 ? Tidepool.tr("nest.call.none") : room ? Tidepool.tr("nest.call.waiting", nest.herd()) : Tidepool.tr("nest.call.full"),
+                        true, nest.herd() > 0 && room),
+                new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
+                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), false, true)};
+    }
+
+    private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
+        int cw = 112, ch = 52;
+        int x = i % 2 == 0 ? f.x() + 12 : f.right() - 12 - cw;
+        int y = f.y() + 26 + (i / 2) * (ch + 8);
+        return new Tidepool.Rect(x, y, cw, ch);
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+        T.panel(g, f);
+        String title = Tidepool.fit(font, nest.owner().isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.title", nest.owner()), 150);
+        T.titlePlate(g, font, title, f.cx(), f.y() + 4);
+
+        // Your creature in the middle, on a floor disc.
+        int px0 = f.cx() - 52, py0 = f.y() + 26, px1 = f.cx() + 52, py1 = f.bottom() - 30;
+        // A soft hollow in the lining for the creature to stand in.
+        int hy = py1 - 12;
+        for (int k = 0; k < 8; k++) {
+            int half = (int) Math.round(48 * Math.sqrt(1 - Math.pow((k - 3.5) / 4.0, 2)));
+            g.fill(f.cx() - half, hy + k, f.cx() + half, hy + k + 1, 0x70140C06);
+        }
+        ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px1 - 4, py1 - 4,
+                (float) (-35 + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, true,
+                new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
+
+        List<String> tip = null;
+        Card[] cards = cards();
+        for (int i = 0; i < cards.length; i++) {
+            Card c = cards[i];
+            Tidepool.Rect r = cardRect(f, i);
+            boolean hot = c.action && c.enabled && r.contains(mouseX, mouseY);
+            if (hot) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
+            else T.card(g, r.x(), r.y(), r.w(), r.h());
+            if (!c.enabled) g.setColor(0.55f, 0.6f, 0.6f, 0.7f);
+            Tidepool.glyphLarge(g, c.icon, r.x() + 5, r.y() + 5);
+            g.setColor(1, 1, 1, 1);
+            g.drawString(font, Tidepool.title(c.title), r.x() + 41, r.y() + 8, c.enabled ? CARD_TITLE : T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, c.line, r.w() - 46), r.x() + 41, r.y() + 20, c.enabled ? T.cardText() : T.cardMuted(), false);
+            if (i == 2) Theme.SPECIMEN.bar(g, r.x() + 41, r.y() + 34, r.w() - 48, nest.food() / (double) Math.max(1, nest.foodCapacity()), Tidepool.ATTACK);
+            if (i == 1) {
+                for (int k = 0; k < Math.min(8, nest.herdCapacity()); k++) {
+                    Tidepool.gem(g, k < nest.herd() ? "dna" : "sand", r.x() + 40 + k * 8, r.y() + 34);
+                }
+            }
+            if (c.action) {
+                String hint = c.enabled ? Tidepool.tr("click") : "";
+                g.drawString(font, hint, r.right() - 6 - font.width(hint), r.bottom() - 11, T.cardMuted(), false);
+            }
+            if (r.contains(mouseX, mouseY)) {
+                tip = switch (i) {
+                    case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
+                    case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.herd(), nest.herdCapacity()));
+                    case 2 -> List.of(c.title, Tidepool.tr("nest.food.tip"), Tidepool.tr("nest.food.tip2"));
+                    default -> List.of(c.title, Tidepool.tr("nest.home.tip"), Tidepool.tr("nest.home.tip2"));
+                };
+            }
+        }
+        String foot = Tidepool.tr("nest.pack", nest.pack(), nest.packLimit());
+        Tidepool.centred(g, font, foot, f.cx(), f.bottom() - 20, T.text(), false);
+        if (tip != null) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (button == 0) {
+            Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+            Card[] cards = cards();
+            for (int i = 0; i < 2; i++) {
+                if (cards[i].enabled && cardRect(f, i).contains(mx, my)) {
+                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CALL_OUT));
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+}

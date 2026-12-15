@@ -53,6 +53,26 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** Sculpted parts and an extra, bent vertebra survive the save/network codec; old files load unsculpted. */
+    @GameTest(template = "floor")
+    public static void sculptingRoundTrips(GameTestHelper helper) {
+        var codec = dev.primordia.neoforge.data.GenomeCodecs.GENOME;
+        var ops = com.mojang.serialization.JsonOps.INSTANCE;
+        Genome g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        g = dev.primordia.core.genome.GenomeEdits.bendVertebra(dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.3), 1, 60);
+        var ps = new java.util.ArrayList<>(g.parts());
+        ps.set(0, ps.get(0).withShape(new dev.primordia.core.genome.PartShape(1.3, 0.8, -0.5, 10, 20, 30)));
+        g = g.withParts(ps);
+        var json = codec.encodeStart(ops, g).getOrThrow();
+        Genome back = codec.parse(ops, json).getOrThrow();
+        helper.assertTrue(back.equals(g), "Sculpted genome changed in a round trip: " + json);
+        var plain = json.deepCopy().getAsJsonObject();
+        for (var part : plain.getAsJsonArray("parts")) part.getAsJsonObject().remove("shape");
+        Genome old = codec.parse(ops, plain).getOrThrow();
+        helper.assertTrue(old.parts().stream().allMatch(p -> p.shape().isDefault()), "A file without shapes should load unsculpted");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void presetsAreValidWithRealParts(GameTestHelper helper) {
         var all = new GenomeValidator.PlayerContext(PartDataLoader.INSTANCE.all().keySet(), 100_000);
@@ -675,7 +695,7 @@ public final class CreatureGameTests {
         var parts = new java.util.ArrayList<>(g.parts());
         for (int i = 0; i < parts.size(); i++) {
             var pl = parts.get(i);
-            if (PartDataLoader.INSTANCE.get(pl.partId()).map(d -> d.slot() == dev.primordia.core.part.PartSlot.LEG).orElse(false)) {
+            if (PartDataLoader.INSTANCE.get(pl.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.LEG)).orElse(false)) {
                 parts.set(i, GenomeEdits.withScale(new dev.primordia.core.genome.PartPlacement("primordia:leg_strider", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror()), 1.6));
             }
         }
@@ -749,7 +769,7 @@ public final class CreatureGameTests {
                         net.minecraft.resources.ResourceLocation.parse(r.where()));
                 helper.assertTrue(biomes.getTag(tag).map(t -> t.size() > 0).orElse(false), def.id() + ": biome tag " + r.where() + " is empty");
             }
-            if (def.slot() == dev.primordia.core.part.PartSlot.MOUTH)
+            if (def.slot().is(dev.primordia.core.part.PartSlot.MOUTH))
                 helper.assertTrue(def.diet() != Diet.NONE, def.id() + " is a mouth without a diet");
         }
         helper.succeed();
@@ -986,6 +1006,70 @@ public final class CreatureGameTests {
         });
     }
 
+    // ---- 0.12.0 one hook per part ---------------------------------------------------------------------
+
+    private static CreatureEntity withPart(GameTestHelper helper, String part, double seg, double angle, boolean mirror) {
+        CreatureEntity c = carnivoreNear(helper);
+        var g = c.genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, seg, angle, dev.primordia.core.anim.Vec3.ZERO, 1.0, mirror));
+        c.setGenome(g.withParts(parts));
+        c.setNoAi(true);
+        c.setYRot(0);
+        c.setYBodyRot(0);
+        return c;
+    }
+
+    private static net.minecraft.world.entity.monster.Zombie zombieAt(GameTestHelper helper, double x, double z) {
+        var zb = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(0, 1, 0));
+        zb.setNoAi(true);
+        net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z));
+        zb.moveTo(at.x, at.y, at.z, 0, 0);
+        return zb;
+    }
+
+    @GameTest(template = "floor", batch = "hooks")
+    public static void quillsPrickMeleeAttackers(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:detail_quills", 0.5, 0, false);
+        var zb = zombieAt(helper, 3.5, 4.3);
+        float before = zb.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(zb), 1);
+        helper.assertTrue(zb.getHealth() < before - 1, "Quills didn't prick: " + zb.getHealth()); // armour softens it a little
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks")
+    public static void tailClubSwipesOnlyBehind(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
+        net.minecraft.world.phys.Vec3 cp = c.position();
+        var front = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() + 1.5);
+        float fBefore = front.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(front), 1);
+        helper.assertTrue(front.getHealth() == fBefore, "Swiped an attacker in front");
+        var back = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() - 1.5);
+        float bBefore = back.getHealth();
+        c.invulnerableTime = 0;
+        c.hurt(helper.getLevel().damageSources().mobAttack(back), 1);
+        helper.assertTrue(back.getHealth() < bBefore, "No swipe from behind");
+        helper.assertTrue(back.getDeltaMovement().z < 0, "Swipe didn't knock it away: " + back.getDeltaMovement());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks", timeoutTicks = 120)
+    public static void jumperLegsPounce(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:leg_jumper", 0.5, 90, true);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        var target = dummyAt(helper, 6);
+        c.setNoAi(false);
+        c.setTarget(target);
+        boolean[] crouched = new boolean[1];
+        helper.onEachTick(() -> { if (c.isWindingUp()) crouched[0] = true; });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(crouched[0], "No crouch before the pounce");
+            helper.assertTrue(c.getDeltaMovement().y > 0.2 && c.getDeltaMovement().horizontalDistance() > 0.2, "Not leaping");
+        });
+    }
+
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
 
     private static CreatureEntity wildNear(GameTestHelper helper) {
@@ -1028,7 +1112,7 @@ public final class CreatureGameTests {
             int expected = 3 * dev.primordia.core.progress.DnaRewards.kill(wild.getMaxHealth(), false, true);
             int gained = Evolution.get(p).dna() - dnaBefore;
             helper.assertTrue(gained >= expected, "Expected at least " + expected + " DNA, got " + gained);
-            helper.assertTrue(Evolution.get(p).reputationWith(wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
                     "Befriending should raise reputation");
         });
     }
@@ -1092,8 +1176,8 @@ public final class CreatureGameTests {
         String species = wild.genome().get().id().toString();
         wild.hurt(helper.getLevel().damageSources().playerAttack(p), 10000);
         helper.assertFalse(wild.isAlive(), "Should be dead");
-        helper.assertTrue(Evolution.get(p).reputationWith(species) == dev.primordia.core.social.Reputation.KILL,
-                "Reputation should be " + dev.primordia.core.social.Reputation.KILL + ", is " + Evolution.get(p).reputationWith(species));
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == dev.primordia.core.social.Reputation.KILL,
+                "Reputation should be " + dev.primordia.core.social.Reputation.KILL + ", is " + dev.primordia.neoforge.faction.Relations.standing(p, species));
         helper.assertTrue(Evolution.get(p).predatorActs() == 1, "A kill counts as a predator act");
         // Same species, same biome: a second creature of that species shares the id.
         CreatureEntity again = wildNear(helper);
@@ -1262,6 +1346,26 @@ public final class CreatureGameTests {
         helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Then it cools down");
         wild.calm(100);
         helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
+        helper.succeed();
+    }
+
+    /** The HUD state lists the pack with health, order and downed timer, and the pack limit. */
+    @GameTest(template = "floor")
+    public static void hudStateListsPack(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        CreatureEntity c = starterFor(helper, player);
+        c.setOrder(dev.primordia.core.companion.Order.STAY);
+        var hud = dev.primordia.neoforge.hud.HudSync.build(player);
+        helper.assertTrue(hud.pack().size() == 1, "Pack should have 1 member, has " + hud.pack().size());
+        var m = hud.pack().get(0);
+        helper.assertTrue(m.entityId() == c.getId() && m.near(), "Member should be the starter, nearby");
+        helper.assertTrue(m.order() == dev.primordia.core.companion.Order.STAY.ordinal(), "Order should be stay");
+        helper.assertTrue(!m.downed() && m.downedSeconds() == 0, "Not downed");
+        helper.assertTrue(hud.packLimit() == CreatureEntity.packLimit(player), "Pack limit");
+        helper.assertTrue(hud.impressId() == -1, "No Impress encounter");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        var down = dev.primordia.neoforge.hud.HudSync.build(player).pack().get(0);
+        helper.assertTrue(down.downed() && down.downedSeconds() > 0, "Downed with a timer, got " + down);
         helper.succeed();
     }
 }

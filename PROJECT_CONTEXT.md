@@ -45,6 +45,16 @@ Full scope, including later stages (tide pool, tribe, civilization, space): see 
   modifiers (`Forms`). Befriended wild creatures (`CreatureEntity`) are the pack, up to 3.
 - Rendering: creatures are oriented boxes generated every frame; F3+B shows the rig.
 - Rig space: +z forward, +y up, +x the creature's right; the renderer mirrors x.
+- Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
+  `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
+  to change a format, append a step and add a case to `SaveGameTests`. Genomes keep their own `format` field.
+- Species registry: `SpeciesRegistry` (world data `primordia_species`) holds every species by UUID (the founder
+  genome id): name, founder, founder body, current body + revision, owners, stage. Readable with players offline.
+  It replaced `primordia_raid_species` (imported on first load).
+- Stages: the order is `core/stage/Stage.ALL`; the current stage is `PlayerForm.stage`; finished stages and each
+  stage's own progress are `EvolutionData.stages` (`StageProgress`, creature fields in `CreatureProgress`).
+  `Stages.completeCurrent` is the transition step; the creature goal triggers it once. Finishing a stage whose
+  next stage isn't built records it and keeps the player there; `StageFlow.catchUp` moves them on when it ships.
 
 ## Multiplayer model
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and

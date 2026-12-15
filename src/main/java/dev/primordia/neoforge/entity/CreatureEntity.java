@@ -99,6 +99,8 @@ public class CreatureEntity extends TamableAnimal {
     private long resolvedKey;
     /** Server: players whose client tracks this creature. */
     private final Set<ServerPlayer> watchers = new java.util.HashSet<>();
+    /** A species or settlement that owns this creature as well as (or instead of) its player; see {@link dev.primordia.neoforge.ownership.Ownership}. */
+    @Nullable private dev.primordia.core.ownership.Owner groupOwner;
 
     // Server-side M4 state.
     private Set<String> abilities = Set.of();
@@ -416,6 +418,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
+        if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
     }
 
     @Override
@@ -423,6 +426,7 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
+        groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
         if (tag.getInt("DownedTicks") > 0) {
@@ -512,6 +516,33 @@ public class CreatureEntity extends TamableAnimal {
         super.remove(reason);
     }
 
+    /** Jumper legs: crouch for a moment (with the wind-up tell), then leap at a target a few blocks off. */
+    private void pounceTick() {
+        if (pounceCooldown > 0) pounceCooldown--;
+        LivingEntity t = getTarget();
+        if (pounceCrouch > 0) {
+            getNavigation().stop();
+            if (--pounceCrouch == 0) {
+                setWindingUp(false);
+                if (t != null && t.isAlive() && onGround()) {
+                    double dx = t.getX() - getX(), dz = t.getZ() - getZ(), d = Math.hypot(dx, dz);
+                    double v = CompanionRules.pounceSpeed(Math.max(0, d - 1));
+                    setDeltaMovement(dx / d * v, CompanionRules.POUNCE_UP, dz / d * v);
+                    hasImpulse = true;
+                    playSound(net.minecraft.sounds.SoundEvents.GOAT_LONG_JUMP, 1.0f, 0.8f);
+                }
+                pounceCooldown = CompanionRules.POUNCE_COOLDOWN_TICKS;
+            }
+            return;
+        }
+        if (t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
+        double d = distanceTo(t);
+        if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX) return;
+        pounceCrouch = CompanionRules.POUNCE_CROUCH_TICKS;
+        setWindingUp(true);
+        lookAt(t, 30, 30);
+    }
+
     // ---- abilities (M4) ----------------------------------------------------------------------------------
 
     public boolean has(String ability) {
@@ -520,6 +551,8 @@ public class CreatureEntity extends TamableAnimal {
 
     private static final ResourceLocation SPRINT_ID = ResourceLocation.fromNamespaceAndPath("primordia", "sprint");
     private static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("primordia", "swim");
+    private static final ResourceLocation NIGHT_EYES_ID = ResourceLocation.fromNamespaceAndPath("primordia", "night_eyes");
+    private int pounceCrouch, pounceCooldown;
     private static final ResourceLocation STRIKE_ID = ResourceLocation.fromNamespaceAndPath("primordia", "strike");
 
     private void serverAbilityTick() {
@@ -537,6 +570,10 @@ public class CreatureEntity extends TamableAnimal {
             toggle(speed, SPRINT_ID, has(Abilities.SPRINT) && getTarget() != null, CompanionRules.SPRINT_MULTIPLIER - 1);
             toggle(speed, SWIM_ID, has(Abilities.SWIM) && isInWater(), CompanionRules.SWIM_MULTIPLIER - 1);
         }
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null && tickCount % 20 == 0)
+            toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
+        if (has(Abilities.POUNCE)) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
@@ -590,16 +627,45 @@ public class CreatureEntity extends TamableAnimal {
         return super.canAttack(target);
     }
 
-    /** A befriended creature sides with its owner's whole team: their players and their creatures. */
+    /**
+     * A befriended creature sides with its owner's whole team: their players and their creatures. A species or
+     * settlement member also sides with everyone who shares that species, online or not.
+     */
     @Override
     public boolean isAlliedTo(Entity other) {
         if (isTame() && dev.primordia.neoforge.team.Teams.allied(this, other)) return true;
+        if (groupOwner != null && !level().isClientSide && dev.primordia.neoforge.ownership.Ownership.allied(this, other)) return true;
         return super.isAlliedTo(other);
     }
 
-    /** Same owner, or owners on the same team. */
+    /** Same owner, owners on the same team, or members of the same species. */
     public boolean isFriendlyWith(CreatureEntity other) {
-        return isTame() && other.isTame() && dev.primordia.neoforge.team.Teams.allied(this, other);
+        if (!isTame() || !other.isTame()) return false;
+        if (dev.primordia.neoforge.team.Teams.allied(this, other)) return true;
+        return !level().isClientSide && (groupOwner != null || other.groupOwner != null)
+                && dev.primordia.neoforge.ownership.Ownership.allied(groupOwner != null ? this : other, groupOwner != null ? other : this);
+    }
+
+    /** Its player owner, or any player who leads its species or settlement. */
+    @Override
+    public boolean isOwnedBy(LivingEntity entity) {
+        if (super.isOwnedBy(entity)) return true;
+        return groupOwner != null && entity instanceof Player p && !level().isClientSide
+                && dev.primordia.neoforge.ownership.Ownership.canCommand(p, this);
+    }
+
+    public Optional<dev.primordia.core.ownership.Owner> groupOwner() { return Optional.ofNullable(groupOwner); }
+
+    /** Use {@link dev.primordia.neoforge.ownership.Ownership#assign} so the roster stays up to date. */
+    public void setGroupOwner(@Nullable dev.primordia.core.ownership.Owner owner) {
+        this.groupOwner = owner != null && owner.isGroup() ? owner : null;
+    }
+
+    /** Owned creatures never despawn, whoever is online. */
+    @Override
+    public boolean removeWhenFarAway(double distance) {
+        if (isTame() || groupOwner != null) return false;
+        return super.removeWhenFarAway(distance);
     }
 
     @Override
@@ -636,6 +702,11 @@ public class CreatureEntity extends TamableAnimal {
         return entityData.get(DOWNED);
     }
 
+    /** Seconds left to revive a downed companion (server side; 0 when not downed). */
+    public int downedSecondsLeft() {
+        return isDowned() ? (downedTicks + 19) / 20 : 0;
+    }
+
     /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
@@ -659,6 +730,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
+        if (hurt) PartHooks.onHurt(this, abilities, source);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p) {
             impress.end(this);
             long now = level().getGameTime();
@@ -677,7 +749,8 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Who may revive this companion: its owner or anyone on the owner's team. */
     public boolean canBeRevivedBy(Player player) {
-        return getOwnerUUID() != null && dev.primordia.neoforge.team.Teams.allied(player, this);
+        if (getOwnerUUID() != null && dev.primordia.neoforge.team.Teams.allied(player, this)) return true;
+        return groupOwner != null && isOwnedBy(player);
     }
 
     private void revive(Player by) {
@@ -847,10 +920,10 @@ public class CreatureEntity extends TamableAnimal {
         }
     }
 
-    /** How many creatures follow this player in the loaded world. */
+    /** How many of this player's own creatures are in the loaded world (species and settlement members don't count). */
     public static int packSize(ServerPlayer player) {
         return player.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isOwnedBy(player) && c.isAlive()).size();
+                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player)).size();
     }
 
     /** Wild creatures get a design generated from the biome they spawn in. */

@@ -4,6 +4,9 @@ import dev.primordia.neoforge.network.TeamActionPayload;
 import dev.primordia.neoforge.network.TeamInfoPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import dev.primordia.neoforge.client.ui.Theme;
+import dev.primordia.neoforge.client.ui.Tidepool;
+import dev.primordia.neoforge.client.ui.TidepoolButton;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -24,12 +27,17 @@ public class TeamScreen extends Screen {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof TeamScreen s) s.refresh();
     }
 
+    /** The team screen is a camp hide with lacing and a painted band. */
+    private static final Theme T = Theme.CAMP;
+
     @Override
     protected void init() {
-        leave = addRenderableWidget(Button.builder(Component.literal("Leave team"), b -> {
+        this.font = Tidepool.font();
+        Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
+        leave = addRenderableWidget(TidepoolButton.of(Tidepool.tr("team.leave"), b -> {
             PacketDistributor.sendToServer(new TeamActionPayload(true));
             b.active = false;
-        }).bounds(width / 2 - 50, height / 2 + 80, 100, 20).build());
+        }, f.right() - 12 - 90, f.bottom() - 30, 90).theme(T));
         refresh();
         PacketDistributor.sendToServer(new TeamActionPayload(false));
     }
@@ -44,29 +52,49 @@ public class TeamScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Tidepool.scrim(g, width, height);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int w = 220, x = (width - w) / 2, y = height / 2 - 95;
-        g.fill(x - 8, y - 8, x + w + 8, y + 172, 0xC0101418);
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, last.inTeam() ? "Your team (" + last.members().size() + "/" + last.maxSize() + ")" : "No team yet", width / 2, y, 0xFFFFFF);
-        y += 18;
+        renderBackground(g, mouseX, mouseY, partialTick);
+        Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
+        T.panel(g, f);
+        String title = last.inTeam() ? Tidepool.tr("team.title") : Tidepool.tr("team.title_none");
+        T.titlePlate(g, font, title, f.cx(), f.y() + 4);
+        int x = f.x() + 12, y = f.y() + 24, w = f.w() - 24;
         if (!last.inTeam()) {
+            Tidepool.glyphLarge(g, "team", f.cx() - 16, y);
+            y += 38;
             String[] help = last.scoreboard()
-                    ? new String[]{"Teams on this server follow the", "scoreboard. Ask an admin to add you."}
-                    : new String[]{"Craft a Kinship Charm (bone, string,", "gold nugget) and use it on a player.",
-                    "They use theirs on you to accept.", "", "Teammates can revive you, use your", "Nest, and your packs defend each other."};
+                    ? Tidepool.tr("team.help_scoreboard").split("\n")
+                    : Tidepool.tr("team.help").split("\n");
             for (String line : help) {
-                g.drawCenteredString(font, line, width / 2, y, 0xBBBBBB);
+                Tidepool.centred(g, font, line, f.cx(), y, T.text(), false);
                 y += 11;
             }
+            for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
             return;
         }
+        String count = Tidepool.tr("team.count", last.members().size(), last.maxSize());
+        Tidepool.centred(g, font, count, f.cx(), y - 4, T.muted(), false);
+        y += 8;
         for (TeamInfoPayload.Member m : last.members()) {
-            int colour = m.downed() ? 0xFF6060 : m.self() ? 0x7FE8FF : 0xFFFFFF;
-            g.drawString(font, m.name(), x, y, colour, false);
-            g.drawString(font, "Lv " + m.level(), x + 110, y, 0xFFE080, false);
-            g.drawString(font, m.state(), x + w - font.width(m.state()), y, m.downed() ? 0xFF6060 : 0xAAAAAA, false);
-            y += 12;
+            if (y + 26 > f.bottom() - 32) break;
+            if (m.self()) T.cardSelected(g, x, y, w, 26);
+            else T.card(g, x, y, w, 26);
+            Tidepool.medallion(g, x + 1, y + 1, m.downed());
+            Tidepool.glyph(g, m.downed() ? "rapport" : "team", x + 5, y + 5);
+            if (m.downed()) Tidepool.icon(g, "downed", x + 8, y + 8);
+            Tidepool.medallionRim(g, x + 1, y + 1, m.downed());
+            int down = 0xFFA4301E;
+            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " (you)" : ""), w - 80), x + 30, y + 5, m.downed() ? down : T.cardText(), false);
+            g.drawString(font, Tidepool.fit(font, m.state(), w - 80), x + 30, y + 15, m.downed() ? down : T.cardMuted(), false);
+            String lv = Tidepool.tr("level_short", m.level());
+            Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
+            y += 29;
         }
+        for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
     }
 }

@@ -1,0 +1,28 @@
+{
+ "providers": [
+  {
+   "type": "space",
+   "advances": {
+    " ": 3
+   }
+  },
+  {
+   "type": "bitmap",
+   "file": "primordia:font/body.png",
+   "height": 9,
+   "ascent": 7,
+   "chars": [
+    "ABCDEFGHIJKLMNOP",
+    "QRSTUVWXYZabcdef",
+    "ghijklmnopqrstuv",
+    "wxyz0123456789.,",
+    ":;'\"!?-+=/()[]%&",
+    "#<>*_·…\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"
+   ]
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}

@@ -17,5 +17,8 @@
  "display": {
   "type": "primordia:glow",
   "power": 2
- }
+ },
+ "abilities": [
+  "primordia:night_eyes"
+ ]
 }

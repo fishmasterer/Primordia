@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.neoforge.species.SpeciesRegistry;
+
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.social.Reputation;
@@ -101,7 +103,7 @@ public final class Raids {
         // Remember the body of every wild species a player hurts: only those can turn Wary or Hostile.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && !c.isTame() && !c.isApex() && e.getSource().getEntity() instanceof ServerPlayer p) {
-                c.genome().ifPresent(g -> RaidSpeciesData.get(p.server).remember(Social.species(c), c.getName().getString(), g));
+                c.genome().ifPresent(g -> SpeciesRegistry.get(p.server).ensureWild(g, c.getName().getString()));
             }
         });
         // Raiders left over from a raid that no longer exists (a restart) don't come back.
@@ -136,12 +138,14 @@ public final class Raids {
         NestFeatures.set(p, np.rolled(today));
         if (!RaidRules.eligible(NestConfig.get(NestConfig.RAIDS), Evolution.get(p).level(), distance, today, np.lastRaidDay())) return;
         if (!RaidRules.rolls(p.getRandom().nextDouble())) return;
-        RaidSpeciesData data = RaidSpeciesData.get(p.server);
-        Optional<String> species = RaidRules.raidingSpecies(Evolution.get(p).reputation(), data.known());
+        SpeciesRegistry registry = SpeciesRegistry.get(p.server);
+        Set<String> wild = new HashSet<>();
+        for (var sp : registry.all()) if (sp.wild()) wild.add(sp.id().toString());
+        Optional<String> species = RaidRules.raidingSpecies(dev.primordia.neoforge.faction.Relations.speciesStandings(p), wild);
         NestBlockEntity nest = Nests.home(p);
         if (species.isEmpty() || nest == null) return;
-        var entry = data.get(species.get()).orElseThrow();
-        start(p, nest, species.get(), entry.name(), entry.genome(), RaidRules.WARNING_TICKS);
+        var entry = registry.find(species.get()).orElseThrow();
+        start(p, nest, species.get(), entry.name(), entry.body(), RaidRules.WARNING_TICKS);
         NestFeatures.set(p, NestFeatures.get(p).raided(today));
     }
 
@@ -205,10 +209,9 @@ public final class Raids {
 
     /** Wild creatures of a species allied with the owner turn on the raiders. */
     private static void rallyAllies(ServerLevel level, ServerPlayer owner, Vec3 centre, List<CreatureEntity> raiders) {
-        var rep = Evolution.get(owner);
         for (CreatureEntity a : level.getEntitiesOfClass(CreatureEntity.class, new AABB(centre, centre).inflate(RaidRules.ALLY_RANGE),
                 a -> a.isAlive() && !a.isTame() && a.getTarget() == null && !a.getTags().contains(RAIDER_TAG)
-                        && Reputation.band(rep.reputationWith(Social.species(a))) == Reputation.Band.ALLIED)) {
+                        && dev.primordia.neoforge.faction.Relations.band(owner, Social.species(a)) == Reputation.Band.ALLIED)) {
             CreatureEntity nearest = null;
             for (CreatureEntity r : raiders) if (nearest == null || a.distanceToSqr(r) < a.distanceToSqr(nearest)) nearest = r;
             a.setTarget(nearest);

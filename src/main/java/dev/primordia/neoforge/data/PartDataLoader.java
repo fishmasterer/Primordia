@@ -1,61 +1,43 @@
 package dev.primordia.neoforge.data;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonElement;
-import com.mojang.logging.LogUtils;
-import com.mojang.serialization.JsonOps;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.content.LoadReport;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
-import org.slf4j.Logger;
 
-import java.util.HashMap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
 
 /**
- * Loads data/&lt;namespace&gt;/parts/*.json on every datapack (re)load.
- *
- * <p>On a dedicated server the loaded parts reach clients through
- * {@link dev.primordia.neoforge.network.SyncPartsPayload}, which calls {@link #acceptSync}.
+ * The live creature parts, from {@code data/<namespace>/parts/*.json}. Loading, /reload and client sync go
+ * through the shared {@link dev.primordia.neoforge.content.ContentPipeline} (kind "parts"), after slots and
+ * abilities, so part files can use datapack slots and abilities.
  */
-public final class PartDataLoader extends SimpleJsonResourceReloadListener implements PartLookup {
-    private static final Logger LOG = LogUtils.getLogger();
-    private static final Gson GSON = new GsonBuilder().create();
+public final class PartDataLoader implements PartLookup {
     public static final PartDataLoader INSTANCE = new PartDataLoader();
 
     private volatile Map<String, PartDefinition> parts = Map.of();
     private volatile Map<String, GenomeCodecs.PartJson> raw = Map.of();
 
-    private PartDataLoader() {
-        super(GSON, "parts");
-    }
+    private PartDataLoader() {}
 
-    @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
-        Map<String, PartDefinition> loaded = new HashMap<>();
-        Map<String, GenomeCodecs.PartJson> loadedRaw = new HashMap<>();
-        files.forEach((id, json) -> GenomeCodecs.PART_JSON.parse(JsonOps.INSTANCE, json)
-                .resultOrPartial(err -> LOG.error("Bad part file {}: {}", id, err))
-                .ifPresent(p -> {
-                    loaded.put(id.toString(), p.toDefinition(id.toString()));
-                    loadedRaw.put(id.toString(), p);
-                }));
-        parts = Map.copyOf(loaded);
-        raw = Map.copyOf(loadedRaw);
-        LOG.info("Loaded {} creature parts", parts.size());
-    }
-
-    /** Client side: replace the parts with the server's. */
-    public void acceptSync(Map<String, GenomeCodecs.PartJson> synced) {
-        Map<String, PartDefinition> defs = new HashMap<>();
-        synced.forEach((id, p) -> defs.put(id, p.toDefinition(id)));
-        parts = Map.copyOf(defs);
-        raw = Map.copyOf(synced);
+    /** The pipeline's hook: swaps in a decoded set of parts. Unknown abilities are reported but kept. */
+    public LoadReport accept(Map<String, GenomeCodecs.PartJson> loaded, List<String> decodeProblems) {
+        List<String> problems = new ArrayList<>(decodeProblems);
+        Map<String, PartDefinition> defs = new TreeMap<>();
+        loaded.forEach((id, p) -> {
+            for (String a : p.abilities())
+                if (!Abilities.REGISTRY.contains(a)) problems.add(id + ": unknown ability " + a + " (kept, but nothing uses it)");
+            defs.put(id, p.toDefinition(id));
+        });
+        parts = Collections.unmodifiableMap(new LinkedHashMap<>(defs));
+        raw = Map.copyOf(loaded);
+        return new LoadReport("parts", defs.size(), defs.size(), problems);
     }
 
     public Map<String, GenomeCodecs.PartJson> rawParts() {

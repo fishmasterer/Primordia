@@ -114,3 +114,31 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('foundationTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free save migration, species and stage tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FoundationTests'
+}
+tasks.named('check') { dependsOn 'foundationTests' }
+tasks.register('relationTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free relations ledger and loyalty tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.RelationTests'
+}
+tasks.named('check') { dependsOn 'relationTests' }
+tasks.register('simTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free off-screen group simulation and resource ledger tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SimTests'
+}
+tasks.named('check') { dependsOn 'simTests' }
+tasks.register('sharedFoundationTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free content registry, ownership and editor-core tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SharedFoundationTests'
+}
+tasks.named('check') { dependsOn 'sharedFoundationTests' }

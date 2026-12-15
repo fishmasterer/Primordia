@@ -94,10 +94,9 @@ public final class Goals {
         if (!(apex.level() instanceof ServerLevel level)) return false;
         var biome = level.getBiome(apex.blockPosition());
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        EvolutionData d = Evolution.get(player);
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
             String species = WildSpawns.designFor(level, biomeId, biome, i).id().toString();
-            if (dev.primordia.core.social.Reputation.band(d.reputationWith(species)) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
+            if (dev.primordia.neoforge.faction.Relations.band(player, species) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
         }
         return false;
     }
@@ -189,11 +188,9 @@ public final class Goals {
         checkComplete(player);
     }
 
+    /** The creature stage ends once its goal is met; the stage framework records it and announces it once. */
     static void checkComplete(ServerPlayer player) {
-        EvolutionData d = Evolution.get(player);
-        if (StageGoals.complete(d.level(), d.goals().apexDealt())) {
-            player.sendSystemMessage(Component.literal("Creature stage complete. You are ready to found a tribe.").withStyle(ChatFormatting.GREEN));
-        }
+        dev.primordia.neoforge.stage.Stages.checkCreatureGoal(player);
     }
 
     public static Style style(Player player) {

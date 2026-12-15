@@ -7,6 +7,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.genome.SpineSegment;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartSlot;
@@ -52,13 +53,24 @@ public final class GenomeCodecs {
             Codec.DOUBLE.fieldOf("length").forGetter(Spine::length)
     ).apply(i, Spine::new));
 
+    /** Every field optional, so older saves and hand-written files load unsculpted. */
+    public static final Codec<PartShape> PART_SHAPE = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.optionalFieldOf("length", 1.0).forGetter(PartShape::length),
+            Codec.DOUBLE.optionalFieldOf("width", 1.0).forGetter(PartShape::width),
+            Codec.DOUBLE.optionalFieldOf("bend", 0.0).forGetter(PartShape::bend),
+            Codec.DOUBLE.optionalFieldOf("pitch", 0.0).forGetter(PartShape::pitch),
+            Codec.DOUBLE.optionalFieldOf("yaw", 0.0).forGetter(PartShape::yaw),
+            Codec.DOUBLE.optionalFieldOf("roll", 0.0).forGetter(PartShape::roll)
+    ).apply(i, PartShape::new));
+
     public static final Codec<PartPlacement> PART_PLACEMENT = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("part").forGetter(PartPlacement::partId),
             Codec.DOUBLE.fieldOf("seg").forGetter(PartPlacement::seg),
             Codec.DOUBLE.optionalFieldOf("angle", 0.0).forGetter(PartPlacement::angleDeg),
             VEC3.optionalFieldOf("offset", Vec3.ZERO).forGetter(PartPlacement::offset),
             Codec.DOUBLE.optionalFieldOf("scale", 1.0).forGetter(PartPlacement::scale),
-            Codec.BOOL.optionalFieldOf("mirror", false).forGetter(PartPlacement::mirror)
+            Codec.BOOL.optionalFieldOf("mirror", false).forGetter(PartPlacement::mirror),
+            PART_SHAPE.optionalFieldOf("shape", PartShape.DEFAULT).forGetter(PartPlacement::shape)
     ).apply(i, PartPlacement::new));
 
     public static final Codec<Paint> PAINT = RecordCodecBuilder.create(i -> i.group(
@@ -98,13 +110,9 @@ public final class GenomeCodecs {
             Codec.DOUBLE.optionalFieldOf("jump", 0.0).forGetter(Stats::jump)
     ).apply(i, Stats::new));
 
-    public static final Codec<PartSlot> SLOT = Codec.STRING.comapFlatMap(s -> {
-        try {
-            return DataResult.success(PartSlot.valueOf(s.toUpperCase(Locale.ROOT)));
-        } catch (IllegalArgumentException e) {
-            return DataResult.error(() -> "Unknown part slot: " + s);
-        }
-    }, s -> s.name().toLowerCase(Locale.ROOT));
+    /** A built-in slot ("mouth") or a datapack slot ("namespace:name"); see {@link PartSlot#byId}. */
+    public static final Codec<PartSlot> SLOT = Codec.STRING.comapFlatMap(s -> PartSlot.byId(s)
+            .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown part slot: " + s)), PartSlot::id);
 
     public static final Codec<Diet> DIET = Codec.STRING.comapFlatMap(
             s -> Diet.parse(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown diet: " + s)),

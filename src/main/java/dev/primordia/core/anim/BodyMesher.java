@@ -48,7 +48,7 @@ public final class BodyMesher {
         // Every other part: a slot-specific shape at its attachment point.
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || def.slot() == PartSlot.LEG) continue;
+            if (def == null || def.slot().is(PartSlot.LEG)) continue;
             addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0, null);
             if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1, null);
         }
@@ -70,7 +70,7 @@ public final class BodyMesher {
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || def.slot() == PartSlot.LEG || mesh.drawnPlacements().contains(i)) continue;
+            if (def == null || def.slot().is(PartSlot.LEG) || mesh.drawnPlacements().contains(i)) continue;
             addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0, mesh);
             if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1, mesh);
         }
@@ -146,7 +146,7 @@ public final class BodyMesher {
         double reach = def.reach() * p.scale();
         double k = p.scale();
 
-        switch (def.slot()) {
+        switch (def.slot().kind()) {
             case MOUTH -> {
                 // Snout sticking forward from the head end, with a darker lower jaw.
                 Vec3 base = at.add(fwd.scale(r * 0.6));
@@ -257,6 +257,11 @@ public final class BodyMesher {
     public record ArmJoints(Vec3 shoulder, Vec3 elbow, Vec3 wrist, Vec3 foreDir, Vec3 lateral, ArmAngles angles) {}
 
     public static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side) {
+        return armJoints(shoulder, fwd, radial, reach, motion, attack, side, 0);
+    }
+
+    /** As above; {@code bend} (-1..1, the arm's Bend slider) opens the elbow (negative) or folds it further. */
+    public static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side, double bend) {
         ArmAngles a = armAngles(motion, attack, side);
         Vec3 down = new Vec3(0, -1, 0);
         // Pitch axis: swinging about it moves the arm forward (+fwd) and back.
@@ -264,7 +269,7 @@ public final class BodyMesher {
         if (lateral.length() < 1e-6) lateral = new Vec3(1, 0, 0);
         Vec3 upperDir = rotate(radial.scale(0.45).add(down.scale(0.9)).normalize(), lateral, a.shoulder());
         Vec3 elbow = shoulder.add(upperDir.scale(reach * 0.5));
-        Vec3 foreDir = rotate(upperDir, lateral, 0.9 + a.elbow());
+        Vec3 foreDir = rotate(upperDir, lateral, Math.max(0.05, 0.9 + a.elbow() + 0.8 * bend));
         Vec3 wrist = elbow.add(foreDir.scale(reach * 0.45));
         return new ArmJoints(shoulder, elbow, wrist, foreDir, lateral, a);
     }
@@ -283,17 +288,17 @@ public final class BodyMesher {
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
-            if (def.slot() == PartSlot.ARM) {
+            if (def.slot().is(PartSlot.ARM)) {
                 double seg = clamp01(p.seg());
                 // Use the right-hand copy when mirrored, so items sit in the right "hand" like vanilla.
                 double angle = p.mirror() && p.angleDeg() > 180 ? 360 - p.angleDeg() : p.angleDeg();
                 Vec3 fwd = spine.tangentAt(seg);
                 Vec3 radial = radialDir(fwd, angle);
                 Vec3 surface = spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg))).add(p.offset());
-                ArmJoints j = armJoints(surface, fwd, radial, def.reach() * p.scale(), motion, attack, 0);
+                ArmJoints j = armJoints(surface, fwd, radial, def.reach() * p.reachScale(), motion, attack, 0, p.shape().bend());
                 return new Hold(j.wrist().add(j.foreDir().scale(0.05)), j.foreDir(), false);
             }
-            if (def.slot() == PartSlot.MOUTH && mouth == null) mouth = p;
+            if (def.slot().is(PartSlot.MOUTH) && mouth == null) mouth = p;
         }
         Vec3 head = spine.pointAt(1), fwd = spine.tangentAt(1);
         double r = rig.radiusAt(1);
