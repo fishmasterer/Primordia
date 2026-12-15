@@ -112,6 +112,10 @@ public class NestBlock extends BaseEntityBlock {
             return InteractionResult.CONSUME;
         }
         if (nest.owner() == null) claim(sp, nest);
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) {
+            sp.displayClientMessage(Component.literal("You're too small to use the Nest. Grow to full size and crawl ashore first."), true);
+            return InteractionResult.CONSUME;
+        }
         // Sneak: see the Nest and call a waiting creature out if your pack has room.
         if (sp.isShiftKeyDown()) {
             if (nest.herdSize() > 0 && CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp)) {
@@ -124,17 +128,15 @@ public class NestBlock extends BaseEntityBlock {
             }
             return InteractionResult.CONSUME;
         }
-        sp.setRespawnPosition(server.dimension(), pos.above(), sp.getYRot(), true, false);
         if (!Forms.isEvolved(sp)) {
-            hatch(sp);
-            server.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
-            sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
-                    .withStyle(ChatFormatting.GREEN));
-            if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
-                sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
-                        .withStyle(ChatFormatting.GRAY));
-            }
-        } else if (!openScreen(sp, nest)) {
+            // First use: choose to begin in the sea (the Tide Pool) or on land. Clients without the screen start on land.
+            String blocked = dev.primordia.neoforge.tidepool.TidePool.seaBlocked(server, pos);
+            if (!dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenHatchChoicePayload(pos, blocked.isEmpty(), blocked)))
+                hatchOnLand(sp, pos);
+            return InteractionResult.CONSUME;
+        }
+        sp.setRespawnPosition(server.dimension(), pos.above(), sp.getYRot(), true, false);
+        if (!openScreen(sp, nest)) {
             Primordia.openSelfEditor(sp); // clients without the screen's channel go straight to the editor
         }
         return InteractionResult.CONSUME;
@@ -161,6 +163,36 @@ public class NestBlock extends BaseEntityBlock {
                 openScreen(sp, nest);
             }
             default -> { }
+        }
+    }
+
+    /** The answer from the hatch choice screen. The server checks range, ownership and the water again. */
+    public static void chooseHatch(ServerPlayer sp, BlockPos pos, boolean sea) {
+        if (Forms.isEvolved(sp) || sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
+        if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
+        if (sea) {
+            if (!dev.primordia.neoforge.tidepool.TidePool.seaBlocked(sp.serverLevel(), pos).isEmpty()) return;
+            sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
+            if (dev.primordia.neoforge.tidepool.TidePool.startInSea(sp, pos)) giveJournal(sp);
+        } else {
+            hatchOnLand(sp, pos);
+        }
+    }
+
+    /** Begin on land: hatch as the starter body at this Nest, as before the Tide Pool existed. */
+    public static void hatchOnLand(ServerPlayer sp, BlockPos pos) {
+        sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
+        hatch(sp);
+        sp.serverLevel().playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
+        sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
+                .withStyle(ChatFormatting.GREEN));
+        giveJournal(sp);
+    }
+
+    private static void giveJournal(ServerPlayer sp) {
+        if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
+            sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 

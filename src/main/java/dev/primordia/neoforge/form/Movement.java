@@ -36,8 +36,15 @@ public final class Movement {
         Pose pose = e.getPose();
         if (pose != Pose.STANDING && pose != Pose.CROUCHING && pose != Pose.SWIMMING && pose != Pose.FALL_FLYING
                 && pose != Pose.SPIN_ATTACK) return;
-        BodyFit fit = Forms.fit(genome.get());
         EntityDimensions old = e.getNewSize();
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) {
+            // A Spawnling is as wide as it is tall; the scale attribute already sets the height.
+            int step = dev.primordia.neoforge.tidepool.TidePool.data(p).step();
+            double w = dev.primordia.core.tidepool.TidePoolRules.width(step);
+            e.setNewSize(EntityDimensions.scalable((float) w, old.height()).withEyeHeight(old.height() * 0.6f));
+            return;
+        }
+        BodyFit fit = Forms.fit(genome.get());
         double height = old.height();
         double eye = Math.min(height * 0.95, fit.eyeHeight() * height / fit.height());
         e.setNewSize(EntityDimensions.scalable((float) fit.width(), old.height()).withEyeHeight((float) eye));

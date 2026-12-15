@@ -65,7 +65,7 @@ public final class Migrations {
 
     /** Gives a scent for a newly reached level, and lets an old one fade after three days. */
     public static void check(ServerPlayer p) {
-        if (!Forms.isEvolved(p)) return;
+        if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.MIGRATION)) return;
         NestProgress np = NestFeatures.get(p);
         int level = MigrationRules.newScentLevel(np.scentsUpTo(), Evolution.get(p).level());
         if (level > 0) {
