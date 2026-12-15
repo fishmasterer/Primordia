@@ -169,6 +169,9 @@ final class LookTests {
         check("eyes, mouth and legs are drawn from their art", mesh.drawnPlacements().size() == g.parts().size());
         Vec3 headFront = mesh.head().o().add(mesh.head().z().scale(mesh.headHalfL()));
         check("the head is the front of the body", headFront.z() > pose.spine().get(pose.spine().size() - 1).z());
+        check("the body kit comes first and is counted for the editor's picking",
+                look.bodyBoxes() >= 7 && look.bodyBoxes() < mesh.boxes().size()
+                        && mesh.boxes().subList(0, look.bodyBoxes()).stream().allMatch(b -> b.skin() != null));
     }
 
     /** Every head and weapon part builds, poses at rest and mid-attack, is drawn from its art, and animates. */

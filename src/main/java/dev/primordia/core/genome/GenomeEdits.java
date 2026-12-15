@@ -89,6 +89,28 @@ public final class GenomeEdits {
         return new Genome(g.format(), g.id(), g.name(), g.author(), segs, len, g.parts(), g.paint(), g.generation(), g.dnaSpent());
     }
 
+    /** Spine length after dragging an end: {@code factor} times the current length, within limits. */
+    public static Genome stretch(Genome g, double factor) {
+        return reshape(g, g.spineLength() * factor, g.maxRadius());
+    }
+
+    /**
+     * Fattens or thins the body around spine position {@code t} (0 tail, 1 head): the nearest control point
+     * changes most, its neighbours a little, so the body stays smooth.
+     */
+    public static Genome scaleRadiusAt(Genome g, double t, double factor) {
+        List<SpineSegment> segs = new ArrayList<>();
+        int nearest = 0;
+        for (int i = 1; i < g.segments().size(); i++)
+            if (Math.abs(g.segments().get(i).t() - t) < Math.abs(g.segments().get(nearest).t() - t)) nearest = i;
+        for (int i = 0; i < g.segments().size(); i++) {
+            SpineSegment s = g.segments().get(i);
+            double k = i == nearest ? factor : Math.abs(i - nearest) == 1 ? 1 + (factor - 1) * 0.35 : 1;
+            segs.add(new SpineSegment(s.t(), clamp(s.radius() * k, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
+        }
+        return new Genome(g.format(), g.id(), g.name(), g.author(), segs, g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent());
+    }
+
     public static Genome withPaint(Genome g, Paint paint) {
         return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent());
     }
