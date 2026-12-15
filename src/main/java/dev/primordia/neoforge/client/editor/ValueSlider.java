@@ -36,7 +36,7 @@ public class ValueSlider extends AbstractSliderButton {
 
     /** Tidepool look: a sunken track, a stone handle with a gilt edge on hover, the label centred. */
     @Override
-    protected void renderWidget(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    public void renderWidget(net.minecraft.client.gui.GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         g.blitSprite(dev.primordia.neoforge.client.ui.Tidepool.sprite("slider_track"), getX(), getY() + getHeight() / 2 - 3, getWidth(), 6);
         int hx = getX() + (int) (value * (getWidth() - 6));
         g.blitSprite(dev.primordia.neoforge.client.ui.Tidepool.sprite(isHoveredOrFocused() ? "slider_handle_hover" : "slider_handle"),
