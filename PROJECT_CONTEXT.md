@@ -55,6 +55,10 @@ Full scope, including later stages (tide pool, tribe, civilization, space): see 
   stage's own progress are `EvolutionData.stages` (`StageProgress`, creature fields in `CreatureProgress`).
   `Stages.completeCurrent` is the transition step; the creature goal triggers it once. Finishing a stage whose
   next stage isn't built records it and keeps the player there; `StageFlow.catchUp` moves them on when it ships.
+- World services (0.12.0): land claims (`neoforge/claim/Claims`, world data `primordia_claims`: one chunk→owner map
+  for all dimensions with the single `Claims.may(player, dim, pos, action)` check) and the world clock
+  (`neoforge/clock/WorldClock`, world data `primordia_clock`: game tick, day, repeating work, saved jobs, cooldowns).
+  Add-on events are in `dev.primordia.api.event`; see `docs/events.md`.
 
 ## Multiplayer model
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and

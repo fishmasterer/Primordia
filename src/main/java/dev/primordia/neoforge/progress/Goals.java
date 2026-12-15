@@ -198,7 +198,7 @@ public final class Goals {
         return player instanceof ServerPlayer sp ? Evolution.get(sp).goals().parsedStyle() : Style.NONE;
     }
 
-    private static final Map<UUID, Long> abilityUsed = new HashMap<>();
+    private static final String STYLE_COOLDOWN = "style_ability";
 
     /** The play-style ability. Returns false if there is none yet or it is cooling down. */
     public static boolean useStyleAbility(ServerPlayer p) {
@@ -207,13 +207,12 @@ public final class Goals {
             p.displayClientMessage(Component.literal("Your play-style ability arrives at level " + dev.primordia.core.progress.DnaRewards.MAX_LEVEL + "."), true);
             return false;
         }
-        long now = p.serverLevel().getGameTime();
-        long last = abilityUsed.getOrDefault(p.getUUID(), Long.MIN_VALUE / 2);
-        if (now - last < StageGoals.ABILITY_COOLDOWN_TICKS) {
-            p.displayClientMessage(Component.literal(s.ability + " is ready in " + (StageGoals.ABILITY_COOLDOWN_TICKS - (now - last)) / 20 + "s."), true);
+        long left = dev.primordia.neoforge.clock.WorldClock.cooldownLeft(p.server, STYLE_COOLDOWN, p.getUUID());
+        if (left > 0) {
+            p.displayClientMessage(Component.literal(s.ability + " is ready in " + left / 20 + "s."), true);
             return false;
         }
-        abilityUsed.put(p.getUUID(), now);
+        dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, STYLE_COOLDOWN, p.getUUID(), StageGoals.ABILITY_COOLDOWN_TICKS);
         ServerLevel level = p.serverLevel();
         AABB area = p.getBoundingBox().inflate(StageGoals.ABILITY_RADIUS);
         switch (s) {
@@ -252,7 +251,7 @@ public final class Goals {
 
     /** Cleared between game tests. */
     public static void reset() {
-        abilityUsed.clear();
+        dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
     }
 
 }

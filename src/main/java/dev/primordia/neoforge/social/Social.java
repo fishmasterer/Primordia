@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.clock.WorldClock;
+
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.social.SocialRules;
@@ -31,14 +33,12 @@ public final class Social {
     private Social() {}
 
     private static final Set<UUID> stance = new HashSet<>();
-    private static final Map<UUID, long[]> displayUsed = new HashMap<>();
     /** player → species → [day, impresses, kills] */
     private static final Map<UUID, Map<String, long[]>> daily = new HashMap<>();
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             stance.remove(e.getEntity().getUUID());
-            displayUsed.remove(e.getEntity().getUUID());
         });
     }
 
@@ -69,10 +69,8 @@ public final class Social {
             p.displayClientMessage(Component.literal("Your body can't " + d.displayName.toLowerCase() + " yet. Add parts for it at your Nest."), true);
             return false;
         }
-        long now = p.serverLevel().getGameTime();
-        long[] used = displayUsed.computeIfAbsent(p.getUUID(), k -> new long[Display.values().length]);
-        if (now - used[d.ordinal()] < SocialRules.DISPLAY_COOLDOWN_TICKS) return false;
-        used[d.ordinal()] = now;
+        if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
+                SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
                 c -> c.impress().includes(p))) {
@@ -106,7 +104,7 @@ public final class Social {
     }
 
     private static long[] counter(ServerPlayer p, String species) {
-        long day = p.serverLevel().getDayTime() / 24000;
+        long day = WorldClock.day(p.server);
         long[] c = daily.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).computeIfAbsent(species, k -> new long[]{day, 0, 0});
         if (c[0] != day) { c[0] = day; c[1] = 0; c[2] = 0; }
         return c;
@@ -146,7 +144,7 @@ public final class Social {
     /** Cleared between game tests. */
     public static void reset() {
         stance.clear();
-        displayUsed.clear();
+        for (Display d : Display.values()) WorldClock.cooldowns().clearKind("display_" + d.name().toLowerCase(java.util.Locale.ROOT));
         daily.clear();
     }
 }

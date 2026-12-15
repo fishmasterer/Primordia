@@ -1,0 +1,234 @@
+package dev.primordia.neoforge.clock;
+
+import com.mojang.logging.LogUtils;
+import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.clock.Cooldowns;
+import dev.primordia.core.clock.Schedule;
+import dev.primordia.core.clock.WorldCalendar;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.PriorityQueue;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+
+/**
+ * The one clock for Primordia's server-side timing. Everything that waits, repeats or happens "once a night"
+ * goes through here instead of keeping its own counter:
+ * <ul>
+ *   <li>{@link #now} and {@link #day}: the overworld's game tick and day number, the same for every dimension;</li>
+ *   <li>{@link #every} and {@link #everyPlayer}: repeating work (raid checks, migration scents);</li>
+ *   <li>{@link #schedule}: saved jobs that survive restarts (grace periods, alliance countdowns, festivals), run by
+ *       the handler registered for their kind with {@link #handle};</li>
+ *   <li>{@link #later}: one-off waits that don't need saving;</li>
+ *   <li>{@link #cooldowns}: per-player and per-thing cooldowns.</li>
+ * </ul>
+ * It also posts {@link WorldClockEvent}s for nightfall, daybreak and each new day.
+ */
+public final class WorldClock {
+    private WorldClock() {}
+
+    private static final Logger LOG = LogUtils.getLogger();
+
+    private record Repeating(int period, Consumer<MinecraftServer> job) {}
+
+    private record PlayerRepeating(int period, Consumer<ServerPlayer> job) {}
+
+    private record Later(long due, long seq, Runnable job) {}
+
+    private static final List<Repeating> repeating = new CopyOnWriteArrayList<>();
+    private static final List<PlayerRepeating> perPlayer = new CopyOnWriteArrayList<>();
+    private static final Map<String, BiConsumer<MinecraftServer, Schedule.Job<CompoundTag>>> handlers = new ConcurrentHashMap<>();
+    private static final PriorityQueue<Later> later = new PriorityQueue<>((a, b) -> a.due != b.due ? Long.compare(a.due, b.due) : Long.compare(a.seq, b.seq));
+    private static final Cooldowns cooldowns = new Cooldowns();
+    private static final Set<String> warnedKinds = new HashSet<>();
+    private static long laterSeq;
+    private static long lastDayTime = Long.MIN_VALUE;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> cooldowns.clearWho(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
+            later.clear();
+            cooldowns.clearAll();
+            warnedKinds.clear();
+            lastDayTime = Long.MIN_VALUE;
+        });
+    }
+
+    // ---- reading the time --------------------------------------------------------------------------------
+
+    /** The game tick: only counts up, the same in every dimension. Use it for every timer and cooldown. */
+    public static long now(MinecraftServer server) {
+        return server.overworld().getGameTime();
+    }
+
+    /** The overworld's day time (jumps when players sleep). */
+    public static long dayTime(MinecraftServer server) {
+        return server.overworld().getDayTime();
+    }
+
+    public static long day(MinecraftServer server) {
+        return WorldCalendar.day(dayTime(server));
+    }
+
+    public static boolean isNight(MinecraftServer server) {
+        return WorldCalendar.isNight(dayTime(server));
+    }
+
+    // ---- repeating work (register during mod setup) ------------------------------------------------------
+
+    /** Runs {@code job} every {@code period} server ticks. */
+    public static void every(int period, Consumer<MinecraftServer> job) {
+        repeating.add(new Repeating(Math.max(1, period), job));
+    }
+
+    /** Runs {@code job} for each online player every {@code period} of that player's ticks (staggered by player). */
+    public static void everyPlayer(int period, Consumer<ServerPlayer> job) {
+        perPlayer.add(new PlayerRepeating(Math.max(1, period), job));
+    }
+
+    // ---- one-off waits -----------------------------------------------------------------------------------
+
+    /** Runs {@code job} on the server thread after {@code ticks}. Lost on restart: use {@link #schedule} for that. */
+    public static void later(MinecraftServer server, long ticks, Runnable job) {
+        later.add(new Later(now(server) + Math.max(0, ticks), laterSeq++, job));
+    }
+
+    // ---- saved jobs --------------------------------------------------------------------------------------
+
+    /** Sets the code that runs saved jobs of {@code kind}. Register during mod setup, before any world loads. */
+    public static void handle(ResourceLocation kind, BiConsumer<MinecraftServer, Schedule.Job<CompoundTag>> handler) {
+        handlers.put(kind.toString(), handler);
+    }
+
+    /**
+     * Saves a job to run {@code delay} ticks from now. A job is named by kind and key: scheduling the same pair
+     * again moves it. {@code data} is copied.
+     */
+    public static Schedule.Job<CompoundTag> schedule(MinecraftServer server, ResourceLocation kind, String key, long delay, CompoundTag data) {
+        return scheduleAt(server, kind, key, now(server) + Math.max(0, delay), data);
+    }
+
+    public static Schedule.Job<CompoundTag> scheduleAt(MinecraftServer server, ResourceLocation kind, String key, long due, CompoundTag data) {
+        ClockData d = ClockData.get(server);
+        var job = d.schedule.schedule(kind.toString(), key, due, data.copy());
+        d.setDirty();
+        return job;
+    }
+
+    public static boolean cancel(MinecraftServer server, ResourceLocation kind, String key) {
+        ClockData d = ClockData.get(server);
+        boolean gone = d.schedule.cancel(kind.toString(), key);
+        if (gone) d.setDirty();
+        return gone;
+    }
+
+    public static Optional<Schedule.Job<CompoundTag>> find(MinecraftServer server, ResourceLocation kind, String key) {
+        return ClockData.get(server).schedule.find(kind.toString(), key);
+    }
+
+    /** Ticks until a saved job runs (0 if due now), or -1 if there is none. For countdowns on screen. */
+    public static long remaining(MinecraftServer server, ResourceLocation kind, String key) {
+        return ClockData.get(server).schedule.remaining(kind.toString(), key, now(server));
+    }
+
+    public static List<Schedule.Job<CompoundTag>> pending(MinecraftServer server) {
+        return List.copyOf(ClockData.get(server).schedule.all());
+    }
+
+    // ---- cooldowns ---------------------------------------------------------------------------------------
+
+    /** Shared cooldowns, against {@link #now}. Keys are {@code kind:who}; a player's are cleared when they leave. */
+    public static Cooldowns cooldowns() {
+        return cooldowns;
+    }
+
+    /** If {@code who}'s {@code kind} is ready, starts its cooldown and returns true. */
+    public static boolean tryCooldown(MinecraftServer server, String kind, Object who, long ticks) {
+        return cooldowns.tryUse(Cooldowns.key(kind, who), now(server), ticks);
+    }
+
+    public static long cooldownLeft(MinecraftServer server, String kind, Object who) {
+        return cooldowns.left(Cooldowns.key(kind, who), now(server));
+    }
+
+    // ---- the tick ----------------------------------------------------------------------------------------
+
+    static void tick(MinecraftServer server) {
+        long now = now(server);
+        runSavedJobs(server, now);
+        while (!later.isEmpty() && later.peek().due <= now) run(later.poll().job, "a delayed task");
+        int t = server.getTickCount();
+        for (Repeating r : repeating) if (t % r.period == 0) run(() -> r.job.accept(server), "a repeating task");
+        if (!perPlayer.isEmpty()) {
+            for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
+                for (PlayerRepeating r : perPlayer) if (p.tickCount % r.period == 0) run(() -> r.job.accept(p), "a player task");
+            }
+        }
+        dayAndNight(server);
+        if (t % 1200 == 0) cooldowns.prune(now);
+    }
+
+    static void runSavedJobs(MinecraftServer server, long now) {
+        ClockData d = ClockData.get(server);
+        List<Schedule.Job<CompoundTag>> due = d.schedule.takeDue(now);
+        if (due.isEmpty()) return;
+        d.setDirty();
+        long day = day(server);
+        for (Schedule.Job<CompoundTag> job : due) {
+            var event = NeoForge.EVENT_BUS.post(new WorldClockEvent.JobDue(server, day, job));
+            if (event.isHandled()) continue;
+            var handler = handlers.get(job.kind());
+            if (handler != null) run(() -> handler.accept(server, job), "job " + job.name());
+            else if (warnedKinds.add(job.kind())) LOG.warn("No handler for world clock jobs of kind {} (was the mod that added it removed?); dropping them", job.kind());
+        }
+    }
+
+    private static void dayAndNight(MinecraftServer server) {
+        long dt = dayTime(server);
+        long before = lastDayTime;
+        lastDayTime = dt;
+        if (before == Long.MIN_VALUE || before == dt) return;
+        long day = WorldCalendar.day(dt);
+        if (WorldCalendar.newDay(before, dt)) NeoForge.EVENT_BUS.post(new WorldClockEvent.NewDay(server, day));
+        switch (WorldCalendar.between(before, dt)) {
+            case NIGHT_FELL -> NeoForge.EVENT_BUS.post(new WorldClockEvent.NightFell(server, day));
+            case DAY_BROKE -> NeoForge.EVENT_BUS.post(new WorldClockEvent.DayBroke(server, day));
+            case NONE -> { }
+        }
+    }
+
+    private static void run(Runnable job, String what) {
+        try {
+            job.run();
+        } catch (RuntimeException ex) {
+            LOG.error("Primordia world clock: {} failed", what, ex);
+        }
+    }
+
+    /** Test hook: runs saved jobs that are due now, without waiting for the next tick. */
+    public static void runDueJobsForTest(MinecraftServer server) {
+        runSavedJobs(server, now(server));
+    }
+
+    /** Snapshot of registered saved-job kinds, for /primordia clock. */
+    public static List<String> handledKinds() {
+        return new ArrayList<>(handlers.keySet());
+    }
+}

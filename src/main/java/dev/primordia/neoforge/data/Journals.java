@@ -27,7 +27,7 @@ public final class Journals {
     }
 
     private static long day(ServerPlayer p) {
-        return p.serverLevel().getDayTime() / 24000;
+        return dev.primordia.neoforge.clock.WorldClock.day(p.server);
     }
 
     public static void met(ServerPlayer p, String species, String name) {
