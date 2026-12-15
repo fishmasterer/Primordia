@@ -1,0 +1,68 @@
+# Creature jobs and building
+
+Added after 0.11.10 as groundwork for the Tribe stage: creatures take standing jobs, and builders put up
+blueprints block by block with their owner's materials.
+
+## Playing it
+
+- **Give a job:** sneak + right-click one of your creatures with the Bone Whistle. Each click moves to the next job:
+  builder, gatherer, guard, none. Gatherers and guards work around the spot where they stood when you set it.
+  The whistle's Stay order pauses any job; Follow or Hunt lets it carry on.
+- **Plan a building:** craft **Building Plans** (2 paper, a bone and charcoal). Sneak + right-click the air to pick a
+  blueprint, then right-click a block: the building goes there with its front (door) facing you. Green sparkles
+  mark its corners. Right-click the air to see your open plans; sneak + right-click a block to cancel the nearest.
+- **Materials:** put the blocks in a chest or barrel within 8 blocks of the spot you clicked. Builders take one item
+  per block. If the chests run out, the builders wait and you get a message (at most once a minute) saying what's
+  missing. If the owner has a group stockpile (off-screen groups) within 128 blocks, its MATERIALS pay for any
+  block the chests can't, 1 unit a block. Creative players build for free.
+- Builders clear what's in the way (it drops as items), place solid blocks bottom up, and put torches, doors and
+  ladders in last. They never break bedrock-like blocks or anything with a block entity (chests, furnaces).
+  At the end they check the whole building once more and redo anything broken meanwhile.
+- **Gatherers** pick up dropped items within 8 to 20 blocks of their post (sharper senses see further) and empty
+  their load into chests or barrels within 6 blocks of it. Bigger bodies carry more.
+- **Guards** stay within 12 blocks of their post and attack hostile mobs (not creepers) that come close.
+- Stronger, faster bodies build faster: from about one block a second for a starter down to 6 ticks a block.
+
+Up to 3 builders work one order, and each owner can have 8 open orders. Builders serve their owner's orders and
+those of allies (team, species, settlement), so species- and settlement-owned creatures can build too.
+
+## Blueprints: `data/<ns>/blueprints/<name>.json`
+
+```json
+{"name": "Small hut", "anchor": [2, 0, 2],
+ "palette": {"P": "minecraft:oak_planks", "L": "minecraft:oak_log[axis=y]", ".": "minecraft:air"},
+ "layers": [["LPPPL", "PPPPP", "..."], ["..."]]}
+```
+
+Layers go bottom to top; each is a list of rows, front (north when unturned) to back, of one character per block,
+left to right. A space leaves the world as it is; map a character to air to clear the spot. Blocks can carry states
+in brackets; `facing` and `axis` (and fence sides) turn with the building. Put the upper half of a door in the
+palette too: it is skipped and placed with the lower half. `anchor` (default bottom-centre) is the cell that lands
+on the block above the one you click.
+
+Blueprints go through the shared content pipeline, so `/reload`, client sync and `/primordia content` work, and a
+blueprint naming an unknown block is reported and skipped. Shipped: `primordia:hut`, `primordia:camp` (a wild tribe
+camp), `primordia:watchtower`.
+
+## Code
+
+- Core (`core/work`, no Minecraft): `Job`, `JobRules` (numbers), `Blueprint` (parsing, cost, turning, build
+  order), `WorkOrder` (cursor, waiting, final check), `WorkBoard` (limits, builder assignment), `MaterialStore`.
+  Tests: `./gradlew workTests`.
+- Game side (`neoforge/work`): `Blueprints` (content kind), `WorkData` (world data `primordia_work`, versioned as
+  `SaveFormats.WORK`), `Building` (placing, materials, messages; `placeAll` for camps), `WorkGoals`, `WorkState`
+  (saved on the creature as `Job`, `JobPost`, `Carried`), `BuildingPlansItem`, `Work` (registration, commands).
+  Game tests: `WorkGameTests`.
+- Job ids match the off-screen simulation's role strings (`idle`, `builder`, `gatherer`, `guard`).
+
+## Op commands
+
+`/primordia job <builder|gatherer|guard|idle>` (nearest creature you lead), `/primordia orders`,
+`/primordia blueprint list`, `/primordia blueprint plan <id>` (a work order in front of you),
+`/primordia blueprint place <id>` (the whole thing at once, free).
+
+## Not yet
+
+- No preview of the building's outline beyond the corner sparkles.
+- Wild tribes don't yet choose camp sites and build on their own; `Building.placeAll` and free orders are the hook.
+- Land claims aren't checked yet: builders should ask the claims service before breaking or placing once it lands.

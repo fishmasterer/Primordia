@@ -54,7 +54,15 @@ public class BoneWhistleItem extends Item {
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof CreatureEntity c) || !c.isOwnedBy(player) || c.isDowned()) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp) {
+        if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
+            // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
+            dev.primordia.core.work.Job job = c.work.job().next();
+            dev.primordia.neoforge.work.Work.setJob(c, job);
+            sp.displayClientMessage(Component.literal(c.getName().getString() + ": ")
+                    .append(dev.primordia.neoforge.work.Work.describe(job)).withStyle(ChatFormatting.GOLD), true);
+            sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
+                    0.8f, 0.8f + job.ordinal() * 0.2f);
+        } else if (player instanceof ServerPlayer sp) {
             Order next = c.order().next();
             c.setOrder(next);
             announce(sp, c.getName().getString(), next);
@@ -77,5 +85,7 @@ public class BoneWhistleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.literal("Right-click: switch your creatures' order").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Follow → Stay → Hunt").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Builder → Gatherer → Guard → none").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

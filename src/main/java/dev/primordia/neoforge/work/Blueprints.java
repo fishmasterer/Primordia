@@ -1,0 +1,68 @@
+package dev.primordia.neoforge.work;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.content.ContentRegistry;
+import dev.primordia.core.content.LoadReport;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.neoforge.content.ContentPipeline;
+import dev.primordia.neoforge.content.ContentType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Blueprints from {@code data/<ns>/blueprints/*.json} (format: {@link Blueprint}), loaded, reloaded and synced through
+ * the shared content pipeline. A blueprint naming a block that doesn't exist is reported by {@code /primordia content}
+ * and skipped.
+ */
+public final class Blueprints {
+    private Blueprints() {}
+
+    public static final ContentRegistry<Blueprint> REGISTRY = new ContentRegistry<Blueprint>("blueprints")
+            .validator((id, bp, all, problem) -> {
+                for (String block : bp.cost().keySet()) {
+                    ResourceLocation rl = ResourceLocation.tryParse(block);
+                    if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) problem.accept("unknown block " + block);
+                }
+            });
+
+    /** The file as written; turned into a {@link Blueprint} on load. */
+    public record BlueprintJson(Optional<String> name, Map<String, String> palette, List<List<String>> layers,
+                                Optional<List<Integer>> anchor) {
+        public static final Codec<BlueprintJson> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.optionalFieldOf("name").forGetter(BlueprintJson::name),
+                Codec.unboundedMap(Codec.STRING, Codec.STRING).fieldOf("palette").forGetter(BlueprintJson::palette),
+                Codec.STRING.listOf().listOf().fieldOf("layers").forGetter(BlueprintJson::layers),
+                Codec.INT.listOf(3, 3).optionalFieldOf("anchor").forGetter(BlueprintJson::anchor)
+        ).apply(i, BlueprintJson::new));
+    }
+
+    public static void register() {
+        ContentPipeline.register(new ContentType<>("blueprints", BlueprintJson.CODEC, Blueprints::accept));
+    }
+
+    private static LoadReport accept(Map<String, BlueprintJson> decoded, List<String> problems) {
+        Map<String, Blueprint> ok = new LinkedHashMap<>();
+        List<String> all = new ArrayList<>(problems);
+        decoded.forEach((id, j) -> {
+            try {
+                int[] anchor = j.anchor().map(a -> new int[]{a.get(0), a.get(1), a.get(2)}).orElse(null);
+                ok.put(id, Blueprint.of(j.name().orElse(id), j.palette(), j.layers(), anchor));
+            } catch (IllegalArgumentException ex) {
+                all.add(id + ": " + ex.getMessage());
+            }
+        });
+        return REGISTRY.load(ok, all);
+    }
+
+    public static Optional<Blueprint> get(String id) { return REGISTRY.get(id); }
+
+    /** Ids in a stable order, for cycling on the Building Plans. */
+    public static List<String> ids() { return REGISTRY.all().keySet().stream().sorted().toList(); }
+}
