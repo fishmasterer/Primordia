@@ -39,6 +39,7 @@ final class LookTests {
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
+        LocomotionTests.run();
         quirks();
     }
 

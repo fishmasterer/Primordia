@@ -77,14 +77,14 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
-                pose(out, look, art, tailTip, pose);
+                pose(out, look, art, tailTip, pose, size(p.scale()));
                 drawn.add(i);
             } else if (def.slot() == PartSlot.WING) {
                 double span = span(art);
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
-                    pose(out, look, art, wingSocket(look, spine, p.seg(), angle), wingPose(span, t, moving, air, glide, cycle, k));
+                    pose(out, look, art, wingSocket(look, spine, p.seg(), angle), wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()));
                 }
                 drawn.add(i);
             } else if (def.slot() == PartSlot.FIN) {
@@ -104,7 +104,7 @@ final class LocomotionLook {
                         double amp = 8 + 8 * moving + 22 * swim;
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
                     }
-                    pose(out, look, art, look.surface(spine, p.seg(), angle), pose);
+                    pose(out, look, art, look.surface(spine, p.seg(), angle), pose, size(p.scale()));
                 }
                 drawn.add(i);
             }
@@ -177,8 +177,19 @@ final class LocomotionLook {
         }
     }
 
-    /** Places every cube of a part on a socket frame, each bone turned by its rest rotation plus {@code anim}. */
-    static void pose(List<OrientedBox> out, CreatureLook look, PartArt art, CreatureLook.Frame socket, Map<String, Vec3> anim) {
+    /**
+     * The editor's size slider (0.5 to 1.5) for wings, fins and tail tips, snapped to quarter steps so texels stay
+     * an even 4, 3 or 5 screen pixels wide at the usual 4x GUI scale instead of smearing at odd sizes.
+     */
+    static double size(double scale) {
+        return Math.max(0.5, Math.min(1.5, Math.round(scale * 4) / 4.0));
+    }
+
+    /**
+     * Places every cube of a part on a socket frame, each bone turned by its rest rotation plus {@code anim}, the
+     * whole part scaled by {@code k} about the socket.
+     */
+    static void pose(List<OrientedBox> out, CreatureLook look, PartArt art, CreatureLook.Frame socket, Map<String, Vec3> anim, double k) {
         int[] at = look.sheetAt(art.partId());
         boolean lit = art.glow() != null;
         Map<String, Xf> bones = new HashMap<>();
@@ -189,12 +200,12 @@ final class LocomotionLook {
             bones.put(b.name(), xf);
             for (GeoModel.Cube c : b.cubes()) {
                 Xf cx = c.rotation().length() < 1e-9 ? xf : xf.then(Xf.turn(c.rotation(), c.pivot()));
-                Vec3 mc = cx.apply(c.centre());
+                Vec3 mc = cx.apply(c.centre()).scale(k);
                 Vec3 ex = cx.dir(new Vec3(1, 0, 0)), ey = cx.dir(new Vec3(0, 1, 0)), en = cx.dir(new Vec3(0, 0, -1));
-                double inf = c.inflate() * PX;
+                double inf = c.inflate() * PX * k;
                 Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
                 out.add(OrientedBox.skinned(socket.at(mc.x(), mc.y(), mc.z()), dir(socket, ex), dir(socket, ey), dir(socket, en),
-                        half(c.size().x(), 1) + inf, half(c.size().y(), 1) + inf, half(c.size().z(), 1) + inf, skin));
+                        half(c.size().x(), k) + inf, half(c.size().y(), k) + inf, half(c.size().z(), k) + inf, skin));
             }
         }
     }
@@ -224,7 +235,9 @@ final class LocomotionLook {
         double s = Math.max(0.6, k);
         GeoModel.Cube sole = foot.cubes().get(0);
         double footH = sole.size().y() * PX * s;
-        Vec3 ankle = leg.foot().add(new Vec3(0, footH, 0));
+        // The shin ends high enough that its tilted corners never dip below the sole (thick shins on thin feet).
+        GeoModel.Cube shin = lower.cubes().get(0);
+        Vec3 ankle = leg.foot().add(new Vec3(0, Math.max(footH, (shin.size().z() / 2 + 0.5) * PX * s), 0));
         // The thigh starts 2 px up inside the body so the joint never shows a gap.
         bone(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s);
         bone(out, at, lower, leg.knee(), ankle, flat, side, s);

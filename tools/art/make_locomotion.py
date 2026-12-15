@@ -180,8 +180,8 @@ def leg_jumper():
 
 
 # ---------------------------------------------------------------- leg_armored
-# A tank's pillar: thick upper and lower bones, an accent shin plate with a bevelled top edge and two rivets in
-# the detail colour, a knee cap, and a wide hoof-like foot with three off-white claw tips.
+# A tank's pillar: thick upper and lower bones, an accent greave on the outer side of the shin with a bevelled
+# top edge and two rivets in the detail colour, a knee cap, and a wide hoof-like foot with three off-white claw tips.
 def leg_armored():
     s = Sheet(64, 32)
 
@@ -191,14 +191,15 @@ def leg_armored():
         return None
 
     def plate(face, x, y, fw, fh):
-        if face == "north":
+        # The outer face (east, column 0 at the back) is the show side: bevelled top, two rivets, shadowed foot.
+        if face == "east":
             if y == 0:
                 return lambda sh, px, py: sh.grey(px, py, HI, ACCENT)
             if (x, y) in ((1, 1), (fw - 2, 1)):
                 return lambda sh, px, py: sh.grey(px, py, LIGHT, DETAIL)  # rivets
             if y == fh - 1:
                 return lambda sh, px, py: sh.grey(px, py, SHADOW, ACCENT)
-            return lambda sh, px, py: sh.grey(px, py, LIGHT if x == 0 else MID, ACCENT)
+            return lambda sh, px, py: sh.grey(px, py, LIGHT if x == fw - 1 else MID, ACCENT)
         return None
 
     def cap(face, x, y, fw, fh):
@@ -208,16 +209,16 @@ def leg_armored():
 
     paint_cube(s, 0, 0, 5, 5, 5, BASE, top_edge=False)                       # 20x10
     paint_cube(s, 20, 0, 4, 6, 4, BASE, top_edge=False, override=shin)       # 16x10
-    paint_cube(s, 36, 0, 5, 4, 1, ACCENT, override=plate)                    # 12x5
-    paint_cube(s, 36, 6, 4, 2, 2, ACCENT, override=cap)                      # 12x4
+    paint_cube(s, 36, 0, 1, 4, 5, ACCENT, override=plate)                    # 12x9
+    paint_cube(s, 36, 10, 4, 2, 2, ACCENT, override=cap)                     # 12x4
     paint_cube(s, 0, 12, 6, 2, 7, BASE, override=claws_front(6, (0, 2, 3, 5)))  # 26x9
     folder = os.path.join(ROOT, "leg_armored")
     s.save(folder)
     write_geo(folder, leg_geo("leg_armored", 64, 32,
                               [cube([-2.5, -5, -2.5], [5, 5, 5], [0, 0])],
                               [cube([-2, -11, -2], [4, 6, 4], [20, 0]),
-                               cube([-2.5, -10, -3], [5, 4, 1], [36, 0]),
-                               cube([-2, -6.5, -3], [4, 2, 2], [36, 6])],
+                               cube([2, -10, -2.5], [1, 4, 5], [36, 0]),
+                               cube([-2, -6.5, -3], [4, 2, 2], [36, 10])],
                               [cube([-3, -13, -4], [6, 2, 7], [0, 12])]))
 
 
