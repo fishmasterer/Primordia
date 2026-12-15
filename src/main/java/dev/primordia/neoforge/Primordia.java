@@ -119,6 +119,11 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.form.PlayerForm.HUMAN)
                     .serialize(dev.primordia.neoforge.form.PlayerForm.CODEC).copyOnDeath().build());
 
+    /** Tide Pool progress: growth, food eaten and the water spot a Spawnling lives in. */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.tidepool.SpawnlingData>> TIDE_POOL = ATTACHMENTS.register("tide_pool",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.tidepool.SpawnlingData.NONE)
+                    .serialize(dev.primordia.neoforge.tidepool.SpawnlingData.CODEC).copyOnDeath().build());
+
     /** The player's home Nest (empty if none), as a list so the attachment always has a value. */
     public static final Supplier<AttachmentType<java.util.List<net.minecraft.core.GlobalPos>>> HOME = ATTACHMENTS.register("home",
             () -> AttachmentType.<java.util.List<net.minecraft.core.GlobalPos>>builder(() -> java.util.List.of())
@@ -148,6 +153,7 @@ public final class Primordia {
         dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.stage.Stages.register();
+        dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
@@ -179,7 +185,7 @@ public final class Primordia {
 
     /** Opens the editor for the player's own body. Returns false if they haven't hatched yet. */
     public static boolean openSelfEditor(ServerPlayer player) {
-        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return false;
+        if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.LAND_EDITOR)) return false;
         Evolution.sync(player);
         dev.primordia.neoforge.form.Forms.sync(player);
         dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(player.getId()));
@@ -224,7 +230,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("7");
+        var r = e.registrar("8");
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
@@ -259,6 +265,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.HatchChoicePayload.TYPE, dev.primordia.neoforge.network.HatchChoicePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.HatchChoicePayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openHatchChoice(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
     }

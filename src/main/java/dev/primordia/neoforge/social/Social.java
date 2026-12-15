@@ -47,8 +47,9 @@ public final class Social {
     }
 
     public static void setStance(ServerPlayer p, boolean on) {
-        if (on && !Forms.isEvolved(p)) {
-            p.displayClientMessage(Component.literal("Hatch at a Nest first to use displays."), true);
+        if (on && !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.SOCIAL)) {
+            p.displayClientMessage(Component.literal(dev.primordia.neoforge.stage.Stages.isSpawnling(p) ? "Spawnlings are too small to show off. Grow up first."
+                    : "Hatch at a Nest first to use displays."), true);
             on = false;
         }
         if (on) stance.add(p.getUUID()); else stance.remove(p.getUUID());

@@ -125,7 +125,7 @@ public final class Forms {
     // ---- sync --------------------------------------------------------------------------------------------
 
     static SyncFormPayload payload(ServerPlayer p) {
-        return new SyncFormPayload(p.getId(), genome(p), isDowned(p));
+        return new SyncFormPayload(p.getId(), genome(p), isDowned(p), get(p).stage(), dev.primordia.neoforge.tidepool.TidePool.data(p).step());
     }
 
     public static void sync(ServerPlayer player) {
@@ -192,8 +192,16 @@ public final class Forms {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) {
             for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb"}) remove(p, n);
+            dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
             return;
         }
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) {
+            // A Spawnling's body follows its growth step, not its parts (see TidePool).
+            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb"}) remove(p, n);
+            dev.primordia.neoforge.tidepool.TidePool.applyStats(p);
+            return;
+        }
+        dev.primordia.neoforge.tidepool.TidePool.removeStats(p);
         CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
         Stats s = profile.stats();
         BodyFit fit = fit(g.get());
@@ -239,7 +247,7 @@ public final class Forms {
 
     /** Re-weigh body against gear whenever a hand or armour slot changes. */
     private static void equipmentChanged(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) {
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return;
         // The event fires before vanilla swaps the item's own modifiers, so re-weigh once that has happened.
         p.server.execute(() -> genome(p).ifPresent(g -> applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats())));
     }
@@ -285,6 +293,7 @@ public final class Forms {
                     StatCalculator.profile(g, PartDataLoader.INSTANCE).complexity())));
         }
 
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(p)) return; // land abilities wait until it crawls ashore
         Set<String> ab = abilities(p);
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
@@ -336,7 +345,7 @@ public final class Forms {
             dev.primordia.neoforge.entity.PartHooks.onHurt(victim, abilities(victim), e.getSource());
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
-            if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
+            if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && !dev.primordia.neoforge.stage.Stages.isSpawnling(attacker) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
                 e.setAmount((float) (e.getAmount() * CompanionRules.BITE_MULTIPLIER));
                 var v = e.getEntity();
                 attacker.level().playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.6f, 1.4f);

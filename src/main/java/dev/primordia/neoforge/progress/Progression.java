@@ -67,12 +67,15 @@ public final class Progression {
 
     /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
     public static void giveDna(ServerPlayer player, int amount, String reason) {
-        if (amount <= 0) return;
+        if (amount <= 0 || !dev.primordia.neoforge.tidepool.TidePool.earns(player, reason)) return;
         var gain = NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.DnaGain(player, amount, reason));
         if (gain.isCanceled() || gain.getAmount() <= 0) return;
         amount = gain.getAmount();
         if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA)) {
-            List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player);
+            // Shares stay within a size class: a chief's income doesn't feed a Spawnling, nor the other way round.
+            boolean small = dev.primordia.neoforge.stage.Stages.isSpawnling(player);
+            List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player).stream()
+                    .filter(o -> dev.primordia.neoforge.stage.Stages.isSpawnling(o) == small).toList();
             if (!team.isEmpty()) {
                 int share = amount / (team.size() + 1);
                 int mine = amount - share * team.size(); // the earner keeps the remainder
@@ -155,6 +158,7 @@ public final class Progression {
             giveDna(owner, dna, creature.getName().getString() + " hunted");
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
+            if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.WILD_DNA) && dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // the Tide Pool pays its own way
             boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {
                 // Wild creatures always count (they also change your standing with their species).
@@ -181,6 +185,7 @@ public final class Progression {
                 mine.values().removeIf(v -> v <= 0);
             }
         }
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // new biomes count once you can walk to them
         player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
             String id = key.location().toString();
             EvolutionData d = Evolution.get(player);
