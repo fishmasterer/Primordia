@@ -54,6 +54,8 @@ public final class DriftFood {
         if (!(e.getEntity() instanceof ServerPlayer p) || !TidePool.isSpawnling(p) || p.isSpectator()) return;
         if (p.tickCount % 2 == 0) eatNearby(p);
         if (p.tickCount % SHED_TICKS == 0) shed(p);
+        if (p.tickCount % 100 == 0) MicroSwimmer.populate(p);
+        if (p.tickCount % 20 == 0) TidePool.giantsSnap(p);
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------
@@ -96,6 +98,8 @@ public final class DriftFood {
 
     private static void died(LivingDeathEvent e) {
         if (bleeds(e.getEntity())) meat(e.getEntity(), 3);
+        if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p))
+            Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
     }
 
     private static boolean bleeds(LivingEntity v) {

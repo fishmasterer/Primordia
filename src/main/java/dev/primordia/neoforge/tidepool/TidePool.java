@@ -297,6 +297,31 @@ public final class TidePool {
         }
         if (attacker instanceof ServerPlayer sp && e.getSource().getDirectEntity() == sp && isSpawnling(sp))
             e.setAmount(bite(data(sp).step()));
+        // Ocean dangers built for full-size players are deadly at a tenth of the size.
+        if (e.getEntity() instanceof Player victim && isSpawnling(victim) && (attacker instanceof net.minecraft.world.entity.animal.Pufferfish
+                || attacker instanceof net.minecraft.world.entity.monster.Drowned || attacker instanceof net.minecraft.world.entity.monster.Guardian))
+            e.setAmount(e.getAmount() * 2);
+    }
+
+    /** Chance per second that a big fish right next to a small Spawnling snaps at it, and the damage. */
+    static final double SNAP_CHANCE = 0.25;
+    static final float SNAP_DAMAGE = 2;
+    /** Spawnlings at this growth step or more are too big for fish to bother. */
+    static final int SNAP_SAFE_STEP = 4;
+
+    /**
+     * The giants: cod, salmon and other big fish swimming right by a small Spawnling sometimes snap at it. (Pufferfish
+     * stings, drowned and guardians are vanilla dangers and hurt twice as much at this size, see {@link #incomingDamage}.)
+     */
+    public static void giantsSnap(ServerPlayer p) {
+        if (data(p).step() >= SNAP_SAFE_STEP || p.getRandom().nextDouble() >= SNAP_CHANCE) return;
+        for (var fish : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.AbstractFish.class, p.getBoundingBox().inflate(1.0),
+                f -> !(f instanceof net.minecraft.world.entity.animal.TropicalFish) && !(f instanceof net.minecraft.world.entity.animal.Pufferfish))) {
+            fish.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+            p.hurt(p.damageSources().mobAttack(fish), SNAP_DAMAGE);
+            p.serverLevel().playSound(null, fish.blockPosition(), SoundEvents.FOX_BITE, SoundSource.HOSTILE, 0.5f, 1.6f);
+            return;
+        }
     }
 
     /** Land creatures (wild or tamed) leave Spawnlings alone: a Spawnling is far too small to notice. */
@@ -304,10 +329,12 @@ public final class TidePool {
         LivingEntity target = e.getNewAboutToBeSetTarget();
         if (target instanceof Player p && isSpawnling(p) && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c))
             e.setCanceled(true);
+        // ...and leave micro-swimmers alone: they are Spawnling food, not theirs.
+        if (target instanceof MicroSwimmer && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c)) e.setCanceled(true);
     }
 
     /** Whether a creature lives in the Tide Pool alongside Spawnlings (added with the micro-swimmers). */
     public static boolean isMicroSwimmer(CreatureEntity c) {
-        return false;
+        return c instanceof MicroSwimmer;
     }
 }

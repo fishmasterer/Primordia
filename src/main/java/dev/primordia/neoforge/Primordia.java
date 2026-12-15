@@ -62,6 +62,11 @@ public final class Primordia {
             () -> EntityType.Builder.of(CreatureEntity::new, MobCategory.CREATURE).sized(1.0f, 1.0f)
                     .clientTrackingRange(10).build("creature"));
 
+    /** Tide Pool wildlife (see tidepool.MicroSwimmer): only ever around Spawnlings, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.MicroSwimmer>> MICRO_SWIMMER = ENTITIES.register("micro_swimmer",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.MicroSwimmer>of(dev.primordia.neoforge.tidepool.MicroSwimmer::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(6).build("micro_swimmer"));
+
     /** Drift Food for Spawnlings (see tidepool.DriftMorsel). Tiny, so it reads as a crumb at Spawnling size. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.DriftMorsel>> DRIFT_MORSEL = ENTITIES.register("drift_morsel",
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
@@ -236,6 +241,7 @@ public final class Primordia {
 
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(CREATURE.get(), CreatureEntity.createAttributes().build());
+        e.put(MICRO_SWIMMER.get(), CreatureEntity.createAttributes().build());
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {

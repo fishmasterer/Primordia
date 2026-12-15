@@ -13,7 +13,9 @@ import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tidepool.DriftFood;
 import dev.primordia.neoforge.tidepool.DriftMorsel;
+import dev.primordia.neoforge.tidepool.MicroSwimmer;
 import dev.primordia.neoforge.tidepool.TidePool;
+import dev.primordia.core.tidepool.MicroSwimmers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -215,6 +217,88 @@ public final class TidePoolGameTests {
         p.setData(Primordia.FORM, Forms.get(p).withBody(java.util.Optional.of(g.withParts(parts))));
         helper.assertFalse(DriftFood.eat(p, true), "Filter mouth refuses meat");
         helper.assertTrue(DriftFood.eat(p, false), "Filter mouth eats plants");
+        helper.succeed();
+    }
+
+    // ---- micro-swimmers and giants (part 4) -------------------------------------------------------------------
+
+    private static MicroSwimmer micro(GameTestHelper helper, MicroSwimmers.Kind kind) {
+        MicroSwimmer m = MicroSwimmer.create(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)), kind);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void microSwimmersAreTinyAndOnlyLiveNearSpawnlings(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer g = micro(helper, MicroSwimmers.Kind.GRAZER), h = micro(helper, MicroSwimmers.Kind.HUNTER);
+        g.checkDespawn();
+        helper.assertTrue(g.isAlive(), "Stays near a Spawnling");
+        helper.assertTrue(g.getBbHeight() < 0.3f && h.getBbHeight() < 0.5f && h.getBbHeight() > g.getBbHeight(),
+                "Tiny, hunters bigger: " + g.getBbHeight() + " / " + h.getBbHeight());
+        helper.assertFalse(g.shouldBeSaved(), "Never saved");
+        helper.assertTrue(g.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "Can't be befriended");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void landCreaturesIgnoreSpawnlingsAndMicroSwimmers(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer m = micro(helper, MicroSwimmers.Kind.GRAZER);
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 3, 5));
+        c.setTarget(p);
+        helper.assertTrue(c.getTarget() == null, "A land creature won't target a Spawnling");
+        c.setTarget(m);
+        helper.assertTrue(c.getTarget() == null, "A land creature won't target a micro-swimmer");
+        MicroSwimmer hunter = micro(helper, MicroSwimmers.Kind.HUNTER);
+        hunter.setTarget(p);
+        helper.assertTrue(hunter.getTarget() == p, "A hunter may target a small Spawnling");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void microSwimmersPayOnlySpawnlings(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        ServerPlayer big = player(helper);
+        NestBlock.hatch(big);
+        int bigDna = Evolution.get(big).dna(), smallDna = Evolution.get(small).dna();
+        MicroSwimmer a = micro(helper, MicroSwimmers.Kind.GRAZER);
+        a.hurt(big.damageSources().playerAttack(big), 100);
+        helper.assertTrue(!a.isAlive() && Evolution.get(big).dna() == bigDna, "A land player gets nothing for a micro-swimmer");
+        MicroSwimmer b = micro(helper, MicroSwimmers.Kind.GRAZER);
+        b.setHealth(1); // a Spawnling's bite is its own size, so finish a worn-down one
+        b.hurt(small.damageSources().playerAttack(small), 100);
+        helper.assertTrue(!b.isAlive(), "The Spawnling's bite killed it");
+        helper.assertTrue(Evolution.get(small).dna() == smallDna + MicroSwimmers.Kind.GRAZER.dna, "The Spawnling earns hunt DNA: "
+                + (Evolution.get(small).dna() - smallDna));
+        long meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, b.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(meat >= 3, "It left meat: " + meat);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void pufferfishStingHardAtSpawnlingSize(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var puffer = helper.spawn(net.minecraft.world.entity.EntityType.PUFFERFISH, new BlockPos(4, 1, 4));
+        helper.runAfterDelay(80, () -> {
+            float before = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(puffer), 2);
+            helper.assertTrue(before - p.getHealth() == 4, "A sting hurts double: " + (before - p.getHealth()));
+            helper.succeed();
+        });
+    }
+
+    /** In a batch of its own so no other test's Spawnling is near. */
+    @GameTest(template = "floor", batch = "tide_pool_alone")
+    public static void microSwimmersLeaveWithoutSpawnlings(GameTestHelper helper) {
+        pool(helper);
+        MicroSwimmer lonely = micro(helper, MicroSwimmers.Kind.GRAZER);
+        lonely.checkDespawn();
+        helper.assertFalse(lonely.isAlive(), "No Spawnling near: gone");
         helper.succeed();
     }
 }
