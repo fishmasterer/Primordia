@@ -19,15 +19,18 @@ import java.util.UUID;
  * @param founderGenome the body they hatched with, kept as the species' origin for later stages
  */
 public record PlayerForm(Optional<Genome> genome, String stage, Optional<UUID> speciesId, Optional<Genome> founderGenome) {
-    public static final String STAGE_NONE = "none", STAGE_CREATURE = "creature";
+    public static final String STAGE_NONE = dev.primordia.core.stage.Stage.NONE, STAGE_CREATURE = dev.primordia.core.stage.Stage.CREATURE;
     public static final PlayerForm HUMAN = new PlayerForm(Optional.empty(), STAGE_NONE, Optional.empty(), Optional.empty());
 
-    public static final Codec<PlayerForm> CODEC = RecordCodecBuilder.create(i -> i.group(
+    private static final Codec<PlayerForm> CURRENT_CODEC = RecordCodecBuilder.create(i -> i.group(
             GenomeCodecs.GENOME.optionalFieldOf("genome").forGetter(PlayerForm::genome),
             Codec.STRING.optionalFieldOf("stage", STAGE_NONE).forGetter(PlayerForm::stage),
             UUIDUtil.STRING_CODEC.optionalFieldOf("species").forGetter(PlayerForm::speciesId),
             GenomeCodecs.GENOME.optionalFieldOf("founder").forGetter(PlayerForm::founderGenome)
     ).apply(i, PlayerForm::new));
+
+    /** Saved form, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#FORM}). */
+    public static final Codec<PlayerForm> CODEC = dev.primordia.neoforge.save.Versioned.codec(CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.FORM);
 
     public PlayerForm(Optional<Genome> genome) {
         this(genome, genome.isPresent() ? STAGE_CREATURE : STAGE_NONE, genome.map(Genome::id), genome);
@@ -35,6 +38,11 @@ public record PlayerForm(Optional<Genome> genome, String stage, Optional<UUID> s
 
     public boolean evolved() {
         return genome.isPresent();
+    }
+
+    /** The same body and species in another stage. */
+    public PlayerForm withStage(String newStage) {
+        return new PlayerForm(genome, newStage, speciesId, founderGenome);
     }
 
     /** The same species with a new body (evolving keeps species and founder). */

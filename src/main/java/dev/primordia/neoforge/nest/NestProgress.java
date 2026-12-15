@@ -20,7 +20,7 @@ public record NestProgress(int scentsUpTo, int scentLevel, String siteDim, int s
                            int requiredPack, long lastRolledDay, long lastRaidDay) {
     public static final NestProgress NEW = new NestProgress(0, 0, "", 0, 0, 0, 0, Long.MIN_VALUE / 2, Long.MIN_VALUE / 2);
 
-    public static final Codec<NestProgress> CODEC = RecordCodecBuilder.create(i -> i.group(
+    private static final Codec<NestProgress> CURRENT_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("scents_up_to", 0).forGetter(NestProgress::scentsUpTo),
             Codec.INT.optionalFieldOf("scent_level", 0).forGetter(NestProgress::scentLevel),
             Codec.STRING.optionalFieldOf("site_dim", "").forGetter(NestProgress::siteDim),
@@ -31,6 +31,9 @@ public record NestProgress(int scentsUpTo, int scentLevel, String siteDim, int s
             Codec.LONG.optionalFieldOf("last_rolled_day", NEW.lastRolledDay).forGetter(NestProgress::lastRolledDay),
             Codec.LONG.optionalFieldOf("last_raid_day", NEW.lastRaidDay).forGetter(NestProgress::lastRaidDay)
     ).apply(i, NestProgress::new));
+
+    /** Saved with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#NEST_PROGRESS}). */
+    public static final Codec<NestProgress> CODEC = dev.primordia.neoforge.save.Versioned.codec(CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.NEST_PROGRESS);
 
     public boolean migrating() { return scentLevel > 0; }
 

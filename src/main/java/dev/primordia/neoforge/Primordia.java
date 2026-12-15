@@ -146,6 +146,7 @@ public final class Primordia {
         Progression.register();
         dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.hud.HudSync.register();
