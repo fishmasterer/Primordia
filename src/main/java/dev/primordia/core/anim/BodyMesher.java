@@ -149,7 +149,13 @@ public final class BodyMesher {
             }
             case WING -> {
                 // A thin membrane reaching out sideways and slightly back, with a bony leading edge.
-                Vec3 out1 = surface.add(radial.scale(reach)).add(fwd.scale(-reach * 0.2)).add(new Vec3(0, reach * 0.15, 0));
+                // In the air the wings beat; gliding holds them out flat and level.
+                double lift = 0.15;
+                if (motion != null) {
+                    double flap = motion.airborne() * (1 - motion.glide());
+                    lift = lift * (1 - motion.glide()) + 0.7 * Math.sin(2 * Math.PI * 3 * motion.timeSeconds()) * flap;
+                }
+                Vec3 out1 = surface.add(radial.scale(reach)).add(fwd.scale(-reach * 0.2)).add(new Vec3(0, reach * lift, 0));
                 out.add(OrientedBox.between(surface, out1, 0.02, reach * 0.35, fwd, Paint.ACCENT));
                 out.add(OrientedBox.between(surface.add(fwd.scale(reach * 0.33)), out1.add(fwd.scale(reach * 0.3)),
                         0.035, 0.035, Vec3.UP, Paint.DETAIL));

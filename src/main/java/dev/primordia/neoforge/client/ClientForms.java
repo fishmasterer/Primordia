@@ -27,6 +27,13 @@ public final class ClientForms {
             this.downed = downed;
         }
 
+        /** How much bigger the body is drawn than its rig, to stand at the player's scaled height. */
+        public float drawScale(Player player) {
+            double height = rig().bodyHeight() + genome.maxRadius();
+            float scale = (float) (player.getScale() * 1.8 / Math.max(0.2, height));
+            return Math.abs(scale - 1) < 0.03 ? 1.0f : scale;
+        }
+
         public CreatureRig rig() {
             if (rig == null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
             return rig;
@@ -65,8 +72,9 @@ public final class ClientForms {
         for (var e : forms.entrySet()) {
             if (level.getEntity(e.getKey()) instanceof Player p) {
                 Form f = e.getValue();
-                f.animator.tick(f.rig().plan(), p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(),
-                        Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO));
+                f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
+                        p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
+                        f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)));
             }
         }
     }

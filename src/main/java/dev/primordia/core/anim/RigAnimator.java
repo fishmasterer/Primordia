@@ -1,58 +1,170 @@
 package dev.primordia.core.anim;
 
 /**
- * The per-body animation state that turns movement into leg phase, spine bend, walk/idle blend and stair
- * smoothing. One per animated body: a creature entity, or a player who plays as their creature. Advance it once
- * per game tick, then read an interpolated {@link CreatureRig.Motion} each frame.
+ * The per-body animation state that turns movement into leg phase, stride, spine bend, the walk/idle blend,
+ * air, water and sneak poses, landing squash and stair smoothing. One per animated body: a creature entity, or
+ * a player who plays as their creature. Advance it once per game tick, then read an interpolated
+ * {@link CreatureRig.Motion} each frame.
  */
 public final class RigAnimator {
+    /**
+     * One tick of movement, in world units.
+     *
+     * @param dx          horizontal movement this tick, x
+     * @param dz          horizontal movement this tick, z
+     * @param dy          vertical movement this tick
+     * @param onGround    whether the body stands on something
+     * @param yawDeltaDeg body yaw change this tick, degrees, already wrapped to [-180, 180]
+     * @param scale       how much bigger the body is drawn than its rig (1 for creature entities)
+     * @param inWater     the body is in water
+     * @param sneaking    the player is sneaking
+     * @param gliding     the glide ability is holding the body up
+     */
+    public record Move(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg, double scale,
+                       boolean inWater, boolean sneaking, boolean gliding) {
+        public static Move walking(double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
+            return new Move(dx, dz, dy, onGround, yawDeltaDeg, 1, false, false, false);
+        }
+    }
+
+    /** Strides lengthen up to this much at speed before the legs start stepping faster. */
+    public static final double MAX_STRIDE = 1.7;
+    /** Feet paddle at least this often (cycles per second) while swimming, even when holding still. */
+    static final double IDLE_PADDLE = 0.5;
+    /** Ticks off the ground before the legs tuck up, so walking off a stair edge doesn't twitch. */
+    static final int AIR_DELAY = 3;
+
     private double cyclePhase, prevCyclePhase;
     private final SpineSpring spring = new SpineSpring();
     private double bend, prevBend, moving, prevMoving;
-    private int ticks;
+    private double stride = 1, prevStride = 1;
+    private double airborne, prevAirborne, swim, prevSwim, crouch, prevCrouch, land, prevLand, glide, prevGlide;
+    private double pitch, prevPitch;
+    private int ticks, airTicks;
+    private double lastAirDy;
     /** Visual-only offset that eases the body up after Minecraft's instant step-up onto stairs and slabs. */
     private double stepOffset, prevStepOffset;
 
-    /**
-     * @param plan          the body's gait plan (for step frequency)
-     * @param dx            horizontal movement this tick, x
-     * @param dz            horizontal movement this tick, z
-     * @param dy            vertical movement this tick
-     * @param onGround      whether the body is on the ground
-     * @param yawDeltaDeg   body yaw change this tick, degrees, already wrapped to [-180, 180]
-     */
+    /** Older entry point: a creature walking on the ground at rig scale. */
     public void tick(GaitPlanner.GaitPlan plan, double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
-        ticks++;
-        double blocksPerSecond = Math.sqrt(dx * dx + dz * dz) * 20.0;
-        prevCyclePhase = cyclePhase;
-        cyclePhase += plan.frequency(blocksPerSecond) / 20.0;
+        tick(plan, 0, Move.walking(dx, dz, dy, onGround, yawDeltaDeg));
+    }
 
-        // Ease between idle and walking motion over about a quarter second.
+    /**
+     * @param plan       the body's gait plan (for step length and frequency)
+     * @param bodyLength the spine length in rig units (sets the slither rate for legless bodies)
+     * @param m          this tick's movement
+     */
+    public void tick(GaitPlanner.GaitPlan plan, double bodyLength, Move m) {
+        ticks++;
+        double scale = m.scale() > 0 ? m.scale() : 1;
+        // Gait runs in rig units, so a body drawn twice as big takes the same steps at half the rate.
+        double speed = Math.sqrt(m.dx() * m.dx() + m.dz() * m.dz()) * 20.0 / scale;
+        double turnRate = Math.toRadians(m.yawDeltaDeg()) * 20.0;
+
+        // Turning on the spot shuffles the feet as if walking slowly.
+        double turnSpeed = Math.abs(turnRate) * 0.25 * Math.max(plan.stepLength(), 0.2);
+        double effective = Math.max(speed, Math.min(turnSpeed, 1.0));
+
+        boolean water = m.inWater() && !m.onGround();
+        airTicks = m.onGround() || m.inWater() ? 0 : airTicks + 1;
+        boolean air = !m.onGround() && !m.inWater() && (airTicks >= AIR_DELAY || m.dy() > 0.05);
+
+        prevStride = stride;
+        stride += (strideFor(plan, effective) - stride) * 0.2;
+
+        prevCyclePhase = cyclePhase;
+        double freq;
+        if (plan.legs().isEmpty()) freq = Math.min(3.0, effective / Math.max(0.2, 0.5 * bodyLength));
+        else freq = plan.stepLength() <= 0 ? 0 : Math.min(4.0, effective * plan.duty() / (plan.stepLength() * stride));
+        if (water) freq = Math.max(freq, IDLE_PADDLE);
+        cyclePhase += freq / 20.0 * (1 - 0.8 * airborne);
+
         prevMoving = moving;
-        moving += ((blocksPerSecond > 0.15 ? 1 : 0) - moving) * 0.25;
+        double movingTarget = smooth((effective - 0.05) / 0.5);
+        moving += (movingTarget - moving) * 0.25;
+
+        prevAirborne = airborne;
+        // Legs tuck over a few ticks but reach for the ground at once on landing.
+        airborne += ((air ? 1 : 0) - airborne) * (m.onGround() ? 0.7 : 0.3);
+        prevSwim = swim;
+        swim += ((water ? 1 : 0) - swim) * 0.2;
+        prevCrouch = crouch;
+        crouch += ((m.sneaking() && m.onGround() ? 1 : 0) - crouch) * 0.3;
+        prevGlide = glide;
+        glide += ((m.gliding() && air ? 1 : 0) - glide) * 0.2;
+
+        // Landing: the harder the fall, the deeper the squash; it springs back over a few ticks.
+        prevLand = land;
+        land *= 0.65;
+        if (m.onGround() && lastAirDy < -0.25 && airTicks == 0 && prevAirborne > 0.5) land = Math.max(land, landSquash(lastAirDy));
+        lastAirDy = m.onGround() ? 0 : m.dy();
+
+        // Swimmers and gliders tip their nose along their path.
+        prevPitch = pitch;
+        double horizontal = Math.sqrt(m.dx() * m.dx() + m.dz() * m.dz());
+        double pitchTarget = Math.max(swim, glide) * clamp(Math.atan2(m.dy(), Math.max(horizontal, 0.05)), -MAX_PITCH, MAX_PITCH);
+        pitch += (pitchTarget - pitch) * 0.2;
 
         // Turn rate drives the spine bend (degrees per tick -> radians per second).
-        double turn = Math.toRadians(yawDeltaDeg) * 20.0;
         prevBend = bend;
-        bend = spring.update(SpineSpring.targetForTurnRate(turn), 0.05);
+        bend = spring.update(SpineSpring.targetForTurnRate(turnRate), 0.05);
 
         // Step-up smoothing: a sudden rise is cancelled visually, then eased out.
         prevStepOffset = stepOffset;
-        if (dy > 0.2 && dy < 1.1 && onGround) stepOffset -= dy;
+        if (m.dy() > 0.2 && m.dy() < 1.1 && m.onGround()) stepOffset -= m.dy();
         stepOffset *= 0.6;
         if (Math.abs(stepOffset) < 1e-3) stepOffset = 0;
     }
 
-    public CreatureRig.Motion motion(float partialTick) {
-        return new CreatureRig.Motion(cyclePhase(partialTick), (ticks + partialTick) / 20.0,
-                prevBend + (bend - prevBend) * partialTick, prevMoving + (moving - prevMoving) * partialTick);
+    /** Most a swimmer or glider tips nose up or down, radians. */
+    public static final double MAX_PITCH = 0.6;
+
+    /**
+     * How much longer than its resting stride a body steps at a speed (rig blocks per second). Each body has a
+     * natural cadence (small legs step quicker); above it, strides lengthen first, up to {@link #MAX_STRIDE}.
+     */
+    public static double strideFor(GaitPlanner.GaitPlan plan, double speed) {
+        if (plan.stepLength() <= 0) return 1;
+        double cadence = naturalCadence(plan.stepLength());
+        return clamp(speed * plan.duty() / (plan.stepLength() * cadence), 1, MAX_STRIDE);
+    }
+
+    /** Steps per second a body prefers: about 1.4 for a player-sized stride, quicker for short legs. */
+    public static double naturalCadence(double stepLength) {
+        return clamp(1.4 * Math.sqrt(0.5 / Math.max(0.1, stepLength)), 1.0, 3.0);
+    }
+
+    /** Squash amount (0..1) for landing at a vertical speed in blocks per tick (negative = falling). */
+    public static double landSquash(double dy) {
+        return clamp((-dy - 0.25) * 1.2, 0, 1);
+    }
+
+    public CreatureRig.Motion motion(float pt) {
+        return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
+                lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
+                lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide));
     }
 
     public double cyclePhase(float partialTick) {
-        return prevCyclePhase + (cyclePhase - prevCyclePhase) * partialTick;
+        return lerp(partialTick, prevCyclePhase, cyclePhase);
     }
 
     public double stepOffset(float partialTick) {
-        return prevStepOffset + (stepOffset - prevStepOffset) * partialTick;
+        return lerp(partialTick, prevStepOffset, stepOffset);
+    }
+
+    /** Body pitch for swimming and gliding, radians, nose up positive. */
+    public double pitch(float partialTick) {
+        return lerp(partialTick, prevPitch, pitch);
+    }
+
+    private static double lerp(double t, double a, double b) { return a + (b - a) * t; }
+
+    private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    private static double smooth(double t) {
+        t = clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
     }
 }

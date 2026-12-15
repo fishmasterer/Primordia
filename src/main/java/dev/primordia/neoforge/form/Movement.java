@@ -1,0 +1,72 @@
+package dev.primordia.neoforge.form;
+
+import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.companion.CompanionRules;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * How it feels to move as your creature: a hitbox and eye height that fit the body, and gliding for winged
+ * bodies. Player movement is simulated by the player's own client, so gliding runs there (it needs the body,
+ * which the client keeps in the same attachment as the server).
+ */
+public final class Movement {
+    private Movement() {}
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(Movement::size);
+        NeoForge.EVENT_BUS.addListener(Movement::glide);
+    }
+
+    /**
+     * Hitbox and eye height from the body. Heights match the scale attribute (so vanilla's "can I stand up here"
+     * checks agree), widths follow the body within {@link BodyFit#MIN_WIDTH} and {@link BodyFit#MAX_WIDTH}, and
+     * the camera sits at the head end instead of at a human's eyes.
+     */
+    private static void size(EntityEvent.Size e) {
+        if (!(e.getEntity() instanceof Player p)) return;
+        var genome = Forms.genome(p);
+        if (genome.isEmpty()) return;
+        Pose pose = e.getPose();
+        if (pose != Pose.STANDING && pose != Pose.CROUCHING && pose != Pose.SWIMMING && pose != Pose.FALL_FLYING
+                && pose != Pose.SPIN_ATTACK) return;
+        BodyFit fit = Forms.fit(genome.get());
+        EntityDimensions old = e.getNewSize();
+        double height = old.height();
+        double eye = Math.min(height * 0.95, fit.eyeHeight() * height / fit.height());
+        e.setNewSize(EntityDimensions.scalable((float) fit.width(), old.height()).withEyeHeight((float) eye));
+    }
+
+    /**
+     * Winged bodies glide: falling slows to {@link CompanionRules#GLIDE_MAX_FALL} and they drift the way they look,
+     * like a gentle elytra. Sneak to drop. No fall damage either way (see {@link Forms}).
+     */
+    private static void glide(PlayerTickEvent.Pre e) {
+        Player p = e.getEntity();
+        if (!p.isControlledByLocalInstance() || !isGliding(p)) return;
+        Vec3 v = p.getDeltaMovement();
+        Vec3 look = p.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        double hx = v.x, hz = v.z;
+        if (flat.lengthSqr() > 1e-6) {
+            flat = flat.normalize();
+            double along = hx * flat.x + hz * flat.z;
+            if (along < CompanionRules.GLIDE_SPEED) { hx += flat.x * CompanionRules.GLIDE_PUSH; hz += flat.z * CompanionRules.GLIDE_PUSH; }
+        }
+        p.setDeltaMovement(hx, Math.max(v.y, -CompanionRules.GLIDE_MAX_FALL), hz);
+        p.resetFallDistance();
+    }
+
+    /** True while a winged body is falling with its wings out (not sneaking, flying, swimming or on a ladder). */
+    public static boolean isGliding(Player p) {
+        if (p.onGround() || p.isShiftKeyDown() || p.getAbilities().flying || p.isInWater() || p.onClimbable()
+                || p.isPassenger() || p.isFallFlying()) return false;
+        return p.getDeltaMovement().y < -0.1 && Forms.has(p, Abilities.GLIDE);
+    }
+}
