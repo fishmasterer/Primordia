@@ -1,0 +1,3 @@
+{ "model": "primordia:parts/wing_membrane", "slot": "wing", "socket": "side", "complexity": 20, "cost": 80, "reach": 0.75,
+  "stats": { "speed": 0.02, "perception": 2, "jump": 0.1 }, "abilities": ["primordia:glide"],
+  "unlock": { "type": "fossil", "biome_tag": "minecraft:is_mountain" } }

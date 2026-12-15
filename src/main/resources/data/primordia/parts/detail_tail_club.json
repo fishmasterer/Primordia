@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/detail_tail_club",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 45,
+ "reach": 0.5,
+ "stats": {
+  "attack": 3,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/ancient_city",
+  "chance": 0.5
+ }
+}

@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [ { "item": "minecraft:bone" }, { "item": "minecraft:stick" }, { "item": "minecraft:string" } ],
+  "result": { "id": "primordia:bone_whistle", "count": 1 }
+}

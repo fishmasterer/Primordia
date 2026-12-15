@@ -1,0 +1,107 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.List;
+
+/**
+ * Client → server: "evolve my creature into this genome". Sent by the editor's Save button.
+ * The server re-validates everything and charges DNA; the client's numbers are never trusted.
+ */
+public record SaveGenomePayload(int entityId, Genome genome) implements CustomPacketPayload {
+    public static final Type<SaveGenomePayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "save_genome"));
+
+    public static final StreamCodec<ByteBuf, SaveGenomePayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, SaveGenomePayload::entityId,
+            ByteBufCodecs.fromCodec(GenomeCodecs.GENOME), SaveGenomePayload::genome,
+            SaveGenomePayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    public static void handle(SaveGenomePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (!(ctx.player() instanceof ServerPlayer player)) return;
+            Result r;
+            if (msg.entityId() == player.getId()) r = applySelfEdit(player, msg.genome());
+            else if (player.level().getEntity(msg.entityId()) instanceof CreatureEntity creature) r = applyEdit(player, creature, msg.genome());
+            else return;
+            player.displayClientMessage(Component.literal(r.message()), true);
+        });
+    }
+
+    public record Result(boolean ok, String message, int cost) {}
+
+    /**
+     * Saving your own body: you must be at a Nest, and a body you live in needs a mouth to eat and a way to move.
+     * Validation and DNA work exactly as for creatures.
+     */
+    public static Result applySelfEdit(ServerPlayer player, Genome proposed) {
+        Genome before = dev.primordia.neoforge.form.Forms.genome(player).orElse(null);
+        if (before == null) return new Result(false, "Hatch at a Nest first.", 0);
+        if (!dev.primordia.neoforge.entity.NestBlock.nestNear(player.level(), player.blockPosition()))
+            return new Result(false, "You can only evolve at your Nest.", 0);
+        if (dev.primordia.core.progress.Diet.of(proposed, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
+            return new Result(false, "Your body needs a mouth.", 0);
+        Validated v = validateAndCharge(player, before, proposed);
+        if (!v.result().ok()) return v.result();
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
+        return v.result();
+    }
+
+    private record Validated(Result result, Genome genome) {}
+
+    private static Validated validateAndCharge(ServerPlayer player, Genome before, Genome proposed) {
+        EvolutionData data = Evolution.get(player);
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna());
+        List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
+        if (!problems.isEmpty()) return new Validated(new Result(false, problems.get(0).message(), 0), null);
+        int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
+        Evolution.set(player, data.withDna(data.dna() - cost));
+        Genome base = before != null ? before : proposed;
+        Genome result = new Genome(base.format(), base.id(), proposed.name(), base.author(),
+                proposed.segments(), proposed.spineLength(), proposed.parts(),
+                proposed.paint(), base.generation() + 1, base.dnaSpent() + cost);
+        return new Validated(new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : "Body updated.", cost), result);
+    }
+
+    /** The whole server-side save: ownership, distance, validation, DNA, then the new genome. */
+    public static Result applyEdit(ServerPlayer player, CreatureEntity creature, Genome proposed) {
+        if (!creature.isOwnedBy(player)) return new Result(false, "That creature isn't yours.", 0);
+        if (creature.distanceToSqr(player) > 16 * 16) return new Result(false, "Too far from your creature.", 0);
+
+        Genome before = creature.genome().orElse(null);
+        EvolutionData data = Evolution.get(player);
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna());
+        List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
+        if (!problems.isEmpty()) return new Result(false, problems.get(0).message(), 0);
+
+        int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
+        Evolution.set(player, data.withDna(data.dna() - cost));
+        // Identity fields come from the server's copy; only the body, paint and name come from the client.
+        Genome base = before != null ? before : proposed;
+        creature.setGenome(new Genome(base.format(), base.id(), proposed.name(), base.author(),
+                proposed.segments(), proposed.spineLength(), proposed.parts(),
+                proposed.paint(), base.generation() + 1, base.dnaSpent() + cost));
+        return new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : "Creature updated.", cost);
+    }
+}

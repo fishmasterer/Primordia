@@ -1,0 +1,16 @@
+{
+ "model": "primordia:parts/eyes_compound",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 40,
+ "reach": 0.15,
+ "stats": {
+  "perception": 6
+ },
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/jungle_temple",
+  "chance": 0.5
+ }
+}

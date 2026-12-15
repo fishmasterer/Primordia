@@ -1,0 +1,14 @@
+{
+ "block.primordia.nest": "Nest",
+ "block.primordia.fossil": "Fossil",
+ "item.primordia.genetic_sample": "Genetic Sample",
+ "entity.primordia.creature": "Creature",
+ "item.primordia.bone_whistle": "Bone Whistle",
+ "key.categories.primordia": "Primordia",
+ "key.primordia.status": "Status screen",
+ "key.primordia.ability1": "Ability 1 (Lunge)",
+ "key.primordia.ability2": "Ability 2 (Roar)",
+ "key.primordia.ability3": "Ability 3 (Dash)",
+ "item.primordia.species_card": "Species Card",
+ "item.primordia.species_card.blank": "Blank Species Card"
+}

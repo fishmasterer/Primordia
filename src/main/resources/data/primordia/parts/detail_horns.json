@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/detail_horns",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 40,
+ "reach": 0.4,
+ "stats": {
+  "attack": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_mountain"
+ }
+}

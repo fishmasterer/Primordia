@@ -1,0 +1,81 @@
+package dev.primordia.neoforge.progress;
+
+import dev.primordia.core.companion.Order;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+
+import java.util.List;
+
+/**
+ * Gives orders to your creatures. Right-click in the air: every creature of yours within 24 blocks switches to
+ * the next order (follow, stay, hunt). Right-click a creature: only that one switches.
+ */
+public class BoneWhistleItem extends Item {
+    public static final double RANGE = 24;
+
+    public BoneWhistleItem(Properties props) {
+        super(props);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (player instanceof ServerPlayer sp) {
+            List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
+                    new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned());
+            if (mine.isEmpty()) {
+                sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
+            } else {
+                // Everyone switches to the order after the nearest creature's, so a mixed group gets in step.
+                CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
+                Order next = nearest.order().next();
+                mine.forEach(c -> c.setOrder(next));
+                announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next);
+            }
+            player.getCooldowns().addCooldown(this, 10);
+        }
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        if (!(target instanceof CreatureEntity c) || !c.isOwnedBy(player) || c.isDowned()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) {
+            Order next = c.order().next();
+            c.setOrder(next);
+            announce(sp, c.getName().getString(), next);
+        }
+        return InteractionResult.sidedSuccess(player.level().isClientSide);
+    }
+
+    private static void announce(ServerPlayer sp, String who, Order o) {
+        String what = switch (o) {
+            case FOLLOW -> "follow you";
+            case STAY -> "stay here";
+            case HUNT -> "hunt hostile mobs";
+        };
+        sp.displayClientMessage(Component.literal(who + ": " + what).withStyle(ChatFormatting.GOLD), true);
+        sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS,
+                0.8f, o == Order.FOLLOW ? 1.0f : o == Order.STAY ? 0.7f : 1.4f);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        lines.add(Component.literal("Right-click: switch your creatures' order").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Follow → Stay → Hunt").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

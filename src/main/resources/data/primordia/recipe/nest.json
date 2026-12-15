@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [" E ", "SHS"],
+  "key": { "E": { "item": "minecraft:egg" }, "S": { "item": "minecraft:stick" }, "H": { "item": "minecraft:hay_block" } },
+  "result": { "id": "primordia:nest", "count": 1 }
+}

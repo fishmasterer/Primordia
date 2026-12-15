@@ -1,0 +1,59 @@
+package dev.primordia.core.progress;
+
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * How a part is unlocked in survival.
+ *
+ * @param type   where it comes from
+ * @param where  for FOSSIL: a biome tag such as "minecraft:is_badlands"; for LOOT: a loot table such as
+ *               "minecraft:chests/desert_pyramid"; empty otherwise
+ * @param chance for LOOT: the chance per chest that a sample of this part is added
+ */
+public record UnlockRule(Type type, String where, double chance) {
+    public enum Type {
+        /** Every new player has it. */
+        STARTER,
+        /** Dug out of Fossil blocks in matching biomes. */
+        FOSSIL,
+        /** A Genetic Sample found in matching chests. */
+        LOOT,
+        /** Only by command or datapack function. */
+        NONE;
+
+        public String id() { return name().toLowerCase(Locale.ROOT); }
+
+        public static Optional<Type> parse(String s) {
+            for (Type t : values()) if (t.id().equals(s)) return Optional.of(t);
+            return Optional.empty();
+        }
+    }
+
+    public static final UnlockRule NONE = new UnlockRule(Type.NONE, "", 0);
+    public static final UnlockRule STARTER = new UnlockRule(Type.STARTER, "", 0);
+
+    public UnlockRule {
+        if (where == null) where = "";
+        chance = Math.max(0, Math.min(1, chance));
+    }
+
+    /** A short player-facing hint, e.g. "Dig up fossils in badlands". */
+    public String hint() {
+        return switch (type) {
+            case STARTER -> "Starter part";
+            case FOSSIL -> "Dig up fossils in " + prettyTag(where);
+            case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
+            case NONE -> "Can't be found in the world";
+        };
+    }
+
+    /** "minecraft:is_badlands" → "badlands", "minecraft:chests/desert_pyramid" → "desert pyramid". */
+    static String prettyTag(String tag) {
+        String s = tag.contains(":") ? tag.substring(tag.indexOf(':') + 1) : tag;
+        if (s.contains("/")) s = s.substring(s.lastIndexOf('/') + 1);
+        if (s.startsWith("is_")) s = s.substring(3);
+        s = s.replace('_', ' ');
+        return s.endsWith("ocean") ? "oceans" : s.endsWith("mountain") ? "mountains" : s;
+    }
+}

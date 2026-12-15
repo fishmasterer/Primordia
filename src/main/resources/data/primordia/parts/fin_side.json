@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/fin_side",
+ "slot": "fin",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 25,
+ "reach": 0.3,
+ "stats": {
+  "speed": 0.015
+ },
+ "abilities": [
+  "primordia:swim"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_river"
+ }
+}

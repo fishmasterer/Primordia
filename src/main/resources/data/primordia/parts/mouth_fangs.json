@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/mouth_fangs",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 12,
+ "cost": 45,
+ "reach": 0.3,
+ "stats": {
+  "attack": 3
+ },
+ "abilities": [
+  "primordia:bite"
+ ],
+ "diet": "carnivore",
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/simple_dungeon",
+  "chance": 0.4
+ }
+}

@@ -1,0 +1,567 @@
+package dev.primordia.neoforge.entity;
+
+import com.mojang.serialization.Dynamic;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.RigAnimator;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.CreatureProfile;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.data.PartDataLoader;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.FollowOwnerGoal;
+import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
+import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.SitWhenOrderedToGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.OwnerHurtTargetGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.companion.CompanionRules;
+import dev.primordia.core.companion.Order;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.neoforge.progress.WildSpawns;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.pathfinder.PathType;
+import java.util.Set;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.neoforge.progress.Progression;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.food.FoodProperties;
+
+import java.util.Optional;
+
+/**
+ * A player-designed companion. The genome is synced to clients through entity data (vanilla handles
+ * tracking); stats are recomputed from it on the server, never trusted from the client.
+ *
+ * <p>GeckoLib (GeoEntity) is added in M1b once part models exist; M1 renders the rig as lines.
+ */
+public class CreatureEntity extends TamableAnimal {
+    private static final EntityDataAccessor<CompoundTag> GENOME =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.COMPOUND_TAG);
+
+    private static final EntityDataAccessor<Boolean> DOWNED =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+
+    @Nullable private Genome genome;
+
+    // Server-side M4 state.
+    private Set<String> abilities = Set.of();
+    private Order order = Order.FOLLOW;
+    private int downedTicks;
+    private int befriendTries;
+
+    // Client-side animation state.
+    @Nullable private CreatureRig rig;
+    private final RigAnimator animator = new RigAnimator();
+
+    public CreatureEntity(EntityType<? extends TamableAnimal> type, Level level) {
+        super(type, level);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, Stats.BASE.health())
+                .add(Attributes.MOVEMENT_SPEED, Stats.BASE.speed())
+                .add(Attributes.ATTACK_DAMAGE, Stats.BASE.attack())
+                .add(Attributes.ARMOR, Stats.BASE.defence())
+                .add(Attributes.FOLLOW_RANGE, Stats.BASE.perception());
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(GENOME, new CompoundTag());
+        builder.define(DOWNED, false);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(1, new FloatGoal(this));
+        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        // Wild herbivores keep their distance from players until befriended.
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 8.0f, 1.0, 1.3,
+                e -> !e.isSpectator() && !(e instanceof Player p && p.isCreative())));
+        goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.2, true));
+        goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
+        goalSelector.addGoal(9, new RandomLookAroundGoal(this));
+        targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        targetSelector.addGoal(3, new HurtByTargetGoal(this));
+        // Hunt order: go after hostile mobs nearby (not creepers, like a wolf).
+        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
+                e -> isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)));
+        // Wild meat-eaters sometimes hunt animals.
+        targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
+                e -> !isTame() && diet().eatsMeat() && !(e instanceof CreatureEntity)));
+    }
+
+    private boolean isWildHerbivore() {
+        return !isTame() && genome != null && diet() == Diet.HERBIVORE;
+    }
+
+    // ---- genome ------------------------------------------------------------------------------------------
+
+    public Optional<Genome> genome() {
+        return Optional.ofNullable(genome);
+    }
+
+    /** Server side: replace the genome, re-sync it and recompute stats. */
+    public void setGenome(Genome g) {
+        GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(tag -> {
+            if (tag instanceof CompoundTag ct) entityData.set(GENOME, ct);
+        });
+        applyGenome(g);
+    }
+
+    private void applyGenome(Genome g) {
+        this.genome = g;
+        this.rig = null; // rebuilt lazily on the client
+        setCustomName(net.minecraft.network.chat.Component.literal(g.name()));
+        if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
+        refreshDimensions();
+    }
+
+    private void applyStats(CreatureProfile p) {
+        abilities = Set.copyOf(p.abilities());
+        setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
+        Stats s = p.stats();
+        setBase(Attributes.MAX_HEALTH, s.health());
+        setBase(Attributes.MOVEMENT_SPEED, s.speed());
+        setBase(Attributes.ATTACK_DAMAGE, s.attack());
+        setBase(Attributes.ARMOR, s.defence());
+        setBase(Attributes.FOLLOW_RANGE, s.perception());
+        setBase(Attributes.JUMP_STRENGTH, s.jump());
+        setHealth(Math.min(getHealth(), getMaxHealth()));
+    }
+
+    private void setBase(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attr, double v) {
+        var inst = getAttribute(attr);
+        if (inst != null) inst.setBaseValue(v);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (GENOME.equals(key) && level().isClientSide) {
+            decode(entityData.get(GENOME)).ifPresent(this::applyGenome);
+        }
+    }
+
+    private static Optional<Genome> decode(Tag tag) {
+        if (tag instanceof CompoundTag ct && ct.isEmpty()) return Optional.empty();
+        return GenomeCodecs.GENOME.parse(new Dynamic<>(NbtOps.INSTANCE, tag)).result();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.put("Genome", entityData.get(GENOME).copy());
+        tag.putString("Order", order.id());
+        tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
+        order = Order.parse(tag.getString("Order"));
+        if (tag.getInt("DownedTicks") > 0) {
+            downedTicks = tag.getInt("DownedTicks");
+            entityData.set(DOWNED, true);
+        }
+    }
+
+    // ---- client animation --------------------------------------------------------------------------------
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide && genome != null) clientAnimationTick();
+        if (!level().isClientSide) {
+            // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
+            if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+                setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
+            }
+            serverAbilityTick();
+        }
+    }
+
+    // ---- abilities (M4) ----------------------------------------------------------------------------------
+
+    public boolean has(String ability) {
+        return abilities.contains(ability);
+    }
+
+    private static final ResourceLocation SPRINT_ID = ResourceLocation.fromNamespaceAndPath("primordia", "sprint");
+    private static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("primordia", "swim");
+    private static final ResourceLocation STRIKE_ID = ResourceLocation.fromNamespaceAndPath("primordia", "strike");
+
+    private void serverAbilityTick() {
+        if (isDowned()) {
+            if (--downedTicks <= 0) {
+                entityData.set(DOWNED, false);
+                hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
+            } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
+                sl.sendParticles(ParticleTypes.DAMAGE_INDICATOR, getX(), getY() + getBbHeight(), getZ(), 2, 0.2, 0.1, 0.2, 0);
+            }
+            return;
+        }
+        var speed = getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            toggle(speed, SPRINT_ID, has(Abilities.SPRINT) && getTarget() != null, CompanionRules.SPRINT_MULTIPLIER - 1);
+            toggle(speed, SWIM_ID, has(Abilities.SWIM) && isInWater(), CompanionRules.SWIM_MULTIPLIER - 1);
+        }
+        if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
+            setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
+        }
+        if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
+            LivingEntity owner = getOwner();
+            for (Monster m : level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
+                LivingEntity t = m.getTarget();
+                if (t == this || (owner != null && t == owner) || !isTame()) {
+                    m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
+                }
+            }
+        }
+    }
+
+    private static void toggle(net.minecraft.world.entity.ai.attributes.AttributeInstance inst, ResourceLocation id, boolean on, double amount) {
+        if (on) inst.addOrUpdateTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        else inst.removeModifier(id);
+    }
+
+    /** Bites hit harder, and every friendly creature on the same target adds a pack bonus. */
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        double mult = 1;
+        if (has(Abilities.BITE) && getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
+            mult *= CompanionRules.BITE_MULTIPLIER;
+            playSound(SoundEvents.EVOKER_FANGS_ATTACK, 0.6f, 1.4f);
+        }
+        if (isTame()) {
+            int allies = level().getEntitiesOfClass(CreatureEntity.class, getBoundingBox().inflate(CompanionRules.PACK_RADIUS),
+                    c -> c != this && c.isTame() && c.getTarget() == target && c.isFriendlyWith(this)).size();
+            mult *= CompanionRules.packMultiplier(allies);
+        }
+        var attack = getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack == null || mult == 1) return super.doHurtTarget(target);
+        attack.addOrUpdateTransientModifier(new AttributeModifier(STRIKE_ID, mult - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        try {
+            return super.doHurtTarget(target);
+        } finally {
+            attack.removeModifier(STRIKE_ID);
+        }
+    }
+
+    /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
+    @Override
+    public boolean canAttack(LivingEntity target) {
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
+            if (target instanceof Player) return false;
+            if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
+        }
+        return super.canAttack(target);
+    }
+
+    /** Same owner, or owners on the same team. */
+    public boolean isFriendlyWith(CreatureEntity other) {
+        LivingEntity a = getOwner(), b = other.getOwner();
+        return a != null && b != null && (a == b || a.isAlliedTo(b));
+    }
+
+    @Override
+    public boolean canDrownInFluidType(net.neoforged.neoforge.fluids.FluidType type) {
+        return !has(Abilities.SWIM) && super.canDrownInFluidType(type);
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, net.minecraft.world.damagesource.DamageSource source) {
+        return !has(Abilities.GLIDE) && super.causeFallDamage(distance, multiplier, source);
+    }
+
+    // ---- orders (M4) -------------------------------------------------------------------------------------
+
+    public Order order() {
+        return order;
+    }
+
+    public void setOrder(Order o) {
+        order = o;
+        boolean stay = o == Order.STAY;
+        setOrderedToSit(stay);
+        setInSittingPose(stay);
+        if (stay) {
+            getNavigation().stop();
+            setTarget(null);
+        }
+        if (o != Order.HUNT && getTarget() instanceof Monster) setTarget(null);
+    }
+
+    // ---- downed and revive (M4 co-op) --------------------------------------------------------------------
+
+    public boolean isDowned() {
+        return entityData.get(DOWNED);
+    }
+
+    /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
+    @Override
+    public void die(net.minecraft.world.damagesource.DamageSource source) {
+        if (!level().isClientSide && isTame() && !isDowned()
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            setHealth(1);
+            entityData.set(DOWNED, true);
+            downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
+            setTarget(null);
+            getNavigation().stop();
+            if (getOwner() instanceof ServerPlayer owner) {
+                owner.sendSystemMessage(Component.literal(getName().getString() + " is down! Feed it within "
+                        + downedTicks / 20 + " seconds to revive it.").withStyle(net.minecraft.ChatFormatting.RED));
+            }
+            return;
+        }
+        super.die(source);
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    protected boolean isImmobile() {
+        return isDowned() || super.isImmobile();
+    }
+
+    /** Who may revive this companion: its owner or anyone on the owner's team. */
+    public boolean canBeRevivedBy(Player player) {
+        LivingEntity owner = getOwner();
+        return owner != null && (owner == player || player.isAlliedTo(owner));
+    }
+
+    private void revive(Player by) {
+        entityData.set(DOWNED, false);
+        downedTicks = 0;
+        setHealth((float) (getMaxHealth() * CompanionRules.REVIVE_HEALTH));
+        level().broadcastEntityEvent(this, (byte) 7);
+        if (getOwner() instanceof ServerPlayer owner) {
+            owner.sendSystemMessage(Component.literal(getName().getString() + " was revived"
+                    + (by == owner ? "" : " by " + by.getName().getString()) + ".").withStyle(net.minecraft.ChatFormatting.GREEN));
+        }
+    }
+
+    private void clientAnimationTick() {
+        CreatureRig r = rig();
+        animator.tick(r.plan(), getX() - xo, getZ() - zo, getY() - yo, onGround(),
+                net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO));
+    }
+
+    /** Client only: everything the rig needs besides leg phase, interpolated for this frame. */
+    public CreatureRig.Motion motion(float partialTick) {
+        return animator.motion(partialTick);
+    }
+
+    public double stepOffset(float partialTick) {
+        return animator.stepOffset(partialTick);
+    }
+
+    /** Client only. */
+    public CreatureRig rig() {
+        if (rig == null && genome != null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
+        return rig;
+    }
+
+    public double cyclePhase(float partialTick) {
+        return animator.cyclePhase(partialTick);
+    }
+
+    /** Hitbox follows the design: wider and taller bodies get bigger boxes (validator caps them). */
+    @Override
+    protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
+        if (genome == null) return super.getDefaultDimensions(pose);
+        float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
+        float height = (float) Math.min(2.0, Math.max(0.4, new CreatureRig(genome, PartDataLoader.INSTANCE).bodyHeight()
+                + genome.maxRadius()));
+        return net.minecraft.world.entity.EntityDimensions.scalable(width, height);
+    }
+
+    // ---- TamableAnimal -----------------------------------------------------------------------------------
+
+    /** What this creature eats, from its mouth parts. Works on both sides (parts are synced to clients). */
+    public Diet diet() {
+        return genome == null ? Diet.NONE : Diet.of(genome, PartDataLoader.INSTANCE);
+    }
+
+    /** Meat and fish count as meat; any other food counts as plants. */
+    public static boolean isMeat(ItemStack stack) {
+        return stack.is(ItemTags.MEAT) || stack.is(ItemTags.FISHES);
+    }
+
+    @Override
+    public boolean isFood(ItemStack stack) {
+        return stack.get(DataComponents.FOOD) != null && diet().accepts(isMeat(stack));
+    }
+
+    /** Meals in the last few minutes; each one makes the next worth less DNA. One is forgotten per minute. */
+    private int recentMeals;
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
+    }
+
+    /**
+     * Food does three things: the owner feeds a companion for DNA, a teammate revives a downed companion, and
+     * anyone can try to befriend a wild creature.
+     */
+    @Override
+    public InteractionResult mobInteract(Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        FoodProperties food = stack.get(DataComponents.FOOD);
+        if (food == null || genome == null) return super.mobInteract(player, hand);
+        boolean client = level().isClientSide;
+        Diet d = diet();
+        boolean meat = isMeat(stack);
+
+        if (!d.accepts(meat)) {
+            if (player instanceof ServerPlayer sp) {
+                sp.displayClientMessage(Component.literal(getName().getString() + " won't eat that ("
+                        + (d == Diet.NONE ? "it has no mouth" : "it's a " + d.id()) + ")"), true);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+
+        if (isDowned()) {
+            if (!canBeRevivedBy(player)) return InteractionResult.PASS;
+            if (!client) {
+                stack.consume(1, player);
+                playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+                revive(player);
+            }
+            return InteractionResult.sidedSuccess(client);
+        }
+
+        if (!isTame()) {
+            if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
+            return InteractionResult.sidedSuccess(client);
+        }
+
+        if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA; no breeding in v1
+        if (!client && player instanceof ServerPlayer sp) {
+            heal(food.nutrition());
+            Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
+            recentMeals++;
+            stack.consume(1, player);
+            playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+            level().broadcastEntityEvent(this, (byte) 7); // hearts
+        }
+        return InteractionResult.sidedSuccess(client);
+    }
+
+    /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
+    private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
+        int pack = packSize(player);
+        int max = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK);
+        if (pack >= max) {
+            player.displayClientMessage(Component.literal("Your pack is full (" + max + " creatures)."), true);
+            return;
+        }
+        stack.consume(1, player);
+        playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+        boolean loves = d != Diet.OMNIVORE; // a specialist loves the one food it eats
+        if (getRandom().nextDouble() < CompanionRules.befriendChance(loves, befriendTries)) {
+            tame(player);
+            setOrder(Order.FOLLOW);
+            setTarget(null);
+            getNavigation().stop();
+            level().broadcastEntityEvent(this, (byte) 7);
+            player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!")
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
+            for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+        } else {
+            befriendTries++;
+            level().broadcastEntityEvent(this, (byte) 6); // smoke
+        }
+    }
+
+    /** How many creatures follow this player in the loaded world. */
+    public static int packSize(ServerPlayer player) {
+        return player.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
+                c -> c.isOwnedBy(player) && c.isAlive()).size();
+    }
+
+    /** Wild creatures get a design generated from the biome they spawn in. */
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason,
+                                        @Nullable SpawnGroupData data) {
+        SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data);
+        if (genome == null && !isTame()) setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), getRandom().nextLong()));
+        return out;
+    }
+
+    /** Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. */
+    public static boolean checkSpawnRules(EntityType<CreatureEntity> type, LevelAccessor level, MobSpawnType reason,
+                                          BlockPos pos, RandomSource random) {
+        var below = level.getBlockState(pos.below());
+        boolean ground = below.is(BlockTags.ANIMALS_SPAWNABLE_ON) || below.is(BlockTags.SAND)
+                || below.is(BlockTags.TERRACOTTA) || below.is(BlockTags.BASE_STONE_OVERWORLD);
+        return ground && (MobSpawnType.ignoresLightRequirements(reason) || level.getRawBrightness(pos, 0) > 8);
+    }
+
+    @Nullable
+    @Override
+    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
+        return null; // no breeding in v1
+    }
+}

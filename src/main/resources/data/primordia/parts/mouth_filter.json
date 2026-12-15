@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/mouth_filter",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 8,
+ "cost": 30,
+ "reach": 0.25,
+ "stats": {
+  "health": 3
+ },
+ "abilities": [
+  "primordia:swim"
+ ],
+ "diet": "herbivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_ocean"
+ }
+}

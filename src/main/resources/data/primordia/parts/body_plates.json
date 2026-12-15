@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/body_plates",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 12,
+ "cost": 50,
+ "reach": 0.3,
+ "stats": {
+  "defence": 3,
+  "health": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/pillager_outpost",
+  "chance": 0.5
+ }
+}

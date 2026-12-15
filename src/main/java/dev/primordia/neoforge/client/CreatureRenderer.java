@@ -1,0 +1,181 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+import java.util.List;
+
+/**
+ * Draws a creature as oriented boxes built each frame from its genome and procedural pose (see
+ * {@link BodyMesher}). With hitboxes shown (F3+B) it also draws the rig as lines, for debugging gaits.
+ */
+public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
+    /** A 16x16 near-white texture with light noise, tinted per box by the genome's paint. */
+    public static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/creature_skin.png");
+    /** Beyond this many blocks, feet stop raycasting and assume flat ground. */
+    static final double IK_DISTANCE = 32;
+    static final int EYE_WHITE = 0xF2EFE6;
+
+    public CreatureRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+        this.shadowRadius = 0.5f;
+    }
+
+    @Override
+    public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
+                       MultiBufferSource buffers, int packedLight) {
+        super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
+        Genome genome = entity.genome().orElse(null);
+        CreatureRig rig = entity.rig();
+        if (genome == null || rig == null) return;
+
+        float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
+        double stepOffset = entity.stepOffset(partialTick);
+        double x = Mth.lerp(partialTick, entity.xo, entity.getX());
+        double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
+        double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
+
+        renderBody(entity, genome, rig, entity.motion(partialTick), stepOffset, bodyYaw, entity.isDowned(), 1.0f,
+                x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+                poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0));
+    }
+
+    /**
+     * Draws a creature body at the pose stack's origin. Shared by creature entities and by players who play as
+     * their creature.
+     */
+    public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion,
+                                  double stepOffset, float bodyYaw, boolean downed, float scale, double x, double y, double z,
+                                  net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
+                                  PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
+        boolean near = entity.distanceToSqr(camera) < IK_DISTANCE * IK_DISTANCE;
+        CreatureRig.GroundHeight ground = near && scale == 1.0f ? new LevelGround(entity, x, y, z, bodyYaw) : CreatureRig.FLAT;
+        CreatureRig.Pose pose = rig.pose(motion, ground);
+        float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
+        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+
+        poseStack.pushPose();
+        poseStack.translate(0, stepOffset, 0);
+        // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
+        poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+        if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
+        if (scale != 1.0f) poseStack.scale(scale, scale, scale);
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
+        // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
+        // back-face culling, so the flipped winding is harmless.
+        poseStack.scale(-1, 1, 1);
+        PoseStack.Pose last = poseStack.last();
+
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+        for (OrientedBox box : boxes) drawBox(vc, last, box, colour(genome, box.paint()), packedLight, overlay);
+        if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+            ArmourRenderer.render(living, rig, pose, last, buffers, packedLight, overlay);
+        }
+
+        if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
+        poseStack.popPose();
+    }
+
+    /**
+     * Draws the main-hand item at the body's "hand" (the end of its front limb, or its mouth), so other players
+     * can see what you hold. Called in rig space before the x mirror, so rig x is flipped by hand here.
+     */
+    static void renderHeldItem(net.minecraft.world.entity.LivingEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+                               CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        var stack = entity.getMainHandItem();
+        if (stack.isEmpty()) return;
+        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+        Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
+        poseStack.pushPose();
+        poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+        // Point the "arm" axis (-y in vanilla's hand frame) along the limb, then use vanilla's hand-to-item turn.
+        poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+        poseStack.mulPose(Axis.YP.rotationDegrees(180));
+        poseStack.scale(0.7f, 0.7f, 0.7f);
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
+                net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, poseStack, buffers, entity.level(), light,
+                net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        poseStack.popPose();
+    }
+
+    public static int colour(Genome g, OrientedBox.Paint paint) {
+        int rgb = switch (paint) {
+            case BASE -> g.paint().base();
+            case ACCENT -> g.paint().accent();
+            case DETAIL -> g.paint().detail();
+            case WHITE -> EYE_WHITE;
+        };
+        return 0xFF000000 | rgb;
+    }
+
+    private static final float[][] UV = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+
+    public static void drawBox(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int argb, int light, int overlay) {
+        drawBox(vc, pose, box, argb, light, overlay, FULL_UV);
+    }
+
+    static final float[] FULL_UV = {0, 0, 1, 1};
+
+    /** @param uv texture region {u0, v0, u1, v1} stretched over every face */
+    public static void drawBox(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int argb, int light, int overlay, float[] uv) {
+        for (int f = 0; f < OrientedBox.FACES.size(); f++) {
+            int[] idx = OrientedBox.FACES.get(f);
+            Vec3 n = box.faceNormal(f);
+            for (int k = 0; k < 4; k++) {
+                Vec3 c = box.corner(idx[k]);
+                vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z())
+                        .setColor(argb)
+                        .setUv(uv[0] + (uv[2] - uv[0]) * UV[k][0], uv[1] + (uv[3] - uv[1]) * UV[k][1])
+                        .setOverlay(overlay)
+                        .setLight(light)
+                        .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+            }
+        }
+    }
+
+    static void drawRig(VertexConsumer lines, PoseStack.Pose pose, CreatureRig.Pose rigPose) {
+        int spine = 0xFFFFFFFF, limb = 0xFFFFD040, planted = 0xFF40FF60;
+        for (int i = 1; i < rigPose.spine().size(); i++) line(lines, pose, rigPose.spine().get(i - 1), rigPose.spine().get(i), spine);
+        for (CreatureRig.LegPose leg : rigPose.legs()) {
+            line(lines, pose, leg.shoulder(), leg.hip(), spine);
+            line(lines, pose, leg.hip(), leg.knee(), limb);
+            line(lines, pose, leg.knee(), leg.foot(), limb);
+            if (leg.planted()) {
+                Vec3 f = leg.foot();
+                line(lines, pose, f.add(new Vec3(-0.08, 0.01, 0)), f.add(new Vec3(0.08, 0.01, 0)), planted);
+                line(lines, pose, f.add(new Vec3(0, 0.01, -0.08)), f.add(new Vec3(0, 0.01, 0.08)), planted);
+            }
+        }
+    }
+
+    private static void line(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, int argb) {
+        Vec3 n = b.sub(a).normalize();
+        vc.addVertex(pose, (float) a.x(), (float) a.y(), (float) a.z()).setColor(argb)
+                .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+        vc.addVertex(pose, (float) b.x(), (float) b.y(), (float) b.z()).setColor(argb)
+                .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(CreatureEntity entity) {
+        return SKIN;
+    }
+}

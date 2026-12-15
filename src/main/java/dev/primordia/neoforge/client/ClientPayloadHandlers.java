@@ -1,0 +1,50 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.neoforge.client.editor.EditorScreen;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.OpenEditorPayload;
+import dev.primordia.neoforge.network.SyncEvolutionPayload;
+import dev.primordia.neoforge.network.SyncPartsPayload;
+import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+import java.util.HashSet;
+
+/**
+ * Client-side handlers for server → client payloads. Only ever called on the client: the common
+ * registration wraps each call in a lambda, so a dedicated server never loads this class.
+ */
+public final class ClientPayloadHandlers {
+    private ClientPayloadHandlers() {}
+
+    public static void syncParts(SyncPartsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            // In single-player the integrated server already filled the shared loader; skip the copy.
+            if (Minecraft.getInstance().hasSingleplayerServer()) return;
+            PartDataLoader.INSTANCE.acceptSync(msg.parts());
+        });
+    }
+
+    public static void syncEvolution(SyncEvolutionPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked())));
+    }
+
+    public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientForms.set(msg.entityId(), msg.genome(), msg.downed()));
+    }
+
+    public static void openEditor(OpenEditorPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && msg.entityId() == mc.player.getId()) {
+                ClientForms.self().ifPresent(f -> mc.setScreen(new EditorScreen(mc.player, f.genome, msg.draft().orElse(f.genome))));
+                return;
+            }
+            if (mc.level != null && mc.level.getEntity(msg.entityId()) instanceof CreatureEntity creature
+                    && creature.genome().isPresent()) {
+                mc.setScreen(new EditorScreen(creature));
+            }
+        });
+    }
+}

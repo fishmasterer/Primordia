@@ -1,0 +1,356 @@
+package dev.primordia.core.anim;
+
+import dev.primordia.core.anim.OrientedBox.Paint;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Turns a genome and its current pose into boxes: a segmented body, jointed legs, and one simple blocky
+ * shape per part slot. Shapes follow the slot (mouth, eyes, wing...) so new parts from datapacks get a
+ * sensible look without any model files; per-part shapes can be added later as an optional JSON field.
+ */
+public final class BodyMesher {
+    private BodyMesher() {}
+
+    public static List<OrientedBox> build(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose) {
+        return build(genome, parts, rig, pose, null, 0);
+    }
+
+    /**
+     * @param motion the motion the pose came from (drives arm swing and idle sway); null for a still pose
+     * @param attack attack or mining swing progress, 0..1 (0 = not swinging)
+     */
+    public static List<OrientedBox> build(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose,
+                                          CreatureRig.Motion motion, double attack) {
+        List<OrientedBox> out = new ArrayList<>();
+        Spine spine = new Spine(pose.spine());
+
+        // Body: one box per spine section, as thick as the body radius there.
+        int n = pose.spine().size() - 1;
+        for (int i = 0; i < n; i++) {
+            double s = (i + 0.5) / n;
+            double r = rig.radiusAt(s);
+            Vec3 a = pose.spine().get(i), b = pose.spine().get(i + 1);
+            Vec3 dir = b.sub(a).normalize();
+            // Overlap sections slightly so bends don't open gaps.
+            out.add(OrientedBox.between(a.sub(dir.scale(r * 0.25)), b.add(dir.scale(r * 0.25)), r, r * 0.9, Vec3.UP, Paint.BASE));
+        }
+
+        // Legs: shoulder link, thigh, shin and a foot pad.
+        for (CreatureRig.LegPose leg : pose.legs()) {
+            double w = Math.max(0.05, 0.09 * leg.leg().reach());
+            Vec3 forward = spine.tangentAt(leg.leg().seg());
+            out.add(OrientedBox.between(leg.shoulder(), leg.hip(), w * 1.2, w * 1.2, Vec3.UP, Paint.BASE));
+            out.add(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT));
+            out.add(OrientedBox.between(leg.knee(), leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT));
+            Vec3 foot = leg.foot();
+            Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
+            out.add(box(foot.add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL));
+        }
+
+        // Every other part: a slot-specific shape at its attachment point.
+        for (PartPlacement p : genome.parts()) {
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null || def.slot() == PartSlot.LEG) continue;
+            addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0);
+            if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1);
+        }
+        return out;
+    }
+
+    /** Where a worn armour piece sits on a creature body. */
+    public enum ArmourSlot { HEAD, CHEST, LEGS, FEET }
+
+    /** An armour plate: a slightly larger copy of a body or leg box. */
+    public record ArmourPlate(OrientedBox box, ArmourSlot slot) {}
+
+    /** Plates stand this far (blocks, before scaling) off the body. */
+    static final double ARMOUR_PAD = 0.035;
+
+    /**
+     * Armour plates for a posed body. The head end of the body takes the helmet, the middle the chestplate,
+     * thighs the leggings and shins and feet the boots. A legless body wears leggings on its rear half and has
+     * nowhere to show boots (they still protect).
+     */
+    public static List<ArmourPlate> armour(CreatureRig rig, CreatureRig.Pose pose) {
+        List<ArmourPlate> out = new ArrayList<>();
+        int n = pose.spine().size() - 1;
+        boolean legless = pose.legs().isEmpty();
+        for (int i = 0; i < n; i++) {
+            double s = (i + 0.5) / n;
+            ArmourSlot slot = i == n - 1 || s >= 0.78 ? ArmourSlot.HEAD : s >= 0.3 ? ArmourSlot.CHEST
+                    : legless ? ArmourSlot.LEGS : ArmourSlot.CHEST;
+            double r = rig.radiusAt(s);
+            Vec3 a = pose.spine().get(i), b = pose.spine().get(i + 1);
+            Vec3 dir = b.sub(a).normalize();
+            OrientedBox body = OrientedBox.between(a.sub(dir.scale(r * 0.2)), b.add(dir.scale(r * 0.2)), r, r * 0.9, Vec3.UP, Paint.BASE);
+            out.add(new ArmourPlate(inflate(body, ARMOUR_PAD), slot));
+        }
+        for (CreatureRig.LegPose leg : pose.legs()) {
+            double w = Math.max(0.05, 0.09 * leg.leg().reach());
+            Vec3 forward = new BodyMesher.Spine(pose.spine()).tangentAt(leg.leg().seg());
+            out.add(new ArmourPlate(inflate(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT), ARMOUR_PAD * 0.7), ArmourSlot.LEGS));
+            Vec3 mid = leg.knee().add(leg.foot()).scale(0.5);
+            out.add(new ArmourPlate(inflate(OrientedBox.between(mid, leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT), ARMOUR_PAD * 0.7), ArmourSlot.FEET));
+            Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
+            out.add(new ArmourPlate(inflate(box(leg.foot().add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL),
+                    ARMOUR_PAD * 0.5), ArmourSlot.FEET));
+        }
+        return out;
+    }
+
+    static OrientedBox inflate(OrientedBox b, double pad) {
+        return new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + pad, b.hy() + pad, b.hz() + pad * 0.5, b.paint());
+    }
+
+    private static void addPart(List<OrientedBox> out, PartDefinition def, PartPlacement p, double angleDeg,
+                                Spine spine, CreatureRig rig, CreatureRig.Motion motion, double attack, int side) {
+        double seg = clamp01(p.seg());
+        Vec3 at = spine.pointAt(seg);
+        Vec3 fwd = spine.tangentAt(seg);
+        double r = rig.radiusAt(seg);
+        Vec3 radial = radialDir(fwd, angleDeg);
+        Vec3 surface = at.add(radial.scale(r)).add(p.offset());
+        double reach = def.reach() * p.scale();
+        double k = p.scale();
+
+        switch (def.slot()) {
+            case MOUTH -> {
+                // Snout sticking forward from the head end, with a darker lower jaw.
+                Vec3 base = at.add(fwd.scale(r * 0.6));
+                Vec3 tip = base.add(fwd.scale(Math.max(reach, 0.12)));
+                out.add(OrientedBox.between(base, tip, r * 0.75, r * 0.4, Vec3.UP, Paint.ACCENT));
+                Vec3 down = new Vec3(0, -r * 0.45, 0);
+                out.add(OrientedBox.between(base.add(down), tip.add(down).sub(fwd.scale(reach * 0.15)),
+                        r * 0.65, r * 0.18, Vec3.UP, Paint.DETAIL));
+            }
+            case EYES -> {
+                // Eye white with a pupil looking forward.
+                double e = 0.07 * k;
+                Vec3 c = surface.add(radial.scale(e * 0.4));
+                out.add(box(c, fwd, radial, e, e, e, Paint.WHITE));
+                out.add(box(c.add(fwd.scale(e * 0.75)).add(radial.scale(e * 0.25)), fwd, radial, e * 0.5, e * 0.55, e * 0.35, Paint.DETAIL));
+            }
+            case DETAIL -> {
+                // A row of three spikes standing out of the body.
+                for (int i = -1; i <= 1; i++) {
+                    double s = clamp01(seg + i * 0.08);
+                    Vec3 base = spine.pointAt(s).add(radialDir(spine.tangentAt(s), angleDeg).scale(rig.radiusAt(s) * 0.8));
+                    double h = reach * (i == 0 ? 1.0 : 0.7);
+                    out.add(OrientedBox.between(base, base.add(radialDir(spine.tangentAt(s), angleDeg).scale(h)),
+                            0.04 * k + 0.02, 0.06 * k + 0.02, fwd, Paint.ACCENT));
+                }
+            }
+            case WING -> {
+                // A thin membrane reaching out sideways and slightly back, with a bony leading edge.
+                Vec3 out1 = surface.add(radial.scale(reach)).add(fwd.scale(-reach * 0.2)).add(new Vec3(0, reach * 0.15, 0));
+                out.add(OrientedBox.between(surface, out1, 0.02, reach * 0.35, fwd, Paint.ACCENT));
+                out.add(OrientedBox.between(surface.add(fwd.scale(reach * 0.33)), out1.add(fwd.scale(reach * 0.3)),
+                        0.035, 0.035, Vec3.UP, Paint.DETAIL));
+            }
+            case FIN -> {
+                // Tail fin at the back (or a dorsal fin elsewhere): a flat vertical blade.
+                boolean tail = seg <= 0.1;
+                Vec3 base = tail ? at.sub(fwd.scale(r * 0.5)) : surface;
+                Vec3 tip = tail ? base.sub(fwd.scale(reach)) : base.add(radial.scale(reach));
+                out.add(OrientedBox.between(base, tip, 0.025, reach * 0.45, tail ? Vec3.UP : fwd, Paint.ACCENT));
+            }
+            case ARM -> addArm(out, ArmShape.of(def.id()), surface, fwd, radial, reach, motion, attack, side);
+            case BODY -> {
+                // Armour plate or hump lying on the body surface.
+                out.add(box(surface, fwd, radial, r * 0.7 * k, 0.05 * k + 0.03, r * 0.9 * k, Paint.DETAIL));
+            }
+            case LEG -> { /* drawn from the pose above */ }
+        }
+    }
+
+    /** How an arm part ends: digging claws, a crab-like pincer, or a grasping hand. */
+    public enum ArmShape {
+        CLAW, PINCER, GRASPER;
+
+        public static ArmShape of(String partId) {
+            if (partId.contains("pincer")) return PINCER;
+            if (partId.contains("claw")) return CLAW;
+            return GRASPER;
+        }
+    }
+
+    /** Arm swing: radians forward and back at full walking speed, and the idle sway when standing. */
+    static final double WALK_SWING = 0.55, IDLE_SWAY = 0.1;
+
+    /** The jointed angles of one arm at a moment: shoulder pitch (forward is positive), elbow bend, and grip (0 open, 1 closed). */
+    public record ArmAngles(double shoulder, double elbow, double grip) {}
+
+    /**
+     * Arms swing opposite to their side's front leg while walking, sway gently when still, and reach forward
+     * and snap shut on an attack or while mining.
+     */
+    public static ArmAngles armAngles(CreatureRig.Motion m, double attack, int side) {
+        double shoulder = 0, elbow = 0.5, grip = 0.25;
+        if (m != null) {
+            double phase = 2 * Math.PI * m.cyclePhase() + side * Math.PI;
+            shoulder += WALK_SWING * Math.sin(phase) * m.moving();
+            elbow += 0.25 * Math.max(0, Math.cos(phase)) * m.moving();
+            shoulder += IDLE_SWAY * Math.sin(2 * Math.PI * 0.3 * m.timeSeconds() + side * 1.3) * (1 - m.moving());
+            grip += 0.15 * Math.sin(2 * Math.PI * 0.2 * m.timeSeconds() + side) * (1 - m.moving());
+        }
+        if (attack > 0) {
+            double reachOut = Math.sin(Math.min(1, attack) * Math.PI);
+            shoulder += 1.3 * reachOut;
+            elbow -= 0.4 * reachOut;
+            grip = attack < 0.5 ? grip * (1 - attack * 2) : Math.min(1, (attack - 0.5) * 3); // open, then snap shut
+        }
+        return new ArmAngles(shoulder, Math.max(0, elbow), Math.max(0, Math.min(1, grip)));
+    }
+
+    /** Rotates {@code v} about the unit {@code axis} by {@code angle} radians (right-hand rule). */
+    static Vec3 rotate(Vec3 v, Vec3 axis, double angle) {
+        double c = Math.cos(angle), s = Math.sin(angle);
+        return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1 - c)));
+    }
+
+    /** Where an arm's joints are at a moment. */
+    public record ArmJoints(Vec3 shoulder, Vec3 elbow, Vec3 wrist, Vec3 foreDir, Vec3 lateral, ArmAngles angles) {}
+
+    static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side) {
+        ArmAngles a = armAngles(motion, attack, side);
+        Vec3 down = new Vec3(0, -1, 0);
+        // Pitch axis: swinging about it moves the arm forward (+fwd) and back.
+        Vec3 lateral = down.cross(fwd).normalize();
+        if (lateral.length() < 1e-6) lateral = new Vec3(1, 0, 0);
+        Vec3 upperDir = rotate(radial.scale(0.45).add(down.scale(0.9)).normalize(), lateral, a.shoulder());
+        Vec3 elbow = shoulder.add(upperDir.scale(reach * 0.5));
+        Vec3 foreDir = rotate(upperDir, lateral, 0.9 + a.elbow());
+        Vec3 wrist = elbow.add(foreDir.scale(reach * 0.45));
+        return new ArmJoints(shoulder, elbow, wrist, foreDir, lateral, a);
+    }
+
+    /** Where a held item sits and which way it points. */
+    public record Hold(Vec3 at, Vec3 forward, boolean inMouth) {}
+
+    /**
+     * The body's "hand" for held items: the wrist of its first arm (the right one if mirrored), or the tip of the
+     * mouth for armless bodies, or the head end of the body if it has neither.
+     */
+    public static Hold holdPoint(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose,
+                                 CreatureRig.Motion motion, double attack) {
+        Spine spine = new Spine(pose.spine());
+        PartPlacement mouth = null;
+        for (PartPlacement p : genome.parts()) {
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null) continue;
+            if (def.slot() == PartSlot.ARM) {
+                double seg = clamp01(p.seg());
+                // Use the right-hand copy when mirrored, so items sit in the right "hand" like vanilla.
+                double angle = p.mirror() && p.angleDeg() > 180 ? 360 - p.angleDeg() : p.angleDeg();
+                Vec3 fwd = spine.tangentAt(seg);
+                Vec3 radial = radialDir(fwd, angle);
+                Vec3 surface = spine.pointAt(seg).add(radial.scale(rig.radiusAt(seg))).add(p.offset());
+                ArmJoints j = armJoints(surface, fwd, radial, def.reach() * p.scale(), motion, attack, 0);
+                return new Hold(j.wrist().add(j.foreDir().scale(0.05)), j.foreDir(), false);
+            }
+            if (def.slot() == PartSlot.MOUTH && mouth == null) mouth = p;
+        }
+        Vec3 head = spine.pointAt(1), fwd = spine.tangentAt(1);
+        double r = rig.radiusAt(1);
+        double reach = mouth == null ? 0 : parts.get(mouth.partId()).map(PartDefinition::reach).orElse(0.2) * mouth.scale();
+        return new Hold(head.add(fwd.scale(r * 0.6 + Math.max(reach, 0.12))).add(new Vec3(0, -r * 0.25, 0)), fwd, true);
+    }
+
+    private static void addArm(List<OrientedBox> out, ArmShape shape, Vec3 shoulderPt, Vec3 fwd, Vec3 radial, double reach,
+                               CreatureRig.Motion motion, double attack, int side) {
+        ArmJoints j = armJoints(shoulderPt, fwd, radial, reach, motion, attack, side);
+        ArmAngles a = j.angles();
+        Vec3 shoulder = j.shoulder(), elbow = j.elbow(), wrist = j.wrist(), foreDir = j.foreDir(), lateral = j.lateral();
+        double w = Math.max(0.04, 0.08 * reach);
+        out.add(OrientedBox.between(shoulder, elbow, w, w, fwd, Paint.ACCENT));
+        out.add(OrientedBox.between(elbow, wrist, w * 0.8, w * 0.8, fwd, Paint.ACCENT));
+        Vec3 up = foreDir.cross(lateral).normalize(); // "back of the hand"
+        if (up.dot(Vec3.UP) < 0) up = up.scale(-1);
+        Vec3 sideways = lateral;
+        double grip = a.grip();
+        switch (shape) {
+            case CLAW -> {
+                // A small paw with three hooked claws that curl as the grip closes.
+                out.add(OrientedBox.between(wrist.sub(foreDir.scale(w * 0.3)), wrist.add(foreDir.scale(w * 1.2)), w * 1.25, w * 0.7, up, Paint.BASE));
+                Vec3 paw = wrist.add(foreDir.scale(w * 1.1));
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 base = paw.add(sideways.scale(i * w * 0.8));
+                    Vec3 dir1 = rotate(foreDir, sideways, -0.2 - 0.5 * grip);
+                    Vec3 mid = base.add(dir1.scale(reach * 0.16));
+                    Vec3 dir2 = rotate(foreDir, sideways, -1.0 - 0.8 * grip);
+                    Vec3 tip = mid.add(dir2.scale(reach * 0.12));
+                    out.add(OrientedBox.between(base, mid, w * 0.28, w * 0.32, up, Paint.DETAIL));
+                    out.add(OrientedBox.between(mid, tip, w * 0.2, w * 0.24, up, Paint.WHITE));
+                }
+            }
+            case PINCER -> {
+                // A broad claw with a fixed lower blade and a hinged upper one.
+                Vec3 palmEnd = wrist.add(foreDir.scale(reach * 0.22));
+                out.add(OrientedBox.between(wrist, palmEnd, w * 1.5, w * 1.2, up, Paint.DETAIL));
+                double open = 0.55 * (1 - grip);
+                Vec3 upperTip = palmEnd.add(rotate(foreDir, sideways, open).scale(reach * 0.3));
+                Vec3 lowerTip = palmEnd.add(rotate(foreDir, sideways, -0.12).scale(reach * 0.26));
+                out.add(OrientedBox.between(palmEnd.add(up.scale(w * 0.5)), upperTip, w * 0.6, w * 0.45, up, Paint.DETAIL));
+                out.add(OrientedBox.between(palmEnd.sub(up.scale(w * 0.5)), lowerTip, w * 0.6, w * 0.45, up, Paint.DETAIL));
+            }
+            case GRASPER -> {
+                // A palm with three fingers and a thumb that close into a fist.
+                Vec3 palmEnd = wrist.add(foreDir.scale(w * 1.6));
+                out.add(OrientedBox.between(wrist, palmEnd, w * 1.1, w * 0.5, up, Paint.ACCENT));
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 base = palmEnd.add(sideways.scale(i * w * 0.7));
+                    Vec3 dir = rotate(foreDir, sideways, -0.3 - 1.4 * grip);
+                    out.add(OrientedBox.between(base, base.add(dir.scale(reach * 0.14)), w * 0.22, w * 0.22, up, Paint.ACCENT));
+                }
+                Vec3 thumbBase = wrist.add(foreDir.scale(w * 0.6)).add(sideways.scale(-w * 1.1));
+                Vec3 thumbDir = rotate(foreDir.add(sideways.scale(-0.6)).normalize(), sideways, -0.5 - grip);
+                out.add(OrientedBox.between(thumbBase, thumbBase.add(thumbDir.scale(reach * 0.1)), w * 0.24, w * 0.24, up, Paint.ACCENT));
+            }
+        }
+    }
+
+    /** Direction around the spine: 0 = up, 90 = the creature's right (+x), 180 = down, 270 = left. */
+    static Vec3 radialDir(Vec3 forward, double angleDeg) {
+        Vec3 up = Vec3.UP.sub(forward.scale(Vec3.UP.dot(forward))).normalize();
+        if (up == Vec3.ZERO) up = new Vec3(0, 0, -1);
+        Vec3 right = up.cross(forward).normalize(); // up x forward = +x when forward = +z
+        double a = Math.toRadians(angleDeg);
+        return up.scale(Math.cos(a)).add(right.scale(Math.sin(a))).normalize();
+    }
+
+    /** A box centred at {@code c}, its z axis along {@code z}, its y axis as close to {@code upHint} as possible. */
+    private static OrientedBox box(Vec3 c, Vec3 z, Vec3 upHint, double hx, double hy, double hz, Paint paint) {
+        Vec3 az = z.normalize() == Vec3.ZERO ? new Vec3(0, 0, 1) : z.normalize();
+        OrientedBox.Frame f = OrientedBox.frame(az, upHint);
+        return new OrientedBox(c, f.x(), f.y(), az, hx, hy, hz, paint);
+    }
+
+    private static double clamp01(double v) { return Math.max(0, Math.min(1, v)); }
+
+    /** The posed spine as a polyline indexed by s in [0, 1], tail to head. */
+    static final class Spine {
+        private final List<Vec3> pts;
+
+        Spine(List<Vec3> pts) { this.pts = pts; }
+
+        Vec3 pointAt(double s) {
+            double f = clamp01(s) * (pts.size() - 1);
+            int i = Math.min((int) Math.floor(f), pts.size() - 2);
+            double t = f - i;
+            return pts.get(i).scale(1 - t).add(pts.get(i + 1).scale(t));
+        }
+
+        Vec3 tangentAt(double s) {
+            double f = clamp01(s) * (pts.size() - 1);
+            int i = Math.min((int) Math.floor(f), pts.size() - 2);
+            return pts.get(i + 1).sub(pts.get(i)).normalize();
+        }
+    }
+}

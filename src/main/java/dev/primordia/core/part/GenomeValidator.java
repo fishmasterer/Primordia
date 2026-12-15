@@ -1,0 +1,122 @@
+package dev.primordia.core.part;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.SpineSegment;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Server-side checks run on every save from the editor and every import. The client runs the same checks
+ * to show red highlights, but only the server's answer counts.
+ */
+public final class GenomeValidator {
+    public static final int MAX_COMPLEXITY = 100;
+    public static final int MAX_PLACED_PARTS = 24;
+    public static final int MIN_SEGMENTS = 2, MAX_SEGMENTS = 8;
+    public static final double MIN_SCALE = 0.5, MAX_SCALE = 1.5;
+    public static final double MAX_LENGTH = 3.0, MAX_WIDTH = 2.0, MAX_HEIGHT = 2.0;
+    /** Fraction of a leg's reach that sticks out sideways (matches the IK pole splay in the renderer). */
+    static final double LEG_SPLAY = 0.3;
+
+    public record Violation(String code, String message) {}
+
+    /** What the server knows about the player making the edit. */
+    public record PlayerContext(Set<String> unlockedParts, int dnaBalance) {}
+
+    private GenomeValidator() {}
+
+    public static List<Violation> validate(Genome before, Genome after, PartLookup parts, PlayerContext player) {
+        List<Violation> out = new ArrayList<>();
+
+        if (after.format() != Genome.CURRENT_FORMAT) {
+            out.add(new Violation("format", "Unsupported creature format " + after.format()));
+        }
+        checkSpine(after, out);
+
+        for (PartPlacement p : after.parts()) {
+            if (parts.get(p.partId()).isEmpty()) {
+                out.add(new Violation("unknown_part", "Unknown part " + p.partId()));
+            } else if (!player.unlockedParts().contains(p.partId())) {
+                out.add(new Violation("locked_part", "Part not unlocked yet: " + p.partId()));
+            }
+            if (p.seg() < 0 || p.seg() > 1) {
+                out.add(new Violation("bad_position", "Part placed off the spine: " + p.partId()));
+            }
+            if (p.scale() < MIN_SCALE || p.scale() > MAX_SCALE) {
+                out.add(new Violation("bad_scale", "Part scale must be 0.5 to 1.5: " + p.partId()));
+            }
+        }
+
+        if (after.placedCount() > MAX_PLACED_PARTS) {
+            out.add(new Violation("too_many_parts", "Too many parts (" + after.placedCount() + "/" + MAX_PLACED_PARTS + ")"));
+        }
+
+        CreatureProfile profile = StatCalculator.profile(after, parts);
+        if (profile.complexity() > MAX_COMPLEXITY) {
+            out.add(new Violation("over_complexity", "Over complexity cap (" + profile.complexity() + "/" + MAX_COMPLEXITY + ")"));
+        }
+        if (!profile.canMove()) {
+            out.add(new Violation("no_locomotion", "Needs at least one way to move"));
+        }
+
+        int cost = StatCalculator.editCost(before, after, parts);
+        if (cost > player.dnaBalance()) {
+            out.add(new Violation("not_enough_dna", "Needs " + cost + " DNA, you have " + player.dnaBalance()));
+        }
+
+        checkSize(after, parts, out);
+        return out;
+    }
+
+    private static void checkSpine(Genome g, List<Violation> out) {
+        List<SpineSegment> segs = g.segments();
+        if (segs.size() < MIN_SEGMENTS || segs.size() > MAX_SEGMENTS) {
+            out.add(new Violation("bad_spine", "Spine needs 2 to 8 segments"));
+            return;
+        }
+        for (int i = 0; i < segs.size(); i++) {
+            SpineSegment s = segs.get(i);
+            if (s.radius() <= 0 || s.radius() > 0.75) {
+                out.add(new Violation("bad_spine", "Body radius must be above 0 and at most 0.75"));
+            }
+            if (i > 0 && s.t() <= segs.get(i - 1).t()) {
+                out.add(new Violation("bad_spine", "Spine segments must run tail to head"));
+            }
+        }
+        if (g.spineLength() <= 0) out.add(new Violation("bad_spine", "Spine length must be positive"));
+    }
+
+    /**
+     * Conservative bounding-box estimate so creatures fit Minecraft pathfinding: body radius plus the reach of
+     * side parts for width, body plus the longest leg for height, spine plus head/tail parts for length.
+     */
+    static void checkSize(Genome g, PartLookup parts, List<Violation> out) {
+        double radius = g.maxRadius();
+        double side = 0, below = 0, ends = 0;
+        for (PartPlacement p : g.parts()) {
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null) continue;
+            double reach = def.reach() * p.scale();
+            double a = Math.toRadians(p.angleDeg());
+            if (def.slot() == PartSlot.LEG) {
+                // Legs attach at the side but hang down: mostly height, a little splay sideways.
+                below = Math.max(below, reach);
+                side = Math.max(side, LEG_SPLAY * reach);
+            } else {
+                side = Math.max(side, Math.abs(Math.sin(a)) * reach);
+            }
+            if (p.seg() <= 0.05 || p.seg() >= 0.95) ends = Math.max(ends, Math.abs(Math.cos(a)) * reach * 0.5);
+        }
+        double width = 2 * (radius + side);
+        double height = 2 * radius + below;
+        double length = g.spineLength() + 2 * ends;
+        if (width > MAX_WIDTH || height > MAX_HEIGHT || length > MAX_LENGTH) {
+            out.add(new Violation("too_big", String.format(
+                    "Too big: %.1f x %.1f x %.1f blocks (max %.0f x %.0f x %.0f)",
+                    width, height, length, MAX_WIDTH, MAX_HEIGHT, MAX_LENGTH)));
+        }
+    }
+}

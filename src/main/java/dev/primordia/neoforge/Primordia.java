@@ -1,0 +1,319 @@
+package dev.primordia.neoforge;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.network.OpenEditorPayload;
+import dev.primordia.neoforge.network.SaveGenomePayload;
+import dev.primordia.neoforge.network.SyncEvolutionPayload;
+import dev.primordia.neoforge.network.SyncPartsPayload;
+import dev.primordia.neoforge.progress.BoneWhistleItem;
+import dev.primordia.neoforge.progress.FossilBlock;
+import dev.primordia.neoforge.progress.GeneticSampleItem;
+import dev.primordia.neoforge.progress.PartSampleLootModifier;
+import dev.primordia.neoforge.progress.Progression;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraft.world.phys.AABB;
+import java.util.Comparator;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+import java.util.function.Supplier;
+
+@Mod(Primordia.MODID)
+public final class Primordia {
+    public static final String MODID = "primordia";
+
+    static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, MODID);
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CreatureEntity>> CREATURE = ENTITIES.register("creature",
+            () -> EntityType.Builder.of(CreatureEntity::new, MobCategory.CREATURE).sized(1.0f, 1.0f)
+                    .clientTrackingRange(10).build("creature"));
+
+    public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
+            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS)));
+    public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
+
+    static final DeferredRegister.DataComponents COMPONENTS =
+            DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    static final DeferredRegister<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>> LOOT_MODIFIERS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, MODID);
+
+    /** Which part a Genetic Sample holds. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<String>> SAMPLE_PART =
+            COMPONENTS.registerComponentType("sample_part", b -> b.persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
+    public static final DeferredBlock<FossilBlock> FOSSIL = BLOCKS.register("fossil",
+            () -> new FossilBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                    .strength(3.0f, 3.0f).requiresCorrectToolForDrops().sound(SoundType.BONE_BLOCK)));
+    public static final DeferredItem<BlockItem> FOSSIL_ITEM = ITEMS.registerSimpleBlockItem("fossil", FOSSIL);
+
+    public static final DeferredItem<GeneticSampleItem> GENETIC_SAMPLE = ITEMS.registerItem("genetic_sample",
+            GeneticSampleItem::new, new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
+
+    /** The design recorded on a Species Card, and who designed it. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.core.genome.Genome>> CARD_GENOME =
+            COMPONENTS.registerComponentType("card_genome", b -> b.persistent(dev.primordia.neoforge.data.GenomeCodecs.GENOME)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME)));
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<String>> CARD_DESIGNER =
+            COMPONENTS.registerComponentType("card_designer", b -> b.persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
+    public static final DeferredItem<dev.primordia.neoforge.progress.SpeciesCardItem> SPECIES_CARD = ITEMS.registerItem("species_card",
+            dev.primordia.neoforge.progress.SpeciesCardItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(16));
+
+    public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
+            BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
+    public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
+            com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
+            LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
+
+    /** The player's own creature body (empty until they hatch at a Nest). */
+    public static final Supplier<AttachmentType<dev.primordia.neoforge.form.PlayerForm>> FORM = ATTACHMENTS.register("form",
+            () -> AttachmentType.builder(() -> dev.primordia.neoforge.form.PlayerForm.HUMAN)
+                    .serialize(dev.primordia.neoforge.form.PlayerForm.CODEC).copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<EvolutionData>> EVOLUTION = ATTACHMENTS.register("evolution",
+            () -> AttachmentType.builder(EvolutionData::forNewPlayer).serialize(EvolutionData.CODEC).copyOnDeath().build());
+
+    public Primordia(IEventBus modBus, ModContainer container) {
+        ENTITIES.register(modBus);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        ATTACHMENTS.register(modBus);
+        COMPONENTS.register(modBus);
+        LOOT_MODIFIERS.register(modBus);
+        modBus.addListener(Primordia::creativeTab);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
+        modBus.addListener(Primordia::spawnPlacements);
+        Progression.register();
+        dev.primordia.neoforge.form.Forms.register();
+
+        modBus.addListener(Primordia::attributes);
+        modBus.addListener(Primordia::payloads);
+        NeoForge.EVENT_BUS.addListener(Primordia::reloadListeners);
+        NeoForge.EVENT_BUS.addListener(Primordia::commands);
+        NeoForge.EVENT_BUS.addListener(Primordia::datapackSync);
+        NeoForge.EVENT_BUS.addListener(Primordia::loggedIn);
+    }
+
+    /** Sends the loaded parts to joining players, and to everyone after /reload. */
+    private static void datapackSync(OnDatapackSyncEvent e) {
+        SyncPartsPayload payload = new SyncPartsPayload(PartDataLoader.INSTANCE.rawParts());
+        e.getRelevantPlayers().forEach(p -> dev.primordia.neoforge.network.Net.send(p, payload));
+    }
+
+    private static void loggedIn(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) Evolution.sync(p);
+    }
+
+    /** Opens the editor for the player's own body. Returns false if they haven't hatched yet. */
+    public static boolean openSelfEditor(ServerPlayer player) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return false;
+        Evolution.sync(player);
+        dev.primordia.neoforge.form.Forms.sync(player);
+        dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(player.getId()));
+        return true;
+    }
+
+    /** Opens the editor for the player's nearest creature within 16 blocks. Returns false if there is none. */
+    public static boolean openEditorForNearest(ServerPlayer player) {
+        var nearest = player.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(player.blockPosition()).inflate(16),
+                        c -> c.isOwnedBy(player) && c.genome().isPresent())
+                .stream().min(Comparator.comparingDouble(c -> c.distanceToSqr(player)));
+        if (nearest.isEmpty()) return false;
+        Evolution.sync(player);
+        dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(nearest.get().getId()));
+        return true;
+    }
+
+    /** Puts the Nest, Fossil and one sample of each loot part in the Natural Blocks / Ingredients tabs. */
+    private static void creativeTab(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) {
+        if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
+            e.accept(NEST_ITEM.get());
+            e.accept(FOSSIL_ITEM.get());
+        } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
+            e.accept(GENETIC_SAMPLE.get());
+        } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            e.accept(BONE_WHISTLE.get());
+            e.accept(SPECIES_CARD.get());
+        }
+    }
+
+    /** Wild creatures spawn on the ground like animals (see data/primordia/neoforge/biome_modifier/wild_creatures.json). */
+    private static void spawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent e) {
+        e.register(CREATURE.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CreatureEntity::checkSpawnRules,
+                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent e) {
+        e.put(CREATURE.get(), CreatureEntity.createAttributes().build());
+    }
+
+    private static void payloads(RegisterPayloadHandlersEvent e) {
+        var r = e.registrar("3");
+        r.playToServer(SaveGenomePayload.TYPE, SaveGenomePayload.STREAM_CODEC, SaveGenomePayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.UseAbilityPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
+        // Client handlers sit behind lambdas so a dedicated server never loads the client class.
+        r.playToClient(SyncPartsPayload.TYPE, SyncPartsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncParts(msg, ctx));
+        r.playToClient(SyncEvolutionPayload.TYPE, SyncEvolutionPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncEvolution(msg, ctx));
+        r.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
+    }
+
+    private static void reloadListeners(AddReloadListenerEvent e) {
+        e.addListener(PartDataLoader.INSTANCE);
+    }
+
+    /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
+    private static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("spawn").then(Commands.argument("preset", StringArgumentType.word())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(Presets.ALL.keySet(), b))
+                        .executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            var preset = Presets.ALL.get(StringArgumentType.getString(c, "preset"));
+                            if (preset == null) {
+                                c.getSource().sendFailure(Component.literal("Unknown preset"));
+                                return 0;
+                            }
+                            CreatureEntity creature = CREATURE.get().create(player.serverLevel());
+                            if (creature == null) return 0;
+                            creature.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
+                            creature.tame(player);
+                            creature.setGenome(preset.apply(player.getUUID()));
+                            player.serverLevel().addFreshEntity(creature);
+                            return 1;
+                        })))
+                .then(Commands.literal("dna").executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            EvolutionData d = Evolution.get(player);
+                            c.getSource().sendSuccess(() -> Component.literal("DNA: " + d.dna() + ", parts unlocked: "
+                                    + d.unlockedParts().size() + ", biomes found: " + d.visitedBiomes().size()), false);
+                            return 1;
+                        })
+                        .then(Commands.literal("add")
+                        .then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            EvolutionData d = Evolution.get(player);
+                            Evolution.set(player, d.withDna(d.dna() + IntegerArgumentType.getInteger(c, "amount")));
+                            c.getSource().sendSuccess(() -> Component.literal("DNA: " + Evolution.get(player).dna()), false);
+                            return 1;
+                        }))))
+                .then(Commands.literal("unlock")
+                        .then(Commands.literal("all").executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            EvolutionData d = Evolution.get(player);
+                            for (String id : PartDataLoader.INSTANCE.all().keySet()) d = d.unlock(id);
+                            Evolution.set(player, d);
+                            c.getSource().sendSuccess(() -> Component.literal("Unlocked all " + PartDataLoader.INSTANCE.all().size() + " parts"), false);
+                            return 1;
+                        }))
+                        .then(Commands.argument("part", StringArgumentType.greedyString())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(PartDataLoader.INSTANCE.all().keySet(), b))
+                                .executes(c -> {
+                                    ServerPlayer player = c.getSource().getPlayerOrException();
+                                    String id = StringArgumentType.getString(c, "part");
+                                    if (PartDataLoader.INSTANCE.get(id).isEmpty()) {
+                                        c.getSource().sendFailure(Component.literal("Unknown part " + id));
+                                        return 0;
+                                    }
+                                    Evolution.set(player, Evolution.get(player).unlock(id));
+                                    c.getSource().sendSuccess(() -> Component.literal("Unlocked " + id), false);
+                                    return 1;
+                                })))
+                .then(Commands.literal("edit").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    if (!openSelfEditor(player)) {
+                        c.getSource().sendFailure(Component.literal("Hatch at a Nest first (or /primordia hatch)"));
+                        return 0;
+                    }
+                    return 1;
+                }))
+                .then(Commands.literal("hatch").executes(c -> {
+                    NestBlock.hatch(c.getSource().getPlayerOrException());
+                    return 1;
+                }))
+                .then(Commands.literal("devolve").executes(c -> {
+                    dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
+                    c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);
+                    return 1;
+                }))
+                .then(Commands.literal("sample").then(Commands.argument("part", StringArgumentType.greedyString())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(PartDataLoader.INSTANCE.all().keySet(), b))
+                        .executes(c -> {
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            String id = StringArgumentType.getString(c, "part");
+                            if (PartDataLoader.INSTANCE.get(id).isEmpty()) {
+                                c.getSource().sendFailure(Component.literal("Unknown part " + id));
+                                return 0;
+                            }
+                            player.getInventory().placeItemBackInInventory(GeneticSampleItem.of(id));
+                            return 1;
+                        })))
+                .then(Commands.literal("grow").then(Commands.argument("part", StringArgumentType.greedyString())
+                        .suggests((c, b) -> SharedSuggestionProvider.suggest(PartDataLoader.INSTANCE.all().keySet(), b))
+                        .executes(c -> {
+                            // Testing shortcut: adds a part to your body without the editor, DNA or a Nest.
+                            ServerPlayer player = c.getSource().getPlayerOrException();
+                            String id = StringArgumentType.getString(c, "part");
+                            var def = PartDataLoader.INSTANCE.get(id).orElse(null);
+                            var body = dev.primordia.neoforge.form.Forms.genome(player);
+                            if (def == null || body.isEmpty()) {
+                                c.getSource().sendFailure(Component.literal(def == null ? "Unknown part " + id : "Hatch first"));
+                                return 0;
+                            }
+                            dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(
+                                    dev.primordia.core.genome.GenomeEdits.addPart(body.get(), def)));
+                            c.getSource().sendSuccess(() -> Component.literal("Grew " + id), false);
+                            return 1;
+                        })))
+                .then(Commands.literal("parts").executes(c -> {
+                    c.getSource().sendSuccess(() -> Component.literal(
+                            "Loaded parts: " + String.join(", ", PartDataLoader.INSTANCE.all().keySet())), false);
+                    return 1;
+                })));
+    }
+}

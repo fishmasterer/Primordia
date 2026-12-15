@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/detail_quills",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 25,
+ "reach": 0.35,
+ "stats": {
+  "defence": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_savanna"
+ }
+}

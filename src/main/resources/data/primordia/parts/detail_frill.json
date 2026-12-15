@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/detail_frill",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 30,
+ "reach": 0.4,
+ "stats": {
+  "perception": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_desert"
+ }
+}

@@ -1,0 +1,31 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.EvolutionData;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.List;
+
+/** Server → client: the player's DNA balance and unlocked parts, for the editor. */
+public record SyncEvolutionPayload(int dna, List<String> unlocked) implements CustomPacketPayload {
+    public static final Type<SyncEvolutionPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_evolution"));
+
+    public static final StreamCodec<ByteBuf, SyncEvolutionPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, SyncEvolutionPayload::dna,
+            ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), SyncEvolutionPayload::unlocked,
+            SyncEvolutionPayload::new);
+
+    public static SyncEvolutionPayload of(EvolutionData d) {
+        return new SyncEvolutionPayload(d.dna(), List.copyOf(d.unlockedParts()));
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

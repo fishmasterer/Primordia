@@ -1,0 +1,380 @@
+package dev.primordia.neoforge.form;
+
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.companion.CompanionRules;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.CreatureProfile;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.progress.DietRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.SyncFormPayload;
+import dev.primordia.neoforge.progress.Progression;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingFallEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Playing as your creature. Your design becomes your body: other players see it, its stats replace yours
+ * (health, speed, attack, armour, jump, size) and its parts' abilities and diet apply to you. You keep your
+ * own inventory, hunger and tools, so survival works as usual.
+ */
+public final class Forms {
+    private Forms() {}
+
+    /** How long a downed player has to be revived by a teammate, and how close a teammate must be for it. */
+    public static final int PLAYER_DOWNED_TICKS = 30 * 20;
+    public static final double TEAMMATE_RANGE = 64;
+
+    private static final Map<UUID, Integer> downed = new HashMap<>();
+    private static final Map<UUID, Integer> recentMeals = new HashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(Forms::loggedIn);
+        NeoForge.EVENT_BUS.addListener(Forms::respawned);
+        NeoForge.EVENT_BUS.addListener(Forms::changedDimension);
+        NeoForge.EVENT_BUS.addListener(Forms::startTracking);
+        NeoForge.EVENT_BUS.addListener(Forms::tick);
+        NeoForge.EVENT_BUS.addListener(Forms::fall);
+        NeoForge.EVENT_BUS.addListener(Forms::incomingDamage);
+        NeoForge.EVENT_BUS.addListener(Forms::finishEating);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Forms::death);
+        NeoForge.EVENT_BUS.addListener(Forms::interact);
+        NeoForge.EVENT_BUS.addListener(Forms::loggedOut);
+        NeoForge.EVENT_BUS.addListener(Forms::breakSpeed);
+    }
+
+    // ---- state -------------------------------------------------------------------------------------------
+
+    public static PlayerForm get(Player player) {
+        return player.getData(Primordia.FORM);
+    }
+
+    public static boolean isEvolved(Player player) {
+        return get(player).evolved();
+    }
+
+    public static Optional<Genome> genome(Player player) {
+        return get(player).genome();
+    }
+
+    /** Changes the player's body (empty = back to a normal player), reapplies stats and tells every client. */
+    public static void set(ServerPlayer player, Optional<Genome> genome) {
+        player.setData(Primordia.FORM, get(player).withBody(genome));
+        applyStats(player);
+        sync(player);
+    }
+
+    public static Set<String> abilities(Player player) {
+        return genome(player).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
+    }
+
+    public static boolean has(Player player, String ability) {
+        return abilities(player).contains(ability);
+    }
+
+    public static Diet diet(Player player) {
+        return genome(player).map(g -> Diet.of(g, PartDataLoader.INSTANCE)).orElse(Diet.OMNIVORE);
+    }
+
+    public static boolean isDowned(Player player) {
+        return downed.containsKey(player.getUUID());
+    }
+
+    // ---- sync --------------------------------------------------------------------------------------------
+
+    static SyncFormPayload payload(ServerPlayer p) {
+        return new SyncFormPayload(p.getId(), genome(p), isDowned(p));
+    }
+
+    public static void sync(ServerPlayer player) {
+        SyncFormPayload msg = payload(player);
+        Net.send(player, msg);
+        for (ServerPlayer other : player.serverLevel().getChunkSource().chunkMap.getPlayers(player.chunkPosition(), false)) {
+            if (other != player) Net.send(other, msg);
+        }
+    }
+
+    private static void loggedIn(PlayerEvent.PlayerLoggedInEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) { applyStats(p); sync(p); }
+    }
+
+    private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) { downed.remove(p.getUUID()); applyStats(p); sync(p); }
+    }
+
+    private static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p) { applyStats(p); sync(p); }
+    }
+
+    private static void startTracking(PlayerEvent.StartTracking e) {
+        if (e.getTarget() instanceof ServerPlayer target && e.getEntity() instanceof ServerPlayer watcher) {
+            Net.send(watcher, payload(target));
+        }
+    }
+
+    private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
+        downed.remove(e.getEntity().getUUID());
+        recentMeals.remove(e.getEntity().getUUID());
+    }
+
+    // ---- stats ---------------------------------------------------------------------------------------------
+
+    private static ResourceLocation id(String name) {
+        return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "form_" + name);
+    }
+
+    /** On land a body stands 0.5 to 2.5 blocks tall, so doors, beds, boats and caves still work. */
+    public static final double MIN_HEIGHT = 0.5, MAX_HEIGHT = 2.5;
+
+    /** Player scale for a creature: its standing height over a player's 1.8 blocks, within the limits. */
+    public static double scaleFor(Genome g) {
+        double h = new CreatureRig(g, PartDataLoader.INSTANCE).bodyHeight() + g.maxRadius();
+        return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h)) / 1.8;
+    }
+
+    /** Mean leg reach in blocks once the body is scaled to its clamped height; 0 for a legless body. */
+    public static double worldLegReach(Genome g) {
+        CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
+        double mean = rig.plan().legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
+        double h = rig.bodyHeight() + g.maxRadius();
+        return mean * Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h)) / Math.max(0.2, h);
+    }
+
+    public static void applyStats(ServerPlayer p) {
+        Optional<Genome> g = genome(p);
+        if (g.isEmpty()) {
+            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step"}) remove(p, n);
+            return;
+        }
+        CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
+        Stats s = profile.stats();
+        modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health(), 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        modifier(p, Attributes.ATTACK_DAMAGE, "attack", Math.max(0, s.attack() - 1), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ARMOR, "armor", s.defence(), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.SCALE, "scale", scaleFor(g.get()) - 1, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(worldLegReach(g.get())) - 0.6, AttributeModifier.Operation.ADD_VALUE);
+        boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
+        if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
+        if (glide) modifier(p, Attributes.SAFE_FALL_DISTANCE, "safe_fall", 64, AttributeModifier.Operation.ADD_VALUE); else remove(p, "safe_fall");
+        if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
+    }
+
+    private static void modifier(ServerPlayer p, Holder<Attribute> attr, String name, double amount, AttributeModifier.Operation op) {
+        var inst = p.getAttribute(attr);
+        if (inst != null) inst.addOrUpdateTransientModifier(new AttributeModifier(id(name), amount, op));
+    }
+
+    private static void remove(ServerPlayer p, String name) {
+        for (Holder<Attribute> a : new Holder[]{Attributes.MAX_HEALTH, Attributes.MOVEMENT_SPEED, Attributes.ATTACK_DAMAGE, Attributes.ARMOR,
+                Attributes.JUMP_STRENGTH, Attributes.SCALE, Attributes.WATER_MOVEMENT_EFFICIENCY, Attributes.SAFE_FALL_DISTANCE}) {
+            var inst = p.getAttribute(a);
+            if (inst != null) inst.removeModifier(id(name));
+        }
+    }
+
+    private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    // ---- abilities ---------------------------------------------------------------------------------------
+
+    private static final ResourceLocation SPRINT = id("sprint");
+
+    private static void tick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        UUID uuid = p.getUUID();
+        if (downed.containsKey(uuid)) {
+            int left = downed.get(uuid) - 1;
+            if (left <= 0) {
+                downed.remove(uuid);
+                sync(p);
+                p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
+            } else {
+                downed.put(uuid, left);
+                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
+                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
+                p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
+                if (left % 100 == 0) p.displayClientMessage(Component.literal("You're down. A teammate can feed you to revive you ("
+                        + left / 20 + "s)").withStyle(ChatFormatting.RED), true);
+            }
+            return;
+        }
+        if (p.tickCount % 1200 == 0) recentMeals.computeIfPresent(uuid, (k, v) -> v > 1 ? v - 1 : null);
+        if (!isEvolved(p) || p.tickCount % 5 != 0) return;
+
+        Set<String> ab = abilities(p);
+        var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed != null) {
+            if (ab.contains(Abilities.SPRINT) && p.isSprinting())
+                speed.addOrUpdateTransientModifier(new AttributeModifier(SPRINT, CompanionRules.SPRINT_MULTIPLIER - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            else speed.removeModifier(SPRINT);
+        }
+        if (ab.contains(Abilities.SWIM) && p.isInWater())
+            p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
+        if (ab.contains(Abilities.GLIDE) && !p.onGround() && !p.isShiftKeyDown() && p.getDeltaMovement().y < -0.3 && !p.getAbilities().flying)
+            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 10, 0, true, false));
+        if (ab.contains(Abilities.INTIMIDATE) && p.tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
+            for (Monster m : p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
+                if (m.getTarget() == p) {
+                    m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
+                    m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0));
+                }
+            }
+        }
+    }
+
+    /** Hands matter but never lock you out: see {@link CompanionRules#mineSpeed}. */
+    private static void breakSpeed(PlayerEvent.BreakSpeed e) {
+        Player p = e.getEntity();
+        Optional<Genome> g = genome(p);
+        if (g.isEmpty()) return;
+        boolean graspers = g.get().parts().stream().anyMatch(pl -> PartDataLoader.INSTANCE.get(pl.partId())
+                .map(d -> d.slot() == dev.primordia.core.part.PartSlot.ARM).orElse(false));
+        boolean tool = p.getMainHandItem().get(DataComponents.TOOL) != null;
+        double attack = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE).stats().attack();
+        boolean dig = has(p, Abilities.DIG);
+        boolean soft = e.getState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_SHOVEL);
+        e.setNewSpeed((float) (e.getNewSpeed() * CompanionRules.mineSpeed(graspers, tool, attack, dig, soft)));
+    }
+
+    private static void fall(LivingFallEvent e) {
+        if (e.getEntity() instanceof Player p && has(p, Abilities.GLIDE)) e.setDamageMultiplier(0);
+    }
+
+    /** Bites from an evolved player hit harder; downed players can't be hurt except by /kill. */
+    private static void incomingDamage(LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof Player victim && isDowned(victim) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            e.setCanceled(true);
+            return;
+        }
+        if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
+            if (isDowned(attacker)) { e.setCanceled(true); return; }
+            if (has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
+                e.setAmount((float) (e.getAmount() * CompanionRules.BITE_MULTIPLIER));
+                attacker.level().playSound(null, attacker.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.6f, 1.4f);
+            }
+        }
+    }
+
+    // ---- diet and eating ---------------------------------------------------------------------------------
+
+    /**
+     * Diet is real: right food feeds you fully (omnivores a little less) and earns DNA; wrong food gives only a
+     * quarter of its hunger and a short nausea. Nobody is locked out of eating.
+     */
+    private static void finishEating(LivingEntityUseItemEvent.Finish e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p)) return;
+        FoodProperties food = e.getItem().get(DataComponents.FOOD);
+        if (food == null) return;
+        Diet d = diet(p);
+        boolean right = d.accepts(CreatureEntity.isMeat(e.getItem()));
+        int penalty = DietRules.hungerPenalty(d, right, food.nutrition());
+        if (penalty > 0) {
+            var fd = p.getFoodData();
+            fd.setFoodLevel(Math.max(0, fd.getFoodLevel() - penalty));
+            fd.setSaturation(Math.min(fd.getSaturationLevel(), fd.getFoodLevel()));
+        }
+        if (!right) {
+            p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 100, 0));
+            p.displayClientMessage(Component.literal(d == Diet.NONE ? "Without a mouth that barely helped. Add one at your Nest."
+                    : "That didn't agree with you. You're a " + d.id() + "."), true);
+            return;
+        }
+        int meals = recentMeals.getOrDefault(p.getUUID(), 0);
+        Progression.giveDna(p, DnaRewards.food(food.nutrition(), meals), "ate");
+        recentMeals.put(p.getUUID(), meals + 1);
+    }
+
+    // ---- downed and revive (co-op) -----------------------------------------------------------------------
+
+    /** True if a teammate of this player is online and close enough to come and help. */
+    static boolean teammateNearby(ServerPlayer p) {
+        if (p.getTeam() == null) return false;
+        return !p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
+                o -> o != p && o.isAlive() && !isDowned(o) && p.isAlliedTo(o)).isEmpty();
+    }
+
+    private static void death(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
+        if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !teammateNearby(p)) return;
+        e.setCanceled(true);
+        p.setHealth(1);
+        int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
+        downed.put(p.getUUID(), ticks);
+        sync(p);
+        for (ServerPlayer o : p.serverLevel().players()) {
+            if (o != p && p.isAlliedTo(o)) o.sendSystemMessage(Component.literal(p.getName().getString()
+                    + " is down! Feed them within " + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** Right-click a downed teammate with food they can eat to revive them. */
+    private static void interact(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getTarget() instanceof ServerPlayer target) || !(e.getEntity() instanceof ServerPlayer helper)) return;
+        if (!isDowned(target) || !helper.isAlliedTo(target)) return;
+        ItemStack stack = e.getItemStack();
+        if (stack.get(DataComponents.FOOD) == null || !diet(target).accepts(CreatureEntity.isMeat(stack))) return;
+        stack.consume(1, helper);
+        revive(target, helper);
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
+    }
+
+    public static void revive(ServerPlayer p, Player by) {
+        downed.remove(p.getUUID());
+        p.setHealth(p.getMaxHealth() * (float) CompanionRules.REVIVE_HEALTH);
+        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        p.removeEffect(MobEffects.WEAKNESS);
+        p.removeEffect(MobEffects.DIG_SLOWDOWN);
+        sync(p);
+        p.sendSystemMessage(Component.literal("Revived by " + by.getName().getString() + ".").withStyle(ChatFormatting.GREEN));
+    }
+
+    /** Test hook: knock a player down as if they had died with a teammate near. */
+    public static void knockDownForTest(ServerPlayer p) {
+        p.setHealth(1);
+        downed.put(p.getUUID(), PLAYER_DOWNED_TICKS);
+    }
+
+    /** Test hook. */
+    public static void forceSync(ServerPlayer p) {
+        PacketDistributor.sendToPlayer(p, payload(p));
+    }
+}

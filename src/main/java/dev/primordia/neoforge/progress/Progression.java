@@ -1,0 +1,167 @@
+package dev.primordia.neoforge.progress;
+
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * M3 survival progression: DNA from kills, feeding and new biomes, and part unlocks from fossils and samples.
+ * The amounts live in {@link DnaRewards}; this class only connects them to game events.
+ */
+public final class Progression {
+    private Progression() {}
+
+    /** How close (blocks) your creature must be for your own kills to count. */
+    public static final double COMPANION_RANGE = 16;
+    /** Chance that a wild creature drops a Genetic Sample of one of its parts when killed. */
+    public static final double WILD_SAMPLE_CHANCE = 0.3;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(Progression::onDeath);
+        NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
+    }
+
+    // ---- DNA ---------------------------------------------------------------------------------------------
+
+    /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
+    public static void giveDna(ServerPlayer player, int amount, String reason) {
+        if (amount <= 0) return;
+        if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA) && player.getTeam() != null) {
+            List<ServerPlayer> team = player.server.getPlayerList().getPlayers().stream()
+                    .filter(o -> o != player && player.isAlliedTo(o)).toList();
+            if (!team.isEmpty()) {
+                int share = amount / (team.size() + 1);
+                int mine = amount - share * team.size(); // the earner keeps the remainder
+                for (ServerPlayer o : team) addDna(o, share, player.getName().getString() + ": " + reason);
+                addDna(player, mine, reason);
+                return;
+            }
+        }
+        addDna(player, amount, reason);
+    }
+
+    private static void addDna(ServerPlayer player, int amount, String reason) {
+        if (amount <= 0) return;
+        Evolution.set(player, Evolution.get(player).addDna(amount));
+        player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
+                .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
+    }
+
+    /** Unlocks a part with a chat message and sound. Returns false if the player already had it. */
+    public static boolean unlockPart(ServerPlayer player, String partId) {
+        EvolutionData d = Evolution.get(player);
+        if (d.unlockedParts().contains(partId)) return false;
+        Evolution.set(player, d.unlock(partId));
+        player.sendSystemMessage(Component.literal("New part unlocked: ").withStyle(ChatFormatting.GREEN)
+                .append(Component.literal(prettyPart(partId)).withStyle(ChatFormatting.YELLOW))
+                .append(Component.literal(". Open the editor at your Nest to use it.").withStyle(ChatFormatting.GRAY)));
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
+        return true;
+    }
+
+    /** "primordia:mouth_crusher" → "Mouth crusher". */
+    public static String prettyPart(String id) {
+        String s = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        s = s.replace('_', ' ');
+        return s.isEmpty() ? id : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private static void onDeath(LivingDeathEvent e) {
+        LivingEntity victim = e.getEntity();
+        if (victim.level().isClientSide || victim instanceof Player) return;
+        Entity killer = e.getSource().getEntity();
+        boolean hostile = victim instanceof Enemy;
+        // A wild creature that falls to you or your creature may leave a sample of one of its parts.
+        if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
+                && (killer instanceof ServerPlayer || killer instanceof CreatureEntity)
+                && victim.getRandom().nextDouble() < WILD_SAMPLE_CHANCE) {
+            var parts = wild.genome().get().parts();
+            if (!parts.isEmpty()) wild.spawnAtLocation(GeneticSampleItem.of(parts.get(victim.getRandom().nextInt(parts.size())).partId()));
+        }
+        double maxHealth = victim.getMaxHealth();
+
+        if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
+            // Your creature killing another of your own creatures pays nothing.
+            if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
+            giveDna(owner, DnaRewards.kill(maxHealth, hostile, true), creature.getName().getString() + " hunted");
+        } else if (killer instanceof ServerPlayer player) {
+            if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
+            if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true), "hunt");
+            else if (hasCreatureNearby(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, false), "hunt");
+        }
+    }
+
+    static boolean hasCreatureNearby(ServerPlayer player) {
+        return !player.serverLevel().getEntitiesOfClass(CreatureEntity.class,
+                new AABB(player.blockPosition()).inflate(COMPANION_RANGE), c -> c.isOwnedBy(player) && c.isAlive()).isEmpty();
+    }
+
+    private static void onPlayerTick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
+        player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
+            String id = key.location().toString();
+            EvolutionData d = Evolution.get(player);
+            if (d.visitedBiomes().contains(id)) return;
+            Evolution.set(player, d.visit(id));
+            giveDna(player, DnaRewards.NEW_BIOME, "discovered " + prettyBiome(key.location()));
+        });
+    }
+
+    static String prettyBiome(ResourceLocation id) {
+        return id.getPath().replace('_', ' ');
+    }
+
+    // ---- fossils ----------------------------------------------------------------------------------------
+
+    /** Parts this player hasn't unlocked whose fossil biome tag contains the biome at {@code pos}. */
+    public static List<String> fossilCandidates(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var biome = level.getBiome(pos);
+        var unlocked = Evolution.get(player).unlockedParts();
+        List<String> out = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
+            UnlockRule r = def.unlock();
+            if (r.type() != UnlockRule.Type.FOSSIL || unlocked.contains(def.id())) continue;
+            ResourceLocation tag = ResourceLocation.tryParse(r.where());
+            if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def.id());
+        }
+        out.sort(null); // stable order, so the same seed gives the same result
+        return out;
+    }
+
+    /** Called when a player breaks a Fossil block. */
+    public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        List<String> candidates = fossilCandidates(player, level, pos);
+        DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
+        if (find.part().isPresent()) {
+            unlockPart(player, find.part().get());
+        } else {
+            giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
+        }
+    }
+}

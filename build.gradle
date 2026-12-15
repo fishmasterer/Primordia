@@ -1,0 +1,70 @@
+// Based on NeoForge's ModDevGradle MDK layout for Minecraft 1.21.1.
+// Versions match the official NeoForge 1.21.1 MDK as of Dec 2026
+// (github.com/NeoForgeMDKs/MDK-1.21.1-ModDevGradle).
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
+            if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        // Headless server that runs the mod's in-game tests and exits: ./gradlew runGameTestServer
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+// GeckoLib arrives in M1b with the first part models:
+// repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
+// dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }
+
+// The core (dev.primordia.core) has no Minecraft dependencies; its tests run without starting the game.
+tasks.register('coreTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free core tests (genome, stats, validator, gait, IK, rig).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CoreTests'
+}
+tasks.named('check') { dependsOn 'coreTests' }
+// The core tests are a plain main() runner, not JUnit.
+tasks.named('test') { enabled = false }
+
+tasks.withType(ProcessResources).configureEach {
+    var props = [minecraft_version: minecraft_version, neo_version: neo_version, mod_id: mod_id,
+                 mod_name: mod_name, mod_version: mod_version, mod_license: mod_license, mod_authors: mod_authors]
+    inputs.properties props
+    filesMatching(['META-INF/neoforge.mods.toml']) { expand props }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}

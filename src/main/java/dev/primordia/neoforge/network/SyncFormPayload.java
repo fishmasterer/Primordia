@@ -1,0 +1,32 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Optional;
+
+/**
+ * Server → client: what a player looks like. Sent to the player and everyone tracking them whenever their
+ * creature body changes, when they log in, respawn or change dimension, and when someone starts tracking them.
+ */
+public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed) implements CustomPacketPayload {
+    public static final Type<SyncFormPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_form"));
+
+    public static final StreamCodec<ByteBuf, SyncFormPayload> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, SyncFormPayload::entityId,
+            ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME)), SyncFormPayload::genome,
+            ByteBufCodecs.BOOL, SyncFormPayload::downed,
+            SyncFormPayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

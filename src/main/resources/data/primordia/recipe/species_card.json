@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [ { "item": "minecraft:paper" }, { "item": "minecraft:ink_sac" } ],
+  "result": { "id": "primordia:species_card", "count": 1 }
+}

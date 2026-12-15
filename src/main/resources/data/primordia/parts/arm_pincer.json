@@ -1,0 +1,16 @@
+{
+ "model": "primordia:parts/arm_pincer",
+ "slot": "arm",
+ "socket": "side",
+ "complexity": 10,
+ "cost": 40,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2,
+  "defence": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_beach"
+ }
+}

@@ -1,0 +1,222 @@
+package dev.primordia.core.anim;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.part.PartLookup;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Builds a posed skeleton for a genome at a point in the step cycle, in entity-local space:
+ * +z = forward (head), +y = up, +x = the creature's right, origin on the ground under the body centre.
+ *
+ * <p>This is the M1 prototype: renderers draw it as lines first, then attach part models to the same points.
+ * Ground is assumed flat at y = 0 here; the in-world renderer replaces {@link #groundHeight} with raycasts.
+ */
+public final class CreatureRig {
+    /** Thigh and shin are each this fraction of a leg's reach, so the leg stands slightly bent. */
+    static final double BONE_FRACTION = 0.55;
+    static final double STAND_FRACTION = 0.9;
+    static final double LIFT_FRACTION = 0.25;
+    /** Hips sit this fraction of the body radius below the spine, near the belly. */
+    static final double HIP_DROP = 0.7;
+
+    /** shoulder = where the leg leaves the spine; draw a link from it to the hip. */
+    public record LegPose(GaitPlanner.Leg leg, Vec3 shoulder, Vec3 hip, Vec3 knee, Vec3 foot, boolean planted) {}
+
+    public record Pose(List<Vec3> spine, List<LegPose> legs, double bodyHeight) {}
+
+    @FunctionalInterface
+    public interface GroundHeight { double at(double x, double z); }
+
+    public static final GroundHeight FLAT = (x, z) -> 0;
+
+    private final Genome genome;
+    private final GaitPlanner.GaitPlan plan;
+    private final double bodyHeight;
+
+    public CreatureRig(Genome genome, PartLookup parts) {
+        this.genome = genome;
+        this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
+        double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
+        // Crawlers rest their belly on the ground.
+        // Legs hang from the belly (HIP_DROP below the spine), so the body stands that much higher.
+        double meanHipDrop = plan.legs().stream().mapToDouble(l -> HIP_DROP * radiusAt(l.leg().seg())).average().orElse(0);
+        this.bodyHeight = plan.legs().isEmpty() ? genome.maxRadius() : STAND_FRACTION * meanReach + meanHipDrop;
+    }
+
+    public GaitPlanner.GaitPlan plan() { return plan; }
+
+    public double bodyHeight() { return bodyHeight; }
+
+    /** Spine point at s in [0, 1] (0 = tail). Pitch bends are applied cumulatively from tail to head. */
+    public Vec3 spinePoint(double s) {
+        List<SpineSegment> segs = genome.segments();
+        double len = genome.spineLength();
+        // Walk along the spine in small steps, turning by the interpolated pitch.
+        int steps = 32;
+        double y = bodyHeight, z = -len / 2;
+        double ds = len / steps;
+        double target = Math.max(0, Math.min(1, s));
+        for (int i = 0; i < steps; i++) {
+            double t0 = (double) i / steps;
+            if (t0 >= target) break;
+            double frac = Math.min(1.0 / steps, target - t0) * steps;
+            double pitch = Math.toRadians(pitchAt(segs, t0) * 0.25); // gentle: pitch is a bend, not a heading
+            z += Math.cos(pitch) * ds * frac;
+            y += Math.sin(pitch) * ds * frac;
+        }
+        return new Vec3(0, y, z);
+    }
+
+    public double radiusAt(double s) {
+        List<SpineSegment> segs = genome.segments();
+        if (s <= segs.get(0).t()) return segs.get(0).radius();
+        for (int i = 1; i < segs.size(); i++) {
+            SpineSegment a = segs.get(i - 1), b = segs.get(i);
+            if (s <= b.t()) {
+                double f = (s - a.t()) / (b.t() - a.t());
+                return a.radius() + f * (b.radius() - a.radius());
+            }
+        }
+        return segs.get(segs.size() - 1).radius();
+    }
+
+    private static double pitchAt(List<SpineSegment> segs, double s) {
+        if (s <= segs.get(0).t()) return segs.get(0).pitchDeg();
+        for (int i = 1; i < segs.size(); i++) {
+            SpineSegment a = segs.get(i - 1), b = segs.get(i);
+            if (s <= b.t()) {
+                double f = (s - a.t()) / (b.t() - a.t());
+                return a.pitchDeg() + f * (b.pitchDeg() - a.pitchDeg());
+            }
+        }
+        return segs.get(segs.size() - 1).pitchDeg();
+    }
+
+    /**
+     * @param cyclePhase global step-cycle phase (accumulate {@code plan().frequency(speed) * dt} each frame)
+     * @param ground     ground height under a local (x, z); use {@link #FLAT} for the editor preview
+     */
+    public Pose pose(double cyclePhase, GroundHeight ground) {
+        return pose(new Motion(cyclePhase, 0, 0, 0), ground);
+    }
+
+    /**
+     * Everything that animates besides leg phase.
+     *
+     * @param cyclePhase  global step-cycle phase
+     * @param timeSeconds a steadily increasing clock, for idle breathing
+     * @param bend        sideways spine curvature from {@link SpineSpring}; positive curves head and tail to +x
+     * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
+     */
+    public record Motion(double cyclePhase, double timeSeconds, double bend, double moving) {}
+
+    /** How far the body can tilt to follow terrain, as rise over run. */
+    static final double MAX_SLOPE = 0.6;
+
+    public Pose pose(Motion m, GroundHeight ground) {
+        Terrain terrain = fitTerrain(ground);
+        double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
+        double breathe = 0.012 * Math.sin(2 * Math.PI * 0.25 * m.timeSeconds()) * (1 - m.moving());
+
+        double bob = walkBob + breathe;
+
+        // Pass 1: hips and foot targets at the fitted body height.
+        int n = plan.legs().size();
+        Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
+        boolean[] planted = new boolean[n];
+        double crouch = 0;
+        for (int i = 0; i < n; i++) {
+            GaitPlanner.LegPhase lp = plan.legs().get(i);
+            GaitPlanner.Leg leg = lp.leg();
+            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob);
+            double r = radiusAt(leg.seg());
+            hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
+
+            double phase = m.cyclePhase() + lp.offset();
+            planted[i] = FootCycle.isPlanted(phase, plan.duty());
+            Vec3 step = FootCycle.footOffset(phase, plan.duty(), plan.stepLength(), LIFT_FRACTION * leg.reach());
+            double fx = hip[i].x() + leg.side() * 0.3 * leg.reach(), fz = hip[i].z() + step.z();
+            target[i] = new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
+
+            if (planted[i]) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg));
+        }
+        // Pass 2: crouch just enough that every planted foot reaches the ground (e.g. stepping off a ledge).
+        crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
+        Vec3 down = new Vec3(0, -crouch, 0);
+
+        List<Vec3> spine = new ArrayList<>();
+        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob).add(down));
+
+        List<LegPose> legs = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            GaitPlanner.Leg leg = plan.legs().get(i).leg();
+            Vec3 h = hip[i].add(down);
+            double bone = BONE_FRACTION * leg.reach();
+            Vec3 knee = LegIK.solveKnee(h, target[i], bone, bone, poleFor(leg));
+            Vec3 foot = LegIK.reachedFoot(h, target[i], bone, bone);
+            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i]));
+        }
+        return new Pose(spine, legs, bodyHeight + terrain.lift() - crouch);
+    }
+
+    /** The most the body may crouch, as a fraction of its standing height. */
+    static final double MAX_CROUCH = 0.4;
+
+    /** How far the hip must drop for a straight-ish leg (98% of full length) to reach the target. */
+    static double crouchNeeded(Vec3 hip, Vec3 target, GaitPlanner.Leg leg) {
+        double reach = 2 * BONE_FRACTION * leg.reach() * 0.98;
+        double dx = hip.x() - target.x(), dz = hip.z() - target.z();
+        double horizontal2 = dx * dx + dz * dz;
+        if (horizontal2 >= reach * reach) return 0; // too far sideways; crouching won't help
+        double allowedHipY = target.y() + Math.sqrt(reach * reach - horizontal2);
+        return Math.max(0, hip.y() - allowedHipY);
+    }
+
+    /** Body lift and tilt fitted to the ground under the feet's rest positions. */
+    record Terrain(double lift, double slope) {}
+
+    Terrain fitTerrain(GroundHeight ground) {
+        if (plan.legs().isEmpty()) {
+            double back = ground.at(0, -genome.spineLength() / 2), front = ground.at(0, genome.spineLength() / 2);
+            return new Terrain((back + front) / 2, clampSlope((front - back) / genome.spineLength()));
+        }
+        // Least-squares line through (z, height) of each leg's rest foot: lift at z = 0, slope along z.
+        double n = 0, sz = 0, sh = 0, szz = 0, szh = 0;
+        for (GaitPlanner.LegPhase lp : plan.legs()) {
+            GaitPlanner.Leg leg = lp.leg();
+            Vec3 base = spinePoint(leg.seg());
+            double x = leg.side() * (radiusAt(leg.seg()) * 0.8 + 0.3 * leg.reach());
+            double z = base.z(), h = ground.at(x, z);
+            n++; sz += z; sh += h; szz += z * z; szh += z * h;
+        }
+        double denom = n * szz - sz * sz;
+        double slope = Math.abs(denom) < 1e-9 ? 0 : (n * szh - sz * sh) / denom;
+        slope = clampSlope(slope);
+        double lift = (sh - slope * sz) / n;
+        return new Terrain(lift, slope);
+    }
+
+    private static double clampSlope(double s) { return Math.max(-MAX_SLOPE, Math.min(MAX_SLOPE, s)); }
+
+    /** Applies terrain lift and tilt, sideways bend, and vertical bob to a rest-pose spine point. */
+    private Vec3 shape(Vec3 p, Terrain t, double bend, double bob) {
+        double x = p.x() + bend * p.z() * p.z();
+        double y = p.y() + t.lift() + t.slope() * p.z() + bob;
+        return new Vec3(x, y, p.z());
+    }
+
+    /**
+     * Which way a knee bends. Front legs bend back like elbows; the rest bend forward like knees.
+     * A little outward splay on side legs keeps left and right legs from crossing under the body.
+     */
+    static Vec3 poleFor(GaitPlanner.Leg leg) {
+        double forward = leg.seg() > FRONT_LEG_SEG ? -1 : 1;
+        return new Vec3(0.3 * leg.side(), 0, forward).normalize();
+    }
+
+    /** Legs attached further forward than this count as front legs. */
+    static final double FRONT_LEG_SEG = 0.6;
+}

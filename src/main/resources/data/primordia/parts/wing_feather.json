@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/wing_feather",
+ "slot": "wing",
+ "socket": "side",
+ "complexity": 22,
+ "cost": 90,
+ "reach": 0.75,
+ "stats": {
+  "speed": 0.03,
+  "jump": 0.12
+ },
+ "abilities": [
+  "primordia:glide"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_jungle"
+ }
+}

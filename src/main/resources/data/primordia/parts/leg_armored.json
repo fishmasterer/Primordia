@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/leg_armored",
+ "slot": "leg",
+ "socket": "side",
+ "complexity": 12,
+ "cost": 50,
+ "reach": 0.6,
+ "stats": {
+  "health": 4,
+  "defence": 2,
+  "speed": -0.005
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_badlands"
+ }
+}

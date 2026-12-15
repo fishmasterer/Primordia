@@ -1,0 +1,714 @@
+package dev.primordia.core;
+
+import dev.primordia.core.anim.FootCycle;
+import dev.primordia.core.anim.GaitPlanner;
+import dev.primordia.core.anim.GaitPlanner.Gait;
+import dev.primordia.core.anim.GaitPlanner.GaitPlan;
+import dev.primordia.core.anim.LegIK;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.SpineSpring;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.part.CreatureProfile;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.GenomeValidator.PlayerContext;
+import dev.primordia.core.part.GenomeValidator.Violation;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Dependency-free tests for the core (no JUnit needed): run with
+ * {@code java -cp out dev.primordia.core.CoreTests}. In the Gradle build these can move to JUnit unchanged.
+ */
+public final class CoreTests {
+    private static int passed, failed;
+
+    static final PartLookup PARTS = PartLookup.of(Map.of(
+            "primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20,
+                    new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6),
+            "primordia:leg_fast", new PartDefinition("primordia:leg_fast", PartSlot.LEG, 10, 35,
+                    new Stats(0, 0.04, 0, 0, 0, 0.05), Set.of("primordia:sprint"), 0.7),
+            "primordia:mouth_crusher", new PartDefinition("primordia:mouth_crusher", PartSlot.MOUTH, 12, 60,
+                    new Stats(0, 0, 4, 0, 1, 0), Set.of("primordia:bite"), 0.3),
+            "primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 25,
+                    new Stats(0, 0, 0, 3, 0, 0), Set.of("primordia:intimidate"), 0.4),
+            "primordia:wing_membrane", new PartDefinition("primordia:wing_membrane", PartSlot.WING, 20, 80,
+                    new Stats(0, 0.02, 0, 0, 2, 0.1), Set.of("primordia:glide"), 0.9),
+            "primordia:eyes_basic", new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5,
+                    new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1),
+            "primordia:fin_tail", new PartDefinition("primordia:fin_tail", PartSlot.FIN, 8, 30,
+                    new Stats(0, 0.02, 0, 0, 0, 0), Set.of("primordia:swim"), 0.4),
+            "primordia:arm_claw", new PartDefinition("primordia:arm_claw", PartSlot.ARM, 10, 45,
+                    new Stats(0, 0, 3, 0, 0, 0), Set.of("primordia:dig"), 0.6),
+            "primordia:arm_pincer", new PartDefinition("primordia:arm_pincer", PartSlot.ARM, 10, 45,
+                    new Stats(0, 0, 3, 1, 0, 0), Set.of(), 0.6),
+            "primordia:arm_grasper", new PartDefinition("primordia:arm_grasper", PartSlot.ARM, 10, 45,
+                    new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.6)));
+
+    static final Set<String> ALL_UNLOCKED = Set.of("primordia:leg_stout", "primordia:leg_fast",
+            "primordia:mouth_crusher", "primordia:spikes_back", "primordia:wing_membrane");
+
+    static PartPlacement place(String id, double seg, double angle, double scale, boolean mirror) {
+        return new PartPlacement(id, seg, angle, Vec3.ZERO, scale, mirror);
+    }
+
+    static Genome genome(List<PartPlacement> parts) {
+        return new Genome(1, UUID.randomUUID(), "Gravelback", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.5, 0.45, -10), new SpineSegment(1, 0.25, 15)),
+                1.6, parts, Paint.DEFAULT, 1, 0);
+    }
+
+    /** The example creature from the design doc: 4 stout legs, crusher mouth, back spikes. */
+    static Genome gravelback() {
+        return genome(List.of(
+                place("primordia:leg_stout", 0.2, 90, 1.0, true),
+                place("primordia:leg_stout", 0.8, 90, 1.0, true),
+                place("primordia:mouth_crusher", 1.0, 0, 1.2, false),
+                place("primordia:spikes_back", 0.5, 0, 0.8, false)));
+    }
+
+    public static void main(String[] args) {
+        statsAndAbilities();
+        editCostChargesOnlyNewInstances();
+        validGenomePasses();
+        validatorCatchesProblems();
+        sizeLimit();
+        gaitSelection();
+        trotPairsAreDiagonal();
+        waveGaitSeparatesSides();
+        footCycleIsContinuousAndDoesNotSlide();
+        frequencyMatchesBodySpeed();
+        ikKeepsBoneLengths();
+        ikBendsTowardPole();
+        rigPlantsFeetAndKeepsBones();
+        feetLandOnSteps();
+        bodyTiltsUpSlopes();
+        bendCurvesIntoTurns();
+        springSettlesAndStaysBounded();
+        idleBreathesOnlyWhenStill();
+        meshIsWellFormed();
+        meshFollowsPoseAndSymmetry();
+        editsWork();
+        dietsComeFromMouths();
+        unlockHintsReadWell();
+        dnaRewardsAreBalanced();
+        fossilsRollFairly();
+        wildDesignsAreValidAndVaried();
+        companionRules();
+        bodyRules();
+        animatorMatchesOldBehaviour();
+        bodyGaps();
+        armsMove();
+
+        System.out.printf("%n%d passed, %d failed%n", passed, failed);
+        if (failed > 0) System.exit(1);
+    }
+
+    // ---- stats -------------------------------------------------------------------------------------------
+
+    static void statsAndAbilities() {
+        CreatureProfile p = StatCalculator.profile(gravelback(), PARTS);
+        // 4 legs x 8 + mouth 12 + spikes 6
+        check("complexity sums instances", p.complexity() == 50);
+        // base 10 + 4 legs x 2
+        near("health from legs", p.stats().health(), 18);
+        // base 1 + 4 x 1.2 scale
+        near("attack scales with part size", p.stats().attack(), 5.8);
+        near("defence from legs and spikes", p.stats().defence(), 4 + 3 * 0.8);
+        check("abilities collected", p.abilities().equals(Set.of("primordia:bite", "primordia:intimidate")));
+        check("legs give locomotion", p.canMove());
+    }
+
+    static void editCostChargesOnlyNewInstances() {
+        Genome before = gravelback();
+        List<PartPlacement> parts = new ArrayList<>(before.parts());
+        parts.add(place("primordia:leg_stout", 0.5, 90, 1.0, true)); // +2 stout legs = 40
+        parts.add(place("primordia:wing_membrane", 0.6, 60, 1.0, true)); // +2 wings = 160
+        Genome after = before.withParts(parts);
+        check("edit cost = new instances only", StatCalculator.editCost(before, after, PARTS) == 200);
+        check("no change costs nothing", StatCalculator.editCost(before, before, PARTS) == 0);
+        check("new creature pays for everything", StatCalculator.editCost(null, before, PARTS) == 80 + 60 + 25);
+    }
+
+    // ---- validation --------------------------------------------------------------------------------------
+
+    static void validGenomePasses() {
+        List<Violation> v = GenomeValidator.validate(null, gravelback(), PARTS, new PlayerContext(ALL_UNLOCKED, 500));
+        check("example creature is valid " + v, v.isEmpty());
+    }
+
+    static void validatorCatchesProblems() {
+        Genome noLegs = genome(List.of(place("primordia:mouth_crusher", 1.0, 0, 1.0, false)));
+        check("no locomotion flagged", codes(noLegs, 500, ALL_UNLOCKED).contains("no_locomotion"));
+
+        check("locked part flagged", codes(gravelback(), 500, Set.of("primordia:mouth_crusher")).contains("locked_part"));
+        check("not enough DNA flagged", codes(gravelback(), 10, ALL_UNLOCKED).contains("not_enough_dna"));
+
+        Genome badScale = genome(List.of(place("primordia:leg_stout", 0.5, 90, 3.0, true)));
+        check("bad scale flagged", codes(badScale, 500, ALL_UNLOCKED).contains("bad_scale"));
+
+        Genome unknown = genome(List.of(place("othermod:tentacle", 0.5, 90, 1.0, true)));
+        check("unknown part flagged", codes(unknown, 500, ALL_UNLOCKED).contains("unknown_part"));
+
+        List<PartPlacement> many = new ArrayList<>();
+        for (int i = 0; i < 13; i++) many.add(place("primordia:leg_stout", i / 13.0, 90, 0.5, true));
+        Set<String> c = codes(genome(many), 10_000, ALL_UNLOCKED);
+        check("too many parts flagged", c.contains("too_many_parts"));
+        check("over complexity flagged", c.contains("over_complexity"));
+    }
+
+    static void sizeLimit() {
+        Genome huge = genome(List.of(place("primordia:wing_membrane", 0.5, 90, 1.5, true),
+                place("primordia:leg_stout", 0.5, 90, 1.0, true)));
+        check("wide wingspan flagged as too big", codes(huge, 1000, ALL_UNLOCKED).contains("too_big"));
+    }
+
+    static Set<String> codes(Genome g, int dna, Set<String> unlocked) {
+        Set<String> out = new java.util.HashSet<>();
+        for (Violation v : GenomeValidator.validate(null, g, PARTS, new PlayerContext(unlocked, dna))) out.add(v.code());
+        return out;
+    }
+
+    // ---- gait --------------------------------------------------------------------------------------------
+
+    static GaitPlan planFor(Genome g) {
+        return GaitPlanner.plan(GaitPlanner.extractLegs(g, PARTS));
+    }
+
+    static void gaitSelection() {
+        check("no legs -> crawl", planFor(genome(List.of(place("primordia:mouth_crusher", 1, 0, 1, false)))).gait() == Gait.CRAWL);
+        check("one leg -> hop", planFor(genome(List.of(place("primordia:leg_stout", 0.5, 180, 1, false)))).gait() == Gait.HOP);
+        check("two legs -> biped", planFor(genome(List.of(place("primordia:leg_fast", 0.4, 90, 1, true)))).gait() == Gait.BIPED);
+        check("four legs in two pairs -> trot", planFor(gravelback()).gait() == Gait.TROT);
+        Genome six = genome(List.of(place("primordia:leg_stout", 0.1, 90, 1, true),
+                place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:leg_stout", 0.9, 90, 1, true)));
+        check("six legs -> wave", planFor(six).gait() == Gait.WAVE);
+        check("mirrored placements make left and right legs", GaitPlanner.extractLegs(six, PARTS).size() == 6);
+    }
+
+    static void trotPairsAreDiagonal() {
+        GaitPlan plan = planFor(gravelback());
+        for (GaitPlanner.LegPhase a : plan.legs()) {
+            for (GaitPlanner.LegPhase b : plan.legs()) {
+                if (a == b || Math.abs(a.offset() - b.offset()) > 1e-9) continue;
+                boolean diagonal = a.leg().side() != b.leg().side() && a.leg().seg() != b.leg().seg();
+                check("legs in step together are diagonal", diagonal);
+            }
+        }
+    }
+
+    static void waveGaitSeparatesSides() {
+        Genome six = genome(List.of(place("primordia:leg_stout", 0.1, 90, 1, true),
+                place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:leg_stout", 0.9, 90, 1, true)));
+        GaitPlan plan = planFor(six);
+        for (GaitPlanner.LegPhase a : plan.legs()) {
+            for (GaitPlanner.LegPhase b : plan.legs()) {
+                if (a.leg().seg() == b.leg().seg() && a.leg().side() != b.leg().side()) {
+                    near("left/right of a rank are half a cycle apart",
+                            FootCycle.wrap(a.offset() - b.offset()), 0.5, 1e-9);
+                }
+            }
+        }
+        // At any moment, at least 3 of 6 feet are planted (static stability).
+        boolean stable = true;
+        for (int i = 0; i < 100; i++) {
+            double t = i / 100.0;
+            long planted = plan.legs().stream().filter(l -> FootCycle.isPlanted(t + l.offset(), plan.duty())).count();
+            stable &= planted >= 3;
+        }
+        check("wave gait keeps 3+ feet down", stable);
+    }
+
+    static void footCycleIsContinuousAndDoesNotSlide() {
+        double duty = 0.6, L = 0.5, lift = 0.15;
+        // Continuity across the stance/swing boundary and the wrap-around.
+        near("touchdown == end of swing", FootCycle.footOffset(0, duty, L, lift).z(), FootCycle.footOffset(0.999999, duty, L, lift).z(), 1e-4);
+        near("lift-off == start of swing", FootCycle.footOffset(duty - 1e-9, duty, L, lift).z(), FootCycle.footOffset(duty, duty, L, lift).z(), 1e-4);
+        // Planted foot stays on the ground and moves at a constant rate.
+        double z1 = FootCycle.footOffset(0.1, duty, L, lift).z(), z2 = FootCycle.footOffset(0.2, duty, L, lift).z();
+        double z3 = FootCycle.footOffset(0.3, duty, L, lift).z();
+        near("stance is linear", z1 - z2, z2 - z3, 1e-9);
+        near("stance foot on ground", FootCycle.footOffset(0.3, duty, L, lift).y(), 0);
+        near("peak lift mid-swing", FootCycle.footOffset(duty + (1 - duty) / 2, duty, L, lift).y(), lift, 1e-9);
+    }
+
+    static void frequencyMatchesBodySpeed() {
+        GaitPlan plan = planFor(gravelback());
+        double v = 2.0; // blocks per second
+        double f = plan.frequency(v);
+        // During stance the foot covers stepLength in duty/f seconds -> foot speed must equal body speed.
+        double footSpeed = plan.stepLength() / (plan.duty() / f);
+        near("planted feet don't slide", footSpeed, v, 1e-9);
+        check("standing still means no stepping", plan.frequency(0) == 0);
+    }
+
+    // ---- IK ----------------------------------------------------------------------------------------------
+
+    static void ikKeepsBoneLengths() {
+        Vec3 hip = new Vec3(0, 1, 0);
+        double upper = 0.35, lower = 0.4;
+        Vec3[] targets = { new Vec3(0, 0.4, 0.1), new Vec3(0.2, 0.5, -0.2), new Vec3(0, 0.95, 0), new Vec3(0, -3, 0) };
+        for (Vec3 target : targets) {
+            Vec3 knee = LegIK.solveKnee(hip, target, upper, lower, new Vec3(0, 0, 1));
+            Vec3 foot = LegIK.reachedFoot(hip, target, upper, lower);
+            near("thigh length kept", hip.distanceTo(knee), upper, 1e-5);
+            near("shin length kept", knee.distanceTo(foot), lower, 1e-5);
+        }
+        Vec3 reachable = new Vec3(0, 0.45, 0.1);
+        near("reachable target is reached", LegIK.reachedFoot(hip, reachable, upper, lower).distanceTo(reachable), 0, 1e-9);
+    }
+
+    static void ikBendsTowardPole() {
+        Vec3 hip = new Vec3(0, 1, 0), target = new Vec3(0, 0.5, 0);
+        Vec3 kneeFwd = LegIK.solveKnee(hip, target, 0.35, 0.35, new Vec3(0, 0, 1));
+        Vec3 kneeBack = LegIK.solveKnee(hip, target, 0.35, 0.35, new Vec3(0, 0, -1));
+        check("knee bends forward with forward pole", kneeFwd.z() > 0.1);
+        check("knee bends backward with backward pole", kneeBack.z() < -0.1);
+    }
+
+    // ---- rig ---------------------------------------------------------------------------------------------
+
+    static void rigPlantsFeetAndKeepsBones() {
+        dev.primordia.core.anim.CreatureRig rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        boolean feetOk = true, bonesOk = true, kneesUp = true;
+        for (int i = 0; i < 50; i++) {
+            var pose = rig.pose(i / 50.0, dev.primordia.core.anim.CreatureRig.FLAT);
+            check("pose has 4 legs", pose.legs().size() == 4);
+            for (var leg : pose.legs()) {
+                double bone = 0.55 * leg.leg().reach();
+                if (leg.planted()) feetOk &= Math.abs(leg.foot().y()) < 1e-6;
+                else feetOk &= leg.foot().y() >= -1e-6;
+                bonesOk &= Math.abs(leg.hip().distanceTo(leg.knee()) - bone) < 1e-5;
+                bonesOk &= Math.abs(leg.knee().distanceTo(leg.foot()) - bone) < 1e-5;
+                kneesUp &= leg.knee().y() > leg.foot().y();
+            }
+        }
+        check("planted feet on the ground, swinging feet above it", feetOk);
+        check("rig keeps bone lengths through the cycle", bonesOk);
+        check("knees sit above feet", kneesUp);
+        var p = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        check("head is in front of tail", p.spine().get(8).z() > p.spine().get(0).z());
+        near("spine roughly keeps its length", p.spine().get(8).distanceTo(p.spine().get(0)), 1.6, 0.05);
+    }
+
+    // ---- terrain and motion ------------------------------------------------------------------------------
+
+    /** A half-slab step: ground is 0.25 higher in front of z = 0.3. */
+    static final CreatureRig.GroundHeight STEP = (x, z) -> z > 0.3 ? 0.25 : 0.0;
+
+    static void feetLandOnSteps() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        boolean onGround = true, bones = true, kneesUp = true;
+        for (int i = 0; i < 60; i++) {
+            var pose = rig.pose(i / 60.0, STEP);
+            for (var leg : pose.legs()) {
+                double g = STEP.at(leg.foot().x(), leg.foot().z());
+                double bone = 0.55 * leg.leg().reach();
+                if (leg.planted()) onGround &= Math.abs(leg.foot().y() - g) < 1e-6;
+                bones &= Math.abs(leg.hip().distanceTo(leg.knee()) - bone) < 1e-5
+                        && Math.abs(leg.knee().distanceTo(leg.foot()) - bone) < 1e-5;
+                kneesUp &= leg.knee().y() > leg.foot().y() - 1e-9;
+            }
+        }
+        check("planted feet stand on the step they're over", onGround);
+        check("bone lengths hold on a step", bones);
+        check("knees stay above feet on a step", kneesUp);
+    }
+
+    static void bodyTiltsUpSlopes() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        CreatureRig.GroundHeight slope = (x, z) -> 0.3 * z;
+        var flat = rig.pose(0, CreatureRig.FLAT);
+        var up = rig.pose(0, slope);
+        double flatRise = flat.spine().get(8).y() - flat.spine().get(0).y();
+        double upRise = up.spine().get(8).y() - up.spine().get(0).y();
+        near("body tilts to match a 0.3 slope", upRise - flatRise, 0.3 * 1.6, 0.03);
+        CreatureRig.GroundHeight cliff = (x, z) -> 5 * z;
+        var steep = rig.pose(0, cliff);
+        check("tilt is capped on cliffs", steep.spine().get(8).y() - steep.spine().get(0).y() - flatRise < 0.6 * 1.6 + 0.05);
+    }
+
+    static void bendCurvesIntoTurns() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        var straight = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT);
+        var turning = rig.pose(new CreatureRig.Motion(0, 0, 0.5, 1), CreatureRig.FLAT);
+        near("straight spine stays on the centre line", straight.spine().get(0).x(), 0);
+        check("bend moves head and tail to the same side", turning.spine().get(0).x() > 0.1 && turning.spine().get(8).x() > 0.1);
+        near("bend leaves the middle in place", turning.spine().get(4).x(), 0, 0.02);
+    }
+
+    static void springSettlesAndStaysBounded() {
+        SpineSpring s = new SpineSpring();
+        double target = SpineSpring.targetForTurnRate(2.0);
+        double peak = 0;
+        for (int i = 0; i < 40; i++) peak = Math.max(peak, s.update(target, 0.05));
+        near("spring settles on its target within 2 s", s.bend(), target, 0.01);
+        check("spring overshoot is small", peak < target * 1.1);
+        for (int i = 0; i < 40; i++) s.update(0, 0.05);
+        near("spring returns to straight", s.bend(), 0, 0.01);
+        SpineSpring wild = new SpineSpring();
+        for (int i = 0; i < 100; i++) wild.update(i % 2 == 0 ? 50 : -50, 5.0);
+        check("spring stays bounded under lag spikes", Math.abs(wild.bend()) <= SpineSpring.MAX_BEND);
+    }
+
+    static void idleBreathesOnlyWhenStill() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        double a = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT).spine().get(4).y();
+        double b = rig.pose(new CreatureRig.Motion(0, 1, 0, 0), CreatureRig.FLAT).spine().get(4).y();
+        check("standing creature breathes", Math.abs(a - b) > 0.005);
+        double c = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT).spine().get(4).y();
+        double d = rig.pose(new CreatureRig.Motion(0, 1, 0, 1), CreatureRig.FLAT).spine().get(4).y();
+        near("walking creature doesn't breathe-bob", c, d, 1e-9);
+    }
+
+    // ---- mesh --------------------------------------------------------------------------------------------
+
+    static Genome decorated() {
+        return genome(List.of(
+                place("primordia:leg_stout", 0.2, 90, 1.0, true),
+                place("primordia:leg_stout", 0.8, 90, 1.0, true),
+                place("primordia:mouth_crusher", 1.0, 0, 1.0, false),
+                place("primordia:spikes_back", 0.5, 0, 1.0, false),
+                place("primordia:eyes_basic", 0.95, 40, 1.0, true),
+                place("primordia:wing_membrane", 0.6, 70, 0.6, true),
+                place("primordia:fin_tail", 0.0, 0, 1.0, false)));
+    }
+
+    static void meshIsWellFormed() {
+        Genome g = decorated();
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        var pose = rig.pose(new CreatureRig.Motion(0.3, 1, 0.4, 1), (x, z) -> 0.2 * z);
+        var boxes = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
+        // body 8 + 4 legs x 4 + mouth 2 + spikes 3 + eyes 2x2 + wings 2x2 + fin 1
+        check("expected box count (got " + boxes.size() + ")", boxes.size() == 8 + 16 + 2 + 3 + 4 + 4 + 1);
+        boolean ok = true;
+        for (var b : boxes) {
+            ok &= b.hx() > 0 && b.hy() > 0 && b.hz() > 0;
+            ok &= Math.abs(b.ax().length() - 1) < 1e-6 && Math.abs(b.ay().length() - 1) < 1e-6 && Math.abs(b.az().length() - 1) < 1e-6;
+            ok &= Math.abs(b.ax().dot(b.ay())) < 1e-6 && Math.abs(b.ay().dot(b.az())) < 1e-6 && Math.abs(b.az().dot(b.ax())) < 1e-6;
+            ok &= b.ax().cross(b.ay()).distanceTo(b.az()) < 1e-6; // right-handed
+            ok &= Double.isFinite(b.center().x() + b.center().y() + b.center().z());
+        }
+        check("every box has positive size and an orthonormal right-handed frame", ok);
+    }
+
+    static void meshFollowsPoseAndSymmetry() {
+        Genome g = decorated();
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        var pose = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
+        var boxes = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
+        var leg = pose.legs().get(0);
+        Vec3 thighMid = leg.hip().add(leg.knee()).scale(0.5);
+        check("a thigh box sits between hip and knee",
+                boxes.stream().anyMatch(b -> b.center().distanceTo(thighMid) < 1e-6));
+        Vec3 head = pose.spine().get(pose.spine().size() - 1);
+        check("mouth boxes sit in front of the head",
+                boxes.stream().filter(b -> b.paint() == dev.primordia.core.anim.OrientedBox.Paint.ACCENT)
+                        .anyMatch(b -> b.center().z() > head.z()));
+        // Mirrored eyes and wings: for every box with x > 0.05 there's a mirror box at -x.
+        // (Legs are left out on purpose: gaits put left and right legs at different phases.)
+        Genome noLegs = g.withParts(g.parts().stream().filter(p -> !p.partId().contains("leg")).toList());
+        CreatureRig rig2 = new CreatureRig(noLegs, PARTS);
+        var sym = dev.primordia.core.anim.BodyMesher.build(noLegs, PARTS, rig2, rig2.pose(0, CreatureRig.FLAT));
+        boolean symmetric = true;
+        for (var b : sym) {
+            if (Math.abs(b.center().x()) < 0.05) continue;
+            Vec3 m = new Vec3(-b.center().x(), b.center().y(), b.center().z());
+            symmetric &= sym.stream().anyMatch(o -> o.center().distanceTo(m) < 0.02);
+        }
+        check("mirrored parts produce symmetric boxes", symmetric);
+        Vec3 tail = pose.spine().get(0);
+        check("tail fin extends behind the tail", boxes.stream().anyMatch(b -> b.center().z() < tail.z() - 0.1));
+    }
+
+    // ---- editor edits ------------------------------------------------------------------------------------
+
+    static void editsWork() {
+        Genome g = genome(List.of());
+        PartDefinition leg = PARTS.get("primordia:leg_stout").orElseThrow();
+        Genome one = dev.primordia.core.genome.GenomeEdits.addPart(g, leg);
+        Genome two = dev.primordia.core.genome.GenomeEdits.addPart(one, leg);
+        check("added legs are mirrored at the sides", two.parts().stream().allMatch(p -> p.mirror() && p.angleDeg() == 90));
+        check("second leg pair goes to a different spot", Math.abs(two.parts().get(0).seg() - two.parts().get(1).seg()) > 0.2);
+        check("default quadruped is valid", GenomeValidator.validate(null, two, PARTS,
+                new PlayerContext(ALL_UNLOCKED, 1000)).isEmpty());
+        check("default quadruped trots", planFor(two).gait() == Gait.TROT);
+
+        PartPlacement p = two.parts().get(0);
+        check("seg is clamped", dev.primordia.core.genome.GenomeEdits.withSeg(p, 4).seg() == 1);
+        check("angle wraps", dev.primordia.core.genome.GenomeEdits.withAngle(p, -90).angleDeg() == 270);
+        check("scale is clamped", dev.primordia.core.genome.GenomeEdits.withScale(p, 9).scale() == 1.5);
+        PartPlacement centre = new PartPlacement("primordia:spikes_back", 0.5, 0, Vec3.ZERO, 1, false);
+        check("mirroring a centre part moves it to the side", dev.primordia.core.genome.GenomeEdits.withMirror(centre, true).angleDeg() == 90);
+
+        Genome removed = dev.primordia.core.genome.GenomeEdits.removePart(two, 0);
+        check("remove drops one placement", removed.parts().size() == 1);
+
+        Genome shaped = dev.primordia.core.genome.GenomeEdits.reshape(two, 2.0, 0.3);
+        near("reshape sets length", shaped.spineLength(), 2.0);
+        near("reshape sets thickest radius", shaped.maxRadius(), 0.3);
+        near("reshape keeps taper", shaped.segments().get(0).radius() / shaped.segments().get(1).radius(),
+                two.segments().get(0).radius() / two.segments().get(1).radius());
+        near("reshape clamps length", dev.primordia.core.genome.GenomeEdits.reshape(two, 99, 0.3).spineLength(), 2.6);
+
+        check("blank name keeps the old one", dev.primordia.core.genome.GenomeEdits.withName(two, "  ").name().equals(two.name()));
+        check("long names are cut to 24", dev.primordia.core.genome.GenomeEdits.withName(two, "x".repeat(40)).name().length() == 24);
+    }
+
+    // ---- helpers -----------------------------------------------------------------------------------------
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+
+    static void near(String name, double actual, double expected) { near(name, actual, expected, 1e-6); }
+
+    static void near(String name, double actual, double expected, double tol) {
+        check(name + " (got " + actual + ", want " + expected + ")", Math.abs(actual - expected) <= tol);
+    }
+
+    // ---- progression (M3) --------------------------------------------------------------------------------
+
+    static PartDefinition mouth(String id, dev.primordia.core.progress.Diet diet) {
+        return new PartDefinition(id, PartSlot.MOUTH, 4, 10, Stats.ZERO, Set.of(), 0.2, diet,
+                dev.primordia.core.progress.UnlockRule.STARTER);
+    }
+
+    static void dietsComeFromMouths() {
+        var D = dev.primordia.core.progress.Diet.class;
+        var herb = dev.primordia.core.progress.Diet.HERBIVORE;
+        var carn = dev.primordia.core.progress.Diet.CARNIVORE;
+        PartLookup parts = PartLookup.of(Map.of(
+                "t:grazer", mouth("t:grazer", herb),
+                "t:fang", mouth("t:fang", carn),
+                "t:leg", new PartDefinition("t:leg", PartSlot.LEG, 8, 20, Stats.ZERO, Set.of(), 0.6,
+                        carn, dev.primordia.core.progress.UnlockRule.STARTER))); // a diet on a leg is ignored
+        Genome none = genome(List.of(place("t:leg", 0.3, 90, 1, true)));
+        Genome grazer = genome(List.of(place("t:leg", 0.3, 90, 1, true), place("t:grazer", 1, 0, 1, false)));
+        Genome both = genome(List.of(place("t:grazer", 1, 0, 1, false), place("t:fang", 0.9, 0, 1, false)));
+        check("no mouth means no diet", dev.primordia.core.progress.Diet.of(none, parts) == dev.primordia.core.progress.Diet.NONE);
+        check("plant mouth makes a herbivore", dev.primordia.core.progress.Diet.of(grazer, parts) == herb);
+        check("plant + meat mouths make an omnivore",
+                dev.primordia.core.progress.Diet.of(both, parts) == dev.primordia.core.progress.Diet.OMNIVORE);
+        check("herbivore refuses meat", !herb.accepts(true) && herb.accepts(false));
+        check("carnivore refuses plants", carn.accepts(true) && !carn.accepts(false));
+        check("diet ids parse back", dev.primordia.core.progress.Diet.parse("carnivore").orElse(null) == carn
+                && dev.primordia.core.progress.Diet.parse("rocks").isEmpty() && D != null);
+    }
+
+    static void unlockHintsReadWell() {
+        var fossil = new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.FOSSIL, "minecraft:is_badlands", 0);
+        var ocean = new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.FOSSIL, "minecraft:is_ocean", 0);
+        var loot = new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.LOOT, "minecraft:chests/desert_pyramid", 2);
+        check("fossil hint names the biome", fossil.hint().equals("Dig up fossils in badlands"));
+        check("ocean hint is plural", ocean.hint().equals("Dig up fossils in oceans"));
+        check("loot hint names the chest", loot.hint().equals("Find a sample in desert pyramid chests"));
+        check("loot chance is clamped to 1", loot.chance() == 1.0);
+    }
+
+    static void dnaRewardsAreBalanced() {
+        int zombie = dev.primordia.core.progress.DnaRewards.kill(20, true, true);
+        int cow = dev.primordia.core.progress.DnaRewards.kill(10, false, true);
+        int warden = dev.primordia.core.progress.DnaRewards.kill(500, true, true);
+        int zombieByPlayer = dev.primordia.core.progress.DnaRewards.kill(20, true, false);
+        check("zombie kill is worth a few DNA (" + zombie + ")", zombie >= 4 && zombie <= 10);
+        check("hostiles are worth more than animals", zombie > cow);
+        check("big kills are capped at 40", warden == 40);
+        check("your own kill pays half of your creature's", zombieByPlayer < zombie && zombieByPlayer >= 1);
+        check("a tiny mob still pays 1", dev.primordia.core.progress.DnaRewards.kill(1, false, false) == 1);
+        check("first meal pays its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 8);
+        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 4
+                && dev.primordia.core.progress.DnaRewards.food(8, 7) == 1);
+        check("no nutrition, no DNA", dev.primordia.core.progress.DnaRewards.food(0, 0) == 0);
+        int starter = 100, legCost = 20;
+        check("a new biome buys most of a leg", dev.primordia.core.progress.DnaRewards.NEW_BIOME * 2 >= legCost
+                && dev.primordia.core.progress.DnaRewards.NEW_BIOME < starter);
+    }
+
+    static void fossilsRollFairly() {
+        var rng = new java.util.Random(42);
+        List<String> parts = List.of("a", "b");
+        int unlocks = 0, n = 10_000;
+        Map<String, Integer> seen = new java.util.HashMap<>();
+        boolean dnaInRange = true;
+        for (int i = 0; i < n; i++) {
+            var f = dev.primordia.core.progress.DnaRewards.fossil(parts, rng);
+            if (f.part().isPresent()) { unlocks++; seen.merge(f.part().get(), 1, Integer::sum); }
+            else dnaInRange &= f.dna() >= dev.primordia.core.progress.DnaRewards.FOSSIL_MIN
+                    && f.dna() <= dev.primordia.core.progress.DnaRewards.FOSSIL_MAX;
+        }
+        double rate = unlocks / (double) n;
+        check("fossils hold a part about 35% of the time (" + rate + ")", Math.abs(rate - 0.35) < 0.02);
+        check("both candidate parts can come up", seen.size() == 2 && Math.abs(seen.get("a") - seen.get("b")) < n * 0.05);
+        check("otherwise fossils pay 8-20 DNA", dnaInRange);
+        boolean neverPart = true;
+        for (int i = 0; i < 1000; i++) neverPart &= dev.primordia.core.progress.DnaRewards.fossil(List.of(), rng).part().isEmpty();
+        check("with nothing left to find, fossils only pay DNA", neverPart);
+    }
+
+    // ---- M4: wild designs and companion rules ------------------------------------------------------------
+
+    static void wildDesignsAreValidAndVaried() {
+        var starter = dev.primordia.core.progress.UnlockRule.STARTER;
+        PartDefinition stout = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, starter);
+        PartDefinition basicMouth = mouth("primordia:mouth_basic", dev.primordia.core.progress.Diet.OMNIVORE);
+        PartDefinition eyes = new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1);
+        PartDefinition crusher = new PartDefinition("primordia:mouth_crusher", PartSlot.MOUTH, 12, 60, new Stats(0, 0, 4, 0, 1, 0),
+                Set.of("primordia:bite"), 0.3, dev.primordia.core.progress.Diet.CARNIVORE, dev.primordia.core.progress.UnlockRule.NONE);
+        PartDefinition wing = new PartDefinition("primordia:wing_membrane", PartSlot.WING, 20, 80, new Stats(0, 0.02, 0, 0, 2, 0.1),
+                Set.of("primordia:glide"), 0.9);
+        PartDefinition fin = new PartDefinition("primordia:fin_tail", PartSlot.FIN, 8, 30, new Stats(0, 0.02, 0, 0, 0, 0), Set.of("primordia:swim"), 0.4);
+        Map<String, PartDefinition> all = new java.util.HashMap<>();
+        for (PartDefinition d : List.of(stout, basicMouth, eyes, crusher, wing, fin)) all.put(d.id(), d);
+        PartLookup lookup = PartLookup.of(all);
+        List<PartDefinition> common = List.of(stout, basicMouth, eyes);
+
+        boolean allValid = true, nativeUsed = false;
+        Set<String> names = new java.util.HashSet<>();
+        Set<Integer> legCounts = new java.util.HashSet<>();
+        for (int seed = 0; seed < 300; seed++) {
+            Genome g = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), common, List.of(crusher, wing, fin), lookup);
+            allValid &= dev.primordia.core.wild.WildDesigns.valid(g, lookup);
+            nativeUsed |= g.parts().stream().anyMatch(p -> p.partId().equals("primordia:mouth_crusher"));
+            names.add(g.name());
+            legCounts.add((int) g.parts().stream().filter(p -> p.partId().equals("primordia:leg_stout")).count());
+        }
+        check("300 wild designs are all valid and can move", allValid);
+        check("wild designs use the biome's native parts", nativeUsed);
+        check("wild designs vary (names " + names.size() + ", leg pair counts " + legCounts + ")", names.size() > 20 && legCounts.size() >= 3);
+        Genome a = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
+        Genome b = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
+        check("same seed gives the same design", a.parts().equals(b.parts()) && a.name().equals(b.name()));
+        check("plain biomes still give valid creatures", dev.primordia.core.wild.WildDesigns.valid(a, lookup));
+    }
+
+    static void companionRules() {
+        var O = dev.primordia.core.companion.Order.class;
+        check("orders cycle follow, stay, hunt", dev.primordia.core.companion.Order.FOLLOW.next() == dev.primordia.core.companion.Order.STAY
+                && dev.primordia.core.companion.Order.STAY.next() == dev.primordia.core.companion.Order.HUNT
+                && dev.primordia.core.companion.Order.HUNT.next() == dev.primordia.core.companion.Order.FOLLOW && O != null);
+        check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
+        check("no allies, no pack bonus", dev.primordia.core.companion.CompanionRules.packMultiplier(0) == 1.0);
+        check("one ally adds 20%", Math.abs(dev.primordia.core.companion.CompanionRules.packMultiplier(1) - 1.2) < 1e-9);
+        check("pack bonus is capped", dev.primordia.core.companion.CompanionRules.packMultiplier(10) == dev.primordia.core.companion.CompanionRules.PACK_BONUS_CAP);
+        check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
+                > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
+        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
+    }
+
+    // ---- playing as your creature ------------------------------------------------------------------------
+
+    static void bodyRules() {
+        var R = dev.primordia.core.progress.DietRules.class;
+        var omni = dev.primordia.core.progress.Diet.OMNIVORE;
+        var herb = dev.primordia.core.progress.Diet.HERBIVORE;
+        check("right food for a specialist costs nothing", dev.primordia.core.progress.DietRules.hungerPenalty(herb, true, 8) == 0 && R != null);
+        check("wrong food gives a quarter", dev.primordia.core.progress.DietRules.hungerPenalty(herb, false, 8) == 6);
+        check("omnivores get a little less", dev.primordia.core.progress.DietRules.hungerPenalty(omni, true, 8) == 1);
+        check("tools without graspers work at 70%", dev.primordia.core.companion.CompanionRules.mineSpeed(false, true, 1) == 0.7);
+        check("graspers use tools fully", dev.primordia.core.companion.CompanionRules.mineSpeed(true, true, 1) == 1.0);
+        check("strong jaws dig faster bare-handed", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 6) > 1.4);
+        var lunge = dev.primordia.core.companion.ActiveAbility.LUNGE;
+        check("lunge needs bite", lunge.availableWith(Set.of("primordia:bite")) && !lunge.availableWith(Set.of()));
+        check("cooldown counts down", lunge.cooldownLeft(100, 130) == 30 && lunge.cooldownLeft(100, 500) == 0);
+        check("three ability slots", dev.primordia.core.companion.ActiveAbility.slot(2).isPresent()
+                && dev.primordia.core.companion.ActiveAbility.slot(3).isEmpty());
+    }
+
+    static void animatorMatchesOldBehaviour() {
+        var rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        var a = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 40; i++) a.tick(rig.plan(), 0.1, 0, 0, true, 0);
+        var m = a.motion(1f);
+        check("walking advances the leg cycle", m.cyclePhase() > 0.5);
+        check("walking blends to full movement", m.moving() > 0.95);
+        var idle = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 40; i++) idle.tick(rig.plan(), 0, 0, 0, true, 0);
+        check("standing still doesn't step", idle.motion(1f).cyclePhase() == 0 && idle.motion(1f).moving() < 0.01);
+        var turn = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 10; i++) turn.tick(rig.plan(), 0.1, 0, 0, true, 10);
+        check("turning bends the spine", Math.abs(turn.motion(1f).bend()) > 0.05);
+        var step = new dev.primordia.core.anim.RigAnimator();
+        step.tick(rig.plan(), 0, 0, 0.5, true, 0);
+        check("a step up is smoothed", step.stepOffset(1f) < -0.1);
+    }
+
+    static void bodyGaps() {
+        var C = dev.primordia.core.companion.CompanionRules.class;
+        check("claws dig soft blocks like a stone shovel", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, true) == 4.0 && C != null);
+        check("claws help a little on hard blocks", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 1, true, false) == 1.5);
+        check("claws don't change tool speed", dev.primordia.core.companion.CompanionRules.mineSpeed(true, true, 1, true, true) == 1.0);
+        check("short legs step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0.5) == 0.6);
+        check("long legs step a full block", dev.primordia.core.companion.CompanionRules.stepHeight(0.9) == 1.0);
+        check("legless bodies step like a player", dev.primordia.core.companion.CompanionRules.stepHeight(0) == 0.6);
+
+        Genome g = decorated();
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        var pose = rig.pose(new CreatureRig.Motion(0.3, 1, 0.4, 1), CreatureRig.FLAT);
+        var plates = dev.primordia.core.anim.BodyMesher.armour(rig, pose);
+        var S = dev.primordia.core.anim.BodyMesher.ArmourSlot.class;
+        for (var slot : S.getEnumConstants()) {
+            check("armour has " + slot + " plates", plates.stream().anyMatch(p -> p.slot() == slot));
+        }
+        Vec3 head = pose.spine().get(pose.spine().size() - 1);
+        double helmetZ = plates.stream().filter(p -> p.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.HEAD).mapToDouble(p -> p.box().center().z()).max().orElse(-9);
+        double chestZ = plates.stream().filter(p -> p.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.CHEST).mapToDouble(p -> p.box().center().z()).max().orElse(9);
+        check("the helmet sits at the head end", helmetZ > chestZ && Math.abs(helmetZ - head.z()) < 0.5);
+        var body = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
+        check("plates are bigger than the boxes they cover", plates.stream().filter(p -> p.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.LEGS)
+                .allMatch(p -> body.stream().anyMatch(b -> b.center().distanceTo(p.box().center()) < 1e-6 && p.box().hx() > b.hx())));
+        Genome noLegs = g.withParts(g.parts().stream().filter(p -> !p.partId().contains("leg")).toList());
+        CreatureRig rig2 = new CreatureRig(noLegs, PARTS);
+        var p2 = dev.primordia.core.anim.BodyMesher.armour(rig2, rig2.pose(0, CreatureRig.FLAT));
+        check("a legless body wears leggings on its rear", p2.stream().anyMatch(p -> p.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.LEGS));
+    }
+
+    static void armsMove() {
+        Genome g = gravelback();
+        Genome clawed = g.withParts(new java.util.ArrayList<>(g.parts()) {{ add(place("primordia:arm_claw", 0.8, 90, 1.0, true)); }});
+        CreatureRig rig = new CreatureRig(clawed, PARTS);
+        var M = CreatureRig.Motion.class;
+        var still = new CreatureRig.Motion(0, 0, 0, 0);
+        var pose = rig.pose(still, CreatureRig.FLAT);
+        int bodyOnly = dev.primordia.core.anim.BodyMesher.build(g, PARTS, new CreatureRig(g, PARTS), pose).size();
+        var a = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, still, 0);
+        // 2 arms x (upper + fore + paw + 3 claws x 2) = 2 x 9
+        check("claw arms have a paw and three two-part claws (" + (a.size() - bodyOnly) + ")", a.size() - bodyOnly == 18 && M != null);
+        var walkA = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, new CreatureRig.Motion(0.25, 1, 0, 1), 0);
+        var walkB = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, new CreatureRig.Motion(0.75, 1, 0, 1), 0);
+        double moved = 0;
+        for (int i = bodyOnly; i < walkA.size(); i++) moved = Math.max(moved, walkA.get(i).center().distanceTo(walkB.get(i).center()));
+        check("arms swing while walking", moved > 0.05);
+        var idleA = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, new CreatureRig.Motion(0, 0, 0, 0), 0);
+        var idleB = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, new CreatureRig.Motion(0, 1.2, 0, 0), 0);
+        double sway = 0;
+        for (int i = bodyOnly; i < idleA.size(); i++) sway = Math.max(sway, idleA.get(i).center().distanceTo(idleB.get(i).center()));
+        check("arms sway when standing still", sway > 0.005 && sway < moved);
+        var strike = dev.primordia.core.anim.BodyMesher.build(clawed, PARTS, rig, pose, still, 0.5);
+        double restZ = idleA.subList(bodyOnly, idleA.size()).stream().mapToDouble(b -> b.center().z()).max().orElse(0);
+        double strikeZ = strike.subList(bodyOnly, strike.size()).stream().mapToDouble(b -> b.center().z()).max().orElse(0);
+        check("an attack reaches the claws forward", strikeZ > restZ + 0.05);
+        var grip0 = dev.primordia.core.anim.BodyMesher.armAngles(null, 0.3, 0).grip();
+        var grip1 = dev.primordia.core.anim.BodyMesher.armAngles(null, 0.9, 0).grip();
+        check("the grip opens then snaps shut during an attack", grip0 < 0.25 && grip1 > 0.9);
+        for (String id : new String[]{"primordia:arm_pincer", "primordia:arm_grasper"}) {
+            Genome other = g.withParts(new java.util.ArrayList<>(g.parts()) {{ add(place(id, 0.8, 90, 1.0, true)); }});
+            CreatureRig r = new CreatureRig(other, PARTS);
+            check(id + " has its own hand shape", dev.primordia.core.anim.BodyMesher.build(other, PARTS, r, r.pose(still, CreatureRig.FLAT), still, 0).size() - bodyOnly
+                    != a.size() - bodyOnly);
+        }
+    }
+}

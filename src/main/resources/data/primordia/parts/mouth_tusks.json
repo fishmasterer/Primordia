@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/mouth_tusks",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 12,
+ "cost": 50,
+ "reach": 0.35,
+ "stats": {
+  "attack": 2,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "diet": "omnivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_snowy"
+ }
+}

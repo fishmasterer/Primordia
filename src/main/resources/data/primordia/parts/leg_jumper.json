@@ -1,0 +1,16 @@
+{
+ "model": "primordia:parts/leg_jumper",
+ "slot": "leg",
+ "socket": "side",
+ "complexity": 12,
+ "cost": 45,
+ "reach": 0.7,
+ "stats": {
+  "speed": 0.01,
+  "jump": 0.15
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_hill"
+ }
+}

@@ -1,0 +1,2 @@
+{ "model": "primordia:parts/mouth_basic", "slot": "mouth", "socket": "spine_end", "complexity": 4, "cost": 10, "reach": 0.2,
+  "stats": { "attack": 1 }, "diet": "omnivore", "unlock": { "type": "starter" } }

@@ -1,0 +1,678 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.CreatureProfile;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.network.SaveGenomePayload;
+import dev.primordia.core.genome.GenomeEdits;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.neoforge.progress.GeneticSampleItem;
+import dev.primordia.neoforge.progress.Progression;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * In-game checks run on a headless server: ./gradlew runGameTestServer. They cover what the pure-Java core
+ * tests can't: real registries, the datapack part loader, attributes, entity save/load and ticking.
+ */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class CreatureGameTests {
+    private CreatureGameTests() {}
+
+    @GameTest(template = "floor")
+    public static void partsLoadFromDatapack(GameTestHelper helper) {
+        Set<String> expected = Set.of("primordia:leg_stout", "primordia:leg_fast", "primordia:mouth_basic",
+                "primordia:mouth_crusher", "primordia:eyes_basic", "primordia:spikes_back",
+                "primordia:wing_membrane", "primordia:fin_tail", "primordia:mouth_grazer");
+        helper.assertTrue(PartDataLoader.INSTANCE.all().keySet().containsAll(expected),
+                "Parts loaded: " + PartDataLoader.INSTANCE.all().keySet());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void presetsAreValidWithRealParts(GameTestHelper helper) {
+        var all = new GenomeValidator.PlayerContext(PartDataLoader.INSTANCE.all().keySet(), 100_000);
+        for (var e : Presets.ALL.entrySet()) {
+            Genome g = e.getValue().apply(UUID.randomUUID());
+            List<GenomeValidator.Violation> v = GenomeValidator.validate(null, g, PartDataLoader.INSTANCE, all);
+            helper.assertTrue(v.isEmpty(), "Preset " + e.getKey() + " invalid: " + v);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void presetsSpawnTickAndKeepStats(GameTestHelper helper) {
+        for (var e : Presets.ALL.entrySet()) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            Genome g = e.getValue().apply(UUID.randomUUID());
+            c.setGenome(g);
+            CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
+            helper.assertTrue(Math.abs(c.getMaxHealth() - p.stats().health()) < 1e-3,
+                    e.getKey() + ": max health " + c.getMaxHealth() + " != " + p.stats().health());
+            helper.assertTrue(c.genome().isPresent(), e.getKey() + ": genome missing after set");
+        }
+        // Let them tick for a second: AI, physics and the genome sync all run.
+        helper.runAfterDelay(20, () -> {
+            // Search a wide box: wandering creatures may step outside the 7x7 test floor.
+            var area = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(12);
+            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area);
+            StringBuilder where = new StringBuilder();
+            for (CreatureEntity c : alive) where.append(c.genome().map(Genome::name).orElse("?"))
+                    .append(" at ").append(helper.relativePos(c.blockPosition())).append("; ");
+            helper.assertTrue(alive.size() == Presets.ALL.size(),
+                    "Expected " + Presets.ALL.size() + " alive, found " + alive.size() + ": " + where);
+            for (CreatureEntity c : alive) helper.assertTrue(c.isAlive() && c.getHealth() > 0, "Creature died: " + c);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void genomeSurvivesSaveAndLoad(GameTestHelper helper) {
+        CreatureEntity original = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        original.setGenome(g);
+        CompoundTag saved = new CompoundTag();
+        original.saveWithoutId(saved);
+
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        copy.load(saved);
+        Genome loaded = copy.genome().orElse(null);
+        helper.assertTrue(loaded != null, "No genome after load");
+        helper.assertTrue(loaded.parts().equals(g.parts()), "Parts changed on load");
+        helper.assertTrue(loaded.paint().equals(g.paint()), "Paint changed on load");
+        helper.assertTrue(loaded.name().equals(g.name()), "Name changed on load");
+        helper.assertTrue(Math.abs(copy.getMaxHealth() - original.getMaxHealth()) < 1e-3, "Stats differ after load");
+        helper.succeed();
+    }
+
+    // ---- editor saves (M2) -------------------------------------------------------------------------------
+
+    private static CreatureEntity starterFor(GameTestHelper helper, ServerPlayer owner) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.tame(owner);
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        return c;
+    }
+
+    private static ServerPlayer playerNear(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players start in creative, which never uses up items
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 4)));
+        return p;
+    }
+
+    @GameTest(template = "floor")
+    public static void validEditChargesDnaAndEvolves(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, new EvolutionData(200, PartDataLoader.INSTANCE.all().keySet()));
+        CreatureEntity c = starterFor(helper, player);
+        Genome before = c.genome().orElseThrow();
+        float healthBefore = c.getMaxHealth();
+
+        Genome proposed = GenomeEdits.addPart(before, PartDataLoader.INSTANCE.get("primordia:leg_stout").orElseThrow());
+        SaveGenomePayload.Result r = SaveGenomePayload.applyEdit(player, c, proposed);
+        helper.assertTrue(r.ok(), "Edit rejected: " + r.message());
+        helper.assertTrue(r.cost() == 40, "Expected 40 DNA for two stout legs, got " + r.cost());
+        helper.assertTrue(Evolution.get(player).dna() == 160, "DNA should be 160, is " + Evolution.get(player).dna());
+        Genome after = c.genome().orElseThrow();
+        helper.assertTrue(after.parts().size() == before.parts().size() + 1, "Part not added");
+        helper.assertTrue(after.generation() == before.generation() + 1, "Generation not advanced");
+        helper.assertTrue(after.id().equals(before.id()), "Creature id must not change");
+        helper.assertTrue(c.getMaxHealth() > healthBefore, "More legs should add health");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void lockedPartIsRejected(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, EvolutionData.STARTER.withDna(1000));
+        CreatureEntity c = starterFor(helper, player);
+        Genome before = c.genome().orElseThrow();
+        Genome proposed = GenomeEdits.addPart(before, PartDataLoader.INSTANCE.get("primordia:spikes_back").orElseThrow());
+        SaveGenomePayload.Result r = SaveGenomePayload.applyEdit(player, c, proposed);
+        helper.assertFalse(r.ok(), "Locked part was accepted");
+        helper.assertTrue(Evolution.get(player).dna() == 1000, "DNA must not change on rejection");
+        helper.assertTrue(c.genome().orElseThrow().equals(before), "Genome must not change on rejection");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void notEnoughDnaIsRejected(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, new EvolutionData(10, PartDataLoader.INSTANCE.all().keySet()));
+        CreatureEntity c = starterFor(helper, player);
+        Genome proposed = GenomeEdits.addPart(c.genome().orElseThrow(),
+                PartDataLoader.INSTANCE.get("primordia:wing_membrane").orElseThrow());
+        SaveGenomePayload.Result r = SaveGenomePayload.applyEdit(player, c, proposed);
+        helper.assertFalse(r.ok(), "Unaffordable edit was accepted");
+        helper.assertTrue(Evolution.get(player).dna() == 10, "DNA must not change");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void othersCreaturesCannotBeEdited(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        Evolution.set(stranger, new EvolutionData(1000, PartDataLoader.INSTANCE.all().keySet()));
+        CreatureEntity c = starterFor(helper, owner);
+        Genome before = c.genome().orElseThrow();
+        SaveGenomePayload.Result r = SaveGenomePayload.applyEdit(stranger, c, GenomeEdits.withName(before, "Stolen"));
+        helper.assertFalse(r.ok(), "A stranger edited someone else's creature");
+        helper.assertTrue(c.genome().orElseThrow().name().equals(before.name()), "Name must not change");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void editorOpensOnlyNearOwnCreature(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        starterFor(helper, owner);
+        helper.assertTrue(Primordia.openEditorForNearest(owner), "Owner should be able to open the editor");
+        helper.assertFalse(Primordia.openEditorForNearest(stranger), "Stranger has no creature to edit");
+        helper.succeed();
+    }
+
+    // ---- progression (M3) --------------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void partsParseDietAndUnlock(GameTestHelper helper) {
+        var crusher = PartDataLoader.INSTANCE.get("primordia:mouth_crusher").orElseThrow();
+        var grazer = PartDataLoader.INSTANCE.get("primordia:mouth_grazer").orElseThrow();
+        var spikes = PartDataLoader.INSTANCE.get("primordia:spikes_back").orElseThrow();
+        helper.assertTrue(crusher.diet() == Diet.CARNIVORE, "Crusher diet: " + crusher.diet());
+        helper.assertTrue(grazer.diet() == Diet.HERBIVORE, "Grazer diet: " + grazer.diet());
+        helper.assertTrue(crusher.unlock().type() == UnlockRule.Type.FOSSIL
+                && crusher.unlock().where().equals("minecraft:is_badlands"), "Crusher unlock: " + crusher.unlock());
+        helper.assertTrue(spikes.unlock().type() == UnlockRule.Type.LOOT
+                && spikes.unlock().where().equals("minecraft:chests/desert_pyramid"), "Spikes unlock: " + spikes.unlock());
+        var fresh = EvolutionData.forNewPlayer();
+        helper.assertTrue(fresh.unlockedParts().equals(Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic")),
+                "New player parts: " + fresh.unlockedParts());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void feedingFollowsDietAndPaysLess(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        CreatureEntity c = starterFor(helper, player); // basic mouth: omnivore
+        helper.assertTrue(c.diet() == Diet.OMNIVORE, "Starter should be an omnivore, is " + c.diet());
+
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF, 2));
+        c.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Evolution.get(player).dna() == 8, "First steak should pay 8, DNA is " + Evolution.get(player).dna());
+        c.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Evolution.get(player).dna() == 12, "Second steak should pay 4, DNA is " + Evolution.get(player).dna());
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Both steaks should be eaten");
+
+        // Swap the mouth for a plant mouth: now meat is refused and costs nothing.
+        Genome g = c.genome().orElseThrow();
+        int mouth = -1;
+        for (int i = 0; i < g.parts().size(); i++) if (g.parts().get(i).partId().equals("primordia:mouth_basic")) mouth = i;
+        g = GenomeEdits.removePart(g, mouth);
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:mouth_grazer").orElseThrow()));
+        helper.assertTrue(c.diet() == Diet.HERBIVORE, "Grazer creature should be a herbivore");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF));
+        c.mobInteract(player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(player.getMainHandItem().getCount() == 1, "A herbivore must not eat steak");
+        helper.assertTrue(c.isFood(new ItemStack(Items.APPLE)) && !c.isFood(new ItemStack(Items.COOKED_COD)),
+                "Herbivore food check is wrong");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void strangersCannotFeedForDna(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        Evolution.set(stranger, EvolutionData.STARTER.withDna(0));
+        CreatureEntity c = starterFor(helper, owner);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Evolution.get(stranger).dna() == 0 && stranger.getMainHandItem().getCount() == 1,
+                "Only the owner can feed");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void creatureKillPaysOwner(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        Evolution.set(owner, EvolutionData.STARTER.withDna(0));
+        CreatureEntity c = starterFor(helper, owner);
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        z.hurt(helper.getLevel().damageSources().mobAttack(c), 1000);
+        int expected = DnaRewards.kill(20, true, true);
+        helper.assertTrue(Evolution.get(owner).dna() == expected,
+                "Zombie kill should pay " + expected + ", DNA is " + Evolution.get(owner).dna());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void fossilAlwaysGivesSomething(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        for (int i = 0; i < 20; i++) {
+            EvolutionData before = EvolutionData.STARTER.withDna(0);
+            Evolution.set(player, before);
+            Progression.openFossil(player, helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2)));
+            EvolutionData after = Evolution.get(player);
+            boolean dna = after.dna() >= DnaRewards.FOSSIL_MIN && after.dna() <= DnaRewards.FOSSIL_MAX;
+            boolean part = after.unlockedParts().size() == before.unlockedParts().size() + 1;
+            helper.assertTrue(dna ^ part, "Fossil should give DNA or a part: " + after);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, EvolutionData.STARTER.withDna(0));
+        player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "Sample didn't unlock");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "Sample should be used up");
+        player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
+        player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+        helper.assertTrue(Evolution.get(player).dna() == DnaRewards.DUPLICATE_SAMPLE, "Duplicate should pay DNA");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void fossilBlockAndWorldgenAreRegistered(GameTestHelper helper) {
+        var reg = helper.getLevel().registryAccess();
+        var placed = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.PLACED_FEATURE,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "fossil"));
+        helper.assertTrue(reg.registryOrThrow(net.minecraft.core.registries.Registries.PLACED_FEATURE).containsKey(placed),
+                "Fossil placed feature missing");
+        helper.assertTrue(Primordia.FOSSIL.get().defaultBlockState().is(net.minecraft.tags.BlockTags.MINEABLE_WITH_PICKAXE),
+                "Fossil should be mined with a pickaxe");
+        helper.assertTrue(helper.getLevel().getRecipeManager().byKey(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest")).isPresent(),
+                "Nest crafting recipe missing");
+        helper.succeed();
+    }
+
+    // ---- M4: downed, befriending, orders, abilities, wild spawns -----------------------------------------
+
+    @GameTest(template = "floor")
+    public static void companionIsDownedThenRevivedByOwner(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isAlive() && c.isDowned(), "A tamed creature should be downed, not dead");
+        helper.assertFalse(c.hurt(helper.getLevel().damageSources().generic(), 5), "Downed creatures ignore damage");
+        ServerPlayer stranger = playerNear(helper);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.isDowned(), "A stranger must not revive someone else's creature");
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertFalse(c.isDowned(), "Feeding should revive");
+        helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.5) < 0.01, "Revived at half health, got " + c.getHealth());
+        helper.succeed();
+    }
+
+    // Mock players all share one name, so scoreboard teams would leak between tests running together:
+    // tests that use teams each run in their own batch.
+    @GameTest(template = "floor", batch = "team_creature")
+    public static void teammateCanRevive(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.getPlayerTeam("primordia_test") != null ? board.getPlayerTeam("primordia_test") : board.addPlayerTeam("primordia_test");
+        board.addPlayerToTeam(owner.getScoreboardName(), team);
+        board.addPlayerToTeam(mate.getScoreboardName(), team);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        try {
+            mate.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COOKED_BEEF));
+            c.mobInteract(mate, InteractionHand.MAIN_HAND);
+            helper.assertFalse(c.isDowned(), "A teammate should be able to revive");
+        } finally {
+            board.removePlayerTeam(team);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void killCommandStillKills(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        helper.assertTrue(!c.isAlive(), "/kill-style damage must not be stopped by the downed state");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void wildCreatureGetsDesignAndCanBeBefriended(GameTestHelper helper) {
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        helper.assertTrue(wild.genome().isPresent() && !wild.isTame(), "Wild creature should get a design");
+        ServerPlayer player = playerNear(helper);
+        Evolution.set(player, new EvolutionData(0, Set.of()));
+        boolean meat = wild.diet().eatsMeat();
+        for (int i = 0; i < 10 && !wild.isTame(); i++) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE));
+            wild.mobInteract(player, InteractionHand.MAIN_HAND);
+        }
+        helper.assertTrue(wild.isOwnedBy(player), "Feeding should befriend within 10 tries");
+        for (var part : wild.genome().get().parts())
+            helper.assertTrue(Evolution.get(player).unlockedParts().contains(part.partId()), "Befriending should teach " + part.partId());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void whistleCyclesOrders(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Primordia.BONE_WHISTLE.get()));
+        owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.isOrderedToSit(), "Whistle should order stay");
+        owner.getCooldowns().removeCooldown(Primordia.BONE_WHISTLE.get());
+        Primordia.BONE_WHISTLE.get().interactLivingEntity(owner.getMainHandItem(), owner, c, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.HUNT && !c.isOrderedToSit(), "Then hunt");
+        CompoundTag saved = new CompoundTag();
+        c.saveWithoutId(saved);
+        helper.assertTrue(saved.getString("Order").equals("hunt"), "Order should be saved");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void abilitiesComeFromParts(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertFalse(c.has(dev.primordia.core.companion.Abilities.GLIDE), "Starter can't glide");
+        Genome g = GenomeEdits.addPart(c.genome().orElseThrow(), PartDataLoader.INSTANCE.get("primordia:wing_membrane").orElseThrow());
+        g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:fin_tail").orElseThrow());
+        c.setGenome(g);
+        helper.assertTrue(c.has(dev.primordia.core.companion.Abilities.GLIDE) && c.has(dev.primordia.core.companion.Abilities.SWIM),
+                "Wing and fin should give glide and swim");
+        helper.assertFalse(c.causeFallDamage(20, 1, helper.getLevel().damageSources().fall()), "Gliders take no fall damage");
+        helper.assertFalse(c.canDrownInFluidType(net.neoforged.neoforge.common.NeoForgeMod.WATER_TYPE.value()), "Swimmers don't drown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void wildCreaturesSpawnInOverworldBiomes(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var key : List.of(net.minecraft.world.level.biome.Biomes.PLAINS, net.minecraft.world.level.biome.Biomes.BADLANDS,
+                net.minecraft.world.level.biome.Biomes.FOREST)) {
+            var mobs = biomes.getHolderOrThrow(key).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE);
+            helper.assertTrue(mobs.unwrap().stream().anyMatch(d -> d.type == Primordia.CREATURE.get()),
+                    "No wild creature spawns in " + key.location());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void badlandsWildlifeCarriesNativeParts(GameTestHelper helper) {
+        // Not every design uses a native part, but across many seeds the crusher mouth must show up.
+        var level = helper.getLevel();
+        boolean seen = false;
+        for (long seed = 0; seed < 200 && !seen; seed++) {
+            Genome g = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed),
+                    List.of(PartDataLoader.INSTANCE.get("primordia:leg_stout").orElseThrow(),
+                            PartDataLoader.INSTANCE.get("primordia:mouth_basic").orElseThrow()),
+                    List.of(PartDataLoader.INSTANCE.get("primordia:mouth_crusher").orElseThrow()), PartDataLoader.INSTANCE);
+            seen = g.parts().stream().anyMatch(p -> p.partId().equals("primordia:mouth_crusher"));
+        }
+        helper.assertTrue(seen && level != null, "Crusher mouth never appeared in badlands-style designs");
+        helper.succeed();
+    }
+
+    // ---- playing as your creature ------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void hatchingTurnsYouIntoYourCreature(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        helper.assertFalse(dev.primordia.neoforge.form.Forms.isEvolved(p), "New players start as normal players");
+        double vanillaHealth = p.getMaxHealth();
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.isEvolved(p), "Hatching should give you a creature body");
+        var profile = StatCalculator.profile(dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(), PartDataLoader.INSTANCE);
+        double expected = Math.max(8, Math.min(60, profile.stats().health()));
+        helper.assertTrue(Math.abs(p.getMaxHealth() - expected) < 0.01, "Max health " + p.getMaxHealth() + " should be " + expected);
+        double scale = p.getScale();
+        helper.assertTrue(scale * 1.8 >= 0.5 - 1e-6 && scale * 1.8 <= 2.5 + 1e-6, "Body height out of limits: " + scale * 1.8);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.empty());
+        helper.assertTrue(Math.abs(p.getMaxHealth() - vanillaHealth) < 0.01 && Math.abs(p.getScale() - 1) < 1e-6,
+                "Devolving should restore vanilla stats");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void selfEditNeedsNestAndMouth(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(500, PartDataLoader.INSTANCE.all().keySet()));
+        Genome before = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        Genome withLeg = GenomeEdits.addPart(before, PartDataLoader.INSTANCE.get("primordia:leg_fast").orElseThrow());
+        var far = SaveGenomePayload.applySelfEdit(p, withLeg);
+        helper.assertFalse(far.ok(), "Editing away from a Nest must fail");
+        helper.setBlock(new BlockPos(3, 1, 2), Primordia.NEST.get());
+        var ok = SaveGenomePayload.applySelfEdit(p, withLeg);
+        helper.assertTrue(ok.ok(), "Edit at the Nest should work: " + ok.message());
+        helper.assertTrue(Evolution.get(p).dna() == 500 - ok.cost(), "DNA should be charged");
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.abilities(p).contains("primordia:sprint"), "Fast legs should give sprint");
+        Genome now = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        int mouth = -1;
+        for (int i = 0; i < now.parts().size(); i++) if (now.parts().get(i).partId().startsWith("primordia:mouth")) mouth = i;
+        var noMouth = SaveGenomePayload.applySelfEdit(p, GenomeEdits.removePart(now, mouth));
+        helper.assertFalse(noMouth.ok(), "A body without a mouth must be refused");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void wrongFoodBarelyFeeds(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Genome g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        int mouth = -1;
+        for (int i = 0; i < g.parts().size(); i++) if (g.parts().get(i).partId().equals("primordia:mouth_basic")) mouth = i;
+        g = GenomeEdits.addPart(GenomeEdits.removePart(g, mouth), PartDataLoader.INSTANCE.get("primordia:mouth_grazer").orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g));
+        Evolution.set(p, EvolutionData.STARTER.withDna(0));
+        p.getFoodData().setFoodLevel(2);
+        ItemStack steak = new ItemStack(Items.COOKED_BEEF);
+        steak.finishUsingItem(helper.getLevel(), p);
+        net.neoforged.neoforge.event.EventHooks.onItemUseFinish(p, new ItemStack(Items.COOKED_BEEF), 0, ItemStack.EMPTY);
+        helper.assertTrue(p.getFoodData().getFoodLevel() == 2 + 8 - 6, "Herbivore eating steak should get 2 hunger, food is " + p.getFoodData().getFoodLevel());
+        helper.assertTrue(Evolution.get(p).dna() == 0, "Wrong food earns no DNA");
+        helper.assertTrue(p.hasEffect(net.minecraft.world.effect.MobEffects.CONFUSION), "Wrong food causes nausea");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void abilityKeysRespectPartsAndCooldown(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Starter has no biting mouth, so no lunge");
+        Genome g = GenomeEdits.addPart(dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(),
+                PartDataLoader.INSTANCE.get("primordia:spikes_back").orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 1), "Spikes should allow roar");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 1), "Roar should be on cooldown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void legsSetStepHeightAndClawsDig(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Genome g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        double expected = dev.primordia.core.companion.CompanionRules.stepHeight(dev.primordia.neoforge.form.Forms.worldLegReach(g));
+        helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) - expected) < 1e-6,
+                "Step height should come from the legs");
+        // Make the legs long: every leg becomes a big strider leg.
+        var strider = PartDataLoader.INSTANCE.get("primordia:leg_strider").orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        for (int i = 0; i < parts.size(); i++) {
+            var pl = parts.get(i);
+            if (PartDataLoader.INSTANCE.get(pl.partId()).map(d -> d.slot() == dev.primordia.core.part.PartSlot.LEG).orElse(false)) {
+                parts.set(i, GenomeEdits.withScale(new dev.primordia.core.genome.PartPlacement("primordia:leg_strider", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror()), 1.6));
+            }
+        }
+        Genome tall = g.withParts(parts);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(tall));
+        double tallStep = dev.primordia.core.companion.CompanionRules.stepHeight(dev.primordia.neoforge.form.Forms.worldLegReach(tall));
+        helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) - tallStep) < 1e-6,
+                "Step height should follow new legs");
+
+        var dirt = net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState();
+        var pos = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+        float plain = p.getDigSpeed(dirt, pos);
+        Genome clawed = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:arm_claw").orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(clawed));
+        float withClaws = p.getDigSpeed(dirt, pos);
+        helper.assertTrue(withClaws > plain * 2.5f, "Claws should dig dirt much faster (" + plain + " -> " + withClaws + ")");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "team_player", timeoutTicks = 200)
+    public static void downedPlayerIsRevivedByTeammate(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.getPlayerTeam("primordia_t2") != null ? board.getPlayerTeam("primordia_t2") : board.addPlayerTeam("primordia_t2");
+        board.addPlayerToTeam(p.getScoreboardName(), team);
+        // New players can't be hurt for their first 3 seconds, so wait that out.
+        helper.runAfterDelay(70, () -> {
+            try {
+                p.hurt(helper.getLevel().damageSources().generic(), 1000);
+                helper.assertTrue(p.isAlive() && dev.primordia.neoforge.form.Forms.isDowned(p), "With a teammate near, you should be downed, not dead");
+                helper.assertFalse(p.hurt(helper.getLevel().damageSources().generic(), 5), "Downed players can't be hurt");
+                mate.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+                var ev = new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract(mate, InteractionHand.MAIN_HAND, p);
+                net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(ev);
+                helper.assertFalse(dev.primordia.neoforge.form.Forms.isDowned(p), "Teammate's food should revive");
+                helper.succeed();
+            } finally {
+                board.removePlayerTeam(team);
+            }
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void packIsLimitedToThree(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        for (int i = 0; i < 3; i++) starterFor(helper, p);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        for (int i = 0; i < 10; i++) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wild.diet().eatsMeat() ? Items.COOKED_BEEF : Items.APPLE));
+            wild.mobInteract(p, InteractionHand.MAIN_HAND);
+        }
+        helper.assertFalse(wild.isTame(), "A fourth pack member must be refused");
+        helper.succeed();
+    }
+
+    // ---- M5 ------------------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void thirtyPlusPartsAllObtainable(GameTestHelper helper) {
+        var all = PartDataLoader.INSTANCE.all();
+        helper.assertTrue(all.size() >= 30, "Expected 30+ parts, got " + all.size());
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var def : all.values()) {
+            var r = def.unlock();
+            helper.assertTrue(r.type() != UnlockRule.Type.NONE, def.id() + " can't be found anywhere");
+            if (r.type() == UnlockRule.Type.FOSSIL) {
+                var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        net.minecraft.resources.ResourceLocation.parse(r.where()));
+                helper.assertTrue(biomes.getTag(tag).map(t -> t.size() > 0).orElse(false), def.id() + ": biome tag " + r.where() + " is empty");
+            }
+            if (def.slot() == dev.primordia.core.part.PartSlot.MOUTH)
+                helper.assertTrue(def.diet() != Diet.NONE, def.id() + " is a mouth without a diet");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void everyPartFitsOnABody(GameTestHelper helper) {
+        var all = new GenomeValidator.PlayerContext(PartDataLoader.INSTANCE.all().keySet(), 100_000);
+        Genome base = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        for (var def : PartDataLoader.INSTANCE.all().values()) {
+            Genome g = GenomeEdits.addPart(base, def);
+            var v = GenomeValidator.validate(base, g, PartDataLoader.INSTANCE, all);
+            helper.assertTrue(v.isEmpty(), "Adding " + def.id() + " to the starter fails: " + v);
+            var boxes = dev.primordia.core.anim.BodyMesher.build(g, PartDataLoader.INSTANCE,
+                    new dev.primordia.core.anim.CreatureRig(g, PartDataLoader.INSTANCE),
+                    new dev.primordia.core.anim.CreatureRig(g, PartDataLoader.INSTANCE).pose(0, dev.primordia.core.anim.CreatureRig.FLAT));
+            helper.assertTrue(boxes.size() > 0, def.id() + " makes no geometry");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void speciesCardRecordsAndLoads(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Primordia.SPECIES_CARD.get(), 2));
+        p.getMainHandItem().use(helper.getLevel(), p, InteractionHand.MAIN_HAND);
+        ItemStack written = null;
+        for (ItemStack s : p.getInventory().items) if (s.has(Primordia.CARD_GENOME.get())) written = s;
+        helper.assertTrue(written != null, "Recording should give a written card");
+        helper.assertTrue(written.get(Primordia.CARD_GENOME.get()).equals(dev.primordia.neoforge.form.Forms.genome(p).orElseThrow()),
+                "The card should hold the player's body");
+        helper.assertTrue(p.getMainHandItem().getCount() == 1, "One blank card should be used");
+        // Round trip through save data.
+        var tag = written.save(helper.getLevel().registryAccess());
+        ItemStack loaded = ItemStack.parseOptional(helper.getLevel().registryAccess(), (CompoundTag) tag);
+        helper.assertTrue(loaded.get(Primordia.CARD_GENOME.get()) != null, "Card design lost on save");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void evolvingKeepsSpecies(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        var form = dev.primordia.neoforge.form.Forms.get(p);
+        helper.assertTrue(form.stage().equals("creature") && form.speciesId().isPresent() && form.founderGenome().isPresent(),
+                "Hatching should set stage, species and founder: " + form);
+        Genome g = GenomeEdits.addPart(form.genome().orElseThrow(), PartDataLoader.INSTANCE.get("primordia:leg_fast").orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g));
+        var after = dev.primordia.neoforge.form.Forms.get(p);
+        helper.assertTrue(after.speciesId().equals(form.speciesId()) && after.founderGenome().equals(form.founderGenome()),
+                "Evolving must keep species and founder");
+        CompoundTag nbt = new CompoundTag();
+        var enc = dev.primordia.neoforge.form.PlayerForm.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, after).getOrThrow();
+        var dec = dev.primordia.neoforge.form.PlayerForm.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, enc).getOrThrow();
+        helper.assertTrue(dec.equals(after) && nbt.isEmpty(), "Player form must survive saving");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void packCreaturesDontAttackPlayersByDefault(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer other = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertFalse(c.canAttack(other), "Creature PvP is off by default");
+        helper.succeed();
+    }
+}

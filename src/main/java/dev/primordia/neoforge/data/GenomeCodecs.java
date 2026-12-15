@@ -1,0 +1,157 @@
+package dev.primordia.neoforge.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.SpineSegment;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.UnlockRule;
+import net.minecraft.core.UUIDUtil;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Mojang codecs for the core records: the on-disk/NBT/network format described in the design doc. */
+public final class GenomeCodecs {
+    private GenomeCodecs() {}
+
+    public static final Codec<Vec3> VEC3 = Codec.DOUBLE.listOf().comapFlatMap(
+            l -> l.size() == 3 ? DataResult.success(new Vec3(l.get(0), l.get(1), l.get(2)))
+                    : DataResult.error(() -> "Expected [x, y, z], got " + l),
+            v -> List.of(v.x(), v.y(), v.z()));
+
+    /** "#RRGGBB" strings. */
+    public static final Codec<Integer> HEX_COLOR = Codec.STRING.comapFlatMap(s -> {
+        try {
+            String h = s.startsWith("#") ? s.substring(1) : s;
+            if (h.length() != 6) return DataResult.error(() -> "Colour must be #RRGGBB: " + s);
+            return DataResult.success(Integer.parseInt(h, 16));
+        } catch (NumberFormatException e) {
+            return DataResult.error(() -> "Bad colour: " + s);
+        }
+    }, c -> String.format(Locale.ROOT, "#%06X", c & 0xFFFFFF));
+
+    public static final Codec<SpineSegment> SPINE_SEGMENT = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.fieldOf("t").forGetter(SpineSegment::t),
+            Codec.DOUBLE.fieldOf("radius").forGetter(SpineSegment::radius),
+            Codec.DOUBLE.optionalFieldOf("pitch", 0.0).forGetter(SpineSegment::pitchDeg)
+    ).apply(i, SpineSegment::new));
+
+    record Spine(List<SpineSegment> segments, double length) {}
+
+    static final Codec<Spine> SPINE = RecordCodecBuilder.create(i -> i.group(
+            SPINE_SEGMENT.listOf().fieldOf("segments").forGetter(Spine::segments),
+            Codec.DOUBLE.fieldOf("length").forGetter(Spine::length)
+    ).apply(i, Spine::new));
+
+    public static final Codec<PartPlacement> PART_PLACEMENT = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("part").forGetter(PartPlacement::partId),
+            Codec.DOUBLE.fieldOf("seg").forGetter(PartPlacement::seg),
+            Codec.DOUBLE.optionalFieldOf("angle", 0.0).forGetter(PartPlacement::angleDeg),
+            VEC3.optionalFieldOf("offset", Vec3.ZERO).forGetter(PartPlacement::offset),
+            Codec.DOUBLE.optionalFieldOf("scale", 1.0).forGetter(PartPlacement::scale),
+            Codec.BOOL.optionalFieldOf("mirror", false).forGetter(PartPlacement::mirror)
+    ).apply(i, PartPlacement::new));
+
+    public static final Codec<Paint> PAINT = RecordCodecBuilder.create(i -> i.group(
+            HEX_COLOR.fieldOf("base").forGetter(Paint::base),
+            HEX_COLOR.fieldOf("accent").forGetter(Paint::accent),
+            HEX_COLOR.fieldOf("detail").forGetter(Paint::detail),
+            Codec.STRING.optionalFieldOf("pattern", "solid").forGetter(Paint::pattern)
+    ).apply(i, Paint::new));
+
+    record Evolution(int generation, int dnaSpent) {}
+
+    static final Codec<Evolution> EVOLUTION = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.optionalFieldOf("generation", 1).forGetter(Evolution::generation),
+            Codec.INT.optionalFieldOf("dnaSpent", 0).forGetter(Evolution::dnaSpent)
+    ).apply(i, Evolution::new));
+
+    public static final Codec<Genome> GENOME = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("format").forGetter(Genome::format),
+            UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(Genome::id),
+            Codec.STRING.fieldOf("name").forGetter(Genome::name),
+            UUIDUtil.STRING_CODEC.fieldOf("author").forGetter(Genome::author),
+            SPINE.fieldOf("spine").forGetter(g -> new Spine(g.segments(), g.spineLength())),
+            PART_PLACEMENT.listOf().fieldOf("parts").forGetter(Genome::parts),
+            PAINT.optionalFieldOf("paint", Paint.DEFAULT).forGetter(Genome::paint),
+            EVOLUTION.optionalFieldOf("evolution", new Evolution(1, 0)).forGetter(g -> new Evolution(g.generation(), g.dnaSpent()))
+    ).apply(i, (format, id, name, author, spine, parts, paint, evo) ->
+            new Genome(format, id, name, author, spine.segments(), spine.length(), parts, paint, evo.generation(), evo.dnaSpent())));
+
+    // ---- part definitions (data/<namespace>/parts/*.json) -----------------------------------------------
+
+    public static final Codec<Stats> STATS = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.optionalFieldOf("health", 0.0).forGetter(Stats::health),
+            Codec.DOUBLE.optionalFieldOf("speed", 0.0).forGetter(Stats::speed),
+            Codec.DOUBLE.optionalFieldOf("attack", 0.0).forGetter(Stats::attack),
+            Codec.DOUBLE.optionalFieldOf("defence", 0.0).forGetter(Stats::defence),
+            Codec.DOUBLE.optionalFieldOf("perception", 0.0).forGetter(Stats::perception),
+            Codec.DOUBLE.optionalFieldOf("jump", 0.0).forGetter(Stats::jump)
+    ).apply(i, Stats::new));
+
+    public static final Codec<PartSlot> SLOT = Codec.STRING.comapFlatMap(s -> {
+        try {
+            return DataResult.success(PartSlot.valueOf(s.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(() -> "Unknown part slot: " + s);
+        }
+    }, s -> s.name().toLowerCase(Locale.ROOT));
+
+    public static final Codec<Diet> DIET = Codec.STRING.comapFlatMap(
+            s -> Diet.parse(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown diet: " + s)),
+            Diet::id);
+
+    private record UnlockJson(String type, String biomeTag, String lootTable, double chance) {}
+
+    private static final Codec<UnlockJson> UNLOCK_JSON = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("type").forGetter(UnlockJson::type),
+            Codec.STRING.optionalFieldOf("biome_tag", "").forGetter(UnlockJson::biomeTag),
+            Codec.STRING.optionalFieldOf("loot_table", "").forGetter(UnlockJson::lootTable),
+            Codec.DOUBLE.optionalFieldOf("chance", 0.5).forGetter(UnlockJson::chance)
+    ).apply(i, UnlockJson::new));
+
+    /** {"type": "starter"}, {"type": "fossil", "biome_tag": ...} or {"type": "loot", "loot_table": ..., "chance": 0.5}. */
+    public static final Codec<UnlockRule> UNLOCK = UNLOCK_JSON.comapFlatMap(j -> {
+        var type = UnlockRule.Type.parse(j.type());
+        if (type.isEmpty()) return DataResult.error(() -> "Unknown unlock type: " + j.type());
+        return switch (type.get()) {
+            case FOSSIL -> j.biomeTag().isEmpty() ? DataResult.error(() -> "Fossil unlock needs biome_tag")
+                    : DataResult.success(new UnlockRule(UnlockRule.Type.FOSSIL, j.biomeTag(), 0));
+            case LOOT -> j.lootTable().isEmpty() ? DataResult.error(() -> "Loot unlock needs loot_table")
+                    : DataResult.success(new UnlockRule(UnlockRule.Type.LOOT, j.lootTable(), j.chance()));
+            case STARTER -> DataResult.success(UnlockRule.STARTER);
+            case NONE -> DataResult.success(UnlockRule.NONE);
+        };
+    }, r -> new UnlockJson(r.type().id(), r.type() == UnlockRule.Type.FOSSIL ? r.where() : "",
+            r.type() == UnlockRule.Type.LOOT ? r.where() : "", r.chance()));
+
+    /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
+    public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
+                           List<String> abilities, double reach, Diet diet, UnlockRule unlock) {
+        public PartDefinition toDefinition(String id) {
+            return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock);
+        }
+    }
+
+    public static final Codec<PartJson> PART_JSON = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("model").forGetter(PartJson::model),
+            SLOT.fieldOf("slot").forGetter(PartJson::slot),
+            Codec.STRING.optionalFieldOf("socket", "side").forGetter(PartJson::socket),
+            Codec.INT.fieldOf("complexity").forGetter(PartJson::complexity),
+            Codec.INT.fieldOf("cost").forGetter(PartJson::cost),
+            STATS.optionalFieldOf("stats", Stats.ZERO).forGetter(PartJson::stats),
+            Codec.STRING.listOf().optionalFieldOf("abilities", List.of()).forGetter(PartJson::abilities),
+            Codec.DOUBLE.optionalFieldOf("reach", 0.5).forGetter(PartJson::reach),
+            DIET.optionalFieldOf("diet", Diet.NONE).forGetter(PartJson::diet),
+            UNLOCK.optionalFieldOf("unlock", UnlockRule.NONE).forGetter(PartJson::unlock)
+    ).apply(i, PartJson::new));
+}

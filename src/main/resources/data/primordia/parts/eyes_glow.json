@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/eyes_glow",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 30,
+ "reach": 0.12,
+ "stats": {
+  "perception": 3,
+  "health": 1
+ },
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/abandoned_mineshaft",
+  "chance": 0.3
+ }
+}

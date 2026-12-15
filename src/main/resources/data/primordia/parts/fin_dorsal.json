@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/fin_dorsal",
+ "slot": "fin",
+ "socket": "spine_end",
+ "complexity": 8,
+ "cost": 30,
+ "reach": 0.4,
+ "stats": {
+  "speed": 0.02,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:swim"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_deep_ocean"
+ }
+}

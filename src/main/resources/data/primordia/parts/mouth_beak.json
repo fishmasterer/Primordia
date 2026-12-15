@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/mouth_beak",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 8,
+ "cost": 30,
+ "reach": 0.3,
+ "stats": {
+  "attack": 2,
+  "perception": 1
+ },
+ "diet": "herbivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_jungle"
+ }
+}

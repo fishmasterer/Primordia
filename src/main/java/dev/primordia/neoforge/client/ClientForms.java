@@ -1,0 +1,73 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.RigAnimator;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.data.PartDataLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+/** What every player looks like on this client: their creature body (if any), its rig and its animation. */
+public final class ClientForms {
+    private ClientForms() {}
+
+    public static final class Form {
+        public final Genome genome;
+        public final boolean downed;
+        private CreatureRig rig;
+        public final RigAnimator animator = new RigAnimator();
+
+        Form(Genome genome, boolean downed) {
+            this.genome = genome;
+            this.downed = downed;
+        }
+
+        public CreatureRig rig() {
+            if (rig == null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
+            return rig;
+        }
+    }
+
+    private static final Map<Integer, Form> forms = new HashMap<>();
+
+    public static void set(int entityId, Optional<Genome> genome, boolean downed) {
+        if (genome.isEmpty()) forms.remove(entityId);
+        else {
+            Form old = forms.get(entityId);
+            if (old != null && old.genome.equals(genome.get()) && old.downed == downed) return;
+            forms.put(entityId, new Form(genome.get(), downed));
+        }
+    }
+
+    public static Optional<Form> get(Player p) {
+        return Optional.ofNullable(forms.get(p.getId()));
+    }
+
+    /** The local player's own body, if they've hatched. */
+    public static Optional<Form> self() {
+        var mc = Minecraft.getInstance();
+        return mc.player == null ? Optional.empty() : get(mc.player);
+    }
+
+    public static void clear() {
+        forms.clear();
+    }
+
+    /** Advances every visible player's animation by one tick. */
+    public static void tick() {
+        var level = Minecraft.getInstance().level;
+        if (level == null) return;
+        for (var e : forms.entrySet()) {
+            if (level.getEntity(e.getKey()) instanceof Player p) {
+                Form f = e.getValue();
+                f.animator.tick(f.rig().plan(), p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(),
+                        Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO));
+            }
+        }
+    }
+}
