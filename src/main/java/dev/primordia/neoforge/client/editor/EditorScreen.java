@@ -126,7 +126,9 @@ public class EditorScreen extends Screen {
 
     /** Starts with {@code startDraft} loaded (e.g. from a Species Card); costs and unlocks are against {@code genome}. */
     public EditorScreen(net.minecraft.world.entity.Entity target, Genome genome, Genome startDraft) {
-        super(Component.translatable(target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self" : "primordia.ui.editor.title"));
+        super(Component.translatable(target instanceof net.minecraft.world.entity.player.Player pl && dev.primordia.neoforge.stage.Stages.isSpawnling(pl)
+                ? "primordia.ui.editor.title_swim"
+                : target instanceof net.minecraft.world.entity.player.Player ? "primordia.ui.editor.title_self" : "primordia.ui.editor.title"));
         this.target = target;
         this.original = genome;
         this.draft = startDraft;
@@ -211,8 +213,21 @@ public class EditorScreen extends Screen {
         if (g != draft) { draft = g; rebuildWidgets(); }
     }
 
+    /** True when a Spawnling edits its own body: the Swim Editor, with swim parts only. */
+    private boolean swimEditor() {
+        return target instanceof net.minecraft.world.entity.player.Player p && dev.primordia.neoforge.stage.Stages.isSpawnling(p);
+    }
+
+    /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
+    private boolean usable(PartDefinition def) {
+        if (!ClientState.unlocked().contains(def.id())) return false;
+        return !swimEditor() || dev.primordia.core.tidepool.SwimParts.unlockedAt(
+                dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth())).contains(def.id());
+    }
+
     private List<PartDefinition> allParts() {
         List<PartDefinition> list = new ArrayList<>(PartDataLoader.INSTANCE.all().values());
+        if (swimEditor()) list.removeIf(d -> !dev.primordia.core.tidepool.SwimParts.isSwimPart(d.id()));
         list.sort(Comparator.comparing((PartDefinition d) -> d.slot().ordinal()).thenComparing(PartDefinition::id));
         return list;
     }
@@ -226,7 +241,7 @@ public class EditorScreen extends Screen {
         int from = palettePage * perPage;
         for (int i = from; i < Math.min(parts.size(), from + perPage); i++) {
             PartDefinition def = parts.get(i);
-            boolean unlocked = ClientState.unlocked().contains(def.id());
+            boolean unlocked = usable(def);
             String label = prettyName(def.id());
             Button b = tb(Component.literal(label), btn -> {
                         draft = GenomeEdits.addPart(draft, def);

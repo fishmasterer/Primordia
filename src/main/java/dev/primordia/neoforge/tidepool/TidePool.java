@@ -4,6 +4,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tidepool.SwimParts;
+import dev.primordia.core.tidepool.SwimToLand;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
@@ -148,7 +149,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow. Stay in the water: you dry out on land.")
+        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and press your status key (B) in the water to evolve. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
     }
@@ -227,15 +228,25 @@ public final class TidePool {
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p) || p.isSpectator() || p.getAbilities().invulnerable) return;
         SpawnlingData d = data(p);
-        boolean wet = p.isInWaterOrRain() || p.isInWaterOrBubble();
+        boolean wet = p.isInWaterOrBubble();
         if (wet) {
             if (d.dry() != 0) set(p, d.withDry(0));
             p.setAirSupply(p.getMaxAirSupply());
         } else {
             int dry = d.dry() + 1;
-            set(p, d.withDry(dry));
-            if (dry == 60) p.displayClientMessage(Component.literal("You're drying out! Get back in the water.").withStyle(ChatFormatting.GOLD), true);
-            if (dry > TidePoolRules.DRY_TICKS && dry % 20 == 0) p.hurt(p.damageSources().dryOut(), TidePoolRules.DRY_DAMAGE);
+            d = d.withDry(dry);
+            set(p, d);
+            if (TidePoolRules.fullSize(d.growth())) {
+                // Full grown: a moment on dry ground and it crawls ashore for good.
+                if (dry == 1) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
+                if (dry >= ASHORE_TICKS && p.onGround()) {
+                    crawlAshore(p);
+                    return;
+                }
+            } else if (!p.isInWaterOrRain()) { // rain keeps a Spawnling damp
+                if (dry == 60) p.displayClientMessage(Component.literal("You're drying out! Get back in the water.").withStyle(ChatFormatting.GOLD), true);
+                if (dry > TidePoolRules.DRY_TICKS && dry % 20 == 0) p.hurt(p.damageSources().dryOut(), TidePoolRules.DRY_DAMAGE);
+            }
         }
         if (p.tickCount % 5 == 0) {
             // Fins push hard in water and flop on land.
@@ -272,6 +283,69 @@ public final class TidePool {
         }
         Forms.applyStats(p);
         p.setHealth(p.getMaxHealth());
+    }
+
+    // ---- the Swim Editor and crawling ashore -------------------------------------------------------------------
+
+    /** In water, by the fluid at the player's feet (works before the first tick updates {@code isInWater}). */
+    public static boolean inWater(Player p) {
+        return p.isInWater() || p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER);
+    }
+
+    /** Opens the Swim Editor for a Spawnling in water. False (with a message) otherwise. */
+    public static boolean openSwimEditor(ServerPlayer p) {
+        if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
+        if (!inWater(p)) {
+            p.displayClientMessage(Component.literal("Evolve in the water."), true);
+            return false;
+        }
+        Evolution.sync(p);
+        Forms.sync(p);
+        syncProgress(p);
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.OpenEditorPayload(p.getId()));
+        return true;
+    }
+
+    /** Ticks a full-grown Spawnling must spend on dry ground before it crawls ashore. */
+    public static final int ASHORE_TICKS = 40;
+
+    /**
+     * Crawling ashore: a full-size Spawnling on dry ground becomes a creature. Its swim body becomes a land body
+     * ({@link SwimToLand}), which is also the species' founder body from now on; the parts that adds are unlocked;
+     * it earns the crawl-out DNA; the Tide Pool is recorded as finished and the creature stage begins.
+     */
+    public static boolean crawlAshore(ServerPlayer p) {
+        if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
+        PlayerForm form = Forms.get(p);
+        Genome swim = form.genome().orElseThrow();
+        SpawnlingData d = data(p);
+        Genome land = SwimToLand.convert(swim, d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        dev.primordia.neoforge.progress.Progression.giveDna(p, TidePoolRules.CRAWL_OUT_DNA, DNA_ASHORE);
+        EvolutionData ev = Evolution.get(p);
+        for (String part : SwimToLand.partsAdded(swim, land)) ev = ev.unlock(part);
+        Evolution.set(p, ev);
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land)));
+        set(p, SpawnlingData.NONE);
+        Stages.completeCurrent(p); // tide pool finished: on to the creature stage
+        form.speciesId().ifPresent(id -> dev.primordia.neoforge.species.SpeciesRegistry.get(p.server)
+                .update(id, s -> s.withFounderBody(land).withBody(land).withStage(StageRules.later(s.stage(), Stage.CREATURE))));
+        Stages.recordSpecies(p);
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        Forms.sync(p);
+        syncProgress(p);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 0.8f);
+        p.sendSystemMessage(Component.literal("You crawled ashore as a " + dietWord(land) + ". Visit your Nest to evolve your new body.")
+                .withStyle(ChatFormatting.GREEN));
+        return true;
+    }
+
+    private static String dietWord(Genome g) {
+        return switch (dev.primordia.core.progress.Diet.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE)) {
+            case HERBIVORE -> "plant-eating creature";
+            case CARNIVORE -> "meat-eating creature";
+            default -> "creature that eats anything";
+        };
     }
 
     // ---- sharing the world with bigger players ------------------------------------------------------------------

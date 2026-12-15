@@ -17,9 +17,26 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
+## How it plays
+
+- **Hatching.** The first use of a Nest offers Begin in the Sea or Begin on Land. The sea needs a pool by the Nest.
+- **The Spawnling body.** 3 hearts at hatching, 8 at full size. Fast in water and slow on land, it dries out after
+  10 seconds out of water (rain keeps it damp). Armour does nothing, and its bite is its own size whatever it holds.
+  It respawns in its pool, or hatches on land if the pool is gone.
+- **Drift Food.** Plant bits drift off kelp, seagrass and sea pickles (plankton in open water), at most 10 around
+  you. Fish and squid shed meat when hurt or killed nearby. Swim into a bit to eat it, if your mouth allows.
+- **Micro-swimmers.** Glimmerfry grazers race you for plant bits and flee you. Needlemaw hunters chase Spawnlings
+  below growth step 4 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
+- **Giants.** Cod and salmon brushing past a Spawnling below step 4 sometimes snap at it (1 heart). Pufferfish,
+  drowned and guardians hit twice as hard.
+- **The Swim Editor.** The status key (B) opens it anywhere in water. It offers swim parts reached by growth, at
+  the usual DNA cost.
+- **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
+  ability strip and goals.
+
 ## Crawling out
 
-Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
+At full size, two seconds on dry ground crawls you ashore. Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
 Spawnling ate: a swim mouth of that diet is kept, otherwise it becomes the grazer, fangs or basic mouth. Everything
 else carries over. The land body becomes the species' founder body, and the stage moves to creature.
 

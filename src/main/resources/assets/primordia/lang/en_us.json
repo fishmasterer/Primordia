@@ -164,5 +164,6 @@
  "primordia.ui.hud.growth": "Growth %s/%s",
  "primordia.ui.hud.full_grown": "Full grown: crawl ashore",
  "primordia.ui.hud.ate": "Plants %s · Meat %s",
- "entity.primordia.micro_swimmer": "Micro-swimmer"
+ "entity.primordia.micro_swimmer": "Micro-swimmer",
+ "primordia.ui.editor.title_swim": "Swim Editor"
 }

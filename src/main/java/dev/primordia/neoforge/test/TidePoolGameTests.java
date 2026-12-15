@@ -301,4 +301,57 @@ public final class TidePoolGameTests {
         helper.assertFalse(lonely.isAlive(), "No Spawnling near: gone");
         helper.succeed();
     }
+
+    // ---- Swim Editor and crawling ashore (part 5) ---------------------------------------------------------------
+
+    private static dev.primordia.core.genome.Genome withPart(dev.primordia.core.genome.Genome g, String part, double seg, double angle, boolean mirror) {
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, seg, angle, dev.primordia.core.anim.Vec3.ZERO, 1.0, mirror));
+        return g.withParts(parts);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void swimEditorTakesOnlyGrownSwimParts(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        helper.assertTrue(TidePool.openSwimEditor(p), "Swim Editor opens in water");
+        var body = Forms.genome(p).orElseThrow();
+        var fins = withPart(body, "primordia:fin_side", 0.6, 90, true);
+        helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins).ok(), "Side fins wait for step 1");
+        while (TidePool.data(p).step() < 1) DriftFood.eat(p, false);
+        var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins);
+        helper.assertTrue(r.ok(), "Side fins at step 1: " + r.message());
+        helper.assertTrue(Stages.isSpawnling(p) && Forms.genome(p).orElseThrow().parts().stream().anyMatch(x -> x.partId().equals("primordia:fin_side")),
+                "Still a Spawnling, now with side fins");
+        Evolution.set(p, Evolution.get(p).unlock("primordia:leg_stout"));
+        var legs = withPart(Forms.genome(p).orElseThrow(), "primordia:leg_stout", 0.5, 90, true);
+        helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, legs).ok(), "No land legs in the sea");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void crawlingAshoreMakesAFounderCreature(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var species = Forms.get(p).speciesId().orElseThrow();
+        helper.assertFalse(TidePool.crawlAshore(p), "Not before full size");
+        while (TidePool.data(p).step() < TidePoolRules.STEPS) DriftFood.eat(p, true);
+        int dna = Evolution.get(p).dna();
+        helper.assertTrue(TidePool.crawlAshore(p), "Crawls ashore at full size");
+        helper.assertFalse(Stages.isSpawnling(p), "No longer a Spawnling");
+        helper.assertTrue(Forms.get(p).stage().equals(Stage.CREATURE), "In the creature stage: " + Forms.get(p).stage());
+        helper.assertTrue(Stages.progress(p).finished(Stage.TIDE_POOL), "Tide Pool recorded as finished");
+        helper.assertTrue(Evolution.get(p).dna() == dna + TidePoolRules.CRAWL_OUT_DNA, "Crawl-out DNA");
+        var land = Forms.genome(p).orElseThrow();
+        helper.assertTrue(Forms.diet(p) == dev.primordia.core.progress.Diet.CARNIVORE, "A meat eater lands a carnivore: " + Forms.diet(p));
+        helper.assertTrue(land.parts().stream().anyMatch(x -> x.partId().equals("primordia:leg_stout")), "Grew legs");
+        helper.assertTrue(Forms.get(p).founderGenome().orElseThrow().equals(land), "The land body is the founder");
+        var record = dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).find(species).orElseThrow();
+        helper.assertTrue(record.founderBody().equals(land) && record.stage().equals(Stage.CREATURE), "Species record follows");
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains("primordia:leg_stout"), "Its new parts are unlocked");
+        helper.assertTrue(Stages.allows(p, Feature.LAND_EDITOR) && Stages.allows(p, Feature.PACK), "Land systems open up");
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "At least full Spawnling size");
+        helper.assertTrue(p.getArmorValue() >= 0 && p.getMaxHealth() > TidePool.health(5) - 1, "Land stats apply");
+        helper.succeed();
+    }
 }
