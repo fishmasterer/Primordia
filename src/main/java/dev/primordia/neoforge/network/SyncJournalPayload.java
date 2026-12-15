@@ -25,6 +25,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeVarInt(r.befriended());
             b.writeVarInt(r.hunted());
             b.writeVarLong(r.firstMetDay() + 1); // -1 (unknown) becomes 0
+            b.writeUtf(r.bond());
         });
         buf.writeCollection(s.parts(), (b, r) -> {
             b.writeUtf(r.id());
@@ -49,7 +50,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var species = buf.readList(b -> {
             String id = b.readUtf(), name = b.readUtf();
             int rep = b.readVarInt();
-            return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1);
+            return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1, b.readUtf());
         });
         var parts = buf.readList(b -> new JournalPages.PartRow(b.readUtf(), b.readUtf(), b.readBoolean(), b.readUtf()));
         var dna = buf.readList(b -> new JournalPages.DnaRow(b.readEnum(DnaSource.class), b.readVarInt(), b.readDouble()));

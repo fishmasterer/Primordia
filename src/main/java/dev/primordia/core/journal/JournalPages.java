@@ -19,9 +19,17 @@ import java.util.Set;
 public final class JournalPages {
     private JournalPages() {}
 
-    /** One species the player has met. */
+    /** One species the player has met. {@code bond} is "Allied", "Dominated" or empty. */
     public record SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
-                             long firstMetDay) {}
+                             long firstMetDay, String bond) {
+        public SpeciesRow {
+            if (bond == null) bond = "";
+        }
+
+        public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted, long firstMetDay) {
+            this(id, name, reputation, band, befriended, hunted, firstMetDay, "");
+        }
+    }
 
     /**
      * One part. Found parts say how they were found; locked parts say where to look.
@@ -71,7 +79,7 @@ public final class JournalPages {
         journal.species().forEach((id, r) -> {
             int rep = reputation.getOrDefault(id, 0);
             out.add(new SpeciesRow(id, r.name().isEmpty() ? prettyId(id) : r.name(), rep, Reputation.band(rep),
-                    r.befriended(), r.hunted(), r.firstMetDay()));
+                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName));
         });
         reputation.forEach((id, rep) -> {
             if (!journal.hasMet(id)) out.add(new SpeciesRow(id, prettyId(id), rep, Reputation.band(rep), 0, 0, -1));
