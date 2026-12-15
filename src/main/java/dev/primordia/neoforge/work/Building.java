@@ -130,7 +130,7 @@ public final class Building {
     public static StepResult step(ServerLevel level, WorkOrder o, int index, Blueprint.Placement p, MaterialStore store,
                                   Entity builder) {
         BlockPos pos = posOf(o, p);
-        if (blocked(level, pos, p.block())) {
+        if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir())) {
             o.stepDone(index);
             return StepResult.SKIPPED;
         }
@@ -156,6 +156,19 @@ public final class Building {
         place(level, pos, want.get(), cost, builder);
         o.stepDone(index);
         return StepResult.DONE;
+    }
+
+    /**
+     * Builders follow the land claims (0.11.11): a player's order may only change blocks where that player may
+     * break and place. Group-owned orders (tribes, towns) are checked as their claim owner by the claims system
+     * itself, so only player orders are checked here.
+     */
+    public static boolean claimAllows(ServerLevel level, WorkOrder o, BlockPos pos, boolean clearing) {
+        if (o.owner().isGroup()) return true;
+        var where = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), pos);
+        boolean mayBreak = dev.primordia.neoforge.claim.Claims.may(level.getServer(), o.owner().id(), where, dev.primordia.core.claim.ClaimAction.BREAK);
+        if (clearing) return mayBreak;
+        return mayBreak && dev.primordia.neoforge.claim.Claims.may(level.getServer(), o.owner().id(), where, dev.primordia.core.claim.ClaimAction.PLACE);
     }
 
     private static void clear(ServerLevel level, BlockPos pos, Entity builder) {

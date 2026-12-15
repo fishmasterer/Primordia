@@ -44,6 +44,27 @@ public final class WorldGameTests {
         return p;
     }
 
+    /** A player's building order skips blocks on land that player may not build on, and builds on their own. */
+    @GameTest(template = "floor", batch = "world")
+    public static void buildersRespectClaims(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer owner = player(helper), stranger = player(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        ChunkRef here = Claims.chunk(Level.OVERWORLD, at);
+        Claims.map(server).forceUnclaim(here);
+        Claims.claim(server, here, Claimant.player(owner.getUUID()), 0, owner.getUUID());
+        var strangers = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(stranger.getUUID()), "",
+                "minecraft:overworld", at.getX(), at.getY(), at.getZ(), 0, true);
+        var owners = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(owner.getUUID()), "",
+                "minecraft:overworld", at.getX(), at.getY(), at.getZ(), 0, true);
+        helper.assertFalse(dev.primordia.neoforge.work.Building.claimAllows(helper.getLevel(), strangers, at, false), "A stranger's builder may not build here");
+        helper.assertFalse(dev.primordia.neoforge.work.Building.claimAllows(helper.getLevel(), strangers, at, true), "Nor clear blocks");
+        helper.assertTrue(dev.primordia.neoforge.work.Building.claimAllows(helper.getLevel(), owners, at, false), "The owner's builder may");
+        Claims.map(server).forceUnclaim(here);
+        helper.assertTrue(dev.primordia.neoforge.work.Building.claimAllows(helper.getLevel(), strangers, at, false), "Unclaimed land is open");
+        helper.succeed();
+    }
+
     /** Outsiders can't break blocks on someone's land; the owner and (for a team claim) members can. */
     @GameTest(template = "floor", batch = "world")
     public static void claimedLandIsProtected(GameTestHelper helper) {
