@@ -39,10 +39,9 @@ public final class LoopGoals {
     /** World day of each player's last Allied gift. */
     private static final Map<UUID, Long> lastGift = new ConcurrentHashMap<>();
 
-    /** True while the player plays the creature stage (hatched, stage "creature"). */
+    /** True while the player's stage has creature goals (the stage rule from the tide pool work). */
     public static boolean inCreatureStage(Player p) {
-        return dev.primordia.neoforge.form.Forms.isEvolved(p)
-                && dev.primordia.neoforge.form.PlayerForm.STAGE_CREATURE.equals(p.getData(Primordia.FORM).stage());
+        return dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.CREATURE_GOALS);
     }
 
     // ---- tracker --------------------------------------------------------------------------------------------
@@ -127,6 +126,7 @@ public final class LoopGoals {
 
     /** After a befriend or a hunt has been journaled: settle a milestone if one was just reached. */
     public static void checkMilestone(ServerPlayer p, CreatureEntity c) {
+        if (!inCreatureStage(p)) return;
         String species = Social.species(c);
         if (species.isEmpty()) return;
         SpeciesRecord r = Journals.get(p).species().get(species);
