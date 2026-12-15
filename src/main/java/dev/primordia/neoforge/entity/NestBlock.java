@@ -12,7 +12,18 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.core.component.DataComponents;
+import com.mojang.serialization.MapCodec;
+import javax.annotation.Nullable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
@@ -22,7 +33,9 @@ import java.util.Optional;
  * Your home. The first right-click hatches you: you become your creature. After that, right-clicking it opens
  * the editor for your own body. Either way it becomes your respawn point, like a bed you can use by day.
  */
-public class NestBlock extends Block {
+public class NestBlock extends BaseEntityBlock {
+    public static final MapCodec<NestBlock> CODEC = simpleCodec(NestBlock::new);
+
     /** How close to a Nest you must be to save edits to your body. */
     public static final int EDIT_RANGE = 6;
 
@@ -31,8 +44,86 @@ public class NestBlock extends Block {
     }
 
     @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new NestBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, Primordia.NEST_ENTITY.get(), NestBlockEntity::serverTick);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) nest.dropHerd();
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        super.setPlacedBy(level, pos, state, placer, stack);
+        if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NestBlockEntity nest) claim(sp, nest);
+    }
+
+    private static void claim(ServerPlayer sp, NestBlockEntity nest) {
+        nest.claim(sp);
+        Nests.setHome(sp, nest);
+    }
+
+    /** Right-click with food: store it, so the Nest can feed you and heal your pack nearby. */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        var food = stack.get(DataComponents.FOOD);
+        if (food == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(player instanceof ServerPlayer sp) || !(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return ItemInteractionResult.SUCCESS;
+        if (!nest.mayUse(sp)) {
+            sp.displayClientMessage(Component.literal("This is " + nest.ownerName() + "'s Nest.").withStyle(ChatFormatting.RED), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        if (nest.addFood(food.nutrition()) == 0) {
+            sp.displayClientMessage(Component.literal("The Nest's food store is full."), true);
+            return ItemInteractionResult.CONSUME;
+        }
+        stack.consume(1, sp);
+        level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.6f, 1.2f);
+        sp.displayClientMessage(Component.literal("Nest food: " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY), true);
+        return ItemInteractionResult.CONSUME;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
+        if (!(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return InteractionResult.PASS;
+        if (!nest.mayUse(sp)) {
+            sp.displayClientMessage(Component.literal("This is " + nest.ownerName() + "'s Nest.").withStyle(ChatFormatting.RED), true);
+            return InteractionResult.CONSUME;
+        }
+        if (nest.owner() == null) claim(sp, nest);
+        // Sneak: see the Nest and call a waiting creature out if your pack has room.
+        if (sp.isShiftKeyDown()) {
+            if (nest.herdSize() > 0 && CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp)) {
+                CreatureEntity c = nest.release(sp);
+                if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
+            } else {
+                sp.displayClientMessage(Component.literal(nest.ownerName() + "'s Nest: food " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY
+                        + ", waiting " + nest.herdSize() + "/" + NestBlockEntity.HERD_CAPACITY
+                        + (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
+            }
+            return InteractionResult.CONSUME;
+        }
         sp.setRespawnPosition(server.dimension(), pos.above(), sp.getYRot(), true, false);
         if (!Forms.isEvolved(sp)) {
             hatch(sp);

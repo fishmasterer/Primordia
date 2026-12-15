@@ -66,6 +66,11 @@ public final class Primordia {
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS)));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
+    static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.entity.NestBlockEntity>> NEST_ENTITY =
+            BLOCK_ENTITIES.register("nest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.entity.NestBlockEntity::new, NEST.get()).build(null));
 
     static final DeferredRegister.DataComponents COMPONENTS =
             DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
@@ -108,12 +113,17 @@ public final class Primordia {
             () -> AttachmentType.builder(() -> dev.primordia.neoforge.form.PlayerForm.HUMAN)
                     .serialize(dev.primordia.neoforge.form.PlayerForm.CODEC).copyOnDeath().build());
 
+    /** The player's home Nest (empty if none), as a list so the attachment always has a value. */
+    public static final Supplier<AttachmentType<java.util.List<net.minecraft.core.GlobalPos>>> HOME = ATTACHMENTS.register("home",
+            () -> AttachmentType.<java.util.List<net.minecraft.core.GlobalPos>>builder(() -> java.util.List.of())
+                    .serialize(net.minecraft.core.GlobalPos.CODEC.listOf()).copyOnDeath().build());
     public static final Supplier<AttachmentType<EvolutionData>> EVOLUTION = ATTACHMENTS.register("evolution",
             () -> AttachmentType.builder(EvolutionData::forNewPlayer).serialize(EvolutionData.CODEC).copyOnDeath().build());
 
     public Primordia(IEventBus modBus, ModContainer container) {
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         ITEMS.register(modBus);
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);

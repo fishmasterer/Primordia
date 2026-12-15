@@ -118,7 +118,17 @@ public final class CreatureGameTests {
         return c;
     }
 
+    /**
+     * The test world is solid stone above the template's floor (only the floor layer is placed), so anything
+     * standing at y=1 is inside stone: low-eyed bodies suffocate and lose line of sight. Clear the arena first.
+     */
+    private static void clearArena(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            if (!helper.getBlockState(new BlockPos(x, y, z)).isAir()) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
+    }
+
     private static ServerPlayer playerNear(GameTestHelper helper) {
+        clearArena(helper);
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); // mock players start in creative, which never uses up items
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 4)));
@@ -727,9 +737,6 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor")
     public static void lungeBitesAZombieAndPushesIt(GameTestHelper helper) {
-        // Low-eyed bodies (body-fitted eye height) see along the ground, so clear the air layer the test world leaves solid.
-        for (int x = 2; x <= 4; x++) for (int z = 3; z <= 6; z++) for (int y = 1; y <= 2; y++)
-            helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.AIR);
         ServerPlayer p = fighter(helper, "primordia:mouth_fangs");
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 4.5)));
         Zombie z = helper.spawn(EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(3.5, 1, 5.1));
@@ -794,6 +801,7 @@ public final class CreatureGameTests {
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
 
     private static CreatureEntity wildNear(GameTestHelper helper) {
+        clearArena(helper);
         CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
         wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
                 net.minecraft.world.entity.MobSpawnType.NATURAL, null);
@@ -885,6 +893,56 @@ public final class CreatureGameTests {
         helper.assertTrue(Evolution.get(p).level() == 2 && CreatureEntity.packLimit(p) == 3, "300 lifetime DNA is level 2 with 3 slots");
         Evolution.set(p, Evolution.get(p).addDna(-300));
         helper.assertTrue(Evolution.get(p).level() == 2, "Spending DNA never lowers the level");
+        helper.succeed();
+    }
+
+    // ---- 0.9.0 Nest ----------------------------------------------------------------------------------------
+
+    private static dev.primordia.neoforge.entity.NestBlockEntity ownNest(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 1);
+        helper.setBlock(rel, Primordia.NEST.get());
+        var nest = (dev.primordia.neoforge.entity.NestBlockEntity) helper.getBlockEntity(rel);
+        nest.claim(p);
+        dev.primordia.neoforge.entity.Nests.setHome(p, nest);
+        return nest;
+    }
+
+    @GameTest(template = "floor", batch = "nest", timeoutTicks = 220)
+    public static void nestStoresFoodAndFeedsItsOwner(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        var nest = ownNest(helper, p);
+        helper.assertTrue(nest.isOwner(p) && nest.mayUse(p), "Claiming a Nest makes you its owner");
+        helper.assertTrue(nest.addFood(30) == 30 && nest.food() == 30, "Food goes into the store");
+        helper.assertTrue(nest.addFood(500) == dev.primordia.neoforge.entity.NestBlockEntity.FOOD_CAPACITY - 30, "The store has a limit");
+        p.getFoodData().setFoodLevel(10);
+        int before = nest.food();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(p.getFoodData().getFoodLevel() == 20, "The Nest feeds its hungry owner nearby");
+            helper.assertTrue(nest.food() == before - 10, "Feeding uses the store");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void fullPackSendsNewFriendsToTheNest(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()));
+        CreatureEntity wild = wildNear(helper); // before the Nest: wildNear clears the arena
+        var nest = ownNest(helper, p);
+        int limit = CreatureEntity.packLimit(p);
+        java.util.List<CreatureEntity> pack = new java.util.ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 1 + i));
+            c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            c.tame(p);
+            pack.add(c);
+        }
+        wild.befriendBy(p);
+        helper.assertTrue(wild.isRemoved(), "With a full pack, the new friend leaves for the Nest");
+        helper.assertTrue(nest.herdSize() == 1, "It waits at the Nest");
+        pack.get(0).discard();
+        CreatureEntity out = nest.release(p);
+        helper.assertTrue(out != null && out.isOwnedBy(p) && nest.herdSize() == 0, "Calling it out puts it back in your pack");
         helper.succeed();
     }
 }

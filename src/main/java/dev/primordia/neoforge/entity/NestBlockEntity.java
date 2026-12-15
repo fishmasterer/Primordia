@@ -1,0 +1,155 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+
+import javax.annotation.Nullable;
+import java.util.UUID;
+
+/**
+ * A Nest's state: who owns it, the food stored in it, and the herd that waits there (befriended creatures that
+ * didn't fit in your pack). Raids and migration in 0.9.1 build on this.
+ */
+public class NestBlockEntity extends BlockEntity {
+    /** Creatures that can wait at a Nest. */
+    public static final int HERD_CAPACITY = 6;
+    /** Food points a Nest holds (one point per hunger point of food). */
+    public static final int FOOD_CAPACITY = 200;
+    /** The Nest feeds its owner and heals their pack within this range. */
+    public static final double CARE_RANGE = 8;
+    /** How often the Nest feeds and heals, in ticks. */
+    public static final int CARE_INTERVAL = 100;
+    /** Health a pack creature regains per food point. */
+    public static final float HEAL_PER_FOOD = 2;
+
+    @Nullable private UUID owner;
+    private String ownerName = "";
+    private int food;
+    private final ListTag herd = new ListTag();
+
+    public NestBlockEntity(BlockPos pos, BlockState state) {
+        super(Primordia.NEST_ENTITY.get(), pos, state);
+    }
+
+    @Nullable public UUID owner() { return owner; }
+
+    public String ownerName() { return ownerName; }
+
+    public boolean isOwner(ServerPlayer p) { return owner != null && owner.equals(p.getUUID()); }
+
+    /** Players who may use this Nest: its owner, their allies, or anyone if nobody owns it. */
+    public boolean mayUse(ServerPlayer p) {
+        if (owner == null || isOwner(p)) return true;
+        var o = p.server.getPlayerList().getPlayer(owner);
+        return o != null && o.isAlliedTo(p);
+    }
+
+    public void claim(ServerPlayer p) {
+        owner = p.getUUID();
+        ownerName = p.getName().getString();
+        setChanged();
+    }
+
+    public int food() { return food; }
+
+    /** Stores food points; returns how many fitted. */
+    public int addFood(int points) {
+        int added = Math.max(0, Math.min(points, FOOD_CAPACITY - food));
+        food += added;
+        if (added > 0) setChanged();
+        return added;
+    }
+
+    public int herdSize() { return herd.size(); }
+
+    /** Sends a creature to wait here. False if the herd is full. */
+    public boolean store(CreatureEntity c) {
+        if (herd.size() >= HERD_CAPACITY) return false;
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        tag.remove("UUID");
+        tag.remove("Pos");
+        herd.add(tag);
+        c.discard();
+        setChanged();
+        return true;
+    }
+
+    /** Lets the newest waiting creature out next to the Nest, following {@code p}. */
+    @Nullable
+    public CreatureEntity release(ServerPlayer p) {
+        if (herd.isEmpty() || !(level instanceof ServerLevel server)) return null;
+        CompoundTag tag = (CompoundTag) herd.remove(herd.size() - 1);
+        CreatureEntity c = Primordia.CREATURE.get().create(server);
+        if (c == null) return null;
+        c.load(tag);
+        c.moveTo(worldPosition.getX() + 0.5, worldPosition.getY() + 1, worldPosition.getZ() + 0.5, p.getYRot(), 0);
+        c.tame(p);
+        c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        server.addFreshEntity(c);
+        setChanged();
+        return c;
+    }
+
+    /** The Nest was broken: everyone waiting walks out, still befriended. */
+    public void dropHerd() {
+        if (!(level instanceof ServerLevel server)) return;
+        for (Tag t : herd) {
+            CreatureEntity c = Primordia.CREATURE.get().create(server);
+            if (c == null) continue;
+            c.load((CompoundTag) t);
+            c.moveTo(worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, 0, 0);
+            server.addFreshEntity(c);
+        }
+        herd.clear();
+    }
+
+    /** Server tick: every few seconds, feed the owner and heal their pack from the food store. */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, NestBlockEntity nest) {
+        if (level.getGameTime() % CARE_INTERVAL != 0 || nest.food <= 0 || nest.owner == null) return;
+        AABB area = new AABB(pos).inflate(CARE_RANGE);
+        var owner = level.getPlayerByUUID(nest.owner);
+        if (owner instanceof ServerPlayer sp && area.contains(sp.position()) && sp.getFoodData().needsFood()) {
+            int want = Math.min(nest.food, 20 - sp.getFoodData().getFoodLevel());
+            sp.getFoodData().eat(want, 0.3f);
+            nest.food -= want;
+            nest.setChanged();
+        }
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area,
+                c -> c.isTame() && nest.owner.equals(c.getOwnerUUID()) && c.getHealth() < c.getMaxHealth())) {
+            if (nest.food <= 0) break;
+            c.heal(HEAL_PER_FOOD);
+            nest.food--;
+            nest.setChanged();
+        }
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (owner != null) tag.putUUID("Owner", owner);
+        tag.putString("OwnerName", ownerName);
+        tag.putInt("Food", food);
+        tag.put("Herd", herd.copy());
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        ownerName = tag.getString("OwnerName");
+        food = tag.getInt("Food");
+        herd.clear();
+        herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
+    }
+}
