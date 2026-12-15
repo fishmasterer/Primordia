@@ -139,7 +139,7 @@ public final class CreatureLook {
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
-            if (def.slot() == PartSlot.MOUTH) diet = diet.combine(def.diet());
+            if (def.slot().is(PartSlot.MOUTH)) diet = diet.combine(def.diet());
             art.get(p.partId()).ifPresent(a -> used.putIfAbsent(p.partId(), a));
         }
 
@@ -172,11 +172,11 @@ public final class CreatureLook {
         boolean mouthArt = false;
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def != null && def.slot() == PartSlot.MOUTH && p.seg() >= 0.8 && used.containsKey(p.partId())) mouthArt = true;
+            if (def != null && def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && used.containsKey(p.partId())) mouthArt = true;
         }
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || def.slot() != PartSlot.EYES || p.seg() < 0.8 || !used.containsKey(p.partId())) continue;
+            if (def == null || !def.slot().is(PartSlot.EYES) || p.seg() < 0.8 || !used.containsKey(p.partId())) continue;
             if (stalked(used.get(p.partId()))) continue; // stalks stand on top of the head; no sockets in its face
             double[] e = eyeCentre(headW, headH, p.angleDeg(), mouthArt);
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
@@ -320,7 +320,7 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
-            if (def.slot() == PartSlot.MOUTH && p.seg() >= 0.8 && !mouthModel) {
+            if (def.slot().is(PartSlot.MOUTH) && p.seg() >= 0.8 && !mouthModel) {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
@@ -349,7 +349,7 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null) continue;
-            if (def.slot() == PartSlot.EYES && p.seg() >= 0.8) {
+            if (def.slot().is(PartSlot.EYES) && p.seg() >= 0.8) {
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
                         : attack > 0 ? Quirks.Eye.ANGRY
                         : Quirks.blinking(seed + i, t) ? Quirks.Eye.CLOSED
@@ -396,7 +396,7 @@ public final class CreatureLook {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (art == null || def == null || (def.slot() != PartSlot.DETAIL && def.slot() != PartSlot.BODY) || LocomotionLook.tailEnd(art)) continue;
+            if (art == null || def == null || (!def.slot().is(PartSlot.DETAIL) && !def.slot().is(PartSlot.BODY)) || LocomotionLook.tailEnd(art)) continue;
             int handle = (int) Math.round((p.scale() - 1) * 4);
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
@@ -424,7 +424,7 @@ public final class CreatureLook {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (art == null || def == null || def.slot() != PartSlot.ARM) continue;
+            if (art == null || def == null || !def.slot().is(PartSlot.ARM)) continue;
             arm(out, art, spine, rig, p, def, p.angleDeg(), 0, motion, attack);
             if (p.mirror()) arm(out, art, spine, rig, p, def, 360 - p.angleDeg(), 1, motion, attack);
             drawn.add(i);
@@ -437,14 +437,14 @@ public final class CreatureLook {
         List<String> legParts = new ArrayList<>();
         for (PartPlacement p : placements) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || def.slot() != PartSlot.LEG) continue;
+            if (def == null || !def.slot().is(PartSlot.LEG)) continue;
             legParts.add(p.partId());
             if (p.mirror()) legParts.add(p.partId());
         }
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def != null && def.slot() == PartSlot.LEG && arts.containsKey(p.partId())) drawn.add(i);
+            if (def != null && def.slot().is(PartSlot.LEG) && arts.containsKey(p.partId())) drawn.add(i);
         }
         for (CreatureRig.LegPose leg : pose.legs()) {
             int idx = leg.leg().index();

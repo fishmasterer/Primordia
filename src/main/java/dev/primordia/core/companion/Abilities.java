@@ -1,6 +1,19 @@
 package dev.primordia.core.companion;
 
-/** Ability ids that parts grant (the "abilities" list in a part file) and that M4 gives an effect. */
+import dev.primordia.core.content.ContentRegistry;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * Every ability, built-in and from datapacks, in one registry. The string constants are the ids of the
+ * built-in passives that code gives an effect; everything else about an ability (name, cooldown, key, what it
+ * needs) is read from {@link #REGISTRY}, so a datapack can retune or add one.
+ */
 public final class Abilities {
     private Abilities() {}
 
@@ -11,4 +24,67 @@ public final class Abilities {
     public static final String INTIMIDATE = "primordia:intimidate";
     /** Claws: bare-handed digging of soft blocks at shovel speed. */
     public static final String DIG = "primordia:dig";
+
+    /** Keys Z, X and C. */
+    public static final int KEYS = 3;
+
+    /** Effects the game knows how to run. The game layer adds its handlers here before data loads. */
+    private static final Set<String> EFFECTS = new HashSet<>(Set.of(
+            ActiveAbility.LUNGE.effect, ActiveAbility.ROAR.effect, ActiveAbility.DASH.effect));
+
+    public static final ContentRegistry<AbilityDef> REGISTRY = new ContentRegistry<AbilityDef>("abilities")
+            .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Melee hits sometimes bite for extra damage."))
+            .builtin(SPRINT, AbilityDef.passive(SPRINT, "Sprint", "Faster while sprinting or chasing."))
+            .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Fall slowly and take no fall damage."))
+            .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water and never drowns."))
+            .builtin(INTIMIDATE, AbilityDef.passive(INTIMIDATE, "Intimidate", "Hostile mobs nearby are weakened."))
+            .builtin(DIG, AbilityDef.passive(DIG, "Dig", "Dig soft blocks bare-handed."))
+            .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
+            .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
+            .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))
+            .validator(Abilities::validate);
+
+    private static AbilityDef active(ActiveAbility a, String description) {
+        return new AbilityDef(a.id, a.displayName, description, Optional.of(a));
+    }
+
+    /** Lets the game layer declare an effect it can run (before data loads). */
+    public static void registerEffect(String effectId) { EFFECTS.add(effectId); }
+
+    public static Set<String> effects() { return Set.copyOf(EFFECTS); }
+
+    private static void validate(String id, AbilityDef def, java.util.Map<String, AbilityDef> all,
+                                 java.util.function.Consumer<String> problem) {
+        if (!id.contains(":")) problem.accept("ability ids need a namespace");
+        if (def.name().isBlank()) problem.accept("needs a name");
+        def.active().ifPresent(a -> {
+            if (!EFFECTS.contains(a.effect)) problem.accept("unknown effect " + a.effect + " (known: " + EFFECTS + ")");
+            if (a.cooldownTicks < 0) problem.accept("cooldown can't be negative");
+            if (a.key < 0 || a.key >= KEYS) problem.accept("key must be 0 to " + (KEYS - 1));
+            AbilityDef req = all.get(a.requires);
+            if (req == null) problem.accept("requires unknown ability " + a.requires);
+            else if (req.isActive()) problem.accept("must require a passive ability, not " + a.requires);
+            for (AbilityDef other : all.values()) {
+                if (other.id().equals(id) || other.active().isEmpty()) continue;
+                // Only report the clash once: on the later id.
+                if (other.active().get().key == a.key && other.id().compareTo(id) < 0)
+                    problem.accept("key " + a.key + " is already used by " + other.id());
+            }
+        });
+    }
+
+    public static Optional<AbilityDef> get(String id) { return REGISTRY.get(id); }
+
+    /** Display name for an ability id; the id's path when it isn't registered. */
+    public static String displayName(String id) {
+        return get(id).map(AbilityDef::name).orElse(id.substring(id.indexOf(':') + 1));
+    }
+
+    /** Active abilities by key. */
+    public static List<ActiveAbility> active() {
+        List<ActiveAbility> out = new ArrayList<>();
+        for (AbilityDef d : REGISTRY.all().values()) d.active().ifPresent(out::add);
+        out.sort(Comparator.comparingInt((ActiveAbility a) -> a.key).thenComparing(a -> a.id));
+        return out;
+    }
 }

@@ -647,7 +647,7 @@ public final class CreatureGameTests {
         var parts = new java.util.ArrayList<>(g.parts());
         for (int i = 0; i < parts.size(); i++) {
             var pl = parts.get(i);
-            if (PartDataLoader.INSTANCE.get(pl.partId()).map(d -> d.slot() == dev.primordia.core.part.PartSlot.LEG).orElse(false)) {
+            if (PartDataLoader.INSTANCE.get(pl.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.LEG)).orElse(false)) {
                 parts.set(i, GenomeEdits.withScale(new dev.primordia.core.genome.PartPlacement("primordia:leg_strider", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror()), 1.6));
             }
         }
@@ -721,7 +721,7 @@ public final class CreatureGameTests {
                         net.minecraft.resources.ResourceLocation.parse(r.where()));
                 helper.assertTrue(biomes.getTag(tag).map(t -> t.size() > 0).orElse(false), def.id() + ": biome tag " + r.where() + " is empty");
             }
-            if (def.slot() == dev.primordia.core.part.PartSlot.MOUTH)
+            if (def.slot().is(dev.primordia.core.part.PartSlot.MOUTH))
                 helper.assertTrue(def.diet() != Diet.NONE, def.id() + " is a mouth without a diet");
         }
         helper.succeed();

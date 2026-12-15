@@ -98,13 +98,9 @@ public final class GenomeCodecs {
             Codec.DOUBLE.optionalFieldOf("jump", 0.0).forGetter(Stats::jump)
     ).apply(i, Stats::new));
 
-    public static final Codec<PartSlot> SLOT = Codec.STRING.comapFlatMap(s -> {
-        try {
-            return DataResult.success(PartSlot.valueOf(s.toUpperCase(Locale.ROOT)));
-        } catch (IllegalArgumentException e) {
-            return DataResult.error(() -> "Unknown part slot: " + s);
-        }
-    }, s -> s.name().toLowerCase(Locale.ROOT));
+    /** A built-in slot ("mouth") or a datapack slot ("namespace:name"); see {@link PartSlot#byId}. */
+    public static final Codec<PartSlot> SLOT = Codec.STRING.comapFlatMap(s -> PartSlot.byId(s)
+            .map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown part slot: " + s)), PartSlot::id);
 
     public static final Codec<Diet> DIET = Codec.STRING.comapFlatMap(
             s -> Diet.parse(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Unknown diet: " + s)),

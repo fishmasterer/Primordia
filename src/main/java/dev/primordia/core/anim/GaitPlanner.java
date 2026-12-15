@@ -44,7 +44,7 @@ public final class GaitPlanner {
         List<Leg> legs = new ArrayList<>();
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (def == null || def.slot() != PartSlot.LEG) continue;
+            if (def == null || !def.slot().is(PartSlot.LEG)) continue;
             double reach = def.reach() * p.scale();
             legs.add(new Leg(legs.size(), p.seg(), sideOf(p.angleDeg()), reach));
             if (p.mirror()) legs.add(new Leg(legs.size(), p.seg(), sideOf(360 - p.angleDeg()), reach));
