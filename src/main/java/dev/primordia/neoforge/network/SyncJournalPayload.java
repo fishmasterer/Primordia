@@ -1,0 +1,68 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.core.journal.DnaSource;
+import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.social.Reputation;
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+/** Server → client: the player's journal pages (species, parts, DNA sources, stage progress), to show now. */
+public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements CustomPacketPayload {
+    public static final Type<SyncJournalPayload> TYPE =
+            new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_journal"));
+
+    public static final StreamCodec<FriendlyByteBuf, SyncJournalPayload> STREAM_CODEC =
+            StreamCodec.of((buf, msg) -> write(buf, msg.snapshot()), buf -> new SyncJournalPayload(read(buf)));
+
+    static void write(FriendlyByteBuf buf, JournalPages.Snapshot s) {
+        buf.writeCollection(s.species(), (b, r) -> {
+            b.writeUtf(r.id());
+            b.writeUtf(r.name());
+            b.writeVarInt(r.reputation());
+            b.writeVarInt(r.befriended());
+            b.writeVarInt(r.hunted());
+            b.writeVarLong(r.firstMetDay() + 1); // -1 (unknown) becomes 0
+        });
+        buf.writeCollection(s.parts(), (b, r) -> {
+            b.writeUtf(r.id());
+            b.writeUtf(r.slot());
+            b.writeBoolean(r.found());
+            b.writeUtf(r.note());
+        });
+        buf.writeCollection(s.dna(), (b, r) -> {
+            b.writeEnum(r.source());
+            b.writeVarInt(r.dna());
+            b.writeDouble(r.share());
+        });
+        JournalPages.StageProgress p = s.progress();
+        buf.writeUtf(p.stage());
+        int[] ints = {p.level(), p.maxLevel(), p.lifetimeDna(), p.levelStartDna(), p.nextLevelDna() + 1, p.packSlots(),
+                p.speciesMet(), p.befriended(), p.hunted(), p.partsFound(), p.partsTotal()};
+        for (int i : ints) buf.writeVarInt(i);
+        buf.writeDouble(p.progress());
+    }
+
+    static JournalPages.Snapshot read(FriendlyByteBuf buf) {
+        var species = buf.readList(b -> {
+            String id = b.readUtf(), name = b.readUtf();
+            int rep = b.readVarInt();
+            return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1);
+        });
+        var parts = buf.readList(b -> new JournalPages.PartRow(b.readUtf(), b.readUtf(), b.readBoolean(), b.readUtf()));
+        var dna = buf.readList(b -> new JournalPages.DnaRow(b.readEnum(DnaSource.class), b.readVarInt(), b.readDouble()));
+        String stage = buf.readUtf();
+        int[] i = new int[11];
+        for (int k = 0; k < i.length; k++) i[k] = buf.readVarInt();
+        double progress = buf.readDouble();
+        var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
+        return new JournalPages.Snapshot(species, parts, dna, p);
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+}

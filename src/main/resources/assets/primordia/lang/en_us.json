@@ -12,5 +12,7 @@
  "item.primordia.species_card": "Species Card",
  "item.primordia.species_card.blank": "Blank Species Card",
  "key.primordia.stance": "Social stance (displays)",
- "key.primordia.display4": "Display 4 (Glow)"
+ "key.primordia.display4": "Display 4 (Glow)",
+ "key.primordia.journal": "Journal",
+ "item.primordia.journal": "Creature Journal"
 }

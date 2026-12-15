@@ -101,6 +101,9 @@ public final class Primordia {
     public static final DeferredItem<dev.primordia.neoforge.progress.SpeciesCardItem> SPECIES_CARD = ITEMS.registerItem("species_card",
             dev.primordia.neoforge.progress.SpeciesCardItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(16));
 
+    public static final DeferredItem<dev.primordia.neoforge.progress.JournalItem> JOURNAL_ITEM = ITEMS.registerItem("journal",
+            dev.primordia.neoforge.progress.JournalItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
     public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
             BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
@@ -188,6 +191,7 @@ public final class Primordia {
             e.accept(GENETIC_SAMPLE.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(BONE_WHISTLE.get());
+            e.accept(JOURNAL_ITEM.get());
             e.accept(SPECIES_CARD.get());
         }
     }
@@ -209,6 +213,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseDisplayPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.OpenJournalPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receive(msg, ctx));
         r.playToServer(SaveGenomePayload.TYPE, SaveGenomePayload.STREAM_CODEC, SaveGenomePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseAbilityPayload.TYPE, dev.primordia.neoforge.network.UseAbilityPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);

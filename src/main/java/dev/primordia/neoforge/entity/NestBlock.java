@@ -130,6 +130,10 @@ public class NestBlock extends BaseEntityBlock {
             server.playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
             sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
                     .withStyle(ChatFormatting.GREEN));
+            if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
+                sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
+                        .withStyle(ChatFormatting.GRAY));
+            }
         } else {
             Primordia.openSelfEditor(sp);
         }

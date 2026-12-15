@@ -64,6 +64,25 @@ public final class Journals {
         return JournalPages.dna(get(p));
     }
 
+    public static JournalPages.Snapshot snapshot(ServerPlayer p) {
+        EvolutionData d = Evolution.get(p);
+        return JournalPages.snapshot(get(p), d.lifetimeDna(), d.reputation(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());
+    }
+
+    /** Sends the journal's pages to the player and asks their client to open it. */
+    public static void open(ServerPlayer p) {
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
+    }
+
+    /** Gives the journal book once, on first hatch. Returns true if it was given now. */
+    public static boolean giveBookOnce(ServerPlayer p) {
+        if (get(p).bookGiven()) return false;
+        update(p, Journal::giveBook);
+        net.minecraft.world.item.ItemStack book = new net.minecraft.world.item.ItemStack(Primordia.JOURNAL_ITEM.get());
+        if (!p.getInventory().add(book)) p.drop(book, false);
+        return true;
+    }
+
     public static JournalPages.StageProgress progress(ServerPlayer p) {
         EvolutionData d = Evolution.get(p);
         return JournalPages.progress(get(p), d.lifetimeDna(), d.reputation(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts());

@@ -47,6 +47,21 @@ public final class JournalPages {
         public boolean atTop() { return nextLevelDna < 0; }
     }
 
+    /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
+    public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
+        public Snapshot {
+            species = List.copyOf(species);
+            parts = List.copyOf(parts);
+            dna = List.copyOf(dna);
+        }
+    }
+
+    public static Snapshot snapshot(Journal journal, int lifetimeDna, Map<String, Integer> reputation,
+                                    Collection<PartDefinition> all, Set<String> unlocked) {
+        return new Snapshot(species(journal, reputation), parts(journal, all, unlocked), dna(journal),
+                progress(journal, lifetimeDna, reputation, all, unlocked));
+    }
+
     /**
      * Species met, friendliest first, then by name. A species the player has a standing with but no journal entry
      * (met before the journal existed) is listed too, with counts of zero.

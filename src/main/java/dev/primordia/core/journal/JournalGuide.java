@@ -1,0 +1,81 @@
+package dev.primordia.core.journal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The journal's how-to pages: short, plain text for each system a new creature needs. Keys are written as
+ * tokens such as {@code [key:stance]} so the screen can show whatever key the player has bound.
+ */
+public final class JournalGuide {
+    private JournalGuide() {}
+
+    /** One page: a title and short paragraphs. */
+    public record Page(String id, String title, List<String> paragraphs) {
+        public Page {
+            paragraphs = List.copyOf(paragraphs);
+        }
+    }
+
+    /** Key tokens the pages may use; each matches a Primordia key mapping. */
+    public static final Set<String> KEYS = Set.of("status", "journal", "stance", "ability1", "ability2", "ability3", "display4");
+
+    private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
+
+    public static final List<Page> PAGES = List.of(
+            new Page("nest", "The Nest", List.of(
+                    "Craft a Nest from an egg, sticks and a hay block, and place it. Right-click it to hatch as your creature.",
+                    "Your Nest is your home and respawn point. If you die, you come back here as your species.",
+                    "Right-click with food to fill its store. Sneak and right-click to check on it, or to call a waiting creature out to join your pack.")),
+            new Page("editor", "Evolving", List.of(
+                    "Right-click your Nest to open the editor. Add, move, resize and paint parts, then save.",
+                    "Saving costs DNA for each new part. Every body needs a mouth, and complexity can't go past 100.",
+                    "Earn DNA by hunting, eating the right food, exploring new biomes, digging up fossils and befriending creatures.",
+                    "Locked parts come from fossils in certain biomes, or Genetic Samples found in chests and on wild creatures. The Parts page says where to look.")),
+            new Page("diet", "Diet", List.of(
+                    "Your mouth sets what you eat. Herbivores eat plants, carnivores eat meat, and omnivores eat both for a little less.",
+                    "The right food fills you up and earns DNA. The wrong food barely feeds you and makes you sick.",
+                    "Big, complex bodies get hungry faster.")),
+            new Page("abilities", "Abilities", List.of(
+                    "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
+                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
+                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.")),
+            new Page("social", "Social stance", List.of(
+                    "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
+                    "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
+                    "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
+                    "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. The Species page shows where you stand.")),
+            new Page("pack", "Your pack", List.of(
+                    "Befriended creatures follow you. Your evolution level sets how many can: 2 at first, up to 5.",
+                    "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
+                    "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
+                    "A downed packmate can be revived: feed it within 30 seconds.")),
+            new Page("journal", "This journal", List.of(
+                    "Press [key:journal] or use this book to open it. It keeps track of the species you meet, the parts you find, where your DNA comes from and your progress through the creature stage.")));
+
+    public static Page page(String id) {
+        for (Page p : PAGES) if (p.id().equals(id)) return p;
+        throw new IllegalArgumentException("No journal page " + id);
+    }
+
+    /** Key tokens used in {@code text}, in order. */
+    public static List<String> keysIn(String text) {
+        List<String> out = new ArrayList<>();
+        Matcher m = TOKEN.matcher(text);
+        while (m.find()) out.add(m.group(1));
+        return out;
+    }
+
+    /** Replaces each {@code [key:name]} with {@code keyName.apply(name)}, e.g. "V". */
+    public static String resolve(String text, Function<String, String> keyName) {
+        Matcher m = TOKEN.matcher(text);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) m.appendReplacement(sb, Matcher.quoteReplacement(keyName.apply(m.group(1))));
+        m.appendTail(sb);
+        return sb.toString();
+    }
+}

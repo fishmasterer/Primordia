@@ -44,6 +44,7 @@ public final class PlayerFormClient {
             new KeyMapping("key.primordia.ability2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY),
             new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY)};
 
+    public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
     /** Fourth display key (glow); Z, X and C double as call, dance and flare in social stance. */
     public static final KeyMapping GLOW = new KeyMapping("key.primordia.display4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
@@ -57,6 +58,7 @@ public final class PlayerFormClient {
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(STATUS);
             e.register(STANCE);
+            e.register(JOURNAL);
             e.register(GLOW);
             for (KeyMapping k : ABILITY) e.register(k);
         }
@@ -148,6 +150,7 @@ public final class PlayerFormClient {
             while (STATUS.consumeClick()) {
                 if (ClientForms.self().isPresent()) mc.setScreen(new StatusScreen());
             }
+            while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
             while (STANCE.consumeClick()) {
                 if (ClientForms.self().isEmpty()) continue;
                 ClientState.socialStance = !ClientState.socialStance;
