@@ -1,0 +1,162 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.nest.MigrationRules;
+import dev.primordia.core.nest.RaidRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.nest.Migrations;
+import dev.primordia.neoforge.nest.NestFeatures;
+import dev.primordia.neoforge.nest.NestProgress;
+import dev.primordia.neoforge.nest.Raids;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** In-game checks for Nest migration and raids (0.11.0). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class NestGameTests {
+    private NestGameTests() {}
+
+    private static ServerPlayer creature(GameTestHelper helper, int lifetimeDna) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
+        NestBlock.hatch(p);
+        Evolution.set(p, Evolution.get(p).addDna(lifetimeDna));
+        return p;
+    }
+
+    private static NestBlockEntity nest(GameTestHelper helper, ServerPlayer owner) {
+        helper.setBlock(new BlockPos(3, 1, 2), Primordia.NEST.get());
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(new BlockPos(3, 1, 2));
+        nest.claim(owner);
+        Nests.setHome(owner, nest);
+        return nest;
+    }
+
+    private static CreatureEntity packMember(GameTestHelper helper, ServerPlayer owner) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 3));
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        c.tame(owner);
+        c.setNoAi(true);
+        return c;
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void levelTwoGivesAMigrationScent(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        Migrations.check(p);
+        helper.assertFalse(NestFeatures.get(p).migrating(), "No scent at level 1");
+        Evolution.set(p, Evolution.get(p).addDna(dev.primordia.core.progress.DnaRewards.nextLevelDna(1))); // level 2
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.isEvolved(p) && Evolution.get(p).level() == 2,
+                "Hatched at level 2: " + dev.primordia.neoforge.form.Forms.isEvolved(p) + " " + Evolution.get(p).level());
+        Migrations.check(p);
+        NestProgress np = NestFeatures.get(p);
+        helper.assertTrue(np.migrating() && np.scentLevel() == 2, "Level 2 starts a migration: " + np);
+        double d = Math.hypot(np.siteX() - p.getX(), np.siteZ() - p.getZ());
+        helper.assertTrue(d >= MigrationRules.MIN_DISTANCE - 2 && d <= MigrationRules.MAX_DISTANCE + 2, "Site distance " + d);
+        boolean hasScent = false;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) hasScent |= Migrations.isScent(p.getInventory().getItem(i));
+        helper.assertTrue(hasScent, "The player carries a Migration Scent");
+        Migrations.check(p);
+        helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "The same level doesn't give a second scent");
+        // Saves and loads.
+        var tag = NestProgress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, np).getOrThrow();
+        helper.assertTrue(NestProgress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().equals(np), "Progress round-trips");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void migrationNeedsThePackAndPays(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos at = nest.getBlockPos();
+        long now = p.server.overworld().getGameTime();
+        String dim = helper.getLevel().dimension().location().toString();
+        NestFeatures.set(p, NestFeatures.get(p).withScent(2, dim, at.getX() + 5, at.getZ(), now, 1));
+        int dna = Evolution.get(p).dna();
+        helper.assertFalse(Migrations.tryArrive(p, nest), "Without half the pack the migration isn't done");
+        helper.assertTrue(NestFeatures.get(p).migrating(), "It can still be finished");
+        packMember(helper, p);
+        helper.assertTrue(Migrations.tryArrive(p, nest), "With the pack it is");
+        helper.assertTrue(nest.herdCapacity() == NestBlockEntity.HERD_CAPACITY + MigrationRules.HERD_BONUS, "New Nest has more room");
+        helper.assertTrue(Evolution.get(p).dna() == dna + MigrationRules.rewardDna(2), "Migration DNA paid");
+        helper.assertFalse(NestFeatures.get(p).migrating(), "Migration over");
+        // Herd room survives a save.
+        CompoundTag saved = nest.saveWithFullMetadata(helper.getLevel().registryAccess());
+        var copy = new NestBlockEntity(at, nest.getBlockState());
+        copy.loadWithComponents(saved, helper.getLevel().registryAccess());
+        helper.assertTrue(copy.herdCapacity() == nest.herdCapacity(), "Herd capacity saves");
+
+        // A scent that is three days old has faded.
+        NestFeatures.set(p, NestFeatures.get(p).withScent(3, dim, at.getX(), at.getZ(), now - MigrationRules.WINDOW_TICKS - 1, 0));
+        helper.assertFalse(Migrations.tryArrive(p, nest), "Too late");
+        helper.assertFalse(NestFeatures.get(p).migrating(), "The scent faded");
+        helper.succeed();
+    }
+
+    private static Raids.Raid raid(GameTestHelper helper, ServerPlayer p, NestBlockEntity nest) {
+        var genome = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        Raids.Raid r = Raids.start(p, nest, "test:raider", "Raider", genome, 0);
+        Raids.tickAll(p.server);
+        helper.assertTrue(r.spawned() && r.raiders.size() == RaidRules.raiders(Evolution.get(p).level()), "Raiders arrive: " + r.raiders.size());
+        helper.assertTrue(r.raiders.stream().allMatch(c -> c.getTags().contains(Raids.RAIDER_TAG)), "Raiders are tagged");
+        return r;
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void raidersReachingTheNestTakeAStack(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        nest.addFood(100);
+        Raids.Raid r = raid(helper, p, nest);
+        r.raiders.get(1).moveTo(Vec3.atBottomCenterOf(nest.getBlockPos()));
+        Raids.tickAll(p.server);
+        helper.assertTrue(r.outcome == Raids.Outcome.FOOD_TAKEN, "Outcome " + r.outcome);
+        helper.assertTrue(nest.food() == 100 - RaidRules.FOOD_TAKEN, "One stack taken: " + nest.food());
+        helper.assertTrue(r.raiders.stream().allMatch(CreatureEntity::isRemoved), "Raiders leave");
+        helper.assertTrue(helper.getBlockState(new BlockPos(3, 1, 2)).is(Primordia.NEST.get()), "No block damage");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void beatingOrImpressingEndsTheRaid(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        nest.addFood(100);
+        Raids.Raid r = raid(helper, p, nest);
+        int dna = Evolution.get(p).dna();
+        r.raiders.forEach(c -> c.kill());
+        Raids.tickAll(p.server);
+        helper.assertTrue(r.outcome == Raids.Outcome.DEFENDED && Evolution.get(p).dna() == dna + RaidRules.DEFENDED_DNA, "Defended: " + r.outcome);
+        helper.assertTrue(nest.food() == 100, "Food kept");
+
+        Raids.Raid r2 = raid(helper, p, nest);
+        r2.leader().tame(p);
+        Raids.tickAll(p.server);
+        helper.assertTrue(r2.outcome == Raids.Outcome.CALMED, "Impressing the leader calls it off: " + r2.outcome);
+        helper.assertTrue(r2.raiders.stream().noneMatch(c -> c.getTags().contains(Raids.RAIDER_TAG)), "No longer raiders");
+        helper.assertTrue(Raids.raidOn(p.getUUID()) == null, "Raid over");
+
+        Raids.Raid r3 = raid(helper, p, nest);
+        p.moveTo(p.getX() + RaidRules.OWNER_RANGE + 10, p.getY(), p.getZ());
+        Raids.tickAll(p.server);
+        helper.assertTrue(r3.outcome == Raids.Outcome.CALLED_OFF, "With the owner away the raid stops: " + r3.outcome);
+        helper.assertTrue(r3.raiders.stream().allMatch(CreatureEntity::isRemoved), "Raiders gone");
+        helper.succeed();
+    }
+}

@@ -148,6 +148,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.team.Teams.register();
+        dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);
