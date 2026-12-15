@@ -515,6 +515,8 @@ public class CreatureEntity extends TamableAnimal {
 
     private void serverAbilityTick() {
         if (isDowned()) {
+            // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
+            if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
             if (--downedTicks <= 0) {
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
@@ -710,6 +712,40 @@ public class CreatureEntity extends TamableAnimal {
     public boolean canBeRevivedBy(Player player) {
         if (getOwnerUUID() != null && dev.primordia.neoforge.team.Teams.allied(player, this)) return true;
         return groupOwner != null && isOwnedBy(player);
+    }
+
+    /** True if this companion goes with its owner: tame, following or hunting, and not on a job or a group's. */
+    public boolean travelsWithOwner() {
+        return isTame() && groupOwner == null && order != Order.STAY && work.job() == dev.primordia.core.work.Job.NONE;
+    }
+
+    /** How far from where its owner died a companion still hears them come back. */
+    public static final double REJOIN_RANGE = 96;
+
+    /** After a death, companions that were with the player get up and join them where they respawned. */
+    public static int bringCompanions(ServerPlayer owner, boolean fromEnd) {
+        if (fromEnd) return 0;
+        var death = owner.getLastDeathLocation().orElse(null);
+        if (death == null || owner.getServer() == null) return 0;
+        ServerLevel where = owner.getServer().getLevel(death.dimension());
+        if (where == null) return 0;
+        var near = new net.minecraft.world.phys.AABB(death.pos()).inflate(REJOIN_RANGE);
+        int n = 0;
+        for (CreatureEntity c : where.getEntitiesOfClass(CreatureEntity.class, near,
+                c -> c.isAlive() && owner.getUUID().equals(c.getOwnerUUID()) && c.travelsWithOwner())) {
+            c.rejoin(owner);
+            n++;
+        }
+        return n;
+    }
+
+    /** The owner respawned: get back up if downed and come to them. */
+    public void rejoin(ServerPlayer owner) {
+        if (isDowned()) revive(owner);
+        setTarget(null);
+        getNavigation().stop();
+        fallDistance = 0;
+        teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
     }
 
     private void revive(Player by) {

@@ -364,6 +364,26 @@ public final class CreatureGameTests {
     // ---- M4: downed, befriending, orders, abilities, wild spawns -----------------------------------------
 
     @GameTest(template = "floor")
+    public static void companionsRejoinOwnerAfterDeath(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity follower = starterFor(helper, owner);
+        CreatureEntity sitter = starterFor(helper, owner);
+        sitter.setOrder(dev.primordia.core.companion.Order.STAY);
+        follower.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(follower.isDowned(), "Setup: the follower should be downed");
+        // The owner died here, then respawned some way off.
+        owner.setLastDeathLocation(java.util.Optional.of(net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), follower.blockPosition())));
+        net.minecraft.world.phys.Vec3 sitterAt = sitter.position();
+        owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ());
+        int n = CreatureEntity.bringCompanions(owner, false);
+        helper.assertTrue(n == 1, "Only the following companion should come along, got " + n);
+        helper.assertFalse(follower.isDowned(), "A downed companion should get up when its owner respawns");
+        helper.assertTrue(follower.isAlive() && follower.distanceTo(owner) < 2, "The companion should be with its owner, " + follower.distanceTo(owner) + " away");
+        helper.assertTrue(sitter.position().distanceTo(sitterAt) < 0.01, "A companion told to stay should stay");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
     public static void companionIsDownedThenRevivedByOwner(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
         CreatureEntity c = starterFor(helper, owner);
