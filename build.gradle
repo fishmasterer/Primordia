@@ -121,3 +121,10 @@ tasks.register('simTests', JavaExec) {
     mainClass = 'dev.primordia.core.SimTests'
 }
 tasks.named('check') { dependsOn 'simTests' }
+tasks.register('sharedFoundationTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free content registry, ownership and editor-core tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SharedFoundationTests'
+}
+tasks.named('check') { dependsOn 'sharedFoundationTests' }

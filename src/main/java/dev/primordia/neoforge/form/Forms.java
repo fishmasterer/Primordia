@@ -309,7 +309,7 @@ public final class Forms {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) return;
         boolean graspers = g.get().parts().stream().anyMatch(pl -> PartDataLoader.INSTANCE.get(pl.partId())
-                .map(d -> d.slot() == dev.primordia.core.part.PartSlot.ARM).orElse(false));
+                .map(d -> d.slot().is(dev.primordia.core.part.PartSlot.ARM)).orElse(false));
         boolean tool = p.getMainHandItem().get(DataComponents.TOOL) != null;
         double attack = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE).stats().attack();
         boolean dig = has(p, Abilities.DIG);

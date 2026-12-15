@@ -305,7 +305,7 @@ public class EditorScreen extends Screen {
     /** Length, width, and either the joint bend (legs, arms) or a free turn in three axes (everything else). */
     private void buildShapeControls(int x, int half, int y, PartPlacement p) {
         PartDefinition def = defOf(p);
-        boolean limb = def != null && (def.slot() == PartSlot.LEG || def.slot() == PartSlot.ARM);
+        boolean limb = def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM));
         PartShape sh = p.shape();
         int x2 = x + half + 4;
         addRenderableWidget(new ValueSlider(x, y + 18, half, 16, limb ? "Length" : "Stretch", PartShape.MIN_LENGTH, PartShape.MAX_LENGTH, sh.length(),
@@ -313,9 +313,9 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x2, y + 18, half, 16, limb ? "Thickness" : "Width", PartShape.MIN_WIDTH, PartShape.MAX_WIDTH, sh.width(),
                 EditorScreen::percent, v -> updateShape(current().shape().withWidth(v))));
         if (limb) {
-            String joint = def.slot() == PartSlot.LEG ? "Knee" : "Elbow";
+            String joint = def.slot().is(PartSlot.LEG) ? "Knee" : "Elbow";
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, joint, -PartShape.MAX_BEND, PartShape.MAX_BEND, sh.bend(),
-                    v -> Math.abs(v) < 0.05 ? "normal" : v < 0 ? (def.slot() == PartSlot.LEG ? "back " : "open ") + percent(-v) : "bent " + percent(v),
+                    v -> Math.abs(v) < 0.05 ? "normal" : v < 0 ? (def.slot().is(PartSlot.LEG) ? "back " : "open ") + percent(-v) : "bent " + percent(v),
                     v -> updateShape(current().shape().withBend(v))));
         } else {
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Tilt", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.pitch(),
@@ -764,7 +764,7 @@ public class EditorScreen extends Screen {
         for (int i = 0; i < draft.parts().size(); i++) {
             PartPlacement p = draft.parts().get(i);
             PartDefinition def = defOf(p);
-            if (def == null || def.slot() != PartSlot.LEG) continue;
+            if (def == null || !def.slot().is(PartSlot.LEG)) continue;
             if (i == selected) return idx < lastPose.legs().size() ? idx : -1;
             idx += p.instances();
         }
@@ -780,7 +780,7 @@ public class EditorScreen extends Screen {
     private boolean limbSelected() {
         if (selected < 0 || selected >= draft.parts().size()) return false;
         PartDefinition def = defOf(current());
-        return def != null && (def.slot() == PartSlot.LEG || def.slot() == PartSlot.ARM);
+        return def != null && (def.slot().is(PartSlot.LEG) || def.slot().is(PartSlot.ARM));
     }
 
     private static boolean near(double[] p, double mx, double my) {
@@ -926,12 +926,12 @@ public class EditorScreen extends Screen {
                 if (def == null) break;
                 EditorGeometry.Hit hit = pick(mx, my, true);
                 int head = headBox();
-                boolean rides = def.slot() == PartSlot.EYES || def.slot() == PartSlot.DETAIL || def.slot() == PartSlot.BODY;
+                boolean rides = def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.DETAIL) || def.slot().is(PartSlot.BODY);
                 if (hit != null && hit.box() == head && rides) {
                     // On the head: eyes move about the face, horns and frills over the head's own surface.
                     EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), lastBoxes.get(head), def.slot());
                     PartPlacement placed = EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown());
-                    if (def.slot() == PartSlot.EYES) {
+                    if (def.slot().is(PartSlot.EYES)) {
                         placed = new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !hasAltDown() ? 360 - surf.angleDeg() : surf.angleDeg(),
                                 p.offset(), p.scale(), !hasAltDown(), p.shape());
                     }

@@ -30,7 +30,7 @@ public final class FirstPersonBody {
     public static Style style(Genome g) {
         for (var p : g.parts()) {
             var def = PartDataLoader.INSTANCE.get(p.partId()).orElse(null);
-            if (def == null || def.slot() != PartSlot.ARM) continue;
+            if (def == null || !def.slot().is(PartSlot.ARM)) continue;
             String id = p.partId();
             if (id.contains("pincer")) return Style.PINCER;
             if (id.contains("claw")) return Style.CLAW;

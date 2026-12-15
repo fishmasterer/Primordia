@@ -90,8 +90,8 @@ public final class EditorGeometry {
         double seg = Math.max(0, Math.min(1, s.seg()));
         double angle = s.angleDeg();
         boolean mirror;
-        if (slot == PartSlot.MOUTH) return p;
-        if (slot == PartSlot.LEG) {
+        if (slot.is(PartSlot.MOUTH)) return p;
+        if (slot.is(PartSlot.LEG)) {
             // Legs hang below the sides; only the spine position and side follow the drag.
             angle = angle > 180 ? 270 : 90;
             mirror = !asymmetric;
@@ -141,7 +141,7 @@ public final class EditorGeometry {
         Vec3 at = spine.get(i).scale(1 - (f - i)).add(spine.get(i + 1).scale(f - i));
         Vec3 fwd = spine.get(i + 1).sub(spine.get(i)).normalize();
         double r = radiusAt.applyAsDouble(s);
-        if (slot == PartSlot.MOUTH) {
+        if (slot.is(PartSlot.MOUTH)) {
             Vec3 base = at.add(fwd.scale(r * 0.6));
             return new Vec3[]{base, base.add(fwd.scale(Math.max(reach, 0.12)))};
         }
@@ -150,7 +150,7 @@ public final class EditorGeometry {
         Vec3 right = up.cross(fwd).normalize();
         double a = Math.toRadians(angleDeg);
         Vec3 radial = up.scale(Math.cos(a)).add(right.scale(Math.sin(a))).normalize();
-        if (slot == PartSlot.LEG) radial = radial.add(new Vec3(0, -1.5, 0)).normalize();
+        if (slot.is(PartSlot.LEG)) radial = radial.add(new Vec3(0, -1.5, 0)).normalize();
         Vec3 surface = at.add(radial.scale(r)).add(p.offset());
         return new Vec3[]{surface, surface.add(radial.scale(Math.max(reach, 0.1)))};
     }
@@ -166,7 +166,7 @@ public final class EditorGeometry {
         double x = clamp(d.dot(head.ax()) / Math.max(1e-6, head.hx()), -1, 1);
         double y = clamp(d.dot(head.ay()) / Math.max(1e-6, head.hy()), -1, 1);
         double z = clamp(d.dot(head.az()) / Math.max(1e-6, head.hz()), -1, 1);
-        if (slot == PartSlot.EYES) {
+        if (slot.is(PartSlot.EYES)) {
             double a = clamp((0.25 - y) / 0.9 * 180, 15, 165);
             return new Surface(0.95, x >= 0 ? a : 360 - a);
         }

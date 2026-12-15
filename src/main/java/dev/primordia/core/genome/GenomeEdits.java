@@ -16,7 +16,7 @@ public final class GenomeEdits {
     /** Where a freshly added part goes, by slot: legs mirrored at the sides, mouth at the head, and so on. */
     public static PartPlacement defaultPlacement(PartDefinition def, Genome g) {
         String id = def.id();
-        return switch (def.slot()) {
+        return switch (def.slot().kind()) {
             case LEG -> new PartPlacement(id, freeLegSpot(g), 90, Vec3.ZERO, 1.0, true);
             case MOUTH -> new PartPlacement(id, 1.0, 0, Vec3.ZERO, 1.0, false);
             case EYES -> new PartPlacement(id, 0.92, 40, Vec3.ZERO, 1.0, true);
