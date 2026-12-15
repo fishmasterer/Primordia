@@ -19,3 +19,4 @@ bin/
 # Built mod jars outside build/
 /*.jar
 *.log
+__pycache__/
