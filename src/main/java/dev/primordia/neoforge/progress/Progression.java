@@ -68,9 +68,8 @@ public final class Progression {
     /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
     public static void giveDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
-        if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA) && player.getTeam() != null) {
-            List<ServerPlayer> team = player.server.getPlayerList().getPlayers().stream()
-                    .filter(o -> o != player && player.isAlliedTo(o)).toList();
+        if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA)) {
+            List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player);
             if (!team.isEmpty()) {
                 int share = amount / (team.size() + 1);
                 int mine = amount - share * team.size(); // the earner keeps the remainder
