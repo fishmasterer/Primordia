@@ -91,8 +91,9 @@ public final class Progression {
         dev.primordia.neoforge.data.Journals.earned(player, reason, amount);
         int after = Evolution.get(player).level();
         if (after > before) {
+            List<String> perks = dev.primordia.core.progress.CreatureGoals.perks(after);
             player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal("Your pack can now have " + dev.primordia.neoforge.entity.CreatureEntity.packLimit(player) + " creatures.")
+                    .append(Component.literal(perks.isEmpty() ? "" : "New: " + String.join(", ", perks) + ".")
                             .withStyle(ChatFormatting.GRAY)));
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);

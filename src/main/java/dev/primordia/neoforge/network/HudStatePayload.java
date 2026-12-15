@@ -16,10 +16,11 @@ import java.util.List;
  *
  * @param impressId entity id of the creature you are impressing, or -1
  */
-public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses) implements CustomPacketPayload {
+public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses, List<Goal> goals)
+        implements CustomPacketPayload {
     public static final Type<HudStatePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hud_state"));
 
-    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0);
+    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0, List.of());
 
     /**
      * One pack member. {@code order} is an Order ordinal; {@code downedSeconds} is the revive time left;
@@ -48,12 +49,19 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
         };
     }
 
+    /** One line of the goal tracker; {@code need} 0 means no progress bar. */
+    public record Goal(String text, int have, int need) {
+        public static final StreamCodec<ByteBuf, Goal> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Goal::text, ByteBufCodecs.VAR_INT, Goal::have, ByteBufCodecs.VAR_INT, Goal::need, Goal::new);
+    }
+
     public static final StreamCodec<ByteBuf, HudStatePayload> STREAM_CODEC = StreamCodec.composite(
             Member.STREAM_CODEC.apply(ByteBufCodecs.list(16)), HudStatePayload::pack,
             ByteBufCodecs.VAR_INT, HudStatePayload::packLimit,
             ByteBufCodecs.INT, HudStatePayload::impressId,
             ByteBufCodecs.VAR_INT, HudStatePayload::rapport,
             ByteBufCodecs.VAR_INT, HudStatePayload::misses,
+            Goal.STREAM_CODEC.apply(ByteBufCodecs.list(8)), HudStatePayload::goals,
             HudStatePayload::new);
 
     @Override

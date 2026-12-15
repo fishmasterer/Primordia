@@ -1,0 +1,269 @@
+package dev.primordia.core;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.core.species.Species;
+import dev.primordia.core.species.SpeciesBook;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.stage.StageRules.Feature;
+import dev.primordia.core.tidepool.FoodLog;
+import dev.primordia.core.tidepool.SwimParts;
+import dev.primordia.core.tidepool.SwimToLand;
+import dev.primordia.core.tidepool.TidePoolRules;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/** Dependency-free checks for the Tide Pool stage and the per-stage rules. Run with {@code ./gradlew tidePoolTests}. */
+public final class TidePoolTests {
+    private static int passed, failed;
+
+    /** The swim parts and the land parts a crawl-out can add, with the slots and diets of the real JSON. */
+    static final PartLookup PARTS;
+    static {
+        Map<String, PartDefinition> m = new HashMap<>();
+        part(m, "fin_tail", PartSlot.FIN, 8, Diet.NONE, 0.4);
+        part(m, "fin_side", PartSlot.FIN, 6, Diet.NONE, 0.3);
+        part(m, "fin_dorsal", PartSlot.FIN, 8, Diet.NONE, 0.4);
+        part(m, "mouth_basic", PartSlot.MOUTH, 4, Diet.OMNIVORE, 0.25);
+        part(m, "mouth_filter", PartSlot.MOUTH, 8, Diet.HERBIVORE, 0.25);
+        part(m, "mouth_fangs", PartSlot.MOUTH, 12, Diet.CARNIVORE, 0.3);
+        part(m, "mouth_grazer", PartSlot.MOUTH, 6, Diet.HERBIVORE, 0.25);
+        part(m, "eyes_basic", PartSlot.EYES, 2, Diet.NONE, 0.1);
+        part(m, "eyes_stalk", PartSlot.EYES, 4, Diet.NONE, 0.2);
+        part(m, "eyes_compound", PartSlot.EYES, 6, Diet.NONE, 0.1);
+        part(m, "spikes_back", PartSlot.DETAIL, 6, Diet.NONE, 0.4);
+        part(m, "detail_quills", PartSlot.DETAIL, 6, Diet.NONE, 0.3);
+        part(m, "leg_paddle", PartSlot.LEG, 10, Diet.NONE, 0.5);
+        part(m, "leg_stout", PartSlot.LEG, 8, Diet.NONE, 0.6);
+        PARTS = PartLookup.of(m);
+    }
+
+    private static void part(Map<String, PartDefinition> m, String name, PartSlot slot, int complexity, Diet diet, double reach) {
+        String id = "primordia:" + name;
+        m.put(id, new PartDefinition(id, slot, complexity, 20, Stats.ZERO, Set.of(), reach, diet, UnlockRule.NONE));
+    }
+
+    public static void main(String[] args) {
+        stageRulesKeepSpawnlingsOutOfLandSystems();
+        spawnlingsAndLandPlayersNeverHurtEachOther();
+        growthRunsThroughFiveSteps();
+        sizeStartsTinyAndEndsWhereLandBodiesStart();
+        dnaMatchesALandStart();
+        foodMixSetsTheDiet();
+        swimPartsUnlockByStep();
+        starterIsAValidSwimBody();
+        crawlOutMakesAValidLandBody();
+        crawlOutMouthFollowsDiet();
+        speciesNeverMovesBackwards();
+        crawlOutResetsTheFounder();
+        System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void stageRulesKeepSpawnlingsOutOfLandSystems() {
+        for (Feature f : List.of(Feature.RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK,
+                Feature.LAND_EDITOR, Feature.GEAR_BONUS, Feature.CREATURE_GOALS, Feature.WILD_DNA)) {
+            check("tide pool blocks " + f, !StageRules.allows(Stage.TIDE_POOL, f));
+            check("creature allows " + f, StageRules.allows(Stage.CREATURE, f));
+        }
+        check("tide pool has the swim editor", StageRules.allows(Stage.TIDE_POOL, Feature.SWIM_EDITOR));
+        check("tide pool has drift food", StageRules.allows(Stage.TIDE_POOL, Feature.TIDE_POOL_LIFE));
+        check("creature has no swim editor", !StageRules.allows(Stage.CREATURE, Feature.SWIM_EDITOR));
+        check("creature has no drift food", !StageRules.allows(Stage.CREATURE, Feature.TIDE_POOL_LIFE));
+        check("tribe keeps the pack", StageRules.allows(Stage.TRIBE, Feature.PACK));
+        check("tribe has no creature goal", !StageRules.allows(Stage.TRIBE, Feature.CREATURE_GOALS));
+        for (Feature f : Feature.values()) check("unhatched gets no " + f, !StageRules.allows(Stage.NONE, f));
+        check("unknown stage gets nothing", !StageRules.allows("bogus", Feature.PACK));
+    }
+
+    static void spawnlingsAndLandPlayersNeverHurtEachOther() {
+        check("spawnling vs spawnling", StageRules.canHurt(Stage.TIDE_POOL, Stage.TIDE_POOL));
+        check("creature vs creature", StageRules.canHurt(Stage.CREATURE, Stage.CREATURE));
+        check("creature vs tribe", StageRules.canHurt(Stage.CREATURE, Stage.TRIBE));
+        check("creature cannot hurt spawnling", !StageRules.canHurt(Stage.CREATURE, Stage.TIDE_POOL));
+        check("spawnling cannot hurt chief", !StageRules.canHurt(Stage.TIDE_POOL, Stage.TRIBE));
+        check("unhatched cannot hurt spawnling", !StageRules.canHurt(Stage.NONE, Stage.TIDE_POOL));
+        check("unhatched vs creature is vanilla", StageRules.canHurt(Stage.NONE, Stage.CREATURE));
+    }
+
+    static void growthRunsThroughFiveSteps() {
+        check("five steps", TidePoolRules.STEPS == 5);
+        check("starts at step 0", TidePoolRules.step(0) == 0);
+        check("full growth is 500", TidePoolRules.fullGrowth() == 500);
+        check("40 reaches step 1", TidePoolRules.step(39) == 0 && TidePoolRules.step(40) == 1);
+        check("full at 500", !TidePoolRules.fullSize(499) && TidePoolRules.fullSize(500) && TidePoolRules.step(9999) == 5);
+        check("progress half way", Math.abs(TidePoolRules.stepProgress(20) - 0.5) < 1e-9);
+        check("progress full", TidePoolRules.stepProgress(600) == 1);
+        int[] reached = TidePoolRules.stepsReached(30, 200);
+        check("a big meal reaches steps 1 to 3", reached.length == 3 && reached[0] == 1 && reached[2] == 3);
+        check("no step reached", TidePoolRules.stepsReached(41, 42).length == 0);
+        int prev = -1;
+        boolean rising = true;
+        for (int s = 0; s <= 5; s++) { rising &= TidePoolRules.growthFor(s) > prev; prev = TidePoolRules.growthFor(s); }
+        check("steps get longer", rising);
+        // About 140 morsels at a third meat, eaten at 3 a minute, is 30 to 60 minutes.
+        int growth = 93 * TidePoolRules.PLANT_GROWTH + 47 * TidePoolRules.MEAT_GROWTH;
+        check("140 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
+    }
+
+    static void sizeStartsTinyAndEndsWhereLandBodiesStart() {
+        check("hatchling about 0.18 blocks", Math.abs(TidePoolRules.height(0) - 0.18) < 1e-9);
+        check("full size is the smallest land body", Math.abs(TidePoolRules.height(5) - dev.primordia.core.anim.BodyFit.MIN_HEIGHT) < 1e-9);
+        check("scale above the vanilla floor of 0.0625", TidePoolRules.scale(0) >= 0.0625);
+        boolean growing = true;
+        for (int s = 1; s <= 5; s++) growing &= TidePoolRules.height(s) > TidePoolRules.height(s - 1);
+        check("every step is bigger", growing);
+        check("out of range clamps", TidePoolRules.height(-3) == TidePoolRules.height(0) && TidePoolRules.height(12) == TidePoolRules.height(5));
+    }
+
+    static void dnaMatchesALandStart() {
+        int dna = TidePoolRules.expectedDna(93, 47);
+        check("a run pays 300 to 525 DNA like 45 minutes on land (" + dna + ")", dna >= 300 && dna <= 525);
+        check("each step pays more", TidePoolRules.stepDna(1) < TidePoolRules.stepDna(5));
+        check("no DNA for step 0 or 6", TidePoolRules.stepDna(0) == 0 && TidePoolRules.stepDna(6) == 0);
+    }
+
+    static void foodMixSetsTheDiet() {
+        check("nothing eaten is omnivore", FoodLog.EMPTY.diet() == Diet.OMNIVORE);
+        check("all plants is herbivore", new FoodLog(40, 0).diet() == Diet.HERBIVORE);
+        check("mostly plants is herbivore", new FoodLog(70, 30).diet() == Diet.HERBIVORE);
+        check("mostly meat is carnivore", new FoodLog(30, 70).diet() == Diet.CARNIVORE);
+        check("a mix is omnivore", new FoodLog(50, 50).diet() == Diet.OMNIVORE);
+        check("eat counts", FoodLog.EMPTY.eat(true).eat(false).eat(false).equals(new FoodLog(2, 1)));
+        check("negative counts clamp", new FoodLog(-2, -1).total() == 0);
+    }
+
+    static void swimPartsUnlockByStep() {
+        check("hatchling has three parts", SwimParts.unlockedAt(0).size() == 3);
+        check("side fins at step 1", SwimParts.newAt(1).contains("primordia:fin_side"));
+        check("fangs by step 2", SwimParts.unlockedAt(2).contains("primordia:mouth_fangs") && !SwimParts.unlockedAt(1).contains("primordia:mouth_fangs"));
+        check("everything by step 4", SwimParts.unlockedAt(4).size() == SwimParts.UNLOCK_STEP.size());
+        check("wings are not swim parts", !SwimParts.isSwimPart("primordia:wing_membrane"));
+        for (String id : SwimParts.UNLOCK_STEP.keySet()) check("swim part exists: " + id, PARTS.get(id).isPresent());
+    }
+
+    static void starterIsAValidSwimBody() {
+        Genome g = SwimParts.starter(UUID.randomUUID(), "Spawnling");
+        check("starter uses step-0 parts", SwimParts.allowed(g, 0));
+        check("starter is valid", valid(g));
+        check("starter can move", StatCalculator.profile(g, PARTS).canMove());
+        Genome fangs = g.withParts(List.of(new PartPlacement("primordia:mouth_fangs", 1, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("fangs not allowed at step 1", !SwimParts.allowed(fangs, 1));
+        check("fangs allowed at step 2", SwimParts.allowed(fangs, 2));
+        Genome legs = g.withParts(List.of(new PartPlacement("primordia:leg_stout", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 1, true)));
+        check("land legs never allowed in the swim editor", !SwimParts.allowed(legs, 5));
+    }
+
+    static void crawlOutMakesAValidLandBody() {
+        Genome starter = SwimParts.starter(UUID.randomUUID(), "Spawnling");
+        Genome land = SwimToLand.convert(starter, new FoodLog(50, 50), PARTS);
+        check("starter lands valid", valid(land));
+        check("no side fins grows stout legs", count(land, SwimToLand.STOUT_LEG) == 2);
+        check("tail fin carries over", count(land, "primordia:fin_tail") == 1);
+        check("eyes carry over", count(land, "primordia:eyes_basic") == 1);
+        check("next generation", land.generation() == starter.generation() + 1);
+        check("same genome id and paint", land.id().equals(starter.id()) && land.paint().equals(starter.paint()));
+
+        Genome finned = starter.withParts(List.of(
+                new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:fin_side", 0.95, 90, dev.primordia.core.anim.Vec3.ZERO, 1.2, true),
+                new PartPlacement("primordia:mouth_filter", 1, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:spikes_back", 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        Genome finnedLand = SwimToLand.convert(finned, new FoodLog(60, 5), PARTS);
+        check("side fins become paddle legs", count(finnedLand, SwimToLand.PADDLE_LEG) == 1 && count(finnedLand, "primordia:fin_side") == 0);
+        check("no extra stout legs", count(finnedLand, SwimToLand.STOUT_LEG) == 0);
+        check("paddle legs keep their size", finnedLand.parts().stream().anyMatch(p -> p.partId().equals(SwimToLand.PADDLE_LEG) && p.scale() == 1.2 && p.mirror()));
+        check("legs kept on the body", finnedLand.parts().stream().filter(p -> p.partId().equals(SwimToLand.PADDLE_LEG)).allMatch(p -> p.seg() <= 0.8));
+        check("spikes carry over", count(finnedLand, "primordia:spikes_back") == 1);
+        check("finned lands valid", valid(finnedLand));
+        check("paddle legs are new parts to unlock", SwimToLand.partsAdded(finned, finnedLand).contains(SwimToLand.PADDLE_LEG));
+    }
+
+    static void crawlOutMouthFollowsDiet() {
+        Genome starter = SwimParts.starter(UUID.randomUUID(), "Spawnling");
+        check("plant eater gets a grazer mouth", count(SwimToLand.convert(starter, new FoodLog(90, 5), PARTS), "primordia:mouth_grazer") == 1);
+        check("meat eater gets fangs", count(SwimToLand.convert(starter, new FoodLog(5, 90), PARTS), "primordia:mouth_fangs") == 1);
+        check("mixed eater keeps the basic mouth", count(SwimToLand.convert(starter, new FoodLog(50, 50), PARTS), "primordia:mouth_basic") == 1);
+        check("land diet follows food", Diet.of(SwimToLand.convert(starter, new FoodLog(5, 90), PARTS), PARTS) == Diet.CARNIVORE);
+        Genome filter = starter.withParts(List.of(new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:mouth_filter", 1, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("a matching swim mouth is kept", count(SwimToLand.convert(filter, new FoodLog(90, 0), PARTS), "primordia:mouth_filter") == 1);
+        Genome two = filter.withParts(List.of(new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:mouth_filter", 1, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:mouth_fangs", 0.9, 180, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        Genome twoLand = SwimToLand.convert(two, new FoodLog(90, 0), PARTS);
+        int mouths = (int) twoLand.parts().stream().filter(p -> p.partId().startsWith("primordia:mouth")).count();
+        check("one mouth on land", mouths == 1);
+        Genome none = filter.withParts(List.of(new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("a mouthless swimmer grows a mouth", count(SwimToLand.convert(none, FoodLog.EMPTY, PARTS), "primordia:mouth_basic") == 1);
+    }
+
+    static void speciesNeverMovesBackwards() {
+        check("later of creature and tide pool", StageRules.later(Stage.CREATURE, Stage.TIDE_POOL).equals(Stage.CREATURE));
+        check("later of tide pool and tribe", StageRules.later(Stage.TIDE_POOL, Stage.TRIBE).equals(Stage.TRIBE));
+        check("none is earliest", StageRules.later(Stage.NONE, Stage.TIDE_POOL).equals(Stage.TIDE_POOL));
+
+        SpeciesBook book = new SpeciesBook();
+        UUID chief = UUID.randomUUID(), late = UUID.randomUUID();
+        Genome land = SwimToLand.convert(SwimParts.starter(chief, "Chief"), FoodLog.EMPTY, PARTS);
+        UUID species = land.id();
+        book.player(chief, species, land, land, "Kin", Stage.TRIBE);
+        Genome larva = SwimParts.starter(late, "Late");
+        book.player(late, species, larva, larva, "Kin", Stage.TIDE_POOL);
+        Species s = book.find(species).orElseThrow();
+        check("a late spawnling keeps the species in its stage", s.stage().equals(Stage.TRIBE));
+        check("a late spawnling's larva is not the species body", s.body().equals(land));
+        check("the late spawnling still joins as owner", s.owners().contains(late));
+        book.player(chief, species, land, land, "Kin", Stage.CIVILIZATION);
+        check("moving forward still works", book.find(species).orElseThrow().stage().equals(Stage.CIVILIZATION));
+    }
+
+    static void crawlOutResetsTheFounder() {
+        SpeciesBook book = new SpeciesBook();
+        UUID p = UUID.randomUUID();
+        Genome larva = SwimParts.starter(p, "Spawnling");
+        book.player(p, larva.id(), larva, larva, "Spawnling", Stage.TIDE_POOL);
+        Genome land = SwimToLand.convert(larva, new FoodLog(10, 30), PARTS);
+        check("crawl out changes the record", book.crawledOut(larva.id(), land));
+        Species s = book.find(larva.id()).orElseThrow();
+        check("the land body is the founder", s.founderBody().equals(land));
+        check("the land body is current", s.body().equals(land));
+        check("the species is a creature now", s.stage().equals(Stage.CREATURE));
+        check("unknown species changes nothing", !book.crawledOut(UUID.randomUUID(), land));
+    }
+
+    // ---- helpers ---------------------------------------------------------------------------------------------
+
+    static boolean valid(Genome g) {
+        Set<String> all = new HashSet<>();
+        for (String n : List.of("fin_tail", "fin_side", "fin_dorsal", "mouth_basic", "mouth_filter", "mouth_fangs", "mouth_grazer",
+                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "leg_paddle", "leg_stout"))
+            all.add("primordia:" + n);
+        var v = GenomeValidator.validate(g, g, PARTS, new GenomeValidator.PlayerContext(all, 0));
+        if (!v.isEmpty()) System.out.println("  invalid: " + v);
+        return v.isEmpty();
+    }
+
+    static long count(Genome g, String id) {
+        return g.parts().stream().filter(p -> p.partId().equals(id)).mapToInt(PartPlacement::instances).count();
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+}

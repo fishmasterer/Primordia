@@ -70,6 +70,35 @@ public final class Hud {
         strip(g, font, mc, w, h);
         diet(g, mc, w, h);
         rapport(g, font, mc, w);
+        goals(g, font, w, h);
+    }
+
+    // ---- goal tracker --------------------------------------------------------------------------------------
+
+    static final int GOALS_W = 150;
+
+    /** Right edge, a third of the way down (clear of status effects): your next goals, with progress bars. */
+    static void goals(GuiGraphics g, Font font, int w, int h) {
+        var goals = ClientState.hud.goals();
+        if (goals.isEmpty()) return;
+        int x = w - GOALS_W - 4, y = h / 3;
+        int rows = 0;
+        for (var goal : goals) rows += goal.need() > 0 ? 18 : 12;
+        Tidepool.hudPanel(g, x, y, GOALS_W, rows + 17);
+        g.drawString(font, Tidepool.tr("hud.goals"), x + 6, y + 4, Tidepool.SAND, false);
+        int ty = y + 15;
+        for (var goal : goals) {
+            String text = Tidepool.fit(font, goal.text(), GOALS_W - 16);
+            g.fill(x + 6, ty + 3, x + 9, ty + 6, Tidepool.GILT);
+            g.drawString(font, text, x + 12, ty, Tidepool.TEXT, true);
+            if (goal.need() > 0) {
+                double frac = Math.min(1, goal.have() / (double) goal.need());
+                String n = goal.have() + "/" + goal.need();
+                Tidepool.bar(g, x + 12, ty + 11, GOALS_W - 24 - font.width(n), frac, Tidepool.DNA);
+                g.drawString(font, n, x + GOALS_W - 6 - font.width(n), ty + 9, Tidepool.MUTED, false);
+                ty += 18;
+            } else ty += 12;
+        }
     }
 
     // ---- pack roster ---------------------------------------------------------------------------------------

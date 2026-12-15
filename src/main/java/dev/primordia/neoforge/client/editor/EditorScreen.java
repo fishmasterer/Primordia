@@ -565,8 +565,9 @@ public class EditorScreen extends Screen {
         }
         y += 64;
 
-        g.drawString(font, Tidepool.tr("editor.complexity", now.complexity(), GenomeValidator.MAX_COMPLEXITY), x, y,
-                now.complexity() > GenomeValidator.MAX_COMPLEXITY ? Tidepool.BAD : T.text(), false);
+        int cap = ClientState.context().complexityCap();
+        g.drawString(font, Tidepool.tr("editor.complexity", now.complexity(), cap), x, y,
+                now.complexity() > cap ? Tidepool.BAD : T.text(), false);
         y += 10;
         int cost = StatCalculator.editCost(original, draft, PartDataLoader.INSTANCE);
         Tidepool.icon(g, "dna", x, y - 1);

@@ -1,0 +1,127 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.progress.CreatureGoals;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.progress.GeneticSampleItem;
+import dev.primordia.neoforge.progress.LoopGoals;
+import dev.primordia.neoforge.social.Social;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.GameType;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.UUID;
+
+/** 0.12.0 creature-stage loop: species milestones, level complexity caps and the goal tracker. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class LoopGameTests {
+    private LoopGameTests() {}
+
+    private static ServerPlayer player(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        return p;
+    }
+
+    /** A player hatched into the creature stage, where milestones count. */
+    private static ServerPlayer creature(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        return p;
+    }
+
+    private static CreatureEntity wild(GameTestHelper helper, Genome g, int x) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(x, 1, 3));
+        c.setGenome(g);
+        c.setNoAi(true);
+        return c;
+    }
+
+    private static boolean hasSample(ServerPlayer p) {
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+            if (p.getInventory().getItem(i).getItem() instanceof GeneticSampleItem) return true;
+        return false;
+    }
+
+    /** Befriending three of a species allies it: DNA, one of its parts, and at least Allied standing. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = creature(helper);
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        CreatureEntity c = wild(helper, g, 2);
+        for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, c);
+        helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.NONE, "Not allied before the third befriend");
+        int before = Evolution.get(p).lifetimeDna();
+        Social.impressed(p, c);
+        helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.ALLIED, "The third befriend should ally the species");
+        helper.assertTrue(Evolution.get(p).lifetimeDna() - before >= CreatureGoals.BOND_DNA, "Allying pays the milestone DNA");
+        helper.assertTrue(Relations.standing(p, Social.species(c)) >= 70, "An allied species sees you as Allied");
+        helper.assertTrue(hasSample(p), "Allying gives one of the species' parts you lack");
+        // Further hunting never flips an Allied species.
+        for (int i = 0; i < CreatureGoals.DOMINATE_AT; i++) Social.killed(p, c, 0);
+        helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.ALLIED, "A milestone sticks");
+        helper.succeed();
+    }
+
+    /** Hunting five of a species dominates it: its ordinary members fear you, its alphas don't. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void huntingFiveDominatesASpecies(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = creature(helper);
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        CreatureEntity c = wild(helper, g, 2), alpha = wild(helper, g, 5);
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        for (int i = 0; i < CreatureGoals.DOMINATE_AT - 1; i++) Social.killed(p, c, 0);
+        helper.assertFalse(c.dominatedBy(p), "Not dominated before the fifth hunt");
+        Social.killed(p, c, 0);
+        helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.DOMINATED, "The fifth hunt should dominate the species");
+        helper.assertTrue(c.dominatedBy(p), "Ordinary members fear you");
+        helper.assertFalse(alpha.dominatedBy(p), "Alphas stand their ground");
+        helper.assertTrue(hasSample(p), "Dominating gives one of the species' parts you lack");
+        helper.succeed();
+    }
+
+    /** Your level caps how complex an edit may make a body, but a body already over it can still be edited. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void levelCapsComplexity(GameTestHelper helper) {
+        var all = PartDataLoader.INSTANCE.all().keySet();
+        Genome starter = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        int starterC = StatCalculator.profile(starter, PartDataLoader.INSTANCE).complexity();
+        helper.assertTrue(starterC <= CreatureGoals.complexityCap(1), "The starter fits the level 1 cap (" + starterC + ")");
+        Genome big = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        int c = StatCalculator.profile(big, PartDataLoader.INSTANCE).complexity();
+        var tight = new GenomeValidator.PlayerContext(all, 100_000, c - 1);
+        helper.assertTrue(GenomeValidator.validate(null, big, PartDataLoader.INSTANCE, tight).stream()
+                .anyMatch(v -> v.code().equals("over_level_cap")), "A new body over your cap is refused");
+        Genome repainted = new Genome(big.format(), big.id(), "Renamed", big.author(), big.segments(), big.spineLength(),
+                big.parts(), big.paint(), big.generation(), big.dnaSpent());
+        helper.assertTrue(GenomeValidator.validate(big, repainted, PartDataLoader.INSTANCE, tight).isEmpty(),
+                "Editing a body already over the cap without adding complexity is fine");
+        helper.succeed();
+    }
+
+    /** The tracker shows nothing before hatching and a level goal once you are a creature. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void trackerFollowsTheStage(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        helper.assertTrue(LoopGoals.goals(p).isEmpty(), "No creature goals before hatching");
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        var goals = LoopGoals.goals(p);
+        helper.assertTrue(!goals.isEmpty() && goals.size() <= CreatureGoals.SHOWN, "A hatched creature has goals: " + goals);
+        helper.assertTrue(goals.stream().anyMatch(g -> g.text().startsWith("Reach level 2")), "A new creature aims for level 2: " + goals);
+        helper.succeed();
+    }
+}

@@ -19,7 +19,8 @@ public final class JournalCodecs {
             Codec.STRING.optionalFieldOf("name", "").forGetter(SpeciesRecord::name),
             Codec.LONG.optionalFieldOf("first_met_day", 0L).forGetter(SpeciesRecord::firstMetDay),
             Codec.INT.optionalFieldOf("befriended", 0).forGetter(SpeciesRecord::befriended),
-            Codec.INT.optionalFieldOf("hunted", 0).forGetter(SpeciesRecord::hunted)
+            Codec.INT.optionalFieldOf("hunted", 0).forGetter(SpeciesRecord::hunted),
+            Codec.STRING.optionalFieldOf("bond", "").forGetter(SpeciesRecord::bond)
     ).apply(i, SpeciesRecord::new));
 
     private static final Codec<Map<String, PartFind>> PARTS = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(

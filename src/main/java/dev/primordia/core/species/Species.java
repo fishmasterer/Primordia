@@ -55,6 +55,14 @@ public record Species(UUID id, String name, Optional<UUID> founder, Genome found
         return new Species(id, newName, founder, founderBody, body, revision, owners, stage);
     }
 
+    /**
+     * The species' origin replaced: used once, when a Spawnling crawls onto land, because the swimmer was a larva and
+     * its first land body is what later stages (tribe members, the species card) should start from.
+     */
+    public Species withFounderBody(Genome newFounder) {
+        return new Species(id, name, founder, newFounder, body, revision, owners, stage);
+    }
+
     public Species withStage(String newStage) {
         return new Species(id, name, founder, founderBody, body, revision, owners, newStage);
     }

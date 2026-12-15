@@ -14,6 +14,10 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   In-game tests (headless server): `./gradlew runGameTestServer`.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
+- Playtesters (the owner's brother) get builds automatically: after each release, run
+  `tools/play/publish-build.sh build/libs/primordia-<version>.jar "short what's-new line"`.
+  It pushes the jar to the public repo fishmasterer/primordia-builds (builds/ + latest.txt);
+  `tools/play/Play Primordia.command` downloads the newest one on every launch.
 
 ## Status
 | Milestone | State |

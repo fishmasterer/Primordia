@@ -63,6 +63,15 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         return new Journal(m, parts, dnaBySource, bookGiven);
     }
 
+    /** Settles a species' bond (Allied or Dominated). A species met before keeps its counts. */
+    public Journal withBond(String speciesId, dev.primordia.core.progress.CreatureGoals.Bond bond) {
+        SpeciesRecord r = species.get(speciesId);
+        if (r == null) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, r.withBond(bond));
+        return new Journal(m, parts, dnaBySource, bookGiven);
+    }
+
     /** Records how a part was found. The first find is kept. */
     public Journal foundPart(String partId, PartFind how) {
         if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;
