@@ -224,6 +224,9 @@ Scope for 0.13.0:
    snapped to sockets on the procedural body. The existing 34 parts move to it.
 3. Editor picking and dragging: point at a part to select it, drag it over the body surface, symmetry on by
    default, undo and redo.
+   Done early in 0.11.2 on the current box parts, along with resize handles and scroll, a spine stretch from
+   either end, per-section body thickness by scroll, and a test pen (walk the draft with W/A/S/D and Space).
+   Visuals stay plain until the UI sprite kit lands.
 
 Later, in this order, fitted between stages: grayscale part textures recoloured by the genome's paint,
 generated body patterns, joint caps and tapering, per-part animation clips, part handles and spine dragging,
