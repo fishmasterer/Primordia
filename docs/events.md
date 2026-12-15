@@ -37,7 +37,7 @@ for unloaded chunks and offline owners.
 - `Claims.claim / unclaim / releaseAll / transfer / setPolicy` change the map. Callers check their own rules
   (cost, adjacency, a Claim Post) first.
 - Protection is applied to block breaking, placing, right-clicking blocks (and item use on them), and
-  attacking animals. Explosions are not blocked yet.
+  attacking animals. Explosions leave claimed blocks alone, unless a player who may break there set them off.
 - Ops: `/primordia claim [team]`, `/primordia unclaim [force]`, `/primordia claims [bypass]`.
 
 ## World clock (`dev.primordia.neoforge.clock.WorldClock`)

@@ -121,6 +121,34 @@ public final class WorldGameTests {
         helper.succeed();
     }
 
+    /** Explosions don't break claimed blocks, unless the owner set them off; wild land still blows up. */
+    @GameTest(template = "floor", batch = "world_explosion")
+    public static void explosionsSpareClaimedLand(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var level = helper.getLevel();
+        BlockPos rel = new BlockPos(2, 1, 2);
+        BlockPos abs = helper.absolutePos(rel);
+        ChunkRef here = Claims.chunk(Level.OVERWORLD, abs);
+        ServerPlayer owner = player(helper);
+        Claims.map(server).forceUnclaim(here);
+        Claims.claim(server, here, Claimant.player(owner.getUUID()), 0, owner.getUUID());
+
+        helper.setBlock(rel, Blocks.STONE);
+        level.explode(null, abs.getX() + 0.5, abs.getY() + 1.5, abs.getZ() + 0.5, 3f, Level.ExplosionInteraction.TNT);
+        helper.assertBlockPresent(Blocks.STONE, rel);
+
+        helper.setBlock(rel, Blocks.STONE);
+        var tnt = new net.minecraft.world.entity.item.PrimedTnt(level, abs.getX() + 0.5, abs.getY() + 1, abs.getZ() + 0.5, owner);
+        level.explode(tnt, abs.getX() + 0.5, abs.getY() + 1.5, abs.getZ() + 0.5, 3f, Level.ExplosionInteraction.TNT);
+        helper.assertBlockNotPresent(Blocks.STONE, rel);
+
+        Claims.unclaim(server, here, Claimant.player(owner.getUUID()));
+        helper.setBlock(rel, Blocks.STONE);
+        level.explode(null, abs.getX() + 0.5, abs.getY() + 1.5, abs.getZ() + 0.5, 3f, Level.ExplosionInteraction.TNT);
+        helper.assertBlockNotPresent(Blocks.STONE, rel);
+        helper.succeed();
+    }
+
     /** The claim map answers for chunks nobody has loaded. */
     @GameTest(template = "floor", batch = "world")
     public static void claimsAnswerForUnloadedChunks(GameTestHelper helper) {
