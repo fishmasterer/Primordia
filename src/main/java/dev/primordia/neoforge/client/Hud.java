@@ -106,7 +106,7 @@ public final class Hud {
         Tidepool.medallion(g, x, y, down);
         var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
         if (entity instanceof CreatureEntity c && c.genome().isPresent() && !down) {
-            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, -35, 10, false,
+            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
                     new FaceInput(0, 0, c.getId(), false, false));
         } else if (!down) {
             Tidepool.glyph(g, "pack", x + 4, y + 4);
