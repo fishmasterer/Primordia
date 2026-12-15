@@ -55,6 +55,13 @@ tasks.register('coreTests', JavaExec) {
     mainClass = 'dev.primordia.core.CoreTests'
 }
 tasks.named('check') { dependsOn 'coreTests' }
+tasks.register('journalTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free creature journal tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.JournalTests'
+}
+tasks.named('check') { dependsOn 'journalTests' }
 // The core tests are a plain main() runner, not JUnit.
 tasks.named('test') { enabled = false }
 

@@ -36,7 +36,7 @@ public class GeneticSampleItem extends Item {
         String part = stack.get(Primordia.SAMPLE_PART.get());
         if (part == null) return InteractionResultHolder.pass(stack);
         if (player instanceof ServerPlayer sp) {
-            if (!Progression.unlockPart(sp, part)) Progression.giveDna(sp, DnaRewards.DUPLICATE_SAMPLE, "duplicate sample");
+            if (!Progression.unlockPart(sp, part, dev.primordia.core.journal.PartFind.SAMPLE)) Progression.giveDna(sp, DnaRewards.DUPLICATE_SAMPLE, "duplicate sample");
             stack.consume(1, player);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

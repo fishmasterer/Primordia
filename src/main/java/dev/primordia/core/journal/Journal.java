@@ -1,0 +1,86 @@
+package dev.primordia.core.journal;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * A player's creature journal: species met, befriended and hunted, how each part was found and DNA earned by
+ * source. Immutable: every change returns a new journal. Reputation, levels and unlocks are not copied here;
+ * they stay in the player's evolution data and are combined with this by {@link JournalPages}.
+ *
+ * @param species     by species id
+ * @param parts       how each found part was found, by part id (starter parts are not recorded)
+ * @param dnaBySource lifetime DNA earned from each source
+ */
+public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource) {
+    public static final Journal EMPTY = new Journal(Map.of(), Map.of(), Map.of());
+
+    public Journal {
+        species = Map.copyOf(species);
+        parts = Map.copyOf(parts);
+        dnaBySource = dnaBySource.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(dnaBySource));
+    }
+
+    public boolean hasMet(String speciesId) {
+        return species.containsKey(speciesId);
+    }
+
+    /** Records a first meeting. Meeting a species again changes nothing. */
+    public Journal meet(String speciesId, String name, long day) {
+        if (speciesId == null || speciesId.isEmpty() || species.containsKey(speciesId)) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, new SpeciesRecord(name, day, 0, 0));
+        return new Journal(m, parts, dnaBySource);
+    }
+
+    public Journal befriend(String speciesId, String name, long day) {
+        Journal j = meet(speciesId, name, day);
+        if (speciesId == null || speciesId.isEmpty()) return j;
+        SpeciesRecord r = j.species.get(speciesId);
+        Map<String, SpeciesRecord> m = new HashMap<>(j.species);
+        m.put(speciesId, r.withBefriended(r.befriended() + 1));
+        return new Journal(m, parts, dnaBySource);
+    }
+
+    public Journal hunt(String speciesId, String name, long day) {
+        Journal j = meet(speciesId, name, day);
+        if (speciesId == null || speciesId.isEmpty()) return j;
+        SpeciesRecord r = j.species.get(speciesId);
+        Map<String, SpeciesRecord> m = new HashMap<>(j.species);
+        m.put(speciesId, r.withHunted(r.hunted() + 1));
+        return new Journal(m, parts, dnaBySource);
+    }
+
+    /** Records how a part was found. The first find is kept. */
+    public Journal foundPart(String partId, PartFind how) {
+        if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;
+        Map<String, PartFind> m = new HashMap<>(parts);
+        m.put(partId, how);
+        return new Journal(species, m, dnaBySource);
+    }
+
+    public Journal earned(DnaSource source, int amount) {
+        if (amount <= 0) return this;
+        Map<DnaSource, Integer> m = new EnumMap<>(DnaSource.class);
+        m.putAll(dnaBySource);
+        m.merge(source, amount, Integer::sum);
+        return new Journal(species, parts, m);
+    }
+
+    public Journal earned(String reason, int amount) {
+        return earned(DnaSource.classify(reason), amount);
+    }
+
+    public int dnaFrom(DnaSource source) {
+        return dnaBySource.getOrDefault(source, 0);
+    }
+
+    public int totalBefriended() {
+        return species.values().stream().mapToInt(SpeciesRecord::befriended).sum();
+    }
+
+    public int totalHunted() {
+        return species.values().stream().mapToInt(SpeciesRecord::hunted).sum();
+    }
+}
