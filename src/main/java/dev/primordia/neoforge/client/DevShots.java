@@ -49,7 +49,12 @@ public final class DevShots {
                     null);
             return;
         }
-        if (mc.player == null || mc.level == null || mc.screen != null && !(mc.screen instanceof StatusScreen)) return;
+        if (!worldRequested && mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        // Once the scenes start, keep counting while our own screens are open.
+        if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
         switch (tick) {
