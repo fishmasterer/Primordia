@@ -50,7 +50,9 @@ public class StatusScreen extends Screen {
             y += 11;
         }
         y += 6;
-        g.drawString(font, "DNA " + ClientState.dna() + "   Parts unlocked " + ClientState.unlocked().size(), x, y, 0x7FE8FF, false);
+        int lv = dev.primordia.core.progress.DnaRewards.level(ClientState.lifetimeDna());
+        int next = dev.primordia.core.progress.DnaRewards.nextLevelDna(lv);
+        g.drawString(font, "DNA " + ClientState.dna() + "   Level " + lv + (next > 0 ? " (" + ClientState.lifetimeDna() + "/" + next + ")" : "") + "   Parts " + ClientState.unlocked().size(), x, y, 0x7FE8FF, false);
         y += 14;
         g.drawString(font, "Abilities", x, y, 0xFFE080, false);
         y += 11;

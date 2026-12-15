@@ -15,5 +15,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_ocean"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 1
  }
 }

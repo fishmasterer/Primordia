@@ -136,11 +136,16 @@ public final class GenomeCodecs {
 
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
-                           List<String> abilities, double reach, Diet diet, UnlockRule unlock) {
+                           List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display) {
         public PartDefinition toDefinition(String id) {
-            return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock);
+            return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display);
         }
     }
+
+    public static final Codec<dev.primordia.core.part.PartDisplay> DISPLAY = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("type").forGetter(dev.primordia.core.part.PartDisplay::type),
+            Codec.INT.optionalFieldOf("power", 1).forGetter(dev.primordia.core.part.PartDisplay::power)
+    ).apply(i, dev.primordia.core.part.PartDisplay::new));
 
     public static final Codec<PartJson> PART_JSON = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("model").forGetter(PartJson::model),
@@ -152,6 +157,7 @@ public final class GenomeCodecs {
             Codec.STRING.listOf().optionalFieldOf("abilities", List.of()).forGetter(PartJson::abilities),
             Codec.DOUBLE.optionalFieldOf("reach", 0.5).forGetter(PartJson::reach),
             DIET.optionalFieldOf("diet", Diet.NONE).forGetter(PartJson::diet),
-            UNLOCK.optionalFieldOf("unlock", UnlockRule.NONE).forGetter(PartJson::unlock)
+            UNLOCK.optionalFieldOf("unlock", UnlockRule.NONE).forGetter(PartJson::unlock),
+            DISPLAY.optionalFieldOf("display", dev.primordia.core.part.PartDisplay.NONE).forGetter(PartJson::display)
     ).apply(i, PartJson::new));
 }

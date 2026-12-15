@@ -113,6 +113,9 @@ public final class CoreTests {
         bodyGaps();
         armsMove();
         combatRules();
+        socialPath();
+        movementFeel();
+        bodyFit();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -469,6 +472,119 @@ public final class CoreTests {
         check("long names are cut to 24", dev.primordia.core.genome.GenomeEdits.withName(two, "x".repeat(40)).name().length() == 24);
     }
 
+    // ---- movement feel ----------------------------------------------------------------------------------
+
+    static dev.primordia.core.anim.RigAnimator run(CreatureRig rig, double len, int ticks, dev.primordia.core.anim.RigAnimator.Move m) {
+        var a = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < ticks; i++) a.tick(rig.plan(), len, m);
+        return a;
+    }
+
+    static dev.primordia.core.anim.RigAnimator.Move move(double dx, double dy, boolean ground, double yaw, double scale,
+                                                         boolean water, boolean sneak) {
+        return new dev.primordia.core.anim.RigAnimator.Move(dx, 0, dy, ground, yaw, scale, water, sneak, false);
+    }
+
+    static void movementFeel() {
+        var A = dev.primordia.core.anim.RigAnimator.class;
+        Genome g = gravelback();
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        var plan = rig.plan();
+
+        // A body drawn twice as big steps at half the rate for the same world speed, so its feet stay put.
+        var small = run(rig, 1.6, 30, move(0.1, 0, true, 0, 1, false, false));
+        var big = run(rig, 1.6, 30, move(0.2, 0, true, 0, 2, false, false));
+        near("scaled bodies step at rig speed", big.cyclePhase(1f), small.cyclePhase(1f), 1e-9);
+
+        // Strides lengthen with speed, within the cap, and the cadence then keeps planted feet from sliding.
+        near("slow walking uses the resting stride", dev.primordia.core.anim.RigAnimator.strideFor(plan, 0.3), 1.0);
+        double sprintStride = dev.primordia.core.anim.RigAnimator.strideFor(plan, 6);
+        check("sprinting lengthens the stride", sprintStride > 1.2 && sprintStride <= dev.primordia.core.anim.RigAnimator.MAX_STRIDE);
+        var sprint = run(rig, 1.6, 60, move(0.3, 0, true, 0, 1, false, false));
+        double freq = (sprint.cyclePhase(1f) - run(rig, 1.6, 59, move(0.3, 0, true, 0, 1, false, false)).cyclePhase(1f)) * 20;
+        double footSpeed = sprint.motion(1f).stride() * plan.stepLength() * freq / plan.duty();
+        near("planted feet move with the ground at a sprint", footSpeed, 6.0, 0.05);
+        check("short legs step quicker", dev.primordia.core.anim.RigAnimator.naturalCadence(0.2) > dev.primordia.core.anim.RigAnimator.naturalCadence(0.8));
+
+        // Turning on the spot shuffles the feet; standing still doesn't.
+        check("turning in place steps", run(rig, 1.6, 20, move(0, 0, true, 15, 1, false, false)).cyclePhase(1f) > 0.05);
+
+        // Legless bodies slither: the cycle advances and the spine waves side to side, the head least.
+        Genome snake = genome(List.of(place("primordia:mouth_crusher", 1.0, 0, 1, false)));
+        CreatureRig snakeRig = new CreatureRig(snake, PARTS);
+        var slither = run(snakeRig, 1.6, 30, move(0.1, 0, true, 0, 1, false, false));
+        check("legless bodies cycle while moving", slither.cyclePhase(1f) > 0.3);
+        var wavy = snakeRig.pose(slither.motion(1f), CreatureRig.FLAT);
+        double tailX = Math.abs(wavy.spine().get(1).x()), headX = Math.abs(wavy.spine().get(8).x());
+        double maxX = wavy.spine().stream().mapToDouble(v -> Math.abs(v.x())).max().orElse(0);
+        check("slithering waves the body", maxX > 0.02);
+        check("the head waves least", headX < 0.3 * maxX && tailX > headX);
+
+        // Jumping and falling: legs tuck up after a moment, and the ground far below doesn't drag the body down.
+        var air = run(rig, 1.6, 12, move(0.1, -0.3, false, 0, 1, false, false));
+        check("off the ground the legs tuck", air.motion(1f).airborne() > 0.9);
+        var stand = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
+        var falling = rig.pose(air.motion(1f), (x, z) -> -3);
+        near("the body ignores the ground far below", falling.spine().get(4).y(), stand.spine().get(4).y(), 0.05);
+        for (var leg : falling.legs()) check("tucked feet hang under the hips", leg.foot().y() < leg.hip().y() && leg.foot().y() > -1);
+        check("a step off a stair doesn't tuck", run(rig, 1.6, 2, move(0.1, -0.1, false, 0, 1, false, false)).motion(1f).airborne() < 0.01);
+
+        // Landing squashes the body, harder falls more, and it springs back.
+        var landed = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 10; i++) landed.tick(plan, 1.6, move(0, -0.8, false, 0, 1, false, false));
+        landed.tick(plan, 1.6, move(0, -0.2, true, 0, 1, false, false));
+        double squash = landed.motion(1f).land();
+        check("a hard landing squashes", squash > 0.5);
+        check("a soft landing barely does", dev.primordia.core.anim.RigAnimator.landSquash(-0.3) < 0.1);
+        var squashed = rig.pose(landed.motion(1f), CreatureRig.FLAT);
+        check("squash lowers the body", squashed.spine().get(4).y() < stand.spine().get(4).y() - 0.05);
+        for (int i = 0; i < 15; i++) landed.tick(plan, 1.6, move(0, 0, true, 0, 1, false, false));
+        check("and it springs back", landed.motion(1f).land() < 0.01);
+
+        // Sneaking crouches.
+        var sneak = run(rig, 1.6, 15, move(0, 0, true, 0, 1, false, true));
+        check("sneaking lowers the body", rig.pose(sneak.motion(1f), CreatureRig.FLAT).spine().get(4).y() < stand.spine().get(4).y() - 0.05);
+
+        // Swimming paddles even when still, and pitches the body along its path.
+        var swimIdle = run(rig, 1.6, 20, move(0, 0, false, 0, 1, true, false));
+        check("swimmers paddle in place", swimIdle.cyclePhase(1f) > 0.3 && swimIdle.motion(1f).swim() > 0.9);
+        var dive = run(rig, 1.6, 30, move(0.1, -0.1, false, 0, 1, true, false));
+        check("diving tips the nose down", dive.pitch(1f) < -0.3 && dive.pitch(1f) >= -dev.primordia.core.anim.RigAnimator.MAX_PITCH);
+        check("walking doesn't pitch", run(rig, 1.6, 30, move(0.1, 0.1, true, 0, 1, false, false)).pitch(1f) == 0 && A != null);
+    }
+
+    static void bodyFit() {
+        var F = dev.primordia.core.anim.BodyFit.class;
+        var fit = dev.primordia.core.anim.BodyFit.of(gravelback(), PARTS);
+        check("height within limits", fit.height() >= 0.5 && fit.height() <= 2.5);
+        check("width within limits", fit.width() >= 0.3 && fit.width() <= 0.9);
+        check("eyes below the top", fit.eyeHeight() > 0 && fit.eyeHeight() <= fit.height());
+
+        Genome tiny = dev.primordia.core.genome.GenomeEdits.reshape(genome(List.of(place("primordia:leg_stout", 0.5, 90, 0.5, true))), 0.4, 0.08);
+        Genome huge = dev.primordia.core.genome.GenomeEdits.reshape(genome(List.of(place("primordia:leg_fast", 0.5, 90, 3, true))), 2.6, 0.6);
+        var t = dev.primordia.core.anim.BodyFit.of(tiny, PARTS);
+        var h = dev.primordia.core.anim.BodyFit.of(huge, PARTS);
+        check("tiny bodies are at least half a block tall", t.height() >= 0.5 && t.height() < 0.7);
+        near("huge bodies stop at 2.5 blocks", h.height(), 2.5);
+        check("huge bodies still fit a door", h.width() <= 0.9);
+        check("tiny bodies have a hittable box", t.width() >= 0.3);
+        check("small bodies are never shrunk, huge ones are", t.scale() >= 1 && h.scale() < 1);
+
+        Genome shortLegs = genome(List.of(place("primordia:leg_stout", 0.5, 90, 0.6, true)));
+        Genome longLegs = genome(List.of(place("primordia:leg_stout", 0.5, 90, 2.0, true)));
+        Genome legless = genome(List.of(place("primordia:mouth_crusher", 1.0, 0, 1, false)));
+        var s = dev.primordia.core.anim.BodyFit.of(shortLegs, PARTS);
+        var l = dev.primordia.core.anim.BodyFit.of(longLegs, PARTS);
+        var n = dev.primordia.core.anim.BodyFit.of(legless, PARTS);
+        check("long legs run faster", l.speedMultiplier() > s.speedMultiplier());
+        check("long legs jump higher", l.jumpBonus() > s.jumpBonus());
+        check("legless bodies are slowest", n.speedMultiplier() <= s.speedMultiplier() && n.jumpBonus() <= s.jumpBonus());
+        for (var f : List.of(s, l, n, fit, t, h)) {
+            check("speed effect stays small", f.speedMultiplier() >= 0.85 && f.speedMultiplier() <= 1.15);
+            check("jump effect stays small", f.jumpBonus() >= -0.06 && f.jumpBonus() <= 0.08 && F != null);
+        }
+    }
+
     // ---- helpers -----------------------------------------------------------------------------------------
 
     static void check(String name, boolean ok) {
@@ -798,5 +914,65 @@ public final class CoreTests {
         check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
                 < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
                 && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);
+    }
+
+    static void socialPath() {
+        var S = dev.primordia.core.social.SocialRules.class;
+        check("impress quality 0.5 at -5", dev.primordia.core.social.SocialRules.quality(0, 5) == 0.5 && S != null);
+        check("impress quality 1.0 at equal power", dev.primordia.core.social.SocialRules.quality(3, 3) == 1.0);
+        check("impress quality 1.5 at +5 and capped", dev.primordia.core.social.SocialRules.quality(6, 1) == 1.5
+                && dev.primordia.core.social.SocialRules.quality(6, 0) == 1.5 && dev.primordia.core.social.SocialRules.quality(0, 6) == 0.5);
+        int liked = dev.primordia.core.social.SocialRules.match(1.0, true, false);
+        check("a liked match is worth 38", liked == 38);
+        check("three liked matches from neutral reach 100, two from Friendly", 3 * liked >= 100 && 2 * liked < 100 && 30 + 2 * liked >= 100);
+        check("alphas gain rapport slower", dev.primordia.core.social.SocialRules.match(1.0, true, true) < liked);
+        check("disliked displays cost more", dev.primordia.core.social.SocialRules.wrong(true) < dev.primordia.core.social.SocialRules.wrong(false));
+
+        var D = dev.primordia.core.social.Display.class;
+        var bare = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1.0, true)));
+        var noDisplays = PartLookup.of(Map.of("primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20,
+                new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6)));
+        var p0 = dev.primordia.core.social.SocialRules.powers(bare, noDisplays);
+        check("every body can call a little", p0.get(dev.primordia.core.social.Display.CALL) == 1 && p0.get(dev.primordia.core.social.Display.DANCE) == 0 && D != null);
+        var spiky = PartLookup.of(Map.of("primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 25,
+                Stats.ZERO, Set.of(), 0.4, dev.primordia.core.progress.Diet.NONE, dev.primordia.core.progress.UnlockRule.NONE,
+                new dev.primordia.core.part.PartDisplay("primordia:flare", 2))));
+        var lots = genome(List.of(place("primordia:spikes_back", 0.3, 0, 1, true), place("primordia:spikes_back", 0.6, 0, 1, true)));
+        check("display power sums over instances and caps at 6",
+                dev.primordia.core.social.SocialRules.powers(lots, spiky).get(dev.primordia.core.social.Display.FLARE) == 6);
+
+        var powers = dev.primordia.core.social.SocialRules.powers(lots, spiky);
+        var t1 = dev.primordia.core.social.Taste.generate(42, powers, dev.primordia.core.progress.Diet.HERBIVORE);
+        var t2 = dev.primordia.core.social.Taste.generate(42, powers, dev.primordia.core.progress.Diet.HERBIVORE);
+        check("taste is the same for the same seed", t1.equals(t2));
+        boolean shapes = true;
+        int flareLiked = 0;
+        for (long seed = 0; seed < 200; seed++) {
+            var t = dev.primordia.core.social.Taste.generate(seed, powers, dev.primordia.core.progress.Diet.CARNIVORE);
+            shapes &= t.likes().size() == 2 && !t.likes().get(0).equals(t.likes().get(1)) && !t.likes().contains(t.dislike());
+            shapes &= t.food().contains("beef") || t.food().contains("pork") || t.food().contains("mutton") || t.food().contains("chicken") || t.food().contains("cod");
+            if (t.likes(dev.primordia.core.social.Display.FLARE)) flareLiked++;
+        }
+        check("tastes have two likes and a different dislike, and meat-eaters want meat", shapes);
+        check("species like displays they do themselves", flareLiked > 100);
+
+        var R = dev.primordia.core.social.Reputation.class;
+        check("reputation bands", dev.primordia.core.social.Reputation.band(-50) == dev.primordia.core.social.Reputation.Band.HOSTILE
+                && dev.primordia.core.social.Reputation.band(-10) == dev.primordia.core.social.Reputation.Band.WARY
+                && dev.primordia.core.social.Reputation.band(29) == dev.primordia.core.social.Reputation.Band.NEUTRAL
+                && dev.primordia.core.social.Reputation.band(30) == dev.primordia.core.social.Reputation.Band.FRIENDLY
+                && dev.primordia.core.social.Reputation.band(70) == dev.primordia.core.social.Reputation.Band.ALLIED && R != null);
+        check("reputation clamps", dev.primordia.core.social.Reputation.clamp(250) == 100 && dev.primordia.core.social.Reputation.clamp(-250) == -100);
+
+        check("level thresholds", dev.primordia.core.progress.DnaRewards.level(299) == 1 && dev.primordia.core.progress.DnaRewards.level(300) == 2
+                && dev.primordia.core.progress.DnaRewards.level(4000) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
+        check("pack slots by level", dev.primordia.core.progress.DnaRewards.packSlots(1) == 2 && dev.primordia.core.progress.DnaRewards.packSlots(3) == 3
+                && dev.primordia.core.progress.DnaRewards.packSlots(4) == 4 && dev.primordia.core.progress.DnaRewards.packSlots(5) == 5);
+        check("the sixth impress of a species in a day pays half",
+                dev.primordia.core.social.SocialRules.impressDna(20, 5) * 2 <= dev.primordia.core.social.SocialRules.impressDna(20, 0));
+        // Route parity, with the spec's assumptions: a kill every 40 s, an impress every 100 s.
+        double hunt = dev.primordia.core.progress.DnaRewards.kill(20, false, true) * 3600.0 / 40;
+        double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
+        check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
     }
 }

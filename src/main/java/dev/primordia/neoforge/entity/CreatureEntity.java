@@ -96,6 +96,13 @@ public class CreatureEntity extends TamableAnimal {
     private Order order = Order.FOLLOW;
     private int downedTicks;
     private int befriendTries;
+    private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
+    private final java.util.Map<java.util.UUID, Long> lastHitBy = new java.util.HashMap<>();
+    /** The wish bubble's icon and the rapport bar (-1 = no encounter), synced for the renderer. */
+    private static final EntityDataAccessor<ItemStack> WISH_ICON =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<Integer> RAPPORT =
+            net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
 
     // Client-side animation state.
     @Nullable private CreatureRig rig;
@@ -119,6 +126,62 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME, new CompoundTag());
         builder.define(DOWNED, false);
+        builder.define(WISH_ICON, ItemStack.EMPTY);
+        builder.define(RAPPORT, -1);
+    }
+
+    // ---- social ------------------------------------------------------------------------------------------
+
+    public dev.primordia.neoforge.social.ImpressEncounter impress() { return impress; }
+
+    public void setImpressDisplay(ItemStack icon, int rapport) {
+        entityData.set(WISH_ICON, icon);
+        entityData.set(RAPPORT, rapport);
+    }
+
+    public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
+
+    public int rapport() { return entityData.get(RAPPORT); }
+
+    /** Alphas arrive with the late creature-stage goals. */
+    public boolean isAlpha() { return false; }
+
+    /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
+    public void befriendBy(ServerPlayer player) {
+        int max = packLimit(player);
+        if (packSize(player) >= max) {
+            player.displayClientMessage(Component.literal(getName().getString() + " is impressed, but your pack is full (" + max + ")."), true);
+            level().broadcastEntityEvent(this, (byte) 7);
+            return;
+        }
+        tame(player);
+        setOrder(Order.FOLLOW);
+        setTarget(null);
+        getNavigation().stop();
+        level().broadcastEntityEvent(this, (byte) 7);
+        playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
+        player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
+        for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+    }
+
+    /** Pack size allowed by your evolution level, never above the server's cap. */
+    public static int packLimit(ServerPlayer player) {
+        int byLevel = dev.primordia.core.progress.DnaRewards.packSlots(dev.primordia.neoforge.data.Evolution.get(player).level());
+        return Math.min(byLevel, dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK));
+    }
+
+    /** How far this creature flees from a player, by that player's reputation with its species. */
+    private boolean shouldFlee(LivingEntity e) {
+        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
+        float flee = dev.primordia.neoforge.social.Social.band(p, this).fleeDistance();
+        return flee > 0 && distanceTo(p) < flee;
+    }
+
+    /** Meat-eaters attack players whose reputation with their species is low. */
+    private boolean attacksOnSight(LivingEntity e) {
+        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || !diet().eatsMeat()) return false;
+        double range = dev.primordia.neoforge.social.Social.band(p, this).attackRange();
+        return range > 0 && distanceTo(p) < range;
     }
 
     @Override
@@ -126,8 +189,9 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(1, new FloatGoal(this));
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         // Wild herbivores keep their distance from players until befriended.
-        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 8.0f, 1.0, 1.3,
-                e -> !e.isSpectator() && !(e instanceof Player p && p.isCreative())));
+        // Wild herbivores keep their distance, further from players their species distrusts.
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 24.0f, 1.0, 1.3,
+                this::shouldFlee));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.2, true));
         goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
@@ -140,6 +204,7 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
                 e -> isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)));
         // Wild meat-eaters sometimes hunt animals.
+        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
                 e -> !isTame() && diet().eatsMeat() && !(e instanceof CreatureEntity)));
     }
@@ -232,6 +297,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
+            impress.tick(this);
         }
     }
 
@@ -375,7 +441,16 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p) {
+            impress.end(this);
+            long now = level().getGameTime();
+            if (now - lastHitBy.getOrDefault(p.getUUID(), -10000L) > 1200 && isAlive()) {
+                lastHitBy.put(p.getUUID(), now);
+                dev.primordia.neoforge.social.Social.changeReputation(p, this, dev.primordia.core.social.Reputation.HIT);
+            }
+        }
+        return hurt;
     }
 
     @Override
@@ -402,8 +477,13 @@ public class CreatureEntity extends TamableAnimal {
 
     private void clientAnimationTick() {
         CreatureRig r = rig();
-        animator.tick(r.plan(), getX() - xo, getZ() - zo, getY() - yo, onGround(),
-                net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO));
+        animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false));
+    }
+
+    /** Client only: nose-up pitch while swimming, radians. */
+    public double bodyPitch(float partialTick) {
+        return animator.pitch(partialTick);
     }
 
     /** Client only: everything the rig needs besides leg phase, interpolated for this frame. */
@@ -493,6 +573,7 @@ public class CreatureEntity extends TamableAnimal {
         }
 
         if (!isTame()) {
+            if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
             return InteractionResult.sidedSuccess(client);
         }
@@ -512,7 +593,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
         int pack = packSize(player);
-        int max = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK);
+        int max = packLimit(player);
         if (pack >= max) {
             player.displayClientMessage(Component.literal("Your pack is full (" + max + " creatures)."), true);
             return;
@@ -529,6 +610,7 @@ public class CreatureEntity extends TamableAnimal {
             player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!")
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+            dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
         } else {
             befriendTries++;
             level().broadcastEntityEvent(this, (byte) 6); // smoke

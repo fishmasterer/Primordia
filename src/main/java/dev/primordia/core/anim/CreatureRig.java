@@ -111,17 +111,36 @@ public final class CreatureRig {
      * @param bend        sideways spine curvature from {@link SpineSpring}; positive curves head and tail to +x
      * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
      */
-    public record Motion(double cyclePhase, double timeSeconds, double bend, double moving) {}
+    public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                         double stride, double airborne, double swim, double crouch, double land, double glide) {
+        /** A walking or standing motion on the ground (the editor preview and older callers). */
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving) {
+            this(cyclePhase, timeSeconds, bend, moving, 1, 0, 0, 0, 0, 0);
+        }
+    }
+
+    /** Feet off the ground (jumping, falling, swimming) blend toward hanging this far below the hips, as a fraction of reach. */
+    static final double HANG_FRACTION = 0.75;
+    /** Sneaking lowers the body by this fraction of its standing height; a hard landing by up to this much. */
+    static final double SNEAK_DROP = 0.2, LAND_DROP = 0.3;
+    /** Sideways undulation for legless bodies and swimmers, as a fraction of body length. */
+    static final double WAVE = 0.07;
 
     /** How far the body can tilt to follow terrain, as rise over run. */
     static final double MAX_SLOPE = 0.6;
 
     public Pose pose(Motion m, GroundHeight ground) {
-        Terrain terrain = fitTerrain(ground);
+        double free = Math.max(m.airborne(), m.swim()); // 0 = feet on the ground, 1 = hanging or paddling
+        // Off the ground, stop following the terrain below (it may be far away); fully let go by 80% free.
+        double onGround = 1 - smooth(Math.min(1, free * 1.25));
+        Terrain fitted = onGround <= 0 ? new Terrain(0, 0) : fitTerrain(ground);
+        Terrain terrain = new Terrain(fitted.lift() * onGround, fitted.slope() * onGround);
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
         double breathe = 0.012 * Math.sin(2 * Math.PI * 0.25 * m.timeSeconds()) * (1 - m.moving());
 
-        double bob = walkBob + breathe;
+        double bob = (walkBob + breathe) * (1 - m.airborne());
+        // Legless bodies slither, and every body undulates a little while swimming.
+        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, 0.6 * m.swim());
 
         // Pass 1: hips and foot targets at the fitted body height.
         int n = plan.legs().size();
@@ -131,24 +150,34 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob);
+            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob, waveAmp, m.cyclePhase());
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
             double phase = m.cyclePhase() + lp.offset();
             planted[i] = FootCycle.isPlanted(phase, plan.duty());
-            Vec3 step = FootCycle.footOffset(phase, plan.duty(), plan.stepLength(), LIFT_FRACTION * leg.reach());
+            // Longer strides at speed; the cycle frequency accounts for it so planted feet still don't slide.
+            double stride = plan.stepLength() * Math.max(1, m.stride());
+            Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
             double fx = hip[i].x() + leg.side() * 0.3 * leg.reach(), fz = hip[i].z() + step.z();
-            target[i] = new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
+            Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
+            // Off the ground the feet hang under the hips: tucked in the air, paddling in water.
+            double paddle = m.swim() * (1 - m.airborne() * 0.5);
+            Vec3 hanging = new Vec3(fx, hip[i].y() - HANG_FRACTION * leg.reach() + 0.5 * step.y() * paddle,
+                    hip[i].z() + step.z() * paddle - 0.15 * leg.reach() * m.airborne());
+            target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
 
-            if (planted[i]) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg));
+            if (planted[i] && onGround > 0) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
         }
         // Pass 2: crouch just enough that every planted foot reaches the ground (e.g. stepping off a ledge).
         crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
+        // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
+        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land()) * onGround * (n == 0 ? 0.3 : 1);
+        crouch = Math.min(crouch + squat * bodyHeight, MAX_CROUCH * bodyHeight);
         Vec3 down = new Vec3(0, -crouch, 0);
 
         List<Vec3> spine = new ArrayList<>();
-        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob).add(down));
+        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob, waveAmp, m.cyclePhase()).add(down));
 
         List<LegPose> legs = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -199,11 +228,17 @@ public final class CreatureRig {
         return new Terrain(lift, slope);
     }
 
+    private static double smooth(double t) { return t * t * (3 - 2 * t); }
+
     private static double clampSlope(double s) { return Math.max(-MAX_SLOPE, Math.min(MAX_SLOPE, s)); }
 
     /** Applies terrain lift and tilt, sideways bend, and vertical bob to a rest-pose spine point. */
-    private Vec3 shape(Vec3 p, Terrain t, double bend, double bob) {
-        double x = p.x() + bend * p.z() * p.z();
+    private Vec3 shape(Vec3 p, Terrain t, double bend, double bob, double waveAmp, double cyclePhase) {
+        double len = Math.max(0.1, genome.spineLength());
+        // A travelling wave runs from head to tail; the head moves least so the view stays steady.
+        double along = 0.5 - p.z() / len; // 0 at the head, 1 at the tail
+        double wave = waveAmp * along * Math.sin(2 * Math.PI * (cyclePhase - along));
+        double x = p.x() + bend * p.z() * p.z() + wave;
         double y = p.y() + t.lift() + t.slope() * p.z() + bob;
         return new Vec3(x, y, p.z());
     }

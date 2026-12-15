@@ -1,3 +1,23 @@
-{ "model": "primordia:parts/leg_fast", "slot": "leg", "socket": "side", "complexity": 10, "cost": 35, "reach": 0.7,
-  "stats": { "speed": 0.04, "jump": 0.05 }, "abilities": ["primordia:sprint"],
-  "unlock": { "type": "fossil", "biome_tag": "minecraft:is_savanna" } }
+{
+ "model": "primordia:parts/leg_fast",
+ "slot": "leg",
+ "socket": "side",
+ "complexity": 10,
+ "cost": 35,
+ "reach": 0.7,
+ "stats": {
+  "speed": 0.04,
+  "jump": 0.05
+ },
+ "abilities": [
+  "primordia:sprint"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_savanna"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 2
+ }
+}

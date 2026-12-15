@@ -13,5 +13,9 @@
   "type": "loot",
   "loot_table": "minecraft:chests/abandoned_mineshaft",
   "chance": 0.3
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 2
  }
 }

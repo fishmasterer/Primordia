@@ -1,3 +1,22 @@
-{ "model": "primordia:parts/fin_tail", "slot": "fin", "socket": "spine_end", "complexity": 8, "cost": 30, "reach": 0.4,
-  "stats": { "speed": 0.02 }, "abilities": ["primordia:swim"],
-  "unlock": { "type": "fossil", "biome_tag": "minecraft:is_ocean" } }
+{
+ "model": "primordia:parts/fin_tail",
+ "slot": "fin",
+ "socket": "spine_end",
+ "complexity": 8,
+ "cost": 30,
+ "reach": 0.4,
+ "stats": {
+  "speed": 0.02
+ },
+ "abilities": [
+  "primordia:swim"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_ocean"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

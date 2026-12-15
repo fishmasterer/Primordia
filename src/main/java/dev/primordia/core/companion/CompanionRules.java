@@ -17,6 +17,8 @@ public final class CompanionRules {
     public static final double SWIM_MULTIPLIER = 1.6;
     /** primordia:glide: the fastest it falls, in blocks per tick (no fall damage). */
     public static final double GLIDE_MAX_FALL = 0.12;
+    /** primordia:glide: horizontal speed a glider builds toward along its look direction, and the push per tick. */
+    public static final double GLIDE_SPEED = 0.45, GLIDE_PUSH = 0.03;
     /** primordia:intimidate: radius and how often hostile mobs nearby are weakened. */
     public static final double INTIMIDATE_RADIUS = 6;
     public static final int INTIMIDATE_INTERVAL_TICKS = 40;

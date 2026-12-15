@@ -17,7 +17,7 @@ public final class PrimordiaConfig {
         CREATURE_PVP = b.comment("Let pack creatures attack other players and their creatures.").define("creaturePvp", false);
         TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates (scoreboard teams).")
                 .define("teamSharedDna", false);
-        MAX_PACK = b.comment("How many befriended creatures can follow one player.").defineInRange("maxPack", 3, 0, 12);
+        MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive before dying.")
                 .defineInRange("downedSeconds", 30, 5, 300);
         SPEC = b.build();

@@ -1,6 +1,6 @@
 package dev.primordia.neoforge.form;
 
-import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CompanionRules;
@@ -79,6 +79,7 @@ public final class Forms {
         NeoForge.EVENT_BUS.addListener(Forms::interact);
         NeoForge.EVENT_BUS.addListener(Forms::loggedOut);
         NeoForge.EVENT_BUS.addListener(Forms::breakSpeed);
+        Movement.register();
     }
 
     // ---- state -------------------------------------------------------------------------------------------
@@ -99,6 +100,7 @@ public final class Forms {
     public static void set(ServerPlayer player, Optional<Genome> genome) {
         player.setData(Primordia.FORM, get(player).withBody(genome));
         applyStats(player);
+        player.refreshDimensions();
         sync(player);
     }
 
@@ -162,20 +164,21 @@ public final class Forms {
     }
 
     /** On land a body stands 0.5 to 2.5 blocks tall, so doors, beds, boats and caves still work. */
-    public static final double MIN_HEIGHT = 0.5, MAX_HEIGHT = 2.5;
+    public static final double MIN_HEIGHT = BodyFit.MIN_HEIGHT, MAX_HEIGHT = BodyFit.MAX_HEIGHT;
+
+    /** How a design fits the world: height, hitbox, eye height, and its proportions' effect on speed and jump. */
+    public static BodyFit fit(Genome g) {
+        return BodyFit.of(g, PartDataLoader.INSTANCE);
+    }
 
     /** Player scale for a creature: its standing height over a player's 1.8 blocks, within the limits. */
     public static double scaleFor(Genome g) {
-        double h = new CreatureRig(g, PartDataLoader.INSTANCE).bodyHeight() + g.maxRadius();
-        return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h)) / 1.8;
+        return fit(g).height() / 1.8;
     }
 
     /** Mean leg reach in blocks once the body is scaled to its clamped height; 0 for a legless body. */
     public static double worldLegReach(Genome g) {
-        CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
-        double mean = rig.plan().legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
-        double h = rig.bodyHeight() + g.maxRadius();
-        return mean * Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, h)) / Math.max(0.2, h);
+        return fit(g).legReach();
     }
 
     public static void applyStats(ServerPlayer p) {
@@ -186,18 +189,19 @@ public final class Forms {
         }
         CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
         Stats s = profile.stats();
+        BodyFit fit = fit(g.get());
         modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health(), 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         modifier(p, Attributes.ATTACK_DAMAGE, "attack", Math.max(0, s.attack() - 1), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", s.defence(), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.SCALE, "scale", scaleFor(g.get()) - 1, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.SCALE, "scale", fit.height() / 1.8 - 1, AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(fit.legReach()) - 0.6, AttributeModifier.Operation.ADD_VALUE);
         // Size in a fight: big bodies reach further, push harder and resist pushes (see CombatRules).
-        double scale = scaleFor(g.get());
+        double scale = fit.height() / 1.8;
         modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", CombatRules.reachBonus(scale), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ATTACK_KNOCKBACK, "kb", CombatRules.attackKnockback(scale), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(worldLegReach(g.get())) - 0.6, AttributeModifier.Operation.ADD_VALUE);
         boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
         if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
         if (glide) modifier(p, Attributes.SAFE_FALL_DISTANCE, "safe_fall", 64, AttributeModifier.Operation.ADD_VALUE); else remove(p, "safe_fall");
@@ -259,8 +263,6 @@ public final class Forms {
         }
         if (ab.contains(Abilities.SWIM) && p.isInWater())
             p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
-        if (ab.contains(Abilities.GLIDE) && !p.onGround() && !p.isShiftKeyDown() && p.getDeltaMovement().y < -0.3 && !p.getAbilities().flying)
-            p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 10, 0, true, false));
         if (ab.contains(Abilities.INTIMIDATE) && p.tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             for (Monster m : p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
                 if (m.getTarget() == p) {

@@ -14,5 +14,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_beach"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
  }
 }
