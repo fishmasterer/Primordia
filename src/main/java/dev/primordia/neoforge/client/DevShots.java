@@ -89,7 +89,43 @@ public final class DevShots {
                 mc.setScreen(new StatusScreen());
             }
             case 400 -> shot(mc, "after-5-status-screen");
-            case 420 -> mc.stop();
+            case 410 -> {
+                mc.setScreen(null);
+                c.sendCommand("tp @s 0 -60 0 180 0");
+                c.sendCommand("primordia spawn starter");
+                c.sendCommand("primordia spawn starter");
+            }
+            case 430 -> {
+                c.sendCommand("tp @e[type=primordia:creature,limit=2,sort=nearest] 1.5 -60 -2");
+                c.sendCommand("primordia spawn starter");
+            }
+            case 440 -> {
+                var server = mc.getSingleplayerServer();
+                var uuid = mc.player.getUUID();
+                if (server != null) server.execute(() -> {
+                    var sp = server.getPlayerList().getPlayer(uuid);
+                    if (sp == null) return;
+                    var list = sp.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, sp.getBoundingBox().inflate(16));
+                    list.sort(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(sp)));
+                    for (int i = 0; i < list.size(); i++) {
+                        var cr = list.get(i);
+                        cr.setNoAi(true);
+                        if (i < 2) { cr.tame(sp); cr.setCustomName(net.minecraft.network.chat.Component.literal(i == 0 ? "Pebble" : "Moss")); }
+                        else {
+                            cr.moveTo(0, -60, -3, 0, 0);
+                            cr.setImpressDisplay(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES), 60);
+                        }
+                        if (i == 1) cr.setHealth(cr.getMaxHealth() * 0.4f);
+                    }
+                    if (list.size() > 1) list.get(0).moveTo(2, -60, -1, 0, 0);
+                    if (list.size() > 1) list.get(1).moveTo(-2, -60, -1, 0, 0);
+                });
+                c.sendCommand("tp @s 0 -60 1 180 15");
+            }
+            case 490 -> shot(mc, "after-6-hud");
+            case 495 -> ClientState.socialStance = true;
+            case 520 -> shot(mc, "after-7-hud-social-stance");
+            case 530 -> mc.stop();
             default -> { }
         }
     }
