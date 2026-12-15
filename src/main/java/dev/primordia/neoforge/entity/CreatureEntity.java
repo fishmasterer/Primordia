@@ -202,6 +202,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
         targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
+        targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
         // Hunt order: go after hostile mobs nearby (not creepers, like a wolf).
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
@@ -389,10 +390,16 @@ public class CreatureEntity extends TamableAnimal {
         return super.canAttack(target);
     }
 
+    /** A befriended creature sides with its owner's whole team: their players and their creatures. */
+    @Override
+    public boolean isAlliedTo(Entity other) {
+        if (isTame() && dev.primordia.neoforge.team.Teams.allied(this, other)) return true;
+        return super.isAlliedTo(other);
+    }
+
     /** Same owner, or owners on the same team. */
     public boolean isFriendlyWith(CreatureEntity other) {
-        LivingEntity a = getOwner(), b = other.getOwner();
-        return a != null && b != null && (a == b || a.isAlliedTo(b));
+        return isTame() && other.isTame() && dev.primordia.neoforge.team.Teams.allied(this, other);
     }
 
     @Override
@@ -470,8 +477,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Who may revive this companion: its owner or anyone on the owner's team. */
     public boolean canBeRevivedBy(Player player) {
-        LivingEntity owner = getOwner();
-        return owner != null && (owner == player || player.isAlliedTo(owner));
+        return getOwnerUUID() != null && dev.primordia.neoforge.team.Teams.allied(player, this);
     }
 
     private void revive(Player by) {

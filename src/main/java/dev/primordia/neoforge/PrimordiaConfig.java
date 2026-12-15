@@ -10,14 +10,19 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CREATURE_PVP;
     public static final ModConfigSpec.BooleanValue TEAM_SHARED_DNA;
     public static final ModConfigSpec.IntValue MAX_PACK;
+    public static final ModConfigSpec.BooleanValue SCOREBOARD_TEAMS;
+    public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         CREATURE_PVP = b.comment("Let pack creatures attack other players and their creatures.").define("creaturePvp", false);
-        TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates (scoreboard teams).")
+        TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates.")
                 .define("teamSharedDna", false);
         MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
+        SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a Kinship Charm.",
+                "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
+        MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive before dying.")
                 .defineInRange("downedSeconds", 30, 5, 300);
         SPEC = b.build();

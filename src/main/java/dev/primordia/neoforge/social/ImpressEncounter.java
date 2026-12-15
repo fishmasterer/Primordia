@@ -38,6 +38,21 @@ public final class ImpressEncounter {
 
     public boolean isWith(Player p) { return p.getUUID().equals(player); }
 
+    /**
+     * True for the player who started the encounter and for their teammates: a teammate's matching display or
+     * food adds to the same encounter, and the creature still joins the player who started it.
+     */
+    public boolean includes(Player p) {
+        if (isWith(p)) return true;
+        return player != null && p.getServer() != null && dev.primordia.neoforge.team.Teams.allied(p.getServer(), player, p.getUUID());
+    }
+
+    /** The player who started the encounter, if online; otherwise the one who just helped. */
+    private ServerPlayer starter(ServerPlayer helper) {
+        ServerPlayer s = player == null ? null : helper.server.getPlayerList().getPlayer(player);
+        return s != null ? s : helper;
+    }
+
     public int rapport() { return rapport; }
 
     public Optional<Taste.Wish> wish() { return Optional.ofNullable(wish); }
@@ -115,7 +130,7 @@ public final class ImpressEncounter {
 
     /** A display key pressed by the player this creature is watching. */
     public void answer(CreatureEntity c, ServerPlayer p, Display d, int power) {
-        if (!isWith(p) || wish == null || answered) return;
+        if (!includes(p) || wish == null || answered) return;
         Taste taste = taste(c);
         ServerLevel level = (ServerLevel) c.level();
         if (wish.display().isPresent() && wish.display().get() == d) {
@@ -124,7 +139,7 @@ public final class ImpressEncounter {
             answered = true;
             level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 1.0f, 1.0f + rapport / 200f);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
-            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return; }
+            if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
             wishEnds = Math.min(wishEnds, level.getGameTime() + 20); // a short pause, then the next wish
         } else {
             rapport += SocialRules.wrong(taste.dislike() == d);
@@ -138,7 +153,7 @@ public final class ImpressEncounter {
 
     /** Its favourite food, given while it wishes for food. Returns true if the food was taken. */
     public boolean giveFood(CreatureEntity c, ServerPlayer p, ItemStack stack) {
-        if (!isWith(p) || wish == null || !wish.isFood() || answered) return false;
+        if (!includes(p) || wish == null || !wish.isFood() || answered) return false;
         Taste taste = taste(c);
         if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
         stack.consume(1, p);
@@ -147,7 +162,7 @@ public final class ImpressEncounter {
         answered = true;
         misses = 0;
         c.playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
-        if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return true; }
+        if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return true; }
         sync(c, taste);
         return true;
     }
@@ -155,6 +170,7 @@ public final class ImpressEncounter {
     private boolean failed(CreatureEntity c, ServerPlayer p, long now) {
         if (rapport > 0 && misses < SocialRules.MAX_MISSES) return false;
         snubbedUntil.put(p.getUUID(), now + SocialRules.SNUB_TICKS);
+        if (player != null) snubbedUntil.put(player, now + SocialRules.SNUB_TICKS); // a teammate's slip bores it of the starter too
         p.displayClientMessage(net.minecraft.network.chat.Component.literal(c.getName().getString() + " wasn't impressed and walks away."), true);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
         end(c);

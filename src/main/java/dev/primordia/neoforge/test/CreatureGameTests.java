@@ -361,16 +361,18 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
-    // Mock players all share one name, so scoreboard teams would leak between tests running together:
-    // tests that use teams each run in their own batch.
-    @GameTest(template = "floor", batch = "team_creature")
+    /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
+    private static void formTeam(ServerPlayer a, ServerPlayer b) {
+        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+        charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
+        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+    }
+
+    @GameTest(template = "floor")
     public static void teammateCanRevive(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
-        var board = helper.getLevel().getScoreboard();
-        var team = board.getPlayerTeam("primordia_test") != null ? board.getPlayerTeam("primordia_test") : board.addPlayerTeam("primordia_test");
-        board.addPlayerToTeam(owner.getScoreboardName(), team);
-        board.addPlayerToTeam(mate.getScoreboardName(), team);
+        formTeam(owner, mate);
         CreatureEntity c = starterFor(helper, owner);
         c.hurt(helper.getLevel().damageSources().generic(), 1000);
         try {
@@ -378,6 +380,93 @@ public final class CreatureGameTests {
             c.mobInteract(mate, InteractionHand.MAIN_HAND);
             helper.assertFalse(c.isDowned(), "A teammate should be able to revive");
         } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        helper.succeed();
+    }
+
+    // ---- 0.9.0 teams without commands ---------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void kinshipCharmFormsAndLeavingEndsATeam(GameTestHelper helper) {
+        ServerPlayer a = playerNear(helper);
+        ServerPlayer b = playerNear(helper);
+        helper.assertFalse(a.getUUID().equals(b.getUUID()), "Mock players need their own ids");
+        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+        var r = charm.interactLivingEntity(a, b, InteractionHand.MAIN_HAND);
+        helper.assertTrue(r.consumesAction(), "Using the charm on a player should do something");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "An invite alone is not a team");
+        charm.interactLivingEntity(b, a, InteractionHand.MAIN_HAND);
+        try {
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b) && dev.primordia.neoforge.team.Teams.allied(b, a), "Answering forms the team");
+            helper.assertTrue(charm.getCount() == 1, "The charm isn't used up");
+            var info = dev.primordia.neoforge.team.Teams.info(a);
+            helper.assertTrue(info.inTeam() && info.members().size() == 2 && info.members().get(0).self(), "Team screen lists both, you first: " + info);
+            helper.assertTrue(info.maxSize() == 8, "Default team cap is 8");
+            // Creatures side with their owner's team.
+            CreatureEntity c = starterFor(helper, a);
+            helper.assertTrue(c.isAlliedTo(b), "A teammate's creature is an ally");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.data(helper.getLevel().getServer()).isDirty(), "The team is saved with the world");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(a);
+        }
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "Leaving ends a team of two");
+        helper.assertFalse(dev.primordia.neoforge.team.Teams.info(b).inTeam(), "The one left behind has no team");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void teammatesShareTheNest(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        var nest = new dev.primordia.neoforge.entity.NestBlockEntity(BlockPos.ZERO, Primordia.NEST.get().defaultBlockState());
+        nest.claim(owner);
+        helper.assertFalse(nest.mayUse(mate), "Before teaming, someone else's Nest is closed");
+        formTeam(owner, mate);
+        try {
+            helper.assertTrue(nest.mayUse(mate), "A teammate may use the Nest");
+            helper.assertFalse(nest.mayUse(stranger), "A stranger may not");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        helper.assertFalse(nest.mayUse(mate), "After leaving, the Nest is closed again");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void packDefendsATeammate(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        formTeam(owner, mate);
+        CreatureEntity c = starterFor(helper, owner);
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(5, 1, 5));
+        mate.setLastHurtByMob(z);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.getTarget() == z, "The pack should go after whoever hurt a teammate, target=" + c.getTarget());
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        });
+    }
+
+    // Vanilla scoreboard teams are shared by every mock player (they all have one name), so these run alone.
+    @GameTest(template = "floor", batch = "team_scoreboard")
+    public static void scoreboardModeMirrorsVanillaTeams(GameTestHelper helper) {
+        ServerPlayer a = playerNear(helper);
+        ServerPlayer b = playerNear(helper);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.getPlayerTeam("primordia_test") != null ? board.getPlayerTeam("primordia_test") : board.addPlayerTeam("primordia_test");
+        dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(true);
+        try {
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "No scoreboard team yet");
+            board.addPlayerToTeam(a.getScoreboardName(), team);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Scoreboard teammates are allies in this mode");
+            formTeam(a, b);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.roster(helper.getLevel().getServer()).teamOf(a.getUUID()).isEmpty(),
+                    "The charm doesn't form Primordia teams in scoreboard mode");
+            dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(false);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.allied(a, b), "By default the scoreboard is ignored");
+        } finally {
+            dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(null);
             board.removePlayerTeam(team);
         }
         helper.succeed();
@@ -579,14 +668,12 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "team_player", timeoutTicks = 200)
+    @GameTest(template = "floor", timeoutTicks = 200)
     public static void downedPlayerIsRevivedByTeammate(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         ServerPlayer mate = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
-        var board = helper.getLevel().getScoreboard();
-        var team = board.getPlayerTeam("primordia_t2") != null ? board.getPlayerTeam("primordia_t2") : board.addPlayerTeam("primordia_t2");
-        board.addPlayerToTeam(p.getScoreboardName(), team);
+        formTeam(p, mate);
         // New players can't be hurt for their first 3 seconds, so wait that out.
         helper.runAfterDelay(70, () -> {
             try {
@@ -599,7 +686,7 @@ public final class CreatureGameTests {
                 helper.assertFalse(dev.primordia.neoforge.form.Forms.isDowned(p), "Teammate's food should revive");
                 helper.succeed();
             } finally {
-                board.removePlayerTeam(team);
+                dev.primordia.neoforge.team.Teams.leave(p);
             }
         });
     }
@@ -843,6 +930,35 @@ public final class CreatureGameTests {
             helper.assertTrue(gained >= expected, "Expected at least " + expected + " DNA, got " + gained);
             helper.assertTrue(Evolution.get(p).reputationWith(wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
                     "Befriending should raise reputation");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void teammateDisplaysCountAndCreatureJoinsTheStarter(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        ServerPlayer mate = helper.makeMockServerPlayerInLevel(); // not in stance, so the encounter starts with p
+        mate.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        dev.primordia.neoforge.entity.NestBlock.hatch(mate);
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        formTeam(p, mate);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active() || enc.wish().isEmpty()) return;
+            helper.assertTrue(enc.isWith(p), "The encounter should be with the player in stance");
+            helper.assertFalse(enc.includes(stranger), "A stranger can't join in");
+            var wish = enc.wish().get();
+            if (wish.isFood()) {
+                ItemStack food = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food())));
+                enc.giveFood(wild, mate, food);
+            } else {
+                enc.answer(wild, mate, wish.display().get(), taste.power());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Only the teammate answered, but the creature should join the starter. rapport=" + wild.impress().rapport());
+            dev.primordia.neoforge.team.Teams.leave(p);
         });
     }
 
