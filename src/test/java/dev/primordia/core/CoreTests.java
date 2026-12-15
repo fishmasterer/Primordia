@@ -759,6 +759,11 @@ public final class CoreTests {
                 if (reach[l] == 0 && sum >= dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l]) reach[l] = h + (dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l] - before) / now.get(h).total();
         }
         System.out.printf("  levels reached at hours: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", reach[1], reach[2], reach[3], reach[4]);
+        check("level 2 near 45 min, 3 near 2 h, 4 near 4.5 h, 5 near 8 h (each within half an hour)",
+                Math.abs(reach[1] - 0.75) <= 0.5 && Math.abs(reach[2] - 2) <= 0.5 && Math.abs(reach[3] - 4.5) <= 0.5 && Math.abs(reach[4] - 8) <= 0.5);
+        // 0.12.0: no hour above the 700 ceiling (migrations used to spike hours 2, 3 and 5), none below 400 in 12 hours.
+        int hi = now.stream().mapToInt(DnaPerHourSim.Hour::total).max().orElse(0), lo = now.stream().mapToInt(DnaPerHourSim.Hour::total).min().orElse(0);
+        check("every hour of 12 earns 400-700 DNA (" + lo + " to " + hi + ")", lo >= 400 && hi <= 700);
         check("level 5 takes 6 to 10 hours (" + String.format("%.1f", reach[4]) + ")", reach[4] >= 6 && reach[4] <= 10);
         check("level 2 takes 30 to 60 minutes (" + String.format("%.2f", reach[1]) + ")", reach[1] >= 0.5 && reach[1] <= 1.0);
     }
@@ -1045,13 +1050,15 @@ public final class CoreTests {
         check("reputation clamps", dev.primordia.core.social.Reputation.clamp(250) == 100 && dev.primordia.core.social.Reputation.clamp(-250) == -100);
 
         check("level thresholds", dev.primordia.core.progress.DnaRewards.level(499) == 1 && dev.primordia.core.progress.DnaRewards.level(500) == 2
-                && dev.primordia.core.progress.DnaRewards.level(4499) == 4 && dev.primordia.core.progress.DnaRewards.level(4500) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
+                && dev.primordia.core.progress.DnaRewards.level(4949) == 4 && dev.primordia.core.progress.DnaRewards.level(4950) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
         check("pack slots by level", dev.primordia.core.progress.DnaRewards.packSlots(1) == 2 && dev.primordia.core.progress.DnaRewards.packSlots(3) == 3
                 && dev.primordia.core.progress.DnaRewards.packSlots(4) == 4 && dev.primordia.core.progress.DnaRewards.packSlots(5) == 5);
         check("the sixth impress of a species in a day pays half",
                 dev.primordia.core.social.SocialRules.impressDna(20, 5) * 2 <= dev.primordia.core.social.SocialRules.impressDna(20, 0));
-        // Route parity, with the spec's assumptions: a kill every 40 s, an impress every 100 s.
-        double hunt = dev.primordia.core.progress.DnaRewards.kill(20, false, true) * 3600.0 / 40;
+        // Route parity, with the spec's assumptions: a kill every 40 s, an impress every 100 s. A kill also
+        // drops a sample 30% of the time, usually a duplicate worth DUPLICATE_SAMPLE (0.12.0).
+        double hunt = (dev.primordia.core.progress.DnaRewards.kill(20, false, true)
+                + 0.3 * dev.primordia.core.progress.DnaRewards.DUPLICATE_SAMPLE) * 3600.0 / 40;
         double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
         check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
     }

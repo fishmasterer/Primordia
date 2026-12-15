@@ -42,7 +42,7 @@ public final class MigrationRules {
 
     /** DNA for finishing the migration that a scent at {@code scentLevel} started. */
     public static int rewardDna(int scentLevel) {
-        return 100 + 50 * Math.max(0, scentLevel - 2);
+        return 50 + 25 * Math.max(0, scentLevel - 2);
     }
 
     /** "Arrive with half your pack": half the pack you had when the scent came, rounded up. A lone player needs none. */
