@@ -35,9 +35,12 @@ public final class CreaturePortrait {
         return RIGS.computeIfAbsent(genome, g -> new CreatureRig(g, PartDataLoader.INSTANCE));
     }
 
+    /** The yaw for a three-quarter front view, head to the right: the same angle the editor opens at. */
+    public static final float FRONT = 210;
+
     /**
-     * Draws {@code genome} standing in the box, turned {@code yaw} degrees (0 faces the viewer's left, as in the
-     * editor), tipped {@code pitch} degrees down, with a floor disc under its feet when {@code floor} is set.
+     * Draws {@code genome} standing in the box, turned {@code yaw} degrees (same convention as the editor preview;
+     * use {@link #FRONT} for portraits), tipped {@code pitch} degrees down, with a floor disc under its feet when {@code floor} is set.
      */
     public static void draw(GuiGraphics g, Genome genome, int x0, int y0, int x1, int y1, float yaw, float pitch,
                             boolean floor, FaceInput face) {

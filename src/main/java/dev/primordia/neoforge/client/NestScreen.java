@@ -87,7 +87,7 @@ public class NestScreen extends Screen {
             g.fill(f.cx() - half, hy + k, f.cx() + half, hy + k + 1, 0x70140C06);
         }
         ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px1 - 4, py1 - 4,
-                (float) (-35 + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, true,
+                (float) (CreaturePortrait.FRONT + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, true,
                 new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
 
         List<String> tip = null;

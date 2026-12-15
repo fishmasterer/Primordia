@@ -79,7 +79,7 @@ public class StatusScreen extends Screen {
         g.drawString(font, Tidepool.tr("status.fig"), px0 + 4, py0 + ph - 11, T.cardMuted(), false);
         double lookYaw = Math.max(-0.6, Math.min(0.6, (mouseX - (px0 + pw / 2.0)) / 150.0));
         double lookPitch = Math.max(-0.3, Math.min(0.3, (mouseY - (py0 + ph / 2.0)) / 200.0));
-        CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px0 + pw - 4, py0 + ph - 4, -35, 12, true,
+        CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px0 + pw - 4, py0 + ph - 4, CreaturePortrait.FRONT, 12, true,
                 new FaceInput(lookYaw, lookPitch, form.genome.name().hashCode(), false, false));
 
         int lv = DnaRewards.level(ClientState.lifetimeDna());
