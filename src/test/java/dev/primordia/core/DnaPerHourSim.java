@@ -30,6 +30,10 @@ public final class DnaPerHourSim {
         default int impress(double maxHealth, int todayBefore) { return 0; }
         /** DNA the first time you meet a new species. */
         default int newSpecies() { return 0; }
+        /** DNA for completing the migration started at this level (0 if none). */
+        default int migration(int level) { return 0; }
+        /** Average raid DNA per hour once raids can happen (from this level). */
+        default double raidsPerHour(int level) { return 0; }
     }
 
     /** The rules before this balance pass (0.7.0). */
@@ -48,6 +52,15 @@ public final class DnaPerHourSim {
         public int fossilDensity() { return 3 * 4; }
         public int impress(double hp, int today) { return dev.primordia.core.social.SocialRules.impressDna(hp, today); }
         public int newSpecies() { return dev.primordia.core.social.SocialRules.NEW_SPECIES_DNA; }
+        public int migration(int level) {
+            for (int l : dev.primordia.core.nest.MigrationRules.SCENT_LEVELS) if (l == level) return dev.primordia.core.nest.MigrationRules.rewardDna(level);
+            return 0;
+        }
+        public double raidsPerHour(int level) {
+            // Three in-game nights an hour, a raid on 10% of them, each defended or calmed for 50 DNA.
+            return level < dev.primordia.core.nest.RaidRules.MIN_LEVEL ? 0
+                    : 3 * dev.primordia.core.nest.RaidRules.NIGHTLY_CHANCE * dev.primordia.core.nest.RaidRules.DEFENDED_DNA;
+        }
     };
 
     /** Fossils a caving-and-exploring player breaks per hour at the 0.7.0 density (estimate). */
@@ -72,26 +85,26 @@ public final class DnaPerHourSim {
     /** Typical meals by nutrition: steak/porkchop 8, bread 5, cooked chicken 6, carrot 3, apple 4, baked potato 5. */
     static final int[] MEALS = {8, 8, 5, 6, 3, 4, 5};
 
-    public record Hour(int biome, int kills, int food, int fossil, int samples, int social, int partsUnlocked, int total) {}
+    public record Hour(int biome, int kills, int food, int fossil, int samples, int social, int nest, int partsUnlocked, int total) {}
 
     static final int RUNS = 200;
 
     /** Simulates {@code hours} hours of play, averaged over {@link #RUNS} seeded runs so the numbers are stable. */
     public static List<Hour> run(Rules r, int hours) {
-        double[][] acc = new double[hours][8];
+        double[][] acc = new double[hours][9];
         for (int seed = 0; seed < RUNS; seed++) {
             List<Hour> one = runOnce(r, hours, new Random(seed));
             for (int h = 0; h < hours; h++) {
                 Hour x = one.get(h);
-                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.social(), x.partsUnlocked(), x.total()};
-                for (int i = 0; i < 8; i++) acc[h][i] += v[i];
+                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.social(), x.nest(), x.partsUnlocked(), x.total()};
+                for (int i = 0; i < 9; i++) acc[h][i] += v[i];
             }
         }
         List<Hour> out = new ArrayList<>();
         for (double[] a : acc) {
-            int[] v = new int[8];
-            for (int i = 0; i < 8; i++) v[i] = (int) Math.round(a[i] / RUNS);
-            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]));
+            int[] v = new int[9];
+            for (int i = 0; i < 9; i++) v[i] = (int) Math.round(a[i] / RUNS);
+            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]));
         }
         return out;
     }
@@ -106,7 +119,8 @@ public final class DnaPerHourSim {
     static List<Hour> runOnce(Rules r, int hours, Random rng) {
         double fossilsPerHour = FOSSILS_PER_HOUR_AT_BEFORE * r.fossilDensity() / BEFORE.fossilDensity();
         int fossilLeft = FOSSIL_PARTS, lootLeft = LOOT_PARTS, unlocked = 0;
-        double fossilCarry = 0, lootCarry = 0, speciesCarry = 0;
+        double fossilCarry = 0, lootCarry = 0, speciesCarry = 0, raidCarry = 0;
+        int lifetime = 0, level = 1, pendingMigration = 0;
         List<Hour> out = new ArrayList<>();
         int totalWeight = MOBS.stream().mapToInt(Mob::weight).sum();
         for (int h = 0; h < hours; h++) {
@@ -161,8 +175,20 @@ public final class DnaPerHourSim {
             for (int i = 0; i < IMPRESSES_PER_HOUR; i++) social += r.impress(20, 0);
             speciesCarry += NEW_BIOMES_BY_HOUR[Math.min(h, NEW_BIOMES_BY_HOUR.length - 1)] * SPECIES_MET_PER_NEW_BIOME;
             while (speciesCarry >= 1) { speciesCarry--; social += r.newSpecies(); }
-            out.add(new Hour(biome, kills, food, fossil, samples, social, unlocked,
-                    biome + kills + food + fossil + samples + social));
+            // Nest (0.11.0): raids, and a migration for each scent level reached, finished the hour after the
+            // scent comes (a 300 to 600 block trip within three in-game days).
+            int nest = pendingMigration;
+            pendingMigration = 0;
+            raidCarry += r.raidsPerHour(level);
+            int whole = (int) raidCarry;
+            nest += whole;
+            raidCarry -= whole;
+            int earned = biome + kills + food + fossil + samples + social;
+            int newLevel = DnaRewards.level(lifetime + earned);
+            for (int l = level + 1; l <= newLevel; l++) pendingMigration += r.migration(l);
+            lifetime += earned + nest;
+            level = DnaRewards.level(lifetime);
+            out.add(new Hour(biome, kills, food, fossil, samples, social, nest, unlocked, earned + nest));
         }
         return out;
     }
@@ -209,6 +235,7 @@ public final class DnaPerHourSim {
         row.accept("Hour 1: impressing and new species", Hour::social);
         row.accept("Hour 1: total DNA", Hour::total);
         row.accept("Parts unlocked after hour 1", Hour::partsUnlocked);
+        sb.append("| Migrations and raids, first 10 hours | 0 | ").append(a.stream().limit(10).mapToInt(Hour::nest).sum()).append(" |\n");
         sb.append("| Hour 5 total DNA | ").append(b.get(4).total()).append(" | ").append(a.get(4).total()).append(" |\n");
         sb.append("| DNA over 10 hours | ").append(sum(b, 10)).append(" | ").append(sum(a, 10)).append(" |\n");
         sb.append("| Parts unlocked after 5 hours | ").append(b.get(4).partsUnlocked()).append(" | ").append(a.get(4).partsUnlocked()).append(" |\n");
