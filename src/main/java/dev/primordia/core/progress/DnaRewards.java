@@ -18,7 +18,16 @@ public final class DnaRewards {
     /** Chance that a fossil holds a part, when the biome has parts the player hasn't unlocked yet. */
     public static final double FOSSIL_PART_CHANCE = 0.35;
     /** A Genetic Sample of a part the player already has is turned into this much DNA. */
-    public static final int DUPLICATE_SAMPLE = 25;
+    public static final int DUPLICATE_SAMPLE = 10;
+    /**
+     * Anti-farming for kills: this many recent kills of the same kind pay in full; after that each one pays
+     * less ({@code FREE / (recent + 1)}), down to nothing for a mob farm. One recent kill is forgotten every
+     * {@link #KILL_MEMORY_TICKS}.
+     */
+    public static final int KILL_FREE_REPEATS = 4;
+    public static final int KILL_MEMORY_TICKS = 600;
+    /** A meal pays this share of its nutrition in DNA (rounded up), before the repeat-meal falloff. */
+    public static final double FOOD_DNA_SHARE = 0.5;
 
     /**
      * DNA for a kill, by the victim's max health (in half-hearts). A zombie (20) is worth 5, a cow (10) 3,
@@ -33,14 +42,26 @@ public final class DnaRewards {
     }
 
     /**
-     * DNA for feeding a creature. Worth the food's nutrition, then less for each recent meal so feeding
+     * {@link #kill(double, boolean, boolean)} with farm falloff.
+     *
+     * @param recentSameKind kills of this mob type by the same player (or their creatures) still remembered,
+     *                       before this one
+     */
+    public static int kill(double victimMaxHealth, boolean hostile, boolean byCreature, int recentSameKind) {
+        int full = kill(victimMaxHealth, hostile, byCreature);
+        if (recentSameKind < KILL_FREE_REPEATS) return full;
+        return (int) Math.floor(full * KILL_FREE_REPEATS / (recentSameKind + 1.0));
+    }
+
+    /**
+     * DNA for feeding a creature. Worth half the food's nutrition (rounded up), then less for each recent meal so feeding
      * can't be spammed: full value for the first meal, half for the second, a third for the third...
      *
      * @param recentMeals meals this creature had in the last few minutes, before this one
      */
     public static int food(int nutrition, int recentMeals) {
         if (nutrition <= 0) return 0;
-        return (int) Math.floor(nutrition / (1.0 + Math.max(0, recentMeals)));
+        return (int) Math.floor(Math.ceil(nutrition * FOOD_DNA_SHARE) / (1.0 + Math.max(0, recentMeals)));
     }
 
     /** What a fossil gives: either a part to unlock, or some DNA. */

@@ -104,6 +104,7 @@ public final class CoreTests {
         dietsComeFromMouths();
         unlockHintsReadWell();
         dnaRewardsAreBalanced();
+        dnaPerHourMeetsTargets();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         companionRules();
@@ -111,6 +112,7 @@ public final class CoreTests {
         animatorMatchesOldBehaviour();
         bodyGaps();
         armsMove();
+        combatRules();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -528,13 +530,55 @@ public final class CoreTests {
         check("big kills are capped at 40", warden == 40);
         check("your own kill pays half of your creature's", zombieByPlayer < zombie && zombieByPlayer >= 1);
         check("a tiny mob still pays 1", dev.primordia.core.progress.DnaRewards.kill(1, false, false) == 1);
-        check("first meal pays its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 8);
-        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 4
-                && dev.primordia.core.progress.DnaRewards.food(8, 7) == 1);
+        check("first meal pays half its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 4
+                && dev.primordia.core.progress.DnaRewards.food(3, 0) == 2);
+        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 2
+                && dev.primordia.core.progress.DnaRewards.food(8, 7) == 0);
+        check("the first few kills of a kind pay in full",
+                dev.primordia.core.progress.DnaRewards.kill(20, true, true, 3) == zombie);
+        check("farming one mob pays less and less",
+                dev.primordia.core.progress.DnaRewards.kill(20, true, true, 7) < zombie
+                        && dev.primordia.core.progress.DnaRewards.kill(20, true, true, 40) == 0);
+        check("no upkeep for a starter body", dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(24) == 0);
+        check("upkeep grows with complexity", dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(60)
+                < dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(100)
+                && dev.primordia.core.progress.DietRules.upkeepExhaustionPerSecond(100) == dev.primordia.core.progress.DietRules.UPKEEP_AT_CAP);
         check("no nutrition, no DNA", dev.primordia.core.progress.DnaRewards.food(0, 0) == 0);
         int starter = 100, legCost = 20;
         check("a new biome buys most of a leg", dev.primordia.core.progress.DnaRewards.NEW_BIOME * 2 >= legCost
                 && dev.primordia.core.progress.DnaRewards.NEW_BIOME < starter);
+    }
+
+    /** Balance targets from ROADMAP.md, checked against the DNA-per-hour model in {@link DnaPerHourSim}. */
+    static void dnaPerHourMeetsTargets() {
+        System.out.print(DnaPerHourSim.table());
+        var now = DnaPerHourSim.run(DnaPerHourSim.NOW, 12);
+        int first = now.get(0).total();
+        check("first hour earns 400-700 DNA (" + first + ")", first >= 400 && first <= 700);
+        check("later hours still earn 300+ DNA (" + now.get(7).total() + ")", now.get(7).total() >= 300);
+        int fossilHours = DnaPerHourSim.hoursToUnlock(DnaPerHourSim.NOW, DnaPerHourSim.FOSSIL_PARTS, 30);
+        check("fossil parts take about 7-11 hours to collect (" + fossilHours + ")", fossilHours >= 7 && fossilHours <= 11);
+        int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
+        check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
+        // Part prices track complexity, so a full 100-complexity body costs roughly 300-550 DNA.
+        boolean fair = true;
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
+            for (var f : files.toList()) {
+                String json = java.nio.file.Files.readString(f);
+                if (json.contains("\"starter\"")) continue;
+                int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
+                double ratio = cost / (double) c;
+                if (ratio < 2.5 || ratio > 5.5) { fair = false; System.out.println("  price out of line: " + f.getFileName() + " " + ratio); }
+            }
+        } catch (java.io.IOException e) {
+            fair = false;
+        }
+        check("every found part costs 2.5-5.5 DNA per complexity point", fair);
+    }
+
+    static int jsonInt(String json, String key) {
+        var m = java.util.regex.Pattern.compile("\"" + key + "\"\\s*:\\s*(\\d+)").matcher(json);
+        return m.find() ? Integer.parseInt(m.group(1)) : 0;
     }
 
     static void fossilsRollFairly() {
@@ -623,7 +667,7 @@ public final class CoreTests {
         check("strong jaws dig faster bare-handed", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 6) > 1.4);
         var lunge = dev.primordia.core.companion.ActiveAbility.LUNGE;
         check("lunge needs bite", lunge.availableWith(Set.of("primordia:bite")) && !lunge.availableWith(Set.of()));
-        check("cooldown counts down", lunge.cooldownLeft(100, 130) == 30 && lunge.cooldownLeft(100, 500) == 0);
+        check("cooldown counts down", lunge.cooldownLeft(100, 130) == 50 && lunge.cooldownLeft(100, 500) == 0);
         check("three ability slots", dev.primordia.core.companion.ActiveAbility.slot(2).isPresent()
                 && dev.primordia.core.companion.ActiveAbility.slot(3).isEmpty());
     }
@@ -710,5 +754,49 @@ public final class CoreTests {
             check(id + " has its own hand shape", dev.primordia.core.anim.BodyMesher.build(other, PARTS, r, r.pose(still, CreatureRig.FLAT), still, 0).size() - bodyOnly
                     != a.size() - bodyOnly);
         }
+    }
+
+    // ---- combat feel ------------------------------------------------------------------------------------------
+
+    static void combatRules() {
+        var C = dev.primordia.core.companion.CombatRules.class;
+        double small = dev.primordia.core.companion.CombatRules.MIN_SCALE, big = dev.primordia.core.companion.CombatRules.MAX_SCALE;
+        check("small bodies keep vanilla reach", dev.primordia.core.companion.CombatRules.reachBonus(small) == 0 && C != null);
+        check("player-sized bodies keep vanilla reach", dev.primordia.core.companion.CombatRules.reachBonus(1.0) == 0);
+        check("big bodies reach up to a block further", dev.primordia.core.companion.CombatRules.reachBonus(big) > 0.9
+                && dev.primordia.core.companion.CombatRules.reachBonus(big) <= 1.0);
+        check("big bodies resist knockback, but never fully", dev.primordia.core.companion.CombatRules.knockbackResistance(big) > 0.3
+                && dev.primordia.core.companion.CombatRules.knockbackResistance(big) < 0.5
+                && dev.primordia.core.companion.CombatRules.knockbackResistance(small) == 0);
+        check("small bodies lunge faster than big ones", dev.primordia.core.companion.CombatRules.lungeSpeed(small)
+                > dev.primordia.core.companion.CombatRules.lungeSpeed(big));
+        check("lunge never dives into the ground", dev.primordia.core.companion.CombatRules.lungeLift(-1) > 0);
+        check("roar reaches 6 to 10 blocks", dev.primordia.core.companion.CombatRules.roarRadius(small) == 6
+                && Math.abs(dev.primordia.core.companion.CombatRules.roarRadius(big) - 10) < 1e-9);
+        check("roar push fades to nothing at the edge", dev.primordia.core.companion.CombatRules.roarPush(1, 10, 10) == 0
+                && dev.primordia.core.companion.CombatRules.roarPush(1, 0, 8) > dev.primordia.core.companion.CombatRules.roarPush(1, 4, 8));
+        check("dash in the air is weaker", dev.primordia.core.companion.CombatRules.dashSpeed(false)
+                < dev.primordia.core.companion.CombatRules.dashSpeed(true));
+        check("shake stays small", dev.primordia.core.companion.CombatRules.shakeDegrees(1, 0, 10) <= 2.0
+                && dev.primordia.core.companion.CombatRules.shakeDegrees(1, 10, 10) == 0);
+        check("shake fades", dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 2, 8)
+                < dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 0, 8));
+        check("roar shakes nearby players more than far ones", dev.primordia.core.companion.CombatRules.roarShake(1, 1, 8)
+                > dev.primordia.core.companion.CombatRules.roarShake(1, 8, 8)
+                && dev.primordia.core.companion.CombatRules.roarShake(1, 13, 8) == 0);
+        check("fast legs + sprint stay under the creature chase bonus", dev.primordia.core.companion.CombatRules.PLAYER_SPRINT_BONUS
+                < dev.primordia.core.companion.CompanionRules.SPRINT_MULTIPLIER - 1);
+        // Against vanilla mobs (zombie 20 health 2 armour, enderman 40 health): player attack = 1 + (stat - 1).
+        int starter = dev.primordia.core.companion.CombatRules.hitsToKill(2, 20, 2);
+        check("a starter body kills a zombie bare-handed in 10 to 12 hits", starter >= 10 && starter <= 12);
+        int fangs = dev.primordia.core.companion.CombatRules.hitsToKill(5, 20, 2);
+        check("fangs kill a zombie in about as many hits as an iron sword", fangs >= 4 && fangs <= 5);
+        int fangsLunge = dev.primordia.core.companion.CombatRules.hitsToKill(5 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 20, 2);
+        check("a lunge is a strong opener but not a one-shot", fangsLunge >= 3);
+        int heavy = dev.primordia.core.companion.CombatRules.hitsToKill(12 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 40, 0);
+        check("even a maxed-out lunge needs two hits on an enderman", heavy >= 2);
+        check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
+                < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
+                && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);
     }
 }

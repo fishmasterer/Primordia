@@ -47,4 +47,11 @@ public final class ClientPayloadHandlers {
             }
         });
     }
+
+    public static void combatFeedback(dev.primordia.neoforge.network.CombatFeedbackPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (msg.shake() > 0) CameraShake.start(msg.shake());
+            if (msg.slot() >= 0) PlayerFormClient.syncCooldown(msg.slot(), msg.cooldownLeft());
+        });
+    }
 }
