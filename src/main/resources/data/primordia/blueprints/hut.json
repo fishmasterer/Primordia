@@ -1,0 +1,20 @@
+{
+  "name": "Small hut",
+  "palette": {
+    "P": "minecraft:oak_planks",
+    "L": "minecraft:oak_log[axis=y]",
+    "D": "minecraft:oak_door[facing=south,half=lower,hinge=left]",
+    "d": "minecraft:oak_door[facing=south,half=upper,hinge=left]",
+    "G": "minecraft:glass_pane",
+    "T": "minecraft:wall_torch[facing=north]",
+    "S": "minecraft:oak_slab[type=bottom]",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    ["LPPPL", "PPPPP", "PPPPP", "PPPPP", "LPPPL"],
+    ["LPDPL", "P...P", "P...P", "P...P", "LPPPL"],
+    ["LPdPL", "G...G", "P...P", "G.T.G", "LPGPL"],
+    ["LPPPL", "P...P", "P...P", "P...P", "LPPPL"],
+    ["SSSSS", "SSSSS", "SSSSS", "SSSSS", "SSSSS"]
+  ]
+}

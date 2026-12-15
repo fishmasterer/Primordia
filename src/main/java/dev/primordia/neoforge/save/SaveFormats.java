@@ -40,6 +40,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_work}: building work orders (0.12.0). */
+    public static final Migrations<CompoundTag> WORK = Versioned.nbt("work")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_teams}. */
     public static final Migrations<CompoundTag> TEAMS = Versioned.nbt("teams")
             .step(0, Versioned.introduced())

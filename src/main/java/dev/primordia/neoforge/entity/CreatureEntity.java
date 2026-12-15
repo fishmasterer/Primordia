@@ -96,6 +96,8 @@ public class CreatureEntity extends TamableAnimal {
     // Server-side M4 state.
     private Set<String> abilities = Set.of();
     private Order order = Order.FOLLOW;
+    /** Job, work spot and a gatherer's load (0.12.0). */
+    public final dev.primordia.neoforge.work.WorkState work = new dev.primordia.neoforge.work.WorkState();
     private int downedTicks;
     private int befriendTries;
     private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
@@ -267,7 +269,9 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
-        goalSelector.addGoal(5, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
+        dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -370,6 +374,7 @@ public class CreatureEntity extends TamableAnimal {
         super.addAdditionalSaveData(tag);
         tag.put("Genome", entityData.get(GENOME).copy());
         tag.putString("Order", order.id());
+        work.save(tag, registryAccess());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
@@ -384,6 +389,7 @@ public class CreatureEntity extends TamableAnimal {
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
+        work.load(tag, registryAccess());
         if (tag.getInt("DownedTicks") > 0) {
             downedTicks = tag.getInt("DownedTicks");
             entityData.set(DOWNED, true);
@@ -675,6 +681,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
+        if (!level().isClientSide) work.dropCarried(this);
         super.die(source);
     }
 
