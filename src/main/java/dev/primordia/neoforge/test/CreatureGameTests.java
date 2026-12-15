@@ -887,4 +887,54 @@ public final class CreatureGameTests {
         helper.assertTrue(Evolution.get(p).level() == 2, "Spending DNA never lowers the level");
         helper.succeed();
     }
+
+    // ---- 0.9.0 Nest ----------------------------------------------------------------------------------------
+
+    private static dev.primordia.neoforge.entity.NestBlockEntity ownNest(GameTestHelper helper, ServerPlayer p) {
+        BlockPos rel = new BlockPos(1, 1, 1);
+        helper.setBlock(rel, Primordia.NEST.get());
+        var nest = (dev.primordia.neoforge.entity.NestBlockEntity) helper.getBlockEntity(rel);
+        nest.claim(p);
+        dev.primordia.neoforge.entity.Nests.setHome(p, nest);
+        return nest;
+    }
+
+    @GameTest(template = "floor", batch = "nest", timeoutTicks = 220)
+    public static void nestStoresFoodAndFeedsItsOwner(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        var nest = ownNest(helper, p);
+        helper.assertTrue(nest.isOwner(p) && nest.mayUse(p), "Claiming a Nest makes you its owner");
+        helper.assertTrue(nest.addFood(30) == 30 && nest.food() == 30, "Food goes into the store");
+        helper.assertTrue(nest.addFood(500) == dev.primordia.neoforge.entity.NestBlockEntity.FOOD_CAPACITY - 30, "The store has a limit");
+        p.getFoodData().setFoodLevel(10);
+        int before = nest.food();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(p.getFoodData().getFoodLevel() == 20, "The Nest feeds its hungry owner nearby");
+            helper.assertTrue(nest.food() == before - 10, "Feeding uses the store");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "nest")
+    public static void fullPackSendsNewFriendsToTheNest(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()));
+        var nest = ownNest(helper, p);
+        int limit = CreatureEntity.packLimit(p);
+        java.util.List<CreatureEntity> pack = new java.util.ArrayList<>();
+        for (int i = 0; i < limit; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 1 + i));
+            c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            c.tame(p);
+            pack.add(c);
+        }
+        CreatureEntity wild = wildNear(helper);
+        wild.befriendBy(p);
+        helper.assertTrue(wild.isRemoved(), "With a full pack, the new friend leaves for the Nest");
+        helper.assertTrue(nest.herdSize() == 1, "It waits at the Nest");
+        pack.get(0).discard();
+        CreatureEntity out = nest.release(p);
+        helper.assertTrue(out != null && out.isOwnedBy(p) && nest.herdSize() == 0, "Calling it out puts it back in your pack");
+        helper.succeed();
+    }
 }

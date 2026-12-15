@@ -149,8 +149,10 @@ public class CreatureEntity extends TamableAnimal {
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
         int max = packLimit(player);
-        if (packSize(player) >= max) {
-            player.displayClientMessage(Component.literal(getName().getString() + " is impressed, but your pack is full (" + max + ")."), true);
+        boolean full = packSize(player) >= max;
+        if (full && !Nests.hasRoom(player)) {
+            player.displayClientMessage(Component.literal(getName().getString() + " is impressed, but your pack is full (" + max
+                    + ") and you have no Nest with room."), true);
             level().broadcastEntityEvent(this, (byte) 7);
             return;
         }
@@ -160,8 +162,9 @@ public class CreatureEntity extends TamableAnimal {
         getNavigation().stop();
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
-        player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+        if (full) Nests.sendHome(player, this);
+        else player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
     /** Pack size allowed by your evolution level, never above the server's cap. */
@@ -594,8 +597,9 @@ public class CreatureEntity extends TamableAnimal {
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
         int pack = packSize(player);
         int max = packLimit(player);
-        if (pack >= max) {
-            player.displayClientMessage(Component.literal("Your pack is full (" + max + " creatures)."), true);
+        boolean full = pack >= max;
+        if (full && !Nests.hasRoom(player)) {
+            player.displayClientMessage(Component.literal("Your pack is full (" + max + " creatures) and you have no Nest with room."), true);
             return;
         }
         stack.consume(1, player);
@@ -607,10 +611,11 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
-            player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!")
-                    .withStyle(net.minecraft.ChatFormatting.GREEN));
             for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+            if (!full) player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!")
+                    .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route
+            if (full) Nests.sendHome(player, this); // after Social.impressed, which needs it in the world
         } else {
             befriendTries++;
             level().broadcastEntityEvent(this, (byte) 6); // smoke
