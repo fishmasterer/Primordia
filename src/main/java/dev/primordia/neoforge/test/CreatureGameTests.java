@@ -906,6 +906,78 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- 0.12.0 no-frustration: readable wind-ups --------------------------------------------------------
+    // Mock players count as creative and can't be hurt, so a still pig stands in for the target.
+
+    private static CreatureEntity carnivoreNear(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        return c;
+    }
+
+    private static net.minecraft.world.entity.animal.Pig dummyAt(GameTestHelper helper, int z) {
+        var pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 1, z));
+        pig.setNoAi(true);
+        return pig;
+    }
+
+    @GameTest(template = "floor", batch = "windup", timeoutTicks = 200)
+    public static void wildStrikesAreWoundUp(GameTestHelper helper) {
+        CreatureEntity c = carnivoreNear(helper);
+        var target = dummyAt(helper, 4);
+        c.setTarget(target);
+        float full = target.getHealth();
+        int[] firstWindup = {-1};
+        helper.onEachTick(() -> {
+            if (c.isWindingUp() && firstWindup[0] < 0) firstWindup[0] = (int) helper.getTick();
+            if (firstWindup[0] < 0) helper.assertTrue(target.getHealth() == full, "Hit with no wind-up first");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(firstWindup[0] >= 0, "Never wound up");
+            helper.assertTrue(target.getHealth() < full, "Wound-up strike never landed");
+            helper.assertTrue(helper.getTick() - firstWindup[0] >= dev.primordia.core.companion.CombatRules.WINDUP_TICKS,
+                    "Struck before the wind-up finished");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "windup", timeoutTicks = 200)
+    public static void steppingBackDodgesAWindup(GameTestHelper helper) {
+        CreatureEntity c = carnivoreNear(helper);
+        var target = dummyAt(helper, 4);
+        c.setTarget(target);
+        float full = target.getHealth();
+        int[] dodgedAt = {-1};
+        net.minecraft.world.phys.Vec3 hold = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 5.5));
+        helper.onEachTick(() -> {
+            if (c.isWindingUp() && dodgedAt[0] < 0) {
+                // Step well back the moment the tell shows; the creature is held still so it can't follow in time.
+                target.teleportTo(target.getX(), target.getY(), target.getZ() - 3.5);
+                dodgedAt[0] = (int) helper.getTick();
+            }
+            if (dodgedAt[0] >= 0) { c.teleportTo(hold.x, hold.y, hold.z); c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dodgedAt[0] >= 0, "Never wound up");
+            helper.assertTrue(helper.getTick() >= dodgedAt[0] + dev.primordia.core.companion.CombatRules.WINDUP_TICKS + 2, "Waiting for the strike");
+            helper.assertTrue(target.getHealth() == full, "The strike landed although the target stepped back");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "windup", timeoutTicks = 100)
+    public static void tamedCreaturesStrikeAtOnce(GameTestHelper helper) {
+        CreatureEntity c = carnivoreNear(helper);
+        ServerPlayer owner = playerNear(helper);
+        c.tame(owner);
+        var target = dummyAt(helper, 4);
+        c.setTarget(target);
+        float full = target.getHealth();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!c.isWindingUp(), "A pack member wound up");
+            helper.assertTrue(target.getHealth() < full, "No strike yet");
+        });
+    }
+
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
 
     private static CreatureEntity wildNear(GameTestHelper helper) {

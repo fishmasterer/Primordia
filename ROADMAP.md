@@ -190,6 +190,8 @@ ended by impressing.
   (ratio 1.0). The model now checks every one of 12 hours stays between 400 and 700 DNA (lowest 540, highest
   699). The last level gap is 3.4 hours, a little over "1 to 3"; the run decides whether that matters.
 - Check the "no frustration" list for wild creatures: readable wind-ups, one hook per part.
+  Wind-ups done in 0.11.6: a wild creature growls and shows angry puffs for 0.4 s before each strike, and misses
+  if you step back in time. Tamed pack members still strike at once.
 
 **Checkpoint F:** the run above. When it passes, the creature stage is signed off and public alpha testing can
 start.
