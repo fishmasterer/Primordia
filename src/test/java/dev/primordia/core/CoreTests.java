@@ -112,6 +112,7 @@ public final class CoreTests {
         animatorMatchesOldBehaviour();
         bodyGaps();
         armsMove();
+        combatRules();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -666,7 +667,7 @@ public final class CoreTests {
         check("strong jaws dig faster bare-handed", dev.primordia.core.companion.CompanionRules.mineSpeed(false, false, 6) > 1.4);
         var lunge = dev.primordia.core.companion.ActiveAbility.LUNGE;
         check("lunge needs bite", lunge.availableWith(Set.of("primordia:bite")) && !lunge.availableWith(Set.of()));
-        check("cooldown counts down", lunge.cooldownLeft(100, 130) == 30 && lunge.cooldownLeft(100, 500) == 0);
+        check("cooldown counts down", lunge.cooldownLeft(100, 130) == 50 && lunge.cooldownLeft(100, 500) == 0);
         check("three ability slots", dev.primordia.core.companion.ActiveAbility.slot(2).isPresent()
                 && dev.primordia.core.companion.ActiveAbility.slot(3).isEmpty());
     }
@@ -753,5 +754,49 @@ public final class CoreTests {
             check(id + " has its own hand shape", dev.primordia.core.anim.BodyMesher.build(other, PARTS, r, r.pose(still, CreatureRig.FLAT), still, 0).size() - bodyOnly
                     != a.size() - bodyOnly);
         }
+    }
+
+    // ---- combat feel ------------------------------------------------------------------------------------------
+
+    static void combatRules() {
+        var C = dev.primordia.core.companion.CombatRules.class;
+        double small = dev.primordia.core.companion.CombatRules.MIN_SCALE, big = dev.primordia.core.companion.CombatRules.MAX_SCALE;
+        check("small bodies keep vanilla reach", dev.primordia.core.companion.CombatRules.reachBonus(small) == 0 && C != null);
+        check("player-sized bodies keep vanilla reach", dev.primordia.core.companion.CombatRules.reachBonus(1.0) == 0);
+        check("big bodies reach up to a block further", dev.primordia.core.companion.CombatRules.reachBonus(big) > 0.9
+                && dev.primordia.core.companion.CombatRules.reachBonus(big) <= 1.0);
+        check("big bodies resist knockback, but never fully", dev.primordia.core.companion.CombatRules.knockbackResistance(big) > 0.3
+                && dev.primordia.core.companion.CombatRules.knockbackResistance(big) < 0.5
+                && dev.primordia.core.companion.CombatRules.knockbackResistance(small) == 0);
+        check("small bodies lunge faster than big ones", dev.primordia.core.companion.CombatRules.lungeSpeed(small)
+                > dev.primordia.core.companion.CombatRules.lungeSpeed(big));
+        check("lunge never dives into the ground", dev.primordia.core.companion.CombatRules.lungeLift(-1) > 0);
+        check("roar reaches 6 to 10 blocks", dev.primordia.core.companion.CombatRules.roarRadius(small) == 6
+                && Math.abs(dev.primordia.core.companion.CombatRules.roarRadius(big) - 10) < 1e-9);
+        check("roar push fades to nothing at the edge", dev.primordia.core.companion.CombatRules.roarPush(1, 10, 10) == 0
+                && dev.primordia.core.companion.CombatRules.roarPush(1, 0, 8) > dev.primordia.core.companion.CombatRules.roarPush(1, 4, 8));
+        check("dash in the air is weaker", dev.primordia.core.companion.CombatRules.dashSpeed(false)
+                < dev.primordia.core.companion.CombatRules.dashSpeed(true));
+        check("shake stays small", dev.primordia.core.companion.CombatRules.shakeDegrees(1, 0, 10) <= 2.0
+                && dev.primordia.core.companion.CombatRules.shakeDegrees(1, 10, 10) == 0);
+        check("shake fades", dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 2, 8)
+                < dev.primordia.core.companion.CombatRules.shakeDegrees(0.5, 0, 8));
+        check("roar shakes nearby players more than far ones", dev.primordia.core.companion.CombatRules.roarShake(1, 1, 8)
+                > dev.primordia.core.companion.CombatRules.roarShake(1, 8, 8)
+                && dev.primordia.core.companion.CombatRules.roarShake(1, 13, 8) == 0);
+        check("fast legs + sprint stay under the creature chase bonus", dev.primordia.core.companion.CombatRules.PLAYER_SPRINT_BONUS
+                < dev.primordia.core.companion.CompanionRules.SPRINT_MULTIPLIER - 1);
+        // Against vanilla mobs (zombie 20 health 2 armour, enderman 40 health): player attack = 1 + (stat - 1).
+        int starter = dev.primordia.core.companion.CombatRules.hitsToKill(2, 20, 2);
+        check("a starter body kills a zombie bare-handed in 10 to 12 hits", starter >= 10 && starter <= 12);
+        int fangs = dev.primordia.core.companion.CombatRules.hitsToKill(5, 20, 2);
+        check("fangs kill a zombie in about as many hits as an iron sword", fangs >= 4 && fangs <= 5);
+        int fangsLunge = dev.primordia.core.companion.CombatRules.hitsToKill(5 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 20, 2);
+        check("a lunge is a strong opener but not a one-shot", fangsLunge >= 3);
+        int heavy = dev.primordia.core.companion.CombatRules.hitsToKill(12 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 40, 0);
+        check("even a maxed-out lunge needs two hits on an enderman", heavy >= 2);
+        check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
+                < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
+                && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);
     }
 }
