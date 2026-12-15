@@ -306,9 +306,9 @@ def mouth_grazer():
             return lambda s, px, py: s.grey(px, py, LIGHT if y == 0 else MID, ACCENT)
         if face == "up":
             if y >= fh - 2 and x in (1, 2, 6, 7):
-                return lambda s, px, py: s.grey(px, py, DEEP, ACCENT)  # wide nostrils
+                return lambda s, px, py: s.grey(px, py, DEEP, BASE)  # wide nostrils
             if y == fh - 1:
-                return lambda s, px, py: s.grey(px, py, HI, ACCENT)
+                return lambda s, px, py: s.grey(px, py, HI, BASE)
             return None
         if face == "down":
             return lambda s, px, py: s.fixed(px, py, MOUTH_DEEP if y >= fh - 2 else MOUTH)
@@ -325,7 +325,7 @@ def mouth_grazer():
             return lambda s, px, py: s.grey(px, py, MID if y == 0 else SHADOW, ACCENT)
         return None
 
-    paint_cube(sheet, 0, 0, sw, sh, sd, ACCENT, override=snout)
+    paint_cube(sheet, 0, 0, sw, sh, sd, BASE, override=snout)  # body-coloured muzzle, pale soft lips
     paint_cube(sheet, 0, 10, jw, jh, jd, ACCENT, override=jaw)
     folder = os.path.join(ROOT, "mouth_grazer")
     sheet.save(folder)
