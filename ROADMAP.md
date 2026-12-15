@@ -1,207 +1,292 @@
-# Primordia roadmap (full scope)
+# Primordia roadmap
 
-Last updated: 15 Dec 2026, after 0.7.0 (body gaps).
+Last updated: 15 Dec 2026, after the planning review (https://claude.ai/artifact/Fy2mrTiTAjodeyqspLZBtc).
+This file describes the game as of 0.8.0 and the order of work from there.
 
-The detailed design for the later stages (milestones M6 to M14) is in the later evolution stages design doc:
-https://claude.ai/artifact/QbET4B3XxRgXYfAcUPCu4N. This file is the short version.
+Primordia is an evolution game inside Minecraft 1.21.1 (NeoForge), inspired by Spore but with original names, art
+and mechanics. You play as the creature you design. Stages build on each other, and each one plugs into
+Minecraft's own systems instead of being a separate minigame.
 
-Primordia is an evolution game inside Minecraft, inspired by Spore but with original names, art and
-mechanics. Stages build on each other, and each one plugs into Minecraft's own systems instead of being a
-separate minigame. Everything is multiplayer-safe: the server checks every change, and each player owns
-their own creatures and progress.
+**Where this file and a design doc disagree, this file wins.** The design docs are listed at the end, with the
+parts of each that are out of date.
 
-## Design rule: it must still feel like Minecraft
+## Design rules
 
-Like Cobblemon, Primordia is built around Minecraft's essentials instead of on top of them:
-- **Survival first.** Everything is reached by playing: crafting, mining, exploring, fighting, farming.
-  Commands are only for testing and server admins.
-- **Crafted items and blocks, not menus.** The Nest is crafted (egg, sticks, hay block). Later tools follow
-  the same pattern, e.g. a craftable whistle or staff for creature orders, a DNA journal item instead of a
-  stats command.
-- **Natural spawns.** Wild creatures of varied designs spawn in fitting biomes like vanilla mobs, and you
-  meet, fight, feed or befriend them. Nothing appears out of thin air.
-- **Vanilla materials and loot.** Parts come from fossils, chests, mobs and biomes; food is vanilla food.
-- **Familiar look.** Blocky shapes, vanilla-style textures and sounds, Minecraft UI conventions.
-- **Plays nicely with vanilla systems:** villages, raids, the End, redstone, datapacks.
+1. **It must still feel like Minecraft.** Survival first: everything is reached by crafting, mining, exploring,
+   fighting and farming. Systems are crafted blocks and items, not menus. Wild creatures spawn naturally by
+   biome. Materials, food and loot are vanilla. The look is blocky, with vanilla-style textures and sounds.
+2. **Commands are only for testing and server admins.** No feature may need a command to use. This includes
+   teams (see 0.9.0).
+3. **You are the creature.** Your design is your body. Other players see it, its stats replace yours, and its
+   parts give you abilities and a diet. Every body can still mine, place, craft, eat, wear armour and carry an
+   inventory. Parts make you better or worse at those things but never lock you out.
+4. **Multiplayer-safe.** The server checks every change. Each player owns their own body, DNA and progress.
+5. **Original.** No Spore or EA names, logos, art, sounds or recognisable creatures.
+6. **Data-driven.** Parts and later content are datapack JSON. Core logic stays free of Minecraft code, with tests.
+7. **Played before it is built on.** Each release below ends with a play-test checkpoint for the owner. The next
+   release does not start until the checkpoint is done and its findings are in the plan.
 
-Each later stage is judged against this rule. For example the tribe stage builds on villages and the
-space stage on dimensions, rather than replacing Minecraft with a separate game.
+## How the game works now (0.8.0)
 
-## Core decision: you are the creature
-
-You play as your creature, not as a trainer. Your design is your body: other players see it, its stats
-replace yours, and its parts give you abilities and a diet. Because this is Minecraft, every body can still
-mine, place, craft, eat, wear armour and carry an inventory; parts make you better or worse at those
-things but never lock you out. Befriended wild creatures follow you as your pack (up to 3).
-
-Ideas borrowed from Tensura-style race mods (ideas only, nothing copied): a status screen on a key, keybinds
-for active abilities with cooldowns, a small HUD, and evolution as a deliberate step at your Nest.
-
-| System | How it works now |
+| System | How it works |
 | --- | --- |
-| Becoming your creature | Right-click a Nest: you hatch as the starter body. Until then you are a normal player. |
-| Body | Your genome is drawn instead of the player model. Size uses the vanilla scale attribute, kept to 0.5 to 2.5 blocks tall. |
-| Stats | Health, speed, attack, armour and jump become attribute modifiers on you. |
-| Evolving | Right-click your Nest to open the editor for your own body; saving costs DNA and only works at a Nest. A body needs a mouth. |
+| Becoming your creature | Right-click a crafted Nest (egg, sticks, hay block) to hatch as the starter body. Until then you are a normal player. |
+| Body | Your genome is drawn instead of the player model. Height is 0.5 to 2.5 blocks through the vanilla scale attribute. Hitbox width (0.3 to 0.9) and eye height are fitted to the body. Reach, knockback and knockback resistance are set from size separately, because vanilla scale does not change them. |
+| Stats | Health, speed, attack, armour, jump and step height become attribute modifiers on you. Long legs on a light body run and jump a little better. |
+| Evolving | Right-click your Nest to open the editor. Saving costs DNA and only works at a Nest. A body needs a mouth. Complexity cap is 100. |
 | Respawn | Your Nest is your respawn point. You come back as your species, with vanilla item drops. |
-| Diet | Right food feeds fully and earns DNA; omnivores get a little less; wrong food gives a quarter and nausea. |
-| Passive abilities | Glide (slow fall, no fall damage), swim (fast, never drown), bite (harder hits), sprint (faster sprinting), intimidate (weakens mobs on you). |
+| Diet | The right food feeds fully and earns DNA (half its nutrition). Omnivores get a little less. Wrong food gives a quarter and nausea. Bodies above 25 complexity burn extra hunger. |
+| Passive abilities | Glide (real gliding, sneak to drop), swim, bite, sprint, intimidate. |
 | Active abilities | Z Lunge (needs bite), X Roar (needs intimidate), C Dash (needs sprint), each with a cooldown. |
-| Status and HUD | B opens your status screen; DNA and ability cooldowns show top left. |
-| Hands | Arm parts use tools at full strength; without them held tools work at 70%, while strong jaws dig faster bare-handed. |
-| Pack | Wild creatures you befriend with food follow you (Bone Whistle orders), up to 3. |
-| Co-op | With a teammate within 64 blocks, you're knocked down instead of dying; they feed you within 30 s to revive you. Same for pack creatures. |
-
-Done in 0.7.0 (following the similar-mods research, "first person" and "armour" sections,
-https://claude.ai/artifact/M1sw9GoLgDoAiLsUNXWB3q): your forelimb or jaw in first person, armour as plates 1/16
-block over the matching body boxes with the vanilla armour texture (helmet on the head end, chestplate on the
-body, leggings on thighs, boots on shins and feet), held items in your claw or mouth for other players, name tags,
-step height from leg length, claws that dig soft blocks at shovel speed, and client settings to hide armour or the
-first-person limb. Arms now have real shapes (claw, pincer, grasping hand) that swing when walking, sway when
-idle, and strike on attack or mining.
-
-Still to do for the body: show the rest of your body when you look down in first person (skip head boxes near
-the camera), armour trims, elytra and capes on the back.
-
-## Balance targets (M5)
-
-About an hour of normal survival should earn 400 to 700 DNA: roughly 10 new biomes (150), 40 kills (250),
-20 meals (60) and 10 fossils (140). A full 100-complexity body costs about 300 to 450 DNA in parts, so a
-player can rebuild their body once or twice an hour. Starter DNA (100) buys one or two parts straight away.
-
-Checked by a DNA-per-hour model in the core tests (`DnaPerHourSim`, run with `./gradlew coreTests`): about 540
-DNA in hour 1, falling to about 450 later as new biomes run out, and the 23 fossil parts take about 9 hours to
-collect. Anti-farming: kills of the same mob type pay less after 4 in a row (a mob farm earns about 100 DNA an
-hour), meals pay half their nutrition, and complex bodies burn extra hunger (`DietRules.upkeepExhaustionPerSecond`).
-The social path's befriend reward (3x a kill) is added on top of these numbers.
-
-## Visual polish (planned, not now)
-
-**Quality target: Book of Dragons.** Its creatures read as their original species and as Minecraft at once. Ours
-should read as a designed creature and as Minecraft. How it gets there (creatures and editor research, "How Book
-of Dragons reaches its art bar", https://claude.ai/artifact/91BjhH8miJgbqowS5JFJC9): hand-made shapes plus
-generated colouring, strong silhouettes, vanilla pixel density, and lively idle animation.
-
-Planned order, from that research:
-1. Hand-modelled part library: each part a small Blockbench bone group (exported as Bedrock geometry JSON and
-   read by our own loader), snapped to sockets on the procedural body and stretched only in whole pixels. The
-   0.7.0 arms already expose joints (shoulder, elbow, wrist) that a modelled claw or hand can attach to.
-2. Grayscale part textures with a colour-region mask, recoloured by the genome's paint on hue-shifted ramps.
-3. Generated per-creature textures and body patterns (stripes, spots, countershading) in body space.
-4. Joint caps, tapering and more spine segments at 1/16-block steps.
-5. Per-part animation clips layered on the gait (jaw open on bite, wing fold, crest flare), plus spring bones.
-6. An art bible first, so every part follows the same shape language.
-
-The owner finds the creatures ugly; this is parked until the planned gameplay milestones are in. Earlier
-research: https://claude.ai/artifact/M1sw9GoLgDoAiLsUNXWB3q. The pass also covers:
-- Pixel textures at vanilla mob scale (16 px per block) instead of flat tinted boxes.
-- Small joint cubes so limbs and spine segments connect without gaps.
-- Face shading and paint patterns (stripes, spots, belly, gradient) baked into the texture.
-- Per-part shapes (an optional shape in each part's JSON) instead of one shape per slot.
-- Level of detail: fewer boxes and no foot raycasts for far-away creatures.
-
-## Editor overhaul (planned, not now)
-
-The owner finds the editor basic (buttons and sliders). Planned, drawing on the editor plan in the creatures and
-editor research (https://claude.ai/artifact/91BjhH8miJgbqowS5JFJC9: ray-picking, drag on the body surface,
-handles, spine editing, paint tab, test pen, no GUI library needed) and the similar-mods doc:
-- Drag and drop: drag a part from the palette onto the rotating 3D preview; it snaps to the body surface
-  where you drop it, and dragging a placed part moves it.
-- Symmetry on by default: a part placed on one side appears mirrored on the other; a toggle turns it off.
-- Handles on the selected part for size and angle instead of sliders; drag the spine to reshape the body.
-- Parts palette with icons (a small render of each part), grouped by slot, with locked parts greyed out
-  and their unlock hint on hover.
-- Live stat preview: hovering a part shows how each stat would change before you place it.
-- Paint mode: pick colours and patterns and see them on the model at once.
-- Test pen: a play button that lets the draft walk, turn and use its abilities in a small preview area.
-- Undo and redo, and a reset to the saved body.
+| Social stance | V switches to social stance. The ability keys become your displays: Call, Dance, Flare and Glow, with power from your parts. |
+| Impressing | A wild creature in range shows a wish every 4 seconds (a display, or its favourite food). Answering well fills its rapport to 100 and befriends it. Three misses in a row and it walks off for a day. |
+| Reputation | Each player has a standing from -100 to +100 with every wild species (three species per biome). Killing lowers it, befriending and gifts raise it, and five bands from Hostile to Allied change how the species treats you. |
+| Evolution level | Lifetime DNA gives levels 1 to 5 at 0, 300, 900, 2,000 and 4,000. Pack slots are 2, 3, 3, 4 and 5. |
+| Pack | Befriended creatures follow you and take orders from the crafted Bone Whistle (follow, stay, hunt, gather). |
+| DNA | From kills, meals, new biomes, fossils, samples and befriending (3 times a kill, because it takes about three times as long). Repeated kills of one mob type pay less after 4 in a row. Impress DNA from one species halves after 5 in a day. |
+| Hands | Arm parts use tools at full strength. Without them tools work at 70%, while strong jaws and claws dig well bare-handed. |
+| Seen by others | Armour as plates on the matching body boxes, held items in claw or mouth, name tags, first-person limb or jaw. |
+| Co-op | With a teammate within 64 blocks you are knocked down instead of dying, and they feed you within 30 s to revive you. Same for pack creatures. Teams are vanilla scoreboard teams today, which breaks rule 2 and is fixed in 0.9.0. |
 
 ## Where things stand
 
-| Version | Milestone | State |
+| Version | What | State |
 | --- | --- | --- |
-| 0.1.0 | M1 walking prototype: procedural gaits, leg IK, terrain, body tilt, spine bend | Done, checked in-game |
-| 0.1.x | M1b blocky bodies generated from the design | Done, checked in-game |
-| 0.2.0 | M2 creature editor: parts, placement, body shape, paint, live stats, DNA cost | Built, screen not yet checked in-game |
-| 0.3.0 | M3 progression: DNA from kills, feeding and biomes; diets; fossils; samples | Built, passes game tests, not yet checked in-game |
-| 0.4.0 | M4 abilities, Bone Whistle orders, wild creatures, befriending, downed and revive | Built, passes game tests; now the pack and wild-creature layer |
-| 0.5.0-body | Rework: you play as your creature (body, stats, abilities, diet, Nest, status screen, ability keys, co-op revive) | Built, passes game tests, checked in a real game client |
-| 0.6.0-m5 | M5 creature-stage alpha: 34 parts, Species Cards, server config, player data for later stages | Built, passes game tests, not yet played |
-| 0.7.0 | Body gaps: first-person limb or jaw, armour on your body, held items, name tags, step height, claws dig; animated claw, pincer and hand arms | Built, passes game tests, checked in a real game client |
-| 0.8.0 | Social path: impress and charm wild creatures | Next |
-| 0.9.0 | Creature-stage goal: species reputation, alphas, apex creatures, nest migration | Planned |
-| 0.10.0 | Long-play balance pass, then M6 Tide Pool | Planned |
+| 0.1.0 to 0.1.x | Walking prototype, blocky bodies from the design | Done, checked in game |
+| 0.2.0 | Creature editor | Built, screen not yet checked in game |
+| 0.3.0 | Progression: DNA, diets, fossils, samples | Built, passes game tests, not yet played |
+| 0.4.0 | Abilities, Bone Whistle, wild creatures, befriending, downed and revive | Built, passes game tests |
+| 0.5.0 | Rework: you play as your creature | Built, checked in a game client |
+| 0.6.0 | 34 parts, Species Cards, server config, player data for later stages | Built, not yet played |
+| 0.7.0 | Body gaps: first person, armour, held items, name tags, step height, arms | Built, checked in a game client |
+| 0.8.0 | Social path, reputation, levels, combat feel, movement feel, balance pass | Built and merged (PRs 1 to 4), passes game tests, not yet played |
+| 0.8.1 | Tuning from the first play test, part costs, full balance model | Next |
+| 0.9.0 | Nest, teams without commands, journal | Nest block entity built early (PR 6); teams and journal planned |
+| 0.10.0 | Creature-stage goal: alphas, one apex, play style, completion | Planned |
+| 0.11.0 | Nest migration and raids | Planned |
+| 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
+| 0.13.0 | Look and editor foundation | Planned |
 
-## Stage 2: Creature (current focus)
+Later stages get version numbers when they start.
 
-The creature stage needs depth before any new stage starts (owner's decision, 15 Dec). Order:
+## The creature stage, release by release
 
-1. **Social path (0.8.0).** Research: Spore mechanics doc, creature stage, "Fix: make social play richer than a
-   rhythm copy" (https://claude.ai/artifact/VEEPRZCQadL7JKSZPv2bVe), and similar-mods doc, "non-lethal DNA from
-   feeding or sampling". Original mechanic: social parts (crests, frills, voice sacs) unlock calls and displays
-   on the ability keys. A wild creature shows a mood and wants one of a few things: a matching display, a food it
-   likes, or a block it likes nearby. Meeting it fills an "impressed" meter; three successes befriend it (more for
-   alphas). Befriending gives the same DNA as hunting, so both routes pay equally.
-2. **Creature-stage goal (0.9.0).** Same research doc: species-wide reputation (hunting one lowers your standing
-   with its whole species, befriending raises it), an alpha in each herd that drops a part, rare apex creatures in
-   deep biomes as mini-bosses to defeat or calm for a rare part, and nest migration (your Nest herd moves to a new
-   biome as you grow; following it gives bonus DNA). A stage-end result (predator, social or adaptable) is tracked
-   from how you played and gives one ability with an original name, carried into later stages.
-3. **Long-play balance pass (0.10.0).** Check the balance targets below over several hours of real play, and the
-   similar-mods "no frustration" list for wild creatures (readable wind-ups, one hook per part).
-4. Then M6 Tide Pool and the later stages.
+Each release is sized to be about one focused piece of work. If one grows past its list, it is split, not
+stretched.
 
-- **M4 abilities, AI and wild creatures (built).** Part abilities do something: bite, sprint, glide, swim,
-  intimidate. Orders for your pack (follow, stay, hunt, gather) given with a crafted item, not
-  commands. Wild creatures of generated designs spawn naturally by biome and behave by diet (herbivores
-  flee, carnivores hunt); befriend one with food to adopt its design.
-- **M4 follow-ups:** teammates' companions defending any team member, call abilities that befriend faster
-  when used together, wild creatures scaling to the nearest player's stage.
-- **M5 alpha (built).** Player data has stage, species id and founder design. 34 parts, paint patterns (stripes, spots), per-part shapes, balance pass, creature
-  files you can export and import, server config (creature PvP, shared team DNA), public alpha.
-- Later polish: breeding and mutations, nests that spawn a small herd, social abilities (calls, dances) to
-  befriend wild creatures instead of fighting them.
+### Checkpoint A: first real play test (before 0.8.1)
 
-## Stage 1: Tide pool (planned)
+Nothing since 0.5.0 has been played for more than a few minutes, and the balance numbers come from a simulation
+with an assumed play pattern. The owner plays a new survival world on 0.8.0 for two to three hours and notes:
 
-An early water stage before the creature walks. Original mechanics:
-- Start as a tiny swimmer in a special pool or ocean area, scaled down so blocks feel huge.
-- Eat food particles (plant or meat bits) to grow and earn DNA; the choice sets your starting diet.
-- A simple tide-pool editor for fins, mouths and spikes; reaching full size crawls you onto land and hands
-  you the matching creature-stage starter.
-- Could be skippable for players who want to start on land.
+- DNA earned by the end of hour 1 and hour 2, and how many parts were affordable.
+- Whether the editor screen works end to end: add, move, paint, save, cost shown correctly.
+- A first befriend through social stance: was it clear what to press, and how long did it take?
+- One fight with each of Lunge, Roar and Dash, and one fight using a sword or axe.
+- Walking a tall body (2.5 blocks) through a door and a 2-high tunnel, and a tiny body up stairs.
+- Sleeping, a boat, a minecart, swimming, a shield and a bow as a creature.
+- Anything that felt confusing, slow or unfair.
 
-## Stage 3: Tribe (planned)
+### 0.8.1: tuning, part costs and a full balance model
 
-Your species becomes a group living in a village you build.
-- Your creature design becomes a tribe of NPCs of that species, tied to a Totem block.
-- Tribe members gather food, build huts and fight; you direct them with simple orders.
-- Meet other tribes (other players' species, or generated ones): trade, ally or raid, building on
-  Minecraft villages and raids.
-- Tools and clothing as a new editor category that changes tribe abilities.
+No new systems. This release makes the numbers honest.
 
-## Stage 4: Civilization (planned)
+- **Fix what Checkpoint A found.**
+- **Complete the DNA-per-hour model** (`DnaPerHourSim`). It currently leaves out impressing, the 20 DNA
+  new-species bonus (up to three species per new biome) and gifts. Add them, and add the later sources
+  (alphas, apex, migration, raids) as each one is built. The target stays 400 to 700 DNA an hour from all
+  sources together.
+- **Raise part costs.** All 34 parts cost 1,255 DNA today against 4,000 lifetime DNA at level 5, so DNA piles up
+  from about hour 3. Target: all parts together cost about 2,000, and a full 100-complexity body costs about
+  500 to 700. Keep the cheapest parts at 5 to 15 so starter DNA (100) still buys one or two. Raise fossil,
+  biome-native and strong late parts the most. The price check in the core tests moves from 2.5 to 5.5 DNA per
+  complexity point to whatever range the new prices give.
+- **Count vanilla gear in combat numbers.** Body attack adds on top of a held weapon and body defence on top of
+  armour. Balance wild creatures against a player in iron, and the apex against a player in diamond. The core
+  `hitsToKill` helper takes a weapon and an armour value.
+- **Decide the body height cap** from the play test (see Decisions for the owner).
+- **Rename** `core/companion` to match what it holds now (player and pack rules). Rename only, no behaviour change.
 
-Tribes grow into towns that compete for territory.
-- Building and vehicle editors (land, sea, air) reusing the box-mesh approach.
-- Resource nodes to claim, three ways to win neighbours over (military, trade, culture).
-- In multiplayer, each player's civilization shares the world, which Spore never had.
+**Checkpoint B (30 to 60 minutes):** a fresh world on 0.8.1. Hour-1 DNA is inside 400 to 700, there is always a
+part worth saving for, and a sword fight against a same-tier wild creature takes 3 to 6 hits.
 
-## Stage 5: Space (planned)
+### 0.9.0: Nest, teams and journal
 
-- A ship editor and travel to other dimensions as "planets", each with its own biomes, life and
-  resources, possibly through the End and custom dimensions.
-- Terraforming, colonies and trade routes; planting your own species on other worlds.
-- A long-term goal at the centre of the galaxy, with an original name and story.
+The foundation the rest of the creature stage and every later stage stand on.
 
-## Open questions
+- **Nest block entity.** The Nest is a plain block today. It gains:
+  - An owner (the player who hatched there) and access for the owner's team.
+  - A food store with ordinary inventory slots, so hoppers work.
+  - A herd: befriended creatures beyond your pack slots live at the Nest instead of being refused. Capacity
+    starts at 4 and is the cap on how many a Nest holds.
+  - Swapping pack members with the herd at the Nest.
+  - Upgrades for herd capacity and food slots, paid in DNA plus vanilla materials. This is the second DNA sink.
+  - Old Nests in existing worlds keep working and take their first user as owner.
+- **Teams without commands.** Primordia keeps its own teams in world saved data.
+  - A crafted item invites another player when used on them, and they accept the same way.
+  - A team screen on a key lists members with their level and state, and has a leave button.
+  - Co-op revive, shared team DNA and pack defence read Primordia teams. A server config lets admins mirror
+    vanilla scoreboard teams instead.
+  - Team size has a server cap (default 8).
+- **Rules for groups**, which were never written down:
+  - A teammate's matching display adds to the same Impress encounter. The creature joins the player who
+    started it.
+  - A hit from anyone ends the encounter. Only the player who hit loses reputation.
+  - A wild creature reacts to each player by that player's own reputation.
+  - Pack members defend any teammate.
+- **Journal.** A craftable book, also given on first hatch, with short pages for the Nest, the editor, diet,
+  abilities, social stance and the pack. There are now six keys to learn and no tutorial.
 
-- Should stages be one mod or separate add-ons that depend on the core?
-- How does a player move between stages on a shared server where others are at other stages?
-- How far should the space stage go given Minecraft's dimension limits?
+**Checkpoint C (about an hour, needs a second player or a second client):** form a team with the item, revive
+each other, impress one creature together, fill the pack and send extras to the Nest, feed the Nest with a
+hopper, and have a new player read only the journal and befriend a creature within five minutes.
 
-## Rules for every stage
+### 0.10.0: the creature-stage goal
 
-- No Spore or EA names, logos, art, sounds or recognisable creatures.
-- Data-driven content (parts, tools, buildings) so datapacks can add to it.
-- The core logic stays free of Minecraft code where possible, with tests.
+- **Alphas.** Each wild herd of three or more has one alpha: 1.25 times the size and health, one extra part
+  from its biome's fossil list, slower to impress. Defeating or impressing an alpha gives a Genetic Sample of
+  that part the first time for each species, and a 25% chance after that, so alphas do not replace fossils.
+- **Play style.** Counters for social acts and predator acts (wild creatures only) give a result at stage end:
+  Kindred, Adaptive or Hunter, each with one extra ability (Lullaby Call, Rally Cry, Dread Roar). The status
+  screen shows progress.
+- **One apex creature.** The badlands apex with its charge, in a generated lair, found by a lair map from
+  fossils at level 3. A fixed design from `data/primordia/apex/`. Health and damage come from the gear-aware
+  model, aiming at a 60 to 120 second fight for a level-4 player in diamond with a pack. Calming it needs
+  Allied standing with a species of its biome. The reward is once per player.
+- **Stage completion.** Level 5 and one apex dealt with, by either route. The status screen shows "Ready to
+  found a tribe". Nothing is forced, and the creature stage stays playable.
+- The other four apexes (jungle, snowy peaks, deep dark, deep ocean) are content added one at a time after
+  0.12.0. They are not needed to finish the stage.
+
+**Checkpoint D (one to two hours, from a prepared level-3 save):** find and deal with an alpha by each route,
+follow a lair map, fight the apex once in iron and once in diamond, and try calming it.
+
+### 0.11.0: Nest migration and raids
+
+Both need the 0.9.0 Nest.
+
+- **Migration.** On reaching levels 2, 3 and 4 you get a Migration Scent, a compass to a site 300 to 600 blocks
+  away in a biome that fits your diet. Arrive with half your pack and place a Nest there within three days for
+  DNA and more herd capacity. Ignoring it costs nothing. The old Nest stays where it is as a second Nest, so a
+  base built around it is not abandoned. Only one Nest is your respawn point at a time.
+- **Raids.** From level 2, a 10% chance each night, never two nights running, only while the Nest's owner is
+  online and within 128 blocks. Raiders come from a species you have Wary or Hostile standing with, are
+  announced 30 seconds ahead, and take one stack from the food store if they reach the Nest. No block damage.
+  Impressing the leader ends the raid. Allied species nearby help. Server config can turn raids off.
+- Both go into the DNA model before their rewards are final.
+
+**Checkpoint E (about an hour):** one migration from start to finish, one raid defended by fighting and one
+ended by impressing.
+
+### 0.12.0: long-play balance pass
+
+- The owner, or the owner and a friend, plays a new world to stage completion. The target is 8 to 10 hours, a
+  new level every 1 to 3 hours, and hunting and impressing within 20% of each other.
+- Tune from that run. No new systems.
+- Check the "no frustration" list for wild creatures: readable wind-ups, one hook per part.
+
+**Checkpoint F:** the run above. When it passes, the creature stage is signed off and public alpha testing can
+start.
+
+## Balance targets
+
+These are targets for tuning. The model in the core tests checks them, and the checkpoints confirm them.
+
+- **Income:** 400 to 700 DNA an hour from all sources together, falling slowly as new biomes run out.
+- **Levels:** level 2 at about 45 minutes, level 3 at 2 hours, level 4 at 4.5 hours, level 5 at 8 hours.
+- **Spending:** all parts about 2,000 DNA, a full body 500 to 700, Nest upgrades and later the Totem on top.
+  Re-editing charges only for parts you add.
+- **Routes:** DNA per hour from hunting and from impressing stay within a ratio of 0.8 to 1.25. Tune the
+  impress multiplier, not the kill formula.
+- **Fights:** a same-tier wild creature takes 3 to 6 hits with tier-appropriate gear, and a same-tier carnivore
+  takes 8 to 12 hits to defeat the player. No single hit takes more than 40% of the player's health.
+- **Wild creature strength** comes from the biome's tier, not from the nearest player's stage.
+- **Farming:** a mob farm earns about 100 DNA an hour. Fossil parts take about 9 hours to collect.
+- **Health:** the player cap stays at 60 half-hearts unless the complexity decision below changes it.
+
+## 0.13.0: look and editor foundation
+
+The owner finds the creatures ugly and the editor basic, and the editor is the mod's main hook. This comes
+before any new stage, because every later stage adds parts and reuses the editor, and a new part format after
+that would mean redoing them all.
+
+Scope for 0.13.0:
+
+1. An art bible and three or four reference parts, so every part follows the same shape language. Quality
+   target: Book of Dragons, which reads as a designed creature and as Minecraft at once.
+2. The part format: each part a small Blockbench bone group (Bedrock geometry JSON, read by our own loader),
+   snapped to sockets on the procedural body. The existing 34 parts move to it.
+3. Editor picking and dragging: point at a part to select it, drag it over the body surface, symmetry on by
+   default, undo and redo.
+
+Later, in this order, fitted between stages: grayscale part textures recoloured by the genome's paint,
+generated body patterns, joint caps and tapering, per-part animation clips, part handles and spine dragging,
+a parts palette with icons and unlock hints, live stat preview, paint tab, test pen, level of detail for far
+creatures. Still to do for the body: the rest of your body when you look down in first person, armour trims,
+elytra and capes.
+
+Details are in the creatures and editor research doc.
+
+## Later stages (brief)
+
+The full design is in the later evolution stages doc. Only the order and the corrections are here. Detailed
+planning goes one stage ahead and no further.
+
+1. **Tribe foundations.** Totem, the player as chief, pack and herd members becoming the tribe, food, roles,
+   three hut templates. It comes first because it proves the species record everything later depends on.
+   It also needs, and must build:
+   - A claim and protection system for the Totem area. Protected homes and "do not build over player-built
+     blocks" both depend on it.
+   - Its own small raid manager. Vanilla raids are tied to raider mobs and village centres and cannot be
+     reused. Hostile creatures count as enemies so iron golems still defend villages.
+   - Orders through the Bone Whistle. There is no radial menu.
+2. **Tribe world.** Wild tribes, trade and raids, the Outfit Editor. Befriending a tribe reuses the Impress
+   encounter, not a rhythm prompt.
+3. **Tide Pool**, trimmed. It is optional and under an hour, so it comes after Tribe. Corrections:
+   - It starts from a choice at a crafted Nest, not from a screen on first join.
+   - A Spawnling keeps a small inventory and its hunger, so the rules above still hold.
+   - A Spawnling respawns at the Nest it started from.
+4. **Civilization** and **Voyage** are a vision, not a schedule. Each holds several large systems (citizens
+   who build, a vehicle editor, rival towns, planets, terraforming), and the milestones in the design doc are
+   much bigger than they say. Each gets a cut-down first version when its turn comes, for example prefab
+   buildings before a building editor. Rival towns and trade routes are simulated as saved data, because they
+   sit far outside loaded chunks.
+
+Settled for all stages: one jar built from modules, each player moves through stages on their own, the final
+stage is called Voyage, and it has a hand-tuned set of 6 to 10 planets.
+
+## Decisions for the owner
+
+Each has a recommendation, and the plan above assumes it.
+
+1. **Body height cap.** A 2.5-block body cannot stand in a 2-high doorway, so vanilla makes it crawl.
+   Recommended: test it at Checkpoint A. If it feels bad, cap standing height at 2.0 by default and leave 2.5
+   as a server option.
+2. **Should levels change your body?** Today stats come only from parts under a fixed complexity cap of 100, so
+   a level-5 body is no stronger than a level-2 body with the same parts. Recommended: keep the cap at 100 for
+   now and revisit at Checkpoint F. Raising the cap with level is the alternative, and it would weaken bodies in
+   existing saves.
+3. **New-species bonus.** With three species per biome, 20 DNA each is a large reward for exploring.
+   Recommended: keep it and let the full model in 0.8.1 set the number.
+4. **Tide Pool after Tribe.** Recommended, as above.
+
+## Unplanned ideas
+
+Kept so they are not lost. None is scheduled.
+
+- From the similar-mods research, written when the creature was a companion, so each needs rethinking for the
+  pack: riding a pack member by its parts, bond levels with pack members, an item that carries a pack member
+  between dimensions, growth stages for hatched creatures.
+- A fossil revival machine that turns fossils and samples into rare parts.
+- Breeding and mutations. This needs a design for what breeding means when you are the creature.
+- Creature export as a blueprint item, and a server gallery of designs.
+
+## Design docs
+
+| Doc | Use it for | Out of date in it |
+| --- | --- | --- |
+| Later evolution stages design, https://claude.ai/artifact/QbET4B3XxRgXYfAcUPCu4N | Stage designs and multiplayer rules | Version numbers for M6 to M14, milestone sizes, the stage order, "reach follows scale", the radial menu, vanilla raids, the rhythm prompt, the first-join choice screen, scaling to the nearest player's stage |
+| Creature stage specs, https://claude.ai/artifact/1JovrmG5uigWBqAFZH1ihw | Impress, reputation, levels, alphas, apex, migration, raids, play style | The daily kill rule, part cost and health tables, apex health of 200, alphas always dropping a sample, five apexes in one release, the old Nest dropping on migration |
+| Spore mechanics, https://claude.ai/artifact/VEEPRZCQadL7JKSZPv2bVe | What to keep and fix from the source game | Companion slots from a cunning stat |
+| Similar mods, https://claude.ai/artifact/M1sw9GoLgDoAiLsUNXWB3q | Player bodies, armour, first person, pitfalls | The "ideas mapped to the roadmap" table assumes a companion |
+| Creatures and editor, https://claude.ai/artifact/91BjhH8miJgbqowS5JFJC9 | Art pipeline and editor techniques | Its priority order, replaced by 0.13.0 above |
