@@ -3,7 +3,7 @@
  "slot": "leg",
  "socket": "side",
  "complexity": 10,
- "cost": 35,
+ "cost": 60,
  "reach": 0.5,
  "stats": {
   "speed": 0.01

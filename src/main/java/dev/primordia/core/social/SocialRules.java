@@ -31,7 +31,7 @@ public final class SocialRules {
     /** A befriend is worth this many kills of the same creature (it takes about that much longer). */
     public static final int IMPRESS_DNA_MULTIPLIER = 3;
     /** DNA the first time you befriend or defeat any member of a new species. */
-    public static final int NEW_SPECIES_DNA = 20;
+    public static final int NEW_SPECIES_DNA = 5;
     /** After this many impresses of one species in a day, its DNA halves. (Kills use DnaRewards' recent-kill falloff.) */
     public static final int DAILY_IMPRESS_LIMIT = 5;
 
