@@ -675,4 +675,101 @@ public final class CreatureGameTests {
         helper.assertFalse(c.canAttack(other), "Creature PvP is off by default");
         helper.succeed();
     }
+
+    // ---- 0.8.0 social path ---------------------------------------------------------------------------------
+
+    private static CreatureEntity wildNear(GameTestHelper helper) {
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
+                net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        wild.setNoAi(true);
+        return wild;
+    }
+
+    private static ServerPlayer socialPlayer(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        dev.primordia.neoforge.social.Social.setStance(p, true);
+        return p;
+    }
+
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void impressingWithRightDisplaysBefriends(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        int dnaBefore = Evolution.get(p).dna();
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (!enc.active() || enc.wish().isEmpty()) return;
+            var wish = enc.wish().get();
+            if (wish.isFood()) {
+                ItemStack food = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food())));
+                enc.giveFood(wild, p, food);
+            } else {
+                enc.answer(wild, p, wish.display().get(), taste.power());
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(wild.isOwnedBy(p), "Not befriended yet: active=" + wild.impress().active() + " rapport=" + wild.impress().rapport()
+                    + " stance=" + dev.primordia.neoforge.social.Social.inStance(p) + " evolved=" + dev.primordia.neoforge.form.Forms.isEvolved(p)
+                    + " dist=" + p.distanceTo(wild) + " alive=" + wild.isAlive() + " tame=" + wild.isTame() + " owner=" + wild.getOwnerUUID());
+            int expected = 3 * dev.primordia.core.progress.DnaRewards.kill(wild.getMaxHealth(), false, true);
+            int gained = Evolution.get(p).dna() - dnaBefore;
+            helper.assertTrue(gained >= expected, "Expected at least " + expected + " DNA, got " + gained);
+            helper.assertTrue(Evolution.get(p).reputationWith(wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
+                    "Befriending should raise reputation");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "social1", timeoutTicks = 1200)
+    public static void wrongDisplaysEndTheEncounter(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        boolean[] started = {false};
+        int[] endedAt = {-1};
+        helper.onEachTick(() -> {
+            var enc = wild.impress();
+            if (enc.active()) started[0] = true;
+            if (started[0] && !enc.active() && endedAt[0] < 0) endedAt[0] = (int) helper.getTick();
+            if (!enc.active() || enc.wish().isEmpty() || enc.wish().get().isFood()) return;
+            var want = enc.wish().get().display().get();
+            var wrong = dev.primordia.core.social.Display.values()[(want.ordinal() + 1) % 4];
+            enc.answer(wild, p, wrong, 3);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(endedAt[0] > 0, "Encounter hasn't ended");
+            helper.assertTrue(helper.getTick() > endedAt[0] + 40, "Waiting to see it doesn't restart");
+            helper.assertFalse(wild.impress().active(), "A bored creature shouldn't restart the same day");
+            helper.assertFalse(wild.isTame(), "Wrong displays must not befriend");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "social2")
+    public static void killingLowersSpeciesReputation(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        String species = wild.genome().get().id().toString();
+        wild.hurt(helper.getLevel().damageSources().playerAttack(p), 10000);
+        helper.assertFalse(wild.isAlive(), "Should be dead");
+        helper.assertTrue(Evolution.get(p).reputationWith(species) == dev.primordia.core.social.Reputation.KILL,
+                "Reputation should be " + dev.primordia.core.social.Reputation.KILL + ", is " + Evolution.get(p).reputationWith(species));
+        helper.assertTrue(Evolution.get(p).predatorActs() == 1, "A kill counts as a predator act");
+        // Same species, same biome: a second creature of that species shares the id.
+        CreatureEntity again = wildNear(helper);
+        helper.assertTrue(dev.primordia.neoforge.social.Social.species(again).isEmpty() == false, "Species id");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "social3")
+    public static void lifetimeDnaRaisesLevelAndPack(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        Evolution.set(p, new EvolutionData(0, Set.of()));
+        helper.assertTrue(Evolution.get(p).level() == 1 && CreatureEntity.packLimit(p) == 2, "Level 1 has 2 pack slots");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 300, "test");
+        helper.assertTrue(Evolution.get(p).level() == 2 && CreatureEntity.packLimit(p) == 3, "300 lifetime DNA is level 2 with 3 slots");
+        Evolution.set(p, Evolution.get(p).addDna(-300));
+        helper.assertTrue(Evolution.get(p).level() == 2, "Spending DNA never lowers the level");
+        helper.succeed();
+    }
 }

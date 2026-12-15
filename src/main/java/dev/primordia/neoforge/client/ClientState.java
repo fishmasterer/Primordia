@@ -11,6 +11,17 @@ public final class ClientState {
     private static volatile int dna;
     private static volatile Set<String> unlocked = Set.of();
 
+    private static volatile int lifetimeDna;
+    /** Social stance, as this client last asked for it. */
+    public static volatile boolean socialStance;
+
+    public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
+        lifetimeDna = newLifetime;
+        set(newDna, newUnlocked);
+    }
+
+    public static int lifetimeDna() { return lifetimeDna; }
+
     public static void set(int newDna, Set<String> newUnlocked) {
         dna = newDna;
         unlocked = Set.copyOf(newUnlocked);

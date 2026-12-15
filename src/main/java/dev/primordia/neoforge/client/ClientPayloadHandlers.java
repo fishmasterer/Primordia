@@ -27,7 +27,7 @@ public final class ClientPayloadHandlers {
     }
 
     public static void syncEvolution(SyncEvolutionPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked())));
+        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna()));
     }
 
     public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {

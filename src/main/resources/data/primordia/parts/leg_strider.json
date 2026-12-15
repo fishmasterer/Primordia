@@ -12,5 +12,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_taiga"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 2
  }
 }

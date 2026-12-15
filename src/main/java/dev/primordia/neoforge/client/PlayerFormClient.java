@@ -44,6 +44,10 @@ public final class PlayerFormClient {
             new KeyMapping("key.primordia.ability2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY),
             new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY)};
 
+    public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
+    /** Fourth display key (glow); Z, X and C double as call, dance and flare in social stance. */
+    public static final KeyMapping GLOW = new KeyMapping("key.primordia.display4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
     static final long[] lastUsed = {-100000, -100000, -100000};
 
@@ -52,6 +56,8 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
             e.register(STATUS);
+            e.register(STANCE);
+            e.register(GLOW);
             for (KeyMapping k : ABILITY) e.register(k);
         }
     }
@@ -143,6 +149,20 @@ public final class PlayerFormClient {
             while (STATUS.consumeClick()) {
                 if (ClientForms.self().isPresent()) mc.setScreen(new StatusScreen());
             }
+            while (STANCE.consumeClick()) {
+                if (ClientForms.self().isEmpty()) continue;
+                ClientState.socialStance = !ClientState.socialStance;
+                PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
+            }
+            if (ClientForms.self().isEmpty()) ClientState.socialStance = false;
+            if (ClientState.socialStance) {
+                KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
+                for (int i = 0; i < keys.length; i++) {
+                    while (keys[i].consumeClick()) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
+                }
+                return;
+            }
+            while (GLOW.consumeClick()) { /* only used in social stance */ }
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
@@ -165,7 +185,21 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null || ClientForms.self().isEmpty()) return;
             GuiGraphics g = e.getGuiGraphics();
             var font = mc.font;
-            g.drawString(font, "DNA " + ClientState.dna(), 6, 6, 0x7FE8FF, true);
+            g.drawString(font, "DNA " + ClientState.dna() + "  Lv " + dev.primordia.core.progress.DnaRewards.level(ClientState.lifetimeDna()), 6, 6, 0x7FE8FF, true);
+            if (ClientState.socialStance) {
+                var powers = dev.primordia.core.social.SocialRules.powers(ClientForms.self().get().genome, PartDataLoader.INSTANCE);
+                KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
+                g.drawString(font, "Social stance [" + STANCE.getTranslatedKeyMessage().getString() + " to leave]", 6, 18, 0xF0A0FF, true);
+                int y = 30;
+                for (var d : dev.primordia.core.social.Display.values()) {
+                    int power = powers.get(d);
+                    String pips = "\u25A0".repeat(power) + "\u25A1".repeat(dev.primordia.core.social.SocialRules.MAX_POWER - power);
+                    g.drawString(font, "[" + keys[d.ordinal()].getTranslatedKeyMessage().getString() + "] " + d.displayName + " " + pips, 6, y,
+                            power > 0 ? 0xFFFFFF : 0x777777, true);
+                    y += 10;
+                }
+                return;
+            }
             Set<String> abilities = selfAbilities();
             long now = mc.level.getGameTime();
             int y = 18;

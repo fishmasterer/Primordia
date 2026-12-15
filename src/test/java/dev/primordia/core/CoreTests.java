@@ -111,6 +111,7 @@ public final class CoreTests {
         animatorMatchesOldBehaviour();
         bodyGaps();
         armsMove();
+        socialPath();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -710,5 +711,66 @@ public final class CoreTests {
             check(id + " has its own hand shape", dev.primordia.core.anim.BodyMesher.build(other, PARTS, r, r.pose(still, CreatureRig.FLAT), still, 0).size() - bodyOnly
                     != a.size() - bodyOnly);
         }
+    }
+
+    static void socialPath() {
+        var S = dev.primordia.core.social.SocialRules.class;
+        check("impress quality 0.5 at -5", dev.primordia.core.social.SocialRules.quality(0, 5) == 0.5 && S != null);
+        check("impress quality 1.0 at equal power", dev.primordia.core.social.SocialRules.quality(3, 3) == 1.0);
+        check("impress quality 1.5 at +5 and capped", dev.primordia.core.social.SocialRules.quality(6, 1) == 1.5
+                && dev.primordia.core.social.SocialRules.quality(6, 0) == 1.5 && dev.primordia.core.social.SocialRules.quality(0, 6) == 0.5);
+        int liked = dev.primordia.core.social.SocialRules.match(1.0, true, false);
+        check("a liked match is worth 38", liked == 38);
+        check("three liked matches from neutral reach 100, two from Friendly", 3 * liked >= 100 && 2 * liked < 100 && 30 + 2 * liked >= 100);
+        check("alphas gain rapport slower", dev.primordia.core.social.SocialRules.match(1.0, true, true) < liked);
+        check("disliked displays cost more", dev.primordia.core.social.SocialRules.wrong(true) < dev.primordia.core.social.SocialRules.wrong(false));
+
+        var D = dev.primordia.core.social.Display.class;
+        var bare = genome(List.of(place("primordia:leg_stout", 0.5, 90, 1.0, true)));
+        var noDisplays = PartLookup.of(Map.of("primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20,
+                new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6)));
+        var p0 = dev.primordia.core.social.SocialRules.powers(bare, noDisplays);
+        check("every body can call a little", p0.get(dev.primordia.core.social.Display.CALL) == 1 && p0.get(dev.primordia.core.social.Display.DANCE) == 0 && D != null);
+        var spiky = PartLookup.of(Map.of("primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 25,
+                Stats.ZERO, Set.of(), 0.4, dev.primordia.core.progress.Diet.NONE, dev.primordia.core.progress.UnlockRule.NONE,
+                new dev.primordia.core.part.PartDisplay("primordia:flare", 2))));
+        var lots = genome(List.of(place("primordia:spikes_back", 0.3, 0, 1, true), place("primordia:spikes_back", 0.6, 0, 1, true)));
+        check("display power sums over instances and caps at 6",
+                dev.primordia.core.social.SocialRules.powers(lots, spiky).get(dev.primordia.core.social.Display.FLARE) == 6);
+
+        var powers = dev.primordia.core.social.SocialRules.powers(lots, spiky);
+        var t1 = dev.primordia.core.social.Taste.generate(42, powers, dev.primordia.core.progress.Diet.HERBIVORE);
+        var t2 = dev.primordia.core.social.Taste.generate(42, powers, dev.primordia.core.progress.Diet.HERBIVORE);
+        check("taste is the same for the same seed", t1.equals(t2));
+        boolean shapes = true;
+        int flareLiked = 0;
+        for (long seed = 0; seed < 200; seed++) {
+            var t = dev.primordia.core.social.Taste.generate(seed, powers, dev.primordia.core.progress.Diet.CARNIVORE);
+            shapes &= t.likes().size() == 2 && !t.likes().get(0).equals(t.likes().get(1)) && !t.likes().contains(t.dislike());
+            shapes &= t.food().contains("beef") || t.food().contains("pork") || t.food().contains("mutton") || t.food().contains("chicken") || t.food().contains("cod");
+            if (t.likes(dev.primordia.core.social.Display.FLARE)) flareLiked++;
+        }
+        check("tastes have two likes and a different dislike, and meat-eaters want meat", shapes);
+        check("species like displays they do themselves", flareLiked > 100);
+
+        var R = dev.primordia.core.social.Reputation.class;
+        check("reputation bands", dev.primordia.core.social.Reputation.band(-50) == dev.primordia.core.social.Reputation.Band.HOSTILE
+                && dev.primordia.core.social.Reputation.band(-10) == dev.primordia.core.social.Reputation.Band.WARY
+                && dev.primordia.core.social.Reputation.band(29) == dev.primordia.core.social.Reputation.Band.NEUTRAL
+                && dev.primordia.core.social.Reputation.band(30) == dev.primordia.core.social.Reputation.Band.FRIENDLY
+                && dev.primordia.core.social.Reputation.band(70) == dev.primordia.core.social.Reputation.Band.ALLIED && R != null);
+        check("reputation clamps", dev.primordia.core.social.Reputation.clamp(250) == 100 && dev.primordia.core.social.Reputation.clamp(-250) == -100);
+
+        check("level thresholds", dev.primordia.core.progress.DnaRewards.level(299) == 1 && dev.primordia.core.progress.DnaRewards.level(300) == 2
+                && dev.primordia.core.progress.DnaRewards.level(4000) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
+        check("pack slots by level", dev.primordia.core.progress.DnaRewards.packSlots(1) == 2 && dev.primordia.core.progress.DnaRewards.packSlots(3) == 3
+                && dev.primordia.core.progress.DnaRewards.packSlots(4) == 4 && dev.primordia.core.progress.DnaRewards.packSlots(5) == 5);
+        check("the sixth impress of a species in a day pays half",
+                dev.primordia.core.social.SocialRules.impressDna(20, 5) * 2 <= dev.primordia.core.social.SocialRules.impressDna(20, 0));
+        check("the eleventh kill pays half", dev.primordia.core.social.SocialRules.killDna(10, 10) == 5 && dev.primordia.core.social.SocialRules.killDna(10, 9) == 10);
+        // Route parity, with the spec's assumptions: a kill every 40 s, an impress every 100 s.
+        double hunt = dev.primordia.core.progress.DnaRewards.kill(20, false, true) * 3600.0 / 40;
+        double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
+        check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
     }
 }

@@ -11,17 +11,18 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 /** Server → client: the player's DNA balance and unlocked parts, for the editor. */
-public record SyncEvolutionPayload(int dna, List<String> unlocked) implements CustomPacketPayload {
+public record SyncEvolutionPayload(int dna, List<String> unlocked, int lifetimeDna) implements CustomPacketPayload {
     public static final Type<SyncEvolutionPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_evolution"));
 
     public static final StreamCodec<ByteBuf, SyncEvolutionPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SyncEvolutionPayload::dna,
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), SyncEvolutionPayload::unlocked,
+            ByteBufCodecs.VAR_INT, SyncEvolutionPayload::lifetimeDna,
             SyncEvolutionPayload::new);
 
     public static SyncEvolutionPayload of(EvolutionData d) {
-        return new SyncEvolutionPayload(d.dna(), List.copyOf(d.unlockedParts()));
+        return new SyncEvolutionPayload(d.dna(), List.copyOf(d.unlockedParts()), d.lifetimeDna());
     }
 
     @Override

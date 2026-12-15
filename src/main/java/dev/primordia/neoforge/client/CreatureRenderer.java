@@ -54,6 +54,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         renderBody(entity, genome, rig, entity.motion(partialTick), stepOffset, bodyYaw, entity.isDowned(), 1.0f,
                 x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0));
+        if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
     }
 
     /**
@@ -90,6 +91,36 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
+        poseStack.popPose();
+    }
+
+    /** The Impress wish bubble: the wished-for item over the creature's head, with a rapport bar under it. */
+    void renderWish(CreatureEntity entity, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        poseStack.pushPose();
+        poseStack.translate(0, entity.getBbHeight() + 0.7, 0);
+        poseStack.mulPose(entityRenderDispatcher.cameraOrientation());
+        var icon = entity.wishIcon();
+        if (!icon.isEmpty()) {
+            poseStack.pushPose();
+            poseStack.scale(0.5f, 0.5f, 0.5f);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(icon, net.minecraft.world.item.ItemDisplayContext.GUI,
+                    net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
+                    poseStack, buffers, entity.level(), entity.getId());
+            poseStack.popPose();
+        }
+        // Rapport bar: 20 "pixels" wide, filled in pink.
+        poseStack.translate(0, -0.32, 0);
+        poseStack.scale(0.025f, -0.025f, 0.025f);
+        var font = getFont();
+        int filled = Math.max(0, Math.min(20, entity.rapport() / 5));
+        String bar = "|".repeat(filled);
+        String rest = "|".repeat(20 - filled);
+        var m = poseStack.last().pose();
+        float x0 = -(font.width(bar) + font.width(rest)) / 2f;
+        font.drawInBatch(bar, x0, 0, 0xFFFF77CC, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x40000000,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+        font.drawInBatch(rest, x0 + font.width(bar), 0, 0xFF555555, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0x40000000,
+                net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
         poseStack.popPose();
     }
 

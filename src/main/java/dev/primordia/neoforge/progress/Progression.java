@@ -68,7 +68,15 @@ public final class Progression {
 
     private static void addDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
+        int before = Evolution.get(player).level();
         Evolution.set(player, Evolution.get(player).addDna(amount));
+        int after = Evolution.get(player).level();
+        if (after > before) {
+            player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal("Your pack can now have " + dev.primordia.neoforge.entity.CreatureEntity.packLimit(player) + " creatures.")
+                            .withStyle(ChatFormatting.GRAY)));
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        }
         player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
                 .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
     }
@@ -109,10 +117,15 @@ public final class Progression {
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
-            giveDna(owner, DnaRewards.kill(maxHealth, hostile, true), creature.getName().getString() + " hunted");
+            int dna = DnaRewards.kill(maxHealth, hostile, true);
+            if (victim instanceof CreatureEntity wild && !wild.isTame()) dna = dev.primordia.neoforge.social.Social.killed(owner, wild, dna);
+            giveDna(owner, dna, creature.getName().getString() + " hunted");
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
-            if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true), "hunt");
+            if (victim instanceof CreatureEntity wild && !wild.isTame()) {
+                int dna = DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player));
+                giveDna(player, dev.primordia.neoforge.social.Social.killed(player, wild, dna), "hunt");
+            } else if (dev.primordia.neoforge.form.Forms.isEvolved(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, true), "hunt");
             else if (hasCreatureNearby(player)) giveDna(player, DnaRewards.kill(maxHealth, hostile, false), "hunt");
         }
     }

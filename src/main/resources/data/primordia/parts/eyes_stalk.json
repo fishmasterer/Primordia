@@ -11,5 +11,9 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "c:is_swamp"
+ },
+ "display": {
+  "type": "primordia:glow",
+  "power": 1
  }
 }
