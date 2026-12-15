@@ -7,6 +7,10 @@ import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.TestPen;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.EditHistory;
+import dev.primordia.core.genome.EditorGeometry;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
@@ -34,7 +38,13 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -57,8 +67,30 @@ public class EditorScreen extends Screen {
     private int palettePage = 0;
 
     // Preview state.
-    private float yaw = 210, pitch = 18;
-    private boolean dragging;
+    private float yaw = 210, pitch = 18, zoom = 1;
+
+    // Direct manipulation (0.12 editor overhaul): what the left mouse is dragging.
+    private enum Drag { NONE, ORBIT, PART, HANDLE, SPINE_HEAD, SPINE_TAIL }
+    private Drag drag = Drag.NONE;
+    private double pressX, pressY;
+    private boolean moved;
+    private Genome dragStart;
+    private double handleStartDist;
+    private final EditHistory history = new EditHistory();
+    private Genome pressSnapshot;
+    private long lastScrollRecord;
+    // From the last frame: rig-space boxes and pose, and the rig-to-screen matrix.
+    private List<OrientedBox> lastBoxes = List.of();
+    private CreatureRig.Pose lastPose;
+    private int bodyBoxes;
+    private Matrix4f view;
+    private int hovered = -2;
+    private final List<Button> toolbar = new ArrayList<>();
+
+    // Test pen: walk the draft around a small floor before saving.
+    private boolean pen;
+    private final TestPen penState = new TestPen();
+    private final Set<Integer> held = new HashSet<>();
     private boolean walking = true;
     private double walkPhase;
     private long lastNanos = Util.getNanos();
@@ -105,6 +137,47 @@ public class EditorScreen extends Screen {
         buildPalette();
         buildPartControls();
         buildRightPanel();
+        buildToolbar();
+    }
+
+    /** Undo, redo and the test pen, along the top edge of the preview. */
+    private void buildToolbar() {
+        toolbar.clear();
+        int y = prevY0 + 2, x = prevX1 - 2;
+        Button penButton = Button.builder(Component.literal(pen ? "Back to editing" : "Test pen"), b -> togglePen())
+                .bounds(x - 86, y, 86, 14)
+                .tooltip(Tooltip.create(Component.literal("Walk this body around before you spend DNA. W/S to walk, A/D to turn, Space to jump.")))
+                .build();
+        addRenderableWidget(penButton);
+        toolbar.add(penButton);
+        if (pen) return;
+        Button redo = Button.builder(Component.literal("Redo"), b -> redo()).bounds(x - 86 - 36, y, 34, 14).build();
+        redo.active = history.canRedo();
+        Button undo = Button.builder(Component.literal("Undo"), b -> undo()).bounds(x - 86 - 72, y, 34, 14).build();
+        undo.active = history.canUndo();
+        addRenderableWidget(undo);
+        addRenderableWidget(redo);
+        toolbar.add(undo);
+        toolbar.add(redo);
+    }
+
+    private void togglePen() {
+        pen = !pen;
+        pitch = pen ? 35 : 18;
+        penState.x = penState.z = penState.y = penState.vy = penState.heading = 0;
+        held.clear();
+        setFocused(null);
+        rebuildWidgets();
+    }
+
+    private void undo() {
+        Genome g = history.undo(draft);
+        if (g != draft) { draft = g; rebuildWidgets(); }
+    }
+
+    private void redo() {
+        Genome g = history.redo(draft);
+        if (g != draft) { draft = g; rebuildWidgets(); }
     }
 
     private List<PartDefinition> allParts() {
@@ -148,6 +221,7 @@ public class EditorScreen extends Screen {
 
     private void buildPartControls() {
         int x = prevX0, w = prevX1 - prevX0, y = controlsY;
+        if (pen) return;
         if (draft.parts().isEmpty()) {
             selected = -1;
             return;
@@ -278,10 +352,25 @@ public class EditorScreen extends Screen {
         } else {
             g.drawCenteredString(font, "Click a part on the left to add it", (prevX0 + prevX1) / 2, controlsY + 4, 0xAAAAAA);
         }
-        g.drawString(font, "Drag to turn", prevX0 + 4, prevY1 - 11, 0x88FFFFFF, false);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        if (pen) {
+            g.drawString(font, "W/S walk, A/D turn, Space jump", prevX0 + 4, prevY1 - 11, 0xAAFFFFFF, false);
+        } else {
+            int w = prevX1 - prevX0 - 8;
+            g.drawString(font, font.plainSubstrByWidth("Drag a part to move it, Alt for one side. Scroll to resize.", w), prevX0 + 4, prevY1 - 20, 0x88FFFFFF, false);
+            g.drawString(font, font.plainSubstrByWidth("Drag the blue ends to stretch. Ctrl+Z to undo.", w), prevX0 + 4, prevY1 - 11, 0x88FFFFFF, false);
+            renderHandles(g, mouseX, mouseY);
+        }
+        g.pose().popPose();
 
         renderPaintSwatches(g);
         renderStats(g);
+        // The toolbar sits over the preview, so draw it again on top of the creature.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        for (Button b : toolbar) b.render(g, mouseX, mouseY, partialTick);
+        g.pose().popPose();
     }
 
     private void renderPaintSwatches(GuiGraphics g) {
@@ -358,14 +447,29 @@ public class EditorScreen extends Screen {
         long now = Util.getNanos();
         double dt = Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
-        if (walking) walkPhase += rig.plan().frequency(1.5) * dt;
         double time = now / 1e9;
-        CreatureRig.Pose pose = rig.pose(new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0), CreatureRig.FLAT);
+        CreatureRig.Motion motion;
+        if (pen) {
+            Stats st = StatCalculator.profile(draft, PartDataLoader.INSTANCE).stats();
+            int fwd = (held.contains(GLFW.GLFW_KEY_W) || held.contains(GLFW.GLFW_KEY_UP) ? 1 : 0)
+                    - (held.contains(GLFW.GLFW_KEY_S) || held.contains(GLFW.GLFW_KEY_DOWN) ? 1 : 0);
+            int turn = (held.contains(GLFW.GLFW_KEY_A) || held.contains(GLFW.GLFW_KEY_LEFT) ? 1 : 0)
+                    - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) ? 1 : 0);
+            double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
+            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE), st.speed(), st.jump(), rig.plan().frequency(v));
+            motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
+                    1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
+        } else {
+            if (walking) walkPhase += rig.plan().frequency(1.5) * dt;
+            motion = new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0);
+        }
+        CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
         List<OrientedBox> boxes = BodyMesher.build(draft, PartDataLoader.INSTANCE, rig, pose);
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
-        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.8 / size);
+        if (pen) size *= 2.2;
+        float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.8 / size) * zoom;
 
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         PoseStack ps = g.pose();
@@ -377,6 +481,16 @@ public class EditorScreen extends Screen {
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.translate(0, -(rig.bodyHeight() + draft.maxRadius()) / 2, 0);
         ps.scale(-1, 1, 1);
+        if (pen) {
+            renderPenFloor(g, ps);
+            ps.translate(0, penState.y, 0);
+            ps.mulPose(Axis.YP.rotation((float) penState.heading));
+        } else {
+            view = new Matrix4f(ps.last().pose());
+            lastBoxes = boxes;
+            lastPose = pose;
+            bodyBoxes = pose.spine().size() - 1;
+        }
 
         Lighting.setupForEntityInInventory();
         var buffers = g.bufferSource();
@@ -398,30 +512,248 @@ public class EditorScreen extends Screen {
         return mx >= prevX0 && mx < prevX1 && my >= prevY0 && my < prevY1;
     }
 
+    // ---- direct manipulation ------------------------------------------------------------------------------
+
+    /** Rig space to screen. */
+    private double[] toScreen(Vec3 v) {
+        Vector3f o = view.transformPosition(new Vector3f((float) v.x(), (float) v.y(), (float) v.z()));
+        return new double[]{o.x, o.y};
+    }
+
+    /** The mouse ray in rig space, pointing away from the viewer. */
+    private Vec3[] ray(double mx, double my) {
+        Matrix4f inv = new Matrix4f(view).invert();
+        Vector3f near = inv.transformPosition(new Vector3f((float) mx, (float) my, 1000));
+        Vector3f far = inv.transformPosition(new Vector3f((float) mx, (float) my, -1000));
+        Vec3 o = new Vec3(near.x, near.y, near.z);
+        return new Vec3[]{o, new Vec3(far.x, far.y, far.z).sub(o).normalize()};
+    }
+
+    private EditorGeometry.Hit pick(double mx, double my, boolean bodyOnly) {
+        if (view == null || lastPose == null) return null;
+        Vec3[] r = ray(mx, my);
+        List<OrientedBox> boxes = bodyOnly ? lastBoxes.subList(0, Math.min(bodyBoxes, lastBoxes.size())) : lastBoxes;
+        return EditorGeometry.raycast(r[0], r[1], boxes);
+    }
+
+    /** -2 nothing, -1 the body, otherwise a part index. */
+    private int ownerAt(double mx, double my) {
+        EditorGeometry.Hit hit = pick(mx, my, false);
+        return EditorGeometry.ownerOf(hit, bodyBoxes, draft, PartDataLoader.INSTANCE, lastPose.spine(), rig::radiusAt);
+    }
+
+    private PartDefinition defOf(PartPlacement p) {
+        return PartDataLoader.INSTANCE.get(p.partId()).orElse(null);
+    }
+
+    /** Screen positions of the selected part's anchor and resize handle, or null. */
+    private double[][] partHandle() {
+        if (selected < 0 || selected >= draft.parts().size() || lastPose == null || view == null) return null;
+        PartPlacement p = draft.parts().get(selected);
+        PartDefinition def = defOf(p);
+        if (def == null) return null;
+        Vec3[] at = EditorGeometry.anchorAndTip(p, p.angleDeg(), def.reach() * p.scale(), lastPose.spine(), rig::radiusAt, def.slot());
+        return new double[][]{toScreen(at[0]), toScreen(at[1])};
+    }
+
+    /** Screen positions of the tail and head spine handles, just past each end of the body. */
+    private double[][] spineHandles() {
+        if (lastPose == null || view == null) return null;
+        List<Vec3> sp = lastPose.spine();
+        Vec3 tail = sp.get(0), head = sp.get(sp.size() - 1);
+        Vec3 tDir = tail.sub(sp.get(1)).normalize(), hDir = head.sub(sp.get(sp.size() - 2)).normalize();
+        return new double[][]{toScreen(tail.add(tDir.scale(rig.radiusAt(0) + 0.08))), toScreen(head.add(hDir.scale(rig.radiusAt(1) + 0.08)))};
+    }
+
+    private static boolean near(double[] p, double mx, double my) {
+        return p != null && Math.abs(p[0] - mx) <= 5 && Math.abs(p[1] - my) <= 5;
+    }
+
+    private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
+        if (view == null) return;
+        g.enableScissor(prevX0, prevY0, prevX1, prevY1);
+        double[][] sh = spineHandles();
+        if (sh != null) for (double[] h : sh) square(g, h, near(h, mouseX, mouseY) ? 0xFFFFFFFF : 0xFF60C0E0);
+        double[][] ph = partHandle();
+        if (ph != null) {
+            square(g, ph[1], near(ph[1], mouseX, mouseY) ? 0xFFFFFFFF : 0xFFFFD040);
+        }
+        g.disableScissor();
+        if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
+            hovered = ownerAt(mouseX, mouseY);
+            String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : hovered == -1 ? "Body (scroll to fatten or thin)" : null;
+            if (near(sh == null ? null : sh[0], mouseX, mouseY) || near(sh == null ? null : sh[1], mouseX, mouseY)) label = "Drag to stretch the body";
+            if (ph != null && near(ph[1], mouseX, mouseY)) label = "Drag to resize";
+            if (label != null) g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFFFFE0A0, true);
+        }
+    }
+
+    private static void square(GuiGraphics g, double[] p, int colour) {
+        int x = (int) Math.round(p[0]), y = (int) Math.round(p[1]);
+        g.fill(x - 3, y - 3, x + 4, y + 4, 0xFF000000);
+        g.fill(x - 2, y - 2, x + 3, y + 3, colour);
+    }
+
+    /** A checkered floor under the test pen, moved so the camera follows the creature. */
+    private void renderPenFloor(GuiGraphics g, PoseStack ps) {
+        var vc = g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(CreatureRenderer.SKIN));
+        PoseStack.Pose last = ps.last();
+        int n = (int) TestPen.HALF_SIZE;
+        for (int i = -n; i < n; i++) {
+            for (int j = -n; j < n; j++) {
+                Vec3 c = new Vec3(i + 0.5 - penState.x, -0.03, j + 0.5 - penState.z);
+                OrientedBox tile = new OrientedBox(c, new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.5, 0.03, 0.5, OrientedBox.Paint.WHITE);
+                int colour = ((i + j) & 1) == 0 ? 0x5E7A45 : 0x6E8A52;
+                CreatureRenderer.drawBox(vc, last, tile, colour, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            }
+        }
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
+        pressSnapshot = draft;
         if (super.mouseClicked(mx, my, button)) return true;
-        if (inPreview(mx, my)) {
-            dragging = true;
+        if (!inPreview(mx, my)) return false;
+        pressX = mx;
+        pressY = my;
+        moved = false;
+        dragStart = draft;
+        if (pen || button != 0) {
+            drag = Drag.ORBIT;
             return true;
         }
-        return false;
+        double[][] sh = spineHandles();
+        double[][] ph = partHandle();
+        if (ph != null && near(ph[1], mx, my)) {
+            drag = Drag.HANDLE;
+            handleStartDist = Math.max(4, Math.hypot(ph[1][0] - ph[0][0], ph[1][1] - ph[0][1]));
+        } else if (sh != null && near(sh[1], mx, my)) {
+            drag = Drag.SPINE_HEAD;
+            handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
+        } else if (sh != null && near(sh[0], mx, my)) {
+            drag = Drag.SPINE_TAIL;
+            handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
+        } else {
+            int owner = ownerAt(mx, my);
+            if (owner >= 0) {
+                if (owner != selected) { selected = owner; rebuildWidgets(); }
+                drag = Drag.PART;
+            } else {
+                drag = Drag.ORBIT;
+            }
+        }
+        return true;
     }
 
     @Override
     public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
-        if (dragging) {
-            yaw += (float) dx * 1.5f;
-            pitch = Math.max(-60, Math.min(80, pitch + (float) dy));
-            return true;
+        if (drag == Drag.NONE) return super.mouseDragged(mx, my, button, dx, dy);
+        if (Math.hypot(mx - pressX, my - pressY) > 2) moved = true;
+        switch (drag) {
+            case ORBIT -> {
+                yaw += (float) dx * 1.5f;
+                pitch = Math.max(-60, Math.min(80, pitch + (float) dy));
+            }
+            case PART -> {
+                if (!moved || selected < 0) break;
+                EditorGeometry.Hit hit = pick(mx, my, true);
+                PartPlacement p = current();
+                PartDefinition def = defOf(p);
+                if (hit != null && def != null) {
+                    EditorGeometry.Surface surf = EditorGeometry.surfaceAt(hit.point(), lastPose.spine());
+                    updateSelected(EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown()));
+                }
+            }
+            case HANDLE -> {
+                double[][] ph = partHandle();
+                if (ph == null) break;
+                double dist = Math.hypot(mx - ph[0][0], my - ph[0][1]);
+                PartPlacement start = dragStart.parts().get(selected);
+                updateSelected(GenomeEdits.withScale(current(), start.scale() * dist / handleStartDist));
+            }
+            case SPINE_HEAD, SPINE_TAIL -> {
+                double[][] sh = spineHandles();
+                if (sh == null) break;
+                double[] fixed = drag == Drag.SPINE_HEAD ? sh[0] : sh[1];
+                double dist = Math.hypot(mx - fixed[0], my - fixed[1]);
+                draft = GenomeEdits.stretch(dragStart, dist / handleStartDist);
+            }
+            default -> {}
         }
-        return super.mouseDragged(mx, my, button, dx, dy);
+        return true;
     }
 
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
-        dragging = false;
-        return super.mouseReleased(mx, my, button);
+        Drag was = drag;
+        drag = Drag.NONE;
+        boolean r = super.mouseReleased(mx, my, button);
+        if (pressSnapshot != null && !pressSnapshot.equals(draft)) {
+            history.record(pressSnapshot);
+            pressSnapshot = null;
+            rebuildWidgets();
+        } else if (was != Drag.NONE && was != Drag.ORBIT) {
+            rebuildWidgets();
+        }
+        return r || was != Drag.NONE;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (!inPreview(mx, my)) return super.mouseScrolled(mx, my, sx, sy);
+        if (pen || hasShiftDown()) {
+            zoom = (float) Math.max(0.4, Math.min(3, zoom * (sy > 0 ? 1.1 : 1 / 1.1)));
+            return true;
+        }
+        Genome before = draft;
+        int owner = ownerAt(mx, my);
+        double k = sy > 0 ? 1.06 : 1 / 1.06;
+        if (owner >= 0) {
+            selected = owner;
+            PartPlacement p = draft.parts().get(owner);
+            draft = GenomeEdits.setPart(draft, owner, GenomeEdits.withScale(p, p.scale() * k));
+        } else if (owner == -1) {
+            EditorGeometry.Hit hit = pick(mx, my, true);
+            if (hit != null) draft = GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k);
+        } else {
+            zoom = (float) Math.max(0.4, Math.min(3, zoom * (sy > 0 ? 1.1 : 1 / 1.1)));
+            return true;
+        }
+        if (!before.equals(draft)) {
+            long now = Util.getMillis();
+            // One undo step per burst of scrolling.
+            if (now - lastScrollRecord > 700) history.record(before);
+            lastScrollRecord = now;
+            rebuildWidgets();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mods) {
+        if (pen) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) { togglePen(); return true; }
+            held.add(key);
+            return true;
+        }
+        if (hasControlDown() && !(getFocused() instanceof EditBox)) {
+            if (key == GLFW.GLFW_KEY_Z) { if (hasShiftDown()) redo(); else undo(); return true; }
+            if (key == GLFW.GLFW_KEY_Y) { redo(); return true; }
+        }
+        if (key == GLFW.GLFW_KEY_DELETE && selected >= 0 && !(getFocused() instanceof EditBox)) {
+            history.record(draft);
+            draft = GenomeEdits.removePart(draft, selected);
+            selected = Math.min(selected, draft.parts().size() - 1);
+            rebuildWidgets();
+            return true;
+        }
+        return super.keyPressed(key, scan, mods);
+    }
+
+    @Override
+    public boolean keyReleased(int key, int scan, int mods) {
+        held.remove(key);
+        return super.keyReleased(key, scan, mods);
     }
 
     @Override

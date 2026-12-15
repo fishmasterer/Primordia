@@ -115,6 +115,7 @@ public final class CoreTests {
         combatRules();
         socialPath();
         stageGoal();
+        editorManipulation();
         movementFeel();
         bodyFit();
         teams();
@@ -1061,6 +1062,80 @@ public final class CoreTests {
                 + 0.3 * dev.primordia.core.progress.DnaRewards.DUPLICATE_SAMPLE) * 3600.0 / 40;
         double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
         check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
+    }
+
+    // ---- 0.12 editor overhaul: picking, surface drags, symmetry, undo, test pen ------------------------------
+
+    static void editorManipulation() {
+        var G = dev.primordia.core.genome.EditorGeometry.class;
+        Genome g = gravelback();
+        var rig = new dev.primordia.core.anim.CreatureRig(g, PARTS);
+        var pose = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        var boxes = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
+        int body = pose.spine().size() - 1;
+        // A ray straight down onto the middle of the back hits the body (or the spikes standing on it).
+        Vec3 mid = pose.spine().get(body / 2);
+        var hit = dev.primordia.core.genome.EditorGeometry.raycast(mid.add(new Vec3(0, 5, 0)), new Vec3(0, -1, 0), boxes);
+        check("a ray down onto the back hits something", hit != null && hit.point().y() > mid.y() && G != null);
+        var miss = dev.primordia.core.genome.EditorGeometry.raycast(new Vec3(10, 10, 10), new Vec3(0, 1, 0), boxes);
+        check("a ray pointing away misses", miss == null);
+        // Body-only picking: the point on top of the body maps back to the top centre line.
+        var bodyHit = dev.primordia.core.genome.EditorGeometry.raycast(mid.add(new Vec3(0, 5, 0)), new Vec3(0, -1, 0), boxes.subList(0, body));
+        var top = dev.primordia.core.genome.EditorGeometry.surfaceAt(bodyHit.point(), pose.spine());
+        check("top of the body reads as angle ~0 (" + (int) top.angleDeg() + ")", Math.min(top.angleDeg(), 360 - top.angleDeg()) < 5);
+        // From the right side (+x) the angle is ~90, from the left ~270.
+        var right = dev.primordia.core.genome.EditorGeometry.surfaceAt(mid.add(new Vec3(0.4, 0, 0)), pose.spine());
+        var left = dev.primordia.core.genome.EditorGeometry.surfaceAt(mid.add(new Vec3(-0.4, 0, 0)), pose.spine());
+        check("sides read as 90 and 270 (" + (int) right.angleDeg() + ", " + (int) left.angleDeg() + ")",
+                Math.abs(right.angleDeg() - 90) < 5 && Math.abs(left.angleDeg() - 270) < 5);
+        // Round trip: a part's own anchor maps back to its seg and angle.
+        PartPlacement eye = place("primordia:eyes_basic", 0.8, 60, 1.0, true);
+        Vec3[] at = dev.primordia.core.genome.EditorGeometry.anchorAndTip(eye, 60, 0.1, pose.spine(), rig::radiusAt, PartSlot.EYES);
+        var back = dev.primordia.core.genome.EditorGeometry.surfaceAt(at[0], pose.spine());
+        check("anchor round-trips to seg and angle (" + String.format("%.2f %.0f", back.seg(), back.angleDeg()) + ")",
+                Math.abs(back.seg() - 0.8) < 0.03 && Math.abs(back.angleDeg() - 60) < 3);
+        // Symmetry: near the top it snaps to the centre and stays single; at the side it mirrors unless asked not to.
+        var spikes = place("primordia:spikes_back", 0.5, 90, 1, true);
+        var snapped = dev.primordia.core.genome.EditorGeometry.moveTo(spikes, PartSlot.DETAIL, new dev.primordia.core.genome.EditorGeometry.Surface(0.4, 350), false);
+        check("dropped near the top centre: snaps to 0 and is single", snapped.angleDeg() == 0 && !snapped.mirror() && snapped.seg() == 0.4);
+        var side = dev.primordia.core.genome.EditorGeometry.moveTo(spikes, PartSlot.DETAIL, new dev.primordia.core.genome.EditorGeometry.Surface(0.6, 250), false);
+        check("dropped on the left side: mirrored, kept on the right (" + side.angleDeg() + ")", side.mirror() && Math.abs(side.angleDeg() - 110) < 1e-6);
+        var one = dev.primordia.core.genome.EditorGeometry.moveTo(spikes, PartSlot.DETAIL, new dev.primordia.core.genome.EditorGeometry.Surface(0.6, 250), true);
+        check("with the one-side key it stays where dropped, unmirrored", !one.mirror() && Math.abs(one.angleDeg() - 250) < 1e-6);
+        var leg = dev.primordia.core.genome.EditorGeometry.moveTo(place("primordia:leg_stout", 0.2, 90, 1, true), PartSlot.LEG,
+                new dev.primordia.core.genome.EditorGeometry.Surface(0.35, 10), false);
+        check("legs only slide along the spine and stay paired", leg.angleDeg() == 90 && leg.mirror() && leg.seg() == 0.35);
+        // Picking finds the right part: a point at the tip of the back spikes belongs to them.
+        Vec3[] sp = dev.primordia.core.genome.EditorGeometry.anchorAndTip(g.parts().get(3), 0, 0.4 * 0.8, pose.spine(), rig::radiusAt, PartSlot.DETAIL);
+        int owner = dev.primordia.core.genome.EditorGeometry.ownerOf(new dev.primordia.core.genome.EditorGeometry.Hit(body + 1, 1, sp[1]),
+                body, g, PARTS, pose.spine(), rig::radiusAt);
+        check("the spike tip is owned by the spikes (" + owner + ")", owner == 3);
+        // Spine edits stay within the limits.
+        Genome fat = dev.primordia.core.genome.GenomeEdits.scaleRadiusAt(g, 0.5, 10);
+        check("fattening is capped at the max radius", fat.segments().get(1).radius() == dev.primordia.core.genome.GenomeEdits.MAX_RADIUS
+                && fat.segments().get(0).radius() > g.segments().get(0).radius());
+        check("stretch is capped", dev.primordia.core.genome.GenomeEdits.stretch(g, 10).spineLength() == dev.primordia.core.genome.GenomeEdits.MAX_LENGTH
+                && dev.primordia.core.genome.GenomeEdits.stretch(g, 0.01).spineLength() == dev.primordia.core.genome.GenomeEdits.MIN_LENGTH);
+        // Undo and redo.
+        var h = new dev.primordia.core.genome.EditHistory();
+        Genome a = g, b = dev.primordia.core.genome.GenomeEdits.stretch(g, 1.2), c = dev.primordia.core.genome.GenomeEdits.stretch(b, 1.2);
+        h.record(a);
+        h.record(b);
+        check("undo twice returns to the start", h.undo(h.undo(c)) == a && !h.canUndo());
+        check("redo after undo goes forward", h.redo(a) == b && h.redo(b) == c && !h.canRedo());
+        h.undo(c);
+        h.record(b);
+        check("a new edit clears redo", !h.canRedo());
+        // Test pen: walks at the stat speed, turns, jumps and stays on the floor.
+        var pen = new dev.primordia.core.anim.TestPen();
+        for (int i = 0; i < 20; i++) pen.update(0.05, 1, 0, false, 0.1, 1.0, 2);
+        check("pen walks about 4.3 blocks a second at speed 0.1 (" + String.format("%.2f", pen.z) + ")", Math.abs(pen.z - 4.3) < 0.1);
+        for (int i = 0; i < 200; i++) pen.update(0.05, 1, 0, false, 0.3, 1.0, 2);
+        check("the floor's edge stops it", pen.z <= dev.primordia.core.anim.TestPen.HALF_SIZE);
+        double peak = 0;
+        pen.update(0.05, 0, 0, true, 0.1, 1.2, 2);
+        for (int i = 0; i < 40; i++) { pen.update(0.05, 0, 0, false, 0.1, 1.2, 2); peak = Math.max(peak, pen.y); }
+        check("jump height follows the jump stat (" + String.format("%.2f", peak) + ")", Math.abs(peak - 1.2) < 0.25 && pen.y == 0);
     }
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
