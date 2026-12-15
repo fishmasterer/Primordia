@@ -1,0 +1,52 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.arm_claw.grip": {
+   "animation_length": 1.0,
+   "bones": {
+    "grip_0": {
+     "rotation": {
+      "0.00": [
+       15,
+       0,
+       0
+      ],
+      "1.00": [
+       80,
+       0,
+       0
+      ]
+     }
+    },
+    "grip_1": {
+     "rotation": {
+      "0.00": [
+       15,
+       0,
+       0
+      ],
+      "1.00": [
+       80,
+       0,
+       0
+      ]
+     }
+    },
+    "grip_2": {
+     "rotation": {
+      "0.00": [
+       15,
+       0,
+       0
+      ],
+      "1.00": [
+       80,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

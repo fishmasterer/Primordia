@@ -256,7 +256,7 @@ public final class BodyMesher {
     /** Where an arm's joints are at a moment. */
     public record ArmJoints(Vec3 shoulder, Vec3 elbow, Vec3 wrist, Vec3 foreDir, Vec3 lateral, ArmAngles angles) {}
 
-    static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side) {
+    public static ArmJoints armJoints(Vec3 shoulder, Vec3 fwd, Vec3 radial, double reach, CreatureRig.Motion motion, double attack, int side) {
         ArmAngles a = armAngles(motion, attack, side);
         Vec3 down = new Vec3(0, -1, 0);
         // Pitch axis: swinging about it moves the arm forward (+fwd) and back.

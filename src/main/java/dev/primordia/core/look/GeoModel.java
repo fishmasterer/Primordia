@@ -13,8 +13,15 @@ import java.util.Optional;
  *
  * <p>Model space: the part faces north (-Z), up is +Y, +X is outward for side parts. The rig places the socket
  * bone's origin on the body and mirrors side parts.
+ *
+ * <p>Eye parts may set "primordia:frames": [u, v] in the description: how far apart (pixels) the expression frames
+ * sit across the sheet, and the pupil rows down it. Without it the stride is the eye cube's own box-UV block.
  */
-public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
+public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones, int frameU, int frameV) {
+    public GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
+        this(textureWidth, textureHeight, bones, 0, 0);
+    }
+
     /**
      * @param pivot    point the cube turns about (pixels); only used when rotation isn't zero
      * @param rotation degrees about the model's X, then Y, then Z axes, right-handed: +X tips the top toward +Z
@@ -25,6 +32,12 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
     }
 
     public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) {}
+
+    /** True if this bone is {@code name} or sits under it. */
+    public boolean under(Bone b, String name) {
+        for (Bone c = b; c != null; c = c.parent == null ? null : bone(c.parent).orElse(null)) if (c.name.equals(name)) return true;
+        return false;
+    }
 
     public Optional<Bone> bone(String name) {
         return bones.stream().filter(b -> b.name.equals(name)).findFirst();
@@ -47,7 +60,12 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
             }
             bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot"), vec(b, "rotation"), List.copyOf(cubes)));
         }
-        return new GeoModel(((Number) desc.get("texture_width")).intValue(), ((Number) desc.get("texture_height")).intValue(), List.copyOf(bones));
+        int fu = 0, fv = 0;
+        if (desc.get("primordia:frames") instanceof List<?> f) {
+            fu = ((Number) f.get(0)).intValue();
+            fv = ((Number) f.get(1)).intValue();
+        }
+        return new GeoModel(((Number) desc.get("texture_width")).intValue(), ((Number) desc.get("texture_height")).intValue(), List.copyOf(bones), fu, fv);
     }
 
     @SuppressWarnings("unchecked")
