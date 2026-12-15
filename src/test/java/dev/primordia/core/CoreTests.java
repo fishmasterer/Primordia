@@ -119,6 +119,7 @@ public final class CoreTests {
         movementFeel();
         bodyFit();
         teams();
+        meshLod();
         LookTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
@@ -558,6 +559,46 @@ public final class CoreTests {
     }
 
     // ---- teams (0.9.0) -------------------------------------------------------------------------------------
+
+    static void meshLod() {
+        check("lod: full up close", dev.primordia.core.anim.MeshLod.tier(10 * 10, 1) == dev.primordia.core.anim.MeshLod.Tier.FULL);
+        check("lod: reduced at mid range", dev.primordia.core.anim.MeshLod.tier(30 * 30, 1) == dev.primordia.core.anim.MeshLod.Tier.REDUCED);
+        check("lod: keyframes far away", dev.primordia.core.anim.MeshLod.tier(60 * 60, 1) == dev.primordia.core.anim.MeshLod.Tier.KEYFRAME);
+        check("lod: big bodies keep detail further", dev.primordia.core.anim.MeshLod.tier(30 * 30, 2) == dev.primordia.core.anim.MeshLod.Tier.FULL);
+        check("lod: small bodies never lose detail sooner", dev.primordia.core.anim.MeshLod.tier(10 * 10, 0.5) == dev.primordia.core.anim.MeshLod.Tier.FULL);
+
+        var still = new CreatureRig.Motion(0.37, 5, 0, 0);
+        check("lod: standing uses the idle keyframe", dev.primordia.core.anim.MeshLod.keyframe(still) == dev.primordia.core.anim.MeshLod.WALK_FRAMES);
+        boolean phasesOk = true;
+        for (int k = 0; k < dev.primordia.core.anim.MeshLod.WALK_FRAMES; k++) {
+            double phase = 3 + (double) k / dev.primordia.core.anim.MeshLod.WALK_FRAMES + 0.02;
+            phasesOk &= dev.primordia.core.anim.MeshLod.keyframe(new CreatureRig.Motion(phase, 0, 0, 1)) == k;
+        }
+        check("lod: walk phase picks the nearest keyframe", phasesOk);
+        check("lod: phase just under 1 wraps to keyframe 0",
+                dev.primordia.core.anim.MeshLod.keyframe(new CreatureRig.Motion(0.99, 0, 0, 1)) == 0);
+
+        Genome g = decorated();
+        CreatureRig rig = new CreatureRig(g, PARTS);
+        int[] builds = {0};
+        var keys = new dev.primordia.core.anim.MeshLod.Keyframes(m -> {
+            builds[0]++;
+            var p = rig.pose(m, CreatureRig.FLAT);
+            return new dev.primordia.core.anim.MeshLod.Posed(p, dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, p, m, 0));
+        });
+        var a = keys.get(new CreatureRig.Motion(0.25, 0, 0, 1));
+        var b = keys.get(new CreatureRig.Motion(1.25, 9, 0.3, 1));
+        check("lod: a herd shares one keyframe mesh", a == b && builds[0] == 1);
+        keys.get(still);
+        check("lod: keyframes are built lazily", keys.built() == 2 && builds[0] == 2);
+        check("lod: keyframe meshes are not empty", !a.boxes().isEmpty());
+
+        var cache = new dev.primordia.core.anim.MeshLod.TickCache();
+        check("lod: tick cache starts empty", cache.get(5) == null);
+        cache.put(5, a);
+        check("lod: tick cache reuses within a tick", cache.get(5) == a);
+        check("lod: tick cache rebuilds on the next tick", cache.get(6) == null);
+    }
 
     static void teams() {
         dev.primordia.core.team.TeamRoster r = new dev.primordia.core.team.TeamRoster();

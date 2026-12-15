@@ -26,6 +26,18 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    /** A creature design arrived: store it and show any creatures that were waiting for it. */
+    public static void genomeDef(dev.primordia.neoforge.network.GenomeDefPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            dev.primordia.neoforge.species.ClientGenomes.put(msg.key(), msg.genome());
+            var level = Minecraft.getInstance().level;
+            if (level == null) return;
+            for (var e : level.entitiesForRendering()) {
+                if (e instanceof CreatureEntity c && c.genomeKey() == msg.key()) c.resolveClientGenome();
+            }
+        });
+    }
+
     public static void teamInfo(dev.primordia.neoforge.network.TeamInfoPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TeamScreen.accept(msg));
     }

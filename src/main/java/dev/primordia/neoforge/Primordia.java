@@ -215,7 +215,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("6");
+        var r = e.registrar("7");
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
@@ -233,6 +233,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
         r.playToClient(SyncPartsPayload.TYPE, SyncPartsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncParts(msg, ctx));

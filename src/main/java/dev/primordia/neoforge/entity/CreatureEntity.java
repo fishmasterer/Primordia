@@ -77,19 +77,28 @@ import net.minecraft.world.food.FoodProperties;
 import java.util.Optional;
 
 /**
- * A player-designed companion. The genome is synced to clients through entity data (vanilla handles
- * tracking); stats are recomputed from it on the server, never trusted from the client.
+ * A player-designed companion. Clients get the genome by reference: entity data carries only its 64-bit
+ * content key, and {@link dev.primordia.neoforge.species.GenomeSync} sends each design to a client once, so a
+ * herd of one species costs one genome on the wire. Stats are recomputed on the server, never trusted from
+ * the client.
  *
  * <p>GeckoLib (GeoEntity) is added in M1b once part models exist; M1 renders the rig as lines.
  */
 public class CreatureEntity extends TamableAnimal {
-    private static final EntityDataAccessor<CompoundTag> GENOME =
-            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    /** The genome's content key (0 = none); the design itself travels in GenomeDefPayload. */
+    private static final EntityDataAccessor<Long> GENOME_KEY =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.LONG);
 
     private static final EntityDataAccessor<Boolean> DOWNED =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
 
     @Nullable private Genome genome;
+    /** Server: the encoded genome, saved and sent to clients. */
+    private CompoundTag genomeTag = new CompoundTag();
+    /** Client: the key the current genome came from. */
+    private long resolvedKey;
+    /** Server: players whose client tracks this creature. */
+    private final Set<ServerPlayer> watchers = new java.util.HashSet<>();
 
     // Server-side M4 state.
     private Set<String> abilities = Set.of();
@@ -114,6 +123,7 @@ public class CreatureEntity extends TamableAnimal {
 
     // Client-side animation state.
     @Nullable private CreatureRig rig;
+    private final dev.primordia.core.anim.MeshLod.TickCache lodCache = new dev.primordia.core.anim.MeshLod.TickCache();
     private final RigAnimator animator = new RigAnimator();
 
     public CreatureEntity(EntityType<? extends TamableAnimal> type, Level level) {
@@ -132,7 +142,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
-        builder.define(GENOME, new CompoundTag());
+        builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
@@ -297,8 +307,45 @@ public class CreatureEntity extends TamableAnimal {
     /** Server side: replace the genome, re-sync it and recompute stats. */
     public void setGenome(Genome g) {
         GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(tag -> {
-            if (tag instanceof CompoundTag ct) entityData.set(GENOME, ct);
+            if (tag instanceof CompoundTag ct) {
+                genomeTag = ct;
+                entityData.set(GENOME_KEY, dev.primordia.neoforge.species.GenomeSync.key(ct));
+            }
         });
+        applyGenome(g);
+        // The design goes out now; the key follows with the next entity data sync, so clients already have it.
+        if (!level().isClientSide) dev.primordia.neoforge.species.GenomeSync.changed(this);
+    }
+
+    /** The genome's content key, shared by every creature with the same design (0 = none yet). */
+    public long genomeKey() { return entityData.get(GENOME_KEY); }
+
+    /** Server: the encoded genome. */
+    public CompoundTag genomeTag() { return genomeTag; }
+
+    /** Server: players whose client currently tracks this creature. */
+    public Set<ServerPlayer> watchers() { return watchers; }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        watchers.add(player);
+        dev.primordia.neoforge.species.GenomeSync.ensureSent(player, this);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        watchers.remove(player);
+    }
+
+    /** Client: picks up the design for the synced key once it has arrived. */
+    public void resolveClientGenome() {
+        long key = genomeKey();
+        if (key == 0 || key == resolvedKey) return;
+        Genome g = dev.primordia.neoforge.species.ClientGenomes.get(key);
+        if (g == null) return;
+        resolvedKey = key;
         applyGenome(g);
     }
 
@@ -353,9 +400,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (GENOME.equals(key) && level().isClientSide) {
-            decode(entityData.get(GENOME)).ifPresent(this::applyGenome);
-        }
+        if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
     }
 
     private static Optional<Genome> decode(Tag tag) {
@@ -366,7 +411,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.put("Genome", entityData.get(GENOME).copy());
+        if (!genomeTag.isEmpty()) tag.put("Genome", genomeTag.copy());
         tag.putString("Order", order.id());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
@@ -400,7 +445,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide && genome != null) clientAnimationTick();
+        if (level().isClientSide) {
+            if (genomeKey() != resolvedKey) resolveClientGenome();
+            if (genome != null) clientAnimationTick();
+        }
         if (!level().isClientSide) {
             // Summoned with NBT (or loaded from an old save) without a design: give it a wild one so it's never invisible.
             if (genome == null && !isTame() && level() instanceof net.minecraft.server.level.ServerLevel sl) {
@@ -669,9 +717,15 @@ public class CreatureEntity extends TamableAnimal {
         return animator.stepOffset(partialTick);
     }
 
-    /** Client only. */
+    /** Client: this creature's mid-distance mesh (see MeshLod). */
+    public dev.primordia.core.anim.MeshLod.TickCache lodCache() { return lodCache; }
+
+    /** The body's rig. On the client every creature of a design shares one. */
     public CreatureRig rig() {
-        if (rig == null && genome != null) rig = new CreatureRig(genome, PartDataLoader.INSTANCE);
+        if (rig == null && genome != null) {
+            rig = level().isClientSide && resolvedKey != 0 ? dev.primordia.neoforge.species.ClientGenomes.rig(resolvedKey, genome)
+                    : new CreatureRig(genome, PartDataLoader.INSTANCE);
+        }
         return rig;
     }
 
@@ -684,7 +738,7 @@ public class CreatureEntity extends TamableAnimal {
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {
         if (genome == null) return super.getDefaultDimensions(pose);
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
-        float height = (float) Math.min(2.0, Math.max(0.4, new CreatureRig(genome, PartDataLoader.INSTANCE).bodyHeight()
+        float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
         return net.minecraft.world.entity.EntityDimensions.scalable(width, height);
     }

@@ -1,0 +1,59 @@
+package dev.primordia.neoforge.client;
+
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.MeshLod;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.FaceInput;
+import dev.primordia.neoforge.client.look.CreatureLooks;
+import dev.primordia.neoforge.data.PartDataLoader;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+
+/**
+ * Per-design render caches, by genome content key: the look (atlas textures) and the far-distance keyframe
+ * meshes. Looking a design up by its long key skips hashing the whole genome every frame, and every creature of
+ * a species shares one set of keyframes.
+ */
+public final class CreatureMeshes {
+    private CreatureMeshes() {}
+
+    public static final class Species {
+        final Genome genome;
+        final CreatureRig rig;
+        CreatureLooks.Entry look;
+        int lookStamp;
+        final MeshLod.Keyframes keyframes;
+
+        Species(Genome genome, CreatureRig rig) {
+            this.genome = genome;
+            this.rig = rig;
+            this.keyframes = new MeshLod.Keyframes(m -> {
+                CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
+                return new MeshLod.Posed(pose, BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, m, 0, look().look(), FaceInput.NONE));
+            });
+        }
+
+        /** The design's look, re-fetched only if the look cache has evicted anything since. */
+        public CreatureLooks.Entry look() {
+            if (look == null || lookStamp != CreatureLooks.evictions()) {
+                look = CreatureLooks.get(genome, rig);
+                lookStamp = CreatureLooks.evictions();
+            }
+            return look;
+        }
+    }
+
+    private static final Long2ObjectOpenHashMap<Species> BY_KEY = new Long2ObjectOpenHashMap<>();
+
+    public static Species get(long key, Genome genome, CreatureRig rig) {
+        Species s = BY_KEY.get(key);
+        if (s == null || s.genome != genome || s.rig != rig) BY_KEY.put(key, s = new Species(genome, rig));
+        return s;
+    }
+
+    /** How many designs have cached meshes (debug overlay and tests). */
+    public static int size() { return BY_KEY.size(); }
+
+    /** Drops every cached mesh (art or part data reloaded, or logout). */
+    public static void clear() { BY_KEY.clear(); }
+}

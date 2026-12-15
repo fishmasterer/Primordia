@@ -28,7 +28,8 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 public final class DevShots {
     private DevShots() {}
 
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots");
+    static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -52,6 +53,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || mc.screen != null && !(mc.screen instanceof StatusScreen)) return;
         tick++;
         var c = mc.player.connection;
+        if (HERD) {
+            herd(mc, c);
+            return;
+        }
         switch (tick) {
             case 40 -> {
                 mc.options.hideGui = true;
@@ -90,6 +95,60 @@ public final class DevShots {
             }
             case 400 -> shot(mc, "after-5-status-screen");
             case 420 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    /**
+     * {@code -Pshots=herd}: 24 wild creatures of one design in a line from 3 to 80 blocks away, so every level of
+     * detail is on screen; logs how many designs the client received and cached, then quits.
+     */
+    static void herd(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        switch (tick) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                c.sendCommand("time set 6000");
+                c.sendCommand("tp @s 0 -60 0 180 0");
+                c.sendCommand("kill @e[type=!player]");
+            }
+            case 60 -> {
+                var server = mc.getSingleplayerServer();
+                if (server == null) return;
+                server.execute(() -> {
+                    var level = server.overworld();
+                    var design = dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(new java.util.UUID(0, 0));
+                    for (int i = 0; i < 24; i++) {
+                        var e = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                        if (e == null) continue;
+                        double z = -3 - 77.0 * i / 23;
+                        e.moveTo(((i % 3) - 1) * 2.5, -60, z, 0, 0);
+                        e.setNoAi(true);
+                        e.setGenome(design);
+                        level.addFreshEntity(e);
+                    }
+                });
+                c.sendCommand("tp @s 0.5 -57.5 3 180 12");
+            }
+            case 160 -> {
+                shot(mc, "herd-1-line");
+                int creatures = 0, resolved = 0;
+                java.util.Set<Object> rigs = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+                for (var e : mc.level.entitiesForRendering()) {
+                    if (e instanceof dev.primordia.neoforge.entity.CreatureEntity ce) {
+                        creatures++;
+                        if (ce.genome().isPresent()) {
+                            resolved++;
+                            rigs.add(ce.rig());
+                        }
+                    }
+                }
+                org.slf4j.LoggerFactory.getLogger("primordia").info(
+                        "HERD: {} creatures, {} with a body, {} designs received, {} mesh caches, {} distinct rigs",
+                        creatures, resolved, dev.primordia.neoforge.species.ClientGenomes.size(), CreatureMeshes.size(), rigs.size());
+            }
+            case 170 -> c.sendCommand("tp @s 0.5 -59 -40 180 5");
+            case 230 -> shot(mc, "herd-2-middle");
+            case 240 -> mc.stop();
             default -> { }
         }
     }

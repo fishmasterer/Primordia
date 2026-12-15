@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', 'true'
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', project.property('shots') == 'herd' ? 'herd' : 'true'
 
         }
         server {
@@ -88,6 +88,13 @@ tasks.withType(JavaCompile).configureEach {
 
 // Renders the Tidepool look of the starter creature to PNG without starting the game:
 // ./gradlew lookPreview -Pout=/tmp/look.png -Pmode=sheet   (modes: sheet, grazer, parts, before, after)
+tasks.register('scaleBench', JavaExec) {
+    group = 'verification'
+    description = 'Times drawing a herd of one species before and after the shared mesh caches and distance LOD.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.ScaleBench'
+    args = [project.findProperty('creatures') ?: '24']
+}
 tasks.register('lookPreview', JavaExec) {
     group = 'verification'
     description = 'Renders creatures in the Tidepool look to a PNG (software rasteriser, no game needed).'
