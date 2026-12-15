@@ -43,6 +43,19 @@ public final class Stages {
         return Evolution.get(p).stages();
     }
 
+    /**
+     * Whether the player's stage allows a system ({@link dev.primordia.core.stage.StageRules}). Unhatched players are
+     * allowed nothing, so this also replaces "is the player hatched" checks.
+     */
+    public static boolean allows(net.minecraft.world.entity.player.Player p, dev.primordia.core.stage.StageRules.Feature f) {
+        return Forms.isEvolved(p) && dev.primordia.core.stage.StageRules.allows(Forms.get(p).stage(), f);
+    }
+
+    /** Whether the player is a Spawnling in the Tide Pool. */
+    public static boolean isSpawnling(net.minecraft.world.entity.player.Player p) {
+        return Forms.isEvolved(p) && dev.primordia.core.stage.StageRules.isSpawnling(Forms.get(p).stage());
+    }
+
     /** Whether the player has finished their stage and is waiting for the next one to ship. */
     public static boolean waitingForNext(ServerPlayer p) {
         return StageFlow.waitingForNext(current(p), progress(p).completed());

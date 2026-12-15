@@ -50,12 +50,25 @@ public final class SpeciesBook {
         if (before == null) {
             Species founded = Species.founded(player, founderBody, name, stage);
             after = new Species(speciesId, name, founded.founder(), founderBody, founderBody, 0, founded.owners(), stage).withBody(body);
+        } else if (dev.primordia.core.stage.Stage.order(stage) < dev.primordia.core.stage.Stage.order(before.stage())) {
+            // A late joiner in an earlier stage (a Spawnling in a tribe's species) neither drags the species back
+            // nor replaces its body with their larva; they only join it as an owner.
+            after = before.withOwner(player);
         } else {
-            after = before.withBody(body).withStage(stage).withOwner(player);
+            after = before.withBody(body).withStage(dev.primordia.core.stage.StageRules.later(before.stage(), stage)).withOwner(player);
         }
         if (after.equals(before)) return false;
         species.put(speciesId, after);
         return true;
+    }
+
+    /**
+     * A Spawnling crawled onto land: its land body becomes the species' founder body and current body, and the species
+     * moves on to the creature stage (never backwards, if another owner is already further on).
+     */
+    public boolean crawledOut(UUID speciesId, Genome landBody) {
+        return update(speciesId, s -> s.withFounderBody(landBody).withBody(landBody)
+                .withStage(dev.primordia.core.stage.StageRules.later(s.stage(), dev.primordia.core.stage.Stage.CREATURE)));
     }
 
     /** Changes a species; returns false if it doesn't exist or the change does nothing. */
