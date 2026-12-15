@@ -18,7 +18,7 @@ import java.util.Optional;
 
 /**
  * Loads hand-built part art from resource packs: assets/&lt;ns&gt;/parts/&lt;part&gt;/geo.json with texture.png,
- * mask.png and an optional glow.png beside it. The part id is &lt;ns&gt;:&lt;part&gt;. Reloads with F3+T.
+ * mask.png and an optional glow.png and anim.json beside it. The part id is &lt;ns&gt;:&lt;part&gt;. Reloads with F3+T.
  */
 public final class PartArtLoader implements ResourceManagerReloadListener {
     public static final PartArtLoader INSTANCE = new PartArtLoader();
@@ -44,7 +44,12 @@ public final class PartArtLoader implements ResourceManagerReloadListener {
                 Img glow = image(manager, ResourceLocation.fromNamespaceAndPath(geoLoc.getNamespace(), dir + "glow.png"));
                 if (tex == null || mask == null) throw new IOException("texture.png and mask.png are required");
                 String id = geoLoc.getNamespace() + ":" + part;
-                out.put(id, new PartArt(id, geo, tex, mask, glow));
+                var animRes = manager.getResource(ResourceLocation.fromNamespaceAndPath(geoLoc.getNamespace(), dir + "anim.json"));
+                dev.primordia.core.look.PartAnim anim = dev.primordia.core.look.PartAnim.NONE;
+                if (animRes.isPresent()) try (InputStream ain = animRes.get().open()) {
+                    anim = dev.primordia.core.look.PartAnim.parse(new String(ain.readAllBytes(), StandardCharsets.UTF_8));
+                }
+                out.put(id, new PartArt(id, geo, tex, mask, glow, anim));
             } catch (Exception ex) {
                 LOGGER.warn("Skipping part art {}: {}", geoLoc, ex.toString());
             }

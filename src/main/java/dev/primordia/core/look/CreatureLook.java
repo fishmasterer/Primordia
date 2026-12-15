@@ -162,6 +162,7 @@ public final class CreatureLook {
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null || def.slot() != PartSlot.EYES || p.seg() < 0.8 || !used.containsKey(p.partId())) continue;
+            if (stalked(used.get(p.partId()))) continue; // stalks stand on top of the head; no sockets in its face
             double[] e = eyeCentre(headW, headH, p.angleDeg(), mouthArt);
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
             List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
@@ -290,6 +291,7 @@ public final class CreatureLook {
         // Hand-built parts.
         boolean mouthModel = false;
         List<PartPlacement> placements = genome.parts();
+        boolean threat = attack > 0 && !face.downed();
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
@@ -299,10 +301,23 @@ public final class CreatureLook {
                 mouthModel = true;
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
-                double bite = attack <= 0 ? 0 : attack < 0.4 ? attack / 0.4 : Math.max(0, 1 - (attack - 0.4) / 0.2);
-                double chew = def.diet() == Diet.HERBIVORE && attack <= 0 ? 0.12 * Quirks.chew(seed, t) * (1 - moving) : 0;
-                double jaw = Math.max(0.7 * bite, face.downed() ? 0.25 : 0) + 0.06 * sniff + chew;
-                placeModel(out, art, socket, Map.of("jaw", jaw), 0, 0);
+                Map<String, Vec3> bp = new HashMap<>();
+                PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
+                double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff;
+                if (biteClip != null) {
+                    if (threat) add(bp, biteClip.sampleFraction(attack), 1);
+                } else {
+                    jaw = Math.max(0.7 * biteCurve(attack), jaw);
+                }
+                if (idleClip != null) {
+                    // The part's own idle (a jaw snap, a gulp, a beak clack) on a seeded timer while standing.
+                    double it = Quirks.burst(seed ^ art.partId().hashCode(), t, 5, 7, idleClip.length());
+                    if (it >= 0 && !threat && !face.downed()) add(bp, idleClip.sample(it), 1 - moving);
+                } else if (def.diet() == Diet.HERBIVORE && attack <= 0) {
+                    jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
+                }
+                add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
+                pose(out, art, socket, bp, 0, 0, 0);
                 drawn.add(i);
             }
         }
@@ -318,10 +333,28 @@ public final class CreatureLook {
                         : face.happy() ? Quirks.Eye.HAPPY
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
-                double du = expr.ordinal() * 12, dv = pupilRow * 7;
+                int[] stride = frameStride(art);
+                int row = pupilRow < pupilRows(art) ? pupilRow : 0;
+                double du = expr.ordinal() * stride[0], dv = row * stride[1];
+                double sin = Math.sin(Math.toRadians(p.angleDeg()));
+                if (stalked(art)) {
+                    // Stalks stand on top of the head and sway on springs: they lean back as the creature runs,
+                    // drift while it stands, and trail a turn of the head.
+                    double ex = Math.min(head.w / 2.0 - 2, Math.max(2, head.w / 2.0 * 0.45));
+                    for (double side : p.mirror() || Math.abs(sin) >= 0.2 ? (p.mirror() ? new double[]{1, -1} : new double[]{sin >= 0 ? 1 : -1}) : new double[]{0}) {
+                        double lean = 14 * moving + 5 * Math.sin(2 * Math.PI * 0.5 * t + side) * (1 - moving) + 10 * sniff;
+                        double sway = 7 * Math.sin(2 * Math.PI * 0.25 * t + 1.7 * side) - 18 * face.lookYaw();
+                        Map<String, Vec3> sp = new HashMap<>();
+                        for (GeoModel.Bone b : art.geo().bones()) if (b.name().startsWith("spring_")) sp.put(b.name(), new Vec3(lean, 0, sway * (side == 0 ? 1 : side)));
+                        Vec3 sx = side < 0 ? hRight.scale(-1) : hRight;
+                        Frame socket = new Frame(headFrame.at(side * ex, head.h / 2.0, -head.d / 2.0 + 3), sx, hy, hz);
+                        pose(out, art, socket, sp, du, dv, 0);
+                    }
+                    drawn.add(i);
+                    continue;
+                }
                 double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
                 double ex = e[0], ey = e[1];
-                double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
                     eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv);
                 } else {
@@ -333,15 +366,44 @@ public final class CreatureLook {
             }
         }
 
-        // Surface details (spikes and the like): stand on the kit's surface, +Y outward, -Z toward the head.
+        // Surface details and body armour (spikes, horns, frills, quills, plates): stand on the kit's surface, +Y
+        // outward, -Z toward the head. Placed at the head end (seg 0.84 and up) they ride the head. Frills, crests
+        // and quills flare when the creature attacks and now and then on their own; plates brace.
         for (int i = 0; i < placements.size(); i++) {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (art == null || def == null || def.slot() != PartSlot.DETAIL) continue;
+            if (art == null || def == null || (def.slot() != PartSlot.DETAIL && def.slot() != PartSlot.BODY)) continue;
             int handle = (int) Math.round((p.scale() - 1) * 4);
-            placeModel(out, art, surface(spine, p.seg(), p.angleDeg()), Map.of(), 0, 0, handle);
-            if (p.mirror()) placeModel(out, art, surface(spine, p.seg(), 360 - p.angleDeg()), Map.of(), 0, 0, handle);
+            Map<String, Vec3> bp = new HashMap<>();
+            PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
+            if (flare != null) {
+                double ft = Quirks.burst(seed ^ (art.partId().hashCode() * 31L), t, 9, 9, flare.length());
+                if (threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
+                else if (ft >= 0 && !face.downed()) add(bp, flare.sample(ft), 1 - 0.5 * moving);
+            }
+            if (idle != null && !face.downed()) add(bp, idle.sample(t), 1);
+            PartAnim.Clip brace = art.anim().clip("brace");
+            if (brace != null && threat) add(bp, brace.sampleFraction(attack), 1);
+            boolean onHead = p.seg() >= HEAD_SEG;
+            Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
+            pose(out, art, f, bp, 0, 0, handle);
+            if (p.mirror()) {
+                Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
+                pose(out, art, m, bp, 0, 0, handle);
+            }
+            drawn.add(i);
+        }
+
+        // Arms with art: upper and lower arm stretch between the swung joints; the hand keeps its pixels and its
+        // fingers follow the grip (open as the arm reaches, snapping shut at the end of a strike).
+        for (int i = 0; i < placements.size(); i++) {
+            PartPlacement p = placements.get(i);
+            PartArt art = arts.get(p.partId());
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (art == null || def == null || def.slot() != PartSlot.ARM) continue;
+            arm(out, art, spine, rig, p, def, p.angleDeg(), 0, motion, attack);
+            if (p.mirror()) arm(out, art, spine, rig, p, def, 360 - p.angleDeg(), 1, motion, attack);
             drawn.add(i);
         }
 
@@ -367,6 +429,113 @@ public final class CreatureLook {
             else leg(out, art, sheetAt.get(id), leg, spine, leg.leg().reach() / Math.max(1e-6, def.reach()));
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn);
+    }
+
+    /** Details placed at or past this spine position sit on the head instead of the neck. */
+    static final double HEAD_SEG = 0.84;
+
+    /** Adds a clip pose to a pose, scaled by k (0 leaves it out). */
+    static void add(Map<String, Vec3> pose, Map<String, Vec3> clip, double k) {
+        if (k <= 0) return;
+        for (var e : clip.entrySet()) pose.merge(e.getKey(), e.getValue().scale(k), Vec3::add);
+    }
+
+    /** The jaw opening of a plain bite, 0..1: opens over the first 40% of the swing and snaps shut. */
+    static double biteCurve(double attack) {
+        return attack <= 0 ? 0 : attack < 0.4 ? attack / 0.4 : Math.max(0, 1 - (attack - 0.4) / 0.2);
+    }
+
+    /** How far apart an eye part's expression frames (u) and pupil rows (v) sit on its sheet. */
+    static int[] frameStride(PartArt art) {
+        GeoModel g = art.geo();
+        if (g.frameU() > 0) return new int[]{g.frameU(), g.frameV()};
+        GeoModel.Cube c = g.bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+        if (c == null) return new int[]{0, 0};
+        return new int[]{(int) (2 * c.size().z() + 2 * c.size().x()), (int) (c.size().z() + c.size().y())};
+    }
+
+    /** How many pupil rows (round, bar, slit) an eye sheet holds; parts with one row use it for every diet. */
+    static int pupilRows(PartArt art) {
+        int[] s = frameStride(art);
+        if (s[1] <= 0) return 1;
+        int bottom = 0;
+        for (GeoModel.Bone b : art.geo().bones()) {
+            if (!art.geo().under(b, "eye")) continue;
+            for (GeoModel.Cube c : b.cubes()) bottom = Math.max(bottom, c.v() + (int) (c.size().z() + c.size().y()));
+        }
+        return Math.max(1, 1 + (art.geo().textureHeight() - bottom) / s[1]);
+    }
+
+    /** Eyes on spring stalks stand on top of the head rather than sitting in its front face. */
+    static boolean stalked(PartArt art) {
+        return art.geo().bones().stream().anyMatch(b -> b.name().startsWith("spring_"));
+    }
+
+    /**
+     * A frame on the head's surface: seg picks the spot from the back of the head (0.84) to its front (1.0), the
+     * angle goes around it (0 = top, 90 = right). +Y is outward, -Z toward the snout.
+     */
+    static Frame headSurface(Frame head, Piece hp, double seg, double angleDeg) {
+        double along = clamp((seg - HEAD_SEG) / (1 - HEAD_SEG), 0, 1);
+        double mz = clamp(hp.d / 2.0 - along * hp.d, -hp.d / 2.0 + 2, hp.d / 2.0 - 1.5);
+        double a = Math.toRadians(angleDeg);
+        Vec3 radial = head.y().scale(Math.cos(a)).add(head.x().scale(Math.sin(a))).normalize();
+        double hw = hp.w / 2.0, hh = hp.h / 2.0;
+        double dist = Math.min(Math.abs(Math.sin(a)) < 1e-6 ? 1e9 : hw / Math.abs(Math.sin(a)),
+                Math.abs(Math.cos(a)) < 1e-6 ? 1e9 : hh / Math.abs(Math.cos(a)));
+        Vec3 o = head.at(0, 0, mz).add(radial.scale(dist * PX));
+        return new Frame(o, radial.cross(head.z()).normalize(), radial, head.z());
+    }
+
+    /**
+     * One arm from its art: ik_upper and ik_lower stretch between the shoulder, elbow and wrist that
+     * {@link BodyMesher#armJoints} swings; the hand bone (with any grip_* fingers) is placed at the wrist, its -Y
+     * along the forearm and its front (-Z) toward the palm. The grip clip runs from open (0) to closed (1).
+     */
+    private void arm(List<OrientedBox> out, PartArt art, BodyMesher.Spine spine, CreatureRig rig, PartPlacement p, PartDefinition def,
+                     double angleDeg, int side, CreatureRig.Motion motion, double attack) {
+        double seg = clamp(p.seg(), 0, 1);
+        Vec3 fwd = spine.tangentAt(seg);
+        Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
+        Frame shoulderAt = surface(spine, seg, angleDeg);
+        double reach = def.reach() * p.scale();
+        // Start 1.5 px inside the body so the shoulder never shows a gap.
+        Vec3 shoulder = shoulderAt.o().sub(radial.scale(1.5 * PX)).add(p.offset());
+        BodyMesher.ArmJoints j = BodyMesher.armJoints(shoulder, fwd, radial, reach, motion, attack, side);
+        int[] at = sheetAt.get(art.partId());
+        GeoModel.Cube upper = art.geo().bone("ik_upper").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+        GeoModel.Cube lower = art.geo().bone("ik_lower").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+        Vec3 lateral = j.lateral();
+        if (upper != null) armLimb(out, at, upper, j.shoulder(), j.elbow(), lateral, radial);
+        if (lower != null) armLimb(out, at, lower, j.elbow(), j.wrist(), lateral, radial);
+        GeoModel.Bone hand = art.geo().bone("hand").orElse(null);
+        if (hand == null) return;
+        Vec3 y = j.foreDir().scale(-1);
+        Vec3 z = BodyMesher.rotate(j.foreDir(), lateral, -Math.PI / 2);
+        z = z.sub(y.scale(z.dot(y))).normalize();
+        Vec3 x = z.cross(y).normalize();
+        if (x.dot(radial) < 0) x = x.scale(-1);
+        // The hand bone's pivot lands on the wrist.
+        Vec3 hp = hand.pivot();
+        Vec3 o = j.wrist().sub(x.scale(hp.x() * PX)).sub(y.scale(hp.y() * PX)).add(z.scale(hp.z() * PX));
+        Map<String, Vec3> pose = new HashMap<>();
+        PartAnim.Clip grip = art.anim().clip("grip");
+        if (grip != null) add(pose, grip.sampleFraction(j.angles().grip()), 1);
+        posePart(out, art, new Frame(o, x, y, z), pose, b -> art.geo().under(b, "hand"));
+    }
+
+    /** An arm bone's cube stretched between two joints; it keeps its pixel width and depth. */
+    private void armLimb(List<OrientedBox> out, int[] at, GeoModel.Cube c, Vec3 top, Vec3 bottom, Vec3 lateral, Vec3 radial) {
+        Vec3 d = top.sub(bottom);
+        double len = d.length();
+        if (len < 1e-6) return;
+        Vec3 ay = d.scale(1 / len);
+        Vec3 az = ay.cross(lateral);
+        az = az.length() < 1e-6 ? new Vec3(0, 0, 1) : az.normalize();
+        Vec3 ax = ay.cross(az).normalize();
+        if (ax.dot(radial) < 0) ax = ax.scale(-1);
+        out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, c.size().x() * PX / 2, len / 2 + 0.5 * PX, c.size().z() * PX / 2,
+                Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
     }
 
     /**
@@ -437,11 +606,32 @@ public final class CreatureLook {
     }
 
     void placeModel(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Double> boneAngles, double du, double dv, int handlePx) {
+        Map<String, Vec3> pose = new HashMap<>();
+        for (var e : boneAngles.entrySet()) pose.put(e.getKey(), new Vec3(-Math.toDegrees(e.getValue()), 0, 0));
+        pose(out, art, socket, pose, du, dv, handlePx);
+    }
+
+    /**
+     * Places a part's cubes on a socket frame in a pose: per bone, Euler degrees in model space (the clip
+     * convention of {@link PartAnim}), added to the bone's rest rotation and applied about its pivot, children
+     * carried by their parents. Only cubes under the bone named eye take the expression frame shift (du, dv).
+     */
+    void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv, int handlePx) {
+        pose(out, art, socket, pose, du, dv, handlePx, b -> true);
+    }
+
+    private void posePart(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, java.util.function.Predicate<GeoModel.Bone> which) {
+        pose(out, art, socket, pose, 0, 0, 0, which);
+    }
+
+    private void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv, int handlePx,
+                      java.util.function.Predicate<GeoModel.Bone> which) {
         int[] at = sheetAt.get(art.partId());
-        for (GeoModel.Bone b : art.geo().bones()) {
-            double angle = boneAngles.getOrDefault(b.name(), 0.0);
+        GeoModel geo = art.geo();
+        for (GeoModel.Bone b : geo.bones()) {
+            if (!which.test(b)) continue;
             int grow = b.name().startsWith("handle_") ? handlePx : 0;
-            Vec3 pivot = socket.at(b.pivot().x(), b.pivot().y(), b.pivot().z());
+            boolean framed = (du != 0 || dv != 0) && geo.under(b, "eye");
             for (GeoModel.Cube c : b.cubes()) {
                 Vec3 size = c.size().add(new Vec3(0, grow, 0));
                 Vec3 mc = c.origin().add(size.scale(0.5));
@@ -454,24 +644,30 @@ public final class CreatureLook {
                     ey = turn(ey, r);
                     en = turn(en, r);
                 }
+                // Then each bone from this one up to the root turns it about its pivot.
+                for (GeoModel.Bone k = b; k != null; k = k.parent() == null ? null : geo.bone(k.parent()).orElse(null)) {
+                    Vec3 r = k.rotation().add(pose.getOrDefault(k.name(), Vec3.ZERO));
+                    if (r.length() < 1e-9) continue;
+                    mc = k.pivot().add(turn(mc.sub(k.pivot()), r));
+                    ex = turn(ex, r);
+                    ey = turn(ey, r);
+                    en = turn(en, r);
+                }
                 Vec3 centre = socket.at(mc.x(), mc.y(), mc.z());
                 Vec3 ax = dir(socket, ex), ay = dir(socket, ey), az = dir(socket, en);
-                if (angle != 0) {
-                    Vec3 axis = socket.x().normalize();
-                    centre = pivot.add(BodyMesher.rotate(centre.sub(pivot), axis, angle));
-                    ax = BodyMesher.rotate(ax, axis, angle);
-                    ay = BodyMesher.rotate(ay, axis, angle);
-                    az = BodyMesher.rotate(az, axis, angle);
-                }
                 double inf = c.inflate() * PX;
                 boolean lit = art.glow() != null;
                 Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
-                if (du != 0 || dv != 0) skin = skin.shifted(du, dv);
-                out.add(OrientedBox.skinned(centre, ax, ay, az, size.x() * PX / 2 + inf, size.y() * PX / 2 + inf,
-                        size.z() * PX / 2 + inf, skin));
+                if (framed) skin = skin.shifted(du, dv);
+                // Flat parts are zero-thickness planes; keep a hair of depth so the box stays well formed.
+                out.add(OrientedBox.skinned(centre, ax, ay, az, Math.max(size.x() * PX / 2 + inf, PLANE),
+                        Math.max(size.y() * PX / 2 + inf, PLANE), Math.max(size.z() * PX / 2 + inf, PLANE), skin));
             }
         }
     }
+
+    /** Half-thickness of a zero-thickness plane, in blocks (0.01 px, as the style guide allows). */
+    static final double PLANE = 0.01 * PX;
 
     /** A model-space direction in the socket's rig frame (model -Z is the frame's forward). */
     private static Vec3 dir(Frame f, Vec3 v) {
