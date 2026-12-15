@@ -1,0 +1,109 @@
+package dev.primordia.core;
+
+import dev.primordia.core.nest.MigrationRules;
+import dev.primordia.core.nest.RaidRules;
+import dev.primordia.core.progress.Diet;
+
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/** Dependency-free checks for Nest migration and raids (0.11.0). Run with {@code ./gradlew nestTests}. */
+public final class NestTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        scentsComeAtLevelsTwoToFour();
+        sitesAreThreeToSixHundredBlocksAway();
+        migrationNeedsHalfThePackInThreeDays();
+        raidsFollowTheNightRules();
+        raidersComeFromAngeredSpecies();
+        rewardsFitTheDnaBudget();
+        System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void scentsComeAtLevelsTwoToFour() {
+        check("level 1 gives none", MigrationRules.newScentLevel(0, 1) == 0);
+        check("level 2 gives one", MigrationRules.newScentLevel(0, 2) == 2);
+        check("given already", MigrationRules.newScentLevel(2, 2) == 0);
+        check("skipping 3 gives only 4", MigrationRules.newScentLevel(2, 4) == 4);
+        check("level 5 gives none new", MigrationRules.newScentLevel(4, 5) == 0);
+        check("a level-5 save gets the level 4 scent once", MigrationRules.newScentLevel(0, 5) == 4);
+        check("rewards grow", MigrationRules.rewardDna(2) < MigrationRules.rewardDna(3) && MigrationRules.rewardDna(3) < MigrationRules.rewardDna(4));
+    }
+
+    static void sitesAreThreeToSixHundredBlocksAway() {
+        Random rng = new Random(7);
+        boolean ok = true;
+        for (int i = 0; i < 2000; i++) {
+            int[] o = MigrationRules.siteOffset(rng);
+            double d = Math.sqrt((double) o[0] * o[0] + (double) o[1] * o[1]);
+            if (d < MigrationRules.MIN_DISTANCE - 1 || d > MigrationRules.MAX_DISTANCE + 1) ok = false;
+        }
+        check("sites 300 to 600 blocks away", ok);
+        check("herbivores look for plants", MigrationRules.fittingTags(Diet.HERBIVORE).contains("minecraft:is_forest"));
+        check("carnivores look for hunting grounds", MigrationRules.fittingTags(Diet.CARNIVORE).contains("minecraft:is_taiga"));
+        check("omnivores take any land", MigrationRules.fittingTags(Diet.OMNIVORE).isEmpty());
+        check("water is avoided", MigrationRules.AVOID_TAGS.contains("minecraft:is_ocean"));
+    }
+
+    static void migrationNeedsHalfThePackInThreeDays() {
+        check("lone player needs no pack", MigrationRules.requiredPack(0) == 0);
+        check("half of 1 rounds up", MigrationRules.requiredPack(1) == 1);
+        check("half of 4", MigrationRules.requiredPack(4) == 2);
+        check("half of 5 rounds up", MigrationRules.requiredPack(5) == 3);
+        check("on the spot", MigrationRules.arrived(10, -20));
+        check("too far", !MigrationRules.arrived(40, 0));
+        check("in time", !MigrationRules.expired(1000, 1000 + MigrationRules.WINDOW_TICKS));
+        check("too late", MigrationRules.expired(1000, 1001 + MigrationRules.WINDOW_TICKS));
+    }
+
+    static void raidsFollowTheNightRules() {
+        check("dusk is night", RaidRules.isNight(13000));
+        check("noon is not", !RaidRules.isNight(6000));
+        check("day 2 night", RaidRules.isNight(2 * 24000 + 18000) && RaidRules.day(2 * 24000 + 18000) == 2);
+        long never = Long.MIN_VALUE / 2;
+        check("level 1 is never raided", !RaidRules.eligible(true, 1, 10, 5, never));
+        check("level 2 near the Nest can be", RaidRules.eligible(true, 2, 10, 5, never));
+        check("owner away", !RaidRules.eligible(true, 3, 129, 5, never));
+        check("config off", !RaidRules.eligible(false, 3, 10, 5, never));
+        check("never two nights running", !RaidRules.eligible(true, 3, 10, 5, 4));
+        check("two nights later is fine", RaidRules.eligible(true, 3, 10, 6, 4));
+        check("10% chance", RaidRules.rolls(0.099) && !RaidRules.rolls(0.1));
+        check("raid sizes", RaidRules.raiders(2) == 3 && RaidRules.raiders(5) == 4);
+        check("a stack of food", RaidRules.foodTaken(200) == 64 && RaidRules.foodTaken(20) == 20 && RaidRules.foodTaken(0) == 0);
+        check("30 s warning", RaidRules.WARNING_TICKS == 600);
+    }
+
+    static void raidersComeFromAngeredSpecies() {
+        var rep = Map.of("a", -20, "b", -70, "c", 50, "d", -90);
+        check("lowest known angered species", RaidRules.raidingSpecies(rep, Set.of("a", "b", "c")).orElse("").equals("b"));
+        check("unknown bodies are skipped", RaidRules.raidingSpecies(rep, Set.of("c")).isEmpty());
+        check("neutral species don't raid", RaidRules.raidingSpecies(Map.of("x", -5), Set.of("x")).isEmpty());
+        check("wary species do", RaidRules.raidingSpecies(Map.of("x", -10), Set.of("x")).orElse("").equals("x"));
+    }
+
+    static void rewardsFitTheDnaBudget() {
+        // Simulated: 10% a night, never two in a row, three nights an hour.
+        Random rng = new Random(3);
+        int raids = 0, nights = 300_000;
+        boolean last = false;
+        for (int i = 0; i < nights; i++) {
+            boolean raid = !last && rng.nextDouble() < RaidRules.NIGHTLY_CHANCE;
+            if (raid) raids++;
+            last = raid;
+        }
+        double perHour = raids * 3.0 / nights;
+        check("raids per hour matches the model (" + perHour + " vs " + RaidRules.raidsPerHour() + ")",
+                Math.abs(perHour - RaidRules.raidsPerHour()) < 0.01);
+        // Both together stay a small part of the 400 to 700 DNA an hour target.
+        double extra = RaidRules.dnaPerHour() + MigrationRules.dnaPerHour(8);
+        check("migration and raids add 30 to 80 DNA an hour (" + extra + ")", extra >= 30 && extra <= 80);
+        check("both raid routes pay the same", RaidRules.DEFENDED_DNA == RaidRules.CALMED_DNA);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+}

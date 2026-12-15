@@ -18,10 +18,10 @@ import java.util.UUID;
 
 /**
  * A Nest's state: who owns it, the food stored in it, and the herd that waits there (befriended creatures that
- * didn't fit in your pack). Raids and migration in 0.9.1 build on this.
+ * didn't fit in your pack). Raids take from its food store and migration adds herd room (0.11.0).
  */
 public class NestBlockEntity extends BlockEntity {
-    /** Creatures that can wait at a Nest. */
+    /** Creatures that can wait at a new Nest. Migration adds to it ({@link #herdCapacity()}). */
     public static final int HERD_CAPACITY = 6;
     /** Food points a Nest holds (one point per hunger point of food). */
     public static final int FOOD_CAPACITY = 200;
@@ -35,6 +35,8 @@ public class NestBlockEntity extends BlockEntity {
     @Nullable private UUID owner;
     private String ownerName = "";
     private int food;
+    /** Extra herd room earned by founding this Nest on a migration. */
+    private int extraHerd;
     private final ListTag herd = new ListTag();
 
     public NestBlockEntity(BlockPos pos, BlockState state) {
@@ -69,11 +71,27 @@ public class NestBlockEntity extends BlockEntity {
         return added;
     }
 
+    /** Takes up to {@code points} food from the store (a raid); returns how much was taken. */
+    public int takeFood(int points) {
+        int taken = Math.max(0, Math.min(points, food));
+        food -= taken;
+        if (taken > 0) setChanged();
+        return taken;
+    }
+
     public int herdSize() { return herd.size(); }
+
+    /** How many creatures can wait here. */
+    public int herdCapacity() { return HERD_CAPACITY + extraHerd; }
+
+    public void addHerdCapacity(int extra) {
+        extraHerd += Math.max(0, extra);
+        setChanged();
+    }
 
     /** Sends a creature to wait here. False if the herd is full. */
     public boolean store(CreatureEntity c) {
-        if (herd.size() >= HERD_CAPACITY) return false;
+        if (herd.size() >= herdCapacity()) return false;
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
         tag.remove("UUID");
@@ -139,6 +157,7 @@ public class NestBlockEntity extends BlockEntity {
         if (owner != null) tag.putUUID("Owner", owner);
         tag.putString("OwnerName", ownerName);
         tag.putInt("Food", food);
+        tag.putInt("ExtraHerd", extraHerd);
         tag.put("Herd", herd.copy());
     }
 
@@ -148,6 +167,7 @@ public class NestBlockEntity extends BlockEntity {
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         ownerName = tag.getString("OwnerName");
         food = tag.getInt("Food");
+        extraHerd = tag.getInt("ExtraHerd");
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
     }

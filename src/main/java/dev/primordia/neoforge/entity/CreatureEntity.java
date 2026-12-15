@@ -214,7 +214,8 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private boolean isWildHerbivore() {
-        return !isTame() && genome != null && diet() == Diet.HERBIVORE;
+        // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
+        return !isTame() && genome != null && diet() == Diet.HERBIVORE && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
     // ---- genome ------------------------------------------------------------------------------------------

@@ -63,7 +63,7 @@ parts of each that are out of date.
 | 0.8.1 | Tuning from the first play test, part costs, full balance model | Model, part costs and gear balance built; play-test fixes still to come |
 | 0.9.0 | Nest, teams without commands, journal | Nest (PR 6), teams (PR 8) and journal data (PR 9) built; journal screen planned |
 | 0.10.0 | Creature-stage goal: alphas, one apex, play style, completion | Planned |
-| 0.11.0 | Nest migration and raids | Planned |
+| 0.11.0 | Nest migration and raids | Built on a branch (Migration Scent, raids on the Nest food store), passes core and game tests, not yet played |
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
 

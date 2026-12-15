@@ -33,7 +33,7 @@ public final class Nests {
     /** True if the player's home Nest has room for one more waiting creature. */
     public static boolean hasRoom(ServerPlayer p) {
         NestBlockEntity nest = home(p);
-        return nest != null && nest.herdSize() < NestBlockEntity.HERD_CAPACITY;
+        return nest != null && nest.herdSize() < nest.herdCapacity();
     }
 
     /** Sends a creature you've befriended to wait at your home Nest. False if there is no Nest or it's full. */
@@ -41,7 +41,7 @@ public final class Nests {
         NestBlockEntity nest = home(p);
         if (nest == null || !nest.store(c)) return false;
         p.sendSystemMessage(Component.literal(c.getName().getString() + " doesn't fit in your pack, so it heads to your Nest ("
-                + nest.herdSize() + "/" + NestBlockEntity.HERD_CAPACITY + " waiting). Sneak and right-click the Nest to call it out.")
+                + nest.herdSize() + "/" + nest.herdCapacity() + " waiting). Sneak and right-click the Nest to call it out.")
                 .withStyle(ChatFormatting.GREEN));
         return true;
     }

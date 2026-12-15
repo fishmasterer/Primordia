@@ -119,7 +119,7 @@ public class NestBlock extends BaseEntityBlock {
                 if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
             } else {
                 sp.displayClientMessage(Component.literal(nest.ownerName() + "'s Nest: food " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY
-                        + ", waiting " + nest.herdSize() + "/" + NestBlockEntity.HERD_CAPACITY
+                        + ", waiting " + nest.herdSize() + "/" + nest.herdCapacity()
                         + (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
             }
             return InteractionResult.CONSUME;
