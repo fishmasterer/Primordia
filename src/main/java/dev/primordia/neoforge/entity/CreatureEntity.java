@@ -238,11 +238,18 @@ public class CreatureEntity extends TamableAnimal {
         refreshDimensions();
     }
 
+    /** Joining a pack drops the wild health bonus (see CombatRules.WILD_HEALTH_MULTIPLIER). */
+    @Override
+    protected void applyTamingSideEffects() {
+        super.applyTamingSideEffects();
+        if (!level().isClientSide && genome != null) applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+    }
+
     private void applyStats(CreatureProfile p) {
         abilities = Set.copyOf(p.abilities());
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         Stats s = p.stats();
-        setBase(Attributes.MAX_HEALTH, s.health());
+        setBase(Attributes.MAX_HEALTH, isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER);
         setBase(Attributes.MOVEMENT_SPEED, s.speed());
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());

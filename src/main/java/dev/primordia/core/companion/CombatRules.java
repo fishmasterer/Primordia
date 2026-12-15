@@ -117,6 +117,33 @@ public final class CombatRules {
 
     // ---- balance check --------------------------------------------------------------------------------------
 
+    // ---- vanilla gear (0.8.1) -------------------------------------------------------------------------------
+
+    /** Share of the smaller of body attack and weapon damage that still counts when both are present. */
+    public static final double WEAPON_OVERLAP = 0.25;
+    /** Share of the smaller of body defence and worn armour that still counts when both are present. */
+    public static final double ARMOUR_OVERLAP = 0.5;
+
+    /**
+     * Gear and body don't simply stack: the bigger of the two counts in full, and only a share of the smaller.
+     * So a fanged body holding a sword hits a bit harder than the sword alone, not as hard as both together.
+     *
+     * @param body the body's bonus (attack above 1, or defence points)
+     * @param gear the held weapon's attack bonus, or the worn armour's points
+     * @return the body modifier to apply on top of the gear
+     */
+    public static double bodyBonusWithGear(double body, double gear, double overlap) {
+        body = Math.max(0, body);
+        gear = Math.max(0, gear);
+        return Math.max(0, body - gear) + overlap * Math.min(body, gear);
+    }
+
+    /**
+     * Wild creatures are tougher than the same design in your pack, so a player with tier-appropriate gear needs
+     * 3 to 6 hits (checked against real wild designs in the game tests). Pack creatures keep their part stats.
+     */
+    public static final double WILD_HEALTH_MULTIPLIER = 2.2;
+
     /** Hits to kill a mob with {@code health} half-hearts and {@code armour} armour points (vanilla formula, no toughness). */
     public static int hitsToKill(double damage, double health, double armour) {
         if (damage <= 0) return Integer.MAX_VALUE;
