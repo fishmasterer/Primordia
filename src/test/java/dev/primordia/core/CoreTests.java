@@ -116,6 +116,7 @@ public final class CoreTests {
         socialPath();
         movementFeel();
         bodyFit();
+        teams();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -553,6 +554,54 @@ public final class CoreTests {
         check("walking doesn't pitch", run(rig, 1.6, 30, move(0.1, 0.1, true, 0, 1, false, false)).pitch(1f) == 0 && A != null);
     }
 
+    // ---- teams (0.9.0) -------------------------------------------------------------------------------------
+
+    static void teams() {
+        dev.primordia.core.team.TeamRoster r = new dev.primordia.core.team.TeamRoster();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID(), d = UUID.randomUUID();
+        check("charm on yourself does nothing", r.invite(a, a, 0, 8) == dev.primordia.core.team.TeamRoster.Result.SELF);
+        check("first use invites", r.invite(a, b, 0, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED);
+        check("an invite alone is not a team", !r.allied(a, b) && r.teamOf(a).isEmpty());
+        check("invite is waiting", r.hasInvite(a, b, 10));
+        check("answering forms the team", r.invite(b, a, 20, 8) == dev.primordia.core.team.TeamRoster.Result.JOINED && r.allied(a, b));
+        check("teammates both ways", r.allied(b, a) && r.membersWith(a).equals(List.of(a, b)));
+        check("again says already teammates", r.invite(a, b, 30, 8) == dev.primordia.core.team.TeamRoster.Result.ALREADY_TEAMMATES);
+        check("a stranger is not allied", !r.allied(a, c) && r.membersWith(c).equals(List.of(c)));
+        // A late answer does nothing: the invite expired.
+        check("c invited", r.invite(c, a, 100, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED);
+        long late = 100 + dev.primordia.core.team.TeamRoster.INVITE_TICKS;
+        check("expired invite is gone", !r.hasInvite(c, a, late));
+        check("late answer is a new invite", r.invite(a, c, late, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED && !r.allied(a, c));
+        check("answering a member's invite joins their team", r.invite(c, a, late + 5, 8) == dev.primordia.core.team.TeamRoster.Result.JOINED
+                && r.allied(b, c) && r.membersWith(b).size() == 3);
+        // The size cap.
+        dev.primordia.core.team.TeamRoster small = new dev.primordia.core.team.TeamRoster();
+        small.invite(a, b, 0, 2);
+        small.invite(b, a, 0, 2);
+        check("a full team refuses invites", small.invite(a, c, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL);
+        check("and refuses joiners", small.invite(c, b, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL && !small.allied(b, c));
+        // Two teams can't merge.
+        small.invite(c, d, 0, 8);
+        small.invite(d, c, 0, 8);
+        check("second team formed", small.allied(c, d));
+        check("two teams can't merge", small.invite(a, c, 0, 8) == dev.primordia.core.team.TeamRoster.Result.BOTH_IN_TEAMS);
+        // Leaving.
+        check("leaving a pair dissolves it", small.leave(a).equals(Set.of(b)) && small.teamOf(b).isEmpty() && !small.allied(a, b));
+        check("leaving with no team is harmless", small.leave(a).isEmpty());
+        check("leaving three leaves two", r.leave(a).equals(Set.of(b, c)) && r.allied(b, c) && !r.allied(a, b));
+        // Save and load.
+        dev.primordia.core.team.TeamRoster copy = new dev.primordia.core.team.TeamRoster();
+        r.teams().forEach(copy::restore);
+        small.teams().forEach(copy::restore);
+        check("restored teams keep members", copy.allied(b, c) && !copy.allied(a, b) && copy.teams().size() == 1);
+        dev.primordia.core.team.TeamRoster bad = new dev.primordia.core.team.TeamRoster();
+        bad.restore(UUID.randomUUID(), List.of(a));
+        check("a saved team of one is dropped", bad.teams().isEmpty() && bad.teamOf(a).isEmpty());
+        bad.restore(UUID.randomUUID(), List.of(a, b));
+        bad.restore(UUID.randomUUID(), List.of(a, c, d));
+        check("a player is never on two teams", bad.allied(a, b) && bad.allied(c, d) && !bad.allied(a, c));
+    }
+
     static void bodyFit() {
         var F = dev.primordia.core.anim.BodyFit.class;
         var fit = dev.primordia.core.anim.BodyFit.of(gravelback(), PARTS);
@@ -676,20 +725,41 @@ public final class CoreTests {
         check("fossil parts take about 7-11 hours to collect (" + fossilHours + ")", fossilHours >= 7 && fossilHours <= 11);
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
-        // Part prices track complexity, so a full 100-complexity body costs roughly 300-550 DNA.
+        // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).
         boolean fair = true;
+        int total = 0;
+        double ratioSum = 0;
+        int found = 0;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
                 String json = java.nio.file.Files.readString(f);
-                if (json.contains("\"starter\"")) continue;
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
+                total += cost;
+                if (json.contains("\"starter\"")) continue;
                 double ratio = cost / (double) c;
-                if (ratio < 2.5 || ratio > 5.5) { fair = false; System.out.println("  price out of line: " + f.getFileName() + " " + ratio); }
+                ratioSum += ratio;
+                found++;
+                if (ratio < 5 || ratio > 9) { fair = false; System.out.println("  price out of line: " + f.getFileName() + " " + ratio); }
             }
         } catch (java.io.IOException e) {
             fair = false;
         }
-        check("every found part costs 2.5-5.5 DNA per complexity point", fair);
+        check("every found part costs 5-9 DNA per complexity point", fair);
+        check("all parts together cost about 2,000 DNA (" + total + ")", total >= 1900 && total <= 2100);
+        double body = 100 * ratioSum / Math.max(1, found);
+        check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
+        // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
+        double[] reach = new double[dev.primordia.core.progress.DnaRewards.LEVEL_DNA.length];
+        double sum = 0;
+        for (int h = 0; h < now.size(); h++) {
+            double before = sum;
+            sum += now.get(h).total();
+            for (int l = 1; l < reach.length; l++)
+                if (reach[l] == 0 && sum >= dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l]) reach[l] = h + (dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l] - before) / now.get(h).total();
+        }
+        System.out.printf("  levels reached at hours: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", reach[1], reach[2], reach[3], reach[4]);
+        check("level 5 takes 6 to 10 hours (" + String.format("%.1f", reach[4]) + ")", reach[4] >= 6 && reach[4] <= 10);
+        check("level 2 takes 30 to 60 minutes (" + String.format("%.2f", reach[1]) + ")", reach[1] >= 0.5 && reach[1] <= 1.0);
     }
 
     static int jsonInt(String json, String key) {
@@ -911,6 +981,15 @@ public final class CoreTests {
         check("a lunge is a strong opener but not a one-shot", fangsLunge >= 3);
         int heavy = dev.primordia.core.companion.CombatRules.hitsToKill(12 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE, 40, 0);
         check("even a maxed-out lunge needs two hits on an enderman", heavy >= 2);
+        // Vanilla gear (0.8.1): body and gear don't simply stack.
+        var CR = dev.primordia.core.companion.CombatRules.class;
+        double fangsBody = 4; // fangs: attack 5, so 4 above a bare hand
+        double withIron = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(fangsBody, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        check("fangs plus an iron sword hit a bit harder than the sword, far below both stacked (" + withIron + ")", withIron > 6 && withIron <= 7.5 && CR != null);
+        check("a bare body keeps its full attack", dev.primordia.core.companion.CombatRules.bodyBonusWithGear(fangsBody, 0, 0.25) == fangsBody);
+        // Same-tier wild creatures (20 to 40 health, 2 to 6 armour) take 3 to 6 hits from a player with an iron sword.
+        double plated = dev.primordia.core.companion.CombatRules.bodyBonusWithGear(8, 15, dev.primordia.core.companion.CombatRules.ARMOUR_OVERLAP);
+        check("plated body in iron armour: armour 15 plus 4, not 23", 15 + plated == 19);
         check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
                 < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
                 && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);
@@ -964,8 +1043,8 @@ public final class CoreTests {
                 && dev.primordia.core.social.Reputation.band(70) == dev.primordia.core.social.Reputation.Band.ALLIED && R != null);
         check("reputation clamps", dev.primordia.core.social.Reputation.clamp(250) == 100 && dev.primordia.core.social.Reputation.clamp(-250) == -100);
 
-        check("level thresholds", dev.primordia.core.progress.DnaRewards.level(299) == 1 && dev.primordia.core.progress.DnaRewards.level(300) == 2
-                && dev.primordia.core.progress.DnaRewards.level(4000) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
+        check("level thresholds", dev.primordia.core.progress.DnaRewards.level(499) == 1 && dev.primordia.core.progress.DnaRewards.level(500) == 2
+                && dev.primordia.core.progress.DnaRewards.level(4499) == 4 && dev.primordia.core.progress.DnaRewards.level(4500) == 5 && dev.primordia.core.progress.DnaRewards.level(99999) == 5);
         check("pack slots by level", dev.primordia.core.progress.DnaRewards.packSlots(1) == 2 && dev.primordia.core.progress.DnaRewards.packSlots(3) == 3
                 && dev.primordia.core.progress.DnaRewards.packSlots(4) == 4 && dev.primordia.core.progress.DnaRewards.packSlots(5) == 5);
         check("the sixth impress of a species in a day pays half",

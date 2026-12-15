@@ -50,6 +50,7 @@ public final class ClientJournal {
         KeyMapping k = switch (token) {
             case "status" -> PlayerFormClient.STATUS;
             case "journal" -> PlayerFormClient.JOURNAL;
+            case "team" -> PlayerFormClient.TEAM;
             case "stance" -> PlayerFormClient.STANCE;
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];

@@ -22,7 +22,7 @@ public final class JournalGuide {
     }
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
-    public static final Set<String> KEYS = Set.of("status", "journal", "stance", "ability1", "ability2", "ability3", "display4");
+    public static final Set<String> KEYS = Set.of("status", "journal", "team", "stance", "ability1", "ability2", "ability3", "display4");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -54,6 +54,10 @@ public final class JournalGuide {
                     "Craft a Bone Whistle from a bone, a stick and string to give orders: follow, stay, hunt or gather.",
                     "When your pack is full, new friends wait at your Nest. Sneak and right-click the Nest to call one out when your pack has room.",
                     "A downed packmate can be revived: feed it within 30 seconds.")),
+            new Page("team", "Your team", List.of(
+                    "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
+                    "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
+                    "Press [key:team] to see your team or leave it.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. It keeps track of the species you meet, the parts you find, where your DNA comes from and your progress through the creature stage.")));
 

@@ -74,7 +74,7 @@ public final class Social {
         used[d.ordinal()] = now;
         Effects.display(p, d);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
-                c -> c.impress().isWith(p))) {
+                c -> c.impress().includes(p))) {
             c.impress().answer(c, p, d, power);
         }
         return true;

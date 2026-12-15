@@ -3,7 +3,7 @@
  "slot": "detail",
  "socket": "surface",
  "complexity": 8,
- "cost": 40,
+ "cost": 65,
  "reach": 0.4,
  "stats": {
   "attack": 2
