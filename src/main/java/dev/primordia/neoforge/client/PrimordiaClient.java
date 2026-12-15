@@ -14,4 +14,10 @@ public final class PrimordiaClient {
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Primordia.CREATURE.get(), CreatureRenderer::new);
     }
+
+    /** Hand-built part art (assets/<ns>/parts/<part>/) loads with resource packs and reloads with F3+T. */
+    @SubscribeEvent
+    public static void reloadListeners(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(dev.primordia.neoforge.client.look.PartArtLoader.INSTANCE);
+    }
 }

@@ -116,6 +116,7 @@ public final class CoreTests {
         socialPath();
         movementFeel();
         bodyFit();
+        LookTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);

@@ -68,3 +68,13 @@ tasks.withType(ProcessResources).configureEach {
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
+
+// Renders the Tidepool look of the starter creature to PNG without starting the game:
+// ./gradlew lookPreview -Pout=/tmp/look.png -Pmode=sheet   (modes: sheet, before, after)
+tasks.register('lookPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders creatures in the Tidepool look to a PNG (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LookPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/look.png", project.findProperty('mode') ?: 'sheet']
+}

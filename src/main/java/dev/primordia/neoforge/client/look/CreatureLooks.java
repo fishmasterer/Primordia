@@ -1,0 +1,78 @@
+package dev.primordia.neoforge.client.look;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.look.Img;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.PartDataLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Builds each genome's {@link CreatureLook} once and keeps its atlas (and glow layer) uploaded as textures.
+ * Keyed by the genome itself (a record, so equal designs share one entry); the least recently drawn are
+ * released past {@link #MAX}.
+ */
+public final class CreatureLooks {
+    private CreatureLooks() {}
+
+    static final int MAX = 64;
+
+    public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height) {}
+
+    private static final Map<Genome, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
+    private static int counter;
+
+    /** The look for a genome, or null if the client has no part art loaded (fall back to the plain boxes). */
+    public static Entry get(Genome genome, CreatureRig rig) {
+        Entry e = CACHE.get(genome);
+        if (e != null) return e;
+        CreatureLook look = CreatureLook.build(genome, PartDataLoader.INSTANCE, rig, PartArtLoader.INSTANCE.lookup());
+        int id = counter++;
+        ResourceLocation atlas = register("creature_look/" + id, look.atlas());
+        ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", look.glow()) : null;
+        e = new Entry(look, atlas, glow, look.atlas().w(), look.atlas().h());
+        CACHE.put(genome, e);
+        if (CACHE.size() > MAX) {
+            Iterator<Map.Entry<Genome, Entry>> it = CACHE.entrySet().iterator();
+            release(it.next().getValue());
+            it.remove();
+        }
+        return e;
+    }
+
+    static ResourceLocation register(String path, Img img) {
+        NativeImage n = new NativeImage(img.w(), img.h(), true);
+        for (int y = 0; y < img.h(); y++) {
+            for (int x = 0; x < img.w(); x++) {
+                int c = img.get(x, y);
+                int a = c >>> 24, r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+                n.setPixelRGBA(x, y, (a << 24) | (b << 16) | (g << 8) | r);
+            }
+        }
+        ResourceLocation loc = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path);
+        Minecraft.getInstance().getTextureManager().register(loc, new DynamicTexture(n));
+        return loc;
+    }
+
+    static void release(Entry e) {
+        var tm = Minecraft.getInstance().getTextureManager();
+        tm.release(e.atlas());
+        if (e.glow() != null) tm.release(e.glow());
+    }
+
+    /** Drops every look (after a resource reload or when parts change). */
+    public static void clear() {
+        Minecraft.getInstance().execute(() -> {
+            for (Entry e : CACHE.values()) release(e);
+            CACHE.clear();
+        });
+    }
+}

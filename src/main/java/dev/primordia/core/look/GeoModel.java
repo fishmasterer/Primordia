@@ -1,0 +1,54 @@
+package dev.primordia.core.look;
+
+import dev.primordia.core.anim.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * A part's Bedrock geometry (format 1.12.0, as Blockbench exports it): bones with pivots and box-UV cubes, in
+ * pixels. Only what parts use is read: bone name, parent, pivot, rotation; cube origin, size, uv, inflate.
+ *
+ * <p>Model space: the part faces north (-Z), up is +Y, +X is outward for side parts. The rig places the socket
+ * bone's origin on the body and mirrors side parts.
+ */
+public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
+    public record Cube(Vec3 origin, Vec3 size, int u, int v, double inflate) {
+        public Vec3 centre() { return origin.add(size.scale(0.5)); }
+    }
+
+    public record Bone(String name, String parent, Vec3 pivot, Vec3 rotation, List<Cube> cubes) {}
+
+    public Optional<Bone> bone(String name) {
+        return bones.stream().filter(b -> b.name.equals(name)).findFirst();
+    }
+
+    @SuppressWarnings("unchecked")
+    public static GeoModel parse(String json) {
+        Map<String, Object> root = (Map<String, Object>) Json.parse(json);
+        Map<String, Object> g = (Map<String, Object>) ((List<Object>) root.get("minecraft:geometry")).get(0);
+        Map<String, Object> desc = (Map<String, Object>) g.get("description");
+        List<Bone> bones = new ArrayList<>();
+        for (Object e : (List<Object>) g.get("bones")) {
+            Map<String, Object> b = (Map<String, Object>) e;
+            List<Cube> cubes = new ArrayList<>();
+            if (b.containsKey("cubes")) for (Object ce : (List<Object>) b.get("cubes")) {
+                Map<String, Object> c = (Map<String, Object>) ce;
+                if (!(c.get("uv") instanceof List<?> uv)) throw new IllegalArgumentException("cube in bone " + b.get("name") + " must use box UV");
+                cubes.add(new Cube(vec(c, "origin"), vec(c, "size"), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
+                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0));
+            }
+            bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot"), vec(b, "rotation"), List.copyOf(cubes)));
+        }
+        return new GeoModel(((Number) desc.get("texture_width")).intValue(), ((Number) desc.get("texture_height")).intValue(), List.copyOf(bones));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Vec3 vec(Map<String, Object> o, String key) {
+        if (!o.containsKey(key)) return Vec3.ZERO;
+        List<Object> a = (List<Object>) o.get(key);
+        return new Vec3(((Number) a.get(0)).doubleValue(), ((Number) a.get(1)).doubleValue(), ((Number) a.get(2)).doubleValue());
+    }
+}

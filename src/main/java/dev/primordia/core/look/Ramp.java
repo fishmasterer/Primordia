@@ -1,0 +1,80 @@
+package dev.primordia.core.look;
+
+/**
+ * The style guide's five-step, hue-shifted colour ramp. Parts are painted in five greys; each grey becomes one
+ * step of the ramp built from the player's colour (the mid step). Lighter steps turn toward yellow and lose a
+ * little saturation; darker steps turn toward blue-purple and gain saturation, so shading never looks muddy.
+ */
+public final class Ramp {
+    private Ramp() {}
+
+    /** The only grey values artists paint with, lightest first: highlight, light, mid, shadow, deep. */
+    public static final int[] GREYS = {240, 190, 140, 95, 55};
+    public static final int HIGHLIGHT = 0, LIGHT = 1, MID = 2, SHADOW = 3, DEEP = 4;
+
+    /** Hue (degrees) that light steps turn toward, and the one shadows turn toward. */
+    static final double WARM = 55, COOL = 245;
+
+    /** The ramp step for a painted grey: the nearest of the five levels. */
+    public static int step(int grey) {
+        int best = 0;
+        for (int i = 1; i < GREYS.length; i++) if (Math.abs(GREYS[i] - grey) < Math.abs(GREYS[best] - grey)) best = i;
+        return best;
+    }
+
+    /** Five RGB colours, highlight to deep, for a chosen colour. */
+    public static int[] of(int rgb) {
+        double[] hsv = hsv(rgb);
+        // Clamp first so white, black and neon still shade.
+        double h = hsv[0], s = clamp(hsv[1], 0.2, 0.75), v = clamp(hsv[2], 0.3, 0.85);
+        int[] out = new int[5];
+        out[MID] = rgb(h, s, v);
+        out[LIGHT] = rgb(turn(h, WARM, 12), clamp(s - 0.07, 0, 1), clamp(v + 0.12, 0, 1));
+        out[HIGHLIGHT] = rgb(turn(h, WARM, 22), clamp(s - 0.15, 0, 1), clamp(v + 0.24, 0, 1));
+        out[SHADOW] = rgb(turn(h, COOL, 18), clamp(s + 0.07, 0, 1), v * 0.78);
+        out[DEEP] = rgb(turn(h, COOL, 34), clamp(s + 0.12, 0, 1), v * 0.58);
+        return out;
+    }
+
+    /** The colour at full value, for glow accents. */
+    public static int glow(int rgb) {
+        double[] hsv = hsv(rgb);
+        return rgb(hsv[0], clamp(hsv[1], 0.35, 0.9), 1.0);
+    }
+
+    /** Turns hue {@code h} toward {@code target} by at most {@code deg} degrees along the shorter way round. */
+    static double turn(double h, double target, double deg) {
+        double d = ((target - h + 540) % 360) - 180;
+        double step = Math.copySign(Math.min(Math.abs(d), deg), d);
+        return (h + step + 360) % 360;
+    }
+
+    static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    static double[] hsv(int rgb) {
+        double r = ((rgb >> 16) & 255) / 255.0, g = ((rgb >> 8) & 255) / 255.0, b = (rgb & 255) / 255.0;
+        double max = Math.max(r, Math.max(g, b)), min = Math.min(r, Math.min(g, b)), d = max - min;
+        double h = 0;
+        if (d > 1e-9) {
+            if (max == r) h = 60 * (((g - b) / d) % 6);
+            else if (max == g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return new double[]{h, max <= 0 ? 0 : d / max, max};
+    }
+
+    static int rgb(double h, double s, double v) {
+        double c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c;
+        double r, g, b;
+        if (h < 60) { r = c; g = x; b = 0; }
+        else if (h < 120) { r = x; g = c; b = 0; }
+        else if (h < 180) { r = 0; g = c; b = x; }
+        else if (h < 240) { r = 0; g = x; b = c; }
+        else if (h < 300) { r = x; g = 0; b = c; }
+        else { r = c; g = 0; b = x; }
+        return (to8(r + m) << 16) | (to8(g + m) << 8) | to8(b + m);
+    }
+
+    private static int to8(double f) { return (int) Math.round(clamp(f, 0, 1) * 255); }
+}

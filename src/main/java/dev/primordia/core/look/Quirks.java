@@ -1,0 +1,58 @@
+package dev.primordia.core.look;
+
+/**
+ * Timed idle quirks, seeded per creature so every client sees the same blink: blinks (2 to 3 ticks every
+ * 4 to 12 seconds, sometimes twice) and sniffs (head dips for a second every 6 to 14 seconds). Each gap starts
+ * after the previous quirk ends, so quirks of one kind never stack.
+ */
+public final class Quirks {
+    private Quirks() {}
+
+    /** Eye expression frames, in sheet order. */
+    public enum Eye { OPEN, HALF, CLOSED, HAPPY, ANGRY }
+
+    static final double EPOCH = 60;
+
+    public static boolean blinking(long seed, double t) {
+        long e = (long) Math.floor(t / EPOCH);
+        double c = e * EPOCH;
+        for (int i = 0; i < 16 && c < (e + 1) * EPOCH; i++) {
+            double start = c + 4 + 8 * hash(seed, e, i, 1);
+            double dur = (hash(seed, e, i, 2) < 0.5 ? 2 : 3) / 20.0;
+            if (t >= start && t < start + dur) return true;
+            double end = start + dur;
+            if (hash(seed, e, i, 3) < 0.25) { // a double blink
+                double second = end + 0.15;
+                if (t >= second && t < second + 0.1) return true;
+                end = second + 0.1;
+            }
+            if (t < end) return false;
+            c = end;
+        }
+        return false;
+    }
+
+    /** Sniff strength, 0 (none) to 1 (head fully dipped), as a smooth one-second bump. */
+    public static double sniff(long seed, double t) {
+        long e = (long) Math.floor(t / EPOCH);
+        double c = e * EPOCH;
+        for (int i = 0; i < 12 && c < (e + 1) * EPOCH; i++) {
+            double start = c + 6 + 8 * hash(seed ^ 0x5F3759DFL, e, i, 1);
+            if (t < start) return 0;
+            if (t < start + 1) return Math.sin(Math.PI * (t - start));
+            c = start + 1;
+        }
+        return 0;
+    }
+
+    /** A repeatable pseudo-random number in [0, 1). */
+    public static double hash(long seed, long a, long b, long c) {
+        long h = seed * 0x9E3779B97F4A7C15L + a * 0xBF58476D1CE4E5B9L + b * 0x94D049BB133111EBL + c * 0x2545F4914F6CDD1DL;
+        h ^= h >>> 31;
+        h *= 0x7FB5D329728EA185L;
+        h ^= h >>> 27;
+        h *= 0x81DADEF4BC2DD44DL;
+        h ^= h >>> 33;
+        return (h >>> 11) * 0x1.0p-53;
+    }
+}

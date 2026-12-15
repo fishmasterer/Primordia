@@ -43,25 +43,50 @@ public final class BodyMesher {
         }
 
         // Legs: shoulder link, thigh, shin and a foot pad.
-        for (CreatureRig.LegPose leg : pose.legs()) {
-            double w = Math.max(0.05, 0.09 * leg.leg().reach());
-            Vec3 forward = spine.tangentAt(leg.leg().seg());
-            out.add(OrientedBox.between(leg.shoulder(), leg.hip(), w * 1.2, w * 1.2, Vec3.UP, Paint.BASE));
-            out.add(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT));
-            out.add(OrientedBox.between(leg.knee(), leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT));
-            Vec3 foot = leg.foot();
-            Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
-            out.add(box(foot.add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL));
-        }
+        for (CreatureRig.LegPose leg : pose.legs()) plainLeg(out, leg, spine);
 
         // Every other part: a slot-specific shape at its attachment point.
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null || def.slot() == PartSlot.LEG) continue;
-            addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0);
-            if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1);
+            addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0, null);
+            if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1, null);
         }
         return out;
+    }
+
+    /**
+     * The Tidepool look: the fur body kit and hand-built parts from {@code look}, with slot shapes for parts that
+     * have no art yet. Boxes from the look carry a {@link dev.primordia.core.look.Skin}; the rest don't.
+     */
+    public static List<OrientedBox> build(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose,
+                                          CreatureRig.Motion motion, double attack,
+                                          dev.primordia.core.look.CreatureLook look, dev.primordia.core.look.FaceInput face) {
+        if (look == null) return build(genome, parts, rig, pose, motion, attack);
+        var mesh = look.mesh(parts, rig, pose, motion, attack, face);
+        List<OrientedBox> out = new ArrayList<>(mesh.boxes());
+        Spine spine = new Spine(pose.spine());
+        List<PartPlacement> placements = genome.parts();
+        for (int i = 0; i < placements.size(); i++) {
+            PartPlacement p = placements.get(i);
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null || def.slot() == PartSlot.LEG || mesh.drawnPlacements().contains(i)) continue;
+            addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0, mesh);
+            if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1, mesh);
+        }
+        return out;
+    }
+
+    /** A leg without hand-built art: shoulder link, thigh, shin and a foot pad. */
+    public static void plainLeg(List<OrientedBox> out, CreatureRig.LegPose leg, Spine spine) {
+        double w = Math.max(0.05, 0.09 * leg.leg().reach());
+        Vec3 forward = spine.tangentAt(leg.leg().seg());
+        out.add(OrientedBox.between(leg.shoulder(), leg.hip(), w * 1.2, w * 1.2, Vec3.UP, Paint.BASE));
+        out.add(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT));
+        out.add(OrientedBox.between(leg.knee(), leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT));
+        Vec3 foot = leg.foot();
+        Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
+        out.add(box(foot.add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL));
     }
 
     /** Where a worn armour piece sits on a creature body. */
@@ -110,7 +135,8 @@ public final class BodyMesher {
     }
 
     private static void addPart(List<OrientedBox> out, PartDefinition def, PartPlacement p, double angleDeg,
-                                Spine spine, CreatureRig rig, CreatureRig.Motion motion, double attack, int side) {
+                                Spine spine, CreatureRig rig, CreatureRig.Motion motion, double attack, int side,
+                                dev.primordia.core.look.CreatureLook.Mesh look) {
         double seg = clamp01(p.seg());
         Vec3 at = spine.pointAt(seg);
         Vec3 fwd = spine.tangentAt(seg);
@@ -124,6 +150,12 @@ public final class BodyMesher {
             case MOUTH -> {
                 // Snout sticking forward from the head end, with a darker lower jaw.
                 Vec3 base = at.add(fwd.scale(r * 0.6));
+                if (look != null && seg >= 0.8) {
+                    // On the kit's big head: from the lower front face.
+                    fwd = look.head().z();
+                    base = look.head().o().add(fwd.scale(look.headHalfL() * 0.6)).sub(look.head().y().scale(look.headHalfH() * 0.3));
+                    r = Math.max(look.headHalfW(), look.headHalfH());
+                }
                 Vec3 tip = base.add(fwd.scale(Math.max(reach, 0.12)));
                 out.add(OrientedBox.between(base, tip, r * 0.75, r * 0.4, Vec3.UP, Paint.ACCENT));
                 Vec3 down = new Vec3(0, -r * 0.45, 0);
@@ -216,7 +248,7 @@ public final class BodyMesher {
     }
 
     /** Rotates {@code v} about the unit {@code axis} by {@code angle} radians (right-hand rule). */
-    static Vec3 rotate(Vec3 v, Vec3 axis, double angle) {
+    public static Vec3 rotate(Vec3 v, Vec3 axis, double angle) {
         double c = Math.cos(angle), s = Math.sin(angle);
         return v.scale(c).add(axis.cross(v).scale(s)).add(axis.scale(axis.dot(v) * (1 - c)));
     }
@@ -323,7 +355,7 @@ public final class BodyMesher {
     }
 
     /** Direction around the spine: 0 = up, 90 = the creature's right (+x), 180 = down, 270 = left. */
-    static Vec3 radialDir(Vec3 forward, double angleDeg) {
+    public static Vec3 radialDir(Vec3 forward, double angleDeg) {
         Vec3 up = Vec3.UP.sub(forward.scale(Vec3.UP.dot(forward))).normalize();
         if (up == Vec3.ZERO) up = new Vec3(0, 0, -1);
         Vec3 right = up.cross(forward).normalize(); // up x forward = +x when forward = +z
@@ -341,19 +373,19 @@ public final class BodyMesher {
     private static double clamp01(double v) { return Math.max(0, Math.min(1, v)); }
 
     /** The posed spine as a polyline indexed by s in [0, 1], tail to head. */
-    static final class Spine {
+    public static final class Spine {
         private final List<Vec3> pts;
 
-        Spine(List<Vec3> pts) { this.pts = pts; }
+        public Spine(List<Vec3> pts) { this.pts = pts; }
 
-        Vec3 pointAt(double s) {
+        public Vec3 pointAt(double s) {
             double f = clamp01(s) * (pts.size() - 1);
             int i = Math.min((int) Math.floor(f), pts.size() - 2);
             double t = f - i;
             return pts.get(i).scale(1 - t).add(pts.get(i + 1).scale(t));
         }
 
-        Vec3 tangentAt(double s) {
+        public Vec3 tangentAt(double s) {
             double f = clamp01(s) * (pts.size() - 1);
             int i = Math.min((int) Math.floor(f), pts.size() - 2);
             return pts.get(i + 1).sub(pts.get(i)).normalize();
