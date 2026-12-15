@@ -246,10 +246,12 @@ public final class Goals {
     /** Every couple of seconds per player. */
     public static void tick(ServerPlayer player) {
         lairTick(player);
+        LoopGoals.tick(player);
     }
 
     /** Cleared between game tests. */
     public static void reset() {
+        LoopGoals.reset();
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
     }
 

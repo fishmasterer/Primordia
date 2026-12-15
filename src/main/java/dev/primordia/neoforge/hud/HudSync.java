@@ -61,6 +61,9 @@ public final class HudSync {
             rapport = best.impress().rapport();
             misses = best.impress().misses();
         }
-        return new HudStatePayload(members, CreatureEntity.packLimit(p), impressId, rapport, misses);
+        List<HudStatePayload.Goal> goals = new ArrayList<>();
+        for (var goal : dev.primordia.neoforge.progress.LoopGoals.goals(p))
+            goals.add(new HudStatePayload.Goal(goal.text(), goal.have(), goal.need()));
+        return new HudStatePayload(members, CreatureEntity.packLimit(p), impressId, rapport, misses, goals);
     }
 }

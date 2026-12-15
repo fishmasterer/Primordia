@@ -145,6 +145,7 @@
  "primordia.ui.angle.upper_left": "upper left",
  "primordia.ui.hud.pack": "PACK",
  "primordia.ui.hud.free": "Free slot",
+ "primordia.ui.hud.goals": "GOALS",
  "primordia.ui.seconds": "%ss",
  "item.primordia.building_plans": "Building Plans"
 }

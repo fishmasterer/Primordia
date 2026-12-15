@@ -24,7 +24,11 @@ public final class GenomeValidator {
     public record Violation(String code, String message) {}
 
     /** What the server knows about the player making the edit. */
-    public record PlayerContext(Set<String> unlockedParts, int dnaBalance) {}
+    public record PlayerContext(Set<String> unlockedParts, int dnaBalance, int complexityCap) {
+        public PlayerContext(Set<String> unlockedParts, int dnaBalance) {
+            this(unlockedParts, dnaBalance, MAX_COMPLEXITY);
+        }
+    }
 
     private GenomeValidator() {}
 
@@ -67,8 +71,15 @@ public final class GenomeValidator {
         });
 
         CreatureProfile profile = StatCalculator.profile(after, parts);
+        int cap = Math.min(MAX_COMPLEXITY, player.complexityCap());
         if (profile.complexity() > MAX_COMPLEXITY) {
             out.add(new Violation("over_complexity", "Over complexity cap (" + profile.complexity() + "/" + MAX_COMPLEXITY + ")"));
+        } else if (profile.complexity() > cap
+                && (before == null || profile.complexity() > StatCalculator.profile(before, parts).complexity())) {
+            // Your level's cap: a body already over it (from before caps, or a tide pool design) may still be
+            // edited, as long as the edit doesn't make it more complex.
+            out.add(new Violation("over_level_cap", "Over your level's complexity cap (" + profile.complexity() + "/" + cap
+                    + "): level up to grow more complex"));
         }
         if (!profile.canMove()) {
             out.add(new Violation("no_locomotion", "Needs at least one way to move"));

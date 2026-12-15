@@ -1,0 +1,169 @@
+package dev.primordia.neoforge.progress;
+
+import dev.primordia.core.journal.Journal;
+import dev.primordia.core.journal.SpeciesRecord;
+import dev.primordia.core.progress.CreatureGoals;
+import dev.primordia.core.progress.CreatureGoals.Bond;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.social.Social;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * The creature-stage loop on the server (0.12.0): the HUD goal tracker, the ready-to-evolve nudge, species
+ * milestones (Allied or Dominated) and gifts from Allied species. Rules live in {@link CreatureGoals}.
+ */
+public final class LoopGoals {
+    private LoopGoals() {}
+
+    /** Players told they can evolve, so the nudge comes once each time it becomes true. */
+    private static final Set<UUID> nudged = ConcurrentHashMap.newKeySet();
+    /** World day of each player's last Allied gift. */
+    private static final Map<UUID, Long> lastGift = new ConcurrentHashMap<>();
+
+    /** True while the player plays the creature stage (hatched, stage "creature"). */
+    public static boolean inCreatureStage(Player p) {
+        return dev.primordia.neoforge.form.Forms.isEvolved(p)
+                && dev.primordia.neoforge.form.PlayerForm.STAGE_CREATURE.equals(p.getData(Primordia.FORM).stage());
+    }
+
+    // ---- tracker --------------------------------------------------------------------------------------------
+
+    public static CreatureGoals.Snapshot snapshot(ServerPlayer p) {
+        EvolutionData d = Evolution.get(p);
+        Journal j = Journals.get(p);
+        int met = 0, bonded = 0;
+        CreatureGoals.SpeciesStep nearest = null;
+        double best = -1;
+        for (SpeciesRecord r : j.species().values()) {
+            met++;
+            if (r.parsedBond() != Bond.NONE) { bonded++; continue; }
+            double prog = CreatureGoals.bondProgress(r.befriended(), r.hunted());
+            if (prog > best) {
+                best = prog;
+                nearest = new CreatureGoals.SpeciesStep(r.name(), r.befriended(), r.hunted());
+            }
+        }
+        var g = d.goals();
+        boolean fromTidePool = d.stages().completed().contains("tide_pool");
+        return new CreatureGoals.Snapshot(d.level(), d.lifetimeDna(), d.dna(), affordableParts(p, d), !p.getData(Primordia.HOME).isEmpty(),
+                met, bonded, nearest, g.alphaSpecies().size(), g.apexDealt(), g.hasLair(), fromTidePool);
+    }
+
+    public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
+        if (!inCreatureStage(p)) return List.of();
+        return CreatureGoals.goals(snapshot(p));
+    }
+
+    /** Unlocked parts not on the player's body that their DNA could pay for now. */
+    static int affordableParts(ServerPlayer p, EvolutionData d) {
+        Set<String> worn = new HashSet<>();
+        p.getData(Primordia.FORM).genome().ifPresent(g -> g.parts().forEach(pl -> worn.add(pl.partId())));
+        int n = 0;
+        for (String id : d.unlockedParts()) {
+            if (worn.contains(id)) continue;
+            var def = PartDataLoader.INSTANCE.get(id);
+            if (def.isPresent() && def.get().cost() > 0 && def.get().cost() <= d.dna()) n++;
+        }
+        return n;
+    }
+
+    // ---- ticks (every 2 seconds, from Goals.tick) ------------------------------------------------------------
+
+    static void tick(ServerPlayer p) {
+        if (!inCreatureStage(p)) return;
+        int ready = affordableParts(p, Evolution.get(p));
+        if (ready == 0) nudged.remove(p.getUUID());
+        else if (nudged.add(p.getUUID())) {
+            p.sendSystemMessage(Component.literal("You have DNA for " + ready + (ready == 1 ? " new part" : " new parts")
+                    + ". Visit your Nest to evolve.").withStyle(ChatFormatting.AQUA));
+            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
+        }
+        allyGift(p);
+    }
+
+    /** An Allied species near you leaves a small gift once a day. */
+    static void allyGift(ServerPlayer p) {
+        long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
+        if (lastGift.getOrDefault(p.getUUID(), -1L) == day) return;
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class,
+                p.getBoundingBox().inflate(CreatureGoals.GIFT_RANGE), c -> c.isAlive() && !c.isTame() && bond(p, c) == Bond.ALLIED)) {
+            lastGift.put(p.getUUID(), day);
+            Progression.giveDna(p, CreatureGoals.GIFT_DNA, "gift from the " + c.getName().getString());
+            p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+                    c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.3, 0.2, 0.3, 0);
+            return;
+        }
+    }
+
+    // ---- milestones -----------------------------------------------------------------------------------------
+
+    /** This player's bond with the creature's species. */
+    public static Bond bond(Player p, CreatureEntity c) {
+        if (!(p instanceof ServerPlayer sp)) return Bond.NONE;
+        String species = Social.species(c);
+        if (species.isEmpty()) return Bond.NONE;
+        SpeciesRecord r = Journals.get(sp).species().get(species);
+        return r == null ? Bond.NONE : r.parsedBond();
+    }
+
+    /** After a befriend or a hunt has been journaled: settle a milestone if one was just reached. */
+    public static void checkMilestone(ServerPlayer p, CreatureEntity c) {
+        String species = Social.species(c);
+        if (species.isEmpty()) return;
+        SpeciesRecord r = Journals.get(p).species().get(species);
+        if (r == null) return;
+        Bond before = r.parsedBond(), after = CreatureGoals.bond(before, r.befriended(), r.hunted());
+        if (after == before) return;
+        Journals.update(p, j -> j.withBond(species, after));
+        String name = r.name().isEmpty() ? c.getName().getString() : r.name();
+        p.sendSystemMessage(Component.literal("The " + name + " are now " + after.displayName + "! ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(after == Bond.ALLIED ? "They won't attack you and may bring gifts."
+                        : "They fear you and flee.").withStyle(ChatFormatting.GRAY)));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.0f);
+        if (after == Bond.ALLIED) {
+            int now = dev.primordia.neoforge.faction.Relations.standing(p, species);
+            if (now < 70) dev.primordia.neoforge.faction.Relations.changeStanding(p, species, 70 - now);
+        }
+        Progression.giveDna(p, CreatureGoals.BOND_DNA, after.displayName.toLowerCase() + " the " + name);
+        giveSpeciesPart(p, c);
+    }
+
+    /** One of the species' parts the player doesn't have yet, as a Genetic Sample. */
+    static boolean giveSpeciesPart(ServerPlayer p, CreatureEntity c) {
+        if (c.genome().isEmpty()) return false;
+        Set<String> have = Evolution.get(p).unlockedParts();
+        List<String> missing = new ArrayList<>();
+        c.genome().get().parts().forEach(pl -> {
+            if (!have.contains(pl.partId()) && !missing.contains(pl.partId())) missing.add(pl.partId());
+        });
+        if (missing.isEmpty()) return false;
+        ItemStack sample = GeneticSampleItem.of(missing.get(p.getRandom().nextInt(missing.size())));
+        if (!p.getInventory().add(sample)) p.drop(sample, false);
+        return true;
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        nudged.clear();
+        lastGift.clear();
+    }
+}

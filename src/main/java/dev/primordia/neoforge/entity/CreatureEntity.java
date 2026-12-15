@@ -255,13 +255,21 @@ public class CreatureEntity extends TamableAnimal {
     /** How far this creature flees from a player, by that player's reputation with its species. */
     private boolean shouldFlee(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
-        float flee = dev.primordia.neoforge.social.Social.band(p, this).fleeDistance();
+        float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
+                : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         return flee > 0 && distanceTo(p) < flee;
+    }
+
+    /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
+    public boolean dominatedBy(LivingEntity e) {
+        return e instanceof Player p && !isTame() && !isAlpha() && !isApex()
+                && dev.primordia.neoforge.progress.LoopGoals.bond(p, this) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED;
     }
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     private boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
+        if (!isApex() && dominatedBy(p)) return false;
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
         if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -276,7 +284,8 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
         // Wild herbivores keep their distance from players until befriended.
         // Wild herbivores keep their distance, further from players their species distrusts.
-        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore(), 24.0f, 1.0, 1.3,
+        // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore() || dominatedBy(e), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.

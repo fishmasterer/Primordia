@@ -117,6 +117,7 @@ public final class CoreTests {
         stageGoal();
         editorManipulation();
         partHooks();
+        creatureLoop();
         sculpting();
         movementFeel();
         bodyFit();
@@ -1268,6 +1269,40 @@ public final class CoreTests {
     }
 
     // ---- 0.12.0 one hook per part -----------------------------------------------------------------------
+
+    static void creatureLoop() {
+        var CG = dev.primordia.core.progress.CreatureGoals.class;
+        boolean rising = true;
+        for (int l = 2; l <= dev.primordia.core.progress.DnaRewards.MAX_LEVEL; l++)
+            if (dev.primordia.core.progress.CreatureGoals.complexityCap(l) < dev.primordia.core.progress.CreatureGoals.complexityCap(l - 1)) rising = false;
+        check("complexity cap never falls with level and tops out at the hard cap", rising && CG != null
+                && dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.MAX_LEVEL) == dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY);
+        boolean perks = true;
+        for (int l = 2; l <= dev.primordia.core.progress.DnaRewards.MAX_LEVEL; l++) if (dev.primordia.core.progress.CreatureGoals.perks(l).isEmpty()) perks = false;
+        check("every level up opens something new", perks);
+        var B = dev.primordia.core.progress.CreatureGoals.Bond.class;
+        check("three befriends ally a species", dev.primordia.core.progress.CreatureGoals.bond(dev.primordia.core.progress.CreatureGoals.Bond.NONE, 3, 0)
+                == dev.primordia.core.progress.CreatureGoals.Bond.ALLIED && B != null);
+        check("five hunts dominate a species", dev.primordia.core.progress.CreatureGoals.bond(dev.primordia.core.progress.CreatureGoals.Bond.NONE, 0, 5)
+                == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED);
+        check("a bond never flips", dev.primordia.core.progress.CreatureGoals.bond(dev.primordia.core.progress.CreatureGoals.Bond.ALLIED, 0, 50)
+                == dev.primordia.core.progress.CreatureGoals.Bond.ALLIED);
+        // A fresh creature: no nest yet, nothing affordable, nobody met.
+        var fresh = new dev.primordia.core.progress.CreatureGoals.Snapshot(1, 120, 120, 0, false, 0, 0, null, 0, false, false, false);
+        var g = dev.primordia.core.progress.CreatureGoals.goals(fresh);
+        check("a fresh creature is told to place a Nest first: " + g, g.get(0).text().contains("Nest"));
+        check("the tracker shows at most " + dev.primordia.core.progress.CreatureGoals.SHOWN + " goals", g.size() <= dev.primordia.core.progress.CreatureGoals.SHOWN);
+        check("the level goal shows progress", g.stream().anyMatch(x -> x.text().equals("Reach level 2") && x.have() == 120 && x.need() == 500));
+        var ready = new dev.primordia.core.progress.CreatureGoals.Snapshot(2, 700, 300, 2, true, 2, 0,
+                new dev.primordia.core.progress.CreatureGoals.SpeciesStep("Skitter", 0, 3), 1, false, false, false);
+        var r = dev.primordia.core.progress.CreatureGoals.goals(ready);
+        check("affordable parts put evolving first: " + r, r.get(0).text().startsWith("Evolve at Nest: 2 ready"));
+        check("a species mostly hunted shows the dominate route: " + r, r.stream().anyMatch(x -> x.text().equals("Dominate the Skitter") && x.have() == 3 && x.need() == 5));
+        var late = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, true, false);
+        check("after level 3 the apex lair is the goal", dev.primordia.core.progress.CreatureGoals.goals(late).stream().anyMatch(x -> x.text().contains("apex")));
+        var done = new dev.primordia.core.progress.CreatureGoals.Snapshot(dev.primordia.core.progress.DnaRewards.MAX_LEVEL, 6000, 0, 0, true, 3, 3, null, 2, true, true, false);
+        check("a finished stage says so", dev.primordia.core.progress.CreatureGoals.goals(done).get(0).text().contains("complete"));
+    }
 
     static void partHooks() {
         var R = dev.primordia.core.companion.CompanionRules.class;

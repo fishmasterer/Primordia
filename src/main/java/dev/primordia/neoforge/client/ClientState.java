@@ -52,6 +52,7 @@ public final class ClientState {
     public static Set<String> unlocked() { return unlocked; }
 
     public static GenomeValidator.PlayerContext context() {
-        return new GenomeValidator.PlayerContext(unlocked, dna);
+        return new GenomeValidator.PlayerContext(unlocked, dna,
+                dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.level(lifetimeDna())));
     }
 }
