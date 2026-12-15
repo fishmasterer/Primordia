@@ -26,12 +26,13 @@ import static dev.primordia.core.CoreTests.check;
 final class LookTests {
     private LookTests() {}
 
-    static final List<String> ART = List.of("eyes_basic", "mouth_basic", "leg_stout");
+    static final List<String> ART = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back");
     /** Bones each slot's art must have, besides socket. */
     static final Map<PartSlot, List<String>> REQUIRED = Map.of(
-            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"));
-    static final Map<String, PartSlot> SLOT = Map.of("eyes_basic", PartSlot.EYES, "mouth_basic", PartSlot.MOUTH, "leg_stout", PartSlot.LEG);
-    static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0);
+            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of());
+    static final Map<String, PartSlot> SLOT = Map.of("eyes_basic", PartSlot.EYES, "mouth_basic", PartSlot.MOUTH, "leg_stout", PartSlot.LEG,
+            "mouth_grazer", PartSlot.MOUTH, "spikes_back", PartSlot.DETAIL);
+    static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784);
 
     static void run() {
         ramps();
@@ -111,6 +112,7 @@ final class LookTests {
             check(id + ": texture uses the five greys or listed fixed colours", greys);
             check(id + ": every opaque pixel is masked red, green, blue or black", mask);
             check(id + ": glow covers under 5% of opaque pixels", glowing <= opaque * 0.05);
+            if (a.glow() != null) check(id + ": glow matches the texture's size", a.glow().w() == a.texture().w() && a.glow().h() == a.texture().h());
         }
     }
 

@@ -46,6 +46,9 @@ public final class LookPreview {
             "primordia:leg_stout", new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6),
             "primordia:mouth_basic", new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
                     Diet.OMNIVORE, null),
+            "primordia:mouth_grazer", new PartDefinition("primordia:mouth_grazer", PartSlot.MOUTH, 6, 40, new Stats(4, 0, 0, 0, 1, 0), Set.of(), 0.25,
+                    Diet.HERBIVORE, null),
+            "primordia:spikes_back", new PartDefinition("primordia:spikes_back", PartSlot.DETAIL, 6, 35, new Stats(0, 0, 0, 3, 0, 0), Set.of(), 0.4),
             "primordia:eyes_basic", new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1)));
 
     public static ArtLookup classpathArt() {
@@ -78,6 +81,15 @@ public final class LookPreview {
                 List.of(new SpineSegment(0, 0.25, 0), new SpineSegment(0.5, 0.4, -5), new SpineSegment(1, 0.25, 10)), 1.2,
                 List.of(p("leg_stout", 0.25, 90, true), p("leg_stout", 0.75, 90, true), p("mouth_basic", 1.0, 0, false),
                         p("eyes_basic", 0.95, 30, true)), paint, 1, 0);
+    }
+
+    /** The style guide's first-batch creature: grazer mouth, basic eyes, four stout legs, back spikes. */
+    public static Genome grazer(Paint paint) {
+        return new Genome(Genome.CURRENT_FORMAT, new UUID(5, 6), "Grazer", new UUID(3, 4),
+                List.of(new SpineSegment(0, 0.27, 0), new SpineSegment(0.5, 0.42, -5), new SpineSegment(1, 0.27, 10)), 1.3,
+                List.of(p("leg_stout", 0.22, 90, true), p("leg_stout", 0.75, 90, true), p("mouth_grazer", 1.0, 0, false),
+                        p("eyes_basic", 0.95, 40, true), new PartPlacement("primordia:spikes_back", 0.55, 0, Vec3.ZERO, 1.25, false)),
+                paint, 1, 0);
     }
 
     static PartPlacement p(String id, double seg, double angle, boolean mirror) {
@@ -268,12 +280,12 @@ public final class LookPreview {
         String mode = args.length > 1 ? args[1] : "sheet";
         ArtLookup art = classpathArt();
         Paint[] palettes = {Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "spots")};
-        if (mode.equals("sheet")) {
+        if (mode.equals("sheet") || mode.equals("grazer")) {
             int cw = 420, ch = 360;
             LookPreview r = new LookPreview(cw * 3, ch * 3);
             double[][] views = {{150, 18}, {90, 8}, {200, 22}};
             for (int row = 0; row < 3; row++) {
-                Genome g = starter(palettes[row]);
+                Genome g = mode.equals("grazer") ? grazer(palettes[row]) : starter(palettes[row]);
                 CreatureLook look = CreatureLook.build(g, PARTS, new CreatureRig(g, PARTS), art);
                 for (int col = 0; col < 3; col++) {
                     Cam c = Cam.orbit(new Vec3(0, 0.45, 0.05), views[col][0], views[col][1], 3.6, col * cw, row * ch, cw, ch);
@@ -287,9 +299,11 @@ public final class LookPreview {
         } else {
             boolean after = mode.equals("after");
             LookPreview r = new LookPreview(900, 600);
-            Genome g = starter(Paint.DEFAULT);
+            Genome g = starter("stripes".equals(System.getProperty("palette")) ? new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes") : Paint.DEFAULT);
             CreatureLook look = after ? CreatureLook.build(g, PARTS, new CreatureRig(g, PARTS), art) : null;
-            Cam c = Cam.orbit(new Vec3(0, 0.4, 0.15), 140, 14, 4.2, 0, 0, 900, 600);
+            boolean close = System.getProperty("close") != null;
+            Cam c = close ? Cam.orbit(new Vec3(0, 0.45, 0.15), 145, 22, 3.3, 0, 0, 900, 600)
+                    : Cam.orbit(new Vec3(0, 0.4, 0.15), 140, 14, 4.2, 0, 0, 900, 600);
             r.clear(0x9CC7F0, 0xD7E8F7, c);
             r.ground(c);
             r.creature(c, g, look, new CreatureRig.Motion(0, 1, 0, 0), 0, FaceInput.NONE);

@@ -96,10 +96,13 @@ def paint_cube(sheet, u, v, w, h, d, channel=BASE, top_edge=True, override=None)
                 sheet.grey(px, py, g, channel)
 
 
-def cube(origin, size, uv, inflate=0.0):
+def cube(origin, size, uv, inflate=0.0, pivot=None, rotation=None):
     c = {"origin": origin, "size": size, "uv": uv}
     if inflate:
         c["inflate"] = inflate
+    if rotation:
+        c["pivot"] = pivot
+        c["rotation"] = rotation
     return c
 
 
@@ -132,7 +135,7 @@ W, S, I, i, P, H, L, K = "W", "S", "I", "i", "P", "H", "L", "K"  # sclera, skin,
 # Front faces are drawn as seen from the front of the creature's right eye; column 0 is the outer side.
 PUPILS = {
     "round": ["LLLL", "WHIW", "IPPI", "IPPI", "WiiW"],
-    "bar":   ["LLLL", "WHIW", "IIII", "PPPP", "WiiW"],
+    "bar":   ["LLLL", "WHIW", "IPPI", "IiiI", "WiiW"],
     "slit":  ["LLLL", "WHPW", "IIPI", "IIPI", "WiPW"],
 }
 
@@ -251,10 +254,26 @@ def leg_stout():
             return lambda s, px, py: s.grey(px, py, LIGHT)
         if face == "up" and y == fh - 1:
             return lambda s, px, py: s.grey(px, py, HI)  # the toe ridge
+        if face == "up" and 1 <= x <= 3 and 1 <= y <= 3:
+            return lambda s, px, py: s.grey(px, py, SHADOW)  # where the shin meets the foot
         return None
 
-    paint_cube(sheet, 0, 0, 4, 6, 4, BASE, top_edge=False)
-    paint_cube(sheet, 0, 11, 3, 6, 3, BASE, top_edge=False)
+    def thigh(face, x, y, fw, fh):
+        # A rim highlight down the thigh's leading edge (the light's side), one strand of fur on each side.
+        if face == "north" and x == fw - 1 and 1 <= y < fh - 1:
+            return lambda s, px, py: s.grey(px, py, LIGHT)
+        if face in ("east", "west") and (x, y) in ((1, 1), (2, 2)):
+            return lambda s, px, py: s.grey(px, py, LIGHT)
+        return None
+
+    def shin(face, x, y, fw, fh):
+        # Ambient occlusion where the thigh overhangs the shin.
+        if face in ("north", "south", "east", "west") and y == 0:
+            return lambda s, px, py: s.grey(px, py, DEEP)
+        return None
+
+    paint_cube(sheet, 0, 0, 4, 6, 4, BASE, top_edge=False, override=thigh)
+    paint_cube(sheet, 0, 11, 3, 6, 3, BASE, top_edge=False, override=shin)
     paint_cube(sheet, 0, 21, 5, 2, 6, BASE, override=foot)
     folder = os.path.join(ROOT, "leg_stout")
     sheet.save(folder)
@@ -268,9 +287,113 @@ def leg_stout():
          "cubes": [cube([-2.5, -14, -4], [5, 2, 6], [0, 21])]},
     ]))
 
+# ---------------------------------------------------------------- mouth_grazer
+# A grazer's muzzle: flat, wide and soft. A 9x3 snout with a split upper lip and big nostrils for sniffing,
+# a 10x2 flat jaw, and a flat plate of front teeth for cropping grass instead of pointed teeth.
+def mouth_grazer():
+    sheet = Sheet(32, 32)
+    sw, sh, sd = 9, 3, 5
+    jw, jh, jd = 10, 2, 4
+
+    def snout(face, x, y, fw, fh):
+        if face == "north":
+            if y == fh - 1:
+                if x in (3, 4, 5):
+                    return lambda s, px, py: s.fixed(px, py, TOOTH)   # flat incisor plate
+                return lambda s, px, py: s.grey(px, py, SHADOW, ACCENT)  # soft lip line
+            if x == 4 and y == fh - 2:
+                return lambda s, px, py: s.grey(px, py, SHADOW, ACCENT)  # the split lip
+            return lambda s, px, py: s.grey(px, py, LIGHT if y == 0 else MID, ACCENT)
+        if face == "up":
+            if y >= fh - 2 and x in (1, 2, 6, 7):
+                return lambda s, px, py: s.grey(px, py, DEEP, ACCENT)  # wide nostrils
+            if y == fh - 1:
+                return lambda s, px, py: s.grey(px, py, HI, ACCENT)
+            return None
+        if face == "down":
+            return lambda s, px, py: s.fixed(px, py, MOUTH_DEEP if y >= fh - 2 else MOUTH)
+        return None
+
+    def jaw(face, x, y, fw, fh):
+        if face == "up":
+            if y < 2:
+                return lambda s, px, py: s.fixed(px, py, MOUTH_DEEP)
+            if y == fh - 1 and 3 <= x <= 6:
+                return lambda s, px, py: s.fixed(px, py, TOOTH)
+            return lambda s, px, py: s.fixed(px, py, MOUTH)
+        if face == "north":
+            return lambda s, px, py: s.grey(px, py, MID if y == 0 else SHADOW, ACCENT)
+        return None
+
+    paint_cube(sheet, 0, 0, sw, sh, sd, ACCENT, override=snout)
+    paint_cube(sheet, 0, 10, jw, jh, jd, ACCENT, override=jaw)
+    folder = os.path.join(ROOT, "mouth_grazer")
+    sheet.save(folder)
+    write_geo(folder, geo("mouth_grazer", 32, 32, [
+        {"name": "socket", "pivot": [0, 0, 0]},
+        {"name": "snout", "parent": "socket", "pivot": [0, 0, 0],
+         "cubes": [cube([-4.5, 0, -4], [sw, sh, sd], [0, 0])]},
+        {"name": "jaw", "parent": "socket", "pivot": [0, 0, 1],
+         "cubes": [cube([-5, -2, -3], [jw, jh, jd], [0, 10])]},
+    ]))
+
+
+# ---------------------------------------------------------------- spikes_back
+# Three spikes standing on the back (+Y is the body's outward normal, -Z is forward), stepping down in
+# size from the shoulders to the tail. Each is a 4x2x4 root, a 3 px shaft and a 2 px tip, the shaft and tip
+# turned 22.5 degrees back about the same pivot (one rotated element per slant, no staircases). Shafts are
+# base at the root and detail higher up; tips are fixed horn colour, and the front tip glows faintly. The
+# shafts are in handle_length: a bigger part adds whole pixels to them rather than scaling.
+SPIKES = [(-5, 5), (0, 4), (5, 3)]  # (z, shaft height)
+
+
+def spikes_back():
+    sheet = Sheet(64, 32)
+    for i, (z, hgt) in enumerate(SPIKES):
+        paint_cube(sheet, 0, i * 6, 4, 2, 4, BASE)
+
+        def shaft(face, x, y, fw, fh):
+            if face == "up":
+                return lambda s, px, py: s.grey(px, py, LIGHT, DETAIL)
+            if face == "down":
+                return lambda s, px, py: s.grey(px, py, SHADOW, BASE)
+            if y < fh // 2:
+                return lambda s, px, py: s.grey(px, py, LIGHT if y == 0 else MID, DETAIL)
+            return lambda s, px, py: s.grey(px, py, MID if y < fh - 1 else SHADOW, BASE)
+
+        def tip(face, x, y, fw, fh):
+            if face == "up" or y == 0:
+                return lambda s, px, py: s.fixed(px, py, TOOTH)
+            return lambda s, px, py: s.fixed(px, py, (0xB8, 0xA7, 0x84))
+
+        paint_cube(sheet, 18, i * 9, 3, hgt, 3, BASE, override=shaft)
+        paint_cube(sheet, 34, i * 5, 2, 2, 2, BASE, override=tip)
+    # The front tip glows: full on its top, a faint ring on its upper side row.
+    x0, y0, w, d = faces(34, 0, 2, 2, 2)["up"]
+    for yy in range(d):
+        for xx in range(w):
+            sheet.glow.putpixel((x0 + xx, y0 + yy), (255, 255, 255, 255))
+    for name in ("north", "south", "east", "west"):
+        fx, fy, fw, fh = faces(34, 0, 2, 2, 2)[name]
+        for xx in range(fw):
+            sheet.glow.putpixel((fx + xx, fy), (255, 255, 255, 70))
+    folder = os.path.join(ROOT, "spikes_back")
+    sheet.save(folder, glow=True)
+    roots = [cube([-2, -1, z - 2], [4, 2, 4], [0, i * 6]) for i, (z, hgt) in enumerate(SPIKES)]
+    shafts = []
+    for i, (z, hgt) in enumerate(SPIKES):
+        shafts.append(cube([-1.5, 0, z - 1.5], [3, hgt, 3], [18, i * 9], pivot=[0, 0, z], rotation=[22.5, 0, 0]))
+        shafts.append(cube([-1, hgt, z - 1], [2, 2, 2], [34, i * 5], pivot=[0, 0, z], rotation=[22.5, 0, 0]))
+    write_geo(folder, geo("spikes_back", 64, 32, [
+        {"name": "socket", "pivot": [0, 0, 0], "cubes": roots},
+        {"name": "handle_length", "parent": "socket", "pivot": [0, 0, 0], "cubes": shafts},
+    ]))
+
 
 if __name__ == "__main__":
     eyes_basic()
     mouth_basic()
     leg_stout()
+    mouth_grazer()
+    spikes_back()
     print("wrote", ROOT)

@@ -15,7 +15,12 @@ import java.util.Optional;
  * bone's origin on the body and mirrors side parts.
  */
 public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
-    public record Cube(Vec3 origin, Vec3 size, int u, int v, double inflate) {
+    /**
+     * @param pivot    point the cube turns about (pixels); only used when rotation isn't zero
+     * @param rotation degrees about the model's X, then Y, then Z axes, right-handed: +X tips the top toward +Z
+     *                 (the back), so a positive X rotation leans a spike backwards
+     */
+    public record Cube(Vec3 origin, Vec3 size, int u, int v, double inflate, Vec3 pivot, Vec3 rotation) {
         public Vec3 centre() { return origin.add(size.scale(0.5)); }
     }
 
@@ -38,7 +43,7 @@ public record GeoModel(int textureWidth, int textureHeight, List<Bone> bones) {
                 Map<String, Object> c = (Map<String, Object>) ce;
                 if (!(c.get("uv") instanceof List<?> uv)) throw new IllegalArgumentException("cube in bone " + b.get("name") + " must use box UV");
                 cubes.add(new Cube(vec(c, "origin"), vec(c, "size"), ((Number) uv.get(0)).intValue(), ((Number) uv.get(1)).intValue(),
-                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0));
+                        c.containsKey("inflate") ? ((Number) c.get("inflate")).doubleValue() : 0, vec(c, "pivot"), vec(c, "rotation")));
             }
             bones.add(new Bone((String) b.get("name"), (String) b.get("parent"), vec(b, "pivot"), vec(b, "rotation"), List.copyOf(cubes)));
         }

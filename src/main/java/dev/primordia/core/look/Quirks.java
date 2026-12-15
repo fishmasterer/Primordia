@@ -45,6 +45,19 @@ public final class Quirks {
         return 0;
     }
 
+    /** Chewing (grazers): two seconds of jaw movement every 5 to 11 seconds, 0 (shut) to 1 (open). */
+    public static double chew(long seed, double t) {
+        long e = (long) Math.floor(t / EPOCH);
+        double c = e * EPOCH;
+        for (int i = 0; i < 12 && c < (e + 1) * EPOCH; i++) {
+            double start = c + 5 + 6 * hash(seed ^ 0x2545F491L, e, i, 1);
+            if (t < start) return 0;
+            if (t < start + 2) return 0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * (t - start));
+            c = start + 2;
+        }
+        return 0;
+    }
+
     /** A repeatable pseudo-random number in [0, 1). */
     public static double hash(long seed, long a, long b, long c) {
         long h = seed * 0x9E3779B97F4A7C15L + a * 0xBF58476D1CE4E5B9L + b * 0x94D049BB133111EBL + c * 0x2545F4914F6CDD1DL;

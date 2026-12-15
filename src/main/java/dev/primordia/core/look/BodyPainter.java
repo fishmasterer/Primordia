@@ -17,7 +17,8 @@ final class BodyPainter {
      *
      * @return whether any glow pixels were painted for it
      */
-    static boolean paint(Img atlas, Img glow, CreatureLook.Piece p, int[][] ramps, String pattern, long seed, int total, boolean coat) {
+    static boolean paint(Img atlas, Img glow, CreatureLook.Piece p, int[][] ramps, String pattern, long seed, int total, boolean coat,
+                         java.util.List<int[]> eyes) {
         int w = p.w(), h = p.h(), d = p.d();
         int u = coat ? p.coatU() : p.u(), v = coat ? p.coatV() : p.v();
         boolean lit = false;
@@ -37,9 +38,15 @@ final class BodyPainter {
                         continue;
                     }
                     int grey = grey(p, face, x, y, f[3], f[4]);
-                    int channel = belly(p, face, y, f[4]) ? ACCENT : BASE;
+                    int marking = faceMarking(p, face, x, y, f[3], f[4]);
+                    int channel = marking >= 0 ? marking : belly(p, face, x, y, f[4]) ? ACCENT : BASE;
                     if (channel == BASE) channel = pattern(pattern, t, p, seed, total, channel);
-                    grey = tuft(p, face, x, y, f[3], f[4], grey, seed);
+                    grey = fur(p, face, x, y, f[3], f[4], grey, seed);
+                    if (face == 5 && !eyes.isEmpty()) {
+                        int[] m = eyeMarking(eyes, x, y);
+                        if (m != null) { channel = m[0]; grey = m[1]; }
+                    }
+
                     atlas.set(px, py, 0xFF000000 | ramps[channel][grey]);
                     if (pattern.equals("glow_spots")) {
                         int a = glowSpot(t, p, face, seed, total);
@@ -76,53 +83,117 @@ final class BodyPainter {
 
     static int band(int rows) { return Math.max(1, (int) Math.round(rows * 0.25)); }
 
-    /** Light top faces and upper bands, mid sides, shadow lower bands and undersides; a brow highlight on the head. */
+    /**
+     * Light top faces and upper bands, mid sides, shadow lower bands and undersides, plus ambient occlusion
+     * where masses meet: the neck sits in the head's shadow, the chest's front is under the chin, and the
+     * head's underside is a cavity. The head's front face gets a 1 px brow highlight along its top.
+     */
     static int grey(CreatureLook.Piece p, int face, int x, int y, int fw, int fh) {
-        if (face == 3) {
-            if (p.kind() == CreatureLook.Kind.HEAD && y == fh - 1) return Ramp.HIGHLIGHT;
-            return Ramp.LIGHT;
-        }
-        if (face == 2) return Ramp.SHADOW;
-        if (y < band(fh)) return Ramp.LIGHT;
-        if (y >= fh - band(fh)) return Ramp.SHADOW;
-        return Ramp.MID;
+        CreatureLook.Kind k = p.kind();
+        int g;
+        if (face == 3) g = Ramp.LIGHT;
+        else if (face == 2) g = Ramp.SHADOW;
+        else if (y < band(fh)) g = Ramp.LIGHT;
+        else if (y >= fh - band(fh)) g = Ramp.SHADOW;
+        else g = Ramp.MID;
+        if (k == CreatureLook.Kind.HEAD && face == 5 && y == 0) g = Ramp.HIGHLIGHT;
+        // Rim light: the top row of every side catches the sky, which rounds the shoulder of each mass.
+        if ((face == 0 || face == 1) && y == 0 && fh >= 4) g = Ramp.HIGHLIGHT;
+        if (k == CreatureLook.Kind.NECK) g = Math.min(Ramp.DEEP, g + 1);
+        if (k == CreatureLook.Kind.CHEST && face == 5) g = Math.min(Ramp.DEEP, g + 1);
+        if (k == CreatureLook.Kind.HEAD && face == 2) g = Ramp.DEEP;
+        return g;
     }
 
     /** Countershading: the underside and the lowest band of the sides take the accent colour. */
     static boolean belly(CreatureLook.Piece p, int face, int y, int fh) {
-        if (face == 2) return true;
-        if (face == 3) return false;
-        if (p.kind() == CreatureLook.Kind.TAIL3 && face != 5) return y >= fh / 2; // a lighter tail tip
-        return y >= fh - Math.max(1, (int) Math.round(fh * 0.3));
+        return belly(p, face, 1, y, fh);
     }
 
-    /** A fur tuft: in some 4 px cells of the body's upper half, a 2 px stroke one step lighter (fur sheen). */
-    static int tuft(CreatureLook.Piece p, int face, int x, int y, int fw, int fh, int grey, long seed) {
-        if (face == 2 || fw < 4 || fh < 4 || p.kind() == CreatureLook.Kind.HEAD) return grey;
-        if (face != 3 && y >= fh / 2) return grey;
-        int cx = x / 4, cy = y / 4;
+    /** The belly's top edge, in rows from the top of a side face; it zig-zags by 1 px so it reads as fur. */
+    static int bellyEdge(CreatureLook.Piece p, int face, int x, int fh) {
+        if (p.kind() == CreatureLook.Kind.TAIL3 && face != 5) return fh / 2; // a lighter tail tip
+        int edge = fh - Math.max(1, (int) Math.round(fh * 0.3));
+        return fh >= 6 && Math.floorMod(x, 4) == 1 ? edge - 1 : edge;
+    }
+
+    static boolean belly(CreatureLook.Piece p, int face, int x, int y, int fh) {
+        if (face == 2) return true;
+        if (face == 3) return false;
+        return y >= bellyEdge(p, face, x, fh);
+    }
+
+    /**
+     * The face mask on the head's front: a light muzzle patch over the lower half whose edge steps up 1 px at the
+     * cheeks. Returns -1 where the face keeps its body channel.
+     */
+    static int faceMarking(CreatureLook.Piece p, int face, int x, int y, int fw, int fh) {
+        if (p.kind() != CreatureLook.Kind.HEAD || face != 5) return -1;
+        double cx = Math.abs(x + 0.5 - fw / 2.0);
+        int edge = (int) Math.round(fh * 0.55) - (cx > fw * 0.3 ? 1 : 0);
+        if (y >= edge) return ACCENT;
+        return -1;
+    }
+
+    /**
+     * Face markings around each eye on the head's front: a 1 px dark socket ring (the eye sits in a hollow and
+     * pops), and a 2x1 light brow spot over the inner half of each eye that gives the face its expression.
+     * Returns {channel, grey} or null.
+     */
+    static int[] eyeMarking(java.util.List<int[]> eyes, int x, int y) {
+        for (int[] e : eyes) {
+            int c0 = e[0], r0 = e[1], w = e[2], h = e[3];
+            boolean inside = x >= c0 && x < c0 + w && y >= r0 && y < r0 + h;
+            if (inside) return null;
+            boolean ring = x >= c0 - 1 && x <= c0 + w && y >= r0 - 1 && y <= r0 + h;
+            boolean corner = (x == c0 - 1 || x == c0 + w) && (y == r0 - 1 || y == r0 + h);
+            if (ring && !corner && y > r0 - 1) return new int[]{BASE, Ramp.SHADOW};
+            if (y == r0 - 2) {
+                // The brow spot sits over the half of the eye nearer the nose (column 0 is the creature's right).
+                int lo = e[4] > 0 ? c0 + 2 : e[4] < 0 ? c0 : c0 + 1;
+                if (x >= lo && x <= lo + 1) return new int[]{ACCENT, Ramp.LIGHT};
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Directional fur: staggered clumps whose strands slant down and back toward the tail, each a 2 px stroke one
+     * step lighter with a darker pixel tucked under it. On the back the strands run tailward from the midline.
+     * The top row of the sides catches a rim of highlight at each clump. Regular spacing with a seeded skip,
+     * never per-pixel noise.
+     */
+    static int fur(CreatureLook.Piece p, int face, int x, int y, int fw, int fh, int grey, long seed) {
+        if (face == 2 || face == 4 || face == 5 || fw < 3 || fh < 3) return grey;
+        if (face != 3 && y >= fh / 2) return grey; // strands on the back and upper flanks only; the belly stays clean
+        int a, r;
+        if (face == 1) { a = x; r = y; }
+        else if (face == 0) { a = fw - 1 - x; r = y; }
+        else { a = y; r = (int) Math.abs(x + 0.5 - fw / 2.0); } // top: along the body, out from the midline
+        int row = r / 4, offset = (row % 2) * 3;
+        int cell = Math.floorDiv(a + offset, 5), da = Math.floorMod(a + offset, 5), dr = r % 4;
         long key = p.kind().ordinal() * 8L + face;
-        if (Quirks.hash(seed, key, cx, cy) > 0.3) return grey;
-        int tx = cx * 4 + (int) (Quirks.hash(seed, key, cx, cy * 31 + 7) * 3);
-        int ty = cy * 4 + (int) (Quirks.hash(seed, key, cx * 17 + 3, cy) * 2);
-        if (x == tx && (y == ty || y == ty + 1)) return Math.max(Ramp.LIGHT, grey - 1);
+        if (Quirks.hash(seed, key, cell, row) < 0.25) return grey; // a few gaps so the grid doesn't show
+        boolean side = face != 3;
+        if (dr == 0 && da == 3) return side && r == 0 ? Ramp.HIGHLIGHT : Math.max(Ramp.LIGHT, grey - 1);
+        if (dr == 1 && da == 2) return Math.max(Ramp.LIGHT, grey - 1);
+        if (dr == 2 && da == 1) return Math.max(Ramp.LIGHT, grey - 1);
+        if (dr == 3 && da == 1 && grey >= Ramp.MID) return Math.min(Ramp.SHADOW, grey + 1); // the clump's tucked edge
         return grey;
     }
 
-    /** The coat: clear except clumps of fur and a fringe hanging along its lower edge. */
+    /**
+     * The coat: a ruff on the chest. Clear except a jagged fringe hanging along the lower edge of the sides and
+     * front (tips every third pixel) and a few clumps near the front of the sides, in the belly colour.
+     */
     static int coatPixel(CreatureLook.Piece p, int face, int x, int y, int fw, int fh, Texel t, int[][] ramps, long seed) {
-        if (face == 2) return 0;
+        if (face == 2 || face == 3 || face == 4) return 0;
+        int a = face == 1 ? x : face == 0 ? fw - 1 - x : x;
         int ch = belly(p, face, y, fh) ? ACCENT : BASE;
-        boolean side = face != 3;
-        if (side && y == fh - 1 && x % 2 == 0) return 0xFF000000 | ramps[ch][Ramp.SHADOW];  // fringe
-        int cx = x / 3, cy = y / 3;
-        long key = 100 + p.kind().ordinal() * 8L + face;
-        if (side && y > fh * 0.6 && y < fh - 1) return 0;
-        if (Quirks.hash(seed, key, cx, cy) > 0.3) return 0;
-        int ox = cx * 3 + (int) (Quirks.hash(seed, key, cx, cy + 9) * 2), oy = cy * 3;
-        int g = grey(p, face, x, y, fw, fh);
-        if (x == ox && y == oy) return 0xFF000000 | ramps[ch][Math.max(0, g - 1)];
-        if ((x == ox + 1 && y == oy) || (x == ox && y == oy + 1)) return 0xFF000000 | ramps[ch][g];
+        if (y == fh - 1 && a % 3 == 0) return 0xFF000000 | ramps[ch][Ramp.SHADOW];
+        if (y == fh - 2 && a % 3 != 2) return 0xFF000000 | ramps[ch][Ramp.MID];
+        boolean front = face == 5 || a >= fw - 3;
+        if (front && y >= 1 && y < fh - 2 && (a + y) % 4 == 0 && y % 3 == 1) return 0xFF000000 | ramps[ch][Ramp.LIGHT];
         return 0;
     }
 
@@ -132,7 +203,9 @@ final class BodyPainter {
             case "stripes" -> {
                 int n = Math.max(4, Math.min(9, (int) Math.round(total / 6.0)));
                 double period = (double) total / n;
-                if (t.height() > -0.35 && ((t.along() + off) % period) < 2.5) return DETAIL;
+                // 3 px on the back, 2 px down the flanks, gone on the belly: clean stepped edges.
+                double width = t.height() > 0.3 ? 3 : 2;
+                if (t.height() > -0.35 && ((t.along() + off) % period) < width) return DETAIL;
             }
             case "spots" -> {
                 double cell = 6;
@@ -140,7 +213,9 @@ final class BodyPainter {
                 double size = t.around() < p.w() / 2.0 ? 3 : 2;
                 double sa = ca * cell + 1 + Quirks.hash(seed, 7, ca, cr) * (cell - size - 1);
                 double sr = cr * cell + 1 + Quirks.hash(seed, 8, ca, cr) * (cell - size - 1);
-                if (t.along() >= sa && t.along() < sa + size && t.around() >= sr && t.around() < sr + size) return DETAIL;
+                double ia = Math.floor(t.along() - sa), ir = Math.floor(t.around() - sr);
+                boolean corner = size == 3 && (ia == 0 || ia == 2) && (ir == 0 || ir == 2);
+                if (ia >= 0 && ia < size && ir >= 0 && ir < size && !corner) return DETAIL;
             }
             case "saddle" -> {
                 double mid = total * 0.55, half = total * 0.18;

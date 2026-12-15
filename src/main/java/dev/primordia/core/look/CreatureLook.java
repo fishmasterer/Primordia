@@ -152,6 +152,24 @@ public final class CreatureLook {
         while (height < y + shelf) height *= 2;
 
         long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
+        // Eye sockets on the head's front face (column 0 at the creature's right), for the face markings.
+        List<int[]> eyeRects = new ArrayList<>();
+        boolean mouthArt = false;
+        for (PartPlacement p : g.parts()) {
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def != null && def.slot() == PartSlot.MOUTH && p.seg() >= 0.8 && used.containsKey(p.partId())) mouthArt = true;
+        }
+        for (PartPlacement p : g.parts()) {
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (def == null || def.slot() != PartSlot.EYES || p.seg() < 0.8 || !used.containsKey(p.partId())) continue;
+            double[] e = eyeCentre(headW, headH, p.angleDeg(), mouthArt);
+            double sin = Math.sin(Math.toRadians(p.angleDeg()));
+            List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
+            for (double ex : xs) {
+                int col = (int) Math.round(headW / 2.0 - ex - 2), row = (int) Math.round(headH / 2.0 - e[1] - 2.5);
+                eyeRects.add(new int[]{col, row, 4, 5, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0});
+            }
+        }
         Img atlas = new Img(width, height), glow = new Img(width, height);
         int[][] ramps = {Ramp.of(g.paint().base()), Ramp.of(g.paint().accent()), Ramp.of(g.paint().detail())};
 
@@ -165,8 +183,8 @@ public final class CreatureLook {
             int[] main = at.get(d.kind.name());
             int[] coat = d.coat ? at.get(d.kind.name() + "_coat") : new int[]{0, 0};
             Piece p = new Piece(d.kind, d.w, d.h, d.d, d.s0, d.s1, along, main[0], main[1], coat[0], coat[1], d.coat, false);
-            boolean lit = BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, false);
-            if (d.coat) BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, true);
+            boolean lit = BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, false, d.kind == Kind.HEAD ? eyeRects : List.of());
+            if (d.coat) BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, true, List.of());
             if (lit) p = new Piece(p.kind, p.w, p.h, p.d, p.s0, p.s1, p.along0, p.u, p.v, p.coatU, p.coatV, p.coat, true);
             anyGlow |= lit;
             pieces.add(p);
@@ -282,7 +300,8 @@ public final class CreatureLook {
                 // The jaw hangs just under the head like a chin, leaving room for low, friendly eyes.
                 Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
                 double bite = attack <= 0 ? 0 : attack < 0.4 ? attack / 0.4 : Math.max(0, 1 - (attack - 0.4) / 0.2);
-                double jaw = Math.max(0.7 * bite, face.downed() ? 0.25 : 0) + 0.06 * sniff;
+                double chew = def.diet() == Diet.HERBIVORE && attack <= 0 ? 0.12 * Quirks.chew(seed, t) * (1 - moving) : 0;
+                double jaw = Math.max(0.7 * bite, face.downed() ? 0.25 : 0) + 0.06 * sniff + chew;
                 placeModel(out, art, socket, Map.of("jaw", jaw), 0, 0);
                 drawn.add(i);
             }
@@ -300,10 +319,8 @@ public final class CreatureLook {
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
                 double du = expr.ordinal() * 12, dv = pupilRow * 7;
-                double mouthTop = mouthModel ? -head.h / 2.0 + 3 : -head.h / 2.0 + 1;
-                // Wide and at or just below the head's midline reads young and friendly; the angle nudges it.
-                double ey = clamp(head.h / 2.0 * (0.25 - p.angleDeg() / 180.0 * 0.9), mouthTop + 2.5, head.h / 2.0 - 3.5);
-                double ex = Math.min(head.w / 2.0 - 2, Math.max(2.5, head.w / 2.0 * 0.62));
+                double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
+                double ex = e[0], ey = e[1];
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
                     eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv);
@@ -314,6 +331,18 @@ public final class CreatureLook {
                 }
                 drawn.add(i);
             }
+        }
+
+        // Surface details (spikes and the like): stand on the kit's surface, +Y outward, -Z toward the head.
+        for (int i = 0; i < placements.size(); i++) {
+            PartPlacement p = placements.get(i);
+            PartArt art = arts.get(p.partId());
+            PartDefinition def = parts.get(p.partId()).orElse(null);
+            if (art == null || def == null || def.slot() != PartSlot.DETAIL) continue;
+            int handle = (int) Math.round((p.scale() - 1) * 4);
+            placeModel(out, art, surface(spine, p.seg(), p.angleDeg()), Map.of(), 0, 0, handle);
+            if (p.mirror()) placeModel(out, art, surface(spine, p.seg(), 360 - p.angleDeg()), Map.of(), 0, 0, handle);
+            drawn.add(i);
         }
 
         // Legs with art.
@@ -338,6 +367,32 @@ public final class CreatureLook {
             else leg(out, art, sheetAt.get(id), leg, spine, leg.leg().reach() / Math.max(1e-6, def.reach()));
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn);
+    }
+
+    /**
+     * Where an eye sits on the head's front face, in pixels from its centre: {x to the side, y up}. Wide, and at
+     * or just below the midline, reads young and friendly; the placement angle nudges it up or down.
+     */
+    static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel) {
+        double mouthTop = mouthModel ? -headH / 2.0 + 3 : -headH / 2.0 + 1;
+        double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
+        double ex = Math.min(headW / 2.0 - 2, Math.max(2.5, headW / 2.0 * 0.62));
+        return new double[]{ex, ey};
+    }
+
+    /** A frame on the body kit's surface at spine position s, angle around it (0 = top, 90 = right). */
+    Frame surface(BodyMesher.Spine spine, double s, double angleDeg) {
+        Piece piece = piece(Kind.CHEST);
+        for (Piece p : pieces) if (p.s0 >= 0 && p.kind != Kind.HEAD && s >= p.s0 && s <= p.s1) { piece = p; break; }
+        Vec3 fwd = spine.tangentAt(s);
+        Vec3 radial = BodyMesher.radialDir(fwd, angleDeg);
+        double a = Math.toRadians(angleDeg);
+        double hw = piece.w * PX / 2, hh = piece.h * PX / 2;
+        double dist = Math.min(Math.abs(Math.sin(a)) < 1e-6 ? 1e9 : hw / Math.abs(Math.sin(a)),
+                Math.abs(Math.cos(a)) < 1e-6 ? 1e9 : hh / Math.abs(Math.cos(a)));
+        Vec3 o = spine.pointAt(s).add(radial.scale(dist));
+        Vec3 x = radial.cross(fwd).normalize();
+        return new Frame(o, x, radial, fwd);
     }
 
     private void eye(List<OrientedBox> out, PartArt art, Frame head, Vec3 x, Vec3 y, Vec3 z, double ex, double ey, int headD,
@@ -372,21 +427,39 @@ public final class CreatureLook {
     }
 
     /**
-     * Places a part's cubes on a socket frame. Bone rotations (radians) turn a bone's cubes about the frame's x
-     * axis through the bone's pivot; positive opens a jaw (front moves down).
+     * Places a part's cubes on a socket frame. A cube's own rotation turns it about its pivot in model space;
+     * bone angles (radians) then turn a bone's cubes about the frame's x axis through the bone's pivot (positive
+     * opens a jaw: its front moves down). Cubes in bones named handle_* grow {@code handlePx} whole pixels taller
+     * (upward in model space) instead of being scaled.
      */
     void placeModel(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Double> boneAngles, double du, double dv) {
+        placeModel(out, art, socket, boneAngles, du, dv, 0);
+    }
+
+    void placeModel(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Double> boneAngles, double du, double dv, int handlePx) {
         int[] at = sheetAt.get(art.partId());
         for (GeoModel.Bone b : art.geo().bones()) {
             double angle = boneAngles.getOrDefault(b.name(), 0.0);
+            int grow = b.name().startsWith("handle_") ? handlePx : 0;
             Vec3 pivot = socket.at(b.pivot().x(), b.pivot().y(), b.pivot().z());
             for (GeoModel.Cube c : b.cubes()) {
-                Vec3 mc = c.centre();
+                Vec3 size = c.size().add(new Vec3(0, grow, 0));
+                Vec3 mc = c.origin().add(size.scale(0.5));
+                // Model-space axes of the cube (x, y, and its north = -z), turned by the cube's rotation.
+                Vec3 ex = new Vec3(1, 0, 0), ey = new Vec3(0, 1, 0), en = new Vec3(0, 0, -1);
+                if (c.rotation().length() > 1e-9) {
+                    Vec3 r = c.rotation();
+                    mc = c.pivot().add(turn(mc.sub(c.pivot()), r));
+                    ex = turn(ex, r);
+                    ey = turn(ey, r);
+                    en = turn(en, r);
+                }
                 Vec3 centre = socket.at(mc.x(), mc.y(), mc.z());
-                Vec3 ax = socket.x(), ay = socket.y(), az = socket.z();
+                Vec3 ax = dir(socket, ex), ay = dir(socket, ey), az = dir(socket, en);
                 if (angle != 0) {
                     Vec3 axis = socket.x().normalize();
                     centre = pivot.add(BodyMesher.rotate(centre.sub(pivot), axis, angle));
+                    ax = BodyMesher.rotate(ax, axis, angle);
                     ay = BodyMesher.rotate(ay, axis, angle);
                     az = BodyMesher.rotate(az, axis, angle);
                 }
@@ -394,10 +467,23 @@ public final class CreatureLook {
                 boolean lit = art.glow() != null;
                 Skin skin = Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), lit);
                 if (du != 0 || dv != 0) skin = skin.shifted(du, dv);
-                out.add(OrientedBox.skinned(centre, ax, ay, az, c.size().x() * PX / 2 + inf, c.size().y() * PX / 2 + inf,
-                        c.size().z() * PX / 2 + inf, skin));
+                out.add(OrientedBox.skinned(centre, ax, ay, az, size.x() * PX / 2 + inf, size.y() * PX / 2 + inf,
+                        size.z() * PX / 2 + inf, skin));
             }
         }
+    }
+
+    /** A model-space direction in the socket's rig frame (model -Z is the frame's forward). */
+    private static Vec3 dir(Frame f, Vec3 v) {
+        return f.x().scale(v.x()).add(f.y().scale(v.y())).add(f.z().scale(-v.z()));
+    }
+
+    /** Turns a model-space vector by Euler degrees: X, then Y, then Z, right-handed. */
+    static Vec3 turn(Vec3 v, Vec3 deg) {
+        if (deg.x() != 0) v = BodyMesher.rotate(v, new Vec3(1, 0, 0), Math.toRadians(deg.x()));
+        if (deg.y() != 0) v = BodyMesher.rotate(v, new Vec3(0, 1, 0), Math.toRadians(deg.y()));
+        if (deg.z() != 0) v = BodyMesher.rotate(v, new Vec3(0, 0, 1), Math.toRadians(deg.z()));
+        return v;
     }
 
     /**
