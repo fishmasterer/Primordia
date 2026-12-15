@@ -124,6 +124,7 @@ public final class Primordia {
         modBus.addListener(Primordia::spawnPlacements);
         Progression.register();
         dev.primordia.neoforge.form.Forms.register();
+        dev.primordia.neoforge.form.ActiveAbilities.register();
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);
@@ -201,6 +202,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncEvolution(msg, ctx));
         r.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
     }
 
     private static void reloadListeners(AddReloadListenerEvent e) {

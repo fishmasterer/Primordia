@@ -1,29 +1,58 @@
 package dev.primordia.neoforge.form;
 
 import dev.primordia.core.companion.ActiveAbility;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.CombatFeedbackPayload;
+import dev.primordia.neoforge.network.Net;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.phys.AABB;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-/** Server side of the ability keys. */
+/**
+ * Server side of the ability keys: Lunge (Z), Roar (X) and Dash (C). Numbers live in {@link CombatRules}.
+ * Each use plays a vanilla sound and particles, and big moments shake the screen of the players involved.
+ */
 public final class ActiveAbilities {
     private ActiveAbilities() {}
 
     private static final Map<UUID, long[]> lastUsed = new HashMap<>();
+    /** Players mid-lunge: the game tick their lunge stops being able to bite. */
+    private static final Map<UUID, Long> lunging = new HashMap<>();
+    /** Players mid-dash: the game tick their dodge ends. */
+    private static final Map<UUID, Long> dodging = new HashMap<>();
+    /** True while a lunge deals its damage, so the bite passive doesn't roll on top of it. */
+    static boolean lungeHitting;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(ActiveAbilities::tick);
+        NeoForge.EVENT_BUS.addListener(ActiveAbilities::incomingDamage);
+        NeoForge.EVENT_BUS.addListener(ActiveAbilities::loggedOut);
+    }
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
@@ -36,36 +65,191 @@ public final class ActiveAbilities {
         }
         long now = p.level().getGameTime();
         long[] used = lastUsed.computeIfAbsent(p.getUUID(), k -> new long[]{-100000, -100000, -100000});
-        if (ability.cooldownLeft(used[slot], now) > 0) return false;
+        int left = ability.cooldownLeft(used[slot], now);
+        if (left > 0) {
+            Net.send(p, new CombatFeedbackPayload(0, slot, left)); // keep the HUD honest
+            return false;
+        }
         used[slot] = now;
         switch (ability) {
-            case LUNGE -> lunge(p);
+            case LUNGE -> lunge(p, now);
             case ROAR -> roar(p);
-            case DASH -> {
-                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 2, false, true));
-                p.level().playSound(null, p.blockPosition(), SoundEvents.HORSE_GALLOP, SoundSource.PLAYERS, 0.8f, 1.2f);
-            }
+            case DASH -> dash(p, now);
         }
         return true;
     }
 
-    private static void lunge(ServerPlayer p) {
-        Vec3 look = p.getLookAngle();
-        p.setDeltaMovement(look.x * 1.1, Math.max(0.3, look.y * 0.6), look.z * 1.1);
-        p.hurtMarked = true;
-        p.level().playSound(null, p.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.8f, 1.2f);
-        Vec3 eye = p.getEyePosition();
-        AABB area = p.getBoundingBox().expandTowards(look.scale(3)).inflate(0.6);
-        p.level().getEntitiesOfClass(LivingEntity.class, area, e -> e != p && e.isAlive() && !(e instanceof CreatureEntity c && c.isOwnedBy(p)))
-                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(eye)))
-                .ifPresent(target -> target.hurt(p.damageSources().playerAttack(p), (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * 1.5)));
+    /** Ticks left on an ability for a player (test hook and HUD sync). */
+    public static int cooldownLeft(ServerPlayer p, ActiveAbility a) {
+        long[] used = lastUsed.get(p.getUUID());
+        return used == null ? 0 : a.cooldownLeft(used[a.ordinal()], p.level().getGameTime());
     }
 
-    private static void roar(ServerPlayer p) {
-        p.level().playSound(null, p.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.0f, 1.3f);
-        for (Monster m : p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(8))) {
-            m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 100, 1));
-            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100, 1));
+    public static boolean isLunging(Player p) { return lunging.containsKey(p.getUUID()); }
+
+    public static boolean isDodging(Player p) {
+        Long until = dodging.get(p.getUUID());
+        return until != null && p.level().getGameTime() < until;
+    }
+
+    // ---- Lunge ---------------------------------------------------------------------------------------------
+
+    private static void lunge(ServerPlayer p, long now) {
+        Vec3 look = p.getLookAngle();
+        Vec3 flat = new Vec3(look.x, 0, look.z);
+        flat = flat.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, p.getYRot()) : flat.normalize();
+        double speed = CombatRules.lungeSpeed(p.getScale());
+        p.setDeltaMovement(flat.x * speed, CombatRules.lungeLift(look.y), flat.z * speed);
+        p.hurtMarked = true;
+        p.resetFallDistance();
+        lunging.put(p.getUUID(), now + CombatRules.LUNGE_WINDOW_TICKS);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GOAT_LONG_JUMP, SoundSource.PLAYERS, 0.9f, 1.1f);
+        // Bite at once if something is already in reach.
+        lungeTick(p, now);
+    }
+
+    private static void lungeTick(ServerPlayer p, long now) {
+        Long until = lunging.get(p.getUUID());
+        if (until == null) return;
+        double r = CombatRules.lungeHitRadius(p.getScale());
+        LivingEntity target = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r),
+                        e -> canLungeAt(p, e))
+                .stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+        if (target != null) {
+            lunging.remove(p.getUUID());
+            lungeHit(p, target);
+            return;
         }
+        boolean landed = p.onGround() && now > until - CombatRules.LUNGE_WINDOW_TICKS + 3;
+        if (now >= until || landed || p.isInWater()) {
+            lunging.remove(p.getUUID());
+            // A whiff only costs part of the cooldown.
+            long[] used = lastUsed.get(p.getUUID());
+            int slot = ActiveAbility.LUNGE.ordinal();
+            int keep = (int) Math.round(ActiveAbility.LUNGE.cooldownTicks * CombatRules.LUNGE_MISS_COOLDOWN);
+            used[slot] = now - (ActiveAbility.LUNGE.cooldownTicks - keep);
+            Net.send(p, new CombatFeedbackPayload(0, slot, ActiveAbility.LUNGE.cooldownLeft(used[slot], now)));
+        }
+    }
+
+    private static boolean canLungeAt(ServerPlayer p, LivingEntity e) {
+        if (e == p || !e.isAlive() || !e.isPickable() || e.isSpectator()) return false;
+        if (e instanceof CreatureEntity c && c.isOwnedBy(p)) return false;
+        if (e instanceof Player other && (!p.canHarmPlayer(other) || other.isCreative())) return false;
+        if (e instanceof net.minecraft.world.entity.TamableAnimal t && t.isOwnedBy(p)) return false;
+        return p.hasLineOfSight(e);
+    }
+
+    static void lungeHit(ServerPlayer p, LivingEntity target) {
+        float damage = (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE);
+        boolean hurt;
+        lungeHitting = true;
+        try {
+            hurt = target.hurt(p.damageSources().playerAttack(p), damage);
+        } finally {
+            lungeHitting = false;
+        }
+        // Stop short instead of sailing through the target.
+        p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 0.5, 0.2));
+        p.hurtMarked = true;
+        if (!hurt) return;
+        p.setLastHurtMob(target);
+        double kb = CombatRules.LUNGE_KNOCKBACK + p.getAttributeValue(Attributes.ATTACK_KNOCKBACK) * 0.5;
+        float yaw = p.getYRot() * Mth.DEG_TO_RAD;
+        target.knockback(kb, Mth.sin(yaw), -Mth.cos(yaw));
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 0.9f);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.7f, 1.3f);
+        level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
+        Net.send(p, CombatFeedbackPayload.shake(CombatRules.lungeShake(p.getScale())));
+    }
+
+    // ---- Roar ----------------------------------------------------------------------------------------------
+
+    private static void roar(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        double scale = p.getScale(), radius = CombatRules.roarRadius(scale);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.0f,
+                (float) (1.5 - 0.4 * CombatRules.normalised(scale)));
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI * 2 / 24;
+            level.sendParticles(ParticleTypes.POOF, p.getX() + Math.cos(a), p.getY() + 0.2, p.getZ() + Math.sin(a),
+                    0, Math.cos(a), 0.02, Math.sin(a), 0.4);
+        }
+        for (Mob m : level.getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(radius), m -> roarAffects(p, m))) {
+            double d = m.distanceTo(p);
+            if (d > radius) continue;
+            m.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, CombatRules.ROAR_EFFECT_TICKS, 1));
+            m.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CombatRules.ROAR_EFFECT_TICKS, 1));
+            m.knockback(CombatRules.roarPush(scale, d, radius), p.getX() - m.getX(), p.getZ() - m.getZ());
+            if (m instanceof Creeper c) c.setSwellDir(-1); // startled out of exploding
+            level.sendParticles(ParticleTypes.ANGRY_VILLAGER, m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
+        }
+        for (ServerPlayer o : level.players()) {
+            double d = o.distanceTo(p);
+            double shake = CombatRules.roarShake(scale, d, radius);
+            if (shake > 0) Net.send(o, CombatFeedbackPayload.shake(shake));
+        }
+    }
+
+    /** Hostile mobs and anything hunting you; never your pack, others' pets or bosses. */
+    static boolean roarAffects(ServerPlayer p, Mob m) {
+        if (!m.isAlive() || m.getType().is(Tags.EntityTypes.BOSSES)) return false;
+        if (m instanceof CreatureEntity c && (c.isOwnedBy(p) || c.isTame())) return false;
+        if (m instanceof net.minecraft.world.entity.TamableAnimal t && t.isTame()) return false;
+        return m instanceof Monster || m.getTarget() == p;
+    }
+
+    // ---- Dash ----------------------------------------------------------------------------------------------
+
+    private static void dash(ServerPlayer p, long now) {
+        Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
+        double speed = CombatRules.dashSpeed(p.onGround());
+        p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);
+        p.hurtMarked = true;
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false, true));
+        dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+        ServerLevel level = p.serverLevel();
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.6f);
+        level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+    }
+
+    // ---- events --------------------------------------------------------------------------------------------
+
+    private static void tick(PlayerTickEvent.Post e) {
+        if (e.getEntity() instanceof ServerPlayer p && lunging.containsKey(p.getUUID())) {
+            if (Forms.isDowned(p) || !p.isAlive()) { lunging.remove(p.getUUID()); return; }
+            lungeTick(p, p.level().getGameTime());
+        }
+    }
+
+    /** A dash dodges hits from mobs and players (not falls, fire or /kill). */
+    private static void incomingDamage(LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof Player p && isDodging(p) && e.getSource().getEntity() != null
+                && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            e.setCanceled(true);
+            if (p.level() instanceof ServerLevel level) {
+                level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.getX(), p.getY(0.5), p.getZ(), 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
+        UUID id = e.getEntity().getUUID();
+        lastUsed.remove(id);
+        lunging.remove(id);
+        dodging.remove(id);
+    }
+
+    /** Test hook: run the lunge's per-tick check as if it were game tick {@code now}. */
+    public static void tickLungeForTest(ServerPlayer p, long now) {
+        lungeTick(p, now);
+    }
+
+    /** Test hook: forget cooldowns so a test can use an ability again at once. */
+    public static void resetForTest(ServerPlayer p) {
+        lastUsed.remove(p.getUUID());
+        lunging.remove(p.getUUID());
+        dodging.remove(p.getUUID());
     }
 }

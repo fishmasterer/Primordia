@@ -675,4 +675,100 @@ public final class CreatureGameTests {
         helper.assertFalse(c.canAttack(other), "Creature PvP is off by default");
         helper.succeed();
     }
+
+    // ---- combat feel ----------------------------------------------------------------------------------------
+
+    /** Hatch a player and give them extra parts by id. */
+    private static ServerPlayer fighter(GameTestHelper helper, String... parts) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Genome g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        for (String id : parts) g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get(id).orElseThrow());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g));
+        dev.primordia.neoforge.form.ActiveAbilities.resetForTest(p);
+        p.setYRot(0); // facing +z
+        p.setXRot(0);
+        return p;
+    }
+
+    @GameTest(template = "floor")
+    public static void bodySizeSetsReachAndKnockback(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper);
+        Genome g = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        double scale = dev.primordia.neoforge.form.Forms.scaleFor(g);
+        var A = net.minecraft.world.entity.ai.attributes.Attributes.class;
+        helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE)
+                - (3 + dev.primordia.core.companion.CombatRules.reachBonus(scale))) < 1e-6 && A != null, "Reach should follow body size");
+        helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)
+                - dev.primordia.core.companion.CombatRules.knockbackResistance(scale)) < 1e-6, "Knockback resistance should follow body size");
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.empty());
+        helper.assertTrue(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ENTITY_INTERACTION_RANGE) == 3.0,
+                "Back to a normal player, reach is vanilla again");
+        helper.assertTrue(Math.abs(p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT) - 0.6) < 1e-6,
+                "Back to a normal player, step height is vanilla again");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void lungeBitesAZombieAndPushesIt(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_fangs");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 4.5)));
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new net.minecraft.world.phys.Vec3(3.5, 1, 5.1));
+        z.setNoAi(true);
+        float before = z.getHealth();
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Fangs should allow lunge");
+        helper.assertTrue(z.getHealth() < before, "A zombie right in front should be bitten at once");
+        double expected = p.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE)
+                * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE;
+        helper.assertTrue(before - z.getHealth() > expected * 0.8, "Lunge should hit for about 1.75x attack (minus zombie armour)");
+        helper.assertTrue(z.getDeltaMovement().z > 0, "The zombie should be knocked away from the player");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.isLunging(p), "A landed lunge ends");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.LUNGE)
+                == dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks, "A hit costs the full cooldown");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void missedLungeCostsHalfTheCooldown(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_fangs");
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 0), "Lunge fires");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.isLunging(p), "Nothing in reach: the lunge stays live");
+        dev.primordia.neoforge.form.ActiveAbilities.tickLungeForTest(p, now + dev.primordia.core.companion.CombatRules.LUNGE_WINDOW_TICKS);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.isLunging(p), "The lunge ends after its window");
+        int left = dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.LUNGE);
+        helper.assertTrue(left < dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks * 0.75, "A miss refunds part of the cooldown, left " + left);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void roarScaresMonstersButNotYourPack(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:spikes_back");
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 6));
+        CreatureEntity pet = starterFor(helper, p);
+        var creeper = helper.spawn(EntityType.CREEPER, new BlockPos(1, 1, 4));
+        creeper.setSwellDir(1);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 1), "Spikes allow roar");
+        helper.assertTrue(z.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS)
+                && z.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "Roar weakens and slows monsters");
+        helper.assertTrue(z.getDeltaMovement().z > 0, "Roar pushes monsters away");
+        helper.assertTrue(creeper.getSwellDir() < 0, "Roar startles a creeper out of exploding");
+        helper.assertFalse(pet.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "Your own pack is never roared at");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void dashBurstsForwardAndDodges(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:leg_fast");
+        p.setOnGround(true);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Fast legs allow dash");
+        helper.assertTrue(p.getDeltaMovement().z > 0.5, "Dash throws you forward, got " + p.getDeltaMovement());
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.isDodging(p), "Dash starts a dodge");
+        Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        float hp = p.getHealth();
+        p.hurt(p.damageSources().mobAttack(z), 4);
+        helper.assertTrue(p.getHealth() == hp, "Hits during the dodge are ignored");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 2), "Dash is on cooldown");
+        helper.succeed();
+    }
 }

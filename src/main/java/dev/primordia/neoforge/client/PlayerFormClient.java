@@ -181,6 +181,14 @@ public final class PlayerFormClient {
         }
     }
 
+    /** The server says how long an ability really has left (e.g. a missed lunge refunded half). */
+    static void syncCooldown(int slot, int ticksLeft) {
+        var mc = Minecraft.getInstance();
+        var ability = ActiveAbility.slot(slot).orElse(null);
+        if (mc.level == null || ability == null) return;
+        lastUsed[slot] = mc.level.getGameTime() + ticksLeft - ability.cooldownTicks;
+    }
+
     static Set<String> selfAbilities() {
         return ClientForms.self().map(f -> StatCalculator.profile(f.genome, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
     }

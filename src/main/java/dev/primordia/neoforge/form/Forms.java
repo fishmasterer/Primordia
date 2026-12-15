@@ -2,6 +2,7 @@ package dev.primordia.neoforge.form;
 
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CompanionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.CreatureProfile;
@@ -180,7 +181,7 @@ public final class Forms {
     public static void applyStats(ServerPlayer p) {
         Optional<Genome> g = genome(p);
         if (g.isEmpty()) {
-            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step"}) remove(p, n);
+            for (String n : new String[]{"health", "speed", "attack", "armor", "jump", "scale", "swim", "safe_fall", "step", "reach", "kb_resist", "kb"}) remove(p, n);
             return;
         }
         CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
@@ -191,6 +192,11 @@ public final class Forms {
         modifier(p, Attributes.ARMOR, "armor", s.defence(), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.SCALE, "scale", scaleFor(g.get()) - 1, AttributeModifier.Operation.ADD_VALUE);
+        // Size in a fight: big bodies reach further, push harder and resist pushes (see CombatRules).
+        double scale = scaleFor(g.get());
+        modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", CombatRules.reachBonus(scale), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.KNOCKBACK_RESISTANCE, "kb_resist", CombatRules.knockbackResistance(scale), AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ATTACK_KNOCKBACK, "kb", CombatRules.attackKnockback(scale), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(worldLegReach(g.get())) - 0.6, AttributeModifier.Operation.ADD_VALUE);
         boolean swim = profile.abilities().contains(Abilities.SWIM), glide = profile.abilities().contains(Abilities.GLIDE);
         if (swim) modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE); else remove(p, "swim");
@@ -205,7 +211,8 @@ public final class Forms {
 
     private static void remove(ServerPlayer p, String name) {
         for (Holder<Attribute> a : new Holder[]{Attributes.MAX_HEALTH, Attributes.MOVEMENT_SPEED, Attributes.ATTACK_DAMAGE, Attributes.ARMOR,
-                Attributes.JUMP_STRENGTH, Attributes.SCALE, Attributes.WATER_MOVEMENT_EFFICIENCY, Attributes.SAFE_FALL_DISTANCE}) {
+                Attributes.JUMP_STRENGTH, Attributes.SCALE, Attributes.WATER_MOVEMENT_EFFICIENCY, Attributes.SAFE_FALL_DISTANCE,
+                Attributes.STEP_HEIGHT, Attributes.ENTITY_INTERACTION_RANGE, Attributes.KNOCKBACK_RESISTANCE, Attributes.ATTACK_KNOCKBACK}) {
             var inst = p.getAttribute(a);
             if (inst != null) inst.removeModifier(id(name));
         }
@@ -243,7 +250,7 @@ public final class Forms {
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed != null) {
             if (ab.contains(Abilities.SPRINT) && p.isSprinting())
-                speed.addOrUpdateTransientModifier(new AttributeModifier(SPRINT, CompanionRules.SPRINT_MULTIPLIER - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+                speed.addOrUpdateTransientModifier(new AttributeModifier(SPRINT, CombatRules.PLAYER_SPRINT_BONUS, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
             else speed.removeModifier(SPRINT);
         }
         if (ab.contains(Abilities.SWIM) && p.isInWater())
@@ -286,9 +293,11 @@ public final class Forms {
         }
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
-            if (has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
+            if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
                 e.setAmount((float) (e.getAmount() * CompanionRules.BITE_MULTIPLIER));
-                attacker.level().playSound(null, attacker.blockPosition(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.6f, 1.4f);
+                var v = e.getEntity();
+                attacker.level().playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.6f, 1.4f);
+                attacker.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.25, 0.25, 0.2);
             }
         }
     }
