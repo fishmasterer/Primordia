@@ -85,14 +85,15 @@ public final class SaveGameTests {
 
         EvolutionData d = EvolutionData.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow();
         helper.assertTrue(d.dna() == 120 && d.lifetimeDna() == 900 && d.unlockedParts().equals(Set.of("primordia:leg_stout")), "Shared fields kept: " + d);
-        helper.assertTrue(d.reputation().equals(Map.of("wolfish", -40)) && d.socialActs() == 7 && d.predatorActs() == 3,
-                "Creature fields moved into stages.creature: " + d.stages());
+        helper.assertTrue(d.legacyReputation().equals(Map.of("wolfish", -40)) && d.socialActs() == 7 && d.predatorActs() == 3,
+                "Creature fields moved into stages.creature, reputation parked for the ledger: " + d);
         helper.assertTrue(d.goals().apexDealt() && d.goals().style().equals("KINDRED"), "Goals moved: " + d.goals());
 
         Tag saved = EvolutionData.CODEC.encodeStart(NbtOps.INSTANCE, d).getOrThrow();
         CompoundTag c = (CompoundTag) saved;
-        helper.assertTrue(version(saved) == SaveFormats.EVOLUTION.current() && SaveFormats.EVOLUTION.current() >= 1, "Version written: " + saved);
-        helper.assertTrue(!c.contains("reputation") && !c.contains("goals") && c.getCompound("stages").contains("creature"),
+        helper.assertTrue(version(saved) == SaveFormats.EVOLUTION.current() && SaveFormats.EVOLUTION.current() >= 2, "Version written: " + saved);
+        helper.assertTrue(!c.contains("reputation") && !c.contains("goals") && c.getCompound("stages").contains("creature")
+                        && !c.getCompound("stages").getCompound("creature").contains("reputation"),
                 "Saved in the new shape: " + saved);
         helper.assertTrue(EvolutionData.CODEC.parse(NbtOps.INSTANCE, saved).getOrThrow().equals(d), "Round-trips");
         helper.succeed();

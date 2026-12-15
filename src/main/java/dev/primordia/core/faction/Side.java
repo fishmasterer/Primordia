@@ -1,0 +1,46 @@
+package dev.primordia.core.faction;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * One party in the relations ledger: a player, a players' team, a species, and later a wild tribe, a town or an
+ * empire. Saved and compared as {@code kind:id} (for example {@code species:2f0c…}). Kinds are plain strings so a
+ * later stage or an add-on can bring its own without a save change.
+ */
+public record Side(String kind, String id) implements Comparable<Side> {
+    public static final String PLAYER = "player", TEAM = "team", SPECIES = "species", TRIBE = "tribe", TOWN = "town";
+
+    public Side {
+        if (kind == null || kind.isEmpty() || kind.indexOf(':') >= 0) throw new IllegalArgumentException("Bad side kind: " + kind);
+        if (id == null || id.isEmpty()) throw new IllegalArgumentException("A side needs an id");
+    }
+
+    public static Side player(UUID id) { return new Side(PLAYER, id.toString()); }
+
+    public static Side team(UUID id) { return new Side(TEAM, id.toString()); }
+
+    /** A species by the string id the rest of the mod uses (the founder genome's UUID). */
+    public static Side species(String id) { return new Side(SPECIES, id); }
+
+    public static Side tribe(UUID id) { return new Side(TRIBE, id.toString()); }
+
+    public static Side town(UUID id) { return new Side(TOWN, id.toString()); }
+
+    public boolean is(String k) { return kind.equals(k); }
+
+    public String key() { return kind + ":" + id; }
+
+    /** Reads {@link #key()} back; empty for anything that isn't {@code kind:id}. */
+    public static Optional<Side> parse(String key) {
+        int c = key == null ? -1 : key.indexOf(':');
+        if (c <= 0 || c == key.length() - 1) return Optional.empty();
+        return Optional.of(new Side(key.substring(0, c), key.substring(c + 1)));
+    }
+
+    @Override
+    public int compareTo(Side o) { return key().compareTo(o.key()); }
+
+    @Override
+    public String toString() { return key(); }
+}

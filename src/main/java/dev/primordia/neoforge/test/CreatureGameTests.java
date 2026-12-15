@@ -1084,7 +1084,7 @@ public final class CreatureGameTests {
             int expected = 3 * dev.primordia.core.progress.DnaRewards.kill(wild.getMaxHealth(), false, true);
             int gained = Evolution.get(p).dna() - dnaBefore;
             helper.assertTrue(gained >= expected, "Expected at least " + expected + " DNA, got " + gained);
-            helper.assertTrue(Evolution.get(p).reputationWith(wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
                     "Befriending should raise reputation");
         });
     }
@@ -1148,8 +1148,8 @@ public final class CreatureGameTests {
         String species = wild.genome().get().id().toString();
         wild.hurt(helper.getLevel().damageSources().playerAttack(p), 10000);
         helper.assertFalse(wild.isAlive(), "Should be dead");
-        helper.assertTrue(Evolution.get(p).reputationWith(species) == dev.primordia.core.social.Reputation.KILL,
-                "Reputation should be " + dev.primordia.core.social.Reputation.KILL + ", is " + Evolution.get(p).reputationWith(species));
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == dev.primordia.core.social.Reputation.KILL,
+                "Reputation should be " + dev.primordia.core.social.Reputation.KILL + ", is " + dev.primordia.neoforge.faction.Relations.standing(p, species));
         helper.assertTrue(Evolution.get(p).predatorActs() == 1, "A kill counts as a predator act");
         // Same species, same biome: a second creature of that species shares the id.
         CreatureEntity again = wildNear(helper);
