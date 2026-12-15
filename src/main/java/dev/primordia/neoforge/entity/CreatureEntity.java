@@ -464,6 +464,33 @@ public class CreatureEntity extends TamableAnimal {
         super.remove(reason);
     }
 
+    /** Jumper legs: crouch for a moment (with the wind-up tell), then leap at a target a few blocks off. */
+    private void pounceTick() {
+        if (pounceCooldown > 0) pounceCooldown--;
+        LivingEntity t = getTarget();
+        if (pounceCrouch > 0) {
+            getNavigation().stop();
+            if (--pounceCrouch == 0) {
+                setWindingUp(false);
+                if (t != null && t.isAlive() && onGround()) {
+                    double dx = t.getX() - getX(), dz = t.getZ() - getZ(), d = Math.hypot(dx, dz);
+                    double v = CompanionRules.pounceSpeed(Math.max(0, d - 1));
+                    setDeltaMovement(dx / d * v, CompanionRules.POUNCE_UP, dz / d * v);
+                    hasImpulse = true;
+                    playSound(net.minecraft.sounds.SoundEvents.GOAT_LONG_JUMP, 1.0f, 0.8f);
+                }
+                pounceCooldown = CompanionRules.POUNCE_COOLDOWN_TICKS;
+            }
+            return;
+        }
+        if (t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
+        double d = distanceTo(t);
+        if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX) return;
+        pounceCrouch = CompanionRules.POUNCE_CROUCH_TICKS;
+        setWindingUp(true);
+        lookAt(t, 30, 30);
+    }
+
     // ---- abilities (M4) ----------------------------------------------------------------------------------
 
     public boolean has(String ability) {
@@ -472,6 +499,8 @@ public class CreatureEntity extends TamableAnimal {
 
     private static final ResourceLocation SPRINT_ID = ResourceLocation.fromNamespaceAndPath("primordia", "sprint");
     private static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("primordia", "swim");
+    private static final ResourceLocation NIGHT_EYES_ID = ResourceLocation.fromNamespaceAndPath("primordia", "night_eyes");
+    private int pounceCrouch, pounceCooldown;
     private static final ResourceLocation STRIKE_ID = ResourceLocation.fromNamespaceAndPath("primordia", "strike");
 
     private void serverAbilityTick() {
@@ -489,6 +518,10 @@ public class CreatureEntity extends TamableAnimal {
             toggle(speed, SPRINT_ID, has(Abilities.SPRINT) && getTarget() != null, CompanionRules.SPRINT_MULTIPLIER - 1);
             toggle(speed, SWIM_ID, has(Abilities.SWIM) && isInWater(), CompanionRules.SWIM_MULTIPLIER - 1);
         }
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null && tickCount % 20 == 0)
+            toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
+        if (has(Abilities.POUNCE)) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
@@ -611,6 +644,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
+        if (hurt) PartHooks.onHurt(this, abilities, source);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p) {
             impress.end(this);
             long now = level().getGameTime();

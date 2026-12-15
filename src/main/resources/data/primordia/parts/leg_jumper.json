@@ -16,5 +16,8 @@
  "display": {
   "type": "primordia:dance",
   "power": 2
- }
+ },
+ "abilities": [
+  "primordia:pounce"
+ ]
 }

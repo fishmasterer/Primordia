@@ -138,6 +138,10 @@ public final class CreatureRig {
     static final double HANG_FRACTION = 0.75;
     /** Sneaking lowers the body by this fraction of its standing height; a hard landing by up to this much. */
     static final double SNEAK_DROP = 0.2, LAND_DROP = 0.3;
+    /** Paddling strokes: how far a foot sweeps fore and aft, and up and down, as fractions of leg reach. */
+    static final double PADDLE_REACH = 0.45, PADDLE_LIFT = 0.2;
+    /** Up-and-down bob of a floating body, in blocks. */
+    static final double SWIM_BOB = 0.035;
     /** Sideways undulation for legless bodies and swimmers, as a fraction of body length. */
     static final double WAVE = 0.07;
 
@@ -153,9 +157,11 @@ public final class CreatureRig {
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
         double breathe = 0.012 * Math.sin(2 * Math.PI * 0.25 * m.timeSeconds()) * (1 - m.moving());
 
-        double bob = (walkBob + breathe) * (1 - m.airborne());
-        // Legless bodies slither, and every body undulates a little while swimming.
-        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, 0.6 * m.swim());
+        // Floating bodies rise and fall gently on the water.
+        double floatBob = SWIM_BOB * Math.sin(2 * Math.PI * 0.5 * m.timeSeconds()) * m.swim();
+        double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob;
+        // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
+        double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
 
         // Pass 1: hips and foot targets at the fitted body height.
         int n = plan.legs().size();
@@ -176,10 +182,14 @@ public final class CreatureRig {
             Vec3 step = FootCycle.footOffset(phase, plan.duty(), stride, LIFT_FRACTION * leg.reach());
             double fx = hip[i].x() + leg.side() * 0.3 * leg.reach(), fz = hip[i].z() + step.z();
             Vec3 grounded = onGround <= 0 ? Vec3.ZERO : new Vec3(fx, ground.at(fx, fz) + step.y(), fz);
-            // Off the ground the feet hang under the hips: tucked in the air, paddling in water.
+            // Off the ground the feet hang under the hips: tucked in the air, paddling in water. A paddle is a
+            // round stroke (forward high, back low) as wide as a good share of the leg, so it reads from afar.
             double paddle = m.swim() * (1 - m.airborne() * 0.5);
-            Vec3 hanging = new Vec3(fx, hip[i].y() - HANG_FRACTION * leg.reach() + 0.5 * step.y() * paddle,
-                    hip[i].z() + step.z() * paddle - 0.15 * leg.reach() * m.airborne());
+            double a = 2 * Math.PI * phase;
+            double strokeZ = PADDLE_REACH * leg.reach() * Math.cos(a), strokeY = PADDLE_LIFT * leg.reach() * Math.sin(a);
+            Vec3 hanging = new Vec3(fx + leg.side() * 0.1 * leg.reach() * paddle,
+                    hip[i].y() - HANG_FRACTION * leg.reach() + (strokeY * paddle + 0.5 * step.y() * (1 - paddle)) * (1 - m.airborne()),
+                    hip[i].z() + strokeZ * paddle - 0.15 * leg.reach() * m.airborne());
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
 
             if (planted[i] && onGround > 0) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);

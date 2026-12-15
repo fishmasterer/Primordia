@@ -978,6 +978,70 @@ public final class CreatureGameTests {
         });
     }
 
+    // ---- 0.12.0 one hook per part ---------------------------------------------------------------------
+
+    private static CreatureEntity withPart(GameTestHelper helper, String part, double seg, double angle, boolean mirror) {
+        CreatureEntity c = carnivoreNear(helper);
+        var g = c.genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, seg, angle, dev.primordia.core.anim.Vec3.ZERO, 1.0, mirror));
+        c.setGenome(g.withParts(parts));
+        c.setNoAi(true);
+        c.setYRot(0);
+        c.setYBodyRot(0);
+        return c;
+    }
+
+    private static net.minecraft.world.entity.monster.Zombie zombieAt(GameTestHelper helper, double x, double z) {
+        var zb = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(0, 1, 0));
+        zb.setNoAi(true);
+        net.minecraft.world.phys.Vec3 at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z));
+        zb.moveTo(at.x, at.y, at.z, 0, 0);
+        return zb;
+    }
+
+    @GameTest(template = "floor", batch = "hooks")
+    public static void quillsPrickMeleeAttackers(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:detail_quills", 0.5, 0, false);
+        var zb = zombieAt(helper, 3.5, 4.3);
+        float before = zb.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(zb), 1);
+        helper.assertTrue(zb.getHealth() < before - 1, "Quills didn't prick: " + zb.getHealth()); // armour softens it a little
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks")
+    public static void tailClubSwipesOnlyBehind(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
+        net.minecraft.world.phys.Vec3 cp = c.position();
+        var front = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() + 1.5);
+        float fBefore = front.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(front), 1);
+        helper.assertTrue(front.getHealth() == fBefore, "Swiped an attacker in front");
+        var back = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() - 1.5);
+        float bBefore = back.getHealth();
+        c.invulnerableTime = 0;
+        c.hurt(helper.getLevel().damageSources().mobAttack(back), 1);
+        helper.assertTrue(back.getHealth() < bBefore, "No swipe from behind");
+        helper.assertTrue(back.getDeltaMovement().z < 0, "Swipe didn't knock it away: " + back.getDeltaMovement());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks", timeoutTicks = 120)
+    public static void jumperLegsPounce(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:leg_jumper", 0.5, 90, true);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        var target = dummyAt(helper, 6);
+        c.setNoAi(false);
+        c.setTarget(target);
+        boolean[] crouched = new boolean[1];
+        helper.onEachTick(() -> { if (c.isWindingUp()) crouched[0] = true; });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(crouched[0], "No crouch before the pounce");
+            helper.assertTrue(c.getDeltaMovement().y > 0.2 && c.getDeltaMovement().horizontalDistance() > 0.2, "Not leaping");
+        });
+    }
+
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
 
     private static CreatureEntity wildNear(GameTestHelper helper) {
