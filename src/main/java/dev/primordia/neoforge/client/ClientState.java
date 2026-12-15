@@ -14,6 +14,8 @@ public final class ClientState {
     private static volatile int lifetimeDna;
     /** Social stance, as this client last asked for it. */
     public static volatile boolean socialStance;
+    /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
+    public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
         lifetimeDna = newLifetime;

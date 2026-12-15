@@ -575,6 +575,11 @@ public class CreatureEntity extends TamableAnimal {
         return entityData.get(DOWNED);
     }
 
+    /** Seconds left to revive a downed companion (server side; 0 when not downed). */
+    public int downedSecondsLeft() {
+        return isDowned() ? (downedTicks + 19) / 20 : 0;
+    }
+
     /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {

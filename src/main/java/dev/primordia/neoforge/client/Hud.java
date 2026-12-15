@@ -1,133 +1,257 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.companion.ActiveAbility;
+import dev.primordia.core.companion.Order;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.SocialRules;
+import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.HudStatePayload;
+import net.minecraft.client.AttackIndicatorStatus;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.HumanoidArm;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 
-import java.util.Comparator;
-import java.util.List;
 import java.util.Set;
 
 /**
- * The Tidepool HUD while you are a creature: DNA and level top left, your pack's portraits and health under it, the
- * ability (or social stance) strip beside the hotbar, and the rapport bar under the crosshair during an Impress.
+ * The Tidepool HUD while you are a creature, laid out so it never covers hearts, hunger or the hotbar:
+ * <ul>
+ *   <li>top left, the pack roster: a medallion portrait, name, order and health per member, a revive countdown
+ *       when downed, and free slots up to your pack limit;</li>
+ *   <li>left of the hotbar, the level badge (its ring fills toward the next level) and your DNA;</li>
+ *   <li>right of the hotbar, the stance medallion and the ability (or display) slots with clockwise cooldowns;</li>
+ *   <li>a diet glyph beside the hunger bar;</li>
+ *   <li>top centre during an Impress, the rapport banner: what the creature wants, its rapport and the misses.</li>
+ * </ul>
+ * Pack and Impress state come from the server (HudStatePayload); the rest is known on the client.
  */
-final class Hud {
+public final class Hud {
     private Hud() {}
 
-    private static final int ROSTER_MAX = 6;
+    static final int ROSTER_X = 4, ROSTER_Y = 6, ROW_H = 27, ROW_W = 102;
+
+    /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
+    private static int bossBottom;
+
+    @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
+    public static final class Events {
+        @SubscribeEvent
+        public static void frameStart(RenderGuiEvent.Pre e) {
+            bossBottom = 0;
+        }
+
+        @SubscribeEvent
+        public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
+            bossBottom = Math.max(bossBottom, e.getY() + e.getIncrement());
+        }
+    }
 
     static void render(GuiGraphics g, Minecraft mc) {
+        if (mc.player == null || mc.player.isSpectator()) return;
         Font font = mc.font;
         int w = g.guiWidth(), h = g.guiHeight();
-        int y = dnaPanel(g, font);
-        roster(g, font, mc, y + 3);
-        if (ClientState.socialStance) stanceStrip(g, font, w, h);
-        else abilityStrip(g, font, mc, w, h);
-        rapport(g, font, mc, w, h);
+        roster(g, font, mc);
+        dna(g, font, mc, w, h);
+        strip(g, font, mc, w, h);
+        diet(g, mc, w, h);
+        rapport(g, font, mc, w);
     }
 
-    /** Level, DNA held and progress to the next level. Returns the panel's bottom edge. */
-    private static int dnaPanel(GuiGraphics g, Font font) {
-        int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv), prev = lv > 0 ? Math.max(0, DnaRewards.nextLevelDna(lv - 1)) : 0;
-        String dna = String.valueOf(ClientState.dna());
-        int x = 4, y = 4, pw = 96;
-        Tidepool.panel(g, x, y, pw, 22);
-        Tidepool.icon(g, "level", x + 5, y + 4);
-        g.drawString(font, "Lv " + lv, x + 16, y + 5, Tidepool.TEXT, false);
-        Tidepool.icon(g, "dna", x + pw - 14 - font.width(dna), y + 4);
-        g.drawString(font, dna, x + pw - 5 - font.width(dna), y + 5, Tidepool.DNA, false);
-        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
-        Tidepool.bar(g, x + 5, y + 14, pw - 10, frac, Tidepool.DNA);
-        return y + 22;
-    }
+    // ---- pack roster ---------------------------------------------------------------------------------------
 
-    /** Your companions in the loaded world, nearest first: portrait, name and health. */
-    private static void roster(GuiGraphics g, Font font, Minecraft mc, int y) {
-        if (mc.level == null || mc.player == null) return;
-        var player = mc.player;
-        List<CreatureEntity> pack = mc.level.getEntitiesOfClass(CreatureEntity.class, player.getBoundingBox().inflate(96),
-                        c -> c.isAlive() && c.isTame() && c.isOwnedBy(player) && c.genome().isPresent())
-                .stream().sorted(Comparator.comparingDouble(c -> c.distanceToSqr(player))).limit(ROSTER_MAX).toList();
-        int x = 4;
-        for (CreatureEntity c : pack) {
-            boolean down = c.isDowned();
-            Tidepool.card(g, x, y, 96, 24);
-            g.blitSprite(Tidepool.sprite("portrait"), x + 2, y + 2, 20, 20);
-            CreaturePortrait.draw(g, c.genome().get(), x + 3, y + 3, x + 21, y + 21, -35, 10, false,
-                    new FaceInput(0, 0, c.getId(), down, false));
-            String name = font.plainSubstrByWidth(c.getName().getString(), 68);
-            g.drawString(font, name, x + 25, y + 4, down ? Tidepool.HEALTH : Tidepool.TEXT, false);
-            double hp = c.getHealth() / Math.max(1, c.getMaxHealth());
-            Tidepool.bar(g, x + 25, y + 15, 66, hp, down ? Tidepool.FAINT : hp < 0.3 ? Tidepool.HEALTH : Tidepool.GOOD);
-            y += 26;
+    static void roster(GuiGraphics g, Font font, Minecraft mc) {
+        HudStatePayload hud = ClientState.hud;
+        int limit = Math.max(hud.packLimit(), hud.pack().size());
+        if (limit == 0) return;
+        int x = ROSTER_X, y = ROSTER_Y;
+        Tidepool.hudPanel(g, x, y, 64, 13);
+        Tidepool.gem(g, "sand", x + 3, y + 3);
+        g.drawString(font, "PACK", x + 13, y + 3, Tidepool.SAND, false);
+        Tidepool.right(g, font, hud.pack().size() + "/" + hud.packLimit(), x + 61, y + 3, Tidepool.TEXT, false);
+        y += 17;
+        for (HudStatePayload.Member m : hud.pack()) {
+            member(g, font, mc, m, x, y);
+            y += ROW_H;
+        }
+        for (int i = hud.pack().size(); i < hud.packLimit(); i++) {
+            Tidepool.hudPanel(g, x + 10, y + 3, ROW_W - 10, 20);
+            g.fill(x + 11, y + 4, x + ROW_W - 1, y + 22, 0x70070D10);
+            Tidepool.medallion(g, x, y, false);
+            Tidepool.medallionRim(g, x, y, false);
+            g.drawString(font, "+", x + 10, y + 8, Tidepool.MUTED, false);
+            g.drawString(font, "Free slot", x + 28, y + 9, Tidepool.MUTED, false);
+            y += ROW_H;
         }
     }
 
-    /** Ability slots to the right of the hotbar, with cooldowns draining from the top. */
-    private static void abilityStrip(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
-        Set<String> abilities = PlayerFormClient.selfAbilities();
+    private static void member(GuiGraphics g, Font font, Minecraft mc, HudStatePayload.Member m, int x, int y) {
+        boolean down = m.downed();
+        Tidepool.hudPanel(g, x + 10, y + 3, ROW_W - 10, 20);
+        if (!m.near()) g.fill(x + 11, y + 4, x + ROW_W - 1, y + 22, 0x60070D10);
+        Tidepool.medallion(g, x, y, down);
+        var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
+        if (entity instanceof CreatureEntity c && c.genome().isPresent() && !down) {
+            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, -35, 10, false,
+                    new FaceInput(0, 0, c.getId(), false, false));
+        } else if (!down) {
+            Tidepool.glyph(g, "pack", x + 4, y + 4);
+        }
+        Tidepool.medallionRim(g, x, y, down);
+        int nameW = ROW_W - 28 - 12;
+        if (down) {
+            Tidepool.icon(g, "downed", x + 8, y + 8);
+            String secs = m.downedSeconds() + "s";
+            // The gem pulses while the timer runs.
+            float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0));
+            g.setColor(1, 1, 1, pulse);
+            Tidepool.gem(g, "coral", x + ROW_W - 5 - font.width(secs) - 9, y + 7);
+            g.setColor(1, 1, 1, 1);
+            Tidepool.right(g, font, secs, x + ROW_W - 4, y + 6, Tidepool.BAD_LIGHT, true);
+            g.drawString(font, Tidepool.fit(font, m.name(), nameW - font.width(secs) - 10), x + 28, y + 6, Tidepool.BAD_LIGHT, true);
+            // The server config isn't readable on every client; 30 s is its default, longer timers just start full.
+            int total = Math.max(30, m.downedSeconds());
+            Tidepool.gauge(g, x + 26, y + 14, ROW_W - 28, m.downedSeconds() / (double) Math.max(1, total), Tidepool.BAD, 6);
+            return;
+        }
+        int nameColour = m.near() ? Tidepool.TEXT : Tidepool.MUTED;
+        g.drawString(font, Tidepool.fit(font, m.name(), nameW), x + 28, y + 6, nameColour, true);
+        Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
+        Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + ROW_W - 12, y + 6);
+        double hp = m.health() / Math.max(1f, m.maxHealth());
+        Tidepool.gauge(g, x + 26, y + 14, ROW_W - 28, hp, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH, 5);
+    }
+
+    // ---- DNA and level -------------------------------------------------------------------------------------
+
+    static void dna(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
+        int hx = w / 2 - 91;
+        int x = hx - 8 - 86, y = h - 24;
+        boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
+        if (offhandLeft) x -= 29;
+        int lv = DnaRewards.level(ClientState.lifetimeDna());
+        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
+        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        Tidepool.hudPanel(g, x + 14, y + 3, 72, 21);
+        Tidepool.levelBadge(g, font, x, y, lv, frac);
+        Tidepool.icon(g, "dna", x + 27, y + 6);
+        Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), x + 38, y + 7, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
+        Tidepool.gauge(g, x + 26, y + 16, 58, frac, Tidepool.DNA, 4);
+    }
+
+    // ---- stance and ability strip --------------------------------------------------------------------------
+
+    static void strip(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
+        int x = w / 2 + 91 + 6, y = h - 23;
+        boolean offhandRight = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.LEFT;
+        if (offhandRight || mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) x += 23;
+        boolean social = ClientState.socialStance;
+        int tint = social ? Tidepool.SOCIAL : Tidepool.COMBAT;
+        Tidepool.medallion(g, x, y - 1, false);
+        Tidepool.glyph(g, social ? "stance_social" : "stance_combat", x + 4, y + 3);
+        Tidepool.medallionRim(g, x, y - 1, false);
+        drawKey(g, font, key(PlayerFormClient.STANCE), x + 23, y + 14, Tidepool.TEXT);
+        x += 27;
         long now = mc.level == null ? 0 : mc.level.getGameTime();
-        int x = w / 2 + 91 + 6, y = h - 21;
+        if (social) {
+            var form = ClientForms.self().orElse(null);
+            if (form == null) return;
+            var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
+            KeyMapping[] keys = {PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.ABILITY[2], PlayerFormClient.GLOW};
+            for (Display d : Display.values()) {
+                int power = powers.get(d);
+                long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
+                Tidepool.slot(g, font, x, y, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), key(keys[d.ordinal()]),
+                        left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, power > 0, tint);
+                if (power > 0) {
+                    for (int p = 0; p < SocialRules.MAX_POWER; p++) {
+                        int px = x + 2 + p * 6;
+                        g.fill(px, y - 4, px + 4, y - 1, Tidepool.INK);
+                        g.fill(px + 1, y - 3, px + 3, y - 2, p < power ? Tidepool.SOCIAL : Tidepool.TRACK);
+                    }
+                }
+                x += 22;
+            }
+            return;
+        }
+        Set<String> abilities = PlayerFormClient.selfAbilities();
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
             ActiveAbility a = ActiveAbility.slot(i).orElseThrow();
-            if (!a.availableWith(abilities)) continue;
-            int left = a.cooldownLeft(PlayerFormClient.lastUsed[i], now);
+            boolean usable = a.availableWith(abilities);
+            int left = usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.ABILITY_GLYPH[i], key(PlayerFormClient.ABILITY[i]),
-                    left / (double) Math.max(1, a.cooldownTicks), true);
+                    left / (double) Math.max(1, a.cooldownTicks), usable, tint);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);
-                g.drawString(font, s, x + 9 - font.width(s) / 2, y - 9, Tidepool.MUTED, true);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                g.drawString(font, s, x + 11 - font.width(s) / 2, y + 7, Tidepool.GILT, true);
+                g.pose().popPose();
             }
-            x += 20;
-        }
-        if (ClientState.style() != StageGoals.Style.NONE) {
-            Tidepool.slot(g, font, x, y, "ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, true);
-        }
-    }
-
-    /** In social stance: the four displays with their power pips, and how to leave. */
-    private static void stanceStrip(GuiGraphics g, Font font, int w, int h) {
-        var form = ClientForms.self().orElse(null);
-        if (form == null) return;
-        var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
-        KeyMapping[] keys = {PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.ABILITY[2], PlayerFormClient.GLOW};
-        int x = w / 2 + 91 + 6, y = h - 21;
-        String title = "Social stance  [" + key(PlayerFormClient.STANCE) + "] to leave";
-        g.drawString(font, title, x, y - 22, Tidepool.SOCIAL, true);
-        for (Display d : Display.values()) {
-            int power = powers.get(d);
-            Tidepool.slot(g, font, x, y, "stance_social", key(keys[d.ordinal()]), 0, power > 0);
-            for (int p = 0; p < SocialRules.MAX_POWER; p++) {
-                int px = x + 1 + p * 3;
-                g.fill(px, y - 4, px + 2, y - 2, p < power ? Tidepool.SOCIAL : 0xFF2E4448);
-            }
-            g.drawString(font, d.displayName.substring(0, 1), x + 2, y + 2, Tidepool.TEXT, true);
             x += 22;
         }
+        if (ClientState.style() != StageGoals.Style.NONE) {
+            Tidepool.slot(g, font, x, y, "ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, true, Tidepool.SAND);
+        }
     }
 
-    /** During an Impress: the rapport of the creature under your crosshair. */
-    private static void rapport(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
-        if (!(mc.crosshairPickEntity instanceof CreatureEntity c) || c.rapport() < 0) return;
-        int bw = 90, x = (w - bw) / 2, y = h / 2 + 12;
-        Tidepool.panel(g, x, y, bw, 20);
-        Tidepool.glyph(g, "rapport", x + 2, y + 2);
-        String name = font.plainSubstrByWidth(c.getName().getString(), bw - 24);
-        g.drawString(font, name, x + 20, y + 3, Tidepool.TEXT, false);
-        Tidepool.bar(g, x + 20, y + 12, bw - 25, c.rapport() / 100.0, Tidepool.RAPPORT);
+    private static void drawKey(GuiGraphics g, Font font, String k, int right, int y, int colour) {
+        if (k.length() > 2) k = k.substring(0, 1);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        g.drawString(font, k, right - font.width(k), y, colour, true);
+        g.pose().popPose();
+    }
+
+    // ---- diet beside the hunger bar ------------------------------------------------------------------------
+
+    static void diet(GuiGraphics g, Minecraft mc, int w, int h) {
+        if (mc.gameMode == null || !mc.gameMode.canHurtPlayer()) return;
+        var form = ClientForms.self().orElse(null);
+        if (form == null) return;
+        String icon = switch (Diet.of(form.genome, PartDataLoader.INSTANCE)) {
+            case HERBIVORE -> "diet_plant";
+            case CARNIVORE -> "diet_meat";
+            case OMNIVORE -> "diet_omni";
+            case NONE -> null;
+        };
+        if (icon != null) Tidepool.icon(g, icon, w / 2 + 91 + 2, h - 39);
+    }
+
+    // ---- Impress rapport banner ----------------------------------------------------------------------------
+
+    static void rapport(GuiGraphics g, Font font, Minecraft mc, int w) {
+        HudStatePayload hud = ClientState.hud;
+        if (hud.impressId() < 0 || mc.level == null) return;
+        if (!(mc.level.getEntity(hud.impressId()) instanceof CreatureEntity c)) return;
+        int bw = 200, x = w / 2 - bw / 2, y = Math.max(3, bossBottom + 2);
+        Tidepool.banner(g, x, y, bw, 30);
+        String title = Tidepool.fit(font, c.getName().getString(), bw - 90);
+        Tidepool.glowText(g, font, title, w / 2 - font.width(title) / 2 + 6, y + 5, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        int rapport = Math.max(0, c.rapport() >= 0 ? c.rapport() : hud.rapport());
+        Tidepool.gauge(g, x + 40, y + 17, bw - 88, rapport / (double) SocialRules.RAPPORT_GOAL, Tidepool.RAPPORT, 10);
+        for (int m = 0; m < SocialRules.MAX_MISSES; m++) {
+            Tidepool.icon(g, m < hud.misses() ? "miss" : "miss_empty", x + bw - 46 + m * 9, y + 16);
+        }
+        // What it wants, in a medallion on the left.
+        Tidepool.medallion(g, x + 14, y + 2, false);
+        var wish = c.wishIcon();
+        if (!wish.isEmpty()) g.renderItem(wish, x + 18, y + 6);
+        Tidepool.medallionRim(g, x + 14, y + 2, false);
     }
 
     private static String key(KeyMapping k) {

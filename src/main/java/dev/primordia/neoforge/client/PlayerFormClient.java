@@ -53,6 +53,8 @@ public final class PlayerFormClient {
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
     static final long[] lastUsed = {-100000, -100000, -100000};
+    /** The same guess for the four social displays (call, dance, flare, glow). */
+    static final long[] lastDisplay = {-100000, -100000, -100000, -100000};
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
@@ -166,7 +168,11 @@ public final class PlayerFormClient {
             if (ClientState.socialStance) {
                 KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
                 for (int i = 0; i < keys.length; i++) {
-                    while (keys[i].consumeClick()) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
+                    while (keys[i].consumeClick()) {
+                        long now = mc.level.getGameTime();
+                        if (now - lastDisplay[i] >= dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS) lastDisplay[i] = now;
+                        PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
+                    }
                 }
                 return;
             }

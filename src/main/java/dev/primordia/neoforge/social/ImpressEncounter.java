@@ -55,6 +55,9 @@ public final class ImpressEncounter {
 
     public int rapport() { return rapport; }
 
+    /** Displays that missed the wish this encounter; it ends at SocialRules.MAX_MISSES. */
+    public int misses() { return misses; }
+
     public Optional<Taste.Wish> wish() { return Optional.ofNullable(wish); }
 
     public static Taste taste(CreatureEntity c) {
