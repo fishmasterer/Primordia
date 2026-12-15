@@ -15,6 +15,7 @@ import dev.primordia.core.look.GeoModel;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.PartArt;
 import dev.primordia.core.look.PartAnim;
+import dev.primordia.core.look.Quirks;
 import dev.primordia.core.look.Skin;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -188,6 +189,69 @@ public final class LookPreview {
         }
         gfx.dispose();
         ImageIO.write(bi, "png", new File(out));
+    }
+
+    /**
+     * Animation frames of the head and weapon parts, one PNG per frame in the folder {@code dir}: an attack swing,
+     * then the part's own idle clip (found on its timer), or a walk for parts without one.
+     */
+    static void partsFrames(String dir, ArtLookup art) throws IOException {
+        new File(dir).mkdirs();
+        Paint[] palettes = {Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "spots")};
+        int cw = 300, ch = 250, cols = 5, rows = 3, frames = 50;
+        double fps = 12.5, swing = 1.0;
+        Genome[] gs = new Genome[HEAD_PARTS.size()];
+        CreatureLook[] looks = new CreatureLook[gs.length];
+        double[] idleAt = new double[gs.length];
+        for (int i = 0; i < gs.length; i++) {
+            String id = HEAD_PARTS.get(i);
+            gs[i] = withPart(id, palettes[i % 3]);
+            looks[i] = CreatureLook.build(gs[i], PARTS, new CreatureRig(gs[i], PARTS), art);
+            long seed = gs[i].id().getMostSignificantBits() ^ gs[i].id().getLeastSignificantBits();
+            PartArt a = art.get("primordia:" + id).orElseThrow();
+            idleAt[i] = -1;
+            String clip = a.anim().has("idle") ? "idle" : a.anim().has("flare") ? "flare" : null;
+            if (clip != null) {
+                long s = clip.equals("idle") ? seed ^ a.partId().hashCode() : seed ^ (a.partId().hashCode() * 31L);
+                for (double t = 0; t < 60; t += 0.01) {
+                    if (Quirks.burst(s, t, clip.equals("idle") ? 5 : 9, clip.equals("idle") ? 7 : 9, a.anim().clip(clip).length()) >= 0) {
+                        idleAt[i] = t - 0.2;
+                        break;
+                    }
+                }
+            }
+        }
+        for (int f = 0; f < frames; f++) {
+            double t = f / fps;
+            LookPreview r = new LookPreview(cw * cols, ch * rows);
+            for (int i = 0; i < gs.length; i++) {
+                int ox = (i % cols) * cw, oy = (i / cols) * ch;
+                Cam c = Cam.orbit(new Vec3(0, 0.68, 0.45), 150, 16, 4.0, ox, oy, cw, ch);
+                r.clear(0x9CC7F0, 0xD7E8F7, c);
+                r.ground(c);
+                double attack = t < swing ? t / swing : 0;
+                CreatureRig.Motion m;
+                if (t < swing) m = new CreatureRig.Motion(0, 1.0 + t, 0, 0);
+                else if (idleAt[i] >= 0) m = new CreatureRig.Motion(0, idleAt[i] + (t - swing), 0, 0);
+                else m = new CreatureRig.Motion(((t - swing) * 1.6) % 1.0, 1.0 + t, 0, 1);
+                r.creature(c, gs[i], looks[i], m, attack, FaceInput.NONE);
+            }
+            BufferedImage bi = new BufferedImage(r.w, r.h, BufferedImage.TYPE_INT_RGB);
+            bi.setRGB(0, 0, r.w, r.h, r.rgb, 0, r.w);
+            java.awt.Graphics2D gfx = bi.createGraphics();
+            gfx.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            gfx.setFont(new java.awt.Font(java.awt.Font.SANS_SERIF, java.awt.Font.BOLD, 15));
+            for (int i = 0; i < gs.length; i++) {
+                int ox = (i % cols) * cw, oy = (i / cols) * ch;
+                gfx.setColor(new java.awt.Color(0x1B2A30));
+                String phase = t < swing ? "attack" : idleAt[i] >= 0 ? "idle" : "walk";
+                gfx.drawString(HEAD_PARTS.get(i) + "  \u00b7  " + phase, ox + 8, oy + 20);
+                gfx.setColor(new java.awt.Color(0x0B1316));
+                gfx.drawRect(ox, oy, cw - 1, ch - 1);
+            }
+            gfx.dispose();
+            ImageIO.write(bi, "png", new File(dir, String.format("f%03d.png", f)));
+        }
     }
 
     static PartPlacement p(String id, double seg, double angle, boolean mirror) {
@@ -379,6 +443,10 @@ public final class LookPreview {
         ArtLookup art = classpathArt();
         if (mode.equals("parts")) {
             partsSheet(out, art);
+            return;
+        }
+        if (mode.equals("partsAnim")) {
+            partsFrames(out, art);
             return;
         }
         Paint[] palettes = {Paint.DEFAULT, new Paint(0x3E7C8C, 0xE8D9A8, 0xD9573B, "stripes"), new Paint(0x3B3550, 0x9E7BC9, 0x5CE1CF, "spots")};
