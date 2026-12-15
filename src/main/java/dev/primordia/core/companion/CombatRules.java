@@ -9,6 +9,14 @@ package dev.primordia.core.companion;
  * small bodies keep vanilla reach, lunge and dash further for their size and are harder to hit.
  */
 public final class CombatRules {
+    /**
+     * "No frustration" rule (0.12.0): a wild creature striking a player shows its attack for this many ticks
+     * first (0.4 s; people react in about 0.25 s), so a player watching can step back or raise a shield.
+     */
+    public static final int WINDUP_TICKS = 8;
+    /** A wound-up strike still lands if the target stepped this far past normal reach (blocks), no further. */
+    public static final double WINDUP_REACH_GRACE = 0.5;
+
     private CombatRules() {}
 
     public static final double MIN_SCALE = 0.5 / 1.8, MAX_SCALE = 2.5 / 1.8;
