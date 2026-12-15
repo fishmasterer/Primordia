@@ -109,8 +109,10 @@ public final class JournalTests {
     static void stageProgressFollowsLevels() {
         Journal j = Journal.EMPTY.befriend("a", "Grazer", 0).hunt("b", "Stalker", 0);
         Set<String> unlocked = Set.of("primordia:leg_stout", "primordia:mouth_crusher");
-        var p = JournalPages.progress(j, 600, Map.of("c", 10), PARTS, unlocked);
-        check("level 2 at 600", p.level() == 2 && p.levelStartDna() == 300 && p.nextLevelDna() == 900 && !p.atTop());
+        int[] lv = dev.primordia.core.progress.DnaRewards.LEVEL_DNA;
+        int mid = (lv[1] + lv[2]) / 2; // halfway through level 2, whatever the thresholds are
+        var p = JournalPages.progress(j, mid, Map.of("c", 10), PARTS, unlocked);
+        check("level 2 halfway between its thresholds", p.level() == 2 && p.levelStartDna() == lv[1] && p.nextLevelDna() == lv[2] && !p.atTop());
         near("halfway through level 2", p.progress(), 0.5);
         check("pack slots follow level", p.packSlots() == 3);
         check("species counts", p.speciesMet() == 3 && p.befriended() == 1 && p.hunted() == 1);
