@@ -55,6 +55,10 @@ public final class TidePool {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, TidePool::respawned);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, TidePool::incomingDamage);
         NeoForge.EVENT_BUS.addListener(TidePool::changeTarget);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) syncProgress(p);
+        });
+        DriftFood.register();
     }
 
     // ---- state -------------------------------------------------------------------------------------------
@@ -65,6 +69,12 @@ public final class TidePool {
 
     static void set(ServerPlayer p, SpawnlingData d) {
         p.setData(Primordia.TIDE_POOL, d);
+    }
+
+    /** Sends the player their growth and food log for the growth meter. */
+    public static void syncProgress(ServerPlayer p) {
+        SpawnlingData d = data(p);
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat()));
     }
 
     public static boolean isSpawnling(Player p) {
@@ -135,6 +145,7 @@ public final class TidePool {
         Forms.applyStats(p);
         p.refreshDimensions();
         Forms.sync(p);
+        syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
         p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow. Stay in the water: you dry out on land.")

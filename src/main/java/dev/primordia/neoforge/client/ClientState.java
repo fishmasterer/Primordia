@@ -6,6 +6,9 @@ import java.util.Set;
 
 /** What the client knows about its own player's progression, kept current by SyncEvolutionPayload. */
 public final class ClientState {
+    /** The player's own Tide Pool growth and food log (meaningful only while a Spawnling). */
+    public static volatile dev.primordia.neoforge.network.SyncSpawnlingPayload spawnling = new dev.primordia.neoforge.network.SyncSpawnlingPayload(0, 0, 0);
+
     private ClientState() {}
 
     private static volatile int dna;

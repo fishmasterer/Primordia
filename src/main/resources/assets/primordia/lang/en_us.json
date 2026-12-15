@@ -157,5 +157,11 @@
  "primordia.ui.hatch.land": "Begin on Land",
  "primordia.ui.hatch.land.line": "Hatch as a starter creature, ready to explore",
  "primordia.ui.hatch.land.tip": "Skip the sea and start the creature stage straight away with 100 DNA.",
- "primordia.ui.hatch.foot": "This Nest becomes your home either way"
+ "primordia.ui.hatch.foot": "This Nest becomes your home either way",
+ "item.primordia.drift_plant": "Drift Food (plant)",
+ "item.primordia.drift_meat": "Drift Food (meat)",
+ "entity.primordia.drift_morsel": "Drift Food",
+ "primordia.ui.hud.growth": "Growth %s/%s",
+ "primordia.ui.hud.full_grown": "Full grown: crawl ashore",
+ "primordia.ui.hud.ate": "Plants %s · Meat %s"
 }

@@ -1,0 +1,89 @@
+package dev.primordia.neoforge.tidepool;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.projectile.ItemSupplier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A crumb of Drift Food: a plant bit shed by kelp, seagrass and sea pickles, or a meat bit from a hurt fish or a
+ * micro-swimmer. It drifts slowly in water, sinks in air, and is eaten when a Spawnling swims into it. To anything
+ * bigger it is a speck. It disappears after a while so pools don't fill up.
+ */
+public class DriftMorsel extends Entity implements ItemSupplier {
+    private static final EntityDataAccessor<Boolean> MEAT = SynchedEntityData.defineId(DriftMorsel.class, EntityDataSerializers.BOOLEAN);
+    /** Lifetime in ticks: plants a minute, meat half that (it gets eaten by something else). */
+    public static final int PLANT_LIFE = 1200, MEAT_LIFE = 600;
+
+    private int age;
+
+    public DriftMorsel(EntityType<? extends DriftMorsel> type, Level level) {
+        super(type, level);
+    }
+
+    public static DriftMorsel create(Level level, Vec3 pos, boolean meat) {
+        DriftMorsel m = new DriftMorsel(Primordia.DRIFT_MORSEL.get(), level);
+        m.setMeat(meat);
+        m.setPos(pos);
+        m.setDeltaMovement((level.random.nextDouble() - 0.5) * 0.02, 0.01, (level.random.nextDouble() - 0.5) * 0.02);
+        return m;
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(MEAT, false);
+    }
+
+    public boolean isMeat() {
+        return entityData.get(MEAT);
+    }
+
+    public void setMeat(boolean meat) {
+        entityData.set(MEAT, meat);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        Vec3 v = getDeltaMovement();
+        if (isInWater()) {
+            // A lazy wander: drift with a little randomness, never far.
+            v = v.scale(0.92).add((random.nextDouble() - 0.5) * 0.004, (random.nextDouble() - 0.52) * 0.003, (random.nextDouble() - 0.5) * 0.004);
+        } else {
+            v = v.scale(0.9).add(0, -0.03, 0);
+        }
+        setDeltaMovement(v);
+        move(MoverType.SELF, v);
+        if (!level().isClientSide && ++age > (isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
+    }
+
+    @Override
+    public ItemStack getItem() {
+        return new ItemStack(isMeat() ? Primordia.DRIFT_MEAT.get() : Primordia.DRIFT_PLANT.get());
+    }
+
+    @Override
+    public boolean isPickable() {
+        return false;
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        setMeat(tag.getBoolean("meat"));
+        age = tag.getInt("age");
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        tag.putBoolean("meat", isMeat());
+        tag.putInt("age", age);
+    }
+}

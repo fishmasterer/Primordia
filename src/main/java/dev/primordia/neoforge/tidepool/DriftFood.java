@@ -1,0 +1,163 @@
+package dev.primordia.neoforge.tidepool;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tidepool.FoodLog;
+import dev.primordia.core.tidepool.SwimParts;
+import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.progress.Progression;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.AbstractFish;
+import net.minecraft.world.entity.animal.Squid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.List;
+
+/**
+ * Drift Food, the Spawnling's only food. Plant bits drift off kelp, seagrass and sea pickles (and, more rarely, off
+ * open water as plankton) around each Spawnling; meat bits come off fish and micro-swimmers that are hurt or killed
+ * nearby. Swimming into a bit eats it: growth, DNA, a little hunger, and a mark in the food log that sets the diet.
+ */
+public final class DriftFood {
+    private DriftFood() {}
+
+    /** How often each Spawnling's surroundings shed food, how far, and how many bits may be around it at once. */
+    static final int SHED_TICKS = 30, SHED_RANGE = 6, MAX_NEARBY = 10;
+    /** Chance per shed that open water without plants still gives a plankton bit. */
+    static final double PLANKTON_CHANCE = 0.3;
+    /** Hunger from one bit. */
+    static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(DriftFood::tick);
+        NeoForge.EVENT_BUS.addListener(DriftFood::hurt);
+        NeoForge.EVENT_BUS.addListener(DriftFood::died);
+    }
+
+    private static void tick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !TidePool.isSpawnling(p) || p.isSpectator()) return;
+        if (p.tickCount % 2 == 0) eatNearby(p);
+        if (p.tickCount % SHED_TICKS == 0) shed(p);
+    }
+
+    // ---- shedding ------------------------------------------------------------------------------------------
+
+    static boolean isFoodPlant(BlockState s) {
+        return s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.SEA_PICKLE);
+    }
+
+    /** Drops plant bits by water plants near the Spawnling, up to {@link #MAX_NEARBY} around it. */
+    public static void shed(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        int nearby = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4)).size();
+        if (nearby >= MAX_NEARBY) return;
+        var rng = p.getRandom();
+        BlockPos at = p.blockPosition();
+        for (int i = 0; i < 10; i++) {
+            BlockPos b = at.offset(rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE, rng.nextInt(5) - 2, rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE);
+            if (!level.getFluidState(b).is(FluidTags.WATER)) continue;
+            if (isFoodPlant(level.getBlockState(b))) {
+                spawn(level, Vec3.atCenterOf(b).add(rng.nextDouble() * 0.4 - 0.2, 0.2, rng.nextDouble() * 0.4 - 0.2), false);
+                return;
+            }
+        }
+        if (rng.nextDouble() < PLANKTON_CHANCE) {
+            BlockPos b = at.offset(rng.nextInt(7) - 3, rng.nextInt(3) - 1, rng.nextInt(7) - 3);
+            if (level.getFluidState(b).is(FluidTags.WATER)) spawn(level, Vec3.atCenterOf(b), false);
+        }
+    }
+
+    public static DriftMorsel spawn(ServerLevel level, Vec3 pos, boolean meat) {
+        DriftMorsel m = DriftMorsel.create(level, pos, meat);
+        level.addFreshEntity(m);
+        return m;
+    }
+
+    /** Meat bits come off a fish or squid hurt near a Spawnling (one) or killed (three). */
+    private static void hurt(LivingDamageEvent.Post e) {
+        if (bleeds(e.getEntity()) && e.getNewDamage() > 0 && e.getEntity().isAlive()) meat(e.getEntity(), 1);
+    }
+
+    private static void died(LivingDeathEvent e) {
+        if (bleeds(e.getEntity())) meat(e.getEntity(), 3);
+    }
+
+    private static boolean bleeds(LivingEntity v) {
+        return (v instanceof AbstractFish || v instanceof Squid || v instanceof dev.primordia.neoforge.entity.CreatureEntity c && TidePool.isMicroSwimmer(c))
+                && v.level() instanceof ServerLevel;
+    }
+
+    private static void meat(LivingEntity v, int n) {
+        ServerLevel level = (ServerLevel) v.level();
+        if (level.getEntitiesOfClass(ServerPlayer.class, v.getBoundingBox().inflate(16), TidePool::isSpawnling).isEmpty()) return;
+        for (int i = 0; i < n; i++) spawn(level, v.position().add(0, v.getBbHeight() / 2, 0), true);
+    }
+
+    // ---- eating ----------------------------------------------------------------------------------------------
+
+    public static void eatNearby(ServerPlayer p) {
+        List<DriftMorsel> near = p.serverLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(0.12));
+        for (DriftMorsel m : near) {
+            if (!m.isAlive()) continue;
+            if (!eat(p, m.isMeat())) return;
+            m.discard();
+        }
+    }
+
+    /** The Spawnling eats one bit. False if its mouth can't take that food (it ignores the bit). */
+    public static boolean eat(ServerPlayer p, boolean meat) {
+        Diet diet = Forms.diet(p);
+        if (!diet.accepts(meat)) {
+            if (p.tickCount % 60 == 0) p.displayClientMessage(Component.literal(diet == Diet.NONE ? "You have no mouth to eat with."
+                    : "Your mouth can't eat " + (meat ? "meat" : "plants") + "."), true);
+            return false;
+        }
+        SpawnlingData d = TidePool.data(p);
+        int before = d.growth();
+        int after = before + (meat ? TidePoolRules.MEAT_GROWTH : TidePoolRules.PLANT_GROWTH);
+        FoodLog food = d.food().eat(meat);
+        TidePool.set(p, d.withGrowth(after).withFood(food));
+        p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.25f, 1.9f);
+        Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
+        for (int step : TidePoolRules.stepsReached(before, after)) grew(p, step);
+        TidePool.syncProgress(p);
+        return true;
+    }
+
+    /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to go ashore. */
+    static void grew(ServerPlayer p, int step) {
+        EvolutionData d = Evolution.get(p);
+        for (String part : SwimParts.newAt(step)) d = d.unlock(part);
+        Evolution.set(p, d);
+        Progression.giveDna(p, TidePoolRules.stepDna(step), TidePool.DNA_GROWTH);
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        Forms.sync(p);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.6f);
+        if (step >= TidePoolRules.STEPS) {
+            p.sendSystemMessage(Component.literal("You're full grown! Swim to a beach and crawl ashore to become a creature.")
+                    .withStyle(ChatFormatting.AQUA));
+        } else {
+            String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
+            p.sendSystemMessage(Component.literal("You grew! Growth " + step + "/" + TidePoolRules.STEPS
+                    + (parts.isEmpty() ? "." : ". New swim parts: " + parts + ".")).withStyle(ChatFormatting.AQUA));
+        }
+    }
+}

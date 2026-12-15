@@ -11,6 +11,8 @@ import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tidepool.DriftFood;
+import dev.primordia.neoforge.tidepool.DriftMorsel;
 import dev.primordia.neoforge.tidepool.TidePool;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -143,6 +145,76 @@ public final class TidePoolGameTests {
         helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
         helper.assertTrue(Forms.isEvolved(p) && Forms.get(p).stage().equals(Stage.CREATURE), "Hatched on land instead");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) > TidePoolRules.scale(5), "Land size again");
+        helper.succeed();
+    }
+
+    // ---- Drift Food (part 3) -----------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 100)
+    public static void swimmingIntoDriftFoodEatsIt(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        DriftMorsel m = DriftFood.spawn(helper.getLevel(), p.position().add(0, 0.05, 0), false);
+        helper.runAfterDelay(2, () -> {
+            DriftFood.eatNearby(p); // what the Spawnling's tick does (mock players aren't ticked)
+            helper.assertFalse(m.isAlive(), "The bit was eaten");
+            helper.assertTrue(TidePool.data(p).growth() == TidePoolRules.PLANT_GROWTH, "Grew by a plant bit: " + TidePool.data(p).growth());
+            helper.assertTrue(TidePool.data(p).food().plant() == 1, "Logged a plant meal");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void growthStepsMakeYouBiggerAndUnlockParts(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        int dna = Evolution.get(p).dna();
+        double scale = p.getAttributeValue(Attributes.SCALE);
+        while (TidePool.data(p).step() < 1) DriftFood.eat(p, true);
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) > scale, "Bigger after step 1");
+        helper.assertTrue(p.getMaxHealth() == (float) TidePool.health(1), "More health after step 1");
+        helper.assertTrue(Evolution.get(p).unlockedParts().containsAll(SwimParts.newAt(1)), "Step-1 swim parts unlocked");
+        int meals = TidePool.data(p).food().meat();
+        int expected = dna + meals * TidePoolRules.MEAT_DNA + TidePoolRules.stepDna(1);
+        helper.assertTrue(Evolution.get(p).dna() == expected, "DNA " + Evolution.get(p).dna() + " vs " + expected);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void kelpShedsPlantBits(GameTestHelper helper) {
+        pool(helper);
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.KELP);
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.SEAGRASS);
+        ServerPlayer p = spawnling(helper);
+        for (int i = 0; i < 20; i++) DriftFood.shed(p);
+        int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(12)).size();
+        helper.assertTrue(n > 0 && n <= 10, "Plant bits drift nearby, capped: " + n);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void hurtFishDropMeat(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var cod = helper.spawn(net.minecraft.world.entity.EntityType.COD, new BlockPos(3, 1, 3));
+        cod.hurt(helper.getLevel().damageSources().magic(), 1);
+        long meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, cod.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(meat >= 1, "A hurt cod sheds meat near a Spawnling: " + meat);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void aPlantMouthWontEatMeat(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var g = Forms.genome(p).orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.replaceAll(pl -> pl.partId().equals("primordia:mouth_basic")
+                ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_filter", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror()) : pl);
+        p.setData(Primordia.FORM, Forms.get(p).withBody(java.util.Optional.of(g.withParts(parts))));
+        helper.assertFalse(DriftFood.eat(p, true), "Filter mouth refuses meat");
+        helper.assertTrue(DriftFood.eat(p, false), "Filter mouth eats plants");
         helper.succeed();
     }
 }
