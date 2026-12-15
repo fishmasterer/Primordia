@@ -116,6 +116,7 @@ public final class CoreTests {
         socialPath();
         movementFeel();
         bodyFit();
+        teams();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -551,6 +552,54 @@ public final class CoreTests {
         var dive = run(rig, 1.6, 30, move(0.1, -0.1, false, 0, 1, true, false));
         check("diving tips the nose down", dive.pitch(1f) < -0.3 && dive.pitch(1f) >= -dev.primordia.core.anim.RigAnimator.MAX_PITCH);
         check("walking doesn't pitch", run(rig, 1.6, 30, move(0.1, 0.1, true, 0, 1, false, false)).pitch(1f) == 0 && A != null);
+    }
+
+    // ---- teams (0.9.0) -------------------------------------------------------------------------------------
+
+    static void teams() {
+        dev.primordia.core.team.TeamRoster r = new dev.primordia.core.team.TeamRoster();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID(), d = UUID.randomUUID();
+        check("charm on yourself does nothing", r.invite(a, a, 0, 8) == dev.primordia.core.team.TeamRoster.Result.SELF);
+        check("first use invites", r.invite(a, b, 0, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED);
+        check("an invite alone is not a team", !r.allied(a, b) && r.teamOf(a).isEmpty());
+        check("invite is waiting", r.hasInvite(a, b, 10));
+        check("answering forms the team", r.invite(b, a, 20, 8) == dev.primordia.core.team.TeamRoster.Result.JOINED && r.allied(a, b));
+        check("teammates both ways", r.allied(b, a) && r.membersWith(a).equals(List.of(a, b)));
+        check("again says already teammates", r.invite(a, b, 30, 8) == dev.primordia.core.team.TeamRoster.Result.ALREADY_TEAMMATES);
+        check("a stranger is not allied", !r.allied(a, c) && r.membersWith(c).equals(List.of(c)));
+        // A late answer does nothing: the invite expired.
+        check("c invited", r.invite(c, a, 100, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED);
+        long late = 100 + dev.primordia.core.team.TeamRoster.INVITE_TICKS;
+        check("expired invite is gone", !r.hasInvite(c, a, late));
+        check("late answer is a new invite", r.invite(a, c, late, 8) == dev.primordia.core.team.TeamRoster.Result.INVITED && !r.allied(a, c));
+        check("answering a member's invite joins their team", r.invite(c, a, late + 5, 8) == dev.primordia.core.team.TeamRoster.Result.JOINED
+                && r.allied(b, c) && r.membersWith(b).size() == 3);
+        // The size cap.
+        dev.primordia.core.team.TeamRoster small = new dev.primordia.core.team.TeamRoster();
+        small.invite(a, b, 0, 2);
+        small.invite(b, a, 0, 2);
+        check("a full team refuses invites", small.invite(a, c, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL);
+        check("and refuses joiners", small.invite(c, b, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL && !small.allied(b, c));
+        // Two teams can't merge.
+        small.invite(c, d, 0, 8);
+        small.invite(d, c, 0, 8);
+        check("second team formed", small.allied(c, d));
+        check("two teams can't merge", small.invite(a, c, 0, 8) == dev.primordia.core.team.TeamRoster.Result.BOTH_IN_TEAMS);
+        // Leaving.
+        check("leaving a pair dissolves it", small.leave(a).equals(Set.of(b)) && small.teamOf(b).isEmpty() && !small.allied(a, b));
+        check("leaving with no team is harmless", small.leave(a).isEmpty());
+        check("leaving three leaves two", r.leave(a).equals(Set.of(b, c)) && r.allied(b, c) && !r.allied(a, b));
+        // Save and load.
+        dev.primordia.core.team.TeamRoster copy = new dev.primordia.core.team.TeamRoster();
+        r.teams().forEach(copy::restore);
+        small.teams().forEach(copy::restore);
+        check("restored teams keep members", copy.allied(b, c) && !copy.allied(a, b) && copy.teams().size() == 1);
+        dev.primordia.core.team.TeamRoster bad = new dev.primordia.core.team.TeamRoster();
+        bad.restore(UUID.randomUUID(), List.of(a));
+        check("a saved team of one is dropped", bad.teams().isEmpty() && bad.teamOf(a).isEmpty());
+        bad.restore(UUID.randomUUID(), List.of(a, b));
+        bad.restore(UUID.randomUUID(), List.of(a, c, d));
+        check("a player is never on two teams", bad.allied(a, b) && bad.allied(c, d) && !bad.allied(a, c));
     }
 
     static void bodyFit() {

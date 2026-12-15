@@ -341,9 +341,8 @@ public final class Forms {
 
     /** True if a teammate of this player is online and close enough to come and help. */
     static boolean teammateNearby(ServerPlayer p) {
-        if (p.getTeam() == null) return false;
         return !p.level().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(TEAMMATE_RANGE),
-                o -> o != p && o.isAlive() && !isDowned(o) && p.isAlliedTo(o)).isEmpty();
+                o -> o != p && o.isAlive() && !isDowned(o) && dev.primordia.neoforge.team.Teams.allied(p, o)).isEmpty();
     }
 
     private static void death(LivingDeathEvent e) {
@@ -355,7 +354,7 @@ public final class Forms {
         downed.put(p.getUUID(), ticks);
         sync(p);
         for (ServerPlayer o : p.serverLevel().players()) {
-            if (o != p && p.isAlliedTo(o)) o.sendSystemMessage(Component.literal(p.getName().getString()
+            if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()
                     + " is down! Feed them within " + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
         }
     }
@@ -363,7 +362,7 @@ public final class Forms {
     /** Right-click a downed teammate with food they can eat to revive them. */
     private static void interact(PlayerInteractEvent.EntityInteract e) {
         if (!(e.getTarget() instanceof ServerPlayer target) || !(e.getEntity() instanceof ServerPlayer helper)) return;
-        if (!isDowned(target) || !helper.isAlliedTo(target)) return;
+        if (!isDowned(target) || !dev.primordia.neoforge.team.Teams.allied(helper, target)) return;
         ItemStack stack = e.getItemStack();
         if (stack.get(DataComponents.FOOD) == null || !diet(target).accepts(CreatureEntity.isMeat(stack))) return;
         stack.consume(1, helper);

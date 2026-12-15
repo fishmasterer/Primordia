@@ -50,8 +50,7 @@ public class NestBlockEntity extends BlockEntity {
     /** Players who may use this Nest: its owner, their allies, or anyone if nobody owns it. */
     public boolean mayUse(ServerPlayer p) {
         if (owner == null || isOwner(p)) return true;
-        var o = p.server.getPlayerList().getPlayer(owner);
-        return o != null && o.isAlliedTo(p);
+        return dev.primordia.neoforge.team.Teams.allied(p.server, owner, p.getUUID());
     }
 
     public void claim(ServerPlayer p) {
