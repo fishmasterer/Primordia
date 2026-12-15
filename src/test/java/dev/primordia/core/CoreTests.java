@@ -1136,6 +1136,19 @@ public final class CoreTests {
         ps.set(3, g.parts().get(3).withShape(new dev.primordia.core.genome.PartShape(5, 1, 0, 0, 0, 0)));
         check("the server refuses an out-of-range shape", GenomeValidator.validate(g, g.withParts(ps), PARTS, new PlayerContext(ALL_UNLOCKED, 1000))
                 .stream().anyMatch(v -> v.code().equals("bad_shape")));
+        // Dragging on the head (Sky: moving eyes around was clunky): the face maps to eye height and side.
+        var head = new dev.primordia.core.anim.OrientedBox(new Vec3(0, 1, 1), new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1), 0.3, 0.3, 0.25,
+                dev.primordia.core.anim.OrientedBox.Paint.WHITE);
+        var high = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.2, 1.25, 1.25), head, PartSlot.EYES);
+        var low = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.2, 0.8, 1.25), head, PartSlot.EYES);
+        var leftEye = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(-0.2, 1.0, 1.25), head, PartSlot.EYES);
+        check("higher on the face reads as a smaller eye angle (higher eye)", high.angleDeg() < low.angleDeg() && high.angleDeg() < 180);
+        check("the left of the face reads as the left side", leftEye.angleDeg() > 180);
+        var horn = dev.primordia.core.genome.EditorGeometry.onHead(new Vec3(0.3, 1.0, 1.0), head, PartSlot.DETAIL);
+        check("a horn dragged to the head's right side sits on it (" + (int) horn.angleDeg() + ")", Math.abs(horn.angleDeg() - 90) < 5 && horn.seg() >= 0.84);
+        var spineLine = List.of(new Vec3(0, 1, -1), new Vec3(0, 1, 1));
+        Vec3 aim = dev.primordia.core.genome.EditorGeometry.nearestOnRay(new Vec3(2, 3, 0.5), new Vec3(0, -1, 0), spineLine);
+        check("a drag off the body still aims at the nearest spine spot", Math.abs(aim.y() - 1) < 1e-6 && Math.abs(aim.z() - 0.5) < 1e-6);
         check("sculpting is free: no DNA for shape or vertebrae",
                 StatCalculator.editCost(g, tall, PARTS) == 0 && StatCalculator.editCost(g, full, PARTS) == 0);
     }

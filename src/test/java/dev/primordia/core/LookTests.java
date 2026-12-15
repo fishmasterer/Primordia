@@ -46,6 +46,27 @@ final class LookTests {
         quirks();
         sculptedParts();
         vertebraeShapeTheKit();
+        mouthsAndEyesResize();
+    }
+
+    /** Sky's bug: the size slider did nothing on mouths and eyes. Every mouth and eye grows at 150% and shrinks at 50%. */
+    static void mouthsAndEyesResize() {
+        ArtLookup art = LookPreview.classpathArt();
+        for (String id : ART) {
+            PartSlot sl = slot(id);
+            if (sl != PartSlot.MOUTH && sl != PartSlot.EYES) continue;
+            Genome g = LookPreview.withPart(id, Paint.DEFAULT);
+            int last = g.parts().size() - 1;
+            double[] vol = new double[3];
+            double[] sizes = {0.5, 1.0, 1.5};
+            for (int k = 0; k < 3; k++) {
+                List<dev.primordia.core.genome.PartPlacement> ps = new java.util.ArrayList<>(g.parts());
+                ps.set(last, dev.primordia.core.genome.GenomeEdits.withScale(ps.get(last), sizes[k]));
+                for (OrientedBox b : mesh(g.withParts(ps), art)) vol[k] += b.hx() * b.hy() * b.hz();
+            }
+            check(id + ": size slider resizes it (" + String.format("%.5f < %.5f < %.5f", vol[0], vol[1], vol[2]) + ")",
+                    vol[0] < vol[1] - 1e-7 && vol[1] < vol[2] - 1e-7);
+        }
     }
 
     /**

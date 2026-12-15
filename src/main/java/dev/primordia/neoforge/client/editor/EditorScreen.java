@@ -102,7 +102,7 @@ public class EditorScreen extends Screen {
     private final TestPen penState = new TestPen();
     private final Set<Integer> held = new HashSet<>();
     private boolean walking = true;
-    private double walkPhase;
+    private double walkPhase, animTime;
     private long lastNanos = Util.getNanos();
     private CreatureRig rig;
     private Genome rigFor;
@@ -302,7 +302,7 @@ public class EditorScreen extends Screen {
         if (limb) {
             String joint = def.slot() == PartSlot.LEG ? "Knee" : "Elbow";
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, joint, -PartShape.MAX_BEND, PartShape.MAX_BEND, sh.bend(),
-                    v -> Math.abs(v) < 0.05 ? "normal" : v < 0 ? (def.slot() == PartSlot.LEG ? "reversed " : "open ") + percent(-v) : "bent " + percent(v),
+                    v -> Math.abs(v) < 0.05 ? "normal" : v < 0 ? (def.slot() == PartSlot.LEG ? "back " : "open ") + percent(-v) : "bent " + percent(v),
                     v -> updateShape(current().shape().withBend(v))));
         } else {
             addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Tilt", -PartShape.MAX_TURN, PartShape.MAX_TURN, sh.pitch(),
@@ -343,7 +343,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Bend", -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
                 a -> Math.abs(a) < 2 ? "straight" : (a > 0 ? "up " : "down ") + String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4) + "\u00B0",
                 a -> draft = GenomeEdits.bendVertebra(draft, idx, a)));
-        Button add = Button.builder(Component.literal("Add vertebra"), b -> {
+        Button add = Button.builder(Component.literal("Add one"), b -> {
                     // Halfway to the next one toward the head (or the tail, from the head end).
                     int j = vertebra < segs.size() - 1 ? vertebra + 1 : vertebra - 1;
                     double t = (segs.get(vertebra).t() + segs.get(j).t()) / 2;
@@ -359,7 +359,7 @@ public class EditorScreen extends Screen {
                 .build();
         add.active = segs.size() < GenomeEdits.MAX_VERTEBRAE;
         addRenderableWidget(add);
-        Button remove = Button.builder(Component.literal("Remove vertebra"), b -> removeVertebra()).bounds(x, y + 54, half, 16).build();
+        Button remove = Button.builder(Component.literal("Remove"), b -> removeVertebra()).bounds(x, y + 54, half, 16).build();
         remove.active = !end;
         addRenderableWidget(remove);
         addRenderableWidget(Button.builder(Component.literal("Back to parts"), b -> { vertebra = -1; rebuildWidgets(); })
@@ -484,6 +484,11 @@ public class EditorScreen extends Screen {
             int n = draft.segments().size();
             String which = vertebra == 0 ? " (tail end)" : vertebra == n - 1 ? " (head end)" : "";
             g.drawCenteredString(font, "Vertebra " + (vertebra + 1) + "/" + n + which, (prevX0 + prevX1) / 2, controlsY + 4, 0xA0FFA0);
+        } else if (selected >= 0 && !pen) {
+            // Room between "<" and the Shape/Place toggle.
+            int l = prevX0 + 18, r = prevX1 - 16 - 44;
+            String t = font.plainSubstrByWidth("Part " + (selected + 1) + "/" + draft.parts().size() + ": " + prettyName(current().partId()), r - l);
+            g.drawCenteredString(font, t, (l + r) / 2, controlsY + 4, 0xFFE0A0);
         } else if (selected >= 0) {
             g.drawCenteredString(font, "Part " + (selected + 1) + "/" + draft.parts().size() + ": "
                     + prettyName(current().partId()), (prevX0 + prevX1) / 2, controlsY + 4, 0xFFE0A0);
@@ -497,7 +502,7 @@ public class EditorScreen extends Screen {
         } else {
             int w = prevX1 - prevX0 - 8;
             g.drawString(font, font.plainSubstrByWidth("Drag a part to move it, Alt for one side. Scroll to resize.", w), prevX0 + 4, prevY1 - 20, 0x88FFFFFF, false);
-            g.drawString(font, font.plainSubstrByWidth("Blue ends stretch, green dots bend the spine. Double-click the body to add one.", w), prevX0 + 4, prevY1 - 11, 0x88FFFFFF, false);
+            g.drawString(font, font.plainSubstrByWidth("Blue ends stretch; green dots bend the spine.", w), prevX0 + 4, prevY1 - 11, 0x88FFFFFF, false);
             renderHandles(g, mouseX, mouseY);
         }
         g.pose().popPose();
@@ -585,7 +590,10 @@ public class EditorScreen extends Screen {
         long now = Util.getNanos();
         double dt = Math.min(0.1, (now - lastNanos) / 1e9);
         lastNanos = now;
-        double time = now / 1e9;
+        // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
+        boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
+        if (!holding) animTime += dt;
+        double time = animTime;
         CreatureRig.Motion motion;
         if (pen) {
             Stats st = StatCalculator.profile(draft, PartDataLoader.INSTANCE).stats();
@@ -598,7 +606,7 @@ public class EditorScreen extends Screen {
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
         } else {
-            if (walking) walkPhase += rig.plan().frequency(1.5) * dt;
+            if (walking && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
             motion = new CreatureRig.Motion(walkPhase, time, 0, walking ? 1 : 0);
         }
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
@@ -670,6 +678,20 @@ public class EditorScreen extends Screen {
         Vec3[] r = ray(mx, my);
         List<OrientedBox> boxes = bodyOnly ? lastBoxes.subList(0, Math.min(bodyBoxes, lastBoxes.size())) : lastBoxes;
         return EditorGeometry.raycast(r[0], r[1], boxes);
+    }
+
+    /** Index of the head among the body boxes: the one furthest toward the front, or -1. */
+    private int headBox() {
+        if (lastPose == null || lastBoxes.isEmpty()) return -1;
+        List<Vec3> sp = lastPose.spine();
+        Vec3 fwd = sp.get(sp.size() - 1).sub(sp.get(0)).normalize();
+        int best = -1;
+        double far = -Double.MAX_VALUE;
+        for (int i = 0; i < Math.min(bodyBoxes, lastBoxes.size()); i++) {
+            double f = lastBoxes.get(i).center().dot(fwd);
+            if (f > far) { far = f; best = i; }
+        }
+        return best;
     }
 
     /** -2 nothing, -1 the body, otherwise a part index. */
@@ -885,11 +907,25 @@ public class EditorScreen extends Screen {
             }
             case PART -> {
                 if (!moved || selected < 0) break;
-                EditorGeometry.Hit hit = pick(mx, my, true);
                 PartPlacement p = current();
                 PartDefinition def = defOf(p);
-                if (hit != null && def != null) {
-                    EditorGeometry.Surface surf = EditorGeometry.surfaceAt(hit.point(), lastPose.spine());
+                if (def == null) break;
+                EditorGeometry.Hit hit = pick(mx, my, true);
+                int head = headBox();
+                boolean rides = def.slot() == PartSlot.EYES || def.slot() == PartSlot.DETAIL || def.slot() == PartSlot.BODY;
+                if (hit != null && hit.box() == head && rides) {
+                    // On the head: eyes move about the face, horns and frills over the head's own surface.
+                    EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), lastBoxes.get(head), def.slot());
+                    PartPlacement placed = EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown());
+                    if (def.slot() == PartSlot.EYES) {
+                        placed = new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !hasAltDown() ? 360 - surf.angleDeg() : surf.angleDeg(),
+                                p.offset(), p.scale(), !hasAltDown(), p.shape());
+                    }
+                    updateSelected(placed);
+                } else {
+                    // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
+                    Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(ray(mx, my)[0], ray(mx, my)[1], lastPose.spine());
+                    EditorGeometry.Surface surf = EditorGeometry.surfaceAt(point, lastPose.spine());
                     updateSelected(EditorGeometry.moveTo(p, def.slot(), surf, hasAltDown()));
                 }
             }

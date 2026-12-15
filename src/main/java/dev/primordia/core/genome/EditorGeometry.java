@@ -155,6 +155,43 @@ public final class EditorGeometry {
         return new Vec3[]{surface, surface.add(radial.scale(Math.max(reach, 0.1)))};
     }
 
+    /**
+     * Where a point on the head box puts a part that rides the head. Eyes sit in the face: height on the head picks
+     * the placement angle the look reads as eye height (0.25 - angle/180 * 0.9 of the half height, as
+     * {@code CreatureLook.eyeCentre}), and the side picks right (angle under 180) or left. Horns, frills and other
+     * details go on the head's surface: front to back picks seg 0.84 to 1, the way around picks the angle.
+     */
+    public static Surface onHead(Vec3 point, OrientedBox head, PartSlot slot) {
+        Vec3 d = point.sub(head.center());
+        double x = clamp(d.dot(head.ax()) / Math.max(1e-6, head.hx()), -1, 1);
+        double y = clamp(d.dot(head.ay()) / Math.max(1e-6, head.hy()), -1, 1);
+        double z = clamp(d.dot(head.az()) / Math.max(1e-6, head.hz()), -1, 1);
+        if (slot == PartSlot.EYES) {
+            double a = clamp((0.25 - y) / 0.9 * 180, 15, 165);
+            return new Surface(0.95, x >= 0 ? a : 360 - a);
+        }
+        double a = Math.toDegrees(Math.atan2(x * head.hx(), y * head.hy()));
+        return new Surface(0.84 + 0.16 * (z + 1) / 2, ((a % 360) + 360) % 360);
+    }
+
+    /** The point on the ray {@code origin + t * dir} closest to the spine polyline: where a drag off the body aims. */
+    public static Vec3 nearestOnRay(Vec3 origin, Vec3 dir, List<Vec3> spine) {
+        double best = Double.MAX_VALUE;
+        Vec3 out = origin;
+        for (int i = 0; i + 1 < spine.size(); i++) {
+            for (int k = 0; k <= 8; k++) {
+                Vec3 q = spine.get(i).scale(1 - k / 8.0).add(spine.get(i + 1).scale(k / 8.0));
+                double t = Math.max(0, q.sub(origin).dot(dir));
+                Vec3 on = origin.add(dir.scale(t));
+                double dd = on.distanceTo(q);
+                if (dd < best) { best = dd; out = on; }
+            }
+        }
+        return out;
+    }
+
+    private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+
     static double distanceToSegment(Vec3 p, Vec3 a, Vec3 b) {
         Vec3 ab = b.sub(a);
         double len2 = ab.dot(ab);

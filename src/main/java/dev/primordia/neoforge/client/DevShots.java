@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Development only: with {@code -Dprimordia.shots=true} the client makes a flat creative world, sets up a few
- * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen), saves
+ * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen; the editor on a sculpted body), saves
  * screenshots to run/screenshots and quits. Lets a build machine take real in-game screenshots unattended:
  * {@code xvfb-run -s "-screen 0 854x480x24" ./gradlew runClient -Pshots}. Does nothing otherwise.
  */
@@ -112,9 +112,8 @@ public final class DevShots {
         return (dev.primordia.neoforge.client.editor.EditorScreen) Minecraft.getInstance().screen;
     }
 
-    /** A Spore-style sculpt of the player's body: an extra vertebra bending the neck up, long backward knees. */
+    /** A Spore-style sculpt of the player's body: an extra vertebra bending the neck up, long backward knees, big mouth and eyes. */
     static dev.primordia.core.genome.Genome sculpted(dev.primordia.core.genome.Genome g) {
-        var E = dev.primordia.core.genome.GenomeEdits.class;
         g = dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.8);
         int neck = 0;
         for (int i = 0; i < g.segments().size(); i++) if (Math.abs(g.segments().get(i).t() - 0.8) < 1e-6) neck = i;
@@ -124,9 +123,10 @@ public final class DevShots {
         for (int i = 0; i < ps.size(); i++) {
             var p = ps.get(i);
             if (p.partId().contains("leg")) ps.set(i, p.withShape(dev.primordia.core.genome.PartShape.DEFAULT.withLength(1.3).withBend(-0.6)));
-            if (p.partId().contains("mouth")) ps.set(i, p.withShape(dev.primordia.core.genome.PartShape.DEFAULT.withPitch(15).withLength(1.3)));
+            if (p.partId().contains("mouth")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
+            if (p.partId().contains("eyes")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
         }
-        return E == null ? g : g.withParts(ps);
+        return g.withParts(ps);
     }
 
     static void shot(Minecraft mc, String name) {

@@ -355,7 +355,7 @@ public final class CreatureLook {
                     jaw += 0.12 * Quirks.chew(seed, t) * (1 - moving);
                 }
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
-                pose(out, art, turned(socket, p.shape()), bp, 0, 0, 0, b -> true, stretch(p.shape(), def.slot(), false));
+                pose(out, art, turned(socket, p.shape()), bp, 0, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(LocomotionLook.size(p.scale())));
                 drawn.add(i);
             }
         }
@@ -386,7 +386,7 @@ public final class CreatureLook {
                         for (GeoModel.Bone b : art.geo().bones()) if (b.name().startsWith("spring_")) sp.put(b.name(), new Vec3(lean, 0, sway * (side == 0 ? 1 : side)));
                         Vec3 sx = side < 0 ? hRight.scale(-1) : hRight;
                         Frame socket = new Frame(headFrame.at(side * ex, head.h / 2.0, -head.d / 2.0 + 3), sx, hy, hz);
-                        pose(out, art, socket, sp, du, dv, 0);
+                        pose(out, art, socket, sp, du, dv, 0, b -> true, ONE.scale(LocomotionLook.size(p.scale())));
                     }
                     drawn.add(i);
                     continue;
@@ -394,11 +394,11 @@ public final class CreatureLook {
                 double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
                 double ex = e[0], ey = e[1];
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
-                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv);
+                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, p.scale());
                 } else {
                     double side = sin >= 0 ? 1 : -1;
-                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv);
-                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv);
+                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, p.scale());
+                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, p.scale());
                 }
                 drawn.add(i);
             }
@@ -607,10 +607,11 @@ public final class CreatureLook {
         return new Frame(o, x, radial, fwd);
     }
 
+    /** An eye in the head's front face, grown or shrunk by the part's size (quarter steps keep texels even). */
     private void eye(List<OrientedBox> out, PartArt art, Frame head, Vec3 x, Vec3 y, Vec3 z, double ex, double ey, int headD,
-                     double du, double dv) {
+                     double du, double dv, double scale) {
         Frame socket = new Frame(head.at(ex, ey, -headD / 2.0), x, y, z);
-        placeModel(out, art, socket, Map.of(), du, dv);
+        pose(out, art, socket, Map.of(), du, dv, 0, b -> true, ONE.scale(LocomotionLook.size(scale)));
     }
 
     private void spineBox(List<OrientedBox> out, Piece p, Vec3 from, Vec3 to, int dropPx) {
