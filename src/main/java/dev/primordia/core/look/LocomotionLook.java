@@ -79,7 +79,7 @@ final class LocomotionLook {
                 pose.put("fin", new Vec3(0, fanSway, 0));
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), true));
                 drawn.add(i);
-            } else if (def.slot() == PartSlot.WING) {
+            } else if (def.slot().is(PartSlot.WING)) {
                 double span = span(art);
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {
@@ -88,7 +88,7 @@ final class LocomotionLook {
                             wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
-            } else if (def.slot() == PartSlot.FIN) {
+            } else if (def.slot().is(PartSlot.FIN)) {
                 boolean sail = art.geo().bone("fin_tip").isPresent();
                 int sides = p.mirror() ? 2 : 1;
                 for (int k = 0; k < sides; k++) {

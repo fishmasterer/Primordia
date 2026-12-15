@@ -1,0 +1,82 @@
+package dev.primordia.neoforge.content;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.companion.Abilities;
+import dev.primordia.core.companion.AbilityDef;
+import dev.primordia.core.companion.ActiveAbility;
+import dev.primordia.core.content.LoadReport;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.PartSlots;
+import dev.primordia.neoforge.data.GenomeCodecs;
+import dev.primordia.neoforge.data.PartDataLoader;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+
+/** The content kinds Primordia ships with, registered in load order: slots, then abilities, then parts. */
+public final class BuiltinContent {
+    private BuiltinContent() {}
+
+    /** A slot file: {@code {"kind": "leg", "name": "Tentacle", "order": 20, "max": 4}}. */
+    public record SlotJson(PartSlot.Kind kind, String name, Optional<Boolean> locomotion, int order, int max) {}
+
+    static final Codec<PartSlot.Kind> KIND = Codec.STRING.comapFlatMap(s -> {
+        try {
+            return DataResult.success(PartSlot.Kind.valueOf(s.toUpperCase(Locale.ROOT)));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(() -> "Unknown slot kind: " + s + " (use one of mouth, eyes, leg, arm, wing, fin, body, detail)");
+        }
+    }, k -> k.name().toLowerCase(Locale.ROOT));
+
+    public static final Codec<SlotJson> SLOT = RecordCodecBuilder.create(i -> i.group(
+            KIND.fieldOf("kind").forGetter(SlotJson::kind),
+            Codec.STRING.fieldOf("name").forGetter(SlotJson::name),
+            Codec.BOOL.optionalFieldOf("locomotion").forGetter(SlotJson::locomotion),
+            Codec.INT.optionalFieldOf("order", 100).forGetter(SlotJson::order),
+            Codec.INT.optionalFieldOf("max", 0).forGetter(SlotJson::max)
+    ).apply(i, SlotJson::new));
+
+    /** The "active" block of an ability file. */
+    public record ActiveJson(String requires, String effect, int cooldown, int key) {}
+
+    public record AbilityJson(String name, String description, Optional<ActiveJson> active) {}
+
+    static final Codec<ActiveJson> ACTIVE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("requires").forGetter(ActiveJson::requires),
+            Codec.STRING.fieldOf("effect").forGetter(ActiveJson::effect),
+            Codec.INT.fieldOf("cooldown").forGetter(ActiveJson::cooldown),
+            Codec.INT.fieldOf("key").forGetter(ActiveJson::key)
+    ).apply(i, ActiveJson::new));
+
+    public static final Codec<AbilityJson> ABILITY = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("name").forGetter(AbilityJson::name),
+            Codec.STRING.optionalFieldOf("description", "").forGetter(AbilityJson::description),
+            ACTIVE.optionalFieldOf("active").forGetter(AbilityJson::active)
+    ).apply(i, AbilityJson::new));
+
+    public static void register() {
+        ContentPipeline.register(new ContentType<>("slots", SLOT, BuiltinContent::acceptSlots));
+        ContentPipeline.register(new ContentType<>("abilities", ABILITY, BuiltinContent::acceptAbilities));
+        ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
+    }
+
+    static LoadReport acceptSlots(Map<String, SlotJson> loaded, List<String> problems) {
+        Map<String, PartSlot> slots = new LinkedHashMap<>();
+        loaded.forEach((id, j) -> slots.put(id, new PartSlot(id, j.kind(), j.name(),
+                j.locomotion().orElse(PartSlot.byId(j.kind().name()).orElseThrow().isLocomotion()),
+                Math.max(PartSlot.Kind.values().length, j.order()), j.max())));
+        return PartSlots.REGISTRY.load(slots, problems);
+    }
+
+    static LoadReport acceptAbilities(Map<String, AbilityJson> loaded, List<String> problems) {
+        Map<String, AbilityDef> defs = new LinkedHashMap<>();
+        loaded.forEach((id, j) -> defs.put(id, new AbilityDef(id, j.name(), j.description(), j.active().map(a ->
+                new ActiveAbility(id, j.name(), a.requires(), a.effect(), a.cooldown(), a.key())))));
+        return Abilities.REGISTRY.load(defs, problems);
+    }
+}

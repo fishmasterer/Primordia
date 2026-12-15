@@ -11,7 +11,6 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.network.OpenEditorPayload;
 import dev.primordia.neoforge.network.SaveGenomePayload;
 import dev.primordia.neoforge.network.SyncEvolutionPayload;
-import dev.primordia.neoforge.network.SyncPartsPayload;
 import dev.primordia.neoforge.progress.BoneWhistleItem;
 import dev.primordia.neoforge.progress.FossilBlock;
 import dev.primordia.neoforge.progress.GeneticSampleItem;
@@ -151,6 +150,9 @@ public final class Primordia {
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
+        dev.primordia.neoforge.content.BuiltinContent.register();
+        dev.primordia.neoforge.ownership.Ownership.register();
+        dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
 
         modBus.addListener(Primordia::attributes);
@@ -161,9 +163,9 @@ public final class Primordia {
         NeoForge.EVENT_BUS.addListener(Primordia::loggedIn);
     }
 
-    /** Sends the loaded parts to joining players, and to everyone after /reload. */
+    /** Sends all data-driven content (slots, abilities, parts, ...) to joining players, and to everyone after /reload. */
     private static void datapackSync(OnDatapackSyncEvent e) {
-        SyncPartsPayload payload = new SyncPartsPayload(PartDataLoader.INSTANCE.rawParts());
+        var payload = dev.primordia.neoforge.content.ContentPipeline.INSTANCE.syncPayload();
         e.getRelevantPlayers().forEach(p -> dev.primordia.neoforge.network.Net.send(p, payload));
     }
 
@@ -237,8 +239,8 @@ public final class Primordia {
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
-        r.playToClient(SyncPartsPayload.TYPE, SyncPartsPayload.STREAM_CODEC,
-                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncParts(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncContent(msg, ctx));
         r.playToClient(SyncEvolutionPayload.TYPE, SyncEvolutionPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncEvolution(msg, ctx));
         r.playToClient(OpenEditorPayload.TYPE, OpenEditorPayload.STREAM_CODEC,
@@ -256,7 +258,7 @@ public final class Primordia {
     }
 
     private static void reloadListeners(AddReloadListenerEvent e) {
-        e.addListener(PartDataLoader.INSTANCE);
+        e.addListener(dev.primordia.neoforge.content.ContentPipeline.INSTANCE);
     }
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
