@@ -34,7 +34,7 @@ public class TeamScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
-        leave = addRenderableWidget(TidepoolButton.of("Leave team", b -> {
+        leave = addRenderableWidget(TidepoolButton.of(Tidepool.tr("team.leave"), b -> {
             PacketDistributor.sendToServer(new TeamActionPayload(true));
             b.active = false;
         }, f.right() - 12 - 90, f.bottom() - 30, 90).theme(T));
@@ -61,16 +61,15 @@ public class TeamScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = Tidepool.frame(width, height, 260, 190);
         T.panel(g, f);
-        String title = last.inTeam() ? "Your Team" : "No Team Yet";
+        String title = last.inTeam() ? Tidepool.tr("team.title") : Tidepool.tr("team.title_none");
         T.titlePlate(g, font, title, f.cx(), f.y() + 4);
         int x = f.x() + 12, y = f.y() + 24, w = f.w() - 24;
         if (!last.inTeam()) {
             Tidepool.glyphLarge(g, "team", f.cx() - 16, y);
             y += 38;
             String[] help = last.scoreboard()
-                    ? new String[]{"Teams on this server follow the", "scoreboard. Ask an admin to add you."}
-                    : new String[]{"Craft a Kinship Charm (bone, string,", "gold nugget) and use it on a player.",
-                    "They use theirs on you to accept.", "", "Teammates can revive you, use your", "Nest, and your packs defend each other."};
+                    ? Tidepool.tr("team.help_scoreboard").split("\n")
+                    : Tidepool.tr("team.help").split("\n");
             for (String line : help) {
                 Tidepool.centred(g, font, line, f.cx(), y, T.text(), false);
                 y += 11;
@@ -78,7 +77,7 @@ public class TeamScreen extends Screen {
             for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
             return;
         }
-        String count = last.members().size() + " of " + last.maxSize() + " members";
+        String count = Tidepool.tr("team.count", last.members().size(), last.maxSize());
         Tidepool.centred(g, font, count, f.cx(), y - 4, T.muted(), false);
         y += 8;
         for (TeamInfoPayload.Member m : last.members()) {
@@ -92,7 +91,7 @@ public class TeamScreen extends Screen {
             int down = 0xFFA4301E;
             g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " (you)" : ""), w - 80), x + 30, y + 5, m.downed() ? down : T.cardText(), false);
             g.drawString(font, Tidepool.fit(font, m.state(), w - 80), x + 30, y + 15, m.downed() ? down : T.cardMuted(), false);
-            String lv = "Lv " + m.level();
+            String lv = Tidepool.tr("level_short", m.level());
             Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
             y += 29;
         }

@@ -27,11 +27,10 @@ import java.util.Locale;
 public class StatusScreen extends Screen {
     static final String[] ABILITY_GLYPH = {"ability_lunge", "ability_roar", "ability_dash"};
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
-    private static final String[] STAT_NAME = {"Health", "Speed", "Attack", "Armour", "Senses", "Jump"};
     private static final int[] STAT_COLOUR = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
 
     public StatusScreen() {
-        super(Component.literal("Status"));
+        super(Component.translatable("primordia.ui.status.title"));
     }
 
     /** The status card is a naturalist's specimen sheet. */
@@ -67,7 +66,7 @@ public class StatusScreen extends Screen {
         // Name plate across the top edge, lineage under it.
         String name = Tidepool.fit(font, form.genome.name(), 150);
         T.titlePlate(g, font, name, f.cx(), y + 2);
-        String sub = "Generation " + form.genome.generation() + "  ·  " + cap(diet.id());
+        String sub = Tidepool.tr("status.generation", form.genome.generation()) + "  ·  " + Tidepool.tr("diet." + diet.id());
         int subW = font.width(sub) + 11;
         String dietIcon = dietIcon(diet);
         int sx0 = f.cx() - subW / 2;
@@ -77,7 +76,7 @@ public class StatusScreen extends Screen {
         // Portrait on the left, with the level badge under it.
         int px0 = x + 10, py0 = y + 33, pw = 112, ph = 104;
         T.card(g, px0, py0, pw, ph);
-        g.drawString(font, "Fig. 1", px0 + 4, py0 + ph - 11, T.cardMuted(), false);
+        g.drawString(font, Tidepool.tr("status.fig"), px0 + 4, py0 + ph - 11, T.cardMuted(), false);
         double lookYaw = Math.max(-0.6, Math.min(0.6, (mouseX - (px0 + pw / 2.0)) / 150.0));
         double lookPitch = Math.max(-0.3, Math.min(0.3, (mouseY - (py0 + ph / 2.0)) / 200.0));
         CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px0 + pw - 4, py0 + ph - 4, -35, 12, true,
@@ -88,18 +87,18 @@ public class StatusScreen extends Screen {
         double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
         int ly = py0 + ph + 4;
         Tidepool.levelBadge(g, font, px0, ly, lv, frac);
-        g.drawString(font, "Level " + lv + (next > 0 ? " of " + DnaRewards.MAX_LEVEL : ", max"), px0 + 28, ly + 2, T.text(), false);
+        g.drawString(font, next > 0 ? Tidepool.tr("status.level_of", lv, DnaRewards.MAX_LEVEL) : Tidepool.tr("status.level_max", lv), px0 + 28, ly + 2, T.text(), false);
         T.bar(g, px0 + 28, ly + 13, pw - 28, frac, T.dna());
         if (mouseX >= px0 && mouseX < px0 + pw && mouseY >= ly && mouseY < ly + 24) {
             tip = next > 0
-                    ? List.of("Level " + lv, Tidepool.number(ClientState.lifetimeDna()) + " / " + Tidepool.number(next) + " DNA earned",
-                    "Level " + (lv + 1) + " gives a bigger pack and more parts.")
-                    : List.of("Level " + lv, "Highest level reached.");
+                    ? List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(next)),
+                    Tidepool.tr("status.level.next", lv + 1))
+                    : List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.top"));
         }
 
         // Stats on the right.
         int rx = x + 132, rw = x + w - 10 - rx, ry = y + 34;
-        T.heading(g, font, "Body", rx, ry, rw);
+        T.heading(g, font, Tidepool.tr("status.body"), rx, ry, rw);
         ry += 13;
         var s = p.stats();
         double speedPct = (s.speed() / 0.22 - 1) * 100;
@@ -115,22 +114,22 @@ public class StatusScreen extends Screen {
         int barX = rx + 52, barW = rw - 52 - 32;
         for (int i = 0; i < 6; i++) {
             Tidepool.icon(g, STAT_ICON[i], rx, ry);
-            g.drawString(font, STAT_NAME[i], rx + 12, ry + 1, T.text(), false);
+            g.drawString(font, Tidepool.tr("stat." + STAT_ICON[i]), rx + 12, ry + 1, T.text(), false);
             T.bar(g, barX, ry + 2, barW, fracs[i], STAT_COLOUR[i]);
             Tidepool.right(g, font, shown[i], rx + rw, ry + 1, T.text(), false);
             ry += 12;
         }
         Tidepool.icon(g, "complexity", rx, ry);
-        g.drawString(font, "Complex", rx + 12, ry + 1, T.text(), false);
+        g.drawString(font, Tidepool.tr("stat.complexity"), rx + 12, ry + 1, T.text(), false);
         T.bar(g, barX, ry + 2, barW, p.complexity() / 100.0, 0xFFB8892E);
         Tidepool.right(g, font, p.complexity() + "%", rx + rw, ry + 1, T.text(), false);
         if (mouseX >= rx && mouseX < rx + rw && mouseY >= ry && mouseY < ry + 10) {
-            tip = List.of("Complexity " + p.complexity() + "/100", "How much body you've built. Each part adds to it.");
+            tip = List.of(Tidepool.tr("status.complexity.tip", p.complexity()), Tidepool.tr("status.complexity.tip2"));
         }
         ry += 16;
 
         // Abilities: slots for actives, chips for passives.
-        T.heading(g, font, "Abilities", rx, ry, rw);
+        T.heading(g, font, Tidepool.tr("status.abilities"), rx, ry, rw);
         ry += 13;
         int ax = rx;
         boolean any = false;
@@ -140,8 +139,8 @@ public class StatusScreen extends Screen {
             any = true;
             plate(g, ax, ry, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
-                tip = List.of(a.displayName, "Cooldown " + (a.cooldownTicks + 19) / 20 + " s",
-                        "Key: " + PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
+                tip = List.of(a.displayName, Tidepool.tr("cooldown", (a.cooldownTicks + 19) / 20),
+                        Tidepool.tr("key", PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString()));
             }
             ax += 25;
         }
@@ -150,16 +149,14 @@ public class StatusScreen extends Screen {
             any = true;
             plate(g, ax, ry, "ability_style", PlayerFormClient.STYLE_ABILITY.getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
-                tip = List.of(style.ability, style.effect, "Play style: " + style.displayName);
+                tip = List.of(style.ability, style.effect, Tidepool.tr("status.style", style.displayName));
             }
             ax += 25;
         }
         int cx = ax, cy = ry + 5;
         for (String passive : p.abilities()) {
-            String[] chip = passive.endsWith("glide") ? new String[]{"Glide", "Fall slowly. Hold sneak to drop."}
-                    : passive.endsWith("swim") ? new String[]{"Swim", "Fast in water, never drown."}
-                    : passive.endsWith("dig") ? new String[]{"Dig", "Claws dig dirt and sand fast."}
-                    : null;
+            String kind = passive.endsWith("glide") ? "glide" : passive.endsWith("swim") ? "swim" : passive.endsWith("dig") ? "dig" : null;
+            String[] chip = kind == null ? null : new String[]{Tidepool.tr("passive." + kind), Tidepool.tr("passive." + kind + ".tip")};
             if (chip == null) continue;
             any = true;
             int cw = font.width(chip[0]) + 8;
@@ -168,7 +165,7 @@ public class StatusScreen extends Screen {
             if (mouseX >= cx && mouseX < cx + cw && mouseY >= cy && mouseY < cy + 12) tip = List.of(chip[0], chip[1]);
             cx += cw + 4;
         }
-        if (!any) g.drawString(font, "None yet. Add parts at your Nest.", rx, ry + 6, T.muted(), false);
+        if (!any) g.drawString(font, Tidepool.tr("status.abilities.none"), rx, ry + 6, T.muted(), false);
 
         // Footer: DNA, parts, play style and the stage goal.
         int fy = y + h - 34;
@@ -181,25 +178,25 @@ public class StatusScreen extends Screen {
         Tidepool.icon(g, "parts", after, fy - 1);
         String parts = ClientState.unlocked().size() + " parts";
         g.drawString(font, parts, after + 12, fy, T.text(), false);
-        String styleText = style != StageGoals.Style.NONE ? "Play style: " + style.displayName
-                : "Leaning: " + StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()).displayName;
+        String styleText = style != StageGoals.Style.NONE ? Tidepool.tr("status.style", style.displayName)
+                : Tidepool.tr("status.leaning", StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()).displayName);
         int sw = font.width(styleText);
         Tidepool.right(g, font, styleText, x + w - 12, fy, T.head(), false);
         if (mouseX >= x + w - 12 - sw && mouseX < x + w - 12 && mouseY >= fy - 2 && mouseY < fy + 10) {
             tip = style != StageGoals.Style.NONE
-                    ? List.of("Play style: " + style.displayName, style.ability + ": " + style.effect)
-                    : List.of("Play style so far", "Friendly acts " + ClientState.socialActs() + ", hunts " + ClientState.predatorActs(),
-                    "Fixed at level " + DnaRewards.MAX_LEVEL + ".");
+                    ? List.of(Tidepool.tr("status.style", style.displayName), style.ability + ": " + style.effect)
+                    : List.of(Tidepool.tr("status.style.sofar"), Tidepool.tr("status.style.acts", ClientState.socialActs(), ClientState.predatorActs()),
+                    Tidepool.tr("status.style.fixed", DnaRewards.MAX_LEVEL));
         }
         fy += 11;
         String goal;
         int goalColour;
         if (StageGoals.complete(lv, ClientState.apexDealt())) {
-            goal = "Ready to found a tribe";
+            goal = Tidepool.tr("status.goal.done");
             goalColour = 0xFF4FA25E;
         } else {
-            goal = "Stage goal: level " + DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " ✔" : "")
-                    + " and the badlands apex" + (ClientState.apexDealt() ? " ✔" : "");
+            goal = Tidepool.tr("status.goal", DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " ✔" : ""),
+                    ClientState.apexDealt() ? " ✔" : "");
             goalColour = T.muted();
         }
         g.drawString(font, Tidepool.fit(font, goal, w - 24), x + 12, fy, goalColour, false);

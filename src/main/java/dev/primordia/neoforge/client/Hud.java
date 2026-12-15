@@ -81,7 +81,7 @@ public final class Hud {
         int x = ROSTER_X, y = ROSTER_Y;
         Tidepool.hudPanel(g, x, y, 64, 13);
         Tidepool.gem(g, "sand", x + 3, y + 3);
-        g.drawString(font, "PACK", x + 13, y + 3, Tidepool.SAND, false);
+        g.drawString(font, Tidepool.tr("hud.pack"), x + 13, y + 3, Tidepool.SAND, false);
         Tidepool.right(g, font, hud.pack().size() + "/" + hud.packLimit(), x + 61, y + 3, Tidepool.TEXT, false);
         y += 17;
         for (HudStatePayload.Member m : hud.pack()) {
@@ -94,7 +94,7 @@ public final class Hud {
             Tidepool.medallion(g, x, y, false);
             Tidepool.medallionRim(g, x, y, false);
             g.drawString(font, "+", x + 10, y + 8, Tidepool.MUTED, false);
-            g.drawString(font, "Free slot", x + 28, y + 9, Tidepool.MUTED, false);
+            g.drawString(font, Tidepool.tr("hud.free"), x + 28, y + 9, Tidepool.MUTED, false);
             y += ROW_H;
         }
     }
@@ -115,7 +115,7 @@ public final class Hud {
         int nameW = ROW_W - 28 - 12;
         if (down) {
             Tidepool.icon(g, "downed", x + 8, y + 8);
-            String secs = m.downedSeconds() + "s";
+            String secs = Tidepool.tr("seconds", m.downedSeconds());
             // The gem pulses while the timer runs.
             float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0));
             g.setColor(1, 1, 1, pulse);

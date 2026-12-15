@@ -151,6 +151,14 @@ public final class Tidepool {
         return bodyFont;
     }
 
+    /**
+     * Translated UI text: {@code tr("nest.evolve")} reads {@code primordia.ui.nest.evolve} from the lang file, with
+     * {@code %s} arguments filled in. All visible UI text goes through here so it can be translated.
+     */
+    public static String tr(String key, Object... args) {
+        return net.minecraft.client.resources.language.I18n.get("primordia.ui." + key, args);
+    }
+
     /** Text in the title face. Its caps sit 2px above the body caps and share their baseline. */
     public static Component title(String s) {
         return Component.literal(s).withStyle(st -> st.withFont(TITLE_FONT));

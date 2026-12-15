@@ -28,6 +28,8 @@ Regenerate sprites with `python3 tools/art/make_ui.py`. Never edit the PNGs by h
 - Override `renderBackground` to call `Tidepool.scrim(g, width, height)` instead of the vanilla blur.
 - Pick the `Theme` that fits the menu and draw panels, cards, buttons, bars, title plates, headings and tooltips
   through it. Text colours come from the theme (`text`, `muted`, `head`, `dna`, `cardText`, `cardMuted`, `title`).
+- All visible text comes from the lang file: `Tidepool.tr("nest.evolve")` reads `primordia.ui.nest.evolve` from
+  `assets/primordia/lang/en_us.json`, with `%s` arguments. Part names use `part.<namespace>.<path>` when present.
 - Never put text on a busy texture. Card and button faces in every skin are flat for that reason.
 - Other colours come from `Tidepool` constants only. Stats always use their own colour: `HEALTH`, `SPEED`, `ATTACK`,
   `ARMOUR`, `SENSES`, `JUMP`. DNA amounts use `DNA` (with `glowText` for big numbers). Headings use `SAND`.

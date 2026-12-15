@@ -56,11 +56,11 @@ public class NestScreen extends Screen {
     private Card[] cards() {
         boolean room = nest.pack() < nest.packLimit();
         return new Card[]{
-                new Card("nest_evolve", "Evolve", "Reshape body", true, true),
-                new Card("nest_call", "Call Out", nest.herd() == 0 ? "No one waiting" : room ? nest.herd() + " waiting" : "Pack is full",
+                new Card("nest_evolve", Tidepool.tr("nest.evolve"), Tidepool.tr("nest.evolve.line"), true, true),
+                new Card("nest_call", Tidepool.tr("nest.call"), nest.herd() == 0 ? Tidepool.tr("nest.call.none") : room ? Tidepool.tr("nest.call.waiting", nest.herd()) : Tidepool.tr("nest.call.full"),
                         true, nest.herd() > 0 && room),
-                new Card("nest_food", "Food Store", nest.food() + " of " + nest.foodCapacity(), false, true),
-                new Card("nest_home", "Home", "Your respawn", false, true)};
+                new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
+                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), false, true)};
     }
 
     private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
@@ -75,7 +75,7 @@ public class NestScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
         T.panel(g, f);
-        String title = Tidepool.fit(font, nest.owner().isEmpty() ? "Nest" : nest.owner() + "'s Nest", 150);
+        String title = Tidepool.fit(font, nest.owner().isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.title", nest.owner()), 150);
         T.titlePlate(g, font, title, f.cx(), f.y() + 4);
 
         // Your creature in the middle, on a floor disc.
@@ -110,20 +110,19 @@ public class NestScreen extends Screen {
                 }
             }
             if (c.action) {
-                String hint = c.enabled ? "Click" : "";
+                String hint = c.enabled ? Tidepool.tr("click") : "";
                 g.drawString(font, hint, r.right() - 6 - font.width(hint), r.bottom() - 11, T.cardMuted(), false);
             }
             if (r.contains(mouseX, mouseY)) {
                 tip = switch (i) {
-                    case 0 -> List.of("Evolve", "Open the body editor and spend DNA on parts.");
-                    case 1 -> List.of("Call Out", "Creatures you impress while your pack is full", "wait here. Pack " + nest.pack() + "/" + nest.packLimit()
-                            + ", waiting " + nest.herd() + "/" + nest.herdCapacity() + ".");
-                    case 2 -> List.of("Food Store", "Right-click the Nest with food to stock it.", "It feeds you and heals your pack nearby.");
-                    default -> List.of("Home", "Sleeping or dying brings you back here.", "Sneak and right-click to check on the Nest.");
+                    case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
+                    case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.herd(), nest.herdCapacity()));
+                    case 2 -> List.of(c.title, Tidepool.tr("nest.food.tip"), Tidepool.tr("nest.food.tip2"));
+                    default -> List.of(c.title, Tidepool.tr("nest.home.tip"), Tidepool.tr("nest.home.tip2"));
                 };
             }
         }
-        String foot = "Pack " + nest.pack() + " of " + nest.packLimit();
+        String foot = Tidepool.tr("nest.pack", nest.pack(), nest.packLimit());
         Tidepool.centred(g, font, foot, f.cx(), f.bottom() - 20, T.text(), false);
         if (tip != null) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }
