@@ -100,6 +100,7 @@ public final class Forms {
     /** Changes the player's body (empty = back to a normal player), reapplies stats and tells every client. */
     public static void set(ServerPlayer player, Optional<Genome> genome) {
         player.setData(Primordia.FORM, get(player).withBody(genome));
+        dev.primordia.neoforge.stage.Stages.recordSpecies(player);
         applyStats(player);
         player.refreshDimensions();
         sync(player);

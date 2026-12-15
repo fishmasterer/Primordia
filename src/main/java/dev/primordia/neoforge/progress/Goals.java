@@ -189,11 +189,9 @@ public final class Goals {
         checkComplete(player);
     }
 
+    /** The creature stage ends once its goal is met; the stage framework records it and announces it once. */
     static void checkComplete(ServerPlayer player) {
-        EvolutionData d = Evolution.get(player);
-        if (StageGoals.complete(d.level(), d.goals().apexDealt())) {
-            player.sendSystemMessage(Component.literal("Creature stage complete. You are ready to found a tribe.").withStyle(ChatFormatting.GREEN));
-        }
+        dev.primordia.neoforge.stage.Stages.checkCreatureGoal(player);
     }
 
     public static Style style(Player player) {

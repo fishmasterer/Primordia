@@ -46,10 +46,13 @@ public final class JournalCodecs {
                 return out;
             });
 
-    public static final Codec<Journal> JOURNAL = RecordCodecBuilder.create(i -> i.group(
+    private static final Codec<Journal> CURRENT_JOURNAL = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
             DNA.optionalFieldOf("dna_by_source", Map.of()).forGetter(Journal::dnaBySource),
             Codec.BOOL.optionalFieldOf("book_given", false).forGetter(Journal::bookGiven)
     ).apply(i, Journal::new));
+
+    /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */
+    public static final Codec<Journal> JOURNAL = dev.primordia.neoforge.save.Versioned.codec(CURRENT_JOURNAL, dev.primordia.neoforge.save.SaveFormats.JOURNAL);
 }

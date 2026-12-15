@@ -1,0 +1,73 @@
+package dev.primordia.neoforge.save;
+
+import com.mojang.serialization.Dynamic;
+import dev.primordia.core.save.Migrations;
+import net.minecraft.nbt.CompoundTag;
+
+import java.util.Optional;
+
+/**
+ * Every Primordia save format and its upgrade steps, in one place. Each chain's {@code current()} is the version
+ * written today. To change a format: append a step (never edit an old one), then add a game test in
+ * {@code SaveGameTests} that loads data written in the old shape.
+ *
+ * <p>Genomes carry their own {@code format} field ({@code Genome.CURRENT_FORMAT}); the part-format change in
+ * 0.13.0 goes there.
+ */
+public final class SaveFormats {
+    private SaveFormats() {}
+
+    /** Player attachment {@code primordia:form}: body, stage, species, founder. */
+    public static final Migrations<Dynamic<?>> FORM = Versioned.dynamic("form")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /**
+     * Player attachment {@code primordia:evolution}.
+     * v1 (0.12.0): creature-only progress moves from the top level into {@code stages.creature}.
+     */
+    public static final Migrations<Dynamic<?>> EVOLUTION = Versioned.dynamic("evolution")
+            .step(0, SaveFormats::creatureFieldsIntoStage)
+            .build();
+
+    /** Player attachment {@code primordia:journal}. */
+    public static final Migrations<Dynamic<?>> JOURNAL = Versioned.dynamic("journal")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
+    public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_teams}. */
+    public static final Migrations<CompoundTag> TEAMS = Versioned.nbt("teams")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_species}. Version 0 never existed on disk; raid species are imported instead. */
+    public static final Migrations<CompoundTag> SPECIES = Versioned.nbt("species")
+            .step(0, Versioned.introduced())
+            .build();
+
+    static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
+
+    /** 0.11.x kept creature progress at the top level of the evolution data. */
+    static Dynamic<?> creatureFieldsIntoStage(Dynamic<?> in) {
+        return moveInto(in);
+    }
+
+    private static <T> Dynamic<T> moveInto(Dynamic<T> in) {
+        Dynamic<T> stages = in.get("stages").result().orElseGet(in::emptyMap);
+        Dynamic<T> creature = stages.get("creature").result().orElseGet(in::emptyMap);
+        Dynamic<T> out = in;
+        for (String f : CREATURE_FIELDS) {
+            Optional<Dynamic<T>> v = in.get(f).result();
+            if (v.isPresent()) {
+                creature = creature.set(f, v.get());
+                out = out.remove(f);
+            }
+        }
+        return out.set("stages", stages.set("creature", creature));
+    }
+}
