@@ -148,10 +148,12 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
         dev.primordia.neoforge.team.Teams.register();
+        dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
+        dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
 
         modBus.addListener(Primordia::attributes);

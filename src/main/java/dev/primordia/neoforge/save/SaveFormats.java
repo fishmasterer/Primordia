@@ -25,9 +25,13 @@ public final class SaveFormats {
     /**
      * Player attachment {@code primordia:evolution}.
      * v1 (0.12.0): creature-only progress moves from the top level into {@code stages.creature}.
+     * v2 (0.12.0): species reputation moves out to the world's relations ledger. The step can't reach world data,
+     * so it parks the map at {@code legacy_reputation}; {@code Relations.adoptLegacy} moves it into the ledger
+     * the next time the player is seen.
      */
     public static final Migrations<Dynamic<?>> EVOLUTION = Versioned.dynamic("evolution")
             .step(0, SaveFormats::creatureFieldsIntoStage)
+            .step(1, SaveFormats::reputationToLedger)
             .build();
 
     /** Player attachment {@code primordia:journal}. */
@@ -50,6 +54,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_relations}: the relations ledger and team loyalty. */
+    public static final Migrations<CompoundTag> RELATIONS = Versioned.nbt("relations")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_groups}: off-screen tribes and rival towns, with their stores. */
+    public static final Migrations<CompoundTag> GROUPS = Versioned.nbt("groups")
+            .step(0, Versioned.introduced())
+            .build();
+
     static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
 
     /** 0.11.x kept creature progress at the top level of the evolution data. */
@@ -69,5 +83,21 @@ public final class SaveFormats {
             }
         }
         return out.set("stages", stages.set("creature", creature));
+    }
+
+    /** 0.12 before the ledger kept species reputation in {@code stages.creature.reputation}. */
+    static Dynamic<?> reputationToLedger(Dynamic<?> in) {
+        return parkReputation(in);
+    }
+
+    private static <T> Dynamic<T> parkReputation(Dynamic<T> in) {
+        Optional<Dynamic<T>> stages = in.get("stages").result();
+        if (stages.isEmpty()) return in;
+        Optional<Dynamic<T>> creature = stages.get().get("creature").result();
+        if (creature.isEmpty()) return in;
+        Optional<Dynamic<T>> rep = creature.get().get("reputation").result();
+        if (rep.isEmpty()) return in;
+        return in.set("legacy_reputation", rep.get())
+                .set("stages", stages.get().set("creature", creature.get().remove("reputation")));
     }
 }
