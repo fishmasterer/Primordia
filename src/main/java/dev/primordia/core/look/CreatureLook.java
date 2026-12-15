@@ -94,6 +94,12 @@ public final class CreatureLook {
 
     public Genome genome() { return genome; }
 
+    /** Where a part's coloured sheet sits in the atlas, or null if the genome has no art for it. */
+    int[] sheetAt(String partId) { return sheetAt.get(partId); }
+
+    /** A part's art, if this genome uses it. */
+    PartArt art(String partId) { return arts.get(partId); }
+
     static int px(double blocks) { return Math.max(2, (int) Math.round(blocks * 16)); }
 
     // ------------------------------------------------------------------------------------------ building
@@ -251,14 +257,18 @@ public final class CreatureLook {
         Piece t1 = piece(Kind.TAIL1);
         Vec3 back = spine.pointAt(0);
         Vec3 dir = spine.tangentAt(0).scale(-1);
-        double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t) * (1 - moving)
-                + 0.18 * Math.sin(2 * Math.PI * (motion == null ? 0 : motion.cyclePhase())) * moving;
+        double cyc = motion == null ? 0 : motion.cyclePhase();
         double bend = motion == null ? 0 : motion.bend();
         Vec3 joint = back.add(dir.scale(PX)); // overlap 1 px
         double tilt = 0.30;
+        Vec3 tailEnd = joint;
         for (Kind k : new Kind[]{Kind.TAIL2, Kind.TAIL3}) {
             Piece p = piece(k);
             double follow = k == Kind.TAIL2 ? 1 : 1.7;
+            // Overlapping action: each segment swings a beat (0.6 rad) after the one before it.
+            double lag = k == Kind.TAIL2 ? 0 : 0.6;
+            double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving)
+                    + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving;
             Vec3 flat = new Vec3(dir.x(), 0, dir.z()).normalize();
             Vec3 side = Vec3.UP.cross(flat).normalize();
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
@@ -267,7 +277,10 @@ public final class CreatureLook {
             spineBox(out, p, end, joint, 0);
             joint = end.sub(d.scale(PX));
             dir = d;
+            tailEnd = end;
         }
+        Vec3 tailUp = Vec3.UP.sub(dir.scale(Vec3.UP.dot(dir))).normalize();
+        Frame tailTip = new Frame(tailEnd.sub(dir.scale(PX)), tailUp.cross(dir).normalize(), tailUp, dir);
 
         // Head: raised above the back, turned toward where the creature looks, dipping on a sniff, lagging
         // the breath by 4 ticks.
@@ -348,12 +361,15 @@ public final class CreatureLook {
             PartPlacement p = placements.get(i);
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
-            if (art == null || def == null || def.slot() != PartSlot.DETAIL) continue;
+            if (art == null || def == null || def.slot() != PartSlot.DETAIL || LocomotionLook.tailEnd(art)) continue;
             int handle = (int) Math.round((p.scale() - 1) * 4);
             placeModel(out, art, surface(spine, p.seg(), p.angleDeg()), Map.of(), 0, 0, handle);
             if (p.mirror()) placeModel(out, art, surface(spine, p.seg(), 360 - p.angleDeg()), Map.of(), 0, 0, handle);
             drawn.add(i);
         }
+
+        // Wings, fins and tail tips.
+        LocomotionLook.attach(this, out, parts, spine, tailTip, motion, attack, drawn);
 
         // Legs with art.
         List<String> legParts = new ArrayList<>();
@@ -374,7 +390,7 @@ public final class CreatureLook {
             PartArt art = id == null ? null : arts.get(id);
             PartDefinition def = id == null ? null : parts.get(id).orElse(null);
             if (art == null || def == null) BodyMesher.plainLeg(out, leg, spine);
-            else leg(out, art, sheetAt.get(id), leg, spine, leg.leg().reach() / Math.max(1e-6, def.reach()));
+            else LocomotionLook.leg(out, art, sheetAt.get(id), leg, spine, leg.leg().reach() / Math.max(1e-6, def.reach()));
         }
         return new Mesh(out, headFrame, hw, hh, hl, drawn);
     }
@@ -494,44 +510,6 @@ public final class CreatureLook {
         if (deg.y() != 0) v = BodyMesher.rotate(v, new Vec3(0, 1, 0), Math.toRadians(deg.y()));
         if (deg.z() != 0) v = BodyMesher.rotate(v, new Vec3(0, 0, 1), Math.toRadians(deg.z()));
         return v;
-    }
-
-    /**
-     * A leg from its ik_upper, ik_lower and ik_foot bones. Each bone's cube keeps its pixel width and depth (times
-     * the part's scale) and stretches its height to the solved bone; the foot sits flat on the ground.
-     */
-    private void leg(List<OrientedBox> out, PartArt art, int[] at, CreatureRig.LegPose leg, BodyMesher.Spine spine, double k) {
-        GeoModel.Cube upper = art.geo().bone("ik_upper").map(b -> b.cubes().get(0)).orElse(null);
-        GeoModel.Cube lower = art.geo().bone("ik_lower").map(b -> b.cubes().get(0)).orElse(null);
-        GeoModel.Cube foot = art.geo().bone("ik_foot").map(b -> b.cubes().get(0)).orElse(null);
-        if (upper == null || lower == null || foot == null) { BodyMesher.plainLeg(out, leg, spine); return; }
-        int side = leg.leg().side() >= 0 ? 1 : -1;
-        Vec3 fwd = spine.tangentAt(leg.leg().seg());
-        Vec3 flat = new Vec3(fwd.x(), 0, fwd.z()).normalize();
-        double s = Math.max(0.6, k);
-        double footH = foot.size().y() * PX * s;
-        Vec3 ankle = leg.foot().add(new Vec3(0, footH, 0));
-        // The thigh starts 2 px up inside the body so the joint never shows a gap.
-        limb(out, at, upper, leg.hip().add(new Vec3(0, 2 * PX, 0)), leg.knee(), flat, side, s, 0);
-        limb(out, at, lower, leg.knee(), ankle, flat, side, s, 0);
-        Vec3 outward = Vec3.UP.cross(flat).normalize().scale(side);
-        double fwdOff = -(foot.origin().z() + foot.size().z() / 2) * PX * s;
-        Vec3 c = leg.foot().add(new Vec3(0, footH / 2, 0)).add(flat.scale(fwdOff));
-        out.add(OrientedBox.skinned(c, outward, Vec3.UP, flat, foot.size().x() * PX * s / 2, footH / 2, foot.size().z() * PX * s / 2,
-                Skin.box(at[0] + foot.u(), at[1] + foot.v(), foot.size().x(), foot.size().y(), foot.size().z(), false)));
-    }
-
-    private void limb(List<OrientedBox> out, int[] at, GeoModel.Cube c, Vec3 top, Vec3 bottom, Vec3 flatFwd, int side, double s, int extraPx) {
-        Vec3 d = top.sub(bottom);
-        double len = d.length();
-        if (len < 1e-6) return;
-        Vec3 ay = d.scale(1 / len);
-        Vec3 az = flatFwd.sub(ay.scale(flatFwd.dot(ay)));
-        az = az.length() < 1e-6 ? new Vec3(0, 0, 1) : az.normalize();
-        Vec3 ax = ay.cross(az).normalize().scale(side);
-        double w = (c.size().x() + extraPx) * PX * s, dep = (c.size().z() + extraPx) * PX * s;
-        out.add(OrientedBox.skinned(top.add(bottom).scale(0.5), ax, ay, az, w / 2, len / 2 + 0.5 * PX, dep / 2,
-                Skin.box(at[0] + c.u(), at[1] + c.v(), c.size().x(), c.size().y(), c.size().z(), false)));
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }

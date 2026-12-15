@@ -26,18 +26,20 @@ import static dev.primordia.core.CoreTests.check;
 final class LookTests {
     private LookTests() {}
 
-    static final List<String> ART = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back");
+    static final List<String> ART = LookPreview.ART_IDS;
     /** Bones each slot's art must have, besides socket. */
     static final Map<PartSlot, List<String>> REQUIRED = Map.of(
-            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of());
-    static final Map<String, PartSlot> SLOT = Map.of("eyes_basic", PartSlot.EYES, "mouth_basic", PartSlot.MOUTH, "leg_stout", PartSlot.LEG,
-            "mouth_grazer", PartSlot.MOUTH, "spikes_back", PartSlot.DETAIL);
+            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of(),
+            PartSlot.WING, List.of("wing_arm"), PartSlot.FIN, List.of());
+    /** Each art part's slot, from the preview's part list. */
+    static PartSlot slot(String id) { return LookPreview.PARTS.get("primordia:" + id).orElseThrow().slot(); }
     static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784);
 
     static void run() {
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
+        LocomotionTests.run();
         quirks();
     }
 
@@ -73,7 +75,7 @@ final class LookTests {
             GeoModel geo = a.geo();
             var socket = geo.bone("socket");
             check(id + ": has a socket bone at the origin", socket.isPresent() && socket.get().pivot().length() < 1e-9);
-            for (String b : REQUIRED.get(SLOT.get(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
+            for (String b : REQUIRED.get(slot(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
             boolean grid = true, uvInside = true, inflate = true;
             for (GeoModel.Bone b : geo.bones()) {
                 for (GeoModel.Cube c : b.cubes()) {

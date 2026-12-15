@@ -1,0 +1,136 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.wing_membrane",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "wing_arm",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0,
+        -1,
+        -1
+       ],
+       "size": [
+        7,
+        2,
+        2
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        1
+       ],
+       "size": [
+        7,
+        0,
+        8
+       ],
+       "uv": [
+        0,
+        8
+       ]
+      },
+      {
+       "origin": [
+        6,
+        1,
+        -2
+       ],
+       "size": [
+        1,
+        1,
+        2
+       ],
+       "uv": [
+        0,
+        20
+       ]
+      }
+     ]
+    },
+    {
+     "name": "wing_hand",
+     "parent": "wing_arm",
+     "pivot": [
+      7,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      -12,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        7,
+        -0.5,
+        -0.5
+       ],
+       "size": [
+        7,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        4
+       ]
+      },
+      {
+       "origin": [
+        7,
+        0,
+        0.5
+       ],
+       "size": [
+        8,
+        0,
+        8
+       ],
+       "uv": [
+        16,
+        8
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
