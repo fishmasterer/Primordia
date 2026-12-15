@@ -1088,4 +1088,80 @@ public final class CreatureGameTests {
         helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 8, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
         helper.succeed();
     }
+
+    // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void thirdOfAHerdLeadsItAsAlpha(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity first = null, third = null;
+        net.minecraft.world.entity.SpawnGroupData herd = null;
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + 2 * i, 1, 3));
+            c.setNoAi(true);
+            herd = c.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(c.blockPosition()),
+                    net.minecraft.world.entity.MobSpawnType.NATURAL, herd);
+            if (i == 0) first = c;
+            if (i == 2) third = c;
+        }
+        helper.assertTrue(!first.isAlpha() && third.isAlpha(), "The third member of a herd is its alpha");
+        helper.assertTrue(first.genome().get().id().equals(third.genome().get().id()), "A herd is one species");
+        helper.assertTrue(Math.abs(third.getScale() - 1.25) < 1e-3, "Alphas are 1.25 times the size");
+        helper.assertTrue(third.getName().getString().startsWith("Alpha "), "Alphas are named for it");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void alphaSampleFirstTimePerSpecies(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity alpha = wildNear(helper);
+        var parts = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values().stream()
+                .filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.FOSSIL).toList());
+        alpha.makeAlpha(parts.subList(0, 1));
+        helper.assertTrue(alpha.isAlpha() && alpha.alphaPart().equals(parts.get(0).id()), "The alpha carries an extra biome part");
+        dev.primordia.neoforge.progress.Goals.alphaDealt(p, alpha);
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, alpha.getBoundingBox().inflate(3));
+        helper.assertTrue(drops.size() == 1, "The first alpha of a species always leaves a sample (" + drops.size() + ")");
+        helper.assertTrue(Evolution.get(p).goals().alphaSpecies().contains(dev.primordia.neoforge.social.Social.species(alpha)), "The species is remembered");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void apexHasFightStatsAndPaysOnce(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        apex.setNoAi(true);
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        helper.assertTrue(apex.isApex() && apex.getMaxHealth() == (float) dev.primordia.core.progress.StageGoals.APEX_HEALTH, "Apex health " + apex.getMaxHealth());
+        helper.assertTrue(apex.getArmorValue() == (int) dev.primordia.core.progress.StageGoals.APEX_ARMOUR, "Apex armour " + apex.getArmorValue());
+        helper.assertTrue(apex.getName().getString().equals("Apex Redcrag Ravager"), "Apex name: " + apex.getName().getString());
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.mayCalm(p, apex), "A stranger to its biome can't calm it");
+        int before = Evolution.get(p).dna();
+        dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+        int once = Evolution.get(p).dna() - before;
+        dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+        helper.assertTrue(once >= dev.primordia.core.progress.StageGoals.APEX_DNA && Evolution.get(p).dna() - before == once, "The apex pays once per player");
+        helper.assertTrue(Evolution.get(p).goals().apexDealt(), "The apex counts toward the stage goal");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void topLevelFixesPlayStyleAndItsAbility(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()).addActs(0, 10));
+        dev.primordia.neoforge.progress.Goals.reset();
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "No ability before the top level");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.LEVEL_DNA[dev.primordia.core.progress.DnaRewards.MAX_LEVEL - 1], "test");
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.HUNTER, "Ten kills and no befriends: Hunter");
+        CreatureEntity wild = wildNear(helper);
+        helper.assertTrue(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Dread Roar works");
+        helper.assertTrue(wild.hasEffect(net.minecraft.world.effect.MobEffects.WEAKNESS), "Dread Roar weakens wild creatures");
+        helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Then it cools down");
+        wild.calm(100);
+        helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
+        helper.succeed();
+    }
 }
