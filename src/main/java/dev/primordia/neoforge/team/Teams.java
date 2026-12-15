@@ -121,7 +121,7 @@ public final class Teams {
         remember(to);
         var d = data(from.server);
         boolean fromHadTeam = d.roster.teamOf(from.getUUID()).isPresent();
-        var result = d.roster.invite(from.getUUID(), to.getUUID(), from.server.overworld().getGameTime(), maxSize());
+        var result = d.roster.invite(from.getUUID(), to.getUUID(), dev.primordia.neoforge.clock.WorldClock.now(from.server), maxSize());
         String fromName = from.getName().getString(), toName = to.getName().getString();
         switch (result) {
             case INVITED -> {

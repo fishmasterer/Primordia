@@ -99,7 +99,7 @@ public final class GroupRegistry extends SavedData {
 
     /** World days, from game time (which never runs backwards, unlike the time of day). */
     public static long today(MinecraftServer server) {
-        return server.overworld().getGameTime() / 24_000L;
+        return dev.primordia.neoforge.clock.WorldClock.now(server) / 24_000L;
     }
 
     public Optional<SimGroup> find(UUID id) {

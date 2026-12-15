@@ -64,6 +64,16 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_claims}: chunk owners and their policies (0.12.0). */
+    public static final Migrations<CompoundTag> CLAIMS = Versioned.nbt("claims")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_clock}: saved world-clock jobs (0.12.0). */
+    public static final Migrations<CompoundTag> CLOCK = Versioned.nbt("clock")
+            .step(0, Versioned.introduced())
+            .build();
+
     static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
 
     /** 0.11.x kept creature progress at the top level of the evolution data. */

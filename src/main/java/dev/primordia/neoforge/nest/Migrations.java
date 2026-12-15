@@ -33,7 +33,6 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.List;
 import java.util.Optional;
@@ -51,9 +50,7 @@ public final class Migrations {
     public static final String SCENT_TAG = "primordia_migration_scent";
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 40 == 0) check(p);
-        });
+        dev.primordia.neoforge.clock.WorldClock.everyPlayer(40, Migrations::check);
         NeoForge.EVENT_BUS.addListener((BlockEvent.EntityPlaceEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && e.getPlacedBlock().is(Primordia.NEST.get())
                     && p.level().getBlockEntity(e.getPos()) instanceof NestBlockEntity nest) {
@@ -63,7 +60,7 @@ public final class Migrations {
     }
 
     private static long now(ServerPlayer p) {
-        return p.server.overworld().getGameTime();
+        return dev.primordia.neoforge.clock.WorldClock.now(p.server);
     }
 
     /** Gives a scent for a newly reached level, and lets an old one fade after three days. */
@@ -185,6 +182,7 @@ public final class Migrations {
                 .append(Component.literal("This Nest is your new home and respawn point, and has room for "
                         + nest.herdCapacity() + " waiting creatures. Your old Nest still works.").withStyle(ChatFormatting.GRAY)));
         level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
+        NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.MigrationCompleted(p, pos, np.scentLevel()));
         return true;
     }
 

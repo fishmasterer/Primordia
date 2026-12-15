@@ -68,6 +68,9 @@ public final class Progression {
     /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
     public static void giveDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
+        var gain = NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.DnaGain(player, amount, reason));
+        if (gain.isCanceled() || gain.getAmount() <= 0) return;
+        amount = gain.getAmount();
         if (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TEAM_SHARED_DNA)) {
             List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player);
             if (!team.isEmpty()) {

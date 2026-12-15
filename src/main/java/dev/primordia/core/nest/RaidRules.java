@@ -33,16 +33,16 @@ public final class RaidRules {
     public static final double ALLY_RANGE = 32;
     /** DNA for beating the raid off, by either route. */
     public static final int DEFENDED_DNA = 50, CALMED_DNA = 50;
-    /** Night in day-time ticks (dusk to dawn). */
-    public static final int NIGHT_START = 13000, NIGHT_END = 23000;
+    /** Night in day-time ticks (dusk to dawn); the world calendar's night. */
+    public static final int NIGHT_START = dev.primordia.core.clock.WorldCalendar.NIGHT_START,
+            NIGHT_END = dev.primordia.core.clock.WorldCalendar.NIGHT_END;
 
     public static boolean isNight(long dayTime) {
-        long t = Math.floorMod(dayTime, 24000L);
-        return t >= NIGHT_START && t < NIGHT_END;
+        return dev.primordia.core.clock.WorldCalendar.isNight(dayTime);
     }
 
     public static long day(long dayTime) {
-        return Math.floorDiv(dayTime, 24000L);
+        return dev.primordia.core.clock.WorldCalendar.day(dayTime);
     }
 
     /** Whether tonight's roll may happen at all (before the 10% chance). */

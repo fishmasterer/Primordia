@@ -26,6 +26,12 @@ public final class FoundationTests {
         stagesThatShipLaterCatchUp();
         wildSpeciesAreRecordedOnce();
         playerSpeciesTrackTheirBody();
+        claimsKnowTheirOwners();
+        claimChecksFollowThePolicy();
+        claimantsRoundTrip();
+        scheduleRunsJobsInOrder();
+        cooldownsWaitAndClear();
+        calendarSeesNightAndDay();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -153,6 +159,122 @@ public final class FoundationTests {
         book.player(player, speciesId, founder, copy, "Gravelback", Stage.TRIBE);
         check("keyed by species id, not body id", book.find(speciesId).orElseThrow().body().equals(copy) && book.find(copy.id()).isEmpty());
         check("no duplicate species", book.all().size() == 1 && List.copyOf(book.all()).get(0).id().equals(speciesId));
+    }
+
+    // ---- claims --------------------------------------------------------------------------------------------
+
+    static final String OW = "minecraft:overworld";
+
+    static void claimsKnowTheirOwners() {
+        var map = new dev.primordia.core.claim.ClaimMap();
+        var a = dev.primordia.core.claim.Claimant.player(UUID.randomUUID());
+        var b = dev.primordia.core.claim.Claimant.team(UUID.randomUUID());
+        var c0 = new dev.primordia.core.claim.ChunkRef(OW, 0, 0);
+        var far = new dev.primordia.core.claim.ChunkRef(OW, -100000, 31250);
+        var nether = new dev.primordia.core.claim.ChunkRef("minecraft:the_nether", 0, 0);
+        check("claim a free chunk", map.claim(c0, a, 0) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED);
+        check("claiming again is a no-op", map.claim(c0, a, 0) == dev.primordia.core.claim.ClaimMap.Result.ALREADY_YOURS);
+        check("someone else's chunk is taken", map.claim(c0, b, 0) == dev.primordia.core.claim.ClaimMap.Result.TAKEN);
+        check("dimensions are separate", map.claim(nether, b, 0) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED);
+        check("far, negative chunks pack and unpack", map.claim(far, a, 0) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED
+                && map.ownerAt(far).orElseThrow().equals(a) && dev.primordia.core.claim.ChunkRef.unpack(OW, far.packed()).equals(far));
+        check("limit", map.claim(new dev.primordia.core.claim.ChunkRef(OW, 1, 0), a, 2) == dev.primordia.core.claim.ClaimMap.Result.LIMIT_REACHED);
+        check("block to chunk", dev.primordia.core.claim.ChunkRef.ofBlock(OW, -1, 17).equals(new dev.primordia.core.claim.ChunkRef(OW, -1, 1)));
+        check("counts", map.count(a) == 2 && map.count(b) == 1 && map.total() == 3);
+        check("only the owner unclaims", !map.unclaim(c0, b) && map.unclaim(c0, a) && map.ownerAt(c0).isEmpty() && map.count(a) == 1);
+        var tribe = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, UUID.randomUUID());
+        check("transfer", map.transfer(a, tribe) == 1 && map.ownerAt(far).orElseThrow().equals(tribe) && map.count(a) == 0);
+        check("release all", map.releaseAll(tribe) == 1 && map.total() == 1);
+    }
+
+    static void claimChecksFollowThePolicy() {
+        var map = new dev.primordia.core.claim.ClaimMap();
+        UUID owner = UUID.randomUUID(), friend = UUID.randomUUID(), stranger = UUID.randomUUID(), enemy = UUID.randomUUID();
+        var land = new dev.primordia.core.claim.ChunkRef(OW, 3, 3);
+        var wild = new dev.primordia.core.claim.ChunkRef(OW, 4, 3);
+        var mine = dev.primordia.core.claim.Claimant.player(owner);
+        map.claim(land, mine, 0);
+        dev.primordia.core.claim.ClaimRules.Relations rel = (p, o) -> p.equals(friend) ? dev.primordia.core.claim.Relation.ALLY
+                : p.equals(enemy) ? dev.primordia.core.claim.Relation.HOSTILE : null;
+        var BREAK = dev.primordia.core.claim.ClaimAction.BREAK;
+        var USE = dev.primordia.core.claim.ClaimAction.USE;
+        check("wild land allows everything", dev.primordia.core.claim.ClaimRules.check(map, wild, stranger, BREAK, rel).allowed());
+        check("owner may break", dev.primordia.core.claim.ClaimRules.check(map, land, owner, BREAK, rel).allowed());
+        check("ally may use, not break", dev.primordia.core.claim.ClaimRules.check(map, land, friend, USE, rel).allowed()
+                && !dev.primordia.core.claim.ClaimRules.check(map, land, friend, BREAK, rel).allowed());
+        check("outsider may do nothing", !dev.primordia.core.claim.ClaimRules.check(map, land, stranger, USE, rel).allowed());
+        map.setPolicy(mine, map.policy(mine).with(dev.primordia.core.claim.Relation.OUTSIDER, USE, true));
+        check("open to outsiders", dev.primordia.core.claim.ClaimRules.check(map, land, stranger, USE, rel).allowed());
+        check("but never to enemies", !dev.primordia.core.claim.ClaimRules.check(map, land, enemy, USE, rel).allowed()
+                && dev.primordia.core.claim.ClaimRules.check(map, land, enemy, USE, rel).relation() == dev.primordia.core.claim.Relation.HOSTILE);
+        check("decision names the owner", dev.primordia.core.claim.ClaimRules.check(map, land, stranger, BREAK, rel).owner().orElseThrow().equals(mine));
+        var R = dev.primordia.core.claim.Relation.class;
+        check("membership beats war", dev.primordia.core.claim.Relation.MEMBER.combine(dev.primordia.core.claim.Relation.HOSTILE) == dev.primordia.core.claim.Relation.MEMBER);
+        check("war beats alliance", dev.primordia.core.claim.Relation.ALLY.combine(dev.primordia.core.claim.Relation.HOSTILE) == dev.primordia.core.claim.Relation.HOSTILE);
+        check("alliance beats outsider", dev.primordia.core.claim.Relation.OUTSIDER.combine(dev.primordia.core.claim.Relation.ALLY) == dev.primordia.core.claim.Relation.ALLY && R != null);
+    }
+
+    static void claimantsRoundTrip() {
+        var c = new dev.primordia.core.claim.Claimant("Settlement", UUID.randomUUID());
+        check("kind is lower case", c.kind().equals("settlement"));
+        check("key round trip", dev.primordia.core.claim.Claimant.parse(c.key()).orElseThrow().equals(c));
+        check("bad keys parse to nothing", dev.primordia.core.claim.Claimant.parse("nope").isEmpty()
+                && dev.primordia.core.claim.Claimant.parse("player/not-a-uuid").isEmpty());
+    }
+
+    // ---- world clock ---------------------------------------------------------------------------------------
+
+    static void scheduleRunsJobsInOrder() {
+        var s = new dev.primordia.core.clock.Schedule<String>();
+        s.schedule("raid", "grace:a", 100, "a");
+        s.schedule("festival", "town1", 50, "f");
+        s.schedule("raid", "grace:b", 100, "b");
+        s.schedule("alliance", "x|y", 200, "x");
+        check("nothing due early", s.takeDue(49).isEmpty() && s.size() == 4);
+        check("remaining", s.remaining("alliance", "x|y", 150) == 50 && s.remaining("alliance", "none", 0) == -1);
+        var due = s.takeDue(100);
+        check("due jobs come earliest first, then in the order made", due.size() == 3 && due.get(0).payload().equals("f")
+                && due.get(1).payload().equals("a") && due.get(2).payload().equals("b"));
+        check("taken jobs are gone", s.size() == 1 && s.find("raid", "grace:a").isEmpty());
+        s.schedule("alliance", "x|y", 300, "moved");
+        check("scheduling the same name moves it", s.size() == 1 && s.find("alliance", "x|y").orElseThrow().due() == 300);
+        s.schedule("raid", "grace:c", 10, "c");
+        s.schedule("raid", "other", 10, "o");
+        check("cancel by prefix", s.cancelAll("raid", "grace:") == 1 && s.size() == 2);
+        var restored = new dev.primordia.core.clock.Schedule<String>();
+        for (var j : s.all()) restored.restore(j.seq(), j.kind(), j.key(), j.due(), j.payload());
+        restored.schedule("late", "k", 10, "new");
+        var all = restored.takeDue(1000);
+        check("restored jobs keep their order and new ones go after", all.size() == 3 && all.get(0).payload().equals("o")
+                && all.get(1).payload().equals("new"));
+    }
+
+    static void cooldownsWaitAndClear() {
+        var c = new dev.primordia.core.clock.Cooldowns();
+        UUID p = UUID.randomUUID(), q = UUID.randomUUID();
+        String roar = dev.primordia.core.clock.Cooldowns.key("display_roar", p);
+        check("ready at first, even at tick 0", c.tryUse(roar, 0, 100));
+        check("then waits", !c.tryUse(roar, 50, 100) && c.left(roar, 50) == 50);
+        check("then ready again", c.tryUse(roar, 100, 100));
+        c.start(dev.primordia.core.clock.Cooldowns.key("display_roar", q), 0, 100);
+        c.start(dev.primordia.core.clock.Cooldowns.key("style", p), 0, 100);
+        c.clearWho(p);
+        check("clear one player", c.size() == 1 && !c.ready(dev.primordia.core.clock.Cooldowns.key("display_roar", q), 10));
+        c.clearKind("display_roar");
+        check("clear one kind", c.size() == 0);
+        c.start("x:1", 0, 10);
+        c.prune(10);
+        check("prune drops finished waits", c.size() == 0);
+    }
+
+    static void calendarSeesNightAndDay() {
+        var W = dev.primordia.core.clock.WorldCalendar.class;
+        check("dusk is night", dev.primordia.core.clock.WorldCalendar.isNight(13000) && !dev.primordia.core.clock.WorldCalendar.isNight(12999));
+        check("night fell", dev.primordia.core.clock.WorldCalendar.between(12999, 13000) == dev.primordia.core.clock.WorldCalendar.Change.NIGHT_FELL);
+        check("sleeping counts as dawn", dev.primordia.core.clock.WorldCalendar.between(18000, 24000) == dev.primordia.core.clock.WorldCalendar.Change.DAY_BROKE);
+        check("new day after a sleep", dev.primordia.core.clock.WorldCalendar.newDay(18000, 24000)
+                && !dev.primordia.core.clock.WorldCalendar.newDay(1000, 2000) && W != null);
+        check("raids use the same night", dev.primordia.core.nest.RaidRules.isNight(20000) == dev.primordia.core.clock.WorldCalendar.isNight(20000));
     }
 
     static void check(String name, boolean ok) {

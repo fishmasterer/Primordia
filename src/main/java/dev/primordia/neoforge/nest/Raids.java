@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.nest;
 
 import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.api.event.RaidEvent;
+import dev.primordia.neoforge.clock.WorldClock;
 
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
@@ -35,8 +37,6 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -94,12 +94,8 @@ public final class Raids {
     private static final Set<UUID> raiderIds = new HashSet<>();
 
     static void register() {
-        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0) nightlyRoll(p);
-        });
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
-            if (e.getServer().getTickCount() % 10 == 0) tickAll(e.getServer());
-        });
+        WorldClock.everyPlayer(20, Raids::nightlyRoll);
+        WorldClock.every(10, Raids::tickAll);
         // Remember the body of every wild species a player hurts: only those can turn Wary or Hostile.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && !c.isTame() && !c.isApex() && e.getSource().getEntity() instanceof ServerPlayer p) {
@@ -126,7 +122,7 @@ public final class Raids {
     /** Once a night, near their Nest, a player may be raided. */
     static void nightlyRoll(ServerPlayer p) {
         if (!Forms.isEvolved(p) || active.containsKey(p.getUUID())) return;
-        long dayTime = p.serverLevel().getDayTime();
+        long dayTime = WorldClock.dayTime(p.server);
         if (!RaidRules.isNight(dayTime)) return;
         long today = RaidRules.day(dayTime);
         NestProgress np = NestFeatures.get(p);
@@ -145,15 +141,21 @@ public final class Raids {
         NestBlockEntity nest = Nests.home(p);
         if (species.isEmpty() || nest == null) return;
         var entry = registry.find(species.get()).orElseThrow();
-        start(p, nest, species.get(), entry.name(), entry.body(), RaidRules.WARNING_TICKS);
-        NestFeatures.set(p, NestFeatures.get(p).raided(today));
+        if (start(p, nest, species.get(), entry.name(), entry.body(), RaidRules.WARNING_TICKS) != null) {
+            NestFeatures.set(p, NestFeatures.get(p).raided(today));
+        }
     }
 
-    /** Announces a raid on {@code owner}'s Nest; raiders arrive after {@code warningTicks}. */
+    /**
+     * Announces a raid on {@code owner}'s Nest; raiders arrive after {@code warningTicks}. Returns null if a
+     * {@link RaidEvent.Start} listener cancelled it.
+     */
+    @Nullable
     public static Raid start(ServerPlayer owner, NestBlockEntity nest, String species, String name, Genome genome, int warningTicks) {
         Level level = nest.getLevel();
+        if (NeoForge.EVENT_BUS.post(new RaidEvent.Start(owner, nest.getBlockPos(), species)).isCanceled()) return null;
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
-                RaidRules.raiders(Evolution.get(owner).level()), level.getGameTime() + warningTicks);
+                RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
         active.put(owner.getUUID(), r);
         owner.sendSystemMessage(Component.literal(name + " raiders are coming for your Nest's food! ").withStyle(ChatFormatting.RED)
                 .append(Component.literal("Drive them off, or impress their leader, within " + warningTicks / 20 + " s.")
@@ -175,7 +177,7 @@ public final class Raids {
             end(server, r, Outcome.CALLED_OFF, null);
             return;
         }
-        long now = level.getGameTime();
+        long now = WorldClock.now(server);
         if (!r.spawned()) {
             if (now >= r.arriveAt) spawn(level, r);
             return;
@@ -245,6 +247,7 @@ public final class Raids {
     static void end(MinecraftServer server, Raid r, Outcome outcome, @Nullable NestBlockEntity nest) {
         r.outcome = outcome;
         active.remove(r.owner);
+        NeoForge.EVENT_BUS.post(new RaidEvent.End(r.owner, r.nest, r.species, outcome.name()));
         ServerPlayer owner = server.getPlayerList().getPlayer(r.owner);
         switch (outcome) {
             case DEFENDED -> {

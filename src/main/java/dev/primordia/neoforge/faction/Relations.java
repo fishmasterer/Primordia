@@ -43,7 +43,7 @@ public final class Relations {
     }
 
     private static long now(MinecraftServer server) {
-        return server.overworld().getGameTime();
+        return dev.primordia.neoforge.clock.WorldClock.now(server);
     }
 
     private static long day(MinecraftServer server) {
