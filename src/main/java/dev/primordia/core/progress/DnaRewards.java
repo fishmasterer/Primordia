@@ -57,4 +57,32 @@ public final class DnaRewards {
         }
         return new FossilFind(Optional.empty(), FOSSIL_MIN + random.nextInt(FOSSIL_MAX - FOSSIL_MIN + 1));
     }
+
+    // ---- evolution level -----------------------------------------------------------------------------------
+
+    /** Lifetime DNA needed for levels 1 to 5. */
+    public static final int[] LEVEL_DNA = {0, 300, 900, 2000, 4000};
+    public static final int MAX_LEVEL = LEVEL_DNA.length;
+
+    /** Evolution level from all the DNA you've ever earned (spending never lowers it). */
+    public static int level(int lifetimeDna) {
+        int level = 1;
+        for (int i = 1; i < LEVEL_DNA.length; i++) if (lifetimeDna >= LEVEL_DNA[i]) level = i + 1;
+        return level;
+    }
+
+    /** Lifetime DNA for the next level, or -1 at the top. */
+    public static int nextLevelDna(int level) {
+        return level >= MAX_LEVEL ? -1 : LEVEL_DNA[level];
+    }
+
+    /** How many befriended creatures can follow you at each level. */
+    public static int packSlots(int level) {
+        return switch (Math.max(1, Math.min(MAX_LEVEL, level))) {
+            case 1 -> 2;
+            case 2, 3 -> 3;
+            case 4 -> 4;
+            default -> 5;
+        };
+    }
 }
