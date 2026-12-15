@@ -9,6 +9,8 @@ public final class Roles {
     public static final String HUNTER = "hunter";
     public static final String BUILDER = "builder";
     public static final String TRADER = "trader";
+    /** Defends the camp; earns nothing. Matches the jobs system's id. */
+    public static final String GUARD = "guard";
 
     /** The order new members fill jobs in: food first, then materials, then everything else. */
     static final String[] FILL_ORDER = {GATHERER, BUILDER, GATHERER, HUNTER, BUILDER, TRADER};
