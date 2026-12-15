@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Development only: with {@code -Dprimordia.shots=true} the client makes a flat creative world, sets up a few
- * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen; the editor on a sculpted body), saves
+ * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen), saves
  * screenshots to run/screenshots and quits. Lets a build machine take real in-game screenshots unattended:
  * {@code xvfb-run -s "-screen 0 854x480x24" ./gradlew runClient -Pshots}. Does nothing otherwise.
  */
@@ -49,8 +49,12 @@ public final class DevShots {
                     null);
             return;
         }
-        if (mc.player == null || mc.level == null || mc.screen != null && !(mc.screen instanceof StatusScreen)
-                && !(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen)) return;
+        if (!worldRequested && mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        // Once the scenes start, keep counting while our own screens are open.
+        if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
         switch (tick) {
@@ -91,42 +95,51 @@ public final class DevShots {
             }
             case 400 -> shot(mc, "after-5-status-screen");
             case 410 -> {
-                var form = dev.primordia.neoforge.form.Forms.genome(mc.player).orElse(null);
-                if (form == null) { mc.stop(); return; }
-                mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, form, sculpted(form)));
-                editor().devShow(0, false, -1);
+                mc.setScreen(null);
+                c.sendCommand("tp @s 0 -60 0 180 0");
+                c.sendCommand("primordia spawn starter");
+                c.sendCommand("primordia spawn starter");
             }
-            case 450 -> shot(mc, "editor-1-knee-handle");
-            case 455 -> editor().devShow(0, true, -1);
-            case 490 -> shot(mc, "editor-2-leg-shape");
-            case 495 -> editor().devShow(2, true, -1);
-            case 530 -> shot(mc, "editor-3-mouth-turn");
-            case 535 -> editor().devShow(0, false, 2);
-            case 570 -> shot(mc, "editor-4-vertebra");
-            case 590 -> mc.stop();
+            case 430 -> {
+                c.sendCommand("tp @e[type=primordia:creature,limit=2,sort=nearest] 1.5 -60 -2");
+                c.sendCommand("primordia spawn starter");
+            }
+            case 440 -> {
+                var server = mc.getSingleplayerServer();
+                var uuid = mc.player.getUUID();
+                if (server != null) server.execute(() -> {
+                    var sp = server.getPlayerList().getPlayer(uuid);
+                    if (sp == null) return;
+                    var list = sp.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, sp.getBoundingBox().inflate(16));
+                    list.sort(java.util.Comparator.comparingDouble(x -> x.distanceToSqr(sp)));
+                    for (int i = 0; i < list.size(); i++) {
+                        var cr = list.get(i);
+                        cr.setNoAi(true);
+                        if (i < 2) { cr.tame(sp); cr.setCustomName(net.minecraft.network.chat.Component.literal(i == 0 ? "Pebble" : "Moss")); }
+                        else {
+                            cr.moveTo(0, -60, -3, 0, 0);
+                            cr.setImpressDisplay(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES), 60);
+                        }
+                        if (i == 1) cr.setHealth(cr.getMaxHealth() * 0.4f);
+                    }
+                    if (list.size() > 1) list.get(0).moveTo(2, -60, -1, 0, 0);
+                    if (list.size() > 1) list.get(1).moveTo(-2, -60, -1, 0, 0);
+                });
+                c.sendCommand("tp @s 0 -60 1 180 15");
+            }
+            case 490 -> shot(mc, "after-6-hud");
+            case 495 -> ClientState.socialStance = true;
+            case 520 -> shot(mc, "after-7-hud-social-stance");
+            case 525 -> mc.setScreen(new NestScreen(new dev.primordia.neoforge.network.OpenNestPayload(
+                    net.minecraft.core.BlockPos.ZERO, mc.player.getGameProfile().getName(), 120, 200, 2, 4, 2, 3)));
+            case 560 -> shot(mc, "after-8-nest-screen");
+            case 565 -> mc.setScreen(new TeamScreen());
+            case 600 -> shot(mc, "after-9-team-screen");
+            case 605 -> ClientForms.self().ifPresent(f -> mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, f.genome)));
+            case 650 -> shot(mc, "after-10-editor");
+            case 660 -> mc.stop();
             default -> { }
         }
-    }
-
-    static dev.primordia.neoforge.client.editor.EditorScreen editor() {
-        return (dev.primordia.neoforge.client.editor.EditorScreen) Minecraft.getInstance().screen;
-    }
-
-    /** A Spore-style sculpt of the player's body: an extra vertebra bending the neck up, long backward knees, big mouth and eyes. */
-    static dev.primordia.core.genome.Genome sculpted(dev.primordia.core.genome.Genome g) {
-        g = dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.8);
-        int neck = 0;
-        for (int i = 0; i < g.segments().size(); i++) if (Math.abs(g.segments().get(i).t() - 0.8) < 1e-6) neck = i;
-        g = dev.primordia.core.genome.GenomeEdits.bendVertebra(g, neck, 90);
-        g = dev.primordia.core.genome.GenomeEdits.sizeVertebra(g, g.segments().size() - 1, 0.34);
-        var ps = new java.util.ArrayList<>(g.parts());
-        for (int i = 0; i < ps.size(); i++) {
-            var p = ps.get(i);
-            if (p.partId().contains("leg")) ps.set(i, p.withShape(dev.primordia.core.genome.PartShape.DEFAULT.withLength(1.3).withBend(-0.6)));
-            if (p.partId().contains("mouth")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
-            if (p.partId().contains("eyes")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
-        }
-        return g.withParts(ps);
     }
 
     static void shot(Minecraft mc, String name) {

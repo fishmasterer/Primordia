@@ -53,6 +53,8 @@ public final class PlayerFormClient {
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
     static final long[] lastUsed = {-100000, -100000, -100000};
+    /** The same guess for the four social displays (call, dance, flare, glow). */
+    static final long[] lastDisplay = {-100000, -100000, -100000, -100000};
 
     @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
@@ -166,7 +168,11 @@ public final class PlayerFormClient {
             if (ClientState.socialStance) {
                 KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
                 for (int i = 0; i < keys.length; i++) {
-                    while (keys[i].consumeClick()) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
+                    while (keys[i].consumeClick()) {
+                        long now = mc.level.getGameTime();
+                        if (now - lastDisplay[i] >= dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS) lastDisplay[i] = now;
+                        PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
+                    }
                 }
                 return;
             }
@@ -191,36 +197,7 @@ public final class PlayerFormClient {
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.options.hideGui || mc.player == null || ClientForms.self().isEmpty()) return;
-            GuiGraphics g = e.getGuiGraphics();
-            var font = mc.font;
-            String dnaLine = "DNA " + ClientState.dna() + "  Lv " + dev.primordia.core.progress.DnaRewards.level(ClientState.lifetimeDna());
-            g.drawString(font, dnaLine, 6, 6, 0x7FE8FF, true);
-            if (ClientState.socialStance) {
-                var powers = dev.primordia.core.social.SocialRules.powers(ClientForms.self().get().genome, PartDataLoader.INSTANCE);
-                KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
-                g.drawString(font, "Social stance [" + STANCE.getTranslatedKeyMessage().getString() + " to leave]", 6, 18, 0xF0A0FF, true);
-                int y = 30;
-                for (var d : dev.primordia.core.social.Display.values()) {
-                    int power = powers.get(d);
-                    String pips = "\u25A0".repeat(power) + "\u25A1".repeat(dev.primordia.core.social.SocialRules.MAX_POWER - power);
-                    g.drawString(font, "[" + keys[d.ordinal()].getTranslatedKeyMessage().getString() + "] " + d.displayName + " " + pips, 6, y,
-                            power > 0 ? 0xFFFFFF : 0x777777, true);
-                    y += 10;
-                }
-                return;
-            }
-            Set<String> abilities = selfAbilities();
-            long now = mc.level.getGameTime();
-            int y = 18;
-            for (int i = 0; i < ABILITY.length; i++) {
-                ActiveAbility a = ActiveAbility.slot(i).orElseThrow();
-                if (!a.availableWith(abilities)) continue;
-                int left = a.cooldownLeft(lastUsed[i], now);
-                String key = ABILITY[i].getTranslatedKeyMessage().getString();
-                String text = "[" + key + "] " + a.displayName + (left > 0 ? "  " + (left + 19) / 20 + "s" : "");
-                g.drawString(font, text, 6, y, left > 0 ? 0x888888 : 0xFFE080, true);
-                y += 10;
-            }
+            Hud.render(e.getGuiGraphics(), mc);
         }
     }
 

@@ -1320,4 +1320,24 @@ public final class CreatureGameTests {
         helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
         helper.succeed();
     }
+
+    /** The HUD state lists the pack with health, order and downed timer, and the pack limit. */
+    @GameTest(template = "floor")
+    public static void hudStateListsPack(GameTestHelper helper) {
+        ServerPlayer player = playerNear(helper);
+        CreatureEntity c = starterFor(helper, player);
+        c.setOrder(dev.primordia.core.companion.Order.STAY);
+        var hud = dev.primordia.neoforge.hud.HudSync.build(player);
+        helper.assertTrue(hud.pack().size() == 1, "Pack should have 1 member, has " + hud.pack().size());
+        var m = hud.pack().get(0);
+        helper.assertTrue(m.entityId() == c.getId() && m.near(), "Member should be the starter, nearby");
+        helper.assertTrue(m.order() == dev.primordia.core.companion.Order.STAY.ordinal(), "Order should be stay");
+        helper.assertTrue(!m.downed() && m.downedSeconds() == 0, "Not downed");
+        helper.assertTrue(hud.packLimit() == CreatureEntity.packLimit(player), "Pack limit");
+        helper.assertTrue(hud.impressId() == -1, "No Impress encounter");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        var down = dev.primordia.neoforge.hud.HudSync.build(player).pack().get(0);
+        helper.assertTrue(down.downed() && down.downedSeconds() > 0, "Downed with a timer, got " + down);
+        helper.succeed();
+    }
 }

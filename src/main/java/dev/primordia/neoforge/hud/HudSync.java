@@ -1,0 +1,66 @@
+package dev.primordia.neoforge.hud;
+
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.HudStatePayload;
+import dev.primordia.neoforge.network.Net;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Server side of the HUD: every 10 ticks, builds each player's {@link HudStatePayload} and sends it if it changed. */
+public final class HudSync {
+    private HudSync() {}
+
+    static final int PERIOD = 10;
+    static final double NEAR = 48, IMPRESS_RANGE = 24;
+    private static final Map<UUID, HudStatePayload> last = new ConcurrentHashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % PERIOD == 0) send(p, false);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> last.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> last.remove(e.getEntity().getUUID()));
+    }
+
+    /** Sends the player's HUD state if it changed since the last send (or always, with {@code force}). */
+    public static void send(ServerPlayer p, boolean force) {
+        HudStatePayload now = build(p);
+        HudStatePayload before = last.get(p.getUUID());
+        if (!force && now.equals(before)) return;
+        if (Net.send(p, now)) last.put(p.getUUID(), now);
+    }
+
+    public static HudStatePayload build(ServerPlayer p) {
+        List<CreatureEntity> pack = new ArrayList<>(p.serverLevel().getEntities(EntityTypeTest.forClass(CreatureEntity.class),
+                c -> c.isAlive() && c.isTame() && c.isOwnedBy(p)));
+        pack.sort(Comparator.comparingInt(CreatureEntity::getId)); // stable rows: they don't jump as creatures move
+        List<HudStatePayload.Member> members = new ArrayList<>();
+        for (CreatureEntity c : pack) {
+            if (members.size() >= 16) break;
+            members.add(new HudStatePayload.Member(c.getId(), c.getName().getString(), Math.round(c.getHealth() * 2) / 2f, c.getMaxHealth(),
+                    c.order().ordinal(), c.isDowned(), c.downedSecondsLeft(), c.distanceToSqr(p) < NEAR * NEAR));
+        }
+        int impressId = -1, rapport = 0, misses = 0;
+        CreatureEntity best = null;
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(IMPRESS_RANGE),
+                c -> c.impress().active() && c.impress().includes(p))) {
+            if (best == null || c.distanceToSqr(p) < best.distanceToSqr(p)) best = c;
+        }
+        if (best != null) {
+            impressId = best.getId();
+            rapport = best.impress().rapport();
+            misses = best.impress().misses();
+        }
+        return new HudStatePayload(members, CreatureEntity.packLimit(p), impressId, rapport, misses);
+    }
+}
