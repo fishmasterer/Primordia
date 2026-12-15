@@ -23,6 +23,7 @@ public final class WildSpawns {
     /** How many wild species live in each biome. */
     public static final int SPECIES_PER_BIOME = 3;
 
+
     /**
      * A design for a new wild creature: one of the biome's few species, so creatures of a species look alike and
      * share a species id (the genome id), which reputation is tracked by.
@@ -30,17 +31,28 @@ public final class WildSpawns {
     public static Genome designFor(ServerLevel level, BlockPos pos, long seed) {
         var biome = level.getBiome(pos);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
-        long speciesSeed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + Math.floorMod(seed, SPECIES_PER_BIOME);
-        seed = speciesSeed;
-        List<PartDefinition> common = new ArrayList<>(), nativeParts = new ArrayList<>();
+        return designFor(level, biomeId, biome, Math.floorMod(seed, SPECIES_PER_BIOME));
+    }
+
+    /** Species number {@code index} (0 to SPECIES_PER_BIOME - 1) of a biome: the same design every time. */
+    public static Genome designFor(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome, int index) {
+        long seed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + index;
+        List<PartDefinition> common = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
+            if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
+        }
+        return WildDesigns.generate(new Random(seed), common, nativeParts(biome), PartDataLoader.INSTANCE);
+    }
+
+    /** The fossil parts native to a biome. */
+    public static List<PartDefinition> nativeParts(net.minecraft.core.Holder<Biome> biome) {
+        List<PartDefinition> out = new ArrayList<>();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
-            if (r.type() == UnlockRule.Type.STARTER) common.add(def);
-            else if (r.type() == UnlockRule.Type.FOSSIL) {
-                ResourceLocation tag = ResourceLocation.tryParse(r.where());
-                if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) nativeParts.add(def);
-            }
+            if (r.type() != UnlockRule.Type.FOSSIL) continue;
+            ResourceLocation tag = ResourceLocation.tryParse(r.where());
+            if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def);
         }
-        return WildDesigns.generate(new Random(seed), common, nativeParts, PartDataLoader.INSTANCE);
+        return out;
     }
 }

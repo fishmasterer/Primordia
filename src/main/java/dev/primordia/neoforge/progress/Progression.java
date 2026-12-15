@@ -92,6 +92,7 @@ public final class Progression {
                     .append(Component.literal("Your pack can now have " + dev.primordia.neoforge.entity.CreatureEntity.packLimit(player) + " creatures.")
                             .withStyle(ChatFormatting.GRAY)));
             player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+            Goals.onLevelUp(player, after);
         }
         player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
                 .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
@@ -128,7 +129,13 @@ public final class Progression {
         Entity killer = e.getSource().getEntity();
         boolean hostile = victim instanceof Enemy;
         // A wild creature that falls to you or your creature may leave a sample of one of its parts.
-        if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
+        // Alphas and apexes always leave parts (see Goals).
+        ServerPlayer credited = killer instanceof ServerPlayer sp ? sp
+                : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
+        if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex()) && credited != null) {
+            if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
+            else Goals.alphaDealt(credited, ranked);
+        } else if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
                 && (killer instanceof ServerPlayer || killer instanceof CreatureEntity)
                 && victim.getRandom().nextDouble() < WILD_SAMPLE_CHANCE) {
             var parts = wild.genome().get().parts();
@@ -162,6 +169,7 @@ public final class Progression {
 
     private static void onPlayerTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
+        Goals.tick(player);
         if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
             var mine = recentKills.get(player.getUUID());
             if (mine != null) {
@@ -208,5 +216,6 @@ public final class Progression {
         } else {
             giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
         }
+        Goals.maybeLairMap(player, level, pos);
     }
 }

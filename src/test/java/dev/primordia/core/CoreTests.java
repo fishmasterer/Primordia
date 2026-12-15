@@ -114,6 +114,7 @@ public final class CoreTests {
         armsMove();
         combatRules();
         socialPath();
+        stageGoal();
         movementFeel();
         bodyFit();
         teams();
@@ -1053,5 +1054,31 @@ public final class CoreTests {
         double hunt = dev.primordia.core.progress.DnaRewards.kill(20, false, true) * 3600.0 / 40;
         double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
         check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
+    }
+
+    // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
+
+    static void stageGoal() {
+        var G = dev.primordia.core.progress.StageGoals.class;
+        // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second.
+        double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5);
+        check("apex fight in diamond with a pack takes 60 to 120 s (" + (int) diamond + ")", diamond >= 60 && diamond <= 120 && G != null);
+        double alone = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 0, 0);
+        check("alone it is a much longer fight (" + (int) alone + " s)", alone > 1.5 * diamond);
+        double charge = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE;
+        double inIron = dev.primordia.core.progress.StageGoals.afterArmour(charge, 15, 0);
+        double inDiamond = dev.primordia.core.progress.StageGoals.afterArmour(charge, 20, 8);
+        check("the charge takes at most 40% of a 40-health player in iron (" + inIron + ")", inIron <= 16);
+        check("diamond softens the charge (" + inDiamond + ")", inDiamond < inIron);
+        // Play style.
+        var S = dev.primordia.core.progress.StageGoals.Style.class;
+        check("kills only: Hunter", dev.primordia.core.progress.StageGoals.style(0, 10) == dev.primordia.core.progress.StageGoals.Style.HUNTER && S != null);
+        check("befriends only: Kindred", dev.primordia.core.progress.StageGoals.style(12, 1) == dev.primordia.core.progress.StageGoals.Style.KINDRED);
+        check("a mix: Adaptive", dev.primordia.core.progress.StageGoals.style(9, 6) == dev.primordia.core.progress.StageGoals.Style.ADAPTIVE);
+        check("each style has its ability", dev.primordia.core.progress.StageGoals.Style.KINDRED.ability.equals("Lullaby Call")
+                && dev.primordia.core.progress.StageGoals.Style.ADAPTIVE.ability.equals("Rally Cry")
+                && dev.primordia.core.progress.StageGoals.Style.HUNTER.ability.equals("Dread Roar"));
+        check("complete needs level 5 and the apex", dev.primordia.core.progress.StageGoals.complete(5, true)
+                && !dev.primordia.core.progress.StageGoals.complete(5, false) && !dev.primordia.core.progress.StageGoals.complete(4, true));
     }
 }

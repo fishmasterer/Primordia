@@ -54,6 +54,23 @@ public class StatusScreen extends Screen {
         int next = dev.primordia.core.progress.DnaRewards.nextLevelDna(lv);
         g.drawString(font, "DNA " + ClientState.dna() + "   Level " + lv + (next > 0 ? " (" + ClientState.lifetimeDna() + "/" + next + ")" : "") + "   Parts " + ClientState.unlocked().size(), x, y, 0x7FE8FF, false);
         y += 14;
+        var style = ClientState.style();
+        int lvNow = dev.primordia.core.progress.DnaRewards.level(ClientState.lifetimeDna());
+        if (style != dev.primordia.core.progress.StageGoals.Style.NONE) {
+            g.drawString(font, "Play style: " + style.displayName + ". Ability: " + style.ability + " (" + style.effect + ")", x, y, 0xFFD27F, false);
+        } else {
+            var leaning = dev.primordia.core.progress.StageGoals.style(ClientState.socialActs(), ClientState.predatorActs());
+            g.drawString(font, "Play style so far: " + leaning.displayName + " (friendly acts " + ClientState.socialActs()
+                    + ", hunts " + ClientState.predatorActs() + "). Fixed at level " + dev.primordia.core.progress.DnaRewards.MAX_LEVEL + ".", x, y, 0xC0C0C0, false);
+        }
+        y += 14;
+        if (dev.primordia.core.progress.StageGoals.complete(lvNow, ClientState.apexDealt())) {
+            g.drawString(font, "Ready to found a tribe", x, y, 0x7FFF7F, false);
+        } else {
+            g.drawString(font, "Stage goal: level " + dev.primordia.core.progress.DnaRewards.MAX_LEVEL + (lvNow >= dev.primordia.core.progress.DnaRewards.MAX_LEVEL ? " (done)" : "")
+                    + " and the badlands apex" + (ClientState.apexDealt() ? " (done)" : ""), x, y, 0xC0C0C0, false);
+        }
+        y += 14;
         g.drawString(font, "Abilities", x, y, 0xFFE080, false);
         y += 11;
         boolean any = false;

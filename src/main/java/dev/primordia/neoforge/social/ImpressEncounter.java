@@ -87,6 +87,11 @@ public final class ImpressEncounter {
                 if (!Social.inStance(p) || p.isSpectator() || p.distanceTo(c) > SocialRules.RANGE) continue;
                 if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) continue;
                 if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) continue;
+                if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
+                    if (c.tickCount % 100 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            "The apex ignores you. Only a creature Allied with a species of its biome can calm it."), true);
+                    continue;
+                }
                 start(c, p, now);
                 return;
             }
@@ -135,7 +140,7 @@ public final class ImpressEncounter {
         Taste taste = taste(c);
         ServerLevel level = (ServerLevel) c.level();
         if (wish.display().isPresent() && wish.display().get() == d) {
-            rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.isAlpha());
+            rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain);
             misses = 0;
             answered = true;
             level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 1.0f, 1.0f + rapport / 200f);

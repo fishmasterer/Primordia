@@ -100,7 +100,7 @@ public final class Raids {
         });
         // Remember the body of every wild species a player hurts: only those can turn Wary or Hostile.
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            if (e.getEntity() instanceof CreatureEntity c && !c.isTame() && e.getSource().getEntity() instanceof ServerPlayer p) {
+            if (e.getEntity() instanceof CreatureEntity c && !c.isTame() && !c.isApex() && e.getSource().getEntity() instanceof ServerPlayer p) {
                 c.genome().ifPresent(g -> RaidSpeciesData.get(p.server).remember(Social.species(c), c.getName().getString(), g));
             }
         });
