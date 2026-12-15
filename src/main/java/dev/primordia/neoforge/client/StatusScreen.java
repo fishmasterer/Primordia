@@ -4,8 +4,8 @@ import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.part.CreatureProfile;
 import dev.primordia.core.part.StatCalculator;
-import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -13,20 +13,21 @@ import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * The status screen (B), drawn as a Tidepool species card: your creature idling on the left, stat bars on the right,
- * abilities and progress underneath. Read-only; you evolve at your Nest.
+ * The status screen (B), drawn as a Tidepool species card: a name banner, your creature idling on a floor disc,
+ * stat bars in their fixed colours, ability slots and passive chips, the level badge, and DNA and the stage goal in
+ * the footer. Read-only; you evolve at your Nest.
  */
 public class StatusScreen extends Screen {
     static final String[] ABILITY_GLYPH = {"ability_lunge", "ability_roar", "ability_dash"};
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
     private static final String[] STAT_NAME = {"Health", "Speed", "Attack", "Armour", "Senses", "Jump"};
-    private static final double[] STAT_MAX = {60, 0.5, 20, 15, 24, 1.2};
+    private static final int[] STAT_COLOUR = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
 
     public StatusScreen() {
         super(Component.literal("Status"));
@@ -38,135 +39,177 @@ public class StatusScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        Tidepool.scrim(g, width, height);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         var form = ClientForms.self().orElse(null);
         if (form == null) { onClose(); return; }
         CreatureProfile p = StatCalculator.profile(form.genome, PartDataLoader.INSTANCE);
         Diet diet = Diet.of(form.genome, PartDataLoader.INSTANCE);
-        int w = Math.min(width - 8, 300), h = Math.min(height - 8, 214);
-        int x = (width - w) / 2, y = (height - h) / 2;
-        Tidepool.panel(g, x, y, w, h);
+        Tidepool.Rect f = Tidepool.frame(width, height, 320, 226);
+        int x = f.x(), y = f.y(), w = f.w(), h = f.h();
+        List<String> tip = null;
+        Tidepool.panel(g, f);
 
-        // Header: name and lineage.
-        g.drawString(font, form.genome.name(), x + 8, y + 7, Tidepool.SAND, false);
-        String sub = "Gen " + form.genome.generation() + "  ·  " + cap(diet.id());
-        g.drawString(font, sub, x + w - 8 - font.width(sub), y + 7, Tidepool.MUTED, false);
-        g.fill(x + 6, y + 18, x + w - 6, y + 19, 0xFF2E4448);
+        // Name banner across the top edge, lineage under it.
+        int bw = Math.min(w - 60, Math.max(140, font.width(form.genome.name()) + 70));
+        Tidepool.banner(g, f.cx() - bw / 2, y - 5, bw, 22);
+        String name = Tidepool.fit(font, form.genome.name(), bw - 50);
+        Tidepool.glowText(g, font, name, f.cx() - font.width(name) / 2, y + 2, Tidepool.GILT, Tidepool.GILT_SHADOW);
+        String sub = "Generation " + form.genome.generation() + "  ·  " + cap(diet.id());
+        int subW = font.width(sub) + 11;
+        String dietIcon = dietIcon(diet);
+        int sx0 = f.cx() - subW / 2;
+        if (dietIcon != null) Tidepool.icon(g, dietIcon, sx0, y + 20);
+        g.drawString(font, sub, sx0 + 11, y + 21, Tidepool.MUTED, false);
 
-        // Portrait.
-        int px0 = x + 6, py0 = y + 22, px1 = x + 112, py1 = y + 126;
-        Tidepool.card(g, px0, py0, px1 - px0, py1 - py0);
-        double lookYaw = Math.max(-0.6, Math.min(0.6, (mouseX - (px0 + px1) / 2.0) / 150.0));
-        double lookPitch = Math.max(-0.3, Math.min(0.3, (mouseY - (py0 + py1) / 2.0) / 200.0));
-        CreaturePortrait.draw(g, form.genome, px0 + 2, py0 + 2, px1 - 2, py1 - 2, -35, 12, true,
+        // Portrait on the left, with the level badge under it.
+        int px0 = x + 10, py0 = y + 33, pw = 112, ph = 104;
+        Tidepool.card(g, px0, py0, pw, ph);
+        double lookYaw = Math.max(-0.6, Math.min(0.6, (mouseX - (px0 + pw / 2.0)) / 150.0));
+        double lookPitch = Math.max(-0.3, Math.min(0.3, (mouseY - (py0 + ph / 2.0)) / 200.0));
+        CreaturePortrait.draw(g, form.genome, px0 + 4, py0 + 4, px0 + pw - 4, py0 + ph - 4, -35, 12, true,
                 new FaceInput(lookYaw, lookPitch, form.genome.name().hashCode(), false, false));
 
-        // Stats.
+        int lv = DnaRewards.level(ClientState.lifetimeDna());
+        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
+        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        int ly = py0 + ph + 4;
+        Tidepool.levelBadge(g, font, px0, ly, lv, frac);
+        g.drawString(font, "Level " + lv, px0 + 28, ly + 2, Tidepool.SAND, false);
+        Tidepool.right(g, font, next > 0 ? "of " + DnaRewards.MAX_LEVEL : "max", px0 + pw, ly + 2, Tidepool.MUTED, false);
+        Tidepool.gauge(g, px0 + 26, ly + 13, pw - 26, frac, Tidepool.DNA, 4);
+        if (mouseX >= px0 && mouseX < px0 + pw && mouseY >= ly && mouseY < ly + 24) {
+            tip = next > 0
+                    ? List.of("Level " + lv, Tidepool.number(ClientState.lifetimeDna()) + " / " + Tidepool.number(next) + " DNA earned",
+                    "Level " + (lv + 1) + " gives a bigger pack and more parts.")
+                    : List.of("Level " + lv, "Highest level reached.");
+        }
+
+        // Stats on the right.
+        int rx = x + 132, rw = x + w - 10 - rx, ry = y + 34;
+        Tidepool.heading(g, font, "Body", rx, ry);
+        Tidepool.divider(g, rx + font.width("Body") + 6, ry + 3, rw - font.width("Body") - 6);
+        ry += 13;
         var s = p.stats();
-        double[] value = {s.health(), s.speed(), s.attack(), s.defence(), s.perception(), s.jump()};
+        double speedPct = (s.speed() / 0.22 - 1) * 100;
+        double[] fracs = {s.health() / 60, (Math.max(-40, Math.min(60, speedPct)) + 40) / 100, s.attack() / 20, s.defence() / 20,
+                s.perception() / 32, s.jump() / 1.5};
         String[] shown = {
                 String.format(Locale.ROOT, "%.0f", Math.max(8, Math.min(60, s.health()))),
-                String.format(Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, (s.speed() / 0.22 - 1) * 100))),
+                String.format(Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, speedPct))),
                 String.format(Locale.ROOT, "%.1f", Math.max(1, s.attack())),
                 String.format(Locale.ROOT, "%.0f", s.defence()),
                 String.format(Locale.ROOT, "%.0f", s.perception()),
                 String.format(Locale.ROOT, "%.2f", s.jump())};
-        int sx = x + 118, sw = x + w - 8 - sx, ry = y + 24;
-        int barX = sx + 50, barW = sw - 50 - 28;
+        int barX = rx + 52, barW = rw - 52 - 32;
         for (int i = 0; i < 6; i++) {
-            Tidepool.icon(g, STAT_ICON[i], sx, ry);
-            g.drawString(font, STAT_NAME[i], sx + 12, ry + 1, Tidepool.TEXT, false);
-            Tidepool.bar(g, barX, ry + 2, barW, value[i] / STAT_MAX[i], i == 0 ? Tidepool.HEALTH : Tidepool.SAND);
-            g.drawString(font, shown[i], sx + sw - font.width(shown[i]), ry + 1, Tidepool.TEXT, false);
+            Tidepool.icon(g, STAT_ICON[i], rx, ry);
+            g.drawString(font, STAT_NAME[i], rx + 12, ry + 1, Tidepool.TEXT, false);
+            Tidepool.bar(g, barX, ry + 2, barW, fracs[i], STAT_COLOUR[i]);
+            Tidepool.right(g, font, shown[i], rx + rw, ry + 1, Tidepool.TEXT, false);
             ry += 12;
         }
-        Tidepool.icon(g, "complexity", sx, ry);
-        g.drawString(font, "Complexity", sx + 12, ry + 1, Tidepool.TEXT, false);
-        Tidepool.bar(g, barX + 10, ry + 2, barW - 10, p.complexity() / 100.0, Tidepool.MUTED);
-        String cx = p.complexity() + "/100";
-        g.drawString(font, cx, sx + sw - font.width(cx), ry + 1, Tidepool.TEXT, false);
-        ry += 14;
-
-        // DNA, level and parts.
-        int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv), prev = lv > 0 ? DnaRewards.nextLevelDna(lv - 1) : 0;
-        Tidepool.icon(g, "level", sx, ry);
-        g.drawString(font, "Level " + lv, sx + 12, ry + 1, Tidepool.DNA, false);
-        if (next > 0) {
-            double frac = (ClientState.lifetimeDna() - Math.max(0, prev)) / (double) Math.max(1, next - Math.max(0, prev));
-            Tidepool.bar(g, barX, ry + 2, barW, frac, Tidepool.DNA);
-            String t = ClientState.lifetimeDna() + "/" + next;
-            g.drawString(font, t, sx + sw - font.width(t), ry + 1, Tidepool.MUTED, false);
-        } else {
-            g.drawString(font, "max", sx + sw - font.width("max"), ry + 1, Tidepool.MUTED, false);
+        Tidepool.icon(g, "complexity", rx, ry);
+        g.drawString(font, "Complex", rx + 12, ry + 1, Tidepool.TEXT, false);
+        Tidepool.bar(g, barX, ry + 2, barW, p.complexity() / 100.0, Tidepool.SAND);
+        Tidepool.right(g, font, p.complexity() + "%", rx + rw, ry + 1, Tidepool.TEXT, false);
+        if (mouseX >= rx && mouseX < rx + rw && mouseY >= ry && mouseY < ry + 10) {
+            tip = List.of("Complexity " + p.complexity() + "/100", "How much body you've built. Each part adds to it.");
         }
-        ry += 13;
-        Tidepool.icon(g, "dna", sx, ry);
-        g.drawString(font, ClientState.dna() + " DNA", sx + 12, ry + 1, Tidepool.DNA, false);
-        String parts = ClientState.unlocked().size() + " parts";
-        Tidepool.icon(g, "parts", sx + sw - font.width(parts) - 12, ry);
-        g.drawString(font, parts, sx + sw - font.width(parts), ry + 1, Tidepool.TEXT, false);
+        ry += 16;
 
         // Abilities: slots for actives, chips for passives.
-        int ay = y + 131;
-        g.drawString(font, "Abilities", x + 8, ay, Tidepool.SAND, false);
-        int ax = x + 8 + font.width("Abilities") + 8;
+        Tidepool.heading(g, font, "Abilities", rx, ry);
+        Tidepool.divider(g, rx + font.width("Abilities") + 6, ry + 3, rw - font.width("Abilities") - 6);
+        ry += 13;
+        int ax = rx;
         boolean any = false;
         for (int i = 0; i < 3; i++) {
             ActiveAbility a = ActiveAbility.slot(i).orElseThrow();
             if (!a.availableWith(p.abilities())) continue;
             any = true;
-            Tidepool.slot(g, font, ax, ay - 5, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString(), 0, true);
-            g.drawString(font, a.displayName, ax + 21, ay, Tidepool.TEXT, false);
-            ax += 21 + font.width(a.displayName) + 8;
+            Tidepool.slot(g, font, ax, ry, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString(), 0, true);
+            if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
+                tip = List.of(a.displayName, "Cooldown " + (a.cooldownTicks + 19) / 20 + " s",
+                        "Key: " + PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
+            }
+            ax += 25;
         }
-        int cy = ay + 16, cxp = x + 8;
-        for (String passive : p.abilities()) {
-            String text = passive.endsWith("glide") ? "Glide: fall slowly, sneak to drop"
-                    : passive.endsWith("swim") ? "Swim: fast in water, never drown"
-                    : passive.endsWith("dig") ? "Dig: claws dig dirt and sand fast"
-                    : null;
-            if (text == null) continue;
-            any = true;
-            int cw = font.width(text) + 8;
-            if (cxp + cw > x + w - 8) { cxp = x + 8; cy += 14; }
-            cxp += Tidepool.chip(g, font, cxp, cy, text, Tidepool.TEXT) + 4;
-        }
-        if (!any) g.drawString(font, "None yet. Add parts at your Nest.", ax, ay, Tidepool.FAINT, false);
-        if (cxp > x + 8) cy += 14;
-        else cy = ay + 16;
-
-        // Play style and the stage goal, wrapped to the card.
-        int ty = cy + 2;
         var style = ClientState.style();
-        String styleText;
-        int styleColour;
         if (style != StageGoals.Style.NONE) {
-            styleText = "Play style: " + style.displayName + ". Ability: " + style.ability + " (" + style.effect + ")";
-            styleColour = Tidepool.SAND;
-        } else {
-            var leaning = StageGoals.style(ClientState.socialActs(), ClientState.predatorActs());
-            styleText = "Play style so far: " + leaning.displayName + " (friendly acts " + ClientState.socialActs()
-                    + ", hunts " + ClientState.predatorActs() + "). Fixed at level " + DnaRewards.MAX_LEVEL + ".";
-            styleColour = Tidepool.MUTED;
+            any = true;
+            Tidepool.slot(g, font, ax, ry, "ability_style", PlayerFormClient.STYLE_ABILITY.getTranslatedKeyMessage().getString(), 0, true);
+            if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
+                tip = List.of(style.ability, style.effect, "Play style: " + style.displayName);
+            }
+            ax += 25;
         }
-        ty = wrapped(g, styleText, x + 8, ty, w - 16, styleColour);
+        int cx = ax, cy = ry + 5;
+        for (String passive : p.abilities()) {
+            String[] chip = passive.endsWith("glide") ? new String[]{"Glide", "Fall slowly. Hold sneak to drop."}
+                    : passive.endsWith("swim") ? new String[]{"Swim", "Fast in water, never drown."}
+                    : passive.endsWith("dig") ? new String[]{"Dig", "Claws dig dirt and sand fast."}
+                    : null;
+            if (chip == null) continue;
+            any = true;
+            int cw = font.width(chip[0]) + 8;
+            if (cx + cw > rx + rw) { cx = rx; cy += 14; }
+            Tidepool.chip(g, font, cx, cy, chip[0], Tidepool.TEXT);
+            if (mouseX >= cx && mouseX < cx + cw && mouseY >= cy && mouseY < cy + 12) tip = List.of(chip[0], chip[1]);
+            cx += cw + 4;
+        }
+        if (!any) g.drawString(font, "None yet. Add parts at your Nest.", rx, ry + 6, Tidepool.FAINT, false);
+
+        // Footer: DNA, parts, play style and the stage goal.
+        int fy = y + h - 31;
+        Tidepool.divider(g, x + 10, fy, w - 20);
+        fy += 7;
+        Tidepool.icon(g, "dna", x + 10, fy - 1);
+        String dna = Tidepool.number(ClientState.dna());
+        Tidepool.glowText(g, font, dna, x + 22, fy, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
+        int after = x + 22 + font.width(dna) + 6;
+        g.drawString(font, "DNA", after, fy, Tidepool.MUTED, false);
+        after += font.width("DNA") + 10;
+        Tidepool.icon(g, "parts", after, fy - 1);
+        String parts = ClientState.unlocked().size() + " parts";
+        g.drawString(font, parts, after + 12, fy, Tidepool.TEXT, false);
+        String styleText = style != StageGoals.Style.NONE ? style.displayName
+                : StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()).displayName + "?";
+        int sw = Tidepool.chip(g, font, x + w - 10 - font.width(styleText) - 8, fy - 2, styleText, style != StageGoals.Style.NONE ? Tidepool.SAND : Tidepool.MUTED);
+        if (mouseX >= x + w - 10 - sw && mouseX < x + w - 10 && mouseY >= fy - 2 && mouseY < fy + 10) {
+            tip = style != StageGoals.Style.NONE
+                    ? List.of("Play style: " + style.displayName, style.ability + ": " + style.effect)
+                    : List.of("Play style so far", "Friendly acts " + ClientState.socialActs() + ", hunts " + ClientState.predatorActs(),
+                    "Fixed at level " + DnaRewards.MAX_LEVEL + ".");
+        }
+        fy += 12;
+        String goal;
+        int goalColour;
         if (StageGoals.complete(lv, ClientState.apexDealt())) {
-            g.drawString(font, "Ready to found a tribe", x + 8, ty + 2, Tidepool.GOOD, false);
+            goal = "Ready to found a tribe";
+            goalColour = Tidepool.GOOD;
         } else {
-            wrapped(g, "Stage goal: level " + DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " (done)" : "")
-                    + " and the badlands apex" + (ClientState.apexDealt() ? " (done)" : ""), x + 8, ty + 2, w - 16, Tidepool.MUTED);
+            goal = "Stage goal: level " + DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " ✔" : "")
+                    + " and the badlands apex" + (ClientState.apexDealt() ? " ✔" : "");
+            goalColour = Tidepool.MUTED;
         }
+        g.drawString(font, Tidepool.fit(font, goal, w - 20), x + 10, fy, goalColour, false);
+
+        if (tip != null) Tidepool.tooltip(g, font, new ArrayList<>(tip), mouseX, mouseY, width, height);
     }
 
-    private int wrapped(GuiGraphics g, String text, int x, int y, int w, int colour) {
-        List<FormattedCharSequence> lines = font.split(Component.literal(text), w);
-        for (var line : lines) {
-            g.drawString(font, line, x, y, colour, false);
-            y += 10;
-        }
-        return y;
+    static String dietIcon(Diet diet) {
+        return switch (diet) {
+            case HERBIVORE -> "diet_plant";
+            case CARNIVORE -> "diet_meat";
+            case OMNIVORE -> "diet_omni";
+            case NONE -> null;
+        };
     }
 
     private static String cap(String s) {

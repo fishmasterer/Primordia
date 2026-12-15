@@ -60,6 +60,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> NestScreen.open(msg));
+    }
+
     public static void hudState(dev.primordia.neoforge.network.HudStatePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.hud = msg);
     }
