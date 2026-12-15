@@ -2,9 +2,18 @@ package dev.primordia.core.look;
 
 /**
  * A hand-built part: geometry, a grey texture, a colour mask (red base, green accent, blue detail, black fixed)
- * and an optional glow layer whose alpha sets brightness. All images share one size.
+ * an optional glow layer whose alpha sets brightness, and optional animation clips. All images share one size.
  */
-public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img glow) {
+public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img glow, PartAnim anim) {
+    public PartArt {
+        if (anim == null) anim = PartAnim.NONE;
+    }
+
+    /** A part with no animation clips. */
+    public PartArt(String partId, GeoModel geo, Img texture, Img mask, Img glow) {
+        this(partId, geo, texture, mask, glow, PartAnim.NONE);
+    }
+
     /** Mask channel per pixel: 0 base, 1 accent, 2 detail, 3 fixed, -1 clear. */
     public int channel(int x, int y) {
         int m = mask.get(x, y);

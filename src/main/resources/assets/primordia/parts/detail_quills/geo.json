@@ -1,0 +1,287 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.detail_quills",
+    "texture_width": 64,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        -1,
+        -6.5
+       ],
+       "size": [
+        5,
+        2,
+        13
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "q0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      -5
+     ],
+     "rotation": [
+      55,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        -5
+       ],
+       "size": [
+        3,
+        9,
+        0
+       ],
+       "uv": [
+        54,
+        0
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        -6.5
+       ],
+       "size": [
+        0,
+        9,
+        3
+       ],
+       "uv": [
+        36,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "q1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      -2.5
+     ],
+     "rotation": [
+      55,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        -2.5
+       ],
+       "size": [
+        3,
+        8,
+        0
+       ],
+       "uv": [
+        6,
+        15
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        -4.0
+       ],
+       "size": [
+        0,
+        8,
+        3
+       ],
+       "uv": [
+        42,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "q2",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      55,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        0
+       ],
+       "size": [
+        3,
+        7,
+        0
+       ],
+       "uv": [
+        18,
+        15
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        -1.5
+       ],
+       "size": [
+        0,
+        7,
+        3
+       ],
+       "uv": [
+        48,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "q3",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      2.5
+     ],
+     "rotation": [
+      55,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        2.5
+       ],
+       "size": [
+        3,
+        6,
+        0
+       ],
+       "uv": [
+        24,
+        15
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        1.0
+       ],
+       "size": [
+        0,
+        6,
+        3
+       ],
+       "uv": [
+        0,
+        15
+       ]
+      }
+     ]
+    },
+    {
+     "name": "q4",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      5
+     ],
+     "rotation": [
+      55,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0,
+        5
+       ],
+       "size": [
+        3,
+        5,
+        0
+       ],
+       "uv": [
+        30,
+        15
+       ]
+      },
+      {
+       "origin": [
+        0,
+        0,
+        3.5
+       ],
+       "size": [
+        0,
+        5,
+        3
+       ],
+       "uv": [
+        12,
+        15
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

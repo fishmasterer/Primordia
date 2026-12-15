@@ -12,6 +12,7 @@ import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.GeoModel;
 import dev.primordia.core.look.Img;
 import dev.primordia.core.look.PartArt;
+import dev.primordia.core.look.PartAnim;
 import dev.primordia.core.look.Quirks;
 import dev.primordia.core.look.Ramp;
 import dev.primordia.core.part.PartSlot;
@@ -26,18 +27,22 @@ import static dev.primordia.core.CoreTests.check;
 final class LookTests {
     private LookTests() {}
 
-    static final List<String> ART = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back");
+    static final List<String> ART = LookPreview.ART_IDS;
     /** Bones each slot's art must have, besides socket. */
     static final Map<PartSlot, List<String>> REQUIRED = Map.of(
-            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of());
-    static final Map<String, PartSlot> SLOT = Map.of("eyes_basic", PartSlot.EYES, "mouth_basic", PartSlot.MOUTH, "leg_stout", PartSlot.LEG,
-            "mouth_grazer", PartSlot.MOUTH, "spikes_back", PartSlot.DETAIL);
+            PartSlot.EYES, List.of("eye"), PartSlot.MOUTH, List.of("jaw"), PartSlot.LEG, List.of("ik_upper", "ik_lower", "ik_foot"), PartSlot.DETAIL, List.of(),
+            PartSlot.WING, List.of("wing_arm"), PartSlot.FIN, List.of(),
+            PartSlot.ARM, List.of("ik_upper", "ik_lower", "hand"), PartSlot.BODY, List.of());
+    /** Each art part's slot, from the preview's part list. */
+    static PartSlot slot(String id) { return LookPreview.PARTS.get("primordia:" + id).orElseThrow().slot(); }
     static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784);
 
     static void run() {
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
+        LocomotionTests.run();
+        headParts();
         quirks();
     }
 
@@ -73,7 +78,7 @@ final class LookTests {
             GeoModel geo = a.geo();
             var socket = geo.bone("socket");
             check(id + ": has a socket bone at the origin", socket.isPresent() && socket.get().pivot().length() < 1e-9);
-            for (String b : REQUIRED.get(SLOT.get(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
+            for (String b : REQUIRED.get(slot(id))) check(id + ": has bone " + b, geo.bone(b).isPresent());
             boolean grid = true, uvInside = true, inflate = true;
             for (GeoModel.Bone b : geo.bones()) {
                 for (GeoModel.Cube c : b.cubes()) {
@@ -170,6 +175,40 @@ final class LookTests {
         check("the body kit comes first and is counted for the editor's picking",
                 look.bodyBoxes() >= 7 && look.bodyBoxes() < mesh.boxes().size()
                         && mesh.boxes().subList(0, look.bodyBoxes()).stream().allMatch(b -> b.skin() != null));
+    }
+
+    /** Every head and weapon part builds, poses at rest and mid-attack, is drawn from its art, and animates. */
+    static void headParts() {
+        ArtLookup art = LookPreview.classpathArt();
+        for (String id : LookPreview.HEAD_PARTS) {
+            Genome g = LookPreview.withPart(id, Paint.DEFAULT);
+            CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+            CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, art);
+            var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
+            var pose = rig.pose(motion, CreatureRig.FLAT);
+            var rest = look.mesh(LookPreview.PARTS, rig, pose, motion, 0, FaceInput.NONE);
+            var strike = look.mesh(LookPreview.PARTS, rig, pose, motion, 0.36, FaceInput.NONE);
+            boolean ok = true;
+            for (var m : List.of(rest, strike)) for (OrientedBox b : m.boxes()) {
+                ok &= b.skin() != null && b.hx() > 0 && b.hy() > 0 && b.hz() > 0 && Double.isFinite(b.center().x() + b.center().y() + b.center().z());
+                ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
+            }
+            check(id + ": poses with well-formed, textured boxes", ok);
+            check(id + ": drawn from its art", rest.drawnPlacements().size() == g.parts().size());
+            boolean moved = false;
+            for (int i = 0; i < Math.min(rest.boxes().size(), strike.boxes().size()); i++)
+                moved |= rest.boxes().get(i).center().sub(strike.boxes().get(i).center()).length() > 1e-4;
+            check(id + ": moves on an attack (jaw, flare, brace, arm or eyes)", moved || id.startsWith("eyes") || id.equals("detail_horns"));
+        }
+        PartArt fangs = art.get("primordia:mouth_fangs").orElseThrow();
+        check("mouth clips load: bite and idle", fangs.anim().has("bite") && fangs.anim().has("idle"));
+        check("bite opens the jaw (negative X) mid-swing", fangs.anim().clip("bite").sampleFraction(0.35).get("jaw").x() < -20);
+        check("frill flare stands the fan up", art.get("primordia:detail_frill").orElseThrow().anim().clip("flare").sampleFraction(0.5).get("flare_c").x() < -40);
+        check("eye frame stride comes from the geometry", art.get("primordia:eyes_stalk").orElseThrow().geo().frameU() == 16);
+        double last = -2;
+        boolean plays = false;
+        for (int i = 0; i < 20 * 60; i++) { double b = Quirks.burst(9, i / 20.0, 5, 7, 0.9); plays |= b >= 0; last = b; }
+        check("part idles play on a timer", plays);
     }
 
     static void quirks() {

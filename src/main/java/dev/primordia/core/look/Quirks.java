@@ -68,4 +68,20 @@ public final class Quirks {
         h ^= h >>> 33;
         return (h >>> 11) * 0x1.0p-53;
     }
+
+    /**
+     * A part's own short clip on a timer: every {@code gap} to {@code gap + spread} seconds it plays for
+     * {@code length} seconds. Returns the time into the clip, or -1 between plays.
+     */
+    public static double burst(long seed, double t, double gap, double spread, double length) {
+        long e = (long) Math.floor(t / EPOCH);
+        double c = e * EPOCH;
+        for (int i = 0; i < 24 && c < (e + 1) * EPOCH; i++) {
+            double start = c + gap + spread * hash(seed ^ 0x6A09E667F3BCC908L, e, i, 1);
+            if (t < start) return -1;
+            if (t < start + length) return t - start;
+            c = start + length;
+        }
+        return -1;
+    }
 }

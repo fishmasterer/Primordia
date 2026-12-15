@@ -87,7 +87,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 // Renders the Tidepool look of the starter creature to PNG without starting the game:
-// ./gradlew lookPreview -Pout=/tmp/look.png -Pmode=sheet   (modes: sheet, before, after)
+// ./gradlew lookPreview -Pout=/tmp/look.png -Pmode=sheet   (modes: sheet, grazer, parts, before, after)
 tasks.register('lookPreview', JavaExec) {
     group = 'verification'
     description = 'Renders creatures in the Tidepool look to a PNG (software rasteriser, no game needed).'
@@ -96,4 +96,14 @@ tasks.register('lookPreview', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/look.png", project.findProperty('mode') ?: 'sheet']
     if (project.hasProperty('close')) systemProperty 'close', 'true'
     if (project.hasProperty('palette')) systemProperty 'palette', project.property('palette').toString()
+}
+
+// ./gradlew locomotionSheet -Pout=/tmp/loco.png [-Pframes=wing_membrane]   (contact sheet of legs, wings, fins, tail tips)
+tasks.register('locomotionSheet', JavaExec) {
+    group = 'verification'
+    description = 'Renders every locomotion part on the starter body to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LocomotionSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
+    if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
