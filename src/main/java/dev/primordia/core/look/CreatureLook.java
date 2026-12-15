@@ -50,10 +50,19 @@ public final class CreatureLook {
     }
 
     /** The posed look: boxes to draw, the head frame, and which placements it drew (the rest use slot shapes). */
+    /**
+     * How many boxes at the start of every {@link #mesh} are the body kit (spine, head, neck and coats), before
+     * the parts. The same for every pose; 0 until the first mesh.
+     */
+    public int bodyBoxes() {
+        return bodyBoxes;
+    }
+
     public record Mesh(List<OrientedBox> boxes, Frame head, double headHalfW, double headHalfH, double headHalfL,
                        Set<Integer> drawnPlacements) {}
 
     private final Genome genome;
+    private int bodyBoxes;
     private final List<Piece> pieces;
     private final Map<String, int[]> sheetAt = new HashMap<>();
     private final Map<String, PartArt> arts = new HashMap<>();
@@ -283,6 +292,7 @@ public final class CreatureLook {
         // Neck bridges the chest and the back of the head.
         Vec3 headBack = headCentre.sub(hz.scale((head.d / 2.0 - 1) * PX));
         spineBox(out, neck, neckBase.add(flatFwd.scale(-PX)), headBack, 0);
+        bodyBoxes = out.size();
 
         Set<Integer> drawn = new java.util.HashSet<>();
         double hw = head.w * PX / 2, hh = head.h * PX / 2, hl = head.d * PX / 2;
