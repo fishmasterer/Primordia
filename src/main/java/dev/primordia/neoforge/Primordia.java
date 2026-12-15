@@ -153,6 +153,7 @@ public final class Primordia {
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
+        dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
 
         modBus.addListener(Primordia::attributes);

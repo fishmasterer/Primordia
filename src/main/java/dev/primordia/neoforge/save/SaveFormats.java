@@ -59,6 +59,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_groups}: off-screen tribes and rival towns, with their stores. */
+    public static final Migrations<CompoundTag> GROUPS = Versioned.nbt("groups")
+            .step(0, Versioned.introduced())
+            .build();
+
     static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
 
     /** 0.11.x kept creature progress at the top level of the evolution data. */
