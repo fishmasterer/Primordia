@@ -8,12 +8,12 @@ import java.util.Set;
  * matching passive ability, and has a cooldown.
  */
 public enum ActiveAbility {
-    /** Leap forward and bite whatever is in front of you. Needs a biting mouth. */
-    LUNGE("Lunge", Abilities.BITE, 60),
-    /** Weaken and slow hostile mobs around you. Needs spikes or another intimidating part. */
-    ROAR("Roar", Abilities.INTIMIDATE, 400),
-    /** A short burst of speed. Needs sprinting legs. */
-    DASH("Dash", Abilities.SPRINT, 200);
+    /** Leap forward and bite the first thing you touch in flight. Needs a biting mouth. */
+    LUNGE("Lunge", Abilities.BITE, 80),
+    /** Push back, weaken and slow hostile mobs around you. Needs spikes or another intimidating part. */
+    ROAR("Roar", Abilities.INTIMIDATE, 300),
+    /** A quick burst forward that also dodges hits for a moment. Needs sprinting legs. */
+    DASH("Dash", Abilities.SPRINT, 120);
 
     public final String displayName;
     public final String requires;

@@ -1,0 +1,133 @@
+package dev.primordia.core.companion;
+
+/**
+ * Numbers for how fighting feels when you play as your creature: the three ability keys, body size in a
+ * fight and hit feedback. Kept free of Minecraft so they are tested and tuned in one place.
+ *
+ * <p>Body size is the player scale ({@code 1.0} = a 1.8 block tall player, from about 0.28 to 1.39).
+ * Size is a trade, never a lockout: big bodies reach further, hit harder in knockback and shrug off pushes;
+ * small bodies keep vanilla reach, lunge and dash further for their size and are harder to hit.
+ */
+public final class CombatRules {
+    private CombatRules() {}
+
+    public static final double MIN_SCALE = 0.5 / 1.8, MAX_SCALE = 2.5 / 1.8;
+
+    // ---- body size ------------------------------------------------------------------------------------------
+
+    /** Extra entity reach in blocks over vanilla's 3: up to +1 for the biggest bodies, never below vanilla. */
+    public static double reachBonus(double scale) {
+        return clamp((scale - 1) * 2.5, 0, 1.0);
+    }
+
+    /** Knockback resistance (0..1, like the attribute): big bodies are hard to push, small ones are vanilla. */
+    public static double knockbackResistance(double scale) {
+        return clamp((scale - 1) * 1.2, 0, 0.45);
+    }
+
+    /** Extra attack knockback (attribute units, a Knockback I sword adds 0.5 per level) for big bodies. */
+    public static double attackKnockback(double scale) {
+        return clamp((scale - 1) * 1.5, 0, 0.6);
+    }
+
+    // ---- passives -------------------------------------------------------------------------------------------
+
+    /**
+     * primordia:sprint on a player: extra speed while sprinting, on top of vanilla's own 30%. Lower than a pack
+     * creature's chase bonus so fast legs and sprinting together stay below a horse.
+     */
+    public static final double PLAYER_SPRINT_BONUS = 0.2;
+
+    // ---- Lunge (needs bite) ---------------------------------------------------------------------------------
+
+    /** Lunge damage is your attack times this; a lunge can't also roll a bite. */
+    public static final double LUNGE_DAMAGE = 1.75;
+    /** How many ticks the lunge stays "live" and bites the first thing you touch. */
+    public static final int LUNGE_WINDOW_TICKS = 12;
+    /** Share of the cooldown a missed lunge costs, so a whiff isn't punished as hard as a hit. */
+    public static final double LUNGE_MISS_COOLDOWN = 0.5;
+    /** Knockback a lunge hit deals (vanilla sprint hit is 0.5), before body size. */
+    public static final double LUNGE_KNOCKBACK = 0.6;
+
+    /** Horizontal leap speed (blocks per tick). Small bodies leap a little harder so they cover ground. */
+    public static double lungeSpeed(double scale) {
+        return 0.9 + 0.3 * (1 - normalised(scale));
+    }
+
+    /** Vertical part of the leap: a low hop, more if you look up, never into the ground. */
+    public static double lungeLift(double lookY) {
+        return clamp(0.25 + lookY * 0.5, 0.2, 0.6);
+    }
+
+    /** How far around you (blocks) the lunge looks for a target to bite while it is live. */
+    public static double lungeHitRadius(double scale) {
+        return 0.5 + 0.5 * scale;
+    }
+
+    // ---- Roar (needs intimidate) ----------------------------------------------------------------------------
+
+    /** Roar radius: 6 blocks for a small body up to 10 for the biggest. */
+    public static double roarRadius(double scale) {
+        return 6 + 4 * normalised(scale);
+    }
+
+    /** How long roared mobs are weakened and slowed. */
+    public static final int ROAR_EFFECT_TICKS = 100;
+    /** Push on roared mobs at the centre, fading to nothing at the edge. Big bodies push harder. */
+    public static double roarPush(double scale, double distance, double radius) {
+        if (distance >= radius) return 0;
+        return (0.5 + 0.5 * normalised(scale)) * (1 - distance / radius);
+    }
+
+    // ---- Dash (needs sprint) --------------------------------------------------------------------------------
+
+    /** Horizontal burst speed (blocks per tick); a little less in the air so it can't replace flying. */
+    public static double dashSpeed(boolean onGround) {
+        return onGround ? 1.2 : 0.7;
+    }
+
+    public static final int DASH_SPEED_TICKS = 30;
+    /** A dash is also a dodge: hits are ignored for this many ticks after it starts. */
+    public static final int DASH_DODGE_TICKS = 5;
+
+    // ---- feedback -------------------------------------------------------------------------------------------
+
+    /** Screen shake strength (0..1) for the attacker when a lunge lands, bigger for big bodies. */
+    public static double lungeShake(double scale) {
+        return 0.25 + 0.25 * normalised(scale);
+    }
+
+    /** Shake for a player at {@code distance} from a roar; the roarer feels it too. */
+    public static double roarShake(double scale, double distance, double radius) {
+        if (distance >= radius * 1.5) return 0;
+        return (0.3 + 0.4 * normalised(scale)) * (1 - distance / (radius * 1.5));
+    }
+
+    /** How many ticks a shake of the given strength lasts. */
+    public static int shakeTicks(double strength) {
+        return (int) Math.round(4 + 8 * clamp(strength, 0, 1));
+    }
+
+    /** Camera kick in degrees for a shake strength, fading out over its duration (age 0 = full). */
+    public static double shakeDegrees(double strength, int age, int duration) {
+        if (duration <= 0 || age >= duration) return 0;
+        double fade = 1 - (double) age / duration;
+        return 2.0 * clamp(strength, 0, 1) * fade * fade;
+    }
+
+    // ---- balance check --------------------------------------------------------------------------------------
+
+    /** Hits to kill a mob with {@code health} half-hearts and {@code armour} armour points (vanilla formula, no toughness). */
+    public static int hitsToKill(double damage, double health, double armour) {
+        if (damage <= 0) return Integer.MAX_VALUE;
+        double reduced = damage * (1 - Math.min(20, Math.max(armour / 5, armour - damage / 2)) / 25);
+        return (int) Math.ceil(health / reduced);
+    }
+
+    /** 0 for the smallest body, 1 for the biggest. */
+    public static double normalised(double scale) {
+        return clamp((scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE), 0, 1);
+    }
+
+    static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+}
