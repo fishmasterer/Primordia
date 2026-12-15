@@ -15,7 +15,8 @@ import java.util.Optional;
  * Server → client: what a player looks like. Sent to the player and everyone tracking them whenever their
  * creature body changes, when they log in, respawn or change dimension, and when someone starts tracking them.
  */
-public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed) implements CustomPacketPayload {
+public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean downed, String stage, int tideStep) implements CustomPacketPayload {
+    /** {@code stage} is the player's stage id; {@code tideStep} their Tide Pool growth step (0 outside it). */
     public static final Type<SyncFormPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_form"));
 
@@ -23,6 +24,8 @@ public record SyncFormPayload(int entityId, Optional<Genome> genome, boolean dow
             ByteBufCodecs.VAR_INT, SyncFormPayload::entityId,
             ByteBufCodecs.optional(ByteBufCodecs.fromCodec(GenomeCodecs.GENOME)), SyncFormPayload::genome,
             ByteBufCodecs.BOOL, SyncFormPayload::downed,
+            ByteBufCodecs.STRING_UTF8, SyncFormPayload::stage,
+            ByteBufCodecs.VAR_INT, SyncFormPayload::tideStep,
             SyncFormPayload::new);
 
     @Override

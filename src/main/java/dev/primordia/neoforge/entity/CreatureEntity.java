@@ -903,6 +903,7 @@ public class CreatureEntity extends TamableAnimal {
         ItemStack stack = player.getItemInHand(hand);
         FoodProperties food = stack.get(DataComponents.FOOD);
         if (food == null || genome == null) return super.mobInteract(player, hand);
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return InteractionResult.PASS; // far too small to feed or befriend it
         boolean client = level().isClientSide;
         Diet d = diet();
         boolean meat = isMeat(stack);

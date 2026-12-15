@@ -121,7 +121,7 @@ public final class Raids {
 
     /** Once a night, near their Nest, a player may be raided. */
     static void nightlyRoll(ServerPlayer p) {
-        if (!Forms.isEvolved(p) || active.containsKey(p.getUUID())) return;
+        if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.RAIDS) || active.containsKey(p.getUUID())) return;
         long dayTime = WorldClock.dayTime(p.server);
         if (!RaidRules.isNight(dayTime)) return;
         long today = RaidRules.day(dayTime);

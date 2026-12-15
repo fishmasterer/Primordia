@@ -76,7 +76,7 @@ public final class ActiveAbilities {
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
         var ability = ActiveAbility.slot(slot).orElse(null);
-        if (ability == null || !Forms.isEvolved(p) || Forms.isDowned(p) || p.isSpectator()) return false;
+        if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
             p.displayClientMessage(Component.literal(ability.displayName + " needs a part with "
                     + ability.requires.substring(ability.requires.indexOf(':') + 1) + "."), true);

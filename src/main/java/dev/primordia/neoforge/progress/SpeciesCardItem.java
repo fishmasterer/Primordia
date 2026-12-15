@@ -54,7 +54,7 @@ public class SpeciesCardItem extends Item {
             sp.displayClientMessage(Component.literal("Recorded " + mine.get().name() + " on a Species Card."), true);
             return InteractionResultHolder.success(stack);
         }
-        if (!Forms.isEvolved(sp) || !NestBlock.nestNear(sp.level(), sp.blockPosition())) {
+        if (!dev.primordia.neoforge.stage.Stages.allows(sp, dev.primordia.core.stage.StageRules.Feature.LAND_EDITOR) || !NestBlock.nestNear(sp.level(), sp.blockPosition())) {
             sp.displayClientMessage(Component.literal("Use this card at your Nest to evolve into this design."), true);
             return InteractionResultHolder.fail(stack);
         }
