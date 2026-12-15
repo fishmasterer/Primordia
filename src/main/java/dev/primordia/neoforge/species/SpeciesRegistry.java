@@ -129,7 +129,7 @@ public final class SpeciesRegistry extends SavedData {
     }
 
     /** Imports 0.11's raid species ({@code Species: {<id>: {Name, Genome}}}) as wild species. Returns how many. */
-    int importLegacy(CompoundTag legacy) {
+    public int importLegacy(CompoundTag legacy) {
         CompoundTag all = legacy.getCompound("Species");
         int added = 0;
         for (String id : all.getAllKeys()) {
