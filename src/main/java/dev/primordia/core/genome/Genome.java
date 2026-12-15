@@ -39,6 +39,10 @@ public record Genome(
         return new Genome(format, id, name, author, segments, spineLength, newParts, paint, generation, dnaSpent);
     }
 
+    public Genome withSegments(List<SpineSegment> newSegments) {
+        return new Genome(format, id, name, author, newSegments, spineLength, parts, paint, generation, dnaSpent);
+    }
+
     /** The genome after a successful evolution: next generation, DNA spent recorded. */
     public Genome evolved(List<PartPlacement> newParts, int dnaCost) {
         return new Genome(format, id, name, author, segments, spineLength, newParts, paint, generation + 1, dnaSpent + dnaCost);

@@ -20,7 +20,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 /**
  * Development only: with {@code -Dprimordia.shots=true} the client makes a flat creative world, sets up a few
- * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen), saves
+ * scenes (the starter beside a cow, wolf and camel; playing as the starter; the status screen; the editor on a sculpted body), saves
  * screenshots to run/screenshots and quits. Lets a build machine take real in-game screenshots unattended:
  * {@code xvfb-run -s "-screen 0 854x480x24" ./gradlew runClient -Pshots}. Does nothing otherwise.
  */
@@ -49,7 +49,8 @@ public final class DevShots {
                     null);
             return;
         }
-        if (mc.player == null || mc.level == null || mc.screen != null && !(mc.screen instanceof StatusScreen)) return;
+        if (mc.player == null || mc.level == null || mc.screen != null && !(mc.screen instanceof StatusScreen)
+                && !(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen)) return;
         tick++;
         var c = mc.player.connection;
         switch (tick) {
@@ -89,9 +90,43 @@ public final class DevShots {
                 mc.setScreen(new StatusScreen());
             }
             case 400 -> shot(mc, "after-5-status-screen");
-            case 420 -> mc.stop();
+            case 410 -> {
+                var form = dev.primordia.neoforge.form.Forms.genome(mc.player).orElse(null);
+                if (form == null) { mc.stop(); return; }
+                mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, form, sculpted(form)));
+                editor().devShow(0, false, -1);
+            }
+            case 450 -> shot(mc, "editor-1-knee-handle");
+            case 455 -> editor().devShow(0, true, -1);
+            case 490 -> shot(mc, "editor-2-leg-shape");
+            case 495 -> editor().devShow(2, true, -1);
+            case 530 -> shot(mc, "editor-3-mouth-turn");
+            case 535 -> editor().devShow(0, false, 2);
+            case 570 -> shot(mc, "editor-4-vertebra");
+            case 590 -> mc.stop();
             default -> { }
         }
+    }
+
+    static dev.primordia.neoforge.client.editor.EditorScreen editor() {
+        return (dev.primordia.neoforge.client.editor.EditorScreen) Minecraft.getInstance().screen;
+    }
+
+    /** A Spore-style sculpt of the player's body: an extra vertebra bending the neck up, long backward knees, big mouth and eyes. */
+    static dev.primordia.core.genome.Genome sculpted(dev.primordia.core.genome.Genome g) {
+        g = dev.primordia.core.genome.GenomeEdits.addVertebra(g, 0.8);
+        int neck = 0;
+        for (int i = 0; i < g.segments().size(); i++) if (Math.abs(g.segments().get(i).t() - 0.8) < 1e-6) neck = i;
+        g = dev.primordia.core.genome.GenomeEdits.bendVertebra(g, neck, 90);
+        g = dev.primordia.core.genome.GenomeEdits.sizeVertebra(g, g.segments().size() - 1, 0.34);
+        var ps = new java.util.ArrayList<>(g.parts());
+        for (int i = 0; i < ps.size(); i++) {
+            var p = ps.get(i);
+            if (p.partId().contains("leg")) ps.set(i, p.withShape(dev.primordia.core.genome.PartShape.DEFAULT.withLength(1.3).withBend(-0.6)));
+            if (p.partId().contains("mouth")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
+            if (p.partId().contains("eyes")) ps.set(i, dev.primordia.core.genome.GenomeEdits.withScale(p, 1.5));
+        }
+        return g.withParts(ps);
     }
 
     static void shot(Minecraft mc, String name) {

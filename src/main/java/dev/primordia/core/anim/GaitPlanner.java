@@ -23,7 +23,9 @@ public final class GaitPlanner {
     public enum Gait { CRAWL, HOP, BIPED, TROT, WAVE }
 
     /** side: -1 = left, 0 = centre line, +1 = right. reach = hip-to-foot length in blocks. */
-    public record Leg(int index, double seg, int side, double reach) {}
+    public record Leg(int index, double seg, int side, double reach, double bend) {
+        public Leg(int index, double seg, int side, double reach) { this(index, seg, side, reach, 0); }
+    }
 
     public record LegPhase(Leg leg, double offset) {}
 
@@ -45,9 +47,10 @@ public final class GaitPlanner {
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null || def.slot() != PartSlot.LEG) continue;
-            double reach = def.reach() * p.scale();
-            legs.add(new Leg(legs.size(), p.seg(), sideOf(p.angleDeg()), reach));
-            if (p.mirror()) legs.add(new Leg(legs.size(), p.seg(), sideOf(360 - p.angleDeg()), reach));
+            double reach = def.reach() * p.reachScale();
+            double bend = p.shape().bend();
+            legs.add(new Leg(legs.size(), p.seg(), sideOf(p.angleDeg()), reach, bend));
+            if (p.mirror()) legs.add(new Leg(legs.size(), p.seg(), sideOf(360 - p.angleDeg()), reach, bend));
         }
         return legs;
     }
