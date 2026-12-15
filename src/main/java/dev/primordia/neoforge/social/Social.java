@@ -116,6 +116,7 @@ public final class Social {
         if (!Evolution.get(p).hasMet(species(c))) {
             Progression.giveDna(p, SocialRules.NEW_SPECIES_DNA, "new species: " + c.getName().getString());
         }
+        dev.primordia.neoforge.data.Journals.met(p, species(c), c.getName().getString());
     }
 
     /** Called when an Impress encounter succeeds. */
@@ -126,6 +127,7 @@ public final class Social {
         count[1]++;
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
+        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
     }
 
     /**
@@ -136,6 +138,7 @@ public final class Social {
         firstMeeting(p, c);
         changeReputation(p, c, Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
+        dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
         return dna;
     }
 

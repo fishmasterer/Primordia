@@ -86,6 +86,7 @@ public final class Progression {
         if (amount <= 0) return;
         int before = Evolution.get(player).level();
         Evolution.set(player, Evolution.get(player).addDna(amount));
+        dev.primordia.neoforge.data.Journals.earned(player, reason, amount);
         int after = Evolution.get(player).level();
         if (after > before) {
             player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
@@ -99,9 +100,15 @@ public final class Progression {
 
     /** Unlocks a part with a chat message and sound. Returns false if the player already had it. */
     public static boolean unlockPart(ServerPlayer player, String partId) {
+        return unlockPart(player, partId, dev.primordia.core.journal.PartFind.OTHER);
+    }
+
+    /** {@link #unlockPart(ServerPlayer, String)}, noting in the journal how the part was found. */
+    public static boolean unlockPart(ServerPlayer player, String partId, dev.primordia.core.journal.PartFind how) {
         EvolutionData d = Evolution.get(player);
         if (d.unlockedParts().contains(partId)) return false;
         Evolution.set(player, d.unlock(partId));
+        dev.primordia.neoforge.data.Journals.foundPart(player, partId, how);
         player.sendSystemMessage(Component.literal("New part unlocked: ").withStyle(ChatFormatting.GREEN)
                 .append(Component.literal(prettyPart(partId)).withStyle(ChatFormatting.YELLOW))
                 .append(Component.literal(". Open the editor at your Nest to use it.").withStyle(ChatFormatting.GRAY)));
@@ -198,7 +205,7 @@ public final class Progression {
         List<String> candidates = fossilCandidates(player, level, pos);
         DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
         if (find.part().isPresent()) {
-            unlockPart(player, find.part().get());
+            unlockPart(player, find.part().get(), dev.primordia.core.journal.PartFind.FOSSIL);
         } else {
             giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
         }

@@ -1,0 +1,131 @@
+package dev.primordia.core;
+
+import dev.primordia.core.journal.DnaSource;
+import dev.primordia.core.journal.Journal;
+import dev.primordia.core.journal.JournalPages;
+import dev.primordia.core.journal.PartFind;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.core.social.Reputation;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Dependency-free checks for the creature journal's data and pages. Run with {@code ./gradlew journalTests}. */
+public final class JournalTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        dnaSourcesAreClassified();
+        speciesAreTracked();
+        partsShowHowFoundAndWhereToLook();
+        dnaPageAddsUp();
+        stageProgressFollowsLevels();
+        System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void dnaSourcesAreClassified() {
+        check("hunt", DnaSource.classify("hunt") == DnaSource.HUNTING);
+        check("pack hunt", DnaSource.classify("Rex hunted") == DnaSource.HUNTING);
+        check("ate", DnaSource.classify("ate") == DnaSource.EATING);
+        check("fed pack", DnaSource.classify("fed Rex") == DnaSource.FEEDING);
+        check("biome", DnaSource.classify("discovered plains") == DnaSource.EXPLORING);
+        check("new species", DnaSource.classify("new species: Grazer") == DnaSource.NEW_SPECIES);
+        check("impressed", DnaSource.classify("impressed Grazer") == DnaSource.IMPRESSING);
+        check("fossil", DnaSource.classify("fossil") == DnaSource.FOSSILS);
+        check("fossil, no part", DnaSource.classify("fossil, no part this time") == DnaSource.FOSSILS);
+        check("sample", DnaSource.classify("duplicate sample") == DnaSource.SAMPLES);
+        check("team share keeps its source", DnaSource.classify("Sky: hunt") == DnaSource.HUNTING);
+        check("team share of new species", DnaSource.classify("Sky: new species: Grazer") == DnaSource.NEW_SPECIES);
+        check("unknown is other", DnaSource.classify("test") == DnaSource.OTHER && DnaSource.classify(null) == DnaSource.OTHER);
+        for (DnaSource s : DnaSource.values()) check("source id round-trips " + s, DnaSource.parse(s.id()).orElse(null) == s);
+    }
+
+    static void speciesAreTracked() {
+        Journal j = Journal.EMPTY.meet("a", "Grazer", 2);
+        check("meeting records the species", j.hasMet("a") && j.species().get("a").firstMetDay() == 2);
+        check("meeting again changes nothing", j.meet("a", "Other", 9) == j);
+        j = j.befriend("a", "Grazer", 3).befriend("a", "Grazer", 4).hunt("b", "Stalker", 5);
+        check("befriends count", j.species().get("a").befriended() == 2);
+        check("a hunt meets the species", j.hasMet("b") && j.species().get("b").hunted() == 1 && j.species().get("b").firstMetDay() == 5);
+        check("totals", j.totalBefriended() == 2 && j.totalHunted() == 1);
+        check("empty species id ignored", j.meet("", "x", 0) == j && j.hunt("", "x", 0).species().size() == 2);
+
+        var rows = JournalPages.species(j, Map.of("a", 40, "b", -60, "old", 5));
+        check("friendliest first", rows.get(0).id().equals("a") && rows.get(rows.size() - 1).id().equals("b"));
+        check("band from reputation", rows.get(0).band() == Reputation.Band.FRIENDLY && rows.get(rows.size() - 1).band() == Reputation.Band.HOSTILE);
+        check("species with standing but no entry still listed", rows.size() == 3 && rows.stream().anyMatch(r -> r.id().equals("old") && r.firstMetDay() == -1));
+        check("unmet species are neutral", JournalPages.species(j, Map.of()).stream().allMatch(r -> r.band() == Reputation.Band.NEUTRAL));
+    }
+
+    static final List<PartDefinition> PARTS = List.of(
+            part("primordia:leg_stout", PartSlot.LEG, UnlockRule.STARTER),
+            part("primordia:mouth_crusher", PartSlot.MOUTH, new UnlockRule(UnlockRule.Type.FOSSIL, "minecraft:is_badlands", 0)),
+            part("primordia:spikes_back", PartSlot.DETAIL, new UnlockRule(UnlockRule.Type.LOOT, "minecraft:chests/desert_pyramid", 0.2)),
+            part("primordia:wing_membrane", PartSlot.WING, new UnlockRule(UnlockRule.Type.FOSSIL, "minecraft:is_mountain", 0)),
+            part("primordia:secret", PartSlot.DETAIL, UnlockRule.NONE));
+
+    static PartDefinition part(String id, PartSlot slot, UnlockRule rule) {
+        return new PartDefinition(id, slot, 5, 10, new Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.5, Diet.NONE, rule);
+    }
+
+    static void partsShowHowFoundAndWhereToLook() {
+        Journal j = Journal.EMPTY.foundPart("primordia:mouth_crusher", PartFind.FOSSIL);
+        check("first find kept", j.foundPart("primordia:mouth_crusher", PartFind.SAMPLE).parts().get("primordia:mouth_crusher") == PartFind.FOSSIL);
+        check("starter parts not recorded", j.foundPart("primordia:leg_stout", PartFind.STARTER) == j);
+        var rows = JournalPages.parts(j, PARTS, Set.of("primordia:leg_stout", "primordia:mouth_crusher"));
+        check("parts with no survival route are hidden", rows.size() == 4 && rows.stream().noneMatch(r -> r.id().equals("primordia:secret")));
+        check("found parts first", rows.get(0).found() && rows.get(1).found() && !rows.get(2).found() && !rows.get(3).found());
+        check("starter note", row(rows, "primordia:leg_stout").note().equals("Starter part"));
+        check("fossil note", row(rows, "primordia:mouth_crusher").note().equals("Dug from a fossil"));
+        check("locked part says where to look", row(rows, "primordia:spikes_back").note().equals("Find a sample in desert pyramid chests"));
+        check("locked fossil part says where to dig", row(rows, "primordia:wing_membrane").note().equals("Dig up fossils in mountains"));
+        var given = JournalPages.parts(Journal.EMPTY, PARTS, Set.of("primordia:secret"));
+        check("a command-only part you have is listed as given", row(given, "primordia:secret").found() && row(given, "primordia:secret").note().equals("Given"));
+    }
+
+    static JournalPages.PartRow row(List<JournalPages.PartRow> rows, String id) {
+        return rows.stream().filter(r -> r.id().equals(id)).findFirst().orElseThrow();
+    }
+
+    static void dnaPageAddsUp() {
+        Journal j = Journal.EMPTY.earned("hunt", 30).earned("Rex hunted", 10).earned("ate", 20).earned("discovered plains", 15)
+                .earned(DnaSource.FOSSILS, 0).earned(DnaSource.FOSSILS, -5);
+        check("sources add up", j.dnaFrom(DnaSource.HUNTING) == 40 && j.dnaFrom(DnaSource.EATING) == 20);
+        check("zero and negative ignored", j.dnaFrom(DnaSource.FOSSILS) == 0);
+        var rows = JournalPages.dna(j);
+        check("only sources with DNA", rows.size() == 3);
+        check("biggest first", rows.get(0).source() == DnaSource.HUNTING && rows.get(2).source() == DnaSource.EXPLORING);
+        near("shares sum to one", rows.stream().mapToDouble(JournalPages.DnaRow::share).sum(), 1.0);
+        near("hunting share", rows.get(0).share(), 40 / 75.0);
+        check("empty journal has no rows", JournalPages.dna(Journal.EMPTY).isEmpty());
+    }
+
+    static void stageProgressFollowsLevels() {
+        Journal j = Journal.EMPTY.befriend("a", "Grazer", 0).hunt("b", "Stalker", 0);
+        Set<String> unlocked = Set.of("primordia:leg_stout", "primordia:mouth_crusher");
+        var p = JournalPages.progress(j, 600, Map.of("c", 10), PARTS, unlocked);
+        check("level 2 at 600", p.level() == 2 && p.levelStartDna() == 300 && p.nextLevelDna() == 900 && !p.atTop());
+        near("halfway through level 2", p.progress(), 0.5);
+        check("pack slots follow level", p.packSlots() == 3);
+        check("species counts", p.speciesMet() == 3 && p.befriended() == 1 && p.hunted() == 1);
+        check("parts counted out of findable ones", p.partsFound() == 2 && p.partsTotal() == 4);
+        check("creature stage", p.stage().equals("Creature") && p.maxLevel() == 5);
+        var top = JournalPages.progress(Journal.EMPTY, 10_000, Map.of(), PARTS, Set.of());
+        check("top level", top.level() == 5 && top.atTop() && top.progress() == 1.0);
+        check("level 1 at zero", JournalPages.progress(Journal.EMPTY, 0, Map.of(), PARTS, Set.of()).progress() == 0.0);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+
+    static void near(String name, double actual, double expected) {
+        check(name + " (" + actual + " vs " + expected + ")", Math.abs(actual - expected) < 1e-9);
+    }
+}

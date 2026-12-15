@@ -1,0 +1,54 @@
+package dev.primordia.neoforge.data;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.journal.DnaSource;
+import dev.primordia.core.journal.Journal;
+import dev.primordia.core.journal.PartFind;
+import dev.primordia.core.journal.SpeciesRecord;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+
+/** Save format for the creature journal (a player data attachment). Unknown sources and finds are skipped. */
+public final class JournalCodecs {
+    private JournalCodecs() {}
+
+    public static final Codec<SpeciesRecord> SPECIES = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.optionalFieldOf("name", "").forGetter(SpeciesRecord::name),
+            Codec.LONG.optionalFieldOf("first_met_day", 0L).forGetter(SpeciesRecord::firstMetDay),
+            Codec.INT.optionalFieldOf("befriended", 0).forGetter(SpeciesRecord::befriended),
+            Codec.INT.optionalFieldOf("hunted", 0).forGetter(SpeciesRecord::hunted)
+    ).apply(i, SpeciesRecord::new));
+
+    private static final Codec<Map<String, PartFind>> PARTS = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(
+            m -> {
+                Map<String, PartFind> out = new HashMap<>();
+                m.forEach((k, v) -> PartFind.parse(v).ifPresent(f -> out.put(k, f)));
+                return out;
+            },
+            m -> {
+                Map<String, String> out = new HashMap<>();
+                m.forEach((k, v) -> out.put(k, v.id()));
+                return out;
+            });
+
+    private static final Codec<Map<DnaSource, Integer>> DNA = Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(
+            m -> {
+                Map<DnaSource, Integer> out = new EnumMap<>(DnaSource.class);
+                m.forEach((k, v) -> DnaSource.parse(k).ifPresent(s -> out.merge(s, v, Integer::sum)));
+                return out;
+            },
+            m -> {
+                Map<String, Integer> out = new HashMap<>();
+                m.forEach((k, v) -> out.put(k.id(), v));
+                return out;
+            });
+
+    public static final Codec<Journal> JOURNAL = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
+            PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
+            DNA.optionalFieldOf("dna_by_source", Map.of()).forGetter(Journal::dnaBySource)
+    ).apply(i, Journal::new));
+}

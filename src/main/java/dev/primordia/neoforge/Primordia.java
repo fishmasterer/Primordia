@@ -119,6 +119,10 @@ public final class Primordia {
                     .serialize(net.minecraft.core.GlobalPos.CODEC.listOf()).copyOnDeath().build());
     public static final Supplier<AttachmentType<EvolutionData>> EVOLUTION = ATTACHMENTS.register("evolution",
             () -> AttachmentType.builder(EvolutionData::forNewPlayer).serialize(EvolutionData.CODEC).copyOnDeath().build());
+    /** The creature journal: species met, befriended and hunted, parts found and DNA by source. */
+    public static final Supplier<AttachmentType<dev.primordia.core.journal.Journal>> JOURNAL = ATTACHMENTS.register("journal",
+            () -> AttachmentType.builder(() -> dev.primordia.core.journal.Journal.EMPTY)
+                    .serialize(dev.primordia.neoforge.data.JournalCodecs.JOURNAL).copyOnDeath().build());
 
     public Primordia(IEventBus modBus, ModContainer container) {
         ENTITIES.register(modBus);
