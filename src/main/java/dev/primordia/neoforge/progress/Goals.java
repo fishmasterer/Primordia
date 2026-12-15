@@ -94,10 +94,9 @@ public final class Goals {
         if (!(apex.level() instanceof ServerLevel level)) return false;
         var biome = level.getBiome(apex.blockPosition());
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
-        EvolutionData d = Evolution.get(player);
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) {
             String species = WildSpawns.designFor(level, biomeId, biome, i).id().toString();
-            if (dev.primordia.core.social.Reputation.band(d.reputationWith(species)) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
+            if (dev.primordia.neoforge.faction.Relations.band(player, species) == dev.primordia.core.social.Reputation.Band.ALLIED) return true;
         }
         return false;
     }

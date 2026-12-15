@@ -71,6 +71,37 @@ public final class Claims {
         ClaimCommands.register();
     }
 
+    /** The side a claim owner is in the relations ledger, if it has one. */
+    static Optional<dev.primordia.core.faction.Side> side(Claimant owner) {
+        return switch (owner.kind()) {
+            case Claimant.PLAYER -> Optional.of(dev.primordia.core.faction.Side.player(owner.id()));
+            case Claimant.TEAM -> Optional.of(dev.primordia.core.faction.Side.team(owner.id()));
+            case Claimant.SPECIES -> Optional.of(dev.primordia.core.faction.Side.species(owner.id().toString()));
+            default -> dev.primordia.core.faction.Side.parse(owner.kind() + ":" + owner.id()).filter(s -> s.kind().equals(owner.kind()));
+        };
+    }
+
+    /**
+     * Ledger stances between the player (or their team) and the owner: war makes them hostile, an alliance an
+     * ally. Neutral says nothing.
+     */
+    static Relation ledgerRelation(MinecraftServer server, UUID player, Claimant owner) {
+        Optional<dev.primordia.core.faction.Side> theirs = side(owner);
+        if (theirs.isEmpty()) return null;
+        List<dev.primordia.core.faction.Side> mine = new java.util.ArrayList<>();
+        mine.add(dev.primordia.core.faction.Side.player(player));
+        Teams.roster(server).teamOf(player).ifPresent(t -> mine.add(dev.primordia.core.faction.Side.team(t)));
+        Relation r = null;
+        for (var s : mine) {
+            if (s.equals(theirs.get())) continue;
+            var stance = dev.primordia.neoforge.faction.Relations.get(server, s, theirs.get()).stance();
+            Relation here = stance == dev.primordia.core.faction.Stance.WAR ? Relation.HOSTILE
+                    : stance == dev.primordia.core.faction.Stance.ALLIED ? Relation.ALLY : null;
+            if (here != null) r = r == null ? here : r.combine(here);
+        }
+        return r;
+    }
+
     // ---- extension points ----------------------------------------------------------------------------------
 
     /**
@@ -106,6 +137,8 @@ public final class Claims {
     public static Relation relation(MinecraftServer server, UUID player, Claimant owner) {
         Relation r = builtIn(server, player, owner);
         if (r == Relation.MEMBER) return r;
+        Relation ledger = ledgerRelation(server, player, owner);
+        if (ledger != null) r = r.combine(ledger);
         for (ClaimRules.Relations extra : extraRelations) {
             Relation other = extra.relation(player, owner);
             if (other != null) r = r.combine(other);

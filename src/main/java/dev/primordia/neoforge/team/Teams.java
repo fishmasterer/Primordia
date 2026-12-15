@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.team;
 
 import dev.primordia.core.team.TeamRoster;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -130,6 +131,10 @@ public final class Teams {
             }
             case JOINED -> {
                 d.setDirty();
+                d.roster.teamOf(from.getUUID()).ifPresent(team -> {
+                    Relations.joinTeam(from.server, team, from.getUUID());
+                    Relations.joinTeam(from.server, team, to.getUUID());
+                });
                 String newcomer = fromHadTeam ? toName : fromName;
                 for (ServerPlayer o : onlineTeammates(from)) {
                     if (o != to) o.sendSystemMessage(Component.literal(newcomer + " joined your team.").withStyle(ChatFormatting.GREEN));
@@ -150,7 +155,13 @@ public final class Teams {
     public static void leave(ServerPlayer p) {
         if (scoreboardMode()) return;
         var d = data(p.server);
+        var team = d.roster.teamOf(p.getUUID());
         var rest = d.roster.leave(p.getUUID());
+        team.ifPresent(t -> {
+            Relations.leaveTeam(p.server, t, p.getUUID());
+            // A team that's gone takes its relations and loyalty bars with it.
+            if (!d.roster.teams().containsKey(t)) Relations.forget(p.server, dev.primordia.core.faction.Side.team(t));
+        });
         if (rest.isEmpty()) { sendInfo(p); return; }
         d.setDirty();
         p.sendSystemMessage(Component.literal("You left your team.").withStyle(ChatFormatting.GRAY));

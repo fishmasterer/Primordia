@@ -77,6 +77,29 @@ public final class WorldGameTests {
         helper.succeed();
     }
 
+    /** The relations ledger feeds claims: war shuts even open land, an alliance makes an ally. */
+    @GameTest(template = "floor", batch = "world")
+    public static void warAndAlliancesReachClaims(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        UUID owner = UUID.randomUUID(), enemy = UUID.randomUUID(), friend = UUID.randomUUID();
+        Claimant land = Claimant.player(owner);
+        ChunkRef c = new ChunkRef("minecraft:overworld", 900_011, -900_011);
+        Claims.map(server).forceUnclaim(c);
+        Claims.claim(server, c, land, 0, null);
+        Claims.setPolicy(server, land, dev.primordia.core.claim.ClaimPolicy.DEFAULT.with(Relation.OUTSIDER, ClaimAction.USE, true));
+        var ownerSide = dev.primordia.core.faction.Side.player(owner);
+        dev.primordia.neoforge.faction.Relations.setStance(server, dev.primordia.core.faction.Side.player(enemy), ownerSide, dev.primordia.core.faction.Stance.WAR);
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.player(friend), ownerSide, 100);
+        var allied = dev.primordia.neoforge.faction.Relations.setStance(server, dev.primordia.core.faction.Side.player(friend), ownerSide, dev.primordia.core.faction.Stance.ALLIED);
+        helper.assertTrue(Claims.may(server, UUID.randomUUID(), c, ClaimAction.USE), "Open to outsiders");
+        helper.assertTrue(Claims.relation(server, enemy, land) == Relation.HOSTILE, "War makes them hostile");
+        helper.assertFalse(Claims.may(server, enemy, c, ClaimAction.USE), "Enemies are shut out");
+        helper.assertTrue(Claims.relation(server, friend, land) == Relation.ALLY, "Alliance makes an ally: " + allied);
+        helper.assertTrue(Claims.may(server, friend, c, ClaimAction.OPEN_CONTAINERS), "Allies may open containers");
+        Claims.releaseAll(server, land);
+        helper.succeed();
+    }
+
     /** The claim map answers for chunks nobody has loaded. */
     @GameTest(template = "floor", batch = "world")
     public static void claimsAnswerForUnloadedChunks(GameTestHelper helper) {

@@ -5,7 +5,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.social.SocialRules;
-import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
@@ -87,16 +87,14 @@ public final class Social {
 
     public static Reputation.Band band(Player p, CreatureEntity c) {
         if (!(p instanceof ServerPlayer sp)) return Reputation.Band.NEUTRAL;
-        return Reputation.band(Evolution.get(sp).reputationWith(species(c)));
+        return Relations.band(sp, species(c));
     }
 
     public static void changeReputation(ServerPlayer p, CreatureEntity c, int delta) {
         String s = species(c);
         if (s.isEmpty()) return;
-        EvolutionData d = Evolution.get(p);
-        Reputation.Band before = Reputation.band(d.reputationWith(s));
-        Evolution.set(p, d.changeReputation(s, delta));
-        Reputation.Band after = Reputation.band(Evolution.get(p).reputationWith(s));
+        var change = Relations.changeStanding(p, s, delta);
+        Reputation.Band before = change.before().band(), after = change.after().band();
         if (after != before) {
             p.displayClientMessage(Component.literal(c.getName().getString() + "s now see you as " + after.displayName.toLowerCase())
                     .withStyle(after.ordinal() > before.ordinal() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
@@ -112,7 +110,7 @@ public final class Social {
 
     /** First meeting bonus, shared by both routes. */
     private static void firstMeeting(ServerPlayer p, CreatureEntity c) {
-        if (!Evolution.get(p).hasMet(species(c))) {
+        if (!Relations.hasMet(p, species(c))) {
             Progression.giveDna(p, SocialRules.NEW_SPECIES_DNA, "new species: " + c.getName().getString());
         }
         dev.primordia.neoforge.data.Journals.met(p, species(c), c.getName().getString());

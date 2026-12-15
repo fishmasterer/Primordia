@@ -4,22 +4,20 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.progress.StageGoals;
 
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
  * Progress that only means something in the creature stage (split out of {@code EvolutionData} in 0.12.0).
+ * Standing with wild species moved to the world's relations ledger later in 0.12.0.
  *
- * @param reputation   standing with each wild species (by species id), -100 to +100
  * @param socialActs   befriends, gifts and peaceful wins, for the end-of-stage play style
  * @param predatorActs wild creatures and alphas defeated, for the end-of-stage play style
  * @param goals        the creature-stage goal: style, apex, alphas, lair
  */
-public record CreatureProgress(Map<String, Integer> reputation, int socialActs, int predatorActs, Goals goals) {
-    public static final CreatureProgress NEW = new CreatureProgress(Map.of(), 0, 0, Goals.NONE);
+public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
+    public static final CreatureProgress NEW = new CreatureProgress(0, 0, Goals.NONE);
 
     /**
      * The creature-stage goal (0.10.0).
@@ -62,27 +60,16 @@ public record CreatureProgress(Map<String, Integer> reputation, int socialActs, 
     }
 
     public static final Codec<CreatureProgress> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("reputation", Map.of()).forGetter(CreatureProgress::reputation),
             Codec.INT.optionalFieldOf("social_acts", 0).forGetter(CreatureProgress::socialActs),
             Codec.INT.optionalFieldOf("predator_acts", 0).forGetter(CreatureProgress::predatorActs),
             Goals.CODEC.optionalFieldOf("goals", Goals.NONE).forGetter(CreatureProgress::goals)
     ).apply(i, CreatureProgress::new));
 
-    public CreatureProgress {
-        reputation = Map.copyOf(reputation);
-    }
-
-    public CreatureProgress changeReputation(String species, int delta) {
-        Map<String, Integer> m = new HashMap<>(reputation);
-        m.put(species, dev.primordia.core.social.Reputation.clamp(m.getOrDefault(species, 0) + delta));
-        return new CreatureProgress(m, socialActs, predatorActs, goals);
-    }
-
     public CreatureProgress addActs(int social, int predator) {
-        return new CreatureProgress(reputation, socialActs + social, predatorActs + predator, goals);
+        return new CreatureProgress(socialActs + social, predatorActs + predator, goals);
     }
 
     public CreatureProgress withGoals(Goals g) {
-        return new CreatureProgress(reputation, socialActs, predatorActs, g);
+        return new CreatureProgress(socialActs, predatorActs, g);
     }
 }

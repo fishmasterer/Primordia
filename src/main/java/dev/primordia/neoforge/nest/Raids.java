@@ -137,7 +137,7 @@ public final class Raids {
         SpeciesRegistry registry = SpeciesRegistry.get(p.server);
         Set<String> wild = new HashSet<>();
         for (var sp : registry.all()) if (sp.wild()) wild.add(sp.id().toString());
-        Optional<String> species = RaidRules.raidingSpecies(Evolution.get(p).reputation(), wild);
+        Optional<String> species = RaidRules.raidingSpecies(dev.primordia.neoforge.faction.Relations.speciesStandings(p), wild);
         NestBlockEntity nest = Nests.home(p);
         if (species.isEmpty() || nest == null) return;
         var entry = registry.find(species.get()).orElseThrow();
@@ -211,10 +211,9 @@ public final class Raids {
 
     /** Wild creatures of a species allied with the owner turn on the raiders. */
     private static void rallyAllies(ServerLevel level, ServerPlayer owner, Vec3 centre, List<CreatureEntity> raiders) {
-        var rep = Evolution.get(owner);
         for (CreatureEntity a : level.getEntitiesOfClass(CreatureEntity.class, new AABB(centre, centre).inflate(RaidRules.ALLY_RANGE),
                 a -> a.isAlive() && !a.isTame() && a.getTarget() == null && !a.getTags().contains(RAIDER_TAG)
-                        && Reputation.band(rep.reputationWith(Social.species(a))) == Reputation.Band.ALLIED)) {
+                        && dev.primordia.neoforge.faction.Relations.band(owner, Social.species(a)) == Reputation.Band.ALLIED)) {
             CreatureEntity nearest = null;
             for (CreatureEntity r : raiders) if (nearest == null || a.distanceToSqr(r) < a.distanceToSqr(nearest)) nearest = r;
             a.setTarget(nearest);
