@@ -192,6 +192,9 @@ ended by impressing.
 - Check the "no frustration" list for wild creatures: readable wind-ups, one hook per part.
   Wind-ups done in 0.11.6: a wild creature growls and shows angry puffs for 0.4 s before each strike, and misses
   if you step back in time. Tamed pack members still strike at once.
+  One hook per part, done in 0.11.7: quills prick whoever hits them, a tail club swipes attackers behind it, jumper
+  legs crouch and pounce from 4 to 9 blocks, and glowing eyes spot you from further at night (and give a player
+  night vision in the dark). Other parts' hooks are their stats and existing abilities.
 
 **Checkpoint F:** the run above. When it passes, the creature stage is signed off and public alpha testing can
 start.

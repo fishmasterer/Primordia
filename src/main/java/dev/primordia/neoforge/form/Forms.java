@@ -289,6 +289,10 @@ public final class Forms {
         }
         if (ab.contains(Abilities.SWIM) && p.isInWater())
             p.addEffect(new MobEffectInstance(MobEffects.WATER_BREATHING, 60, 0, true, false));
+        // Glowing eyes see in the dark (kept above 10 s so night vision never flickers).
+        if (ab.contains(Abilities.NIGHT_EYES) && p.tickCount % 40 == 0
+                && p.level().getMaxLocalRawBrightness(p.blockPosition()) < 8)
+            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 260, 0, true, false));
         if (ab.contains(Abilities.INTIMIDATE) && p.tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             for (Monster m : p.level().getEntitiesOfClass(Monster.class, p.getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
                 if (m.getTarget() == p) {
@@ -323,6 +327,8 @@ public final class Forms {
             e.setCanceled(true);
             return;
         }
+        if (e.getEntity() instanceof ServerPlayer victim && isEvolved(victim) && e.getAmount() > 0)
+            dev.primordia.neoforge.entity.PartHooks.onHurt(victim, abilities(victim), e.getSource());
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
             if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
