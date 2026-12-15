@@ -116,6 +116,7 @@ public final class CoreTests {
         socialPath();
         stageGoal();
         editorManipulation();
+        partHooks();
         movementFeel();
         bodyFit();
         teams();
@@ -1137,6 +1138,45 @@ public final class CoreTests {
         pen.update(0.05, 0, 0, true, 0.1, 1.2, 2);
         for (int i = 0; i < 40; i++) { pen.update(0.05, 0, 0, false, 0.1, 1.2, 2); peak = Math.max(peak, pen.y); }
         check("jump height follows the jump stat (" + String.format("%.2f", peak) + ")", Math.abs(peak - 1.2) < 0.25 && pen.y == 0);
+    }
+
+    // ---- 0.12.0 one hook per part -----------------------------------------------------------------------
+
+    static void partHooks() {
+        var R = dev.primordia.core.companion.CompanionRules.class;
+        // Facing +z (yaw 0): something at -z is behind, at +z or to the side is not.
+        check("behind: straight back", dev.primordia.core.companion.CompanionRules.isBehind(0, 0, -2) && R != null);
+        check("not behind: in front or beside", !dev.primordia.core.companion.CompanionRules.isBehind(0, 0, 2)
+                && !dev.primordia.core.companion.CompanionRules.isBehind(0, 2, 0) && !dev.primordia.core.companion.CompanionRules.isBehind(0, -2, 0));
+        // Yaw 90 faces -x, so +x is behind.
+        check("behind follows the facing", dev.primordia.core.companion.CompanionRules.isBehind(90, 2, 0)
+                && !dev.primordia.core.companion.CompanionRules.isBehind(90, -2, 0));
+        int ticks = dev.primordia.core.companion.CompanionRules.flightTicks();
+        check("a pounce stays in the air 8 to 16 ticks (" + ticks + ")", ticks >= 8 && ticks <= 16);
+        boolean lands = true;
+        for (double d = dev.primordia.core.companion.CompanionRules.POUNCE_MIN; d <= dev.primordia.core.companion.CompanionRules.POUNCE_MAX; d += 1) {
+            double v = dev.primordia.core.companion.CompanionRules.pounceSpeed(d), x = 0;
+            for (int i = 0; i < ticks; i++) { x += v; v *= 0.91; }
+            if (Math.abs(x - d) > 0.5) { lands = false; System.out.println("  pounce for " + d + " lands at " + x); }
+        }
+        check("pounces land within half a block of the aim, 4 to 9 blocks", lands);
+        // Every part with a hook names an ability the game knows.
+        var known = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE, dev.primordia.core.companion.Abilities.SPRINT,
+                dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
+                dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
+                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES);
+        boolean allKnown = true;
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
+            for (var f : files.toList()) {
+                var m = java.util.regex.Pattern.compile("\"(primordia:[a-z_]+)\"").matcher(java.nio.file.Files.readString(f));
+                String json = java.nio.file.Files.readString(f);
+                int ab = json.indexOf("\"abilities\"");
+                if (ab < 0) continue;
+                var am = java.util.regex.Pattern.compile("\"(primordia:[a-z_]+)\"").matcher(json.substring(ab, json.indexOf(']', ab)));
+                while (am.find()) if (!known.contains(am.group(1))) { allKnown = false; System.out.println("  unknown ability " + am.group(1) + " in " + f.getFileName()); }
+            }
+        } catch (java.io.IOException e) { allKnown = false; }
+        check("every part ability is one the game implements", allKnown);
     }
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------

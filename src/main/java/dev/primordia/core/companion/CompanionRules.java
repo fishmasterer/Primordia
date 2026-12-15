@@ -23,6 +23,53 @@ public final class CompanionRules {
     public static final double INTIMIDATE_RADIUS = 6;
     public static final int INTIMIDATE_INTERVAL_TICKS = 40;
 
+    // ---- one hook per part (0.12.0): each visible part tells you one thing it does ---------------------
+
+    /** primordia:thorns: damage back to whoever lands a melee hit. */
+    public static final float THORNS_DAMAGE = 2;
+    /** primordia:tail_swipe: damage, knockback and cooldown when hit from behind. */
+    public static final float TAIL_SWIPE_DAMAGE = 3;
+    public static final double TAIL_SWIPE_KNOCKBACK = 1.2;
+    public static final int TAIL_SWIPE_COOLDOWN_TICKS = 60;
+    /** primordia:pounce: range (blocks), crouch before the leap (a readable tell) and cooldown. */
+    public static final double POUNCE_MIN = 4, POUNCE_MAX = 9;
+    public static final int POUNCE_CROUCH_TICKS = 10, POUNCE_COOLDOWN_TICKS = 100;
+    /** Upward speed of a pounce, in blocks per tick. */
+    public static final double POUNCE_UP = 0.45;
+    /** primordia:night_eyes: how much further it notices you at night. */
+    public static final double NIGHT_EYES_RANGE = 1.5;
+
+    /**
+     * True if a point {@code (dx, dz)} away from a body facing {@code yawDeg} (Minecraft yaw: 0 = +z, 90 = -x)
+     * is behind it: more than about 110 degrees off its facing.
+     */
+    public static boolean isBehind(double yawDeg, double dx, double dz) {
+        double len = Math.hypot(dx, dz);
+        if (len < 1e-6) return false;
+        double fx = -Math.sin(Math.toRadians(yawDeg)), fz = Math.cos(Math.toRadians(yawDeg));
+        return (fx * dx + fz * dz) / len < -0.35;
+    }
+
+    /**
+     * Horizontal speed (blocks per tick) for a pounce to land about {@code distance} blocks away. Mobs lose 9% of
+     * horizontal speed a tick in the air and fall 0.08 a tick², so this solves for the flight of a
+     * {@link #POUNCE_UP} jump.
+     */
+    public static double pounceSpeed(double distance) {
+        int ticks = flightTicks();
+        double sum = 0, k = 1;
+        for (int i = 0; i < ticks; i++) { sum += k; k *= 0.91; }
+        return Math.min(1.6, distance / sum);
+    }
+
+    /** Ticks a pounce stays airborne before landing back at its take-off height. */
+    public static int flightTicks() {
+        double y = 0, vy = POUNCE_UP;
+        int t = 0;
+        do { y += vy; vy = (vy - 0.08) * 0.98; t++; } while (y > 0 && t < 200);
+        return t;
+    }
+
     // ---- your own body ---------------------------------------------------------------------------------
 
     /**
