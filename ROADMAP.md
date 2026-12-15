@@ -183,6 +183,12 @@ ended by impressing.
 - The owner, or the owner and a friend, plays a new world to stage completion. The target is 8 to 10 hours, a
   new level every 1 to 3 hours, and hunting and impressing within 20% of each other.
 - Tune from that run. No new systems.
+- Done ahead of the run, in 0.11.1 (model side only): migration DNA cut from 100/150/200 to 50/75/100, which
+  removes the spikes in hours 2, 3 and 5 (herd capacity stays the real reward). Level thresholds moved to
+  500 / 1,350 / 2,950 / 4,950 so the model reaches levels at 0.7, 2.0, 4.6 and 8.0 hours. The route check now
+  counts the sample a kill can drop, and the impress multiplier went from 3 to 4 to keep the two routes level
+  (ratio 1.0). The model now checks every one of 12 hours stays between 400 and 700 DNA (lowest 540, highest
+  699). The last level gap is 3.4 hours, a little over "1 to 3"; the run decides whether that matters.
 - Check the "no frustration" list for wild creatures: readable wind-ups, one hook per part.
 
 **Checkpoint F:** the run above. When it passes, the creature stage is signed off and public alpha testing can
@@ -218,6 +224,9 @@ Scope for 0.13.0:
    snapped to sockets on the procedural body. The existing 34 parts move to it.
 3. Editor picking and dragging: point at a part to select it, drag it over the body surface, symmetry on by
    default, undo and redo.
+   Done early in 0.11.2 on the current box parts, along with resize handles and scroll, a spine stretch from
+   either end, per-section body thickness by scroll, and a test pen (walk the draft with W/A/S/D and Space).
+   Visuals stay plain until the UI sprite kit lands.
 
 Later, in this order, fitted between stages: grayscale part textures recoloured by the genome's paint,
 generated body patterns, joint caps and tapering, per-part animation clips, part handles and spine dragging,
