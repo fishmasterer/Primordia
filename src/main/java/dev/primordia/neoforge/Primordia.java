@@ -156,6 +156,7 @@ public final class Primordia {
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
+        dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
 
         modBus.addListener(Primordia::attributes);
@@ -241,6 +242,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseAbilityPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncFormPayload.TYPE, dev.primordia.neoforge.network.SyncFormPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncForm(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncContent(msg, ctx));

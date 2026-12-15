@@ -1,0 +1,102 @@
+package dev.primordia.core.anim;
+
+import java.util.List;
+import java.util.function.Function;
+
+/**
+ * Distance level of detail for creature meshes, so a crowd of one species costs little more than one creature.
+ *
+ * <ul>
+ *   <li>{@link Tier#FULL} (near): a fresh pose every frame, feet raycast to the ground, face tracking.</li>
+ *   <li>{@link Tier#REDUCED} (mid): the posed mesh is rebuilt once per game tick instead of every frame (the body
+ *       itself still moves smoothly; only limb poses step at 20 Hz).</li>
+ *   <li>{@link Tier#KEYFRAME} (far): no per-creature mesh at all. Each species keeps {@link #WALK_FRAMES} walk
+ *       poses and one idle pose, built once, and a creature borrows the one nearest its step phase.</li>
+ * </ul>
+ *
+ * Distances grow with the creature's scale, so a big apex keeps its detail as far as it looks big.
+ */
+public final class MeshLod {
+    private MeshLod() {}
+
+    public enum Tier { FULL, REDUCED, KEYFRAME }
+
+    /** Blocks (at scale 1) out to which a creature gets {@link Tier#FULL} detail. */
+    public static final double FULL_DISTANCE = 24;
+    /** Blocks (at scale 1) out to which a creature gets {@link Tier#REDUCED} detail; past it, keyframes. */
+    public static final double REDUCED_DISTANCE = 48;
+    /** Walk poses cached per species for the keyframe tier. */
+    public static final int WALK_FRAMES = 8;
+
+    public static Tier tier(double distanceSq, double scale) {
+        double s = Math.max(1, scale);
+        if (distanceSq < sq(FULL_DISTANCE * s)) return Tier.FULL;
+        if (distanceSq < sq(REDUCED_DISTANCE * s)) return Tier.REDUCED;
+        return Tier.KEYFRAME;
+    }
+
+    /** Which cached walk pose stands in for a step phase: 0..WALK_FRAMES-1, or WALK_FRAMES for the idle pose. */
+    public static int keyframe(CreatureRig.Motion m) {
+        if (m == null || m.moving() < 0.5) return WALK_FRAMES;
+        double p = m.cyclePhase() - Math.floor(m.cyclePhase());
+        return (int) Math.floor(p * WALK_FRAMES + 0.5) % WALK_FRAMES;
+    }
+
+    /** The motion a keyframe was built from: a plain walk at that phase, or standing still. */
+    public static CreatureRig.Motion keyframeMotion(int frame) {
+        if (frame >= WALK_FRAMES) return new CreatureRig.Motion(0, 0, 0, 0);
+        return new CreatureRig.Motion((double) frame / WALK_FRAMES, 0, 0, 1);
+    }
+
+    /** A pose and the boxes built from it. */
+    public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) {}
+
+    /**
+     * One species' far-distance poses, built lazily from {@code build} (motion to boxes) and kept until the
+     * species is dropped. Safe to share between every creature with the same genome.
+     */
+    public static final class Keyframes {
+        private final Function<CreatureRig.Motion, Posed> build;
+        private final Posed[] frames = new Posed[WALK_FRAMES + 1];
+
+        public Keyframes(Function<CreatureRig.Motion, Posed> build) { this.build = build; }
+
+        public Posed get(CreatureRig.Motion m) {
+            int k = keyframe(m);
+            Posed f = frames[k];
+            if (f == null) {
+                Posed b = build.apply(keyframeMotion(k));
+                frames[k] = f = new Posed(b.pose(), List.copyOf(b.boxes()));
+            }
+            return f;
+        }
+
+        /** How many poses have been built so far (for tests and the debug overlay). */
+        public int built() {
+            int n = 0;
+            for (Posed f : frames) if (f != null) n++;
+            return n;
+        }
+    }
+
+    /**
+     * One creature's last mid-distance mesh, reused until the game tick changes.
+     */
+    public static final class TickCache {
+        private Posed posed;
+        private long tick = Long.MIN_VALUE;
+
+        /** The cached mesh if it was built this tick, else null. */
+        public Posed get(long gameTick) { return gameTick == tick ? posed : null; }
+
+        public Posed put(long gameTick, Posed p) {
+            tick = gameTick;
+            posed = p;
+            return p;
+        }
+
+        public void invalidate() { tick = Long.MIN_VALUE; posed = null; }
+    }
+
+    private static double sq(double v) { return v * v; }
+}

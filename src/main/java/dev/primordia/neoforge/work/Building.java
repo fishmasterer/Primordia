@@ -1,0 +1,362 @@
+package dev.primordia.neoforge.work;
+
+import com.mojang.logging.LogUtils;
+import dev.primordia.core.ownership.OwnershipRules;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.JobRules;
+import dev.primordia.core.work.MaterialStore;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.ownership.Ownership;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.gameevent.GameEvent;
+import org.slf4j.Logger;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** Placing blueprints in the world: one step at a time for builders, or all at once for camps and op commands. */
+public final class Building {
+    private static final Logger LOG = LogUtils.getLogger();
+    private Building() {}
+
+    /** What happened when a builder tried a step. */
+    public enum StepResult { DONE, NEEDS_MATERIAL, SKIPPED }
+
+    // ---- blueprint → world ---------------------------------------------------------------------------------
+
+    private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
+    private static final Map<Blueprint, List<Blueprint.Placement>[]> ORDERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
+    /** The steps of an order's blueprint, turned. Empty if the blueprint is gone (datapack removed). */
+    @SuppressWarnings("unchecked")
+    public static List<Blueprint.Placement> steps(Blueprint bp, int turns) {
+        List<Blueprint.Placement>[] byTurn = ORDERS.computeIfAbsent(bp, b -> new List[4]);
+        int t = Math.floorMod(turns, 4);
+        if (byTurn[t] == null) byTurn[t] = bp.buildOrder(t);
+        return byTurn[t];
+    }
+
+    public static BlockPos posOf(WorkOrder o, Blueprint.Placement p) {
+        return new BlockPos(o.x() + p.x(), o.y() + p.y(), o.z() + p.z());
+    }
+
+    /** "minecraft:oak_log[axis=y]" as a block state; a bad state string falls back to the block's default. */
+    public static Optional<BlockState> stateOf(String block) {
+        return STATES.computeIfAbsent(block, b -> {
+            try {
+                return Optional.of(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), b, false).blockState());
+            } catch (Exception e) {
+                ResourceLocation rl = ResourceLocation.tryParse(Blueprint.blockId(b));
+                if (rl == null || !BuiltInRegistries.BLOCK.containsKey(rl)) return Optional.empty();
+                LOG.warn("Blueprint block {} has bad states, using the default: {}", b, e.getMessage());
+                return Optional.of(BuiltInRegistries.BLOCK.get(rl).defaultBlockState());
+            }
+        });
+    }
+
+    /** Is the world already right at this step? Only the states the blueprint names are compared. */
+    public static boolean matches(ServerLevel level, BlockPos pos, String block) {
+        BlockState have = level.getBlockState(pos);
+        if (Blueprint.blockId(block).equals(Blueprint.AIR)) return have.isAir();
+        Optional<BlockState> want = stateOf(block);
+        if (want.isEmpty()) return true;
+        if (have.getBlock() != want.get().getBlock()) return false;
+        Map<String, String> named = Blueprint.states(block);
+        for (Property<?> p : want.get().getProperties()) {
+            if (named.containsKey(p.getName()) && !have.getValue(p).equals(want.get().getValue(p))) return false;
+        }
+        return true;
+    }
+
+    /** Something a builder must not or cannot replace: bedrock-like blocks, containers and other block entities. */
+    public static boolean blocked(ServerLevel level, BlockPos pos, String block) {
+        if (!level.isInWorldBounds(pos)) return true;
+        BlockState have = level.getBlockState(pos);
+        if (have.isAir()) return false;
+        if (have.getDestroySpeed(level, pos) < 0) return true;
+        return level.getBlockEntity(pos) != null;
+    }
+
+    /** Right already, or impossible: either way builders move on. */
+    public static boolean settled(ServerLevel level, WorkOrder o, Blueprint.Placement p) {
+        BlockPos pos = posOf(o, p);
+        if (!level.isLoaded(pos)) return false;
+        return matches(level, pos, p.block()) || blocked(level, pos, p.block());
+    }
+
+    /** The item a block costs; air for blocks with no item (paid for free). */
+    public static Item costOf(BlockState state) {
+        return state.getBlock().asItem();
+    }
+
+    public static String itemId(Item item) {
+        return BuiltInRegistries.ITEM.getKey(item).toString();
+    }
+
+    /**
+     * Does step {@code index} of the order: clears the spot (the old block drops), takes one item from
+     * {@code store} unless the order is free, and places the block. Doors, beds and tall plants get their other half.
+     */
+    public static StepResult step(ServerLevel level, WorkOrder o, int index, Blueprint.Placement p, MaterialStore store,
+                                  Entity builder) {
+        BlockPos pos = posOf(o, p);
+        if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir())) {
+            o.stepDone(index);
+            return StepResult.SKIPPED;
+        }
+        if (p.isAir()) {
+            clear(level, pos, builder);
+            o.stepDone(index);
+            return StepResult.DONE;
+        }
+        Optional<BlockState> want = stateOf(p.block());
+        if (want.isEmpty()) {
+            o.stepDone(index);
+            return StepResult.SKIPPED;
+        }
+        Item cost = costOf(want.get());
+        if (!o.free() && cost != Items.AIR) {
+            String id = itemId(cost);
+            if (store.take(id, 1) < 1) {
+                o.waitFor(id);
+                return StepResult.NEEDS_MATERIAL;
+            }
+        }
+        if (!level.getBlockState(pos).isAir()) clear(level, pos, builder);
+        place(level, pos, want.get(), cost, builder);
+        o.stepDone(index);
+        return StepResult.DONE;
+    }
+
+    /**
+     * Builders follow the land claims (0.11.11): a player's order may only change blocks where that player may
+     * break and place. Group-owned orders (tribes, towns) are checked as their claim owner by the claims system
+     * itself, so only player orders are checked here.
+     */
+    public static boolean claimAllows(ServerLevel level, WorkOrder o, BlockPos pos, boolean clearing) {
+        if (o.owner().isGroup()) return true;
+        var where = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), pos);
+        boolean mayBreak = dev.primordia.neoforge.claim.Claims.may(level.getServer(), o.owner().id(), where, dev.primordia.core.claim.ClaimAction.BREAK);
+        if (clearing) return mayBreak;
+        return mayBreak && dev.primordia.neoforge.claim.Claims.may(level.getServer(), o.owner().id(), where, dev.primordia.core.claim.ClaimAction.PLACE);
+    }
+
+    private static void clear(ServerLevel level, BlockPos pos, Entity builder) {
+        if (level.getBlockState(pos).getFluidState().isSource() && level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        } else {
+            level.destroyBlock(pos, true, builder);
+        }
+    }
+
+    private static void place(ServerLevel level, BlockPos pos, BlockState want, Item cost, Entity builder) {
+        BlockState state = Block.updateFromNeighbourShapes(want, level, pos);
+        level.setBlock(pos, state, Block.UPDATE_ALL);
+        Block b = state.getBlock();
+        if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock) {
+            b.setPlacedBy(level, pos, state, null, new ItemStack(cost));
+        }
+        var sound = state.getSoundType(level, pos, builder);
+        level.playSound(null, pos, sound.getPlaceSound(), SoundSource.BLOCKS, (sound.getVolume() + 1) / 2, sound.getPitch() * 0.8f);
+        level.gameEvent(GameEvent.BLOCK_PLACE, pos, GameEvent.Context.of(builder, state));
+    }
+
+    /** Places a whole blueprint at once, free (wild tribe camps, op commands). Returns blocks changed. */
+    public static int placeAll(ServerLevel level, Blueprint bp, BlockPos origin, int turns) {
+        WorkOrder tmp = new WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(new UUID(0, 0)), "",
+                level.dimension().location().toString(), origin.getX(), origin.getY(), origin.getZ(), turns, true);
+        List<Blueprint.Placement> steps = steps(bp, turns);
+        int changed = 0;
+        for (int i = 0; i < steps.size(); i++) {
+            Blueprint.Placement p = steps.get(i);
+            if (settled(level, tmp, p)) continue;
+            BlockPos pos = posOf(tmp, p);
+            if (p.isAir()) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            } else {
+                Optional<BlockState> want = stateOf(p.block());
+                if (want.isEmpty()) continue;
+                BlockState state = Block.updateFromNeighbourShapes(want.get(), level, pos);
+                level.setBlock(pos, state, Block.UPDATE_ALL);
+                Block b = state.getBlock();
+                if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock)
+                    b.setPlacedBy(level, pos, state, null, new ItemStack(costOf(state)));
+            }
+            changed++;
+        }
+        return changed;
+    }
+
+    // ---- materials ---------------------------------------------------------------------------------------
+
+    /** Chests and barrels within {@code radius} blocks of {@code center}, nearest first. */
+    public static List<Container> containers(ServerLevel level, BlockPos center, int radius) {
+        List<BlockEntity> found = new ArrayList<>();
+        ChunkPos lo = new ChunkPos(center.offset(-radius, 0, -radius)), hi = new ChunkPos(center.offset(radius, 0, radius));
+        for (int cx = lo.x; cx <= hi.x; cx++) {
+            for (int cz = lo.z; cz <= hi.z; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                for (BlockEntity be : level.getChunk(cx, cz).getBlockEntities().values()) {
+                    if (!(be instanceof ChestBlockEntity || be instanceof BarrelBlockEntity)) continue;
+                    if (be.getBlockPos().distSqr(center) <= (double) radius * radius) found.add(be);
+                }
+            }
+        }
+        found.sort(java.util.Comparator.comparingDouble(be -> be.getBlockPos().distSqr(center)));
+        List<Container> out = new ArrayList<>(found.size());
+        for (BlockEntity be : found) out.add((Container) be);
+        return out;
+    }
+
+    /** Items in containers, by item id. */
+    public static MaterialStore storeOf(List<Container> containers) {
+        return new MaterialStore() {
+            @Override
+            public int count(String itemId) {
+                Item item = item(itemId);
+                int n = 0;
+                for (Container c : containers) n += c.countItem(item);
+                return n;
+            }
+
+            @Override
+            public int take(String itemId, int want) {
+                Item item = item(itemId);
+                int got = 0;
+                for (Container c : containers) {
+                    for (int s = 0; s < c.getContainerSize() && got < want; s++) {
+                        ItemStack st = c.getItem(s);
+                        if (!st.is(item)) continue;
+                        int n = Math.min(want - got, st.getCount());
+                        st.shrink(n);
+                        got += n;
+                        c.setChanged();
+                    }
+                    if (got >= want) break;
+                }
+                return got;
+            }
+        };
+    }
+
+    private static Item item(String id) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        return rl == null ? Items.AIR : BuiltInRegistries.ITEM.get(rl);
+    }
+
+    /** A group stockpile within this many blocks of a site pays for blocks the site chests don't have. */
+    public static final int GROUP_RANGE = 128;
+    /** Stockpile MATERIALS units one block costs. */
+    public static final long MATERIALS_PER_BLOCK = 1;
+
+    /**
+     * Where an order's builders get materials: first the chests and barrels around the site (the exact item), then
+     * the stockpiles of the owner's groups nearby, at {@link #MATERIALS_PER_BLOCK} MATERIALS a block whatever the block.
+     * Site chests go first so items a player put out on purpose are used before the shared stores.
+     */
+    public static MaterialStore storeFor(ServerLevel level, WorkOrder o) {
+        if (o.free()) return MaterialStore.FREE;
+        MaterialStore chests = storeOf(containers(level, new BlockPos(o.x(), o.y(), o.z()), JobRules.SUPPLY_RADIUS));
+        return MaterialStore.chain(List.of(chests, groupStore(level, o)));
+    }
+
+    /** The owner's group stockpiles near the site, nearest first, as a store that takes MATERIALS for any block. */
+    static MaterialStore groupStore(ServerLevel level, WorkOrder o) {
+        var groups = dev.primordia.neoforge.sim.GroupRegistry.get(level.getServer());
+        List<UUID> ids = groups.ownedBy(o.owner()).stream()
+                .filter(g -> g.dimension().equals(o.dimension()))
+                .filter(g -> o.distanceSq(g.x(), o.y(), g.z()) <= (double) GROUP_RANGE * GROUP_RANGE)
+                .sorted(java.util.Comparator.comparingDouble(g -> o.distanceSq(g.x(), o.y(), g.z())))
+                .map(dev.primordia.core.sim.SimGroup::id).toList();
+        return new MaterialStore() {
+            @Override
+            public int count(String itemId) {
+                long n = 0;
+                for (UUID id : ids) n += groups.find(id).map(g -> g.stock().amount(dev.primordia.core.sim.Resource.MATERIALS)).orElse(0L);
+                return (int) Math.min(Integer.MAX_VALUE, n / MATERIALS_PER_BLOCK);
+            }
+
+            @Override
+            public int take(String itemId, int n) {
+                int got = 0;
+                for (UUID id : ids) {
+                    while (got < n && groups.withdraw(id, Map.of(dev.primordia.core.sim.Resource.MATERIALS, MATERIALS_PER_BLOCK))) got++;
+                    if (got >= n) break;
+                }
+                return got;
+            }
+        };
+    }
+
+    /** Blocks still to be paid for, by item id: for the "needs" message and the plans tooltip. */
+    public static Map<String, Integer> remainingCost(ServerLevel level, WorkOrder o, Blueprint bp) {
+        Map<String, Integer> need = new java.util.TreeMap<>();
+        for (Blueprint.Placement p : steps(bp, o.turns())) {
+            if (p.isAir() || settled(level, o, p)) continue;
+            stateOf(p.block()).map(Building::costOf).filter(i -> i != Items.AIR)
+                    .ifPresent(i -> need.merge(itemId(i), 1, Integer::sum));
+        }
+        return need;
+    }
+
+    // ---- telling owners ------------------------------------------------------------------------------------
+
+    private static final Map<UUID, Long> LAST_NAG = new HashMap<>();
+
+    /** Tells every online player who leads the order's owner. */
+    public static void tell(MinecraftServer server, WorkOrder o, Component msg) {
+        for (UUID id : OwnershipRules.controllers(o.owner(), Ownership.world(server))) {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null) p.sendSystemMessage(msg);
+        }
+    }
+
+    /** "The Small hut needs Oak Planks": at most once a minute per order. */
+    public static void nag(ServerLevel level, WorkOrder o, String name) {
+        long now = level.getGameTime();
+        Long last = LAST_NAG.get(o.id());
+        if (last != null && now - last < 1200) return;
+        LAST_NAG.put(o.id(), now);
+        Component item = Component.translatable(item(o.waitingFor()).getDescriptionId());
+        tell(level.getServer(), o, Component.literal("The " + name + " at " + o.x() + ", " + o.y() + ", " + o.z() + " needs ")
+                .append(item).append(" in a chest or barrel nearby").withStyle(ChatFormatting.YELLOW));
+    }
+
+    public static void finished(ServerLevel level, WorkOrder o, String name) {
+        LAST_NAG.remove(o.id());
+        tell(level.getServer(), o, Component.literal("The " + name + " at " + o.x() + ", " + o.y() + ", " + o.z() + " is finished")
+                .withStyle(ChatFormatting.GREEN));
+        level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), net.minecraft.sounds.SoundEvents.VILLAGER_WORK_MASON,
+                SoundSource.NEUTRAL, 1, 1);
+    }
+}

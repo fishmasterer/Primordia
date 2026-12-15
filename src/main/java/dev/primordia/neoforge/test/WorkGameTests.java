@@ -1,0 +1,191 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.Job;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.Work;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Creature jobs and building (0.12.0): blueprints load, builders build from chests, gatherers fill chests, saves. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class WorkGameTests {
+    private WorkGameTests() {}
+
+    /** A three-plank wall with a torch on top: small enough for the test arena. */
+    static final String WALL = "primordia:gametest_wall";
+
+    static void ensureWall() {
+        if (Blueprints.get(WALL).isPresent()) return;
+        Blueprints.REGISTRY.builtin(WALL, Blueprint.of("Test wall",
+                Map.of("P", "minecraft:oak_planks", "T", "minecraft:torch"),
+                List.of(List.of("PPP"), List.of(" T ")), new int[]{0, 0, 0}));
+    }
+
+    private static void clearArena(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 7; z++)
+            if (!helper.getBlockState(new BlockPos(x, y, z)).isAir()) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+    }
+
+    private static ServerPlayer owner(GameTestHelper helper) {
+        clearArena(helper);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(6, 1, 6)));
+        return p;
+    }
+
+    private static CreatureEntity worker(GameTestHelper helper, ServerPlayer owner, Job job, BlockPos at) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+        c.tame(owner);
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        Work.setJob(c, job);
+        return c;
+    }
+
+    private static ChestBlockEntity chest(GameTestHelper helper, BlockPos rel, ItemStack... items) {
+        helper.setBlock(rel, Blocks.CHEST);
+        ChestBlockEntity chest = (ChestBlockEntity) helper.getBlockEntity(rel);
+        for (int i = 0; i < items.length; i++) chest.setItem(i, items[i]);
+        return chest;
+    }
+
+    private static WorkOrder wallOrder(GameTestHelper helper, ServerPlayer p, BlockPos rel) {
+        ensureWall();
+        BlockPos o = helper.absolutePos(rel);
+        WorkOrder order = new WorkOrder(UUID.randomUUID(), Owner.player(p.getUUID()), WALL,
+                helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, false);
+        helper.assertTrue(WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "order refused");
+        return order;
+    }
+
+    @GameTest(template = "floor")
+    public static void shippedBlueprintsLoad(GameTestHelper helper) {
+        for (String id : List.of("primordia:hut", "primordia:camp", "primordia:watchtower"))
+            helper.assertTrue(Blueprints.get(id).isPresent(), "missing blueprint " + id);
+        helper.assertTrue(Blueprints.get("primordia:hut").get().cost().getOrDefault("minecraft:oak_planks", 0) > 20, "hut needs planks");
+        helper.assertTrue(Blueprints.REGISTRY.lastReport().problems().isEmpty(), "blueprint problems: " + Blueprints.REGISTRY.lastReport().problems());
+        helper.succeed();
+    }
+
+    /** Wild tribe camps and op commands place a whole blueprint at once, turned. */
+    @GameTest(template = "floor")
+    public static void campPlacesAtOnce(GameTestHelper helper) {
+        clearArena(helper);
+        BlockPos origin = helper.absolutePos(new BlockPos(3, 1, 3));
+        int n = Building.placeAll(helper.getLevel(), Blueprints.get("primordia:camp").get(), origin, 1);
+        helper.assertTrue(n > 10, "only " + n + " blocks placed");
+        helper.assertBlockPresent(Blocks.CAMPFIRE, new BlockPos(3, 1, 3));
+        helper.assertBlockPresent(Blocks.TORCH, new BlockPos(0, 2, 0));
+        helper.assertBlockPresent(Blocks.OAK_FENCE, new BlockPos(6, 1, 6));
+        helper.succeed();
+    }
+
+    /** A builder walks over, takes planks and a torch from the chest and builds the wall, solid blocks first. */
+    @GameTest(template = "floor", timeoutTicks = 600)
+    public static void builderBuildsFromTheSiteChest(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        ChestBlockEntity chest = chest(helper, new BlockPos(0, 1, 5), new ItemStack(Items.OAK_PLANKS, 3), new ItemStack(Items.TORCH, 1));
+        WorkOrder order = wallOrder(helper, p, new BlockPos(2, 1, 1));
+        worker(helper, p, Job.BUILDER, new BlockPos(3, 1, 4));
+        helper.succeedWhen(() -> {
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(2, 1, 1));
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(4, 1, 1));
+            helper.assertBlockPresent(Blocks.TORCH, new BlockPos(3, 2, 1));
+            helper.assertTrue(chest.isEmpty(), "chest still has items");
+            helper.assertTrue(order.status() == WorkOrder.Status.DONE, "order is " + order.status());
+        });
+    }
+
+    /** With nothing in the chest the order waits; filling the chest gets it going again. */
+    @GameTest(template = "floor", timeoutTicks = 800)
+    public static void builderWaitsForMaterials(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        ChestBlockEntity chest = chest(helper, new BlockPos(0, 1, 5));
+        WorkOrder order = wallOrder(helper, p, new BlockPos(2, 1, 1));
+        worker(helper, p, Job.BUILDER, new BlockPos(3, 1, 4));
+        helper.runAfterDelay(200, () -> {
+            helper.assertTrue(order.status() == WorkOrder.Status.WAITING, "expected waiting, was " + order.status());
+            helper.assertTrue(order.waitingFor().equals("minecraft:oak_planks"), "waiting for " + order.waitingFor());
+            helper.assertBlockNotPresent(Blocks.OAK_PLANKS, new BlockPos(2, 1, 1));
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 3));
+            chest.setItem(1, new ItemStack(Items.TORCH, 1));
+            helper.succeedWhen(() -> helper.assertTrue(order.status() == WorkOrder.Status.DONE, "order is " + order.status()));
+        });
+    }
+
+    /** Builders stay put when told to stay. */
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void stayPausesTheJob(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        chest(helper, new BlockPos(0, 1, 5), new ItemStack(Items.OAK_PLANKS, 3), new ItemStack(Items.TORCH, 1));
+        WorkOrder order = wallOrder(helper, p, new BlockPos(2, 1, 1));
+        CreatureEntity c = worker(helper, p, Job.BUILDER, new BlockPos(3, 1, 4));
+        c.setOrder(dev.primordia.core.companion.Order.STAY);
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(order.placed() == 0, "placed " + order.placed() + " while staying");
+            helper.succeed();
+        });
+    }
+
+    /** A gatherer picks up drops around its post and puts them in the chest there. */
+    @GameTest(template = "floor", timeoutTicks = 600)
+    public static void gathererFillsTheChest(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        ChestBlockEntity chest = chest(helper, new BlockPos(1, 1, 1));
+        worker(helper, p, Job.GATHERER, new BlockPos(3, 1, 3));
+        ItemEntity drop = helper.spawnItem(Items.COBBLESTONE, 5.5f, 1, 5.5f);
+        drop.getItem().setCount(5);
+        helper.succeedWhen(() -> helper.assertTrue(chest.countItem(Items.COBBLESTONE) == 5,
+                "chest has " + chest.countItem(Items.COBBLESTONE) + " cobblestone"));
+    }
+
+    /** Orders and a creature's job survive a save. */
+    @GameTest(template = "floor")
+    public static void jobsAndOrdersSave(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        WorkOrder order = wallOrder(helper, p, new BlockPos(2, 1, 1));
+        order.waitFor("minecraft:oak_planks");
+        WorkData data = WorkData.get(helper.getLevel().getServer());
+        CompoundTag saved = data.save(new CompoundTag(), helper.getLevel().registryAccess());
+        helper.assertTrue(saved.getInt("DataVersion") == dev.primordia.neoforge.save.SaveFormats.WORK.current(), "not stamped");
+        WorkData loaded = WorkData.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
+        WorkOrder back = loaded.board().get(order.id()).orElse(null);
+        helper.assertTrue(back != null, "order lost");
+        helper.assertTrue(back.owner().equals(order.owner()) && back.x() == order.x() && back.status() == WorkOrder.Status.WAITING
+                && back.waitingFor().equals("minecraft:oak_planks") && back.blueprint().equals(WALL), "order changed on load");
+        order.cancel();
+
+        CreatureEntity c = worker(helper, p, Job.GUARD, new BlockPos(3, 1, 3));
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+        copy.load(tag);
+        helper.assertTrue(copy.work.job() == Job.GUARD, "job lost");
+        helper.assertTrue(copy.work.post().equals(c.work.post()), "post lost");
+        helper.succeed();
+    }
+}

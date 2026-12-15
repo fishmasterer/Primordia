@@ -141,7 +141,12 @@ public final class Forms {
     }
 
     private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) { downed.remove(p.getUUID()); applyStats(p); sync(p); }
+        if (e.getEntity() instanceof ServerPlayer p) {
+            downed.remove(p.getUUID());
+            applyStats(p);
+            sync(p);
+            dev.primordia.neoforge.entity.CreatureEntity.bringCompanions(p, e.isEndConquered());
+        }
     }
 
     private static void changedDimension(PlayerEvent.PlayerChangedDimensionEvent e) {

@@ -191,6 +191,8 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            dev.primordia.neoforge.species.ClientGenomes.clear();
+            dev.primordia.neoforge.client.CreatureMeshes.clear();
         }
 
         @SubscribeEvent

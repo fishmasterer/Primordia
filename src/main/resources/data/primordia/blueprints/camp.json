@@ -1,0 +1,15 @@
+{
+  "name": "Tribe camp",
+  "palette": {
+    "F": "minecraft:oak_fence",
+    "C": "minecraft:campfire[lit=true,facing=south]",
+    "H": "minecraft:hay_block[axis=y]",
+    "B": "minecraft:barrel[facing=up]",
+    "T": "minecraft:torch",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    ["F.F.F.F", ".......", "F.....F", "...C...", "FH...BF", ".......", "F.F.F.F"],
+    ["T.....T", ".......", ".......", ".......", ".......", ".......", "T.....T"]
+  ]
+}

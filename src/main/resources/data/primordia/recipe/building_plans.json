@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [ { "item": "minecraft:paper" }, { "item": "minecraft:paper" }, { "item": "minecraft:bone" }, { "item": "minecraft:charcoal" } ],
+  "result": { "id": "primordia:building_plans", "count": 1 }
+}

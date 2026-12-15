@@ -1,0 +1,327 @@
+package dev.primordia.neoforge.work;
+
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.ownership.OwnershipRules;
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.Job;
+import dev.primordia.core.work.JobRules;
+import dev.primordia.core.work.WorkBoard;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.ownership.Ownership;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Optional;
+
+/** The goals that run a creature's job. Added by {@link CreatureEntity#registerGoals}. */
+public final class WorkGoals {
+    private WorkGoals() {}
+
+    /** Work goals sit at this priority, just above following the owner. */
+    public static final int PRIORITY = 5;
+
+    public static void add(CreatureEntity c, net.minecraft.world.entity.ai.goal.GoalSelector goals,
+                           net.minecraft.world.entity.ai.goal.GoalSelector targets) {
+        goals.addGoal(PRIORITY, new BuildGoal(c));
+        goals.addGoal(PRIORITY, new GatherGoal(c));
+        goals.addGoal(PRIORITY, new GuardPostGoal(c));
+        targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
+                e -> isWorking(c, Job.GUARD) && !(e instanceof Creeper)
+                        && c.work.post().map(p -> e.blockPosition().closerThan(p, JobRules.GUARD_RADIUS)).orElse(false)));
+    }
+
+    /** Has this job, belongs to someone, and isn't told to stay or knocked down. */
+    static boolean isWorking(CreatureEntity c, Job job) {
+        return c.work.job() == job && c.isTame() && !c.isOrderedToSit() && !c.isDowned() && c.level() instanceof ServerLevel;
+    }
+
+    static Stats stats(CreatureEntity c) {
+        return c.genome().map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).stats()).orElse(Stats.BASE);
+    }
+
+    static void walkTo(CreatureEntity c, BlockPos pos, double range) {
+        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0);
+    }
+
+    static double distTo(CreatureEntity c, BlockPos pos) {
+        return c.position().distanceTo(Vec3.atCenterOf(pos));
+    }
+
+    // ---- builder -------------------------------------------------------------------------------------------
+
+    /** May this creature build for the order's owner? Same owner, or allied (team, species, settlement). */
+    static boolean mayServe(CreatureEntity c, WorkOrder o) {
+        if (!o.dimension().equals(c.level().dimension().location().toString())) return false;
+        Optional<Owner> mine = Ownership.owner(c);
+        if (mine.isEmpty()) return false;
+        if (mine.get().equals(o.owner())) return true;
+        return c.getServer() != null && OwnershipRules.allied(mine.get(), o.owner(), Ownership.world(c.getServer()));
+    }
+
+    static final class BuildGoal extends Goal {
+        private final CreatureEntity c;
+        private WorkOrder order;
+        private Blueprint blueprint;
+        private int index = -1;
+        private BlockPos target;
+        private int cooldown, stuck, recheck;
+        private int ticksPerBlock = 20;
+
+        BuildGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        private WorkBoard board() { return WorkData.get(c.getServer()).board(); }
+
+        @Override
+        public boolean canUse() {
+            if (!isWorking(c, Job.BUILDER) || (c.tickCount + c.getId()) % 20 != 0) return false;
+            Optional<WorkOrder> o = board().assign(c.getUUID(), w -> mayServe(c, w),
+                    w -> w.distanceSq(c.getX(), c.getY(), c.getZ()), JobRules.ORDER_SEARCH);
+            if (o.isEmpty()) return false;
+            Optional<Blueprint> bp = Blueprints.get(o.get().blueprint());
+            if (bp.isEmpty()) return false;
+            order = o.get();
+            blueprint = bp.get();
+            return true;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return isWorking(c, Job.BUILDER) && order != null && order.status().open();
+        }
+
+        @Override
+        public void start() {
+            ticksPerBlock = JobRules.ticksPerBlock(stats(c));
+            index = -1;
+            target = null;
+            cooldown = ticksPerBlock;
+            stuck = 0;
+        }
+
+        @Override
+        public void stop() {
+            if (c.getServer() != null) board().release(c.getUUID());
+            c.getNavigation().stop();
+            order = null;
+            target = null;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            ServerLevel level = (ServerLevel) c.level();
+            BlockPos origin = new BlockPos(order.x(), order.y(), order.z());
+            if (order.status() == WorkOrder.Status.WAITING) {
+                if (distTo(c, origin) > 6) walkTo(c, origin, 4);
+                if (--recheck <= 0) {
+                    recheck = 40;
+                    if (Building.storeFor(level, order).count(order.waitingFor()) > 0) order.resume();
+                    else Building.nag(level, order, blueprint.name());
+                    WorkData.get(c.getServer()).setDirty();
+                }
+                return;
+            }
+            List<Blueprint.Placement> steps = Building.steps(blueprint, order.turns());
+            if (target == null || index < 0 || index >= steps.size() || Building.settled(level, order, steps.get(index))) {
+                Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p));
+                WorkData.get(c.getServer()).setDirty();
+                if (next.isEmpty()) {
+                    if (order.status() == WorkOrder.Status.DONE) Building.finished(level, order, blueprint.name());
+                    return;
+                }
+                index = next.get();
+                target = Building.posOf(order, steps.get(index));
+                stuck = 0;
+            }
+            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
+            double d = distTo(c, target);
+            boolean inReach = d <= JobRules.REACH || stuck > JobRules.STUCK_TICKS && d <= JobRules.FAR_REACH;
+            if (!inReach) {
+                walkTo(c, target, JobRules.REACH);
+                if (++stuck > JobRules.STUCK_TICKS * 2) {
+                    // Still can't get there: hop onto the site, as a villager would step through.
+                    BlockPos stand = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, target);
+                    c.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+                    stuck = 0;
+                }
+                return;
+            }
+            c.getNavigation().stop();
+            if (--cooldown > 0) return;
+            cooldown = ticksPerBlock;
+            Building.StepResult r = Building.step(level, order, index, steps.get(index), Building.storeFor(level, order), c);
+            if (r == Building.StepResult.DONE) c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            if (r == Building.StepResult.NEEDS_MATERIAL) {
+                recheck = 0;
+            }
+            target = null;
+            WorkData.get(c.getServer()).setDirty();
+        }
+    }
+
+    // ---- gatherer ------------------------------------------------------------------------------------------
+
+    static final class GatherGoal extends Goal {
+        private final CreatureEntity c;
+        private ItemEntity item;
+        private int radius = 14, carry = 32, idle;
+
+        GatherGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return isWorking(c, Job.GATHERER) && (c.tickCount + c.getId()) % 10 == 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return isWorking(c, Job.GATHERER); }
+
+        @Override
+        public void start() {
+            Stats s = stats(c);
+            radius = JobRules.gatherRadius(s);
+            carry = JobRules.carryItems(s);
+        }
+
+        @Override
+        public void stop() {
+            item = null;
+            c.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        private BlockPos post() { return c.work.post().orElse(c.blockPosition()); }
+
+        @Override
+        public void tick() {
+            ServerLevel level = (ServerLevel) c.level();
+            BlockPos post = post();
+            int carried = c.work.carriedCount();
+            if (carried >= carry || carried > 0 && item == null && idle > 40) {
+                deposit(level, post);
+                return;
+            }
+            if (item == null || !item.isAlive()) {
+                item = null;
+                if ((c.tickCount + c.getId()) % 10 == 0) {
+                    List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(post).inflate(radius),
+                            e -> e.isAlive() && !e.hasPickUpDelay() && e.blockPosition().closerThan(post, radius));
+                    item = items.stream().min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(c))).orElse(null);
+                }
+                if (item == null) {
+                    idle++;
+                    if (distTo(c, post) > 4) walkTo(c, post, 2);
+                    return;
+                }
+            }
+            idle = 0;
+            c.getLookControl().setLookAt(item);
+            if (c.distanceTo(item) > 1.8) {
+                walkTo(c, item.blockPosition(), 1);
+                return;
+            }
+            ItemStack st = item.getItem();
+            int n = Math.min(st.getCount(), carry - carried);
+            if (n <= 0) return;
+            ItemStack taken = st.split(n);
+            if (st.isEmpty()) item.discard();
+            else item.setItem(st);
+            merge(taken);
+            c.take(item, n);
+            item = null;
+        }
+
+        private void merge(ItemStack add) {
+            for (ItemStack s : c.work.carried) {
+                if (ItemStack.isSameItemSameComponents(s, add) && s.getCount() < s.getMaxStackSize()) {
+                    int m = Math.min(add.getCount(), s.getMaxStackSize() - s.getCount());
+                    s.grow(m);
+                    add.shrink(m);
+                    if (add.isEmpty()) return;
+                }
+            }
+            if (!add.isEmpty()) c.work.carried.add(add);
+        }
+
+        private void deposit(ServerLevel level, BlockPos post) {
+            List<Container> chests = Building.containers(level, post, JobRules.DEPOSIT_RADIUS);
+            if (chests.isEmpty()) {
+                if (distTo(c, post) > 3) walkTo(c, post, 2);
+                return;
+            }
+            BlockPos at = ((BlockEntity) chests.get(0)).getBlockPos();
+            if (distTo(c, at) > 2.5) {
+                walkTo(c, at, 2);
+                return;
+            }
+            var it = c.work.carried.iterator();
+            while (it.hasNext()) {
+                ItemStack s = it.next();
+                for (Container chest : chests) {
+                    s = HopperBlockEntity.addItem(null, chest, s, null);
+                    if (s.isEmpty()) break;
+                }
+                if (s.isEmpty()) it.remove();
+            }
+            // Whatever didn't fit stays carried; the gatherer goes on collecting only once the chests have room.
+            idle = 0;
+            c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+    }
+
+    // ---- guard ---------------------------------------------------------------------------------------------
+
+    static final class GuardPostGoal extends Goal {
+        private final CreatureEntity c;
+
+        GuardPostGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
+            BlockPos post = c.work.post().get();
+            // A target that has led the guard too far away is dropped.
+            if (c.getTarget() != null && distTo(c, post) > JobRules.GUARD_RADIUS + 4) c.setTarget(null);
+            return c.getTarget() == null;
+        }
+
+        @Override
+        public void tick() {
+            BlockPos post = c.work.post().get();
+            if (distTo(c, post) > 3) walkTo(c, post, 2);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+    }
+}

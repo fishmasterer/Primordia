@@ -66,6 +66,7 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onPlace);
         NeoForge.EVENT_BUS.addListener(Claims::onUseBlock);
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
+        NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> bypass.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> bypass.clear());
         ClaimCommands.register();
@@ -302,6 +303,25 @@ public final class Claims {
             e.setCanceled(true);
             e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         }
+    }
+
+    /**
+     * Explosions leave claimed blocks alone: creepers, stray TNT, beds in the Nether, everything. The one
+     * exception is an explosion a player set off (their TNT, their end crystal) on land where they may break.
+     */
+    private static void onExplosion(net.neoforged.neoforge.event.level.ExplosionEvent.Detonate e) {
+        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || e.getAffectedBlocks().isEmpty()) return;
+        MinecraftServer server = level.getServer();
+        ClaimMap map = map(server);
+        if (map.total() == 0) return;
+        ResourceKey<Level> dim = level.dimension();
+        ServerPlayer cause = e.getExplosion().getIndirectSourceEntity() instanceof ServerPlayer p ? p : null;
+        Map<Long, Boolean> safe = new java.util.HashMap<>(); // per chunk: protected?
+        e.getAffectedBlocks().removeIf(pos -> safe.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(pos), k -> {
+            ChunkRef c = chunk(dim, pos);
+            if (map.ownerAt(c).isEmpty()) return false;
+            return cause == null || !may(server, cause.getUUID(), c, ClaimAction.BREAK);
+        }));
     }
 
     private static void onAttack(AttackEntityEvent e) {

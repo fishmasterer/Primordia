@@ -1,0 +1,20 @@
+{
+  "name": "Watchtower",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "P": "minecraft:spruce_planks",
+    "A": "minecraft:ladder[facing=north]",
+    "F": "minecraft:spruce_fence",
+    "T": "minecraft:torch",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    ["L.L", ".A.", "LPL"],
+    ["L.L", ".A.", "LPL"],
+    ["L.L", ".A.", "LPL"],
+    ["L.L", ".A.", "LPL"],
+    ["PPP", "PAP", "PPP"],
+    ["FFF", "F.F", "FFF"],
+    ["T T", "   ", "T T"]
+  ]
+}

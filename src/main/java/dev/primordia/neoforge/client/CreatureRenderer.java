@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.anim.MeshLod;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.Genome;
@@ -22,13 +23,14 @@ import net.minecraft.util.Mth;
 import java.util.List;
 
 /**
- * Draws a creature as oriented boxes built each frame from its genome and procedural pose (see
- * {@link BodyMesher}). With hitboxes shown (F3+B) it also draws the rig as lines, for debugging gaits.
+ * Draws a creature as oriented boxes built from its genome and procedural pose (see {@link BodyMesher}): every
+ * frame up close, once per tick at mid range, and from the species' shared keyframes far away (see
+ * {@link MeshLod}). With hitboxes shown (F3+B) it also draws the rig as lines, for debugging gaits.
  */
 public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** A 16x16 near-white texture with light noise, tinted per box by the genome's paint. */
     public static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/creature_skin.png");
-    /** Beyond this many blocks, feet stop raycasting and assume flat ground. */
+    /** Beyond this many blocks (times body scale), feet stop raycasting and assume flat ground. */
     static final double IK_DISTANCE = 32;
     static final int EYE_WHITE = 0xF2EFE6;
 
@@ -51,8 +53,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
         double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
-        renderBody(entity, genome, rig, entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw, entity.isDowned(), entity.getScale(),
-                x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+        long key = entity.genomeKey();
+        CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig) : null;
+        renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
+                entity.isDowned(), entity.getScale(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, 0));
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
     }
@@ -65,14 +69,42 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
-        boolean near = entity.distanceToSqr(camera) < IK_DISTANCE * IK_DISTANCE;
-        // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
-        CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
-        CreatureRig.Pose pose = rig.pose(motion, ground);
+        renderBody(entity, genome, rig, null, null, motion, stepOffset, pitch, bodyYaw, downed, scale, x, y, z, camera, hitboxes,
+                poseStack, buffers, packedLight, overlay);
+    }
+
+    /**
+     * @param species the design's shared caches, or null (players' bodies): then the body is always built fresh
+     * @param cache   this creature's mid-distance mesh, or null to rebuild every frame
+     */
+    public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig,
+                                  CreatureMeshes.Species species, MeshLod.TickCache cache, CreatureRig.Motion motion,
+                                  double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
+                                  net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
+                                  PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
+        double distSq = entity.distanceToSqr(camera);
+        MeshLod.Tier tier = MeshLod.tier(distSq, scale);
+        if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
-        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
-        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack, look.look(), face(entity, bodyYaw, downed));
+        var look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
+        MeshLod.Posed posed = null;
+        if (tier == MeshLod.Tier.KEYFRAME) {
+            posed = species.keyframes.get(motion);
+            attack = 0;
+        } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
+            posed = cache.get(entity.tickCount);
+        }
+        if (posed == null) {
+            // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
+            boolean near = distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
+            CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
+            CreatureRig.Pose p = rig.pose(motion, ground);
+            posed = new MeshLod.Posed(p, BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed)));
+            if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
+        }
+        CreatureRig.Pose pose = posed.pose();
+        List<OrientedBox> boxes = posed.boxes();
 
         poseStack.pushPose();
         poseStack.translate(0, stepOffset, 0);
@@ -134,12 +166,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
     /** A box textured from an atlas: each face takes its own rectangle, 16 texture pixels per block. */
     public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay) {
+        Vec3[] corners = corners(box);
         for (int f = 0; f < OrientedBox.FACES.size(); f++) {
             int[] idx = OrientedBox.FACES.get(f);
             Vec3 n = box.faceNormal(f);
             for (int k = 0; k < 4; k++) {
                 int ci = idx[k];
-                Vec3 c = box.corner(ci);
+                Vec3 c = corners[ci];
                 float[] uv = box.skin().corner(f, (ci & 1) != 0 ? 1 : -1, (ci & 2) != 0 ? 1 : -1, (ci & 4) != 0 ? 1 : -1);
                 vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z())
                         .setColor(0xFFFFFFFF)
@@ -224,11 +257,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
     /** @param uv texture region {u0, v0, u1, v1} stretched over every face */
     public static void drawBox(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int argb, int light, int overlay, float[] uv) {
+        Vec3[] corners = corners(box);
         for (int f = 0; f < OrientedBox.FACES.size(); f++) {
             int[] idx = OrientedBox.FACES.get(f);
             Vec3 n = box.faceNormal(f);
             for (int k = 0; k < 4; k++) {
-                Vec3 c = box.corner(idx[k]);
+                Vec3 c = corners[idx[k]];
                 vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z())
                         .setColor(argb)
                         .setUv(uv[0] + (uv[2] - uv[0]) * UV[k][0], uv[1] + (uv[3] - uv[1]) * UV[k][1])
@@ -237,6 +271,13 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                         .setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
             }
         }
+    }
+
+    /** A box's 8 corners, computed once instead of once per face that uses them (24 times). */
+    static Vec3[] corners(OrientedBox box) {
+        Vec3[] c = new Vec3[8];
+        for (int i = 0; i < 8; i++) c[i] = box.corner(i);
+        return c;
     }
 
     static void drawRig(VertexConsumer lines, PoseStack.Pose pose, CreatureRig.Pose rigPose) {
