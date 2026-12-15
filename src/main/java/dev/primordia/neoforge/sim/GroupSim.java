@@ -73,9 +73,7 @@ public final class GroupSim {
     private static final Random RNG = new Random();
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
-            if (e.getServer().getTickCount() % PERIOD == 0) tick(e.getServer());
-        });
+        dev.primordia.neoforge.clock.WorldClock.every(PERIOD, GroupSim::tick);
         NeoForge.EVENT_BUS.addListener(GroupSim::joined);
         NeoForge.EVENT_BUS.addListener(GroupSim::left);
         NeoForge.EVENT_BUS.addListener(GroupSim::died);
