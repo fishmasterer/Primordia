@@ -77,7 +77,7 @@ public final class RelationTests {
         check("no alliance straight out of war", l.setStance(T, TR, Stance.ALLIED, 10 + 3 * DAY) == StanceResult.STILL_HOSTILE);
         l.change(T, TR, -100, 10 + 3 * DAY);
         check("no peace while hostile", l.setStance(T, TR, Stance.NEUTRAL, 10 + 3 * DAY) == StanceResult.STILL_HOSTILE);
-        l.change(T, TR, 100 + RelationRules.PEACE_MIN, 10 + 3 * DAY);
+        l.change(T, TR, RelationRules.PEACE_MIN - l.meter(T, TR), 10 + 3 * DAY);
         check("peace once the meter recovers", l.setStance(T, TR, Stance.NEUTRAL, 10 + 3 * DAY) == StanceResult.CHANGED
                 && l.meter(T, TR) == RelationRules.PEACE_MIN + RelationRules.MAKE_PEACE);
         RelationLedger fresh = new RelationLedger();
