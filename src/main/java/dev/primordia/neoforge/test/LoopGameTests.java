@@ -35,6 +35,13 @@ public final class LoopGameTests {
         return p;
     }
 
+    /** A player hatched into the creature stage, where milestones count. */
+    private static ServerPlayer creature(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        return p;
+    }
+
     private static CreatureEntity wild(GameTestHelper helper, Genome g, int x) {
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(x, 1, 3));
         c.setGenome(g);
@@ -52,7 +59,7 @@ public final class LoopGameTests {
     @GameTest(template = "floor", batch = "loop")
     public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
         LoopGoals.reset();
-        ServerPlayer p = player(helper);
+        ServerPlayer p = creature(helper);
         Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
         CreatureEntity c = wild(helper, g, 2);
         for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, c);
@@ -73,7 +80,7 @@ public final class LoopGameTests {
     @GameTest(template = "floor", batch = "loop")
     public static void huntingFiveDominatesASpecies(GameTestHelper helper) {
         LoopGoals.reset();
-        ServerPlayer p = player(helper);
+        ServerPlayer p = creature(helper);
         Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
         CreatureEntity c = wild(helper, g, 2), alpha = wild(helper, g, 5);
         alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
