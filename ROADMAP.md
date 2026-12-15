@@ -60,7 +60,7 @@ parts of each that are out of date.
 | 0.6.0 | 34 parts, Species Cards, server config, player data for later stages | Built, not yet played |
 | 0.7.0 | Body gaps: first person, armour, held items, name tags, step height, arms | Built, checked in a game client |
 | 0.8.0 | Social path, reputation, levels, combat feel, movement feel, balance pass | Built and merged (PRs 1 to 4), passes game tests, not yet played |
-| 0.8.1 | Tuning from the first play test, part costs, full balance model | Next |
+| 0.8.1 | Tuning from the first play test, part costs, full balance model | Model, part costs and gear balance built; play-test fixes still to come |
 | 0.9.0 | Nest, teams without commands, journal | Nest block entity built early (PR 6); teams built, PR open; journal planned |
 | 0.10.0 | Creature-stage goal: alphas, one apex, play style, completion | Planned |
 | 0.11.0 | Nest migration and raids | Planned |

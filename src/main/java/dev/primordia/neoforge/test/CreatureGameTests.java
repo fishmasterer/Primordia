@@ -71,8 +71,9 @@ public final class CreatureGameTests {
             Genome g = e.getValue().apply(UUID.randomUUID());
             c.setGenome(g);
             CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
-            helper.assertTrue(Math.abs(c.getMaxHealth() - p.stats().health()) < 1e-3,
-                    e.getKey() + ": max health " + c.getMaxHealth() + " != " + p.stats().health());
+            double expected = p.stats().health() * (c.isTame() ? 1 : dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER);
+            helper.assertTrue(Math.abs(c.getMaxHealth() - expected) < 1e-3,
+                    e.getKey() + ": max health " + c.getMaxHealth() + " != " + expected);
             helper.assertTrue(c.genome().isPresent(), e.getKey() + ": genome missing after set");
         }
         // Let them tick for a second: AI, physics and the genome sync all run.
@@ -1005,9 +1006,9 @@ public final class CreatureGameTests {
         ServerPlayer p = socialPlayer(helper);
         Evolution.set(p, new EvolutionData(0, Set.of()));
         helper.assertTrue(Evolution.get(p).level() == 1 && CreatureEntity.packLimit(p) == 2, "Level 1 has 2 pack slots");
-        dev.primordia.neoforge.progress.Progression.giveDna(p, 300, "test");
-        helper.assertTrue(Evolution.get(p).level() == 2 && CreatureEntity.packLimit(p) == 3, "300 lifetime DNA is level 2 with 3 slots");
-        Evolution.set(p, Evolution.get(p).addDna(-300));
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 500, "test");
+        helper.assertTrue(Evolution.get(p).level() == 2 && CreatureEntity.packLimit(p) == 3, "500 lifetime DNA is level 2 with 3 slots");
+        Evolution.set(p, Evolution.get(p).addDna(-500));
         helper.assertTrue(Evolution.get(p).level() == 2, "Spending DNA never lowers the level");
         helper.succeed();
     }
@@ -1059,6 +1060,32 @@ public final class CreatureGameTests {
         pack.get(0).discard();
         CreatureEntity out = nest.release(p);
         helper.assertTrue(out != null && out.isOwnedBy(p) && nest.herdSize() == 0, "Calling it out puts it back in your pack");
+        helper.succeed();
+    }
+
+    // ---- 0.8.1 balance against vanilla gear ----------------------------------------------------------------
+
+    /** Real wild designs from the real part files: a player with an iron sword (and fangs) needs 3 to 6 hits. */
+    @GameTest(template = "floor")
+    public static void wildCreaturesTakeThreeToSixSwordHits(GameTestHelper helper) {
+        var all = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values());
+        all.sort(java.util.Comparator.comparing(dev.primordia.core.part.PartDefinition::id));
+        var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
+        var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
+        double sword = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(4, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        int[] hits = new int[200];
+        java.util.Random rng = new java.util.Random(7);
+        for (int i = 0; i < hits.length; i++) {
+            var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();
+            for (var d : found) if (rng.nextDouble() < 0.25) natives.add(d);
+            var g = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(rng.nextLong()), common, natives, PartDataLoader.INSTANCE);
+            var s = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).stats();
+            hits[i] = dev.primordia.core.companion.CombatRules.hitsToKill(sword, s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER, s.defence());
+        }
+        java.util.Arrays.sort(hits);
+        int low = hits[hits.length / 10], mid = hits[hits.length / 2], high = hits[hits.length * 9 / 10];
+        System.out.println("Iron sword hits to kill a wild creature: 10% " + low + ", median " + mid + ", 90% " + high);
+        helper.assertTrue(mid >= 3 && mid <= 6 && low >= 2 && high <= 8, "Sword hits (10%/median/90%): " + low + "/" + mid + "/" + high);
         helper.succeed();
     }
 }

@@ -75,6 +75,7 @@ public final class Forms {
         NeoForge.EVENT_BUS.addListener(Forms::fall);
         NeoForge.EVENT_BUS.addListener(Forms::incomingDamage);
         NeoForge.EVENT_BUS.addListener(Forms::finishEating);
+        NeoForge.EVENT_BUS.addListener(Forms::equipmentChanged);
         NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGH, Forms::death);
         NeoForge.EVENT_BUS.addListener(Forms::interact);
         NeoForge.EVENT_BUS.addListener(Forms::loggedOut);
@@ -192,8 +193,7 @@ public final class Forms {
         BodyFit fit = fit(g.get());
         modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health(), 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-        modifier(p, Attributes.ATTACK_DAMAGE, "attack", Math.max(0, s.attack() - 1), AttributeModifier.Operation.ADD_VALUE);
-        modifier(p, Attributes.ARMOR, "armor", s.defence(), AttributeModifier.Operation.ADD_VALUE);
+        applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.SCALE, "scale", fit.height() / 1.8 - 1, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.STEP_HEIGHT, "step", CompanionRules.stepHeight(fit.legReach()) - 0.6, AttributeModifier.Operation.ADD_VALUE);
@@ -211,6 +211,31 @@ public final class Forms {
     private static void modifier(ServerPlayer p, Holder<Attribute> attr, String name, double amount, AttributeModifier.Operation op) {
         var inst = p.getAttribute(attr);
         if (inst != null) inst.addOrUpdateTransientModifier(new AttributeModifier(id(name), amount, op));
+    }
+
+    /** Body attack and defence, counted against the weapon held and armour worn (see CombatRules.bodyBonusWithGear). */
+    static void applyGear(ServerPlayer p, Stats s) {
+        double weapon = gearBonus(p, Attributes.ATTACK_DAMAGE, "attack");
+        double armour = gearBonus(p, Attributes.ARMOR, "armor");
+        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(s.attack() - 1, weapon, CombatRules.WEAPON_OVERLAP),
+                AttributeModifier.Operation.ADD_VALUE);
+        modifier(p, Attributes.ARMOR, "armor", CombatRules.bodyBonusWithGear(s.defence(), armour, CombatRules.ARMOUR_OVERLAP),
+                AttributeModifier.Operation.ADD_VALUE);
+    }
+
+    /** What gear adds to an attribute: its value without the base and without the body's own modifier. */
+    private static double gearBonus(ServerPlayer p, net.minecraft.core.Holder<Attribute> attr, String bodyModifier) {
+        var inst = p.getAttribute(attr);
+        if (inst == null) return 0;
+        var mine = inst.getModifier(id(bodyModifier));
+        return Math.max(0, inst.getValue() - inst.getBaseValue() - (mine == null ? 0 : mine.amount()));
+    }
+
+    /** Re-weigh body against gear whenever a hand or armour slot changes. */
+    private static void equipmentChanged(net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        // The event fires before vanilla swaps the item's own modifiers, so re-weigh once that has happened.
+        p.server.execute(() -> genome(p).ifPresent(g -> applyGear(p, StatCalculator.profile(g, PartDataLoader.INSTANCE).stats())));
     }
 
     private static void remove(ServerPlayer p, String name) {

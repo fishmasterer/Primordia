@@ -26,6 +26,10 @@ public final class DnaPerHourSim {
         int duplicateSample();
         /** Fossil veins per chunk times vein size, from the worldgen JSON. */
         int fossilDensity();
+        /** DNA for impressing a wild creature, by its max health and how many of its species you impressed today. */
+        default int impress(double maxHealth, int todayBefore) { return 0; }
+        /** DNA the first time you meet a new species. */
+        default int newSpecies() { return 0; }
     }
 
     /** The rules before this balance pass (0.7.0). */
@@ -42,6 +46,8 @@ public final class DnaPerHourSim {
         public int food(int n, int recent) { return DnaRewards.food(n, recent); }
         public int duplicateSample() { return DnaRewards.DUPLICATE_SAMPLE; }
         public int fossilDensity() { return 3 * 4; }
+        public int impress(double hp, int today) { return dev.primordia.core.social.SocialRules.impressDna(hp, today); }
+        public int newSpecies() { return dev.primordia.core.social.SocialRules.NEW_SPECIES_DNA; }
     };
 
     /** Fossils a caving-and-exploring player breaks per hour at the 0.7.0 density (estimate). */
@@ -52,6 +58,10 @@ public final class DnaPerHourSim {
     /** Loot-part samples found per hour in structure chests (unchanged by this pass). */
     static final double LOOT_SAMPLES_PER_HOUR = 1.0;
     static final int WILD_KILLS_PER_HOUR = 6;
+    /** Wild creatures impressed per hour by a player who mixes both routes (0.8.0 social path). */
+    static final int IMPRESSES_PER_HOUR = 3;
+    /** New species met per new biome: each biome has three, and you meet about half of them. */
+    static final double SPECIES_MET_PER_NEW_BIOME = 1.5;
 
     /** Vanilla mobs a creature typically kills: name, max health, hostile, weight. */
     record Mob(String id, double hp, boolean hostile, int weight) {}
@@ -62,26 +72,26 @@ public final class DnaPerHourSim {
     /** Typical meals by nutrition: steak/porkchop 8, bread 5, cooked chicken 6, carrot 3, apple 4, baked potato 5. */
     static final int[] MEALS = {8, 8, 5, 6, 3, 4, 5};
 
-    public record Hour(int biome, int kills, int food, int fossil, int samples, int partsUnlocked, int total) {}
+    public record Hour(int biome, int kills, int food, int fossil, int samples, int social, int partsUnlocked, int total) {}
 
     static final int RUNS = 200;
 
     /** Simulates {@code hours} hours of play, averaged over {@link #RUNS} seeded runs so the numbers are stable. */
     public static List<Hour> run(Rules r, int hours) {
-        double[][] acc = new double[hours][7];
+        double[][] acc = new double[hours][8];
         for (int seed = 0; seed < RUNS; seed++) {
             List<Hour> one = runOnce(r, hours, new Random(seed));
             for (int h = 0; h < hours; h++) {
                 Hour x = one.get(h);
-                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.partsUnlocked(), x.total()};
-                for (int i = 0; i < 7; i++) acc[h][i] += v[i];
+                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.social(), x.partsUnlocked(), x.total()};
+                for (int i = 0; i < 8; i++) acc[h][i] += v[i];
             }
         }
         List<Hour> out = new ArrayList<>();
         for (double[] a : acc) {
-            int[] v = new int[7];
-            for (int i = 0; i < 7; i++) v[i] = (int) Math.round(a[i] / RUNS);
-            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6]));
+            int[] v = new int[8];
+            for (int i = 0; i < 8; i++) v[i] = (int) Math.round(a[i] / RUNS);
+            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]));
         }
         return out;
     }
@@ -96,7 +106,7 @@ public final class DnaPerHourSim {
     static List<Hour> runOnce(Rules r, int hours, Random rng) {
         double fossilsPerHour = FOSSILS_PER_HOUR_AT_BEFORE * r.fossilDensity() / BEFORE.fossilDensity();
         int fossilLeft = FOSSIL_PARTS, lootLeft = LOOT_PARTS, unlocked = 0;
-        double fossilCarry = 0, lootCarry = 0;
+        double fossilCarry = 0, lootCarry = 0, speciesCarry = 0;
         List<Hour> out = new ArrayList<>();
         int totalWeight = MOBS.stream().mapToInt(Mob::weight).sum();
         for (int h = 0; h < hours; h++) {
@@ -146,8 +156,13 @@ public final class DnaPerHourSim {
                 if (rng.nextDouble() < findsMissing(lootLeft, LOOT_PARTS)) { lootLeft--; unlocked++; }
                 else samples += r.duplicateSample();
             }
-            out.add(new Hour(biome, kills, food, fossil, samples, unlocked,
-                    biome + kills + food + fossil + samples));
+            // Social path: a few impresses an hour (different species, so no daily halving) and new species met.
+            int social = 0;
+            for (int i = 0; i < IMPRESSES_PER_HOUR; i++) social += r.impress(20, 0);
+            speciesCarry += NEW_BIOMES_BY_HOUR[Math.min(h, NEW_BIOMES_BY_HOUR.length - 1)] * SPECIES_MET_PER_NEW_BIOME;
+            while (speciesCarry >= 1) { speciesCarry--; social += r.newSpecies(); }
+            out.add(new Hour(biome, kills, food, fossil, samples, social, unlocked,
+                    biome + kills + food + fossil + samples + social));
         }
         return out;
     }
@@ -191,6 +206,7 @@ public final class DnaPerHourSim {
         row.accept("Hour 1: meals", Hour::food);
         row.accept("Hour 1: fossils (DNA)", Hour::fossil);
         row.accept("Hour 1: samples", Hour::samples);
+        row.accept("Hour 1: impressing and new species", Hour::social);
         row.accept("Hour 1: total DNA", Hour::total);
         row.accept("Parts unlocked after hour 1", Hour::partsUnlocked);
         sb.append("| Hour 5 total DNA | ").append(b.get(4).total()).append(" | ").append(a.get(4).total()).append(" |\n");
