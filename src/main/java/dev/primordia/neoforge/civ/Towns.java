@@ -228,9 +228,10 @@ public final class Towns {
         out.add(new OpenTownHallPayload.Good(dev.primordia.core.sim.Resource.FOOD.id(), tribe.map(Tribe::food).orElse(0),
                 Math.max(0, foodCap - foodRoom), foodCap));
         dev.primordia.core.civ.TownGoods.Ledger ledger = TownSavedData.get(server).ledger(town);
+        int players = TownChests.players(server, town);
         for (dev.primordia.core.sim.Resource r : List.of(dev.primordia.core.sim.Resource.MATERIALS, dev.primordia.core.sim.Resource.WEALTH))
             out.add(new OpenTownHallPayload.Good(r.id(), ledger.amount(r), ledger.takenToday(r, today),
-                    dev.primordia.core.civ.TownGoods.dailyCap(r, citizens)));
+                    dev.primordia.core.civ.TownGoods.dailyCap(r, citizens, players)));
         return out;
     }
 
@@ -242,7 +243,7 @@ public final class Towns {
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
         return dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
                 citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
-                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens)));
+                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town))));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */

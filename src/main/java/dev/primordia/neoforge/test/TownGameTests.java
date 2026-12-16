@@ -154,20 +154,23 @@ public final class TownGameTests {
         chest.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 5));
         int matCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.MATERIALS, citizens);
         int wealthCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.WEALTH, citizens);
+        int over = dev.primordia.core.civ.TownGoods.overflowCap(dev.primordia.core.sim.Resource.MATERIALS, citizens, 1);
 
         helper.runAfterDelay(45, () -> {
             var ledger = TownSavedData.get(p.server).ledger(tribe.id());
             long mats = ledger.amount(dev.primordia.core.sim.Resource.MATERIALS), wealth = ledger.amount(dev.primordia.core.sim.Resource.WEALTH);
-            helper.assertTrue(matCap == 2 * citizens && mats == (matCap / 4) * 4, "Logs became materials up to the cap " + matCap + ": " + mats);
-            helper.assertTrue(chest.getItem(0).getCount() == 10 - matCap / 4, "Over-cap logs wait in the chest: " + chest.getItem(0).getCount());
-            helper.assertTrue(wealth == wealthCap, "Emeralds became wealth up to the cap " + wealthCap + ": " + wealth);
-            helper.assertTrue(chest.getItem(1).getCount() == 20 - 4 * wealthCap, "4 emeralds per wealth: " + chest.getItem(1).getCount());
+            // 10 logs: 8 fill the 32 cap; the quarter band takes logs 4 at a time, so the last 2 wait.
+            helper.assertTrue(matCap == 32 && over == citizens && mats == 32, "Logs filled the cap " + matCap + ": " + mats);
+            helper.assertTrue(chest.getItem(0).getCount() == 2, "The last 2 logs wait for a whole quarter-value lot: " + chest.getItem(0).getCount());
+            // 20 emeralds make 5 wealth, under the cap of 1 per citizen.
+            helper.assertTrue(wealthCap == citizens && wealth == 5 && chest.getItem(1).isEmpty(),
+                    "Emeralds became wealth, 4 each, under the cap " + wealthCap + ": " + wealth + ", " + chest.getItem(1).getCount());
             helper.assertTrue(chest.getItem(2).getCount() == 5, "Dirt is worth nothing and stays");
             var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
             helper.assertTrue(hud.shown() && hud.goods().size() == 2 && hud.goods().get(0).amount() == mats
                     && hud.goods().get(0).cap() == matCap, "The HUD strip carries the town's goods: " + hud.goods());
             var goals = dev.primordia.neoforge.progress.LoopGoals.goals(p);
-            helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Fill"), "The tracker shows one town goal: " + goals);
+            helper.assertTrue(goals.isEmpty(), "With the first house paid for and today's intake full, the tracker has nothing to nag about: " + goals);
             var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
             helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
             cleanUp(helper, tribe);

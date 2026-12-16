@@ -125,6 +125,8 @@ public final class TownSavedData extends SavedData {
         c.putLong("Day", l.day());
         c.putInt("MaterialsToday", l.materialsToday());
         c.putInt("WealthToday", l.wealthToday());
+        c.putInt("MaterialsOver", l.materialsOver());
+        c.putInt("WealthOver", l.wealthOver());
         return c;
     }
 
@@ -134,6 +136,6 @@ public final class TownSavedData extends SavedData {
         amounts.put(Resource.WEALTH, c.getLong("Wealth"));
         long cap = c.contains("Cap") ? c.getLong("Cap") : Stockpile.DEFAULT_CAP;
         return new TownGoods.Ledger(Stockpile.of(amounts, cap), c.contains("Day") ? c.getLong("Day") : -1,
-                c.getInt("MaterialsToday"), c.getInt("WealthToday"));
+                c.getInt("MaterialsToday"), c.getInt("WealthToday"), c.getInt("MaterialsOver"), c.getInt("WealthOver"));
     }
 }
