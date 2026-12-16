@@ -25,6 +25,7 @@ public final class CivTests {
         rivalCities();
         rivalCityLayout();
         atlasView();
+        tradeRoute();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -411,7 +412,46 @@ public final class CivTests {
                 && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
         check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
                 && card.contains("  +12 a Feast"));
-        check("a line per route, without bookkeeping keys", card.contains("Trade: deliveries 2") && card.contains("Force: not started"));
+        check("a line per route", card.contains("Trade: no route yet (sneak-use its market keeper to open one)") && card.contains("Force: not started"));
+    }
+
+    static void tradeRoute() {
+        var T = TradeRoute.Grade.TRAIL;
+        check("a trail carries 1 a day, a road 2, a rail 3", T.perDay == 1 && TradeRoute.Grade.ROAD.perDay == 2 && TradeRoute.Grade.RAIL.perDay == 3);
+        check("opening needs relation above -25 and 5 wealth", TradeRoute.openRefusal(false, -30, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 4, false).orElseThrow() == TradeRoute.Refusal.WEALTH
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 5, false).isEmpty());
+        check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 0, true).isEmpty());
+        check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
+        check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
+        var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
+        check("a wanted crate counts double", TradeRoute.worth("minecraft:wheat", wants, "", 0).loyalty() == 6
+                && TradeRoute.worth("minecraft:string", wants, "", 0).loyalty() == 3);
+        check("the third in a row counts half", TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 1).loyalty() == 6
+                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).loyalty() == 3
+                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).full());
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", wants, "", 0).source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", wants, "", 0).source() == LoyaltySource.TRADE);
+        check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
+        check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
+        check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
+                && TradeRoute.graded(100, 80, 0).orElseThrow() == T);
+        check("on rails makes a rail; rails count as road too", TradeRoute.graded(100, 0, 90).orElseThrow() == TradeRoute.Grade.RAIL
+                && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
+        // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
+        // (6 a crate x 2 a day, less 3rd-in-a-row halving if one good is used): fast enough to feel, slow enough to plan.
+        int loyalty = 0, days = 0;
+        String last = ""; int streak = 0;
+        while (loyalty < 100 && days < 60) {
+            days++;
+            for (int k = 0; k < 2; k++) {
+                String item = wants.get((days * 2 + k) % 3);
+                loyalty += TradeRoute.worth(item, wants, last, streak).loyalty();
+                streak = item.equals(last) ? streak + 1 : 1;
+                last = item;
+            }
+        }
+        check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
     }
 
     private static RivalCity city(int level, RivalTrait trait) {

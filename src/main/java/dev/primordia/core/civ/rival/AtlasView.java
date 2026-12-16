@@ -86,9 +86,17 @@ public final class AtlasView {
         }
         for (String route : ROUTES) {
             Map<String, Integer> p = s.progress().getOrDefault(route, Map.of());
-            out.add(cap(route) + ": " + (p.isEmpty() ? "not started" : summary(p)));
+            if (route.equals(TradeRoute.ROUTE)) out.add(tradeLine(p));
+            else out.add(cap(route) + ": " + (p.isEmpty() ? "not started" : summary(p)));
         }
         return out;
+    }
+
+    /** The Trade line: the route's grade and deliveries, or how to open one. */
+    static String tradeLine(Map<String, Integer> p) {
+        if (p.getOrDefault(TradeRoute.OPEN, 0) <= 0) return "Trade: no route yet (sneak-use its market keeper to open one)";
+        TradeRoute.Grade g = TradeRoute.Grade.of(p.getOrDefault(TradeRoute.GRADE, 0));
+        return "Trade: a " + g.displayName.toLowerCase() + " (" + g.perDay + " a day), " + p.getOrDefault(TradeRoute.DELIVERIES, 0) + " deliveries made";
     }
 
     static String summary(Map<String, Integer> p) {
