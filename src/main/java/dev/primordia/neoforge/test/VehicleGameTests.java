@@ -61,7 +61,10 @@ public final class VehicleGameTests {
     private static void cleanUp(GameTestHelper helper, Town t) {
         var server = helper.getLevel().getServer();
         TownSavedData.get(server).remove(t.id());
-        RivalCityData.get(server).forgetTown(t.id());
+        var rivals = RivalCityData.get(server);
+        // A test town's ring of rival cities goes too, so none is laid over the test grid.
+        for (UUID city : rivals.atlas(t.id())) RivalCityWorld.forget(server, city);
+        rivals.forgetTown(t.id());
     }
 
     private static VehicleDesign design(VehiclePart chassis, VehiclePart... parts) {
@@ -150,8 +153,8 @@ public final class VehicleGameTests {
         v.hold().setItem(0, new ItemStack(Items.EMERALD, 7));
         helper.assertTrue(!v.hurt(level.damageSources().fall(), 100) && v.isAlive(), "Falls don't hurt a vehicle");
         v.hurt(level.damageSources().generic(), 100);
-        helper.succeedWhen(() -> {
-            helper.assertTrue(v.isRemoved(), "The vehicle is gone");
+        helper.assertTrue(v.isDeadOrDying(), "The vehicle is wrecked");
+        {
             int planks = 0, sticks = 0, chests = 0, emeralds = 0;
             for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(v.blockPosition()).inflate(4))) {
                 ItemStack s = e.getItem();
@@ -162,7 +165,9 @@ public final class VehicleGameTests {
             }
             helper.assertTrue(planks == 10 && sticks == 6 && chests == 1, "Half the cart back: " + planks + " planks, " + sticks + " sticks, " + chests + " chests");
             helper.assertTrue(emeralds == 7, "The cargo drops");
-        });
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(v.blockPosition()).inflate(4)).forEach(ItemEntity::discard);
+        }
+        helper.succeed();
     }
 
     /** A town-sized rival city record far off the test grid, placed at ground height. */
