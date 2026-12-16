@@ -156,6 +156,23 @@ public final class VehicleTests {
         check("legs move while it moves", !VehicleMesh.pieces(d(CART, LEGS), 3, true, 0).equals(VehicleMesh.pieces(d(CART, LEGS), 3, false, 0)));
         check("every box has size", VehicleMesh.pieces(d(BARGE, SAIL, OARS, BANNER_MAST, CARGO_CRATE), 0, false, 0).stream()
                 .allMatch(p -> p.hx() > 0 && p.hy() > 0 && p.hz() > 0));
+        check("plating is drawn as plates", ram.stream().anyMatch(p -> p.role() == VehicleMesh.Role.PLATE));
+        check("wheels are spoked discs", plain.stream().anyMatch(p -> p.role() == VehicleMesh.Role.WHEEL && p.role().disc));
+        check("wheels turn while it moves", !VehicleMesh.pieces(d(CART, WHEELS), 5, true, 0).equals(VehicleMesh.pieces(d(CART, WHEELS), 5, false, 0)));
+        check("a boat's planks bend round the bow", VehicleMesh.pieces(d(SKIFF, SAIL), 0, false, 0).stream()
+                .anyMatch(p -> p.role() == VehicleMesh.Role.HULL && p.yaw() != 0));
+        check("a cart with nothing to drive it has shafts", VehicleMesh.pieces(d(CART, WHEELS), 0, false, 0).stream()
+                .anyMatch(p -> p.z() > VehicleMesh.frame(CART).hl() + 0.5));
+        check("an engine replaces the shafts", VehicleMesh.pieces(d(CART, WHEELS, SPRING_ENGINE), 0, false, 0).stream()
+                .noneMatch(p -> p.z() > VehicleMesh.frame(CART).hl() + 0.5));
+        var thrown = VehicleMesh.pieces(d(CART, WHEELS, CATAPULT), 0, false, 1);
+        check("a thrown catapult arm stands higher than a cocked one", thrown.stream().mapToDouble(VehicleMesh.Piece::y).max().orElse(0)
+                > VehicleMesh.pieces(d(CART, WHEELS, CATAPULT), 0, false, 0).stream().mapToDouble(VehicleMesh.Piece::y).max().orElse(0));
+        for (VehiclePart part : VehiclePart.values()) {
+            if (part.chassis()) continue;
+            VehiclePart c = part.domain == VehiclePart.Domain.SEA ? SKIFF : CART;
+            check(part.title + " shows on the vehicle", VehicleMesh.pieces(d(c, part), 0, false, 0).size() > VehicleMesh.pieces(d(c), 0, false, 0).size());
+        }
     }
 
     static void check(String name, boolean ok) {

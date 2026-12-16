@@ -24,13 +24,13 @@ import java.util.Map;
 
 /**
  * The Vehicle Workshop's screen: pick a chassis, fill its slots with parts, then the looks (two paints, crest, trim)
- * and a name. The right card shows the stats the parts give, what it costs against what you carry, and anything
+ * and a name. The middle card shows the vehicle as it will be built, turning slowly (drag to turn it). The right card shows the stats the parts give, what it costs against what you carry, and anything
  * stopping the build. Looks never change a stat (research 14.3). Click a button to step forward, right-click to step
  * back.
  */
 public class VehicleWorkshopScreen extends Screen {
     private static final Theme T = Theme.CAMP;
-    private static final int W = 400, H = 230;
+    private static final int W = 560, H = 230, LEFT = 188, RIGHT = 194, MIN_PREVIEW = 96;
     private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;
     private static final List<VehiclePart> CHASSIS = List.of(VehiclePart.CART, VehiclePart.WAGON, VehiclePart.SKIFF, VehiclePart.BARGE);
 
@@ -58,9 +58,21 @@ public class VehicleWorkshopScreen extends Screen {
         rebuildWidgets();
     }
 
+    /** Wider than other camp screens, to fit the vehicle between the parts and the stats; narrows on small windows. */
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
+        int w = Math.min(W, width - 4), h = Math.min(H, height - 4);
+        return new Tidepool.Rect((width - w) / 2, (height - h) / 2, w, h);
     }
+
+    /** The preview's box, or null when the window is too narrow for it. */
+    private int[] previewBox(Tidepool.Rect f) {
+        int x0 = f.x() + 8 + LEFT + 6, x1 = f.right() - 8 - RIGHT - 6;
+        if (x1 - x0 < MIN_PREVIEW) return null;
+        return new int[]{x0, f.y() + 24, x1, f.bottom() - 36};
+    }
+
+    private float yaw = 215, pitch = 24;
+    private boolean dragging;
 
     /** Parts that can go in a slot of this chassis, with null for an empty slot. */
     private List<VehiclePart> choices() {
@@ -186,9 +198,16 @@ public class VehicleWorkshopScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, "Vehicle Workshop", f.cx(), f.y() + 4);
         int top = f.y() + 24;
-        T.card(g, f.x() + 8, top, 188, f.h() - 24 - 36);
-        int rx = f.x() + 8 + 188 + 6, rw = f.right() - 8 - rx;
+        T.card(g, f.x() + 8, top, LEFT, f.h() - 24 - 36);
+        int[] pv = previewBox(f);
+        int rx = pv == null ? f.x() + 8 + LEFT + 6 : f.right() - 8 - RIGHT, rw = f.right() - 8 - rx;
         T.card(g, rx, top, rw, f.h() - 24 - 36);
+        if (pv != null) {
+            T.card(g, pv[0], pv[1], pv[2] - pv[0], pv[3] - pv[1]);
+            if (!dragging) yaw += partialTick * 0.6f;
+            VehiclePreview.draw(g, current(), pv[0] + 3, pv[1] + 3, pv[2] - 3, pv[3] - 3, yaw, pitch);
+            g.drawCenteredString(font, Component.literal("Drag to turn"), (pv[0] + pv[2]) / 2, pv[3] - 12, T.cardMuted());
+        }
 
         // Paint swatches beside their buttons.
         VehicleLooks l = design.looks();
@@ -241,6 +260,32 @@ public class VehicleWorkshopScreen extends Screen {
             line(g, foot, fx, fy - 2, f.right() - 12 - 90 - 6 - 80 - 6 - fx, msg.building().isEmpty() ? BAD : T.text());
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        int[] pv = previewBox(frame());
+        if (button == 0 && pv != null && mx >= pv[0] && mx < pv[2] && my >= pv[1] && my < pv[3]) {
+            dragging = true;
+            return true;
+        }
+        return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (dragging) {
+            yaw += (float) dx * 1.5f;
+            pitch = Math.max(0, Math.min(60, pitch + (float) dy));
+            return true;
+        }
+        return super.mouseDragged(mx, my, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        dragging = false;
+        return super.mouseReleased(mx, my, button);
     }
 
     private int line(GuiGraphics g, String text, int x, int y, int w, int colour) {

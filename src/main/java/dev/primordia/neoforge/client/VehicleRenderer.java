@@ -3,10 +3,10 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -16,8 +16,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Draws a vehicle from {@link VehicleMesh}'s boxes in vanilla block textures, tiled once per block: painted birch
- * planks and dyed wool in the design's two colours, oak, iron, diamond, copper and redstone for the stat parts. Flashes red when hit, like any mob.
+ * Draws a vehicle from {@link VehicleMesh}'s boxes in the mod's vehicle textures: painted boards, hull strakes, trim,
+ * canvas and banner in the design's two colours; spoked wheels, gears, crates, rope, riveted plates and the rest in
+ * their own. Cut-out textures give wheels, gears, the crest and the banner's swallowtail their shapes. Flashes red when
+ * hit, like any mob.
  */
 public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
     public VehicleRenderer(EntityRendererProvider.Context ctx) {
@@ -30,19 +32,10 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         return CreatureRenderer.SKIN;
     }
 
-    /** Vanilla block textures by role, so a vehicle reads as wood, wool and metal like the blocks it is built from. */
+    /** The vehicle textures, one per material (assets/primordia/textures/entity/vehicle, painted by tools/vehicle-preview/textures.py). */
     static ResourceLocation texture(VehicleMesh.Role r) {
-        return ResourceLocation.withDefaultNamespace("textures/block/" + switch (r) {
-            case PAINT, ACCENT -> "birch_planks";
-            case CLOTH, BANNER, CREST -> "white_wool";
-            case WOOD -> "oak_planks";
-            case DARK_WOOD -> "dark_oak_planks";
-            case IRON -> "iron_block";
-            case DIAMOND -> "diamond_block";
-            case COPPER -> "copper_block";
-            case REDSTONE -> "redstone_block";
-            case GLOW -> "glowstone";
-        } + ".png");
+        String name = r == VehicleMesh.Role.GLOW ? "lantern" : r.name().toLowerCase(java.util.Locale.ROOT);
+        return ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, "textures/entity/vehicle/" + name + ".png");
     }
 
     @Override
@@ -55,48 +48,67 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);
         if (v.sinceThrow > 20) arm = Math.max(0, 1 - (v.sinceThrow - 20 + partial) / 40.0);
         int overlay = OverlayTexture.pack(0, OverlayTexture.v(v.hurtTime > 0));
-        var last = pose.last();
-        for (VehicleMesh.Piece p : VehicleMesh.pieces(v.design(), t, moving, arm)) {
-            boolean glow = p.role() == VehicleMesh.Role.GLOW;
-            VertexConsumer vc = buffers.getBuffer(glow ? RenderType.eyes(texture(p.role())) : RenderType.entityCutoutNoCull(texture(p.role())));
-            drawTiled(vc, last, p, colour(v, p.role()), glow ? 0xF000F0 : light, overlay);
-        }
+        drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
     }
 
-    /** A box with its texture tiled once per block on every face, as block faces are. */
-    static void drawTiled(VertexConsumer vc, PoseStack.Pose pose, VehicleMesh.Piece p, int argb, int light, int overlay) {
-        OrientedBox b = box(p);
-        Vec3[] ax = {b.ax().scale(b.hx()), b.ay().scale(b.hy()), b.az().scale(b.hz())};
-        double[] size = {2 * b.hx(), 2 * b.hy(), 2 * b.hz()};
-        for (int axis = 0; axis < 3; axis++) for (int sign = -1; sign <= 1; sign += 2) {
-            int u = (axis + 1) % 3, w = (axis + 2) % 3;
-            Vec3 c = b.center().add(ax[axis].scale(sign));
-            Vec3 du = ax[u], dw = ax[w];
-            if (sign < 0) { Vec3 tmp = du; du = dw; dw = tmp; int ti = u; u = w; w = ti; }
-            Vec3[] q = {c.sub(du).sub(dw), c.add(du).sub(dw), c.add(du).add(dw), c.sub(du).add(dw)};
-            float us = (float) Math.max(size[u], 1 / 16.0), ws = (float) Math.max(size[w], 1 / 16.0);
-            float[][] uv = {{0, ws}, {us, ws}, {us, 0}, {0, 0}};
-            Vec3 n = ax[axis].scale(sign / Math.max(1e-6, Math.sqrt(ax[axis].dot(ax[axis]))));
-            for (int k = 0; k < 4; k++)
-                vc.addVertex(pose, (float) q[k].x(), (float) q[k].y(), (float) q[k].z()).setColor(argb).setUv(uv[k][0], uv[k][1])
-                        .setOverlay(overlay).setLight(light).setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+    /** Draws a design's boxes; the Workshop's preview uses this too. */
+    public static void drawAll(dev.primordia.core.civ.vehicle.VehicleDesign d, java.util.List<VehicleMesh.Piece> pieces, PoseStack pose,
+                               MultiBufferSource buffers, int light, int overlay) {
+        var last = pose.last();
+        for (VehicleMesh.Piece p : pieces) {
+            boolean glow = p.role() == VehicleMesh.Role.GLOW;
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(p.role())));
+            drawBox(vc, last, p, colour(d, p.role()), glow ? LightTexture.FULL_BRIGHT : light, overlay);
         }
     }
 
-    static OrientedBox box(VehicleMesh.Piece p) {
-        double c = Math.cos(p.turn()), s = Math.sin(p.turn());
-        Vec3 ax = new Vec3(1, 0, 0), ay = new Vec3(0, c, s), az = new Vec3(0, -s, c);
-        return new OrientedBox(new Vec3(p.x(), p.y(), p.z()), ax, ay, az, p.hx(), p.hy(), p.hz(), OrientedBox.Paint.BASE);
+    /**
+     * One box. Side faces run u along the box's length and v down its height, so boards lie level and cloth hangs
+     * upright; tops run u across, v along. Tiled roles repeat their texture once per block like block faces, fit roles
+     * stretch it once per face, and discs draw only their two flat faces.
+     */
+    static void drawBox(VertexConsumer vc, PoseStack.Pose pose, VehicleMesh.Piece p, int argb, int light, int overlay) {
+        Vec3[] ax = axes(p);
+        double[] h = {p.hx(), p.hy(), p.hz()};
+        Vec3 centre = new Vec3(p.x(), p.y(), p.z());
+        for (int axis = 0; axis < 3; axis++) {
+            if (p.role().disc && axis != 0) continue;
+            int ua = axis == 0 ? 2 : 0, va = axis == 1 ? 2 : 1;
+            for (int sign = -1; sign <= 1; sign += 2) {
+                Vec3 c = centre.add(ax[axis].scale(sign * h[axis]));
+                Vec3 du = ax[ua].scale(h[ua]), dv = ax[va].scale(h[va]);
+                Vec3[] q = {c.sub(du).add(dv), c.add(du).add(dv), c.add(du).sub(dv), c.sub(du).sub(dv)};
+                float us = p.role().fit ? 1 : (float) Math.max(2 * h[ua], 1 / 16.0), vs = p.role().fit ? 1 : (float) Math.max(2 * h[va], 1 / 16.0);
+                float[][] uv = {{0, 0}, {us, 0}, {us, vs}, {0, vs}};
+                Vec3 n = ax[axis].scale(sign);
+                for (int k = 0; k < 4; k++)
+                    vc.addVertex(pose, (float) q[k].x(), (float) q[k].y(), (float) q[k].z()).setColor(argb).setUv(uv[k][0], uv[k][1])
+                            .setOverlay(overlay).setLight(light).setNormal(pose, (float) n.x(), (float) n.y(), (float) n.z());
+            }
+        }
     }
 
-    static int colour(VehicleEntity v, VehicleMesh.Role r) {
+    /** The box's unit axes: turned about x, rolled about z, then yawed about y. */
+    static Vec3[] axes(VehicleMesh.Piece p) {
+        double c = Math.cos(p.turn()), s = Math.sin(p.turn());
+        Vec3[] a = {new Vec3(1, 0, 0), new Vec3(0, c, s), new Vec3(0, -s, c)};
+        double cr = Math.cos(p.roll()), sr = Math.sin(p.roll()), cy = Math.cos(p.yaw()), sy = Math.sin(p.yaw());
+        for (int i = 0; i < 3; i++) {
+            Vec3 v = a[i];
+            double x = cr * v.x() - sr * v.y(), y = sr * v.x() + cr * v.y(), z = v.z();
+            a[i] = new Vec3(cy * x + sy * z, y, -sy * x + cy * z);
+        }
+        return a;
+    }
+
+    static int colour(dev.primordia.core.civ.vehicle.VehicleDesign d, VehicleMesh.Role r) {
         int rgb = switch (r) {
-            case PAINT, BANNER -> v.design().looks().paint();
-            case ACCENT, CLOTH -> v.design().looks().accent();
-            case CREST -> crest(v.design().looks().paint());
-            default -> 0xFFFFFF; // the block texture's own colours
+            case PAINT, HULL, BANNER -> d.looks().paint();
+            case ACCENT, CLOTH -> d.looks().accent();
+            case CREST -> crest(d.looks().paint());
+            default -> 0xFFFFFF; // the texture's own colours
         };
         return 0xFF000000 | rgb;
     }
