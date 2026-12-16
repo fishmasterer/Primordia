@@ -104,13 +104,28 @@ public final class CreatureLook {
 
     // ------------------------------------------------------------------------------------------ building
 
+    /**
+     * Design prototype (part redesign review): the build of the body kit. {@code depth} is the torso's height over its
+     * width against the default (below 1 a low, wide body; above 1 a tall, narrow one); {@code headWide} and
+     * {@code headTall} scale the head box. The default changes nothing. A real version would carry these in the genome.
+     */
+    public record Build(double depth, double headWide, double headTall) {
+        public static final Build DEFAULT = new Build(1, 1, 1);
+    }
+
+    /** The build used by {@link #build}; only the review renderer sets it. */
+    public static volatile Build form = Build.DEFAULT;
+
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup art) {
         double len = g.spineLength();
+        Build form = CreatureLook.form;
+        double fw = 1 / Math.sqrt(form.depth()), fh = Math.sqrt(form.depth());
+        int minHead = form == Build.DEFAULT ? 10 : 8;
         boolean shaggy = g.parts().stream().anyMatch(p -> p.partId().endsWith("body_fur"));
 
         // Kit sizes, from the rig's radius at a few points. Chest is the reference mass.
-        int chestW = px(2 * rig.radiusAt(0.58)), chestH = px(1.8 * rig.radiusAt(0.58));
-        int hipsW = Math.max(4, px(2 * rig.radiusAt(0.3)) - 1), hipsH = Math.max(4, px(1.8 * rig.radiusAt(0.3)) - 1);
+        int chestW = px(2 * rig.radiusAt(0.58) * fw), chestH = px(1.8 * rig.radiusAt(0.58) * fh);
+        int hipsW = Math.max(4, px(2 * rig.radiusAt(0.3) * fw) - 1), hipsH = Math.max(4, px(1.8 * rig.radiusAt(0.3) * fh) - 1);
         // Vertebrae thickened or thinned near the ends (the editor's vertebra handles) swell or shrink the tail, neck
         // and head, measured against the starter's taper so an unsculpted body keeps the kit's proportions.
         double chestR = Math.max(1e-6, rig.radiusAt(0.58));
@@ -119,13 +134,13 @@ public final class CreatureLook {
         int tail1W = Math.max(3, (int) Math.round((hipsW - 2) * tailK)), tail1H = Math.max(3, (int) Math.round((hipsH - 2) * tailK));
         int neckW = Math.max(4, (int) Math.round(chestW * 0.7 * neckK)), neckH = Math.max(4, (int) Math.round(chestH * 0.7 * neckK));
         // Big heads read as charming: 0.85 to 0.9 of the chest, never too small to hold a face.
-        int headH = Math.max(10, (int) Math.round(chestH * 0.9 * headK)), headW = Math.max(10, (int) Math.round(chestW * 0.9 * headK));
+        int headH = Math.max(minHead, (int) Math.round(chestH / fh * 0.9 * headK * form.headTall())), headW = Math.max(minHead, (int) Math.round(chestW / fw * 0.9 * headK * form.headWide()));
         int headL = Math.max(px(0.28 * len), (int) Math.round(headH * 0.8));
         // The tip vertebra shapes the head: thinner than the starter's tip stretches it into a long snout,
         // thicker makes it short and tall. An unsculpted body keeps the kit's head.
         double[] shape = headShape(rig.radiusAt(1.0) / Math.max(1e-6, rig.radiusAt(0.92)));
         headL = Math.max(8, (int) Math.round(headL * shape[0]));
-        headH = Math.max(10, (int) Math.round(headH * shape[1]));
+        headH = Math.max(minHead, (int) Math.round(headH * shape[1]));
         int headRaise = (int) Math.round(chestH / 2.0 + 1.5 - headH / 2.0);
 
         double[][] spans = {{0.00, 0.15}, {0.13, 0.45}, {0.42, 0.74}, {0.70, 0.84}};

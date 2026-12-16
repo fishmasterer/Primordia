@@ -12,10 +12,11 @@ import kit  # noqa: E402
 import limbs  # noqa: E402
 import heads  # noqa: E402
 import bodies  # noqa: E402
+import forms  # noqa: E402
 
 if __name__ == "__main__":
     os.makedirs(kit.OUT, exist_ok=True)
-    for fn in limbs.ALL + heads.ALL + bodies.ALL:
+    for fn in limbs.ALL + heads.ALL + bodies.ALL + forms.ALL:
         fn()
     kit.write_manifest()
     print("wrote", len(kit.MANIFEST), "parts to", os.path.normpath(kit.OUT))

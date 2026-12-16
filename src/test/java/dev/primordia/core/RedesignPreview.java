@@ -84,7 +84,7 @@ public final class RedesignPreview {
         }
         // The eyes are not redrawn: they come from the mod's own art.
         for (String id : List.of("eyes_basic", "eyes_compound", "eyes_glow", "eyes_stalk"))
-            ENTRIES.put(id, new Entry(id, PartSlot.EYES, id.equals("eyes_stalk") ? 0.25 : 0.12, Diet.NONE, "eyes", 0.95, 30, true, "head", 0, 0));
+            ENTRIES.put(id, new Entry(id, PartSlot.EYES, id.equals("eyes_stalk") ? 0.25 : 0.12, Diet.NONE, "old-eyes", 0.95, 30, true, "head", 0, 0));
         for (Entry e : ENTRIES.values()) {
             String id = "primordia:" + e.id;
             defs.put(id, new PartDefinition(id, e.slot, 6, 40, new Stats(0, 0, 0, 0, 0, 0), Set.of(), e.reach, e.diet, null));
@@ -155,8 +155,9 @@ public final class RedesignPreview {
         list.add(p(legId, 0.26, 90, true));
         list.add(p(legId, 0.66, 90, true));
         list.add(p(mouth ? e.id : "mouth_basic", 1.0, 0, false));
-        list.add(p("eyes_basic", 0.95, 20, true, 0.75, shape(1, 1.3, 0, 0, 0, 0)));
-        if (!leg && !mouth) list.add(p(e.id, e.seg, e.angle, e.mirror, 1, shape(1, 1, 0, 0, 0, e.roll)));
+        boolean eyes = e.slot.is(PartSlot.EYES);
+        list.add(eyes ? p(e.id, e.seg, e.angle, e.mirror) : p("eyes_basic", 0.95, 20, true, 0.75, shape(1, 1.3, 0, 0, 0, 0)));
+        if (!leg && !mouth && !eyes) list.add(p(e.id, e.seg, e.angle, e.mirror, 1, shape(1, 1, 0, 0, 0, e.roll)));
         return new Genome(Genome.CURRENT_FORMAT, new UUID(e.id.hashCode(), 7), e.id, new UUID(3, 4),
                 List.of(new SpineSegment(0, 0.12, 8), new SpineSegment(0.28, 0.32, -4), new SpineSegment(0.58, 0.37, 0),
                         new SpineSegment(0.8, 0.24, 34), new SpineSegment(0.92, 0.22, 4), new SpineSegment(1, 0.15, 0)), 1.9, list, paint, 1, 0);
@@ -222,7 +223,7 @@ public final class RedesignPreview {
 
     // ------------------------------------------------------------------------------------------ sample creatures
 
-    record Sample(String file, String name, String blurb, Genome genome, double dist, double height, boolean flies) {}
+    record Sample(String file, String name, String blurb, Genome genome, double dist, double height, boolean flies, CreatureLook.Build build) {}
 
     static Genome genome(String name, double length, List<SpineSegment> spine, Paint paint, List<PartPlacement> list) {
         return new Genome(Genome.CURRENT_FORMAT, new UUID(name.hashCode(), 11), name, new UUID(3, 4), spine, length, list, paint, 1, 0);
@@ -230,54 +231,57 @@ public final class RedesignPreview {
 
     static List<Sample> samples() {
         List<Sample> out = new ArrayList<>();
-        // 1. A sleek night glider: long neck and tail, big membrane wings, ear plates, a row of back spines, twin tail fins.
-        out.add(new Sample("sample-1-night-glider", "Night glider", "sleek flying hunter",
-                genome("Night glider", 2.2, List.of(new SpineSegment(0, 0.1, 8), new SpineSegment(0.25, 0.27, -4), new SpineSegment(0.55, 0.33, 0),
-                                new SpineSegment(0.78, 0.2, 38), new SpineSegment(0.9, 0.19, 8), new SpineSegment(1, 0.12, -4)),
+        // 1. Lean and long: a tucked waist under a deep keel, a long neck, a long flat cowled head with slit eyes.
+        out.add(new Sample("sample-1-night-glider", "Night glider", "lean flying hunter",
+                genome("Night glider", 2.3, List.of(new SpineSegment(0, 0.09, 8), new SpineSegment(0.25, 0.2, -4), new SpineSegment(0.55, 0.31, 0),
+                                new SpineSegment(0.78, 0.17, 40), new SpineSegment(0.9, 0.2, 6), new SpineSegment(1, 0.1, -6)),
                         new Paint(0x2A2E38, 0x475674, 0x7FC8A9, "solid"), List.of(
                                 p("leg_runner", 0.27, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)), p("leg_runner", 0.63, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)),
                                 p("mouth_fangs", 1.0, 0, false),
-                                p("eyes_basic", 0.95, 15, true, 0.75, shape(1, 1.3, 0, 0, 0, 0)),
-                                p("brow_ridges", 0.97, 0, false),
+                                p("eyes_slit", 0.95, 15, true),
+                                p("head_cowl", 0.93, 0, false),
                                 p("ear_plates", 0.86, 42, true),
                                 p("cheek_spines", 0.88, 100, true),
+                                p("torso_keel", 0.62, 180, false),
                                 p("wing_membrane", 0.6, 38, true, 1.25, PartShape.DEFAULT),
                                 p("spikes_back", 0.5, 0, false),
                                 p("spikes_back", 0.24, 0, false, 0.75, PartShape.DEFAULT),
                                 p("shoulder_spurs", 0.66, 62, true),
-                                p("tail_fins", 0.0, 0, false))), 7.3, 1.05, true));
-        // 2. A heavy horned grazer: armour plates, ram horns, a nose horn, a neck frill and a spiked tail club.
+                                p("tail_fins", 0.0, 0, false))), 7.4, 1.05, true, new CreatureLook.Build(0.72, 1.25, 0.8)));
+        // 2. Massive and short: a barrel body under a shell and a shoulder hump, a huge wide head with jowls and small eyes.
         out.add(new Sample("sample-2-ridgeback", "Ridgeback", "armoured horned grazer",
-                genome("Ridgeback", 2.1, List.of(new SpineSegment(0, 0.16, -4), new SpineSegment(0.28, 0.42, -4), new SpineSegment(0.58, 0.5, 0),
-                                new SpineSegment(0.8, 0.32, 10), new SpineSegment(0.92, 0.3, -8), new SpineSegment(1, 0.22, -12)),
+                genome("Ridgeback", 2.0, List.of(new SpineSegment(0, 0.2, -4), new SpineSegment(0.28, 0.5, -4), new SpineSegment(0.58, 0.6, 0),
+                                new SpineSegment(0.8, 0.4, 6), new SpineSegment(0.92, 0.36, -10), new SpineSegment(1, 0.36, -14)),
                         new Paint(0x6B5B45, 0xC2B089, 0x7A3324, "solid"), List.of(
                                 p("leg_armored", 0.26, 90, true), p("leg_armored", 0.66, 90, true),
-                                p("mouth_beak", 1.0, 0, false),
-                                p("eyes_basic", 0.95, 25, true, 0.75, shape(1, 1, 0, 0, 0, 0)),
-                                p("brow_ridges", 0.97, 0, false),
+                                p("mouth_beak", 1.0, 0, false, 1.25, PartShape.DEFAULT),
+                                p("eyes_hooded", 0.95, 30, true, 0.75, PartShape.DEFAULT),
+                                p("brow_ridges", 0.97, 0, false, 1, shape(1, 1.5, 0, 0, 0, 0)),
+                                p("head_jowls", 0.9, 115, true, 1.25, PartShape.DEFAULT),
                                 p("horns_ram", 0.87, 80, true, 1.25, shape(1, 1, 0, 0, 0, ENTRIES.get("horns_ram").roll)),
                                 p("horn_single", 0.93, 0, false),
                                 p("detail_frill", 0.84, 0, false, 1.25, PartShape.DEFAULT),
-                                p("body_plates", 0.56, 0, false, 1.25, PartShape.DEFAULT),
-                                p("body_plates", 0.3, 0, false),
-                                p("back_ridge", 0.56, 40, true),
+                                p("torso_hump", 0.66, 0, false, 1.25, PartShape.DEFAULT),
+                                p("torso_shell", 0.4, 0, false, 1.25, PartShape.DEFAULT),
+                                p("torso_belly", 0.45, 180, false, 1.25, PartShape.DEFAULT),
                                 p("shoulder_spurs", 0.68, 75, true),
-                                p("detail_tail_club", 0.0, 0, false, 1.25, PartShape.DEFAULT))), 7.0, 1.0, false));
-        // 3. A six-legged stalker: scythe arms, mandibles, antennae-like long ears, quill mane and a tail blade.
+                                p("detail_tail_club", 0.0, 0, false, 1.25, PartShape.DEFAULT))), 7.4, 1.05, false, new CreatureLook.Build(1.3, 1.0, 1.1)));
+        // 3. Low behind, upright in front: a ringed hindbody on six legs, a reared chest with scythe arms, a small swept head.
         out.add(new Sample("sample-3-scythe-stalker", "Scythe stalker", "six-legged ambusher",
-                genome("Scythe stalker", 2.3, List.of(new SpineSegment(0, 0.09, 12), new SpineSegment(0.2, 0.22, 0), new SpineSegment(0.45, 0.27, -2),
-                                new SpineSegment(0.7, 0.29, 6), new SpineSegment(0.84, 0.19, 44), new SpineSegment(0.93, 0.19, 14), new SpineSegment(1, 0.12, 0)),
-                        new Paint(0x4A2F3A, 0xC08A52, 0x1F1A22, "solid"), List.of(
-                                p("leg_insect", 0.2, 90, true), p("leg_insect", 0.42, 90, true), p("leg_insect", 0.62, 90, true),
-                                p("arm_scythe", 0.76, 105, true, 1.2, PartShape.DEFAULT),
+                genome("Scythe stalker", 2.4, List.of(new SpineSegment(0, 0.08, 6), new SpineSegment(0.2, 0.25, 0), new SpineSegment(0.42, 0.28, 0),
+                                new SpineSegment(0.6, 0.23, 20), new SpineSegment(0.74, 0.2, 60), new SpineSegment(0.88, 0.15, 52),
+                                new SpineSegment(0.95, 0.17, 0), new SpineSegment(1, 0.1, -12)),
+                        new Paint(0x4A2F3A, 0xC08A52, 0x1F1A22, "stripes"), List.of(
+                                p("leg_insect", 0.16, 90, true), p("leg_insect", 0.34, 90, true), p("leg_insect", 0.52, 90, true),
+                                p("arm_scythe", 0.74, 105, true, 1.2, PartShape.DEFAULT),
                                 p("mouth_mandibles", 1.0, 0, false),
-                                p("eyes_compound", 0.95, 10, true),
-                                p("antennae", 0.93, 30, true),
+                                p("eyes_cluster", 0.95, 5, true),
+                                p("head_casque", 0.93, 0, false),
+                                p("antennae", 0.95, 40, true),
                                 p("cheek_spines", 0.88, 100, true),
-                                p("detail_quills", 0.74, 0, false, 1.25, PartShape.DEFAULT),
-                                p("detail_quills", 0.5, 0, false),
-                                p("back_ridge", 0.3, 30, true, 0.75, PartShape.DEFAULT),
-                                p("tail_blade", 0.0, 0, false))), 7.0, 1.0, false));
+                                p("torso_segments", 0.3, 0, false),
+                                p("detail_quills", 0.62, 0, false, 1.25, PartShape.DEFAULT),
+                                p("tail_blade", 0.0, 0, false))), 7.4, 1.1, false, new CreatureLook.Build(0.6, 1.0, 0.8)));
         return out;
     }
 
@@ -293,11 +297,13 @@ public final class RedesignPreview {
                 s.flies ? new CreatureRig.Motion(0, 1.07, 0, 0, 1, 1, 0, 0, 0, 1) : new CreatureRig.Motion(0, 3.0, 0, 0)};
         String[] views = {"standing", "walking, from the side", s.flies ? "wings spread" : "from behind"};
         int boxes = 0;
+        CreatureLook.form = s.build;
         for (int i = 0; i < 3; i++) {
             r.clear(0x9CC7F0, 0xD7E8F7, cams[i]);
             bigGround(r, cams[i]);
             boxes = Math.max(boxes, draw(r, cams[i], s.genome, motions[i], 0, 1.0));
         }
+        CreatureLook.form = CreatureLook.Build.DEFAULT;
         int placed = s.genome.parts().size();
         BufferedImage bi = new BufferedImage(r.w, r.h + top, BufferedImage.TYPE_INT_RGB);
         var gfx = bi.createGraphics();
@@ -328,7 +334,7 @@ public final class RedesignPreview {
         out.mkdirs();
         load(dir, Path.of("src/main/resources/assets/primordia/parts"));
         String[][] sheets = {{"legs", "Legs"}, {"arms", "Arms and wings"}, {"mouths", "Mouths"}, {"head", "Head: horns, ears, crests"},
-                {"back", "Back and body"}, {"tail", "Tails and fins"}};
+                {"back", "Back and body"}, {"tail", "Tails and fins"}, {"eyes", "Eyes"}, {"forms", "Head and body forms"}};
         int n = 1;
         for (String[] s : sheets) {
             if (only.isEmpty() || only.contains(s[0])) sheet(s[0], s[1], new File(out, "parts-" + n + "-" + s[0] + ".png"));
