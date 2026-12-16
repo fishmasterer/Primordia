@@ -63,8 +63,15 @@ public final class WildSpawns {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
-        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index), common, nativeParts(biome),
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index), climate(biome), common, nativeParts(biome),
                 PartDataLoader.INSTANCE);
+    }
+
+    /** A biome's climate, from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */
+    public static dev.primordia.core.wild.Climate climate(net.minecraft.core.Holder<Biome> biome) {
+        if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_COLD_OVERWORLD)) return dev.primordia.core.wild.Climate.COLD;
+        if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_HOT_OVERWORLD)) return dev.primordia.core.wild.Climate.HOT;
+        return dev.primordia.core.wild.Climate.TEMPERATE;
     }
 
     /** The fossil parts native to a biome. */

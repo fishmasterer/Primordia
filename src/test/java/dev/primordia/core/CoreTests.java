@@ -920,6 +920,36 @@ public final class CoreTests {
         check("a biome's three species each get a different body plan", plansDiffer);
         check("a biome's three species have different body shapes", shapesDiffer);
         check("every body plan gives valid creatures", allPlansValid);
+        // Climate coats (Minecraft 1.21.5 warm/cold variants, Don't Starve's winter Koalefant).
+        PartDefinition furPart = new PartDefinition("primordia:body_fur", PartSlot.BODY, 8, 60, new Stats(6, 0, 0, 0, 0, 0), Set.of(), 0.2);
+        Map<String, PartDefinition> withFur = new java.util.HashMap<>(all);
+        withFur.put(furPart.id(), furPart);
+        PartLookup furLookup = PartLookup.of(withFur);
+        boolean temperateSame = true, idsSame = true, coldPaler = true, hotWarm = true, hotNoFur = true, coldValid = true;
+        int furred = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            int plan = seed % dev.primordia.core.wild.BodyPlan.ALL.size();
+            Genome plain = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, common, List.of(furPart), furLookup);
+            Genome temp = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.TEMPERATE, common, List.of(furPart), furLookup);
+            Genome cold = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.COLD, common, List.of(furPart), furLookup);
+            Genome hot = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.HOT, common, List.of(furPart), furLookup);
+            temperateSame &= plain.equals(temp);
+            idsSame &= cold.id().equals(plain.id()) && hot.id().equals(plain.id()) && cold.name().equals(plain.name());
+            float[] p0 = dev.primordia.core.wild.Climate.rgbToHsb(plain.paint().base()), pc = dev.primordia.core.wild.Climate.rgbToHsb(cold.paint().base()),
+                    ph = dev.primordia.core.wild.Climate.rgbToHsb(hot.paint().base());
+            coldPaler &= pc[1] <= p0[1] + 0.01f && pc[2] >= p0[2] - 0.01f;
+            hotWarm &= ph[0] >= 0.02f && ph[0] <= 0.14f;
+            hotNoFur &= hot.parts().stream().noneMatch(p -> p.partId().equals(furPart.id()));
+            coldValid &= dev.primordia.core.wild.WildDesigns.valid(cold, furLookup);
+            if (cold.parts().stream().anyMatch(p -> p.partId().equals(furPart.id()))) furred++;
+        }
+        check("temperate species are unchanged by climate coats", temperateSame);
+        check("climate keeps a species' id and name", idsSame);
+        check("cold species have paler coats", coldPaler);
+        check("hot species have sand, ochre or rust coats", hotWarm);
+        check("hot species never wear fur", hotNoFur);
+        check("cold species stay valid", coldValid);
+        check("most cold species wear their biome's fur (" + furred + " of 200)", furred >= 100 && furred <= 190);
         Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         java.util.Random legacy = new java.util.Random(7);
         legacy.nextDouble();
