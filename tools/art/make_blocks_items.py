@@ -296,74 +296,76 @@ def fossil():
     return base
 
 
-TWIG = {"d": "3E2A1A", "D": "5A3E26", "w": "7A5634", "W": "9E7444", "s": "C9A55A", "S": "E3C77E"}
+TWIG = {"d": "3E2A1A", "D": "5A3E26", "w": "7A5634", "W": "9E7444", "s": "B08F48", "S": "D9B866",
+        "c": "E8DCC0", "C": "F6EEDC", "e": "C9B994", "m": "6E8F4A"}
 
 
 def nest_side():
-    # Woven twigs in courses three pixels tall (lit top, body, shadowed underside), each course offset from the
-    # last like a basket; pale straw threads through every few courses. Tiles.
-    return grid([
-        "WWWwwDWWWWwwDWWW",
-        "wwwwDdwwwwwDdwww",
-        "DDDdddDDDDddDDDD",
-        "wDWWWwwDWWWWwwDW",
-        "wdwwwwDdwwwwwDdw",
-        "dDDDDddDDDDDddDD",
-        "SSWWwwDWWSSwwDWW",
-        "ssswDdwwwsswDdww",
-        "DDDddDDDDDddDDDd",
-        "WwwDWWWWwwDWWWWw",
-        "wwDdwwwwwDdwwwww",
-        "DddDDDDDddDDDDDd",
-        "WWWwwDWSSWwwDWWW",
-        "wwwwDdwsswwDdwww",
-        "DDDdddDDDDddDDDD",
-        "wDWWWwwDWWWWwwDW",
-    ], TWIG)
+    # Woven twigs, like a basket: courses two pixels tall (lit top row, shaded bottom row) with a dark seam under
+    # each, bound every eight pixels by a vertical straw stitch. Each course's stitches sit four pixels along from
+    # the last, so the walls read as a weave at any height. Tiles in both directions.
+    rows = []
+    for course in range(16 // 3 + 1):
+        shift = (course * 4) % 8
+        top, mid, seam = [], [], []
+        for x in range(16):
+            stitch = (x - shift) % 8 == 0
+            knot = (x - shift) % 8 == 4 and course % 2 == 0
+            top.append("S" if stitch else "W" if not knot else "w")
+            mid.append("s" if stitch else "w")
+            seam.append("s" if stitch else "D" if (x + course) % 5 else "d")
+        rows += ["".join(top), "".join(mid), "".join(seam)]
+    return grid(rows[:16], TWIG)
 
 
 def nest_rim():
-    # The top of the bowl wall: twig ends and loose straw, lighter than the sides because it faces the sky.
-    return grid([
-        "WWwSSwWWwwWSswWW",
-        "wWWsSWwDwWWWsWWw",
-        "SwWwWWsSWwDwWWwS",
-        "sSWWwWWsWWwWSsWW",
-        "WWwDwSSWWwWWWsSw",
-        "wWsSWWwWWSsWwWWD",
-        "WWWsWwDwWWsSWWsS",
-        "SsWWWWsSWwWWwWWs",
-        "wWWwDwWWsWWSsWWW",
-        "WSsWWsSWwWWwWDwW",
-        "WWsSWWWwWWsWWSsW",
-        "wWWWwDwWSsWWWwWS",
-        "sSWwWWsSWWwDwWsS",
-        "WWWsSWWwWWWsSWWW",
-        "wDwWWWwWsSWwWWwD",
-        "WWsSWwWWWwWWsWWW",
-    ], TWIG)
+    # Top of the bowl wall, as an atlas: rows 0-2 hold the strip for the north and south walls (twigs running
+    # east-west), columns 13-15 the strip for the east and west walls (running north-south). Lit on the inner
+    # (bowl-side) edge's top, darkest on the outer edge, with straw ends every few pixels.
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    lane = ["W", "w", "D"]
+    for x in range(16):
+        for y in range(3):
+            ch = lane[y]
+            if y == 0 and x % 5 == 2:
+                ch = "S"
+            if y == 1 and x % 7 == 4:
+                ch = "W"
+            img.putpixel((x, y), hexc(TWIG[ch]))
+    for y in range(3, 16):
+        for x in range(13, 16):
+            ch = lane[15 - x]
+            if x == 15 and y % 5 == 1:
+                ch = "S"
+            if x == 14 and y % 7 == 3:
+                ch = "W"
+            img.putpixel((x, y), hexc(TWIG[ch]))
+    for y in range(3, 16):
+        for x in range(13):
+            img.putpixel((x, y), hexc(TWIG["w"]))
+    return img
 
 
 def nest_lining():
-    # Soft down and a little moss pressed into the floor of the bowl.
+    # Soft down pressed into the bowl floor: one cream tone with a few lighter feathers and two sprigs of moss.
     return grid([
-        "ccCCccmMccCCcccC",
-        "cCWWCcmmcCWWCccc",
-        "CWWCcccccCWCcmMc",
-        "cCCcddcCCccccmmc",
-        "ccccdcCWWCccCCcc",
-        "cMmcccCWCcccWWCc",
-        "cmmcCCccccdcCCcc",
-        "ccCWWCcccddcccCC",
-        "CcCWCccmMccCCcWW",
-        "WCccccmmccCWWCcC",
-        "CccddcccccCWCcCc",
-        "cccdcCCcCCccccMm",
-        "cCCcCWWCWWCdccmc",
-        "cWCccCCcCCcddccc",
-        "ccccmMcccccccCWW",
-        "CCccmmccCCccCCWC",
-    ], {"c": "CFC2A6", "C": "E2D8C0", "W": "F4EEDF", "d": "9F927C", "m": "556F3C", "M": "6E8F4A"})
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccCCccccccccc",
+        "cccccCCCcccccccc",
+        "cccccccccccccccc",
+        "cccmccccccecccCc",
+        "ccmmccccccccccCC",
+        "cccccccccccccccc",
+        "ccccccccCCcccccc",
+        "cccccccccCCccccc",
+        "cecccccccccccmcc",
+        "ccccccCccccccmmc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+        "cccccccccccccccc",
+    ], TWIG)
 
 
 def nest_bottom():
@@ -389,26 +391,15 @@ def nest_bottom():
 
 
 def nest_egg():
-    # Sand-shelled egg with sea-teal speckles. The egg's faces take slices of this through auto UV: the upper
-    # rows feed the top faces and the lower rows the sides, which darken toward the lining.
-    return grid([
-        "yyyyyyyyyyyyyyyy",
-        "yyTyyyyyyyyyTyyy",
-        "yyyyyyyyTyyyyyyy",
-        "yyyyyTyyyyyyyyyy",
-        "yyyyyyyyyyyTyyyy",
-        "yyTyyyyyyyyyyyyy",
-        "yyyyyyyTyyyyyyyy",
-        "yyyyyyyyyyyyTyyy",
-        "yyyTyyyyyyyyyyyy",
-        "yyyyyyyyyTyyyyyy",
-        "yyyyyTyyyyyyyTyy",
-        "GGGGGGGGGGGGGGGG",
-        "GGtGGGGGGtGGGGGG",
-        "GGGGGGtGGGGGGtGG",
-        "ggggggggggggggggg"[:16],
-        "gggtgggggggggggg",
-    ], {"y": "F6EBCF", "G": "E6D3A6", "g": "C4AE7E", "T": "5CBFB2", "t": "2E8C82"})
+    # Egg atlas, mapped by explicit UVs in the model: the 4x4 side face at (0,0), lit at the top and shaded at the
+    # bottom with one muted speckle; the 4x4 top at (4,0); the tip's 2x1 side at (8,0) and 2x2 top at (8,1).
+    img = grid([
+        "yyyyyyTyyy......",
+        "yTyyyyyyyy......",
+        "GGGGyTyyyy......",
+        "ggGgyyyy........",
+    ] + ["." * 16] * 12, {"y": "F6EBCF", "G": "E6D3A6", "g": "C4AE7E", "T": "4FA79B"})
+    return img
 
 
 def main():
