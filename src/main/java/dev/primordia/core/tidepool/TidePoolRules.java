@@ -13,8 +13,11 @@ public final class TidePoolRules {
 
     /** Growth steps from hatchling to full size. */
     public static final int STEPS = 5;
-    /** Growth needed to finish each step, in order. 500 in all, about 140 morsels of mixed food. */
-    private static final int[] GROWTH_PER_STEP = {40, 60, 90, 130, 180};
+    /**
+     * Growth needed to finish each step, in order. 750 in all, about 190 morsels: with food always near (0.16 sea
+     * life) that is a 15 to 20 minute run, like Spore's cell stage.
+     */
+    private static final int[] GROWTH_PER_STEP = {60, 90, 135, 195, 270};
     /** Body height in blocks at each step, from hatchling (0) to full size ({@link #STEPS}). Ends where land bodies start. */
     private static final double[] HEIGHT = {0.18, 0.24, 0.30, 0.36, 0.43, 0.50};
     /** DNA for reaching each step (1 to 5). */
@@ -23,9 +26,9 @@ public final class TidePoolRules {
     public static final int CRAWL_OUT_DNA = 60;
 
     /** Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). */
-    public static final int PLANT_GROWTH = 3, MEAT_GROWTH = 4;
-    /** DNA from one morsel. Meat pays more because it has to be hunted. */
-    public static final int PLANT_DNA = 1, MEAT_DNA = 2;
+    public static final int PLANT_GROWTH = 4, MEAT_GROWTH = 4;
+    /** DNA from one morsel: none since 0.16 (growth steps and kills pay instead), so plentiful food is no DNA farm. */
+    public static final int PLANT_DNA = 0, MEAT_DNA = 0;
 
     /** Ticks a Spawnling can stay out of water before it starts drying out, and the damage each second after. */
     public static final int DRY_TICKS = 200;
@@ -143,8 +146,9 @@ public final class TidePoolRules {
     }
 
     /**
-     * DNA a whole Tide Pool run pays: morsels, every step and crawling out. With about 140 morsels at a third meat
-     * this is roughly 400, against 300 to 525 for 45 minutes on land (ROADMAP balance target of 400 to 700 an hour).
+     * DNA a whole Tide Pool run pays: morsels (nothing since 0.16, food is everywhere), every step and crawling out,
+     * 210 in all. Kills add their hunt DNA on top, so a 15 to 20 minute run pays about 250 to 320, against 100 to 230
+     * for the same time on land (ROADMAP balance target of 400 to 700 an hour); the extra is the sea start's head start.
      */
     public static int expectedDna(int plantMorsels, int meatMorsels) {
         int dna = plantMorsels * PLANT_DNA + meatMorsels * MEAT_DNA + CRAWL_OUT_DNA;
