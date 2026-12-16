@@ -186,6 +186,11 @@ public final class TownGoods {
             return new Ledger(goods.add(r, n), today, m, w, mo, wo);
         }
 
+        /** Goods that don't pass through a Town Chest (node yields): added under the store's cap, outside the intake. */
+        public Ledger receive(Resource r, long n) {
+            return new Ledger(goods.add(r, n), day, materialsToday, wealthToday, materialsOver, wealthOver);
+        }
+
         /** Spends {@code cost} from the store if all of it is there (buildings, upkeep); otherwise returns this ledger. */
         public Ledger spend(Map<Resource, Long> cost) {
             return goods.take(cost).map(g -> new Ledger(g, day, materialsToday, wealthToday, materialsOver, wealthOver)).orElse(this);
