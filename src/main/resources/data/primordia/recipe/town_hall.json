@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["IAI", "IBI", "SSS"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "A": { "tag": "minecraft:banners" },
+    "B": { "item": "minecraft:bell" },
+    "S": { "item": "minecraft:stone_bricks" }
+  },
+  "result": { "id": "primordia:town_hall", "count": 1 }
+}

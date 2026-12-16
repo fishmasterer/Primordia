@@ -1,0 +1,332 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.api.event.PlayerProgressEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownFounding;
+import dev.primordia.core.civ.TownRules;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.claim.ClaimMap;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.claim.Relation;
+import dev.primordia.core.ownership.Settlement;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeCard;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.network.OpenTownHallPayload;
+import dev.primordia.neoforge.network.TownHallActionPayload;
+import dev.primordia.neoforge.ownership.OwnershipData;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.TotemBlockEntity;
+import dev.primordia.neoforge.tribe.TribeCards;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Founding a town: the Tribe to Civilization step. The tribe's chief, once the tribe stage is finished (all rivals won
+ * and 14 members, latched by the tribe), crafts a Town Hall, places it on the tribe's land and uses it. The town is
+ * the same settlement as the tribe ({@link Town}), so members become citizens and keep their roles, huts and the Totem
+ * keep working, the land grows to 7x7 chunks, and the player enters the civilization stage. Rules: {@link TownFounding}.
+ *
+ * <p>Spore's tribe-to-civ step was a cutscene: the tribe's hut became the City Hall, the tribal card set the city's
+ * type, and the creatures were gone. Here the step is an act the player chooses, the creature is still them, and the
+ * card only sets a cost-only {@link TownStyle}.
+ */
+public final class Towns {
+    private Towns() {}
+
+    static final ResourceLocation RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall");
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(Towns::onStageCompleted);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && (readyToFound(p) || ledBy(p).isPresent())) unlockRecipe(p);
+        });
+    }
+
+    public static Optional<Town> ledBy(ServerPlayer p) {
+        return TownSavedData.get(p.server).ledBy(p.getUUID());
+    }
+
+    /** Whether the player finished the tribe stage and hasn't entered Civilization yet ("Ready to found a town"). */
+    public static boolean readyToFound(ServerPlayer p) {
+        return Stage.TRIBE.equals(Stages.current(p)) && Stages.readyToEnter(p);
+    }
+
+    // ---- the ready moment ---------------------------------------------------------------------------------------
+
+    /** The tribe stage finished: a title, the Town Hall recipe and one line on how to found. */
+    static void onStageCompleted(PlayerProgressEvent.StageCompleted e) {
+        if (!Stage.TRIBE.equals(e.getStage()) || e.advanced()) return;
+        ServerPlayer p = e.getServerPlayer();
+        unlockRecipe(p);
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Ready to found a town").withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Your tribe has outgrown its camp")));
+        p.sendSystemMessage(Component.literal("Craft a Town Hall from iron, a bell and a banner, place it on your tribe's land and use it.")
+                .withStyle(ChatFormatting.YELLOW));
+    }
+
+    static void unlockRecipe(ServerPlayer p) {
+        p.server.getRecipeManager().byKey(RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
+    }
+
+    // ---- the checks -------------------------------------------------------------------------------------------
+
+    /** The site as {@link TownFounding} sees it, for a player and a dimension. */
+    static TownFounding.Site site(ServerPlayer p, ServerLevel level) {
+        MinecraftServer server = p.server;
+        Optional<Tribe> tribe = Tribes.ledBy(p);
+        Optional<Claimant> land = tribe.map(t -> new Claimant(Claimant.SETTLEMENT, t.id()));
+        boolean hasTown = tribe.isPresent() && TownSavedData.get(server).get(tribe.get().id()).isPresent();
+        return new TownFounding.Site(readyToFound(p) || hasTown, land, hasTown,
+                c -> Claims.map(server).ownerAt(c),
+                owner -> friendly(server, p.getUUID(), owner),
+                c -> strangerHomeIn(p, level, c, land));
+    }
+
+    static Optional<TownFounding.Refusal> placeRefusal(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        if (ledBy(p).isPresent()) {
+            // A leader may raise a new Hall on the town's land, which moves the town's Hall there.
+            return TownFounding.placeRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()))
+                    .filter(r -> r != TownFounding.Refusal.HAS_TOWN);
+        }
+        return TownFounding.placeRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()));
+    }
+
+    /** Why the player can't found at this Hall now, if they can't (the screen shows it too). */
+    public static Optional<TownFounding.Refusal> foundingRefusal(ServerPlayer p, TownHallBlockEntity hall) {
+        if (!(hall.getLevel() instanceof ServerLevel level)) return Optional.of(TownFounding.Refusal.GATE);
+        BlockPos pos = hall.getBlockPos();
+        return TownFounding.foundRefusal(site(p, level), ChunkRef.ofBlock(dim(level), pos.getX(), pos.getZ()));
+    }
+
+    static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
+        Relation r = Claims.relation(server, player, owner);
+        return r == Relation.MEMBER || r == Relation.ALLY;
+    }
+
+    /** Whether a loaded chunk holds a Nest the player may not use, or another tribe's Totem. */
+    static boolean strangerHomeIn(ServerPlayer p, ServerLevel level, ChunkRef c, Optional<Claimant> own) {
+        if (!c.dim().equals(dim(level)) || !level.hasChunk(c.x(), c.z())) return false;
+        LevelChunk chunk = level.getChunk(c.x(), c.z());
+        for (BlockEntity be : chunk.getBlockEntities().values()) {
+            if (be instanceof NestBlockEntity nest && nest.owner() != null && !nest.mayUse(p)) return true;
+            if (be instanceof TotemBlockEntity t && t.tribe().isPresent()
+                    && own.map(o -> !o.id().equals(t.tribe().get())).orElse(true)
+                    && !friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.tribe().get()))) return true;
+        }
+        return false;
+    }
+
+    /** One chat line naming the rule that failed. */
+    public static Component refusal(TownFounding.Refusal r) {
+        String text = switch (r) {
+            case GATE -> "Your tribe isn't ready to found a town: win all three rival tribes and reach 14 members.";
+            case NO_TRIBE -> "A town grows from a tribe. Only a tribe's chief can found one.";
+            case HAS_TOWN -> "Your tribe is a town already.";
+            case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
+        };
+        return Component.literal(text).withStyle(ChatFormatting.RED);
+    }
+
+    // ---- using the Hall ---------------------------------------------------------------------------------------
+
+    static void use(ServerPlayer p, TownHallBlockEntity hall) {
+        if (hall.town().isEmpty()) {
+            if (hall.placer().filter(p.getUUID()::equals).isEmpty()) {
+                p.sendSystemMessage(Component.literal("Only the creature who raised this Town Hall can found a town here.").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            openScreen(p, hall);
+            return;
+        }
+        Optional<Town> town = TownSavedData.get(p.server).get(hall.town().get());
+        if (town.isEmpty() || !friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()))) {
+            p.sendSystemMessage(Component.literal("This Town Hall belongs to another town.").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        openScreen(p, hall);
+    }
+
+    /** What the tribe brings, for the screen and the founding itself. */
+    static TownFounding.Carryover carryover(MinecraftServer server, Tribe t) {
+        return TownFounding.carryover(t.population(), t.finishedHuts(), t.claimRadius(), style(server, t));
+    }
+
+    /**
+     * The town's style: the card this tribe earned by how it won its rivals. A chief whose card came from an earlier
+     * tribe, or who has none, gets the style of their active card, else Mercantile (Spore's mixed outcome).
+     */
+    static TownStyle style(MinecraftServer server, Tribe t) {
+        TribeCard.Held held = TribeCards.of(server, t.chief());
+        return TownStyle.of(held.active());
+    }
+
+    public static void openScreen(ServerPlayer p, TownHallBlockEntity hall) {
+        OpenTownHallPayload msg;
+        if (hall.town().isEmpty()) {
+            Optional<Tribe> tribe = Tribes.ledBy(p);
+            String refusal = foundingRefusal(p, hall).map(r -> refusal(r).getString()).orElse("");
+            TownFounding.Carryover c = tribe.map(t -> carryover(p.server, t))
+                    .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
+            String name = tribe.map(t -> defaultName(t.name())).orElse("");
+            msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0);
+        } else {
+            Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
+            int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
+            msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
+                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), List.of(), town.foundedDay());
+        }
+        Net.send(p, msg);
+    }
+
+    /** The "Ready to found" lines on the screen, each met or not. */
+    static List<OpenTownHallPayload.Check> checklist(ServerPlayer p, TownHallBlockEntity hall, Optional<Tribe> tribe) {
+        List<OpenTownHallPayload.Check> out = new ArrayList<>();
+        out.add(new OpenTownHallPayload.Check("Lead a tribe", tribe.isPresent()));
+        out.add(new OpenTownHallPayload.Check("Tribe stage finished", readyToFound(p)));
+        boolean onLand = tribe.isPresent() && hall.getLevel() != null && Claims.ownerAt(p.server, hall.getLevel().dimension(), hall.getBlockPos())
+                .filter(new Claimant(Claimant.SETTLEMENT, tribe.get().id())::equals).isPresent();
+        out.add(new OpenTownHallPayload.Check("Hall on tribe land", onLand));
+        return out;
+    }
+
+    static String defaultName(String tribeName) {
+        String base = tribeName.endsWith(" Tribe") ? tribeName.substring(0, tribeName.length() - " Tribe".length()) : tribeName;
+        String name = base.isBlank() ? "Town" : base + " Town";
+        return name.length() > TownRules.MAX_NAME ? name.substring(0, TownRules.MAX_NAME) : name;
+    }
+
+    // ---- founding ---------------------------------------------------------------------------------------------
+
+    /**
+     * Founds a town at an unfounded Hall: the checks again, the record, the land, the settlement's new name, the stage,
+     * and the citizens' cheer. Returns the town, or empty with the refusal sent to the player.
+     */
+    public static Optional<Town> found(ServerPlayer p, TownHallBlockEntity hall, String name) {
+        if (!(hall.getLevel() instanceof ServerLevel level) || hall.town().isPresent()) return Optional.empty();
+        Optional<TownFounding.Refusal> r = foundingRefusal(p, hall);
+        if (r.isPresent()) {
+            p.sendSystemMessage(refusal(r.get()));
+            return Optional.empty();
+        }
+        Tribe tribe = Tribes.ledBy(p).orElseThrow();
+        BlockPos pos = hall.getBlockPos();
+        String dim = dim(level);
+        String clean = cleanName(name);
+        String townName = clean.isBlank() ? defaultName(tribe.name()) : clean;
+        TownFounding.Carryover carry = carryover(p.server, tribe);
+        Town town = new Town(tribe.id(), p.getUUID(), townName, new Town.Hall(dim, pos.getX(), pos.getY(), pos.getZ()),
+                carry.style(), carry.citizens(), WorldClock.day(p.server));
+        TownSavedData.get(p.server).put(town);
+
+        // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
+        Claimant land = new Claimant(Claimant.SETTLEMENT, tribe.id());
+        int grown = 0;
+        for (ChunkRef c : TownFounding.growth(site(p, level), tribe.totem().dim(), tribe.totem().x(), tribe.totem().z()))
+            if (Claims.claim(p.server, c, land, 0, p.getUUID()) == ClaimMap.Result.CLAIMED) grown++;
+
+        // The settlement is the same one; only its name changes.
+        OwnershipData owners = OwnershipData.get(p.server);
+        owners.settlement(tribe.id()).ifPresent(s -> owners.putSettlement(new Settlement(s.id(), townName, s.species(), s.leader(),
+                s.dimension(), s.x(), s.y(), s.z())));
+
+        hall.setTown(town.id());
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof TownHallBlock) level.setBlock(pos, state.setValue(TownHallBlock.FOUNDED, true), Block.UPDATE_ALL);
+        Stages.enter(p, Stage.CIVILIZATION);
+        unlockRecipe(p);
+
+        for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.celebrate();
+        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.0f);
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Welcome to the civilization stage")));
+        p.sendSystemMessage(Component.literal("You founded " + townName + ". " + carry.citizens()
+                + " members are now its citizens, and they keep their roles.").withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Component.literal("Style: " + carry.style().displayName + " (" + carry.style().perk()
+                + "). The town's land grew by " + grown + " chunks.").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.literal("The Totem and huts stay and keep working. A bell and beds count as a village, so pillager raids can find your town.")
+                .withStyle(ChatFormatting.GRAY));
+        return Optional.of(town);
+    }
+
+    /** A leader placed a new Hall on the town's land: it becomes the town's Hall. */
+    static void moveHall(ServerPlayer p, TownHallBlockEntity hall) {
+        Town town = ledBy(p).orElseThrow();
+        if (!(hall.getLevel() instanceof ServerLevel level)) return;
+        BlockPos pos = hall.getBlockPos();
+        hall.setTown(town.id());
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof TownHallBlock) level.setBlock(pos, state.setValue(TownHallBlock.FOUNDED, true), Block.UPDATE_ALL);
+        TownSavedData.get(p.server).put(town.withHall(new Town.Hall(dim(level), pos.getX(), pos.getY(), pos.getZ())));
+        p.sendSystemMessage(Component.literal(town.name() + " gathers at its new Town Hall.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** One action from the Hall's screen, after the range check. */
+    public static void action(ServerPlayer p, BlockPos pos, int action, String text) {
+        if (p.distanceToSqr(pos.getCenter()) > (double) TownRules.USE_RANGE * TownRules.USE_RANGE) return;
+        if (!(p.level().getBlockEntity(pos) instanceof TownHallBlockEntity hall)) return;
+        switch (action) {
+            case TownHallActionPayload.FOUND -> {
+                if (hall.placer().filter(p.getUUID()::equals).isPresent()) found(p, hall, text);
+            }
+            case TownHallActionPayload.RENAME -> {
+                Optional<Town> town = ledBy(p).filter(t -> hall.town().filter(t.id()::equals).isPresent());
+                String clean = cleanName(text);
+                if (town.isEmpty() || clean.isBlank()) return;
+                TownSavedData.get(p.server).put(town.get().withName(clean));
+                OwnershipData owners = OwnershipData.get(p.server);
+                owners.settlement(town.get().id()).ifPresent(s -> owners.putSettlement(new Settlement(s.id(), clean, s.species(), s.leader(),
+                        s.dimension(), s.x(), s.y(), s.z())));
+                openScreen(p, hall);
+            }
+            default -> {}
+        }
+    }
+
+    /** A name a player typed: printable characters only, trimmed, at most {@link TownRules#MAX_NAME}. */
+    static String cleanName(String text) {
+        if (text == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (char c : text.toCharArray()) if (c >= 32 && c != 127 && c != '§') b.append(c);
+        String s = b.toString().trim();
+        return s.length() > TownRules.MAX_NAME ? s.substring(0, TownRules.MAX_NAME) : s;
+    }
+
+    static String dim(Level level) {
+        return level.dimension().location().toString();
+    }
+}

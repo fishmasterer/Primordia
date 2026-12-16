@@ -1,0 +1,120 @@
+package dev.primordia.neoforge.civ;
+
+import com.mojang.serialization.MapCodec;
+import dev.primordia.core.civ.TownFounding;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+
+/**
+ * The Town Hall (Civilization stage entry). Crafted from iron, a bell and a banner. It goes down unfounded after the
+ * checks in {@link TownFounding#placeRefusal}; its placer uses it to open "Found a town", which founds the town and
+ * marks the block founded. Afterwards using it shows the town's summary; the full Town Hall screen (stockpile, level,
+ * "ring the bell") comes with the Town Chest.
+ */
+public class TownHallBlock extends BaseEntityBlock {
+    public static final MapCodec<TownHallBlock> CODEC = simpleCodec(TownHallBlock::new);
+    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final BooleanProperty FOUNDED = BooleanProperty.create("founded");
+
+    public TownHallBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(FOUNDED, false));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING, FOUNDED);
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rot) {
+        return state.setValue(FACING, rot.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new TownHallBlockEntity(pos, state);
+    }
+
+    /** The founding checks run on the server; a refusal is one chat line and nothing is placed. */
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        if (ctx.getPlayer() instanceof ServerPlayer p && ctx.getLevel() instanceof ServerLevel level) {
+            Optional<TownFounding.Refusal> r = Towns.placeRefusal(p, level, ctx.getClickedPos());
+            if (r.isPresent()) {
+                p.sendSystemMessage(Towns.refusal(r.get()));
+                return null;
+            }
+        }
+        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        if (!(placer instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall)) return;
+        hall.setPlacer(p.getUUID());
+        if (Towns.ledBy(p).isPresent()) {
+            // A leader raising a new Hall moves the town's Hall here.
+            Towns.moveHall(p, hall);
+            return;
+        }
+        p.sendSystemMessage(Component.literal("Use the Town Hall when you are ready to found your town.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Only the town's leader may break a founded Hall; the town itself is kept. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (state.getValue(FOUNDED) && player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownHallBlockEntity h
+                && h.town().isPresent() && Towns.ledBy(p).map(t -> !t.id().equals(h.town().get())).orElse(true)) return 0;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) Towns.use(p, hall);
+        return InteractionResult.SUCCESS;
+    }
+}

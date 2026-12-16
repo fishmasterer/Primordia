@@ -27,6 +27,7 @@ public final class FoundationTests {
         stagesThatShipLaterCatchUp();
         actStagesWaitForTheirAct();
         stageIsTheFurthestReached();
+        foundingATown();
         holdingsSwitchSystems();
         wildSpeciesAreRecordedOnce();
         playerSpeciesTrackTheirBody();
@@ -144,12 +145,73 @@ public final class FoundationTests {
         var founded = StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
         check("placing a Totem enters tribe", founded.current().equals(Stage.TRIBE) && founded.advanced());
         check("the act needs the gate", !StageFlow.enter(Stage.CREATURE, Set.of(), Stage.TRIBE, stages).advanced());
-        check("civilization isn't built, so a chief waits", StageFlow.waitingForNext(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE)));
+        check("civilization is built, so a finished chief may found a town",
+                StageFlow.readyToEnter(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE), stages)
+                        && !StageFlow.waitingForNext(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE)));
         check("no skipping ahead", !StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.CIVILIZATION, stages).advanced());
         var again = StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
         check("a second Totem never moves you back", again.current().equals(Stage.TRIBE) && !again.changed());
         check("the tide pool still crawls ashore on its own",
                 StageFlow.complete(Stage.TIDE_POOL, Set.of(), stages).current().equals(Stage.CREATURE));
+    }
+
+    /** Tribe to Civilization: the gate, the act, the land and the style (core.civ). */
+    static void foundingATown() {
+        var login = StageFlow.catchUp(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE));
+        check("shipping civilization moves no chief at login", login.current().equals(Stage.TRIBE) && !login.changed());
+        var done = StageFlow.complete(Stage.TRIBE, Set.of(Stage.CREATURE));
+        check("finishing the tribe stage only unlocks the town", done.current().equals(Stage.TRIBE) && done.finished() && !done.advanced());
+        check("not ready before the gate", !StageFlow.readyToEnter(Stage.TRIBE, Set.of(Stage.CREATURE)));
+        var entered = StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE), Stage.CIVILIZATION);
+        check("raising the Town Hall enters civilization", entered.current().equals(Stage.CIVILIZATION) && entered.advanced());
+        check("no town without the gate", !StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE), Stage.CIVILIZATION).advanced());
+        check("voyage isn't built, so a town leader waits",
+                StageFlow.waitingForNext(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE, Stage.CIVILIZATION)));
+        check("a town keeps the land systems", StageRules.allows(Stage.CIVILIZATION, StageRules.Feature.PACK)
+                && !StageRules.allows(Stage.CIVILIZATION, StageRules.Feature.CREATURE_GOALS));
+
+        UUID tribeId = UUID.randomUUID();
+        var tribe = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, tribeId);
+        var neighbour = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, UUID.randomUUID());
+        // Tribe land: the 5x5 around chunk (0,0). A neighbour holds chunk (3,0); a stranger's Nest sits in (-3,-3).
+        java.util.function.Function<dev.primordia.core.claim.ChunkRef, java.util.Optional<dev.primordia.core.claim.Claimant>> owners = c ->
+                Math.abs(c.x()) <= 2 && Math.abs(c.z()) <= 2 ? java.util.Optional.of(tribe)
+                        : c.x() == 3 && c.z() == 0 ? java.util.Optional.of(neighbour) : java.util.Optional.empty();
+        java.util.function.Predicate<dev.primordia.core.claim.ChunkRef> home = c -> c.x() == -3 && c.z() == -3;
+        var ready = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), false, owners, tribe::equals, home);
+        var onLand = new dev.primordia.core.claim.ChunkRef("o", 1, 1);
+        var offLand = new dev.primordia.core.claim.ChunkRef("o", 5, 5);
+        check("a ready chief may found on tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, onLand).isEmpty());
+        check("the Hall must stand on tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, offLand)
+                .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.OUTSIDE_LAND)));
+        check("a neighbour's chunk is not tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, new dev.primordia.core.claim.ChunkRef("o", 3, 0)).isPresent());
+        var early = new dev.primordia.core.civ.TownFounding.Site(false, java.util.Optional.of(tribe), false, owners, tribe::equals, home);
+        check("the gate comes first", dev.primordia.core.civ.TownFounding.placeRefusal(early, onLand)
+                .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.GATE)));
+        var noTribe = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.empty(), false, owners, x -> false, home);
+        check("a town grows from a tribe", dev.primordia.core.civ.TownFounding.placeRefusal(noTribe, onLand)
+                .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.NO_TRIBE)));
+        var twice = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), true, owners, tribe::equals, home);
+        check("one town per tribe", dev.primordia.core.civ.TownFounding.placeRefusal(twice, onLand)
+                .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.HAS_TOWN)));
+
+        var growth = dev.primordia.core.civ.TownFounding.growth(ready, "o", 8, 8);
+        check("the town adds the 7x7 ring around the 5x5, less a neighbour and a stranger's home",
+                growth.size() == 49 - 25 - 2 && !growth.contains(new dev.primordia.core.claim.ChunkRef("o", 3, 0))
+                        && !growth.contains(new dev.primordia.core.claim.ChunkRef("o", -3, -3))
+                        && growth.contains(new dev.primordia.core.claim.ChunkRef("o", 3, 3)));
+        var carry = dev.primordia.core.civ.TownFounding.carryover(14, 4, 2, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        check("members become citizens, land 5x5 to 7x7", carry.citizens() == 14 && carry.claimFrom() == 5 && carry.claimTo() == 7);
+
+        check("raids make a martial town", dev.primordia.core.civ.TownStyle.of(java.util.Optional.of(dev.primordia.core.tribe.TribeCard.AGGRESSIVE))
+                == dev.primordia.core.civ.TownStyle.MARTIAL);
+        check("trials make a hearthbound town", dev.primordia.core.civ.TownStyle.of(java.util.Optional.of(dev.primordia.core.tribe.TribeCard.FRIENDLY))
+                == dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        check("no card is mercantile, Spore's mixed outcome", dev.primordia.core.civ.TownStyle.of(java.util.Optional.empty())
+                == dev.primordia.core.civ.TownStyle.MERCANTILE);
+        check("a style makes its buildings 20% cheaper", dev.primordia.core.civ.TownStyle.HEARTHBOUND.cost("house", 30) == 24
+                && dev.primordia.core.civ.TownStyle.HEARTHBOUND.cost("market", 30) == 30);
+        check("and says so in one line", dev.primordia.core.civ.TownStyle.HEARTHBOUND.perk().equals("Houses and temples 20% cheaper"));
     }
 
     static void stageIsTheFurthestReached() {

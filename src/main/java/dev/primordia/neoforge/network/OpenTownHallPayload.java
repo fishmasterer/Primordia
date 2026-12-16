@@ -1,0 +1,64 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Server → client: open the Town Hall at {@code pos}. Before founding it carries what "Found a town" shows (what comes
+ * with you, the style, the checklist); after, the town's summary. {@code refusal} is why the town can't be founded now,
+ * as one line, or "" if it can.
+ *
+ * @param citizens  members who become citizens (before), or citizens now (after)
+ * @param huts      finished huts that stay (before founding)
+ * @param claimFrom chunks per side of the tribe's land, and {@code claimTo} of the town's
+ */
+public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
+                                  int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay)
+        implements CustomPacketPayload {
+    public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
+
+    /** One "Ready to found" line and whether it is met. */
+    public record Check(String label, boolean met) {}
+
+    public static final StreamCodec<FriendlyByteBuf, OpenTownHallPayload> STREAM_CODEC = StreamCodec.of(OpenTownHallPayload::write, OpenTownHallPayload::read);
+
+    static void write(FriendlyByteBuf b, OpenTownHallPayload m) {
+        b.writeBlockPos(m.pos);
+        b.writeBoolean(m.founded);
+        b.writeUtf(m.name);
+        b.writeUtf(m.refusal);
+        b.writeUtf(m.style);
+        b.writeUtf(m.perk);
+        b.writeVarInt(m.citizens);
+        b.writeVarInt(m.huts);
+        b.writeVarInt(m.claimFrom);
+        b.writeVarInt(m.claimTo);
+        b.writeVarInt(m.checks.size());
+        for (Check c : m.checks) {
+            b.writeUtf(c.label);
+            b.writeBoolean(c.met);
+        }
+        b.writeVarLong(m.foundedDay);
+    }
+
+    static OpenTownHallPayload read(FriendlyByteBuf b) {
+        BlockPos pos = b.readBlockPos();
+        boolean founded = b.readBoolean();
+        String name = b.readUtf(), refusal = b.readUtf(), style = b.readUtf(), perk = b.readUtf();
+        int citizens = b.readVarInt(), huts = b.readVarInt(), claimFrom = b.readVarInt(), claimTo = b.readVarInt();
+        int n = b.readVarInt();
+        List<Check> checks = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) checks.add(new Check(b.readUtf(), b.readBoolean()));
+        return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, b.readVarLong());
+    }
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+}
