@@ -486,8 +486,9 @@ public final class RivalCityWorld {
         RivalCities.meet(p);
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         boolean open = town.isPresent() && TradeRoutes.isOpen(p.server, city, town.get().id());
-        if (town.isPresent() && p.isSecondaryUseActive() && !open) {
-            TradeRoutes.open(p, city);
+        if (town.isPresent() && p.isSecondaryUseActive()) {
+            if (open) TradeDeals.sign(p, c, town.get());
+            else TradeRoutes.open(p, city);
             return;
         }
         if (open && !held.isEmpty()) {
@@ -503,6 +504,7 @@ public final class RivalCityWorld {
                 ? "Your route: " + dev.primordia.core.civ.rival.TradeRoute.describe(TradeRoutes.grade(p.server, city, town.get()),
                         TradeRoutes.doneToday(p.server, city, town.get().id())) + ". Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + "."
                 : "Sneak-use me to open a trade route (" + dev.primordia.core.civ.rival.TradeRoute.OPEN_COST + " wealth).").withStyle(ChatFormatting.GRAY));
+        if (open) TradeDeals.status(p.server, c, town.get()).ifPresent(line -> p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.GOLD)));
     }
 
     static String itemName(String id) {
