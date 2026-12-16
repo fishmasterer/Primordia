@@ -285,12 +285,26 @@ public final class Hud {
         int x = ROSTER_X, headW = 6 * 26;
         Tidepool.hudPanel(g, x, y, headW, 13);
         Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
-        g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
+        g.drawString(font, Tidepool.tr(t.goods().isEmpty() ? "hud.tribe" : "hud.town", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
         String food = Tidepool.tr("hud.tribe_food", t.food());
         Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
         if (!t.order().equals("work")) // the Bone Whistle's order, shown only when it isn't plain work
             Tidepool.right(g, font, Tidepool.tr("hud.order." + t.order()), x + headW - 3 - font.width(food) - 8, y + 3, Tidepool.COMBAT, false);
         y += 15;
+        if (!t.goods().isEmpty()) {
+            // A town's stockpile: each good with a thin bar for today's Town Chest intake (red once the cap is reached).
+            Tidepool.hudPanel(g, x, y, headW, 17);
+            int colW = headW / t.goods().size();
+            for (int i = 0; i < t.goods().size(); i++) {
+                var good = t.goods().get(i);
+                int gx = x + i * colW;
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("hud.town." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), colW - 6), gx + 4, y + 2, Tidepool.TEXT, false);
+                boolean full = good.cap() > 0 && good.today() >= good.cap();
+                Tidepool.bar(g, gx + 4, y + 12, colW - 8, good.cap() <= 0 ? 0 : Math.min(1, good.today() / (double) good.cap()),
+                        full ? Tidepool.BAD : Tidepool.GOOD);
+            }
+            y += 19;
+        }
         if (!t.raid().isEmpty()) {
             int w = font.width(t.raid()) + 8;
             Tidepool.hudPanel(g, x, y, w, 13);

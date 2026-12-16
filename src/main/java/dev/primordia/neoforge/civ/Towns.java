@@ -234,6 +234,17 @@ public final class Towns {
         return out;
     }
 
+    /** The town's next goal for the HUD tracker ({@link dev.primordia.core.civ.TownSteps}). */
+    public static List<dev.primordia.core.progress.CreatureGoals.Goal> goals(MinecraftServer server, UUID town) {
+        Optional<Tribe> tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town);
+        int citizens = tribe.map(Tribe::population).orElse(0);
+        var ledger = TownSavedData.get(server).ledger(town);
+        var mats = dev.primordia.core.sim.Resource.MATERIALS;
+        return dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
+                citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
+                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens)));
+    }
+
     /** The "Ready to found" lines on the screen, each met or not. */
     static List<OpenTownHallPayload.Check> checklist(ServerPlayer p, TownHallBlockEntity hall, Optional<Tribe> tribe) {
         List<OpenTownHallPayload.Check> out = new ArrayList<>();
