@@ -1,0 +1,17 @@
+{
+  "name": "Workshop",
+  "palette": {
+    "C": "minecraft:cobblestone", "B": "minecraft:bricks", "L": "minecraft:dark_oak_log[axis=y]", "P": "minecraft:dark_oak_planks",
+    "A": "minecraft:anvil[facing=north]", "M": "minecraft:smithing_table", "F": "minecraft:blast_furnace[facing=north,lit=false]",
+    "T": "minecraft:crafting_table", "K": "minecraft:campfire[lit=true,facing=north,signal_fire=false,waterlogged=false]",
+    "S": "minecraft:dark_oak_slab[type=bottom]", ".": "minecraft:air"
+  },
+  "layers": [
+    ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"],
+    ["L...L", ".....", "A...M", "T.F.B", "LBBBL"],
+    ["L...L", ".....", ".....", "...BB", "LPPBL"],
+    ["PPPPP", "PPPPP", "PPPPP", "PPPBB", "PPPBP"],
+    ["SSSSS", "SSSSS", "SSSSS", "SSSBS", "SSSSS"],
+    [".....", ".....", ".....", "...B.", "....."]
+  ]
+}

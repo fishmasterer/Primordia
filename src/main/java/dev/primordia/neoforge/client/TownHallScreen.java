@@ -78,6 +78,8 @@ public class TownHallScreen extends Screen {
                     .bounds(f.x() + 18, f.y() + 24 + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
             ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
+        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
+                f.right() - 12 - 60 - 4 - 150 - 4 - 70, f.bottom() - 30, 70).theme(T));
         name = addRenderableWidget(new EditBox(font, f.right() - 12 - 150 - 4 - 60, f.bottom() - 28, 150, 16, Component.literal(Tidepool.tr("town.name"))));
         name.setMaxLength(TownRules.MAX_NAME);
         name.setValue(typed);
@@ -208,6 +210,6 @@ public class TownHallScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
         }
         String style = Tidepool.tr("town.style_line", hall.style(), hall.perk());
-        g.drawString(font, Tidepool.fit(font, style, w - 230), x + 2, f.bottom() - 24, T.text(), false);
+        g.drawString(font, Tidepool.fit(font, style, w - 310), x + 2, f.bottom() - 24, T.text(), false);
     }
 }

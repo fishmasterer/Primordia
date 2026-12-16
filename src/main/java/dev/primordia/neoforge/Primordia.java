@@ -242,6 +242,7 @@ public final class Primordia {
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.civ.TownGoodsMap.register(modBus);
+        dev.primordia.neoforge.civ.TownBuildings.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -358,6 +359,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.TownBlueprintPickPayload.TYPE, dev.primordia.neoforge.network.TownBlueprintPickPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,

@@ -1,0 +1,211 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.work.Blueprint;
+import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.work.Blueprints;
+import dev.primordia.neoforge.work.Building;
+import dev.primordia.neoforge.work.Work;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * City buildings (civilization-stage-research.md sections 10 and 12): the Town Blueprint is an item. Held, it shows
+ * the chosen building as a see-through ghost snapped to the plot you look at; used on that plot by the town's leader,
+ * it pays the building's cost from the stockpile and opens a work order the town's builders raise block by block
+ * (the blocks themselves are free: the stockpile paid for them). Effects, districts and links come with the next step.
+ */
+public final class TownBuildings {
+    private TownBuildings() {}
+
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+    static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Primordia.MODID);
+
+    /** Which building a Town Blueprint is set to. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> KIND =
+            COMPONENTS.registerComponentType("town_blueprint", b -> b.persistent(com.mojang.serialization.Codec.STRING)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
+    /**
+     * Where the holder's town plan is: the Hall and how many plot rings its size reaches. Written by the server while
+     * the leader holds it, so the client can snap the ghost to plots without asking.
+     */
+    public record Plan(BlockPos hall, int rings, List<Long> taken) {
+        public static final com.mojang.serialization.Codec<Plan> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
+                BlockPos.CODEC.fieldOf("hall").forGetter(Plan::hall),
+                com.mojang.serialization.Codec.INT.fieldOf("rings").forGetter(Plan::rings),
+                com.mojang.serialization.Codec.LONG.listOf().fieldOf("taken").forGetter(Plan::taken)
+        ).apply(i, Plan::new));
+        public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Plan> STREAM = net.minecraft.network.codec.StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Plan::hall,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Plan::rings,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::taken,
+                Plan::new);
+
+        /** Whether a plot already has a building. */
+        public boolean isTaken(CityPlan.Plot p) {
+            return taken.contains(key(p));
+        }
+    }
+
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Plan>> PLAN =
+            COMPONENTS.registerComponentType("town_plan", b -> b.persistent(Plan.CODEC).networkSynchronized(Plan.STREAM));
+
+    public static final DeferredItem<TownBlueprintItem> TOWN_BLUEPRINT = ITEMS.registerItem("town_blueprint",
+            TownBlueprintItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
+    public static void register(IEventBus modBus) {
+        ITEMS.register(modBus);
+        COMPONENTS.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(TOWN_BLUEPRINT.get());
+        });
+        WorldClock.every(100, TownBuildings::checkFinished);
+    }
+
+    /** A plot as one number, for the item's taken list. */
+    public static long key(CityPlan.Plot p) {
+        return ((long) p.quarter().ordinal() << 16) | ((long) p.ex() << 8) | p.ez();
+    }
+
+    public static TownBuilding kindOf(ItemStack stack) {
+        String id = stack.get(KIND.get());
+        return id == null ? TownBuilding.HOUSE : TownBuilding.byId(id).orElse(TownBuilding.HOUSE);
+    }
+
+    /** The plan the holder's town has now, or empty if they lead none. */
+    public static Optional<Plan> planOf(ServerPlayer p) {
+        Optional<Town> town = Towns.ledBy(p);
+        if (town.isEmpty()) return Optional.empty();
+        Town t = town.get();
+        List<Long> taken = TownSavedData.get(p.server).buildings(t.id()).stream().map(b -> key(b.plot())).toList();
+        return Optional.of(new Plan(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), Towns.size(p.server, t).rings, taken));
+    }
+
+    /** The plot at a block, relative to a Hall, for a grid of {@code rings} rings. */
+    public static Optional<CityPlan.Plot> plotAt(BlockPos hall, BlockPos at, int rings) {
+        return CityPlan.plotAt(at.getX() - hall.getX(), at.getZ() - hall.getZ(), rings);
+    }
+
+    /** Where a plot's building stands: the plot's centre, on the ground at {@code y}. */
+    public static BlockPos origin(BlockPos hall, CityPlan.Plot plot, int y) {
+        return new BlockPos(hall.getX() + plot.minX() + CityPlan.PLOT / 2, y, hall.getZ() + plot.minZ() + CityPlan.PLOT / 2);
+    }
+
+    /** A building's front faces the Hall along the plot's longer offset, so doors open toward the plaza. */
+    public static int turns(CityPlan.Plot plot) {
+        boolean east = plot.minX() > 0, south = plot.minZ() > 0;
+        Direction toHall = plot.ex() >= plot.ez() ? (east ? Direction.WEST : Direction.EAST) : (south ? Direction.NORTH : Direction.SOUTH);
+        return Work.turnsToFace(toHall);
+    }
+
+    /** One chat line for a refusal. */
+    static String describe(TownBuilding.Refusal r, TownBuilding kind) {
+        return switch (r) {
+            case NOT_LEADER -> "Only your town's leader places buildings.";
+            case NO_PLOT -> "Aim at a plot: a 5x5 square between the streets.";
+            case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
+            case TAKEN -> "That plot already has a building.";
+            case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
+                    + " in the stockpile.";
+            case BLOCKED -> "Something built is in the way. Clear the plot first.";
+        };
+    }
+
+    /**
+     * Places a building where the leader aimed: the checks, the payment and the work order. Returns the order, or
+     * empty with the reason sent to the player.
+     */
+    public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground) {
+        Optional<Town> led = Towns.ledBy(p);
+        if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
+        Town town = led.get();
+        if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        int rings = Towns.size(p.server, town).rings;
+        Optional<CityPlan.Plot> plot = plotAt(hall, ground, CitySize.CITY.rings);
+        TownSavedData data = TownSavedData.get(p.server);
+        var ledger = data.ledger(town.id());
+        Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, rings, data.buildings(town.id()),
+                ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH));
+        Optional<Blueprint> bp = Blueprints.get(kind.blueprint());
+        if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
+        BlockPos origin = plot.map(pl -> origin(hall, pl, ground.getY())).orElse(ground);
+        int turns = plot.map(TownBuildings::turns).orElse(0);
+        if (no.isEmpty()) {
+            dev.primordia.core.claim.Claimant land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
+            for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns)) {
+                if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) { no = Optional.of(TownBuilding.Refusal.OUTSIDE_GRID); break; }
+                if (!TribeHuts.clearable(level.getBlockState(c))) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+            }
+        }
+        if (no.isPresent()) return refuse(p, no.get(), kind);
+
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), kind.blueprint(), town.hall().dim(),
+                origin.getX(), origin.getY(), origin.getZ(), turns, true);
+        if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
+            p.displayClientMessage(Component.literal("Your builders already have too many plans open.").withStyle(ChatFormatting.RED), true);
+            return Optional.empty();
+        }
+        WorkData.get(p.server).setDirty();
+        data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false));
+        level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        p.sendSystemMessage(Component.literal(kind.displayName + " planned. Your builders raise it from the stockpile's materials.")
+                .withStyle(ChatFormatting.GOLD));
+        return Optional.of(o);
+    }
+
+    private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {
+        p.displayClientMessage(Component.literal(describe(r, kind)).withStyle(ChatFormatting.RED), true);
+        return Optional.empty();
+    }
+
+    /** Marks finished buildings done. A cancelled order frees its plot (the cost is not refunded: blocks may stand). */
+    public static void checkFinished(MinecraftServer server) {
+        TownSavedData data = TownSavedData.get(server);
+        var board = WorkData.get(server).board();
+        for (Town t : data.all()) {
+            for (TownBuilding.Placed b : data.buildings(t.id())) {
+                if (b.done()) continue;
+                Optional<WorkOrder> o = board.get(b.order());
+                if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
+                else if (o.get().status() == WorkOrder.Status.DONE) data.putBuilding(t.id(), b.finished());
+            }
+        }
+    }
+
+    /** Blocks still to place, for a status line. */
+    static int remaining(WorkOrder o) {
+        return Blueprints.get(o.blueprint()).map(bp -> Building.steps(bp, o.turns()).size() - o.placed()).orElse(0);
+    }
+}
