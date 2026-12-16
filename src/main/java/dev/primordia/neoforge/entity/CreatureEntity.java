@@ -740,7 +740,7 @@ public class CreatureEntity extends TamableAnimal {
         double mult = 1;
         if (has(Abilities.BITE) && getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
             mult *= CompanionRules.BITE_MULTIPLIER;
-            playSound(SoundEvents.EVOKER_FANGS_ATTACK, 0.6f, 1.4f);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
         }
         if (isTame()) {
             int allies = level().getEntitiesOfClass(CreatureEntity.class, getBoundingBox().inflate(CompanionRules.PACK_RADIUS),
@@ -865,6 +865,14 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public int getAmbientSoundInterval() {
         return 240;
+    }
+
+    /** Footsteps: the block's step sound, deeper for big feet, skittering for many legs. */
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (level().isClientSide || isInWater()) { super.playStepSound(pos, state); return; }
+        var type = state.getSoundType(level(), pos, this);
+        dev.primordia.neoforge.voice.Voices.footstep(this, type.getStepSound(), type.getVolume() * 0.15f, type.getPitch());
     }
 
     @Override
@@ -1093,7 +1101,7 @@ public class CreatureEntity extends TamableAnimal {
             if (!canBeRevivedBy(player)) return InteractionResult.PASS;
             if (!client) {
                 stack.consume(1, player);
-                playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+                dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
                 revive(player);
             }
             return InteractionResult.sidedSuccess(client);
@@ -1116,7 +1124,7 @@ public class CreatureEntity extends TamableAnimal {
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
             stack.consume(1, player);
-            playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
             level().broadcastEntityEvent(this, (byte) 7); // hearts
         }
         return InteractionResult.sidedSuccess(client);
@@ -1132,7 +1140,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         stack.consume(1, player);
-        playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
         boolean loves = d != Diet.OMNIVORE; // a specialist loves the one food it eats
         if (getRandom().nextDouble() < CompanionRules.befriendChance(loves, befriendTries)) {
             tame(player);
