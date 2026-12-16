@@ -471,8 +471,15 @@ public final class Primordia {
                     NestBlock.hatch(c.getSource().getPlayerOrException());
                     return 1;
                 }))
-                .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
-                        dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
+                // Debug: /primordia skip <tide_pool|creature|tribe|civilization> sets the stage up ready to play;
+                // /primordia skip ready_tribe only readies founding and hands over a Totem and Nest.
+                .then(Commands.literal("skip")
+                        .then(Commands.literal("ready_tribe").executes(c ->
+                                dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException())))
+                        .then(Commands.argument("stage", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(dev.primordia.neoforge.stage.StageSkip.TARGETS, b))
+                                .executes(c -> dev.primordia.neoforge.stage.StageSkip.run(c.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(c, "stage")))))
                 // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
                 .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
