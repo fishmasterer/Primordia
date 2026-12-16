@@ -95,4 +95,69 @@ public final class RivalGameTests {
         helper.assertTrue(RivalSavedData.get(server).takeOwed(t.chief()) == 150, "offline chief is owed 150 DNA");
         helper.succeed();
     }
+
+    /** A rival with its camp at {@code camp} in the test area, wild species registered. */
+    private static RivalTribe rivalAt(GameTestHelper helper, Tribe t, BlockPos camp) {
+        var server = helper.getLevel().getServer();
+        BlockPos abs = helper.absolutePos(camp);
+        RivalTribe r = Rivals.appear(server, t).get(0);
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
+                new Tribe.Totem(t.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), r.members(), r.size(), r.food(),
+                true, 0, 0, null, null, null, null);
+        RivalSavedData.get(server).put(r);
+        helper.setBlock(camp, Primordia.RIVAL_TOTEM.get());
+        return r;
+    }
+
+    @GameTest(template = "floor", batch = "rivals", timeoutTicks = 200)
+    public static void campShowsChiefAndGuardsNearAPlayer(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = rivalAt(helper, tribe(helper, 1), new BlockPos(3, 1, 3));
+        var p = helper.makeMockServerPlayerInLevel();
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
+        helper.succeedWhen(() -> {
+            var near = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
+                    new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(8),
+                    c -> dev.primordia.neoforge.tribe.RivalCamps.rivalOf(c).filter(r.id()::equals).isPresent());
+            helper.assertTrue(near.size() == 1 + Math.min(6, r.members()), "chief and guards shown, saw " + near.size());
+            helper.assertTrue(near.stream().filter(dev.primordia.neoforge.tribe.RivalCamps::isChief).count() == 1, "one chief");
+            helper.assertTrue(near.stream().allMatch(c -> c.groupOwner().isPresent()), "group owned, so Spawnlings are safe");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "rivals")
+    public static void raidAnnouncesAndCanBeCalledOff(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 1);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        dev.primordia.neoforge.tribe.RivalRaids.reset();
+        dev.primordia.neoforge.tribe.RivalRaids.start(server, t, r, 600);
+        var view = dev.primordia.neoforge.tribe.RivalRaids.view(server, t.id());
+        helper.assertTrue(view.incoming() && view.secondsLeft() > 0 && view.rival().equals(r.name()), "raid banner shows");
+        helper.runAfterDelay(20, () -> {
+            // the chief is offline, so the raid is called off
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id()).isEmpty(), "called off without the chief");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "rivals")
+    public static void favouriteFoodPassesATrial(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, 1);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        // Find a seed whose trial today is the favourite food, so the test doesn't depend on the day.
+        long seed = 0;
+        while (dev.primordia.core.tribe.RivalRules.trialOn(r.diet(), seed, day) != dev.primordia.core.tribe.RivalRules.Trial.FAVOURITE_FOOD) seed++;
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), seed, r.species(),
+                r.diet() == Diet.NONE ? Diet.OMNIVORE : r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(),
+                true, 0, 0, null, null, null, null);
+        RivalSavedData.get(server).put(r);
+        var stack = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.RivalTrials.favouriteFood(r));
+        Rivals.trialPassed(server, r.id());
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "a passed trial counts");
+        helper.assertTrue(!stack.isEmpty(), "favourite food resolves to a real item");
+        helper.succeed();
+    }
 }
