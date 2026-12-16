@@ -9,6 +9,7 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
+import dev.primordia.core.civ.rival.RivalActRules;
 import dev.primordia.core.civ.CitySize;
 
 import java.util.Map;
@@ -35,6 +36,7 @@ public final class CivTests {
         guardRules();
         siegeRules();
         townRaidRules();
+        rivalActRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -653,5 +655,29 @@ public final class CivTests {
         double m = TownRaidRules.meterTick(0, true, false, 20);
         check("the square fills only with no defender in it",
                 Math.abs(m - 20.0 / TownRaidRules.HOLD) < 1e-12 && TownRaidRules.meterTick(m, true, true, 20) == m && TownRaidRules.meterTick(m, false, false, 20) == 0);
+    }
+
+    static void rivalActRules() {
+        check("a city acts outward every 3 days", RivalActRules.due(-1, 0) && !RivalActRules.due(10, 12) && RivalActRules.due(10, 13));
+        var weak = new RivalActRules.Target<>("weak", 4, -10, 100, false);
+        var weaker = new RivalActRules.Target<>("weaker", 3, -10, 200, false);
+        var liked = new RivalActRules.Target<>("liked", 2, 5, 50, false);
+        var strong = new RivalActRules.Target<>("strong", 8, -60, 50, false);
+        var far = new RivalActRules.Target<>("far", 2, -60, 300, false);
+        check("a Martial city raids the weakest neighbour it dislikes, under three quarters of its strength",
+                RivalActRules.martialTarget(10, java.util.List.of(weak, weaker, liked, strong, far)).orElse("").equals("weaker"));
+        check("a strong town is left alone", RivalActRules.martialTarget(10, java.util.List.of(strong)).isEmpty());
+        check("a raided city loses a fifth", RivalActRules.taken(51) == 10);
+        check("2 manned posts beat off a raid on a held city", RivalActRules.beatenOff(2) && !RivalActRules.beatenOff(1));
+        var hermit = new RivalActRules.Partner<>("hermit", true, false, 10);
+        var held = new RivalActRules.Partner<>("held", false, true, 20);
+        var near = new RivalActRules.Partner<>("near", false, false, 300);
+        var tooFar = new RivalActRules.Partner<>("far", false, false, 600);
+        check("a Merchant trades with the nearest free city that isn't a Hermit",
+                RivalActRules.merchantPartner(java.util.List.of(hermit, held, near, tooFar)).orElse("").equals("near"));
+        check("route wealth grows with citizens", RivalActRules.routeWealth(16) == 4);
+        check("a Devout festival pulls 3 from held cities in range, unless a landmark covers them",
+                RivalActRules.festivalPull(200, false) == -3 && RivalActRules.festivalPull(200, true) == 0 && RivalActRules.festivalPull(300, false) == 0);
+        check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
     }
 }
