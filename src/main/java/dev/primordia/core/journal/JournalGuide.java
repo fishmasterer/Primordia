@@ -42,7 +42,8 @@ public final class JournalGuide {
                     "Big, complex bodies get hungry faster.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
-                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes. With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
+                    "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
+                    "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
                     "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
