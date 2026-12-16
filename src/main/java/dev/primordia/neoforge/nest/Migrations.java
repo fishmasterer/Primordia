@@ -73,7 +73,27 @@ public final class Migrations {
             else NestFeatures.set(p, np.skipScentsTo(level));
         } else if (np.migrating() && MigrationRules.expired(np.issuedAt(), now(p))) {
             fade(p);
+        } else if (np.migrating() && p.isAlive() && !hasScent(p)) {
+            restore(p, np);
         }
+    }
+
+    /**
+     * The scent comes back while the migration is on (0.17.5): it used to drop with everything else on death and
+     * be lost with the migration. It isn't an item you can really lose; it is something your creature smells.
+     */
+    static void restore(ServerPlayer p, NestProgress np) {
+        ResourceLocation dim = ResourceLocation.tryParse(np.siteDim());
+        if (dim == null) return;
+        ItemStack scent = scentFor(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim), new BlockPos(np.siteX(), p.getBlockY(), np.siteZ()));
+        if (!p.getInventory().add(scent)) return;
+        p.displayClientMessage(Component.literal("You catch the Migration Scent again.").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    static boolean hasScent(ServerPlayer p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (isScent(inv.getItem(i))) return true;
+        return false;
     }
 
     /** Starts a migration: picks a site, gives the scent. Returns the site. */
@@ -123,10 +143,12 @@ public final class Migrations {
     public static ItemStack scentFor(ResourceKey<net.minecraft.world.level.Level> dim, BlockPos site) {
         ItemStack s = new ItemStack(Items.COMPASS);
         s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(dim, site)), false));
+        s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false); // a plain compass, not a glowing one
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Migration Scent").withStyle(ChatFormatting.GOLD));
         s.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal("Leads to a site for a new Nest.").withStyle(ChatFormatting.GRAY),
-                Component.literal("Place a Nest there within 3 days.").withStyle(ChatFormatting.GRAY))));
+                Component.literal("Place a Nest there within 3 days.").withStyle(ChatFormatting.GRAY),
+                Component.literal("Comes back to you if lost.").withStyle(ChatFormatting.DARK_GRAY))));
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(SCENT_TAG, true);
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
