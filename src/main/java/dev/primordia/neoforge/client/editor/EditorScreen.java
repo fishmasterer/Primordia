@@ -222,8 +222,8 @@ public class EditorScreen extends Screen {
     /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
     private boolean usable(PartDefinition def) {
         if (!ClientState.unlocked().contains(def.id())) return false;
-        return !swimEditor() || dev.primordia.core.tidepool.SwimParts.unlockedAt(
-                dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth())).contains(def.id());
+        return !swimEditor() || dev.primordia.core.tidepool.SwimParts.usable(def.id(),
+                dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
 
     private List<PartDefinition> allParts() {
@@ -234,7 +234,9 @@ public class EditorScreen extends Screen {
     }
 
     private void buildPalette() {
-        List<PartDefinition> parts = allParts();
+        List<PartDefinition> parts = new ArrayList<>(allParts());
+        // A higher tier shows once you own it, so the list doesn't triple with parts you can't use yet.
+        parts.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1 && !usable(d));
         int rowH = 18, top = 20;
         int perPage = Math.max(1, (height - top - 30) / rowH);
         int pages = Math.max(1, (parts.size() + perPage - 1) / perPage);
@@ -1171,6 +1173,8 @@ public class EditorScreen extends Screen {
      * id made readable ("primordia:leg_stout" → "Leg stout").
      */
     public static String prettyName(String id) {
+        int tier = dev.primordia.core.part.PartTiers.tierOf(id);
+        if (tier > 1) return Tidepool.tr("part.tier." + tier, prettyName(dev.primordia.core.part.PartTiers.baseOf(id)));
         String path = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
         String ns = id.contains(":") ? id.substring(0, id.indexOf(':')) : "primordia";
         String key = "part." + ns + "." + path;

@@ -3,7 +3,7 @@
  "slot": "fin",
  "socket": "spine_end",
  "complexity": 8,
- "cost": 50,
+ "cost": 50, "tiers": 3,
  "reach": 0.4,
  "stats": {
   "speed": 0.02

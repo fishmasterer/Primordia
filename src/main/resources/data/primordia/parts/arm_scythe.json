@@ -4,6 +4,7 @@
  "socket": "side",
  "complexity": 11,
  "cost": 75,
+ "tiers": 3,
  "reach": 0.5,
  "stats": {
   "attack": 4

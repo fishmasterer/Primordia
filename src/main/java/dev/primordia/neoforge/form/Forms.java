@@ -106,6 +106,11 @@ public final class Forms {
         sync(player);
     }
 
+    /** An ability's level for this player's body: 0 without it, else 1 to 3 from the best tier of part granting it. */
+    public static int abilityLevel(Player player, String ability) {
+        return genome(player).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).level(ability)).orElse(0);
+    }
+
     public static Set<String> abilities(Player player) {
         return genome(player).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
     }

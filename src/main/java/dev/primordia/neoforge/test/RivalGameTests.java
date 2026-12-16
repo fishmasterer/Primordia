@@ -50,11 +50,12 @@ public final class RivalGameTests {
         helper.assertTrue(first.size() == 1 && first.get(0).members() == 6 && !first.get(0).placed(), "one rival of 6 at founding, camp not built yet");
         Tribe big = tribe(helper, 8);
         List<RivalTribe> all = Rivals.appear(server, big);
-        helper.assertTrue(all.size() == 3 && all.get(2).size() == 10, "three rivals at 8 members, the last of 10");
-        helper.assertTrue(Rivals.appear(server, big).size() == 3, "no extra rivals on a second check");
+        helper.assertTrue(all.size() == 5 && all.get(2).size() == 10 && all.get(4).size() == 12, "five rivals at 8 members, the last of 12");
+        helper.assertTrue(Rivals.appear(server, big).size() == 5, "no extra rivals on a second check");
         double d = Math.hypot(all.get(1).camp().x() - big.totem().x(), all.get(1).camp().z() - big.totem().z());
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
-        helper.assertTrue(Rivals.board(server, big.id()).total() == 3 && Rivals.board(server, big.id()).won() == 0, "board 0 of 3");
+        helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 3
+                && Rivals.board(server, big.id()).won() == 0, "board 0 of 3 needed, 5 nearby");
         helper.succeed();
     }
 

@@ -130,6 +130,7 @@ public final class CoreTests {
         partHooks();
         creatureLoop();
         lineageMarks();
+        partTiers();
         tribeUpgrades();
         sculpting();
         movementFeel();
@@ -1135,7 +1136,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 3,250 DNA (" + total + ")", total >= 3100 && total <= 3400); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts
+        check("all tier I parts together cost about 3,400 DNA (" + total + ")", total >= 3100 && total <= 3500); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1942,6 +1943,69 @@ public final class CoreTests {
     // ---- 0.12.0 one hook per part -----------------------------------------------------------------------
 
     // ---- 0.17 lineage marks ----------------------------------------------------------------------------------
+
+    // ---- part tiers (density check gap 1) -----------------------------------------------------------------
+
+    static void partTiers() {
+        PartDefinition claw = PARTS.get("primordia:arm_claw").orElseThrow();
+        var shellStats = new Stats(4, -0.01, 0, 4, 0, 0);
+        PartDefinition shell = new PartDefinition("primordia:body_shell", PartSlot.BODY, 10, 65, shellStats, Set.of(), 0.4);
+        var lines = new java.util.LinkedHashMap<String, PartDefinition>();
+        lines.putAll(dev.primordia.core.part.PartTiers.expand(claw, 3));
+        lines.putAll(dev.primordia.core.part.PartTiers.expand(shell, 3));
+        lines.putAll(dev.primordia.core.part.PartTiers.expand(PARTS.get("primordia:arm_grasper").orElseThrow(), 1));
+        PartLookup tiers = PartLookup.of(lines);
+        check("three tiers per line", lines.containsKey("primordia:arm_claw_t2") && lines.containsKey("primordia:arm_claw_t3")
+                && !lines.containsKey("primordia:arm_grasper_t2"));
+        PartDefinition t2 = lines.get("primordia:arm_claw_t2"), t3 = lines.get("primordia:arm_claw_t3");
+        check("tier ids parse", dev.primordia.core.part.PartTiers.tierOf("primordia:arm_claw_t3") == 3
+                && dev.primordia.core.part.PartTiers.baseOf("primordia:arm_claw_t3").equals("primordia:arm_claw")
+                && dev.primordia.core.part.PartTiers.tierOf("primordia:mouth_tusks") == 1);
+        check("higher tiers hit harder", t2.stats().attack() > claw.stats().attack() && t3.stats().attack() > t2.stats().attack());
+        check("same complexity, dearer DNA", t3.complexity() == claw.complexity() && t2.cost() > claw.cost() && t3.cost() > t2.cost());
+        check("drawbacks don't grow", lines.get("primordia:body_shell_t3").stats().speed() == -0.01
+                && lines.get("primordia:body_shell_t3").stats().defence() > 4);
+        check("tiers keep abilities and moves", t3.abilities().equals(claw.abilities()) && t3.slot() == claw.slot());
+        check("a tier is refined, not dug up", t2.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.REFINE
+                && t2.unlock().where().equals("primordia:arm_claw") && t2.unlock().hint().equals("Find arm claw again"));
+
+        // Finding: new part first, then each repeat refines one tier, then nothing.
+        java.util.Set<String> have = new java.util.HashSet<>();
+        var find = (java.util.function.Function<String, String>) id -> dev.primordia.core.part.PartTiers.onFind(id, have, tiers).orElse("none");
+        check("first find is tier I", find.apply("primordia:arm_claw").equals("primordia:arm_claw"));
+        check("a tier III sample with nothing owned still gives tier I", find.apply("primordia:arm_claw_t3").equals("primordia:arm_claw"));
+        have.add("primordia:arm_claw");
+        check("a repeat find refines to II", find.apply("primordia:arm_claw").equals("primordia:arm_claw_t2"));
+        have.add("primordia:arm_claw_t2");
+        check("then to III", find.apply("primordia:arm_claw").equals("primordia:arm_claw_t3"));
+        have.add("primordia:arm_claw_t3");
+        check("a full line gives nothing", find.apply("primordia:arm_claw").equals("none")
+                && !dev.primordia.core.part.PartTiers.worthFinding("primordia:arm_claw", have, tiers));
+        have.add("primordia:arm_grasper");
+        check("an untiered part found twice gives nothing", find.apply("primordia:arm_grasper").equals("none"));
+
+        // Ability levels follow the best tier on the body.
+        Genome one = genome(List.of(place("primordia:arm_claw", 0.8, 90, 1, true), place("primordia:mouth_crusher", 1, 0, 1, false)));
+        Genome best = genome(List.of(place("primordia:arm_claw", 0.8, 90, 1, true), place("primordia:arm_claw_t3", 0.6, 90, 1, true)));
+        PartLookup both = id -> tiers.get(id).or(() -> PARTS.get(id));
+        check("tier I gives level 1", StatCalculator.profile(one, both).level("primordia:dig") == 1
+                && StatCalculator.profile(one, both).level("primordia:bite") == 1
+                && StatCalculator.profile(one, both).level("primordia:glide") == 0);
+        check("the best tier sets the level", StatCalculator.profile(best, both).level("primordia:dig") == 3);
+        check("levels shorten cooldowns and add power", dev.primordia.core.part.PartTiers.cooldownShare(3) < dev.primordia.core.part.PartTiers.cooldownShare(1)
+                && Math.abs(dev.primordia.core.part.PartTiers.power(2) - 1.2) < 1e-9 && dev.primordia.core.part.PartTiers.power(9) == dev.primordia.core.part.PartTiers.power(3));
+
+        // Every real part file has three tiers: 73 lines make about Spore's 228 parts.
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
+            var all = files.filter(f -> f.toString().endsWith(".json")).toList();
+            long tiered = all.stream().filter(f -> {
+                try { return jsonInt(java.nio.file.Files.readString(f), "tiers") == 3; } catch (java.io.IOException e) { return false; }
+            }).count();
+            check("every part file has three tiers (" + tiered + " of " + all.size() + ")", tiered == all.size() && all.size() * 3 >= 200);
+        } catch (java.io.IOException e) {
+            check("part files readable", false);
+        }
+    }
 
     static void lineageMarks() {
         var L = dev.primordia.core.lineage.LineageRules.class;

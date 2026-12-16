@@ -35,6 +35,13 @@ public final class TribeCombatRules {
     public static final double HEAL_RANGE = 8;
     public static final float HEAL_AMOUNT = 2;
     public static final int HEAL_TICKS = 100;
+    /** Heal multiplier with a finished Mender's Hut. */
+    public static final float MENDER_HEAL = 2;
+
+    /** What the healer heals each time, with or without a Mender's Hut. */
+    public static float healAmount(boolean mender) {
+        return mender ? HEAL_AMOUNT * MENDER_HEAL : HEAL_AMOUNT;
+    }
     /** The tool the healer carries. */
     public static final String HEALER_TOOL = "tribe_healer_staff";
 

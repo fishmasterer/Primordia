@@ -212,7 +212,7 @@ public final class Journals {
             var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
             if (tribe.isEmpty()) return JournalPages.StageRoad.NONE;
             var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id());
-            return JournalPages.StageRoad.tribe(tribe.get().name(), tribe.get().population(), board.won(), board.total(),
+            return JournalPages.StageRoad.tribe(tribe.get().name(), tribe.get().population(), board.won(), board.needed(),
                     tribe.get().peak(), dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS);
         }
         return JournalPages.StageRoad.NONE;

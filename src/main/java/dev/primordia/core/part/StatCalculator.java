@@ -19,6 +19,7 @@ public final class StatCalculator {
         Set<String> abilities = new LinkedHashSet<>();
         int complexity = 0;
         boolean canMove = false;
+        List<PartDefinition> used = new java.util.ArrayList<>();
 
         for (PartPlacement p : genome.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
@@ -29,9 +30,10 @@ public final class StatCalculator {
             total = total.plus(def.stats().times(n));
             complexity += def.complexity() * n;
             abilities.addAll(def.abilities());
+            used.add(def);
             canMove |= def.slot().isLocomotion();
         }
-        return new CreatureProfile(total.clamped(), abilities, complexity, canMove);
+        return new CreatureProfile(total.clamped(), abilities, complexity, canMove, PartTiers.abilityLevels(used));
     }
 
     /**

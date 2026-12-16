@@ -375,6 +375,13 @@ public final class CreatureGameTests {
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "Sample didn't unlock");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "Sample should be used up");
+        // A repeat sample refines the part one tier at a time (PartTiers), and only a full line pays DNA.
+        for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.MAX; tier++) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
+            player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_t" + tier), "Repeat sample refines to tier " + tier);
+            helper.assertTrue(Evolution.get(player).dna() == 0, "A refine pays no DNA");
+        }
         player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
         helper.assertTrue(Evolution.get(player).dna() == DnaRewards.DUPLICATE_SAMPLE, "Duplicate should pay DNA");
@@ -1760,6 +1767,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void wildCreaturesTakeThreeToSixSwordHits(GameTestHelper helper) {
         var all = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values());
+        all.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1); // wild spawns wear tier I parts (WildSpawns)
         all.sort(java.util.Comparator.comparing(dev.primordia.core.part.PartDefinition::id));
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();

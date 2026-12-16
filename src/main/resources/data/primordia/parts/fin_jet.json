@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/tail_fins",
+ "slot": "fin",
+ "socket": "spine_end",
+ "complexity": 7,
+ "cost": 45,
+ "tiers": 3,
+ "reach": 0.35,
+ "stats": {
+  "speed": 0.03
+ },
+ "abilities": [
+  "primordia:swim"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_river"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

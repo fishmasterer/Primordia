@@ -3,7 +3,7 @@
  "slot": "eyes",
  "socket": "surface",
  "complexity": 3,
- "cost": 24,
+ "cost": 24, "tiers": 3,
  "reach": 0.1,
  "stats": {
   "perception": 3

@@ -342,7 +342,7 @@ public final class Tribes {
                 told.putBoolean(t.id() + "/size", true);
                 chief.getPersistentData().put(TOWN_TOLD, told);
                 chief.sendSystemMessage(Component.literal("Your tribe has reached " + TribeRules.TOWN_MEMBERS + " members. Win "
-                        + (board.total() - board.won()) + " more rival tribe" + (board.total() - board.won() == 1 ? "" : "s")
+                        + (board.needed() - board.won()) + " more rival tribe" + (board.needed() - board.won() == 1 ? "" : "s")
                         + " to be ready to found a town.").withStyle(ChatFormatting.GOLD));
             }
             return;
@@ -652,7 +652,7 @@ public final class Tribes {
                     r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : ""));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
-                TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total(),
+                TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),
                 TribeUpgradeData.of(server, t.id()).kinTier(),
                 dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())));
     }

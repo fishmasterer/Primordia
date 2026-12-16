@@ -217,7 +217,8 @@ public final class MicroSwimmers {
                     new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.3, false),
                     new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.3 + rng.nextDouble() * 0.2, false),
                     new PartPlacement(rng.nextBoolean() ? "primordia:eyes_stalk" : "primordia:eyes_basic", 0.85, 30, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.3, true),
-                    new PartPlacement("primordia:spikes_back", 0.5, 0, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, false)));
+                    new PartPlacement("primordia:spikes_back", 0.5, 0, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement(SwimParts.BARB, 0.95, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.3, false)));
             case GULPER -> build(kind, GULPER_SHAPES, rng, true, List.of(
                     new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 1.2 + rng.nextDouble() * 0.3, false),
                     new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.4 + rng.nextDouble() * 0.1, false),
@@ -259,6 +260,7 @@ public final class MicroSwimmers {
             parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:mouth_filter" : "primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.85 + rng.nextDouble() * 0.3, false));
             parts.add(new PartPlacement(rng.nextInt(3) == 0 ? "primordia:eyes_stalk" : "primordia:eyes_basic", eyeSeg, eyeAngle, Vec3.ZERO, eyeScale, true));
             if (rng.nextBoolean()) parts.add(new PartPlacement("primordia:fin_side", 0.45 + rng.nextDouble() * 0.2, 90, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.5, true));
+            parts.add(new PartPlacement(SwimParts.JET, 0.2, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.3, false)); // what a Glimmerfry leaves
             if (rng.nextInt(3) == 0) parts.add(new PartPlacement("primordia:fin_dorsal", 0.4 + rng.nextDouble() * 0.2, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.4, false));
         } else {
             parts.add(new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false));

@@ -53,10 +53,11 @@ public final class PlayerDesigns {
         return Stage.order(stage) >= Stage.order(Stage.CREATURE);
     }
 
-    /** True for parts a wild creature may carry: starter parts and fossil parts. */
+    /** True for parts a wild creature may carry: starter parts, fossil parts and their tiers. */
     public static boolean wildPart(PartDefinition def) {
         UnlockRule.Type t = def.unlock().type();
-        return t == UnlockRule.Type.STARTER || t == UnlockRule.Type.FOSSIL;
+        return t == UnlockRule.Type.STARTER || t == UnlockRule.Type.FOSSIL
+                || t == UnlockRule.Type.REFINE; // a player's cousins keep the better tiers they wear
     }
 
     /**

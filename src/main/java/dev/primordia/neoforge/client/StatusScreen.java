@@ -147,7 +147,9 @@ public class StatusScreen extends Screen {
             any = true;
             plate(g, ax, ry, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {
-                tip = List.of(a.displayName, Tidepool.tr("cooldown", (a.cooldownTicks + 19) / 20),
+                int abilityLv = Math.max(1, p.level(a.requires));
+                int cd = (int) Math.round(a.cooldownTicks * dev.primordia.core.part.PartTiers.cooldownShare(abilityLv));
+                tip = List.of(Tidepool.tr("status.ability.level", a.displayName, abilityLv, dev.primordia.core.part.PartTiers.MAX), Tidepool.tr("cooldown", (cd + 19) / 20),
                         Tidepool.tr("key", PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString()));
             }
             ax += 25;

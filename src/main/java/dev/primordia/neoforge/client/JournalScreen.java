@@ -1577,6 +1577,8 @@ public class JournalScreen extends Screen {
 
     /** "part.primordia.mouth_crusher" from the lang file when present, else "Mouth crusher". */
     static String partName(String id) {
+        int tier = dev.primordia.core.part.PartTiers.tierOf(id);
+        if (tier > 1) return dev.primordia.neoforge.client.ui.Tidepool.tr("part.tier." + tier, partName(dev.primordia.core.part.PartTiers.baseOf(id)));
         String key = "part." + id.replace(':', '.');
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
         return dev.primordia.neoforge.progress.Progression.prettyPart(id);
