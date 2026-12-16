@@ -238,6 +238,7 @@ public final class TribeRoles {
             RoleAssignment.Member m = members.get(i);
             String role = RoleAssignment.choose(m, members, w.targets(), u);
             if (!role.equals(m.role())) {
+                if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE)) announce(server, t, loaded.get(m.id()), role);
                 m = new RoleAssignment.Member(m.id(), role, m.skills(), m.hasArms(), m.kin());
                 members.set(i, m);
                 updated = updated.withRole(m.id(), role);
@@ -251,6 +252,16 @@ public final class TribeRoles {
         // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
         TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
         if (updated != t) TribeSavedData.get(server).put(updated);
+    }
+
+    /** Tells the chief what a member who just took up a job will do (0.19.0 playtest: what members do was unclear). */
+    static void announce(MinecraftServer server, Tribe t, CreatureEntity c, String role) {
+        var chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return;
+        String name = c.hasCustomName() ? c.getCustomName().getString() : "A member";
+        String title = role.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + role.substring(1);
+        chief.sendSystemMessage(net.minecraft.network.chat.Component.literal(name + " is now a " + title + ": it "
+                + Roles.describe(role) + ".").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /**

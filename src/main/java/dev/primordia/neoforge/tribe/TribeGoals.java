@@ -96,6 +96,16 @@ public final class TribeGoals {
         return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && !follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
     }
 
+    /**
+     * Gatherers gather, and so do builders with no hut to build, so a new tribe's builder helps feed it instead of
+     * standing by the Totem (0.19.0 playtest).
+     */
+    static boolean gathers(CreatureEntity c) {
+        if (doing(c, Roles.GATHERER)) return true;
+        if (!doing(c, Roles.BUILDER)) return false;
+        return tribe(c).map(t -> TribeHuts.progress(c.getServer(), t.id()).isEmpty()).orElse(false);
+    }
+
     static boolean defending(CreatureEntity c) {
         return tribe(c).map(t -> order(c, t) == TribeOrder.DEFEND).orElse(false);
     }
@@ -229,7 +239,7 @@ public final class TribeGoals {
 
         @Override
         public boolean canUse() {
-            if (slow() || !doing(c, Roles.GATHERER)) return false;
+            if (slow() || !gathers(c)) return false;
             if (carried(c) > 0) return true;
             if (--searchCooldown > 0) return false;
             searchCooldown = 10;
@@ -242,7 +252,7 @@ public final class TribeGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return doing(c, Roles.GATHERER) && (target != null || carried(c) > 0);
+            return gathers(c) && (target != null || carried(c) > 0);
         }
 
         @Override

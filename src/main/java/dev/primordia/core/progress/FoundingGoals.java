@@ -76,17 +76,42 @@ public final class FoundingGoals {
      * @param rivalsWon   rival tribes won so far, of {@code rivalsTotal}
      * @param nextRival   the scouts' word on the nearest rival not yet won ("the Mossback Tribe, about 230 blocks
      *                    north-east"), or empty when every rival that has settled is won
+     * @param hutsStarted huts staked or finished so far; none means the tracker asks for the first
+     * @param site        the hut being built now, or {@code null}
      */
     public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
-                             int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival) {
+                             int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival,
+                             int hutsStarted, Site site) {
         /** A new tribe's state: no Dens, no rivals yet. */
         public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {
             this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, TribeRules.BASE_POPULATION, 0, population, 0, 0, "");
         }
 
+        /** Without hut news: as if the first hut were already up. */
+        public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
+                          int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival) {
+            this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, cap, dens, peak, rivalsWon, rivalsTotal, nextRival, 1, null);
+        }
+
         public TribeState {
             if (nextRival == null) nextRival = "";
         }
+    }
+
+    /**
+     * A hut under way: its name, blocks placed of the total, and the block its builder waits for in the stores (an
+     * item id like {@code minecraft:oak_planks}, or empty while it isn't stuck).
+     */
+    public record Site(String hut, int placed, int total, String waitingFor) {
+        public Site {
+            if (waitingFor == null) waitingFor = "";
+        }
+    }
+
+    /** "minecraft:oak_planks" as "oak planks". */
+    static String itemWords(String id) {
+        int colon = id.indexOf(':');
+        return (colon >= 0 ? id.substring(colon + 1) : id).replace('_', ' ');
     }
 
     /**
@@ -99,6 +124,14 @@ public final class FoundingGoals {
         if (t.freeHatchesLeft()) out.add(new Goal("Your first kin are hatching", t.kin(), TribeRules.FREE_KIN));
         int want = Math.max(1, t.upkeepPerDay() * FOOD_DAYS);
         if (!t.starving() && t.food() < want) out.add(new Goal("Stock the Totem with food", t.food(), want));
+        // The first ten minutes (0.19.0 playtest: "unclear what to do"): plan a hut, then keep its builder supplied.
+        if (t.site() != null) {
+            Site s = t.site();
+            out.add(new Goal(s.waitingFor().isEmpty() ? "Your builder is raising the " + s.hut()
+                    : "Put " + itemWords(s.waitingFor()) + " in the Totem's stores for the " + s.hut(), s.placed(), s.total()));
+        } else if (t.hutsStarted() == 0) {
+            out.add(new Goal("Plan your first hut: Totem, Huts tab", 0, 1));
+        }
         boolean sized = t.peak() >= TribeRules.TOWN_MEMBERS;
         boolean rivalsDone = t.rivalsTotal() > 0 && t.rivalsWon() >= t.rivalsTotal();
         if (sized && rivalsDone) {

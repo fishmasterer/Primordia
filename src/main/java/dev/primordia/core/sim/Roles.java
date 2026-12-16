@@ -12,6 +12,18 @@ public final class Roles {
     /** Defends the camp; earns nothing. Matches the jobs system's id. */
     public static final String GUARD = "guard";
 
+    /** What a member in this job does, for the chief's chat when one takes it up. */
+    public static String describe(String role) {
+        return switch (role) {
+            case GATHERER -> "gathers berries, crops and fish for the Totem";
+            case HUNTER -> "hunts animals and brings the meat to the Totem";
+            case BUILDER -> "raises the huts you stake, using blocks from the Totem's stores";
+            case TRADER -> "carries gifts and trade to friendly tribes";
+            case GUARD -> "stands guard at the Totem and fights raiders";
+            default -> "rests by the Totem";
+        };
+    }
+
     /** The order new members fill jobs in: food first, then materials, then everything else. */
     static final String[] FILL_ORDER = {GATHERER, BUILDER, GATHERER, HUNTER, BUILDER, TRADER};
 }

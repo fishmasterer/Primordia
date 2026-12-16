@@ -37,6 +37,11 @@ public final class TribeRules {
     /** Free kin after founding, hatched one at a time. */
     public static final int FREE_KIN = 4;
     public static final int FREE_HATCH_TICKS = 2_000;
+    /**
+     * How long a free kin stays a hatchling: a minute, so the first members are at work in the tribe's first minutes
+     * (0.19.0 playtest: kin hatched as day-long hatchlings and only played by the Totem). Paid hatches grow over a day.
+     */
+    public static final int FREE_KIN_GROWTH_TICKS = 1_200;
     /** A later kin hatch: food points and DNA. Hearthbound tribes pay {@link #HATCH_FOOD_HEARTHBOUND}. */
     public static final int HATCH_FOOD = 40, HATCH_FOOD_HEARTHBOUND = 32, HATCH_DNA = 25;
 
