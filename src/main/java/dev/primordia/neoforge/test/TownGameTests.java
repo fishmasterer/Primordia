@@ -425,4 +425,59 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
+    public static void aTradeRouteCarriesCratesByGrade(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        // A known board and a neutral trait, so the numbers are the rules' own.
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(new dev.primordia.core.civ.rival.RivalCity(city.id(), city.name(), city.species(), city.colour(), dev.primordia.core.civ.rival.RivalTrait.BUILDER,
+                city.dim(), city.x(), city.y(), city.z(), city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(),
+                0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met()));
+        var towns = TownSavedData.get(server);
+        boolean mercantile = town.style() == dev.primordia.core.civ.TownStyle.MERCANTILE;
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "No route, no delivery");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - (mercantile ? 0 : 5), "For 5 wealth, free if Mercantile");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "Once");
+
+        var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
+        helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
+        int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
+        for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
+
+        // A ride on road raises the grade; a crew from the Market carries the next day's crates.
+        dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 95, 0);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town) == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "A road now");
+        towns.tickOnlineDay(town.id());
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 20));
+        int before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        int made = dev.primordia.neoforge.civ.rival.TradeRoutes.crews(server, town);
+        int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        helper.assertTrue(made == 2, "Two crates on a road: " + made);
+        helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
+        // Builders like bulk materials: sand (wanted, bulk) 6 x 1.5 = 9, cobblestone (bulk) 3 x 1.5 = 5.
+        helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

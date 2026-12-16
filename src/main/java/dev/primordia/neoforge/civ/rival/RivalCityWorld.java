@@ -109,7 +109,7 @@ public final class RivalCityWorld {
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
-                cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id));
+                cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand())));
                 e.setCanceled(true);
                 e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
             }
@@ -475,13 +475,34 @@ public final class RivalCityWorld {
     }
 
     /** The market keeper tells what the city wants this rotation and what it sells. */
-    static void keeperUsed(ServerPlayer p, UUID city) {
-        RivalCityData.get(p.server).get(city).ifPresent(c -> {
-            List<String> wants = new ArrayList<>();
-            for (String w : c.wants()) wants.add(itemName(w));
-            p.sendSystemMessage(Component.literal(c.name() + " wants " + String.join(", ", wants) + ". It sells "
-                    + itemName(c.speciality()) + ". Trade routes open with the Trade route.").withStyle(ChatFormatting.YELLOW));
-        });
+    /**
+     * The market keeper: sneak-use to open a trade route; use with a crate in hand to deliver it; otherwise it tells
+     * what the city wants this rotation, what it sells, and how your route stands.
+     */
+    static void keeperUsed(ServerPlayer p, UUID city, net.minecraft.world.item.ItemStack held) {
+        Optional<RivalCity> found = RivalCityData.get(p.server).get(city);
+        if (found.isEmpty()) return;
+        RivalCity c = found.get();
+        RivalCities.meet(p);
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        boolean open = town.isPresent() && TradeRoutes.isOpen(p.server, city, town.get().id());
+        if (town.isPresent() && p.isSecondaryUseActive() && !open) {
+            TradeRoutes.open(p, city);
+            return;
+        }
+        if (open && !held.isEmpty()) {
+            TradeRoutes.handOver(p, c, held);
+            return;
+        }
+        List<String> wants = new ArrayList<>();
+        for (String w : c.wants()) wants.add(itemName(w));
+        p.sendSystemMessage(Component.literal(c.name() + " wants " + String.join(", ", wants) + ". It sells "
+                + itemName(c.speciality()) + ".").withStyle(ChatFormatting.YELLOW));
+        if (town.isEmpty()) return;
+        p.sendSystemMessage(Component.literal(open
+                ? "Your route: " + dev.primordia.core.civ.rival.TradeRoute.describe(TradeRoutes.grade(p.server, city, town.get()),
+                        TradeRoutes.doneToday(p.server, city, town.get().id())) + ". Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + "."
+                : "Sneak-use me to open a trade route (" + dev.primordia.core.civ.rival.TradeRoute.OPEN_COST + " wealth).").withStyle(ChatFormatting.GRAY));
     }
 
     static String itemName(String id) {
