@@ -43,6 +43,8 @@ import java.util.Set;
 public final class Hud {
     private Hud() {}
 
+    /** The bond line's colour. */
+    static final int BOND = 0xFFE87AA8;
     static final int ROSTER_X = 4, ROSTER_Y = 6, ROW_H = 27, ROW_W = 102;
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
@@ -215,11 +217,23 @@ public final class Hud {
             return;
         }
         int nameColour = m.near() ? Tidepool.TEXT : Tidepool.MUTED;
-        g.drawString(font, Tidepool.fit(font, m.name(), nameW), x + 28, y + 6, nameColour, true);
+        g.drawString(font, Tidepool.fit(font, m.name(), nameW - (m.want() >= 0 ? 11 : 0)), x + 28, y + 6, nameColour, true);
         Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
         Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + ROW_W - 12, y + 6);
+        if (m.want() >= 0) {
+            // A care request: a pulsing heart beside the order icon.
+            float pulse = 0.55f + 0.45f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 300.0));
+            g.setColor(1, 1, 1, pulse);
+            Tidepool.icon(g, "heart_social", x + ROW_W - 23, y + 6);
+            g.setColor(1, 1, 1, 1);
+        }
         double hp = m.health() / Math.max(1f, m.maxHealth());
         Tidepool.gauge(g, x + 26, y + 14, ROW_W - 28, hp, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH, 5);
+        // The bond: a thin pink line under the health gauge.
+        int bw = ROW_W - 36, bx = x + 30;
+        g.fill(bx, y + 20, bx + bw, y + 21, 0x60070D10);
+        int fill = (int) Math.round(bw * Math.max(0, Math.min(100, m.bond())) / 100.0);
+        if (fill > 0) g.fill(bx, y + 20, bx + fill, y + 21, BOND);
     }
 
     // ---- DNA and level -------------------------------------------------------------------------------------

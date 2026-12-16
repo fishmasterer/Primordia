@@ -1389,4 +1389,70 @@ public final class CreatureGameTests {
         helper.assertTrue(down.downed() && down.downedSeconds() > 0, "Downed with a timer, got " + down);
         helper.succeed();
     }
+
+    // ---- bond (0.13.0) -------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void groomingBuildsBondOnACooldown(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        double hp = c.getMaxHealth();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == dev.primordia.core.companion.Bond.GROOM_GAIN, "Grooming should add bond, is " + c.bond.value());
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == dev.primordia.core.companion.Bond.GROOM_GAIN, "Grooming again at once should add nothing");
+        ServerPlayer stranger = playerNear(helper);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        c.bond.add(50);
+        int before = c.bond.value();
+        c.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == before, "Strangers can't groom");
+        c.applyBond();
+        helper.assertTrue(c.getMaxHealth() > hp, "Bond should raise max health: " + hp + " -> " + c.getMaxHealth());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void favouriteFoodAndPouchSurviveSaving(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        dev.primordia.neoforge.entity.Bonds.tick(c, 20);
+        String fav = c.bond.favourite();
+        helper.assertFalse(fav.isEmpty(), "A companion should pick a favourite food");
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(fav));
+        int before = c.bond.value();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() - before == dev.primordia.core.companion.Bond.FAVOURITE_GAIN,
+                "Favourite food should add " + dev.primordia.core.companion.Bond.FAVOURITE_GAIN + ", added " + (c.bond.value() - before));
+        c.pouch.setItem(0, new ItemStack(Items.FLINT, 5));
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        copy.load(tag);
+        helper.assertTrue(copy.bond.value() == c.bond.value() && copy.bond.favourite().equals(fav), "Bond should save");
+        helper.assertTrue(copy.pouch.getItem(0).is(Items.FLINT) && copy.pouch.getItem(0).getCount() == 5, "Pouch should save");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void devotedCompanionHoldsOnOrGoesDown(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        int held = 0;
+        for (int i = 0; i < 40; i++) {
+            CreatureEntity c = starterFor(helper, owner);
+            c.bond.add(dev.primordia.core.companion.Bond.MAX);
+            c.hurt(c.damageSources().generic(), 1000);
+            helper.assertTrue(c.isAlive(), "A companion never dies outright");
+            if (!c.isDowned()) {
+                helper.assertTrue(c.getHealth() == 1, "Holding on leaves it at 1 HP, has " + c.getHealth());
+                held++;
+            }
+            c.discard();
+        }
+        // 25% of 40: expect about 10; 0 or 40 would mean the chance isn't wired.
+        helper.assertTrue(held > 0 && held < 40, "Devoted should sometimes hold on, held " + held + "/40");
+        helper.succeed();
+    }
 }

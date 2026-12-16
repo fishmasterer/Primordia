@@ -74,7 +74,8 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "tide_pool")
+    // Its own batch: the pool search reaches past this test's arena, into the water other tide-pool tests build.
+    @GameTest(template = "floor", batch = "tide_pool_dry")
     public static void noSeaStartWithoutWater(GameTestHelper helper) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
