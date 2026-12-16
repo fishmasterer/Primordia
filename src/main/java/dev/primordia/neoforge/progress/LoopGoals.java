@@ -154,6 +154,7 @@ public final class LoopGoals {
             if (now < 70) dev.primordia.neoforge.faction.Relations.changeStanding(p, species, 70 - now);
         }
         Progression.giveDna(p, CreatureGoals.BOND_DNA, after.displayName.toLowerCase() + " the " + name);
+        StudyLadders.reach(p, species, name, dev.primordia.core.progress.StudyLadder.Rung.BOND);
         giveSpeciesPart(p, c);
         int bonded = bondedCount(p);
         String perk = dev.primordia.core.progress.Instincts.collectionPerk(bonded);

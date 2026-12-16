@@ -395,6 +395,7 @@ public final class Primordia {
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
     private static void commands(RegisterCommandsEvent e) {
+        dev.primordia.neoforge.progress.DailyInstincts.registerCommand(e);
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("spawn").then(Commands.argument("preset", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(Presets.ALL.keySet(), b))

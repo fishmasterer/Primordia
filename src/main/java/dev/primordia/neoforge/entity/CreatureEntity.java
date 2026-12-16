@@ -220,6 +220,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The extra biome part an alpha carries ("" if none). */
     private String alphaPart = "";
+    /**
+     * Players this creature has already been impressed by (0.18). An Impress pays its DNA, standing and bond
+     * progress once per creature and player: with a full pack and no Nest room the creature stays wild, and
+     * impressing it again used to pay every time.
+     */
+    private final java.util.Set<java.util.UUID> impressedBy = new java.util.HashSet<>();
 
     public String alphaPart() { return alphaPart; }
 
@@ -294,6 +300,20 @@ public class CreatureEntity extends TamableAnimal {
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
         else player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    /** Records that this player impressed it. Returns false if they already had (then the Impress pays nothing). */
+    public boolean markImpressedBy(java.util.UUID player) {
+        return impressedBy.add(player);
+    }
+
+    public boolean wasImpressedBy(java.util.UUID player) {
+        return impressedBy.contains(player);
+    }
+
+    /** True if the player could take one more creature in now: room in the pack, or a Nest with room. */
+    public static boolean hasRoomFor(ServerPlayer player) {
+        return packSize(player) < packLimit(player) || Nests.hasRoom(player);
     }
 
     /** Pack size allowed by your evolution level, never above the server's cap. */
@@ -573,6 +593,11 @@ public class CreatureEntity extends TamableAnimal {
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
+        if (!impressedBy.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            tag.put("ImpressedBy", list);
+        }
     }
 
     @Override
@@ -591,6 +616,8 @@ public class CreatureEntity extends TamableAnimal {
             entityData.set(DOWNED, true);
         }
         Bonds.load(this, tag, registryAccess());
+        impressedBy.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 
     // ---- client animation --------------------------------------------------------------------------------

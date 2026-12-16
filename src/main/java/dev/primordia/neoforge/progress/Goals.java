@@ -65,6 +65,8 @@ public final class Goals {
         EvolutionData d = Evolution.get(player);
         boolean first = !d.goals().alphaSpecies().contains(species);
         if (first) Evolution.set(player, d.withGoals(d.goals().withAlpha(species)));
+        StudyLadders.reach(player, species, alpha.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(alpha.getName().getString()),
+                dev.primordia.core.progress.StudyLadder.Rung.ALPHA);
         if (part.isEmpty()) return;
         if (first || alpha.getRandom().nextDouble() < StageGoals.ALPHA_REPEAT_SAMPLE_CHANCE) {
             alpha.spawnAtLocation(GeneticSampleItem.of(part));

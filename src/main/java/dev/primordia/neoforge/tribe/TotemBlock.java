@@ -240,6 +240,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         }
         stack.consume(1, p);
         p.displayClientMessage(Component.literal("+" + stored + " food for the tribe"), true);
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.OFFER);
         return ItemInteractionResult.SUCCESS;
     }
 

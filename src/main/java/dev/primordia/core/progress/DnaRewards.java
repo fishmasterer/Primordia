@@ -14,11 +14,11 @@ public final class DnaRewards {
     /** DNA for discovering a biome the player hasn't been to before. */
     public static final int NEW_BIOME = 15;
     /** Fossil DNA range when no part is unlocked. */
-    public static final int FOSSIL_MIN = 8, FOSSIL_MAX = 20;
+    public static final int FOSSIL_MIN = 5, FOSSIL_MAX = 12;
     /** Chance that a fossil holds a part, when the biome has parts the player hasn't unlocked yet. */
     public static final double FOSSIL_PART_CHANCE = 0.35;
-    /** A Genetic Sample of a part the player already has is turned into this much DNA. */
-    public static final int DUPLICATE_SAMPLE = 10;
+    /** A Genetic Sample of a part the player already has is turned into this much DNA (pocket change since 0.18). */
+    public static final int DUPLICATE_SAMPLE = 4;
     /**
      * Anti-farming for kills: this many recent kills of the same kind pay in full; after that each one pays
      * less ({@code FREE / (recent + 1)}), down to nothing for a mob farm. One recent kill is forgotten every
@@ -26,19 +26,29 @@ public final class DnaRewards {
      */
     public static final int KILL_FREE_REPEATS = 4;
     public static final int KILL_MEMORY_TICKS = 600;
-    /** A meal pays this share of its nutrition in DNA (rounded up), before the repeat-meal falloff. */
-    public static final double FOOD_DNA_SHARE = 0.5;
+    /** A meal pays this share of its nutrition in DNA (rounded up), before the repeat-meal falloff. Pocket change
+     *  since 0.18: the study ladder and Daily Instincts carry the stage, not eating. */
+    public static final double FOOD_DNA_SHARE = 0.2;
+    /** Kills pay this share of {@link #killBase} (0.18): pocket change, so the study ladder's firsts carry the stage. */
+    public static final double KILL_SHARE = 0.15;
+    /** The most one kill can pay. */
+    public static final int KILL_CAP = 12;
 
     /**
-     * DNA for a kill, by the victim's max health (in half-hearts). A zombie (20) is worth 5, a cow (10) 3,
-     * a warden (500) the cap of 40. Hostile mobs are worth 50% more. A kill by the player while their
-     * creature is nearby counts half.
+     * A creature's worth by its max health (in half-hearts), before the kill share: a zombie (20) is 8, a cow (10)
+     * 3, a warden (500) the cap of 40. Hostile mobs are worth 50% more; a kill by the player while their creature
+     * is nearby counts half. Impressing is priced from this too.
      */
-    public static int kill(double victimMaxHealth, boolean hostile, boolean byCreature) {
+    public static int killBase(double victimMaxHealth, boolean hostile, boolean byCreature) {
         double base = 1 + victimMaxHealth / 5.0;
         if (hostile) base *= 1.5;
         if (!byCreature) base *= 0.5;
         return (int) Math.max(1, Math.min(40, Math.round(base)));
+    }
+
+    /** DNA for a kill: {@link #KILL_SHARE} of {@link #killBase}, at least 1 and at most {@link #KILL_CAP}. A zombie pays 2. */
+    public static int kill(double victimMaxHealth, boolean hostile, boolean byCreature) {
+        return (int) Math.max(1, Math.min(KILL_CAP, Math.round(killBase(victimMaxHealth, hostile, byCreature) * KILL_SHARE)));
     }
 
     /**

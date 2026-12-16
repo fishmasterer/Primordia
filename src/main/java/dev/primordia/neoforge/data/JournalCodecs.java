@@ -20,7 +20,9 @@ public final class JournalCodecs {
             Codec.LONG.optionalFieldOf("first_met_day", 0L).forGetter(SpeciesRecord::firstMetDay),
             Codec.INT.optionalFieldOf("befriended", 0).forGetter(SpeciesRecord::befriended),
             Codec.INT.optionalFieldOf("hunted", 0).forGetter(SpeciesRecord::hunted),
-            Codec.STRING.optionalFieldOf("bond", "").forGetter(SpeciesRecord::bond)
+            Codec.STRING.optionalFieldOf("bond", "").forGetter(SpeciesRecord::bond),
+            // Saves from before the study ladder (0.18) have no "study": -1 counts the rungs they had reached as paid.
+            Codec.INT.optionalFieldOf("study", -1).forGetter(SpeciesRecord::study)
     ).apply(i, SpeciesRecord::new));
 
     private static final Codec<Map<String, PartFind>> PARTS = Codec.unboundedMap(Codec.STRING, Codec.STRING).xmap(
