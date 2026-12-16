@@ -39,6 +39,11 @@ public final class PlayerProperty {
 
     private static void breakBlock(BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p)) return;
+        if (!dev.primordia.neoforge.tribe.Rivals.mayBreakTotem(p, e.getPos())) {
+            e.setCanceled(true);
+            p.displayClientMessage(Component.literal("Only the chief of the tribe this rival faces can topple its Totem."), true);
+            return;
+        }
         var be = e.getLevel().getBlockEntity(e.getPos());
         UUID owner = be instanceof NestBlockEntity nest ? nest.owner() : be instanceof EggBlockEntity egg ? egg.keeper() : null;
         if (!mayHarm(p, owner)) {

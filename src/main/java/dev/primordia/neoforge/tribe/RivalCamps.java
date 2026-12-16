@@ -219,8 +219,13 @@ public final class RivalCamps {
         if (list != null) list.remove(c.getUUID());
         MinecraftServer server = c.getServer();
         if (server == null) return;
+        if (RivalRaids.isRaider(c)) { RivalRaids.raiderDied(server, c); return; }
+        // Only the tribe's own side conquers: a guard or chief killed by an outside player (or their pet) doesn't count.
+        var killer = e.getSource().getEntity();
+        net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp
+                : killer instanceof CreatureEntity ce && ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : null;
+        if (by != null && RivalSavedData.get(server).get(rival.get()).map(r -> !Rivals.mayConquer(by, r)).orElse(false)) return;
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
-        else if (RivalRaids.isRaider(c)) RivalRaids.raiderDied(server, c);
         else Rivals.guardDefeated(server, rival.get());
     }
 
