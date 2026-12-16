@@ -108,8 +108,8 @@ Blowing the **Call Horn** within 16 blocks of an ally's Totem asks for a war par
 
 ### d) Strengthening allies
 - Each ally has an **arms level**, 0 to 3, saved on `RivalTribe`.
-- The chief hands tribe weapons (the spears and shields that exist today) to the ally chief or uses them on the
-  ally's Totem. Every 4 weapons given raises the level by 1. Extra weapons at level 3 are handed back.
+- The chief uses weapons on the ally's Totem: any sword, axe, bow, crossbow, trident or shield (the tribe's spears and
+  shields are only role tools drawn on members, not items). Every 4 weapons given raises the level by 1. Extra weapons at level 3 are handed back.
 - Each level gives that ally's fighters +15% health and +15% damage. This applies to helpers, war parties and the
   ally's members when defending their own camp in a call for help.
 - The rival card shows "Arms: level N of 3".
