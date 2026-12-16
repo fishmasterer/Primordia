@@ -282,6 +282,23 @@ public final class Rivals {
             return true;
         }
         if (RivalTrials.offer(p, r, held)) return true;
+        if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
+            // A Gift Bundle counts each food item in it as a gift, up to a few.
+            int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD);
+            if (n == 0) {
+                p.displayClientMessage(Component.literal("The " + r.name() + " only takes food."), true);
+                return true;
+            }
+            RivalTribe cur = r;
+            for (int i = 0; i < n && !cur.won(); i++) {
+                RivalTribe.Outcome o = cur.gift();
+                apply(p.server, cur, o, "");
+                cur = o.rival();
+            }
+            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift bundle (" + n + " food)."), true);
+            return true;
+        }
         FoodProperties food = held.get(DataComponents.FOOD);
         if (food != null) {
             held.shrink(1);

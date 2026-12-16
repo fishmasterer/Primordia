@@ -16,6 +16,7 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.MICRO_SWIMMER.get(), microRenderer());
         event.registerEntityRenderer(Primordia.SPIT.get(), net.minecraft.client.renderer.entity.LlamaSpitRenderer::new);
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
     }
 
     /** Micro-swimmers are creatures, so the creature renderer draws them. */
