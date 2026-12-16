@@ -217,6 +217,16 @@ public class JournalScreen extends Screen {
                 }
                 return super.mouseClicked(mx, my, button);
             }
+            if (tab == Tab.GUIDE) {
+                if (readButton != null && readButton.contains(mx, my)) { reading = !reading; pageScroll = 0; return true; }
+                var sc = dev.primordia.core.journal.JournalScenes.forPage(scenePage);
+                if (!reading && sc.isPresent()) {
+                    int n = sc.get().steps().size();
+                    if (replayButton != null && replayButton.contains(mx, my)) { goToStep(0, false); sceneAuto = true; scenePrevStep = -1; return true; }
+                    if (prevButton != null && prevButton.contains(mx, my)) { goToStep(Math.max(0, sceneStep - 1), true); return true; }
+                    if (nextButton != null && nextButton.contains(mx, my)) { goToStep(Math.min(n - 1, sceneStep + 1), true); return true; }
+                }
+            }
             if (tab == Tab.SPECIES && trackButton != null && trackButton.contains(mx, my)) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TrackSpeciesPayload(trackSpecies));
                 Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
@@ -316,6 +326,7 @@ public class JournalScreen extends Screen {
         trackTip = null;
         studyTip = null;
         trackButton = null;
+        readButton = replayButton = prevButton = nextButton = null;
         renderBackground(g, mx, my, pt);
         Tidepool.Rect f = frame();
         // Ribbon tabs first, so the book covers their lower ends; the chosen one stands taller.
@@ -416,7 +427,23 @@ public class JournalScreen extends Screen {
     private void drawGuide(GuiGraphics g) {
         if (JournalGuide.PAGES.isEmpty()) return;
         JournalGuide.Page p = JournalGuide.PAGES.get(Math.min(selected, JournalGuide.PAGES.size() - 1));
-        int top = pageTitle(g, Tidepool.tr("journal.guide." + p.id() + ".title"), "");
+        var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
+        // The Read / Watch switch in the title row (pages without a scene are text only).
+        readButton = null;
+        String right = "";
+        if (scene.isPresent()) {
+            String label = Tidepool.tr(reading ? "journal.scene.watch" : "journal.scene.read");
+            int bw = font.width(label) + 10;
+            readButton = new Tidepool.Rect(pageX() + pageW() - bw, frame().y() + 10, bw, 13);
+            T.button(g, readButton.x(), readButton.y(), bw, 13, readButton.contains(mouseX, mouseY) ? 1 : 0, false);
+            g.drawString(font, label, readButton.x() + 5, readButton.y() + 3, T.buttonText(false, true), false);
+        }
+        if (scene.isPresent() && !reading) {
+            int top = pageTitle(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p.id() + ".title"), pageW() - (readButton == null ? 0 : readButton.w() + 6)), right);
+            drawScene(g, scene.get(), top);
+            return;
+        }
+        int top = pageTitle(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p.id() + ".title"), pageW() - (readButton == null ? 0 : readButton.w() + 6)), right);
         // Paragraphs as wrapped lines, with a half-blank line (null) between them.
         List<FormattedCharSequence> lines = new ArrayList<>();
         for (int i = 0; i < p.paragraphs().size(); i++) {
@@ -436,6 +463,189 @@ public class JournalScreen extends Screen {
             y += 10;
         }
         if (pageScroll + pageFit < pageLines) Tidepool.right(g, font, Tidepool.tr("journal.more"), pageX() + pageW(), bottom + 1, T.muted(), false);
+    }
+
+    // ---- How-to scenes ---------------------------------------------------------------------------------------
+
+    /** Whether the How-to page shows its paragraphs instead of its scene (remembered while the journal is open). */
+    private static boolean reading;
+    private Tidepool.Rect readButton, replayButton, prevButton, nextButton;
+    /** The scene's page, the step shown, and when that step started (ms). */
+    private String scenePage = "";
+    private int sceneStep, scenePrevStep = -1;
+    private long stepStart;
+    /** Steps advance on their own every few seconds until the player steps by hand. */
+    private boolean sceneAuto = true;
+    private static final long STEP_MS = 3600, SLIDE_MS = 600;
+
+    private void goToStep(int step, boolean byHand) {
+        scenePrevStep = sceneStep;
+        sceneStep = step;
+        stepStart = net.minecraft.Util.getMillis();
+        if (byHand) sceneAuto = false;
+    }
+
+    /**
+     * Plays a scene on the right page: a card with a strip of ground, the step's creatures and items in their spots
+     * (an actor that moved since the last step slides over), floating glyphs, keys and bars, then the caption, the
+     * step dots and Replay, back and next.
+     */
+    private void drawScene(GuiGraphics g, dev.primordia.core.journal.JournalScenes.Scene scene, int top) {
+        long now = net.minecraft.Util.getMillis();
+        if (!scene.page().equals(scenePage)) {
+            scenePage = scene.page();
+            sceneStep = 0;
+            scenePrevStep = -1;
+            stepStart = now;
+            sceneAuto = true;
+        }
+        int n = scene.steps().size();
+        if (sceneAuto && now - stepStart > STEP_MS) goToStep((sceneStep + 1) % n, false);
+        var step = scene.steps().get(Math.min(sceneStep, n - 1));
+        var prev = scenePrevStep >= 0 && scenePrevStep < n ? scene.steps().get(scenePrevStep) : null;
+        float t = Math.min(1f, (now - stepStart) / (float) SLIDE_MS);
+        float ease = 1 - (1 - t) * (1 - t);
+
+        int x = pageX(), w = pageW(), vh = 96;
+        int vy = top;
+        T.card(g, x, vy, w, vh);
+        // Ground: a grass edge over earth, like a slice of the world.
+        int gy = vy + vh - 18;
+        g.fill(x + 3, gy, x + w - 3, gy + 3, 0xFF6FA34A);
+        g.fill(x + 3, gy + 3, x + w - 3, vy + vh - 3, 0xFF8A5A3A);
+        for (int i = 0; i < w - 6; i += 7) g.fill(x + 3 + i, gy + 3, x + 6 + i, gy + 4, 0xFF5E8E3E);
+
+        var you = ClientForms.self().map(f -> f.genome).orElse(null);
+        var wild = wildBody();
+        int[] count = new int[dev.primordia.core.journal.JournalScenes.Kind.values().length];
+        for (var prop : step.props()) {
+            int[] at = spot(prop.spot(), x, w, gy);
+            // An actor of this kind that stood elsewhere last step slides from there.
+            if (prev != null && t < 1 && isActor(prop.kind())) {
+                int k = count[prop.kind().ordinal()];
+                var from = nthOfKind(prev, prop.kind(), k);
+                if (from != null && from.spot() != prop.spot()) {
+                    int[] a = spot(from.spot(), x, w, gy);
+                    at = new int[]{Math.round(a[0] + (at[0] - a[0]) * ease), at[1]};
+                }
+            }
+            count[prop.kind().ordinal()]++;
+            int cx = at[0], base = at[1];
+            float bob = (float) Math.sin(now / 300.0) * 1.5f;
+            switch (prop.kind()) {
+                case YOU, KIN, WILD -> {
+                    var body = prop.kind() == dev.primordia.core.journal.JournalScenes.Kind.WILD ? wild : you;
+                    if (body == null) break;
+                    boolean facingLeft = prop.spot() == dev.primordia.core.journal.JournalScenes.Spot.RIGHT
+                            || prop.kind() == dev.primordia.core.journal.JournalScenes.Kind.WILD && prop.spot() != dev.primordia.core.journal.JournalScenes.Spot.LEFT;
+                    float yaw = facingLeft ? 150 : dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT;
+                    dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, body, cx - 30, base - 44, cx + 30, base + 6, yaw, 8, false,
+                            new dev.primordia.core.look.FaceInput(0, 0, body.name().hashCode() + prop.kind().ordinal(), false, false));
+                }
+                case ITEM -> {
+                    var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(prop.id()));
+                    boolean above = isAbove(prop.spot());
+                    int iy = above ? base - 8 + Math.round(bob) : base - 16;
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.renderItem(new net.minecraft.world.item.ItemStack(item), cx - 8, iy);
+                    g.pose().popPose();
+                }
+                case GLYPH -> {
+                    int size = prop.id().startsWith("icon_") ? 18 : prop.id().startsWith("gem_") ? 14 : 16;
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.blitSprite(Tidepool.sprite(prop.id()), cx - size / 2, base - size / 2 + Math.round(bob), size, size);
+                    g.pose().popPose();
+                }
+                case KEY -> {
+                    String k = ClientJournal.keyName(prop.id());
+                    int kw = font.width(k) + 8;
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    g.fill(cx - kw / 2, base - 6, cx + kw / 2, base + 7, 0xFF5A3A22);
+                    g.fill(cx - kw / 2 + 1, base - 6, cx + kw / 2 - 1, base + 6, 0xFFF2E8D0);
+                    g.drawString(font, k, cx - font.width(k) / 2, base - 3, T.cardText(), false);
+                    g.pose().popPose();
+                }
+                case BAR -> {
+                    double fill;
+                    try { fill = Double.parseDouble(prop.id()); } catch (NumberFormatException e) { fill = 1; }
+                    g.pose().pushPose();
+                    g.pose().translate(0, 0, 200);
+                    Tidepool.glyph(g, "rapport", cx - 26, base - 8);
+                    T.bar(g, cx - 9, base - 2, 34, fill * Math.min(1, (now - stepStart) / 1200.0), 0xFF4FA25E);
+                    g.pose().popPose();
+                }
+            }
+        }
+
+        // Caption, pinned under the scene.
+        int cy = vy + vh + 3;
+        T.cardSelected(g, x, cy, w, 24);
+        g.drawString(font, Tidepool.fit(font, sceneText(scene.page(), sceneStep, "caption", step.caption()), w - 10), x + 5, cy + 3, T.cardText(), false);
+        g.drawString(font, Tidepool.fit(font, sceneText(scene.page(), sceneStep, "sub", step.sub()), w - 10), x + 5, cy + 13, T.cardMuted(), false);
+
+        // Step dots, then Replay, back and next.
+        int ty = cy + 29;
+        for (int i = 0; i < n; i++) {
+            int dx = x + 4 + i * 14;
+            boolean on = i <= sceneStep;
+            if (i < n - 1) g.fill(dx + 3, ty + 4, dx + 14, ty + 5, on && i < sceneStep ? T.dna() : T.troughFill());
+            g.fill(dx - 1, ty + 1, dx + 6, ty + 8, 0xFF5A3A22);
+            g.fill(dx, ty + 2, dx + 5, ty + 7, on ? T.dna() : T.troughFill());
+        }
+        int bx = x + w;
+        nextButton = button(g, ">", bx -= 16, ty - 2, 16);
+        prevButton = button(g, "<", bx -= 18, ty - 2, 16);
+        String replay = Tidepool.tr("journal.scene.replay");
+        replayButton = button(g, replay, bx -= font.width(replay) + 12, ty - 2, font.width(replay) + 10);
+    }
+
+    private Tidepool.Rect button(GuiGraphics g, String label, int x, int y, int w) {
+        Tidepool.Rect r = new Tidepool.Rect(x, y, w, 13);
+        T.button(g, x, y, w, 13, r.contains(mouseX, mouseY) ? 1 : 0, false);
+        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 3, T.buttonText(false, true), false);
+        return r;
+    }
+
+    /** A scene line from the lang file ("primordia.ui.journal.scene.social.2.caption"), keys resolved. */
+    private static String sceneText(String page, int step, String part, String fallback) {
+        String key = "primordia.ui.journal.scene." + page + "." + step + "." + part;
+        String text = net.minecraft.client.resources.language.I18n.exists(key) ? net.minecraft.client.resources.language.I18n.get(key) : fallback;
+        return ClientJournal.guideText(text);
+    }
+
+    private static boolean isActor(dev.primordia.core.journal.JournalScenes.Kind k) {
+        return k == dev.primordia.core.journal.JournalScenes.Kind.YOU || k == dev.primordia.core.journal.JournalScenes.Kind.WILD
+                || k == dev.primordia.core.journal.JournalScenes.Kind.KIN;
+    }
+
+    private static boolean isAbove(dev.primordia.core.journal.JournalScenes.Spot s) {
+        return s.name().startsWith("ABOVE");
+    }
+
+    private static dev.primordia.core.journal.JournalScenes.Prop nthOfKind(dev.primordia.core.journal.JournalScenes.Step step,
+                                                                          dev.primordia.core.journal.JournalScenes.Kind kind, int n) {
+        for (var p : step.props()) if (p.kind() == kind && n-- == 0) return p;
+        return null;
+    }
+
+    /** The centre x and the baseline y of a spot: feet on the ground, or 46 pixels up for floating props. */
+    private static int[] spot(dev.primordia.core.journal.JournalScenes.Spot s, int x, int w, int ground) {
+        int cx = switch (s) {
+            case LEFT, ABOVE_LEFT -> x + w / 5;
+            case MID, ABOVE_MID -> x + w / 2;
+            case RIGHT, ABOVE_RIGHT -> x + w * 4 / 5;
+        };
+        return new int[]{cx, isAbove(s) ? ground - 58 : ground + 2};
+    }
+
+    /** A wild creature for the scenes: the first species you met, or seen, else your own body. */
+    private dev.primordia.core.genome.Genome wildBody() {
+        for (var e : catalogue()) if (e.known() == JournalPages.Known.MET && e.body().isPresent()) return e.body().get();
+        for (var e : catalogue()) if (e.body().isPresent()) return e.body().get();
+        return ClientForms.self().map(f -> f.genome).orElse(null);
     }
 
     // ---- the species catalogue -------------------------------------------------------------------------------

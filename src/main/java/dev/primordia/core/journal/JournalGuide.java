@@ -61,8 +61,24 @@ public final class JournalGuide {
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
                     "Press [key:team] to see your team or leave it.")),
+            new Page("tribe", "Founding a tribe", List.of(
+                    "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
+                    "Place the Totem near your Nest and use it to found your tribe. Founding costs 300 DNA, so save some first.",
+                    "Make your last changes at the Nest before you found: your first 4 kin hatch with your body, for free.")),
+            new Page("kin", "Kin and food", List.of(
+                    "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
+                    "On the Totem screen, set how many kin take each role: gatherers, builders, hunters and guards. Each member takes the role furthest below its target.",
+                    "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
+            new Page("huts", "Huts", List.of(
+                    "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
+                    "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
+                    "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.")),
+            new Page("rivals", "Rival tribes", List.of(
+                    "Other tribes live nearby. When yours reaches 8 members, more rivals come out.",
+                    "Win each rival your own way: raid it, trade with it, or beat its trials.",
+                    "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use this book to open it. It keeps track of the species you meet, the parts you find, where your DNA comes from and your progress through the creature stage.")));
+                    "Press [key:journal] or use this book to open it. You: your creature and what to do next. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
 
     public static Page page(String id) {
         for (Page p : PAGES) if (p.id().equals(id)) return p;
