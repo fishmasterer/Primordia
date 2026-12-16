@@ -1,0 +1,323 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TradeRoute;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.civ.TownBuildings;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.work.Building;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The Trade route, first part (civilization-win-routes.md 2.1, without contracts, robbery or the buyout). Open a
+ * route at a city's market keeper; carry crates of what it wants, in person or by your Market's crews; ride a road or
+ * a rail to it to raise the route's grade, which sets how many deliveries count a day.
+ */
+public final class TradeRoutes {
+    private TradeRoutes() {}
+
+    /** A ride in progress: samples taken since the rider left their town's land, and how many were on road or rail. */
+    record Ride(int samples, int road, int rail) {}
+
+    private static final Map<UUID, Ride> rides = new HashMap<>();
+
+    static void register() {
+        WorldClock.everyPlayer(20, TradeRoutes::sample);
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> rides.remove(e.getEntity().getUUID()));
+    }
+
+    static String R = TradeRoute.ROUTE;
+
+    static int get(MinecraftServer server, UUID city, UUID town, String key) {
+        return RivalCities.progress(server, city, town, R, key);
+    }
+
+    static void put(MinecraftServer server, UUID city, UUID town, String key, int value) {
+        RivalCities.putProgress(server, city, town, R, key, value);
+    }
+
+    public static boolean isOpen(MinecraftServer server, UUID city, UUID town) {
+        return get(server, city, town, TradeRoute.OPEN) > 0;
+    }
+
+    static long online(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).onlineDays(town);
+    }
+
+    /** The grade deliveries count at today: a Mercantile town's new route runs at Road for its first 3 days (2.3). */
+    public static TradeRoute.Grade grade(MinecraftServer server, UUID city, Town town) {
+        TradeRoute.Grade g = TradeRoute.Grade.of(get(server, city, town.id(), TradeRoute.GRADE));
+        boolean fresh = online(server, town.id()) - get(server, city, town.id(), "opened") < 3;
+        if (town.style() == TownStyle.MERCANTILE && fresh && g.ordinal() < TradeRoute.Grade.ROAD.ordinal()) return TradeRoute.Grade.ROAD;
+        return g;
+    }
+
+    /** Deliveries already counted today. */
+    public static int doneToday(MinecraftServer server, UUID city, UUID town) {
+        return get(server, city, town, TradeRoute.DAY) == (int) online(server, town) ? get(server, city, town, TradeRoute.TODAY) : 0;
+    }
+
+    // ---- opening ----------------------------------------------------------------------------------------------
+
+    /** Opens a route for the player's town at this city, paying from its stockpile. Returns whether it opened. */
+    public static boolean open(ServerPlayer p, UUID cityId) {
+        var server = p.server;
+        Optional<Town> t = RivalCities.townOf(server, p.getUUID());
+        Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
+        if (t.isEmpty() || c.isEmpty()) return false;
+        Town town = t.get();
+        TownSavedData towns = TownSavedData.get(server);
+        var ledger = towns.ledger(town.id());
+        boolean free = town.style() == TownStyle.MERCANTILE;
+        int relation = RivalCities.relation(server, c.get(), town);
+        Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(isOpen(server, cityId, town.id()), relation, c.get().trait(),
+                ledger.amount(Resource.WEALTH), free);
+        if (no.isPresent()) {
+            p.sendSystemMessage(Component.literal(switch (no.get()) {
+                case ALREADY_OPEN -> "Your route to " + c.get().name() + " is already open.";
+                case RELATION -> c.get().name() + " won't trade with you: relation " + relation + ", it needs above " + c.get().trait().routeOpensAt() + ".";
+                case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
+            }).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        if (!free) towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
+        put(server, cityId, town.id(), TradeRoute.OPEN, 1);
+        put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1, 1);
+        p.sendSystemMessage(Component.literal("A trade route to " + c.get().name() + " is open" + (free ? ", free for a Mercantile town" : "")
+                + ". Bring crates of " + TradeRoute.CRATE + " of one item; what it wants counts double. A trail takes 1 a day: ride a road (2) or a rail (3) here to raise it.")
+                .withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    // ---- delivering -------------------------------------------------------------------------------------------
+
+    /** What one delivery did, for messages and tests. */
+    public record Delivered(TradeRoute.Worth worth, int loyaltyGained) {}
+
+    /**
+     * One crate of {@code item} reaches the city for the town, if the route is open and today's deliveries aren't
+     * used up. Applies the loyalty (through the trait), +{@link RivalCityRules#DELIVERY} relation and the counters.
+     */
+    public static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item) {
+        Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
+        if (c.isEmpty() || !isOpen(server, cityId, town.id())) return Optional.empty();
+        int done = doneToday(server, cityId, town.id());
+        if (TradeRoute.left(grade(server, cityId, town), done) <= 0) return Optional.empty();
+        int streakItem = get(server, cityId, town.id(), TradeRoute.STREAK_ITEM), streak = get(server, cityId, town.id(), TradeRoute.STREAK);
+        int code = item.hashCode() | 1; // never 0, so "no streak" is 0
+        TradeRoute.Worth w = TradeRoute.worth(item, c.get().wants(), streakItem == code ? item : "", streak);
+        int gained = RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
+        RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
+        long online = online(server, town.id());
+        put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
+        put(server, cityId, town.id(), TradeRoute.TODAY, done + 1);
+        put(server, cityId, town.id(), TradeRoute.STREAK_ITEM, code);
+        put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
+        put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
+        put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
+        if (w.wanted()) RivalCityData.get(server).markWant(cityId, item, WorldClock.day(server));
+        TradeDeals.delivered(server, cityId, town, item);
+        return Optional.of(new Delivered(w, gained));
+    }
+
+    /** The player hands the keeper a crate from their hand. */
+    static void handOver(ServerPlayer p, RivalCity c, ItemStack held) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty()) return;
+        String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
+        if (held.getCount() < TradeRoute.CRATE) {
+            p.sendSystemMessage(Component.literal("A delivery is a crate of " + TradeRoute.CRATE + " of one item.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (TradeRoute.left(grade(p.server, c.id(), t.get()), doneToday(p.server, c.id(), t.get().id())) <= 0) {
+            p.sendSystemMessage(Component.literal("Your " + grade(p.server, c.id(), t.get()).displayName.toLowerCase()
+                    + " to " + c.name() + " has carried all it can today. A better road carries more.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
+        if (d.isEmpty()) return;
+        held.shrink(TradeRoute.CRATE);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_TRADE, SoundSource.NEUTRAL, 1, 1);
+        tell(p, c, t.get(), d.get());
+    }
+
+    static void tell(ServerPlayer p, RivalCity c, Town t, Delivered d) {
+        String why = d.worth().wanted() ? "it wanted that" : "not a want";
+        if (d.worth().full()) why += ", but it has plenty now";
+        int loyalty = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id())).loyalty();
+        p.sendSystemMessage(Component.literal(c.name() + " took the crate (" + why + "): loyalty +" + d.loyaltyGained() + ", now " + loyalty
+                + ". " + TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())) + ".").withStyle(ChatFormatting.YELLOW));
+    }
+
+    // ---- crews ------------------------------------------------------------------------------------------------
+
+    /**
+     * At dawn your Market's crews take crates from chests and barrels on its plot, up to each route's deliveries for
+     * the day: a good the city wants first, then any full crate. Returns deliveries made.
+     */
+    public static int crews(MinecraftServer server, Town town) {
+        TradeDeals.dayPass(server, town);
+        RivalCityData data = RivalCityData.get(server);
+        List<Container> stores = marketStores(server, town);
+        if (stores.isEmpty()) return 0;
+        int made = 0;
+        for (UUID cityId : data.atlas(town.id())) {
+            if (!isOpen(server, cityId, town.id())) continue;
+            Optional<RivalCity> c = data.get(cityId);
+            if (c.isEmpty()) continue;
+            while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id())) > 0) {
+                Optional<String> item = pick(stores, c.get().wants());
+                if (item.isEmpty() || deliver(server, cityId, town, item.get()).isEmpty()) break;
+                take(stores, item.get(), TradeRoute.CRATE);
+                made++;
+            }
+            TradeDeals.tradingPost(server, c.get(), town, stores);
+        }
+        return made;
+    }
+
+    /** Chests and barrels standing on the town's finished Market plots. */
+    public static List<Container> marketStores(MinecraftServer server, Town town) {
+        List<Container> out = new ArrayList<>();
+        Optional<ServerLevel> lvl = RivalCities.level(server, town.hall().dim());
+        if (lvl.isEmpty()) return out;
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) {
+            if (b.kind() != TownBuilding.MARKET || !b.done()) continue;
+            BlockPos o = TownBuildings.origin(hall, b.plot(), hall.getY());
+            for (Container ct : Building.containers(lvl.get(), o, 8)) {
+                BlockPos at = ((net.minecraft.world.level.block.entity.BlockEntity) ct).getBlockPos();
+                if (Math.abs(at.getX() - o.getX()) <= 2 && Math.abs(at.getZ() - o.getZ()) <= 2 && Math.abs(at.getY() - o.getY()) <= 6) out.add(ct);
+            }
+        }
+        return out;
+    }
+
+    static Optional<String> pick(List<Container> stores, List<String> wants) {
+        Map<String, Integer> have = new HashMap<>();
+        for (Container ct : stores)
+            for (int i = 0; i < ct.getContainerSize(); i++) {
+                ItemStack s = ct.getItem(i);
+                if (!s.isEmpty() && s.getMaxStackSize() >= TradeRoute.CRATE)
+                    have.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
+            }
+        for (String w : wants) if (have.getOrDefault(w, 0) >= TradeRoute.CRATE) return Optional.of(w);
+        return have.entrySet().stream().filter(e -> e.getValue() >= TradeRoute.CRATE).map(Map.Entry::getKey).sorted().findFirst();
+    }
+
+    static void take(List<Container> stores, String item, int n) {
+        for (Container ct : stores)
+            for (int i = 0; i < ct.getContainerSize() && n > 0; i++) {
+                ItemStack s = ct.getItem(i);
+                if (s.isEmpty() || !BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(item)) continue;
+                int k = Math.min(n, s.getCount());
+                s.shrink(k);
+                n -= k;
+                ct.setChanged();
+            }
+    }
+
+    // ---- grading by riding --------------------------------------------------------------------------------------
+
+    /** Road blocks: paths, gravel and stonework, as the design says; slabs of them count. */
+    static final Set<Block> ROAD = Set.of(Blocks.DIRT_PATH, Blocks.GRAVEL, Blocks.COBBLESTONE, Blocks.STONE, Blocks.SMOOTH_STONE,
+            Blocks.STONE_BRICKS, Blocks.MOSSY_STONE_BRICKS, Blocks.CRACKED_STONE_BRICKS, Blocks.MOSSY_COBBLESTONE, Blocks.POLISHED_ANDESITE,
+            Blocks.POLISHED_DIORITE, Blocks.POLISHED_GRANITE, Blocks.COBBLED_DEEPSLATE, Blocks.DEEPSLATE_BRICKS, Blocks.DEEPSLATE_TILES,
+            Blocks.POLISHED_DEEPSLATE, Blocks.BRICKS, Blocks.SANDSTONE, Blocks.SMOOTH_SANDSTONE, Blocks.CUT_SANDSTONE, Blocks.MUD_BRICKS,
+            Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.ANDESITE, Blocks.DIORITE, Blocks.GRANITE);
+
+    static boolean road(BlockState s) {
+        return ROAD.contains(s.getBlock()) || s.is(BlockTags.SLABS) || s.is(BlockTags.STAIRS);
+    }
+
+    /**
+     * Once a second for a town member: on the town's own land a ride starts; outside it the ground under them is
+     * sampled; arriving on a city's land with an open route, the ride grades the route (it only ever goes up).
+     */
+    static void sample(ServerPlayer p) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty() || p.isSpectator()) { rides.remove(p.getUUID()); return; }
+        Optional<Claimant> owner = Claims.ownerAt(p.server, p.level().dimension(), p.blockPosition());
+        if (owner.isPresent() && owner.get().equals(new Claimant(Claimant.SETTLEMENT, t.get().id()))) {
+            rides.put(p.getUUID(), new Ride(0, 0, 0));
+            return;
+        }
+        Ride r = rides.get(p.getUUID());
+        if (r == null) return;
+        if (owner.isPresent() && owner.get().kind().equals(Claimant.CITY)) {
+            rides.remove(p.getUUID());
+            arrive(p, t.get(), owner.get().id(), r);
+            return;
+        }
+        Entity body = p.getRootVehicle();
+        boolean rail = body instanceof AbstractMinecart;
+        boolean onRoad = false;
+        BlockPos at = body.blockPosition();
+        for (int dy = 0; dy <= 2 && !rail && !onRoad; dy++) {
+            BlockState s = p.level().getBlockState(at.below(dy));
+            if (s.is(BlockTags.RAILS)) rail = true;
+            else if (!s.isAir()) onRoad = road(s);
+            if (!s.isAir()) break;
+        }
+        rides.put(p.getUUID(), new Ride(r.samples() + 1, r.road() + (onRoad ? 1 : 0), r.rail() + (rail ? 1 : 0)));
+    }
+
+    static void arrive(ServerPlayer p, Town town, UUID cityId, Ride r) {
+        if (!isOpen(p.server, cityId, town.id())) return;
+        Optional<TradeRoute.Grade> g = TradeRoute.graded(r.samples(), r.road(), r.rail());
+        if (g.isEmpty()) return;
+        int now = get(p.server, cityId, town.id(), TradeRoute.GRADE);
+        String name = RivalCityData.get(p.server).get(cityId).map(RivalCity::name).orElse("the city");
+        if (g.get().ordinal() > now) {
+            put(p.server, cityId, town.id(), TradeRoute.GRADE, g.get().ordinal());
+            TradeDeals.graded(p.server, cityId, town, g.get().ordinal());
+            p.sendSystemMessage(Component.literal("Your route to " + name + " is a " + g.get().displayName.toLowerCase() + " now: "
+                    + g.get().perDay + " deliveries a day.").withStyle(ChatFormatting.GOLD));
+        } else if (g.get().ordinal() < TradeRoute.Grade.RAIL.ordinal() && now <= g.get().ordinal()) {
+            int pct = (int) Math.round(100.0 * (g.get() == TradeRoute.Grade.ROAD ? r.rail() : r.road() + r.rail()) / r.samples());
+            p.displayClientMessage(Component.literal("That ride to " + name + " was " + pct + "% on "
+                    + (g.get() == TradeRoute.Grade.ROAD ? "rails" : "road") + "; " + Math.round(TradeRoute.ON_GRADE * 100)
+                    + "% raises the route.").withStyle(ChatFormatting.GRAY), true);
+        }
+    }
+
+    /** For tests: a finished ride's grading, as if the player had just arrived. */
+    public static void arriveForTest(ServerPlayer p, Town town, UUID city, int samples, int road, int rail) {
+        arrive(p, town, city, new Ride(samples, road, rail));
+    }
+}

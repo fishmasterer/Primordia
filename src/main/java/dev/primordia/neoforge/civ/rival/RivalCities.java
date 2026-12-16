@@ -52,6 +52,7 @@ public final class RivalCities {
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
         WorldClock.every(200, RivalCities::ensureRings);
         WorldClock.everyPlayer(100, RivalCities::meet);
+        TradeRoutes.register();
     }
 
     static boolean enabled() {
@@ -256,6 +257,7 @@ public final class RivalCities {
         }
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
+            TradeRoutes.crews(server, t);
             long online = towns.onlineDays(t.id());
             for (UUID id : data.atlas(t.id())) {
                 Optional<RivalCity> c = data.get(id);
