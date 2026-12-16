@@ -1,7 +1,9 @@
 package dev.primordia.neoforge.tidepool;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.FoodLog;
+import dev.primordia.core.tidepool.MicroSwimmers;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.data.Evolution;
@@ -45,18 +47,22 @@ public final class DriftFood {
     static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
     /** Meat bits a fish, squid or micro-swimmer leaves when a Spawnling kills it near you. */
     static final int MEAT_PER_KILL = 2;
+    /** How often the life around each Spawnling is topped up, in ticks. */
+    static final int POPULATE_TICKS = 60;
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DriftFood::tick);
         NeoForge.EVENT_BUS.addListener(DriftFood::hurt);
         NeoForge.EVENT_BUS.addListener(DriftFood::died);
+        FeedingSpot.register();
     }
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !TidePool.isSpawnling(p) || p.isSpectator()) return;
         if (p.tickCount % 2 == 0) eatNearby(p);
         if (p.tickCount % SHED_TICKS == 0) shed(p);
-        if (p.tickCount % 100 == 0) MicroSwimmer.populate(p);
+        if (p.tickCount % FeedingSpot.TICKS == 0) FeedingSpot.tick(p);
+        if (p.tickCount % POPULATE_TICKS == 0) MicroSwimmer.populate(p);
         if (p.tickCount % 20 == 0) TidePool.giantsSnap(p);
     }
 
@@ -66,21 +72,25 @@ public final class DriftFood {
         return s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.SEA_PICKLE);
     }
 
-    /** Drops plant bits by water plants near the Spawnling, up to {@link #MAX_NEARBY} around it. */
+    /**
+     * Drops plant bits by water plants near the Spawnling, up to {@link #MAX_NEARBY} around it. The more food plants
+     * around, the more fall at once ({@link FeedingSpots#bedShed}), so a thick kelp bed is worth swimming to.
+     */
     public static void shed(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         int nearby = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4)).size();
         if (nearby >= MAX_NEARBY) return;
         var rng = p.getRandom();
         BlockPos at = p.blockPosition();
+        java.util.List<BlockPos> plants = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) {
             BlockPos b = at.offset(rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE, rng.nextInt(5) - 2, rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE);
-            if (!level.getFluidState(b).is(FluidTags.WATER)) continue;
-            if (isFoodPlant(level.getBlockState(b))) {
-                spawn(level, Vec3.atCenterOf(b).add(rng.nextDouble() * 0.4 - 0.2, 0.2, rng.nextDouble() * 0.4 - 0.2), false);
-                return;
-            }
+            if (level.getFluidState(b).is(FluidTags.WATER) && isFoodPlant(level.getBlockState(b))) plants.add(b);
         }
+        int n = Math.min(FeedingSpots.bedShed(plants.size()), MAX_NEARBY - nearby);
+        for (int i = 0; i < n; i++)
+            spawn(level, Vec3.atCenterOf(plants.get(i)).add(rng.nextDouble() * 0.4 - 0.2, 0.2, rng.nextDouble() * 0.4 - 0.2), false);
+        if (n > 0) return;
         if (rng.nextDouble() < PLANKTON_CHANCE) {
             BlockPos b = at.offset(rng.nextInt(7) - 3, rng.nextInt(3) - 1, rng.nextInt(7) - 3);
             if (level.getFluidState(b).is(FluidTags.WATER)) spawn(level, Vec3.atCenterOf(b), false);
@@ -99,7 +109,7 @@ public final class DriftFood {
     }
 
     private static void died(LivingDeathEvent e) {
-        if (bleeds(e.getEntity())) meat(e.getEntity(), MEAT_PER_KILL);
+        if (bleeds(e.getEntity())) meat(e.getEntity(), e.getEntity() instanceof MicroSwimmer m ? m.kind().meat : MEAT_PER_KILL);
         if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p)
                 && !TidePoolRules.fullSize(TidePool.data(p).growth()))
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
@@ -167,5 +177,19 @@ public final class DriftFood {
             p.sendSystemMessage(Component.literal("You grew! Growth " + step + "/" + TidePoolRules.STEPS
                     + (parts.isEmpty() ? "." : ". New swim parts: " + parts + ".")).withStyle(ChatFormatting.AQUA));
         }
+        // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.
+        for (MicroSwimmers.Kind k : MicroSwimmers.newAt(step))
+            p.sendSystemMessage(Component.literal("New in the water: " + k.name + ". " + hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+    }
+
+    /** One line on what a newly met kind does. */
+    static String hint(MicroSwimmers.Kind k) {
+        return switch (k) {
+            case STINGBELL -> "It drifts and never chases, but stings anything that touches it.";
+            case SHELLMITE -> "Slow and armoured, it creeps along the bottom. Hard to crack, full of meat.";
+            case LURKJAW -> "It lies still on the seabed and lunges at what swims close. Watch the bottom.";
+            case GULPER -> "Bigger than you will ever be here. Everything flees it, and so should you.";
+            default -> "";
+        };
     }
 }

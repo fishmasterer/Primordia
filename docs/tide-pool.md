@@ -34,6 +34,33 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 - **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
   ability strip and goals.
 
+## The life of the sea
+
+The pool fills up as a Spawnling grows, so the extra length brings something new instead of only more food
+(cell-stage research, points 1, 2 and 4). Code: `core/tidepool/MicroSwimmers`, `FeedingSpots`, `SeaFlora`;
+`neoforge/tidepool/MicroSwimmer`, `FeedingSpot`; `client/SeaLifeClient`.
+
+| From step | Kind | What it does |
+| --- | --- | --- |
+| 0 | Glimmerfry (prey) | Schools of 1 to 4, races you for plant bits, flees you. 2 meat |
+| 0 | Needlemaw (hunter) | Chases Spawnlings below step 4, then flees them. 2 meat |
+| 1 | Stingbell (drifter) | Pulses slowly, never chases, stings anything touching it (half a heart). 1 meat |
+| 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
+| 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
+| 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
+
+Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step.
+
+**Feeding spots.** Each Spawnling has one spot 10 to 20 blocks away: a glowing plankton **bloom** (plant bits) or
+a sinking **carcass** (meat), picked by what its mouth eats (omnivores get a carcass a third of the time). It keeps
+8 bits around itself, gives 30 in all, and moves on after 90 seconds or when left 48 blocks behind. Its glow shows
+from 12 blocks plus the eyes: basic +6, stalk +10, compound +14, a second pair a little more. Grazers gather there,
+and hunters follow them. Kelp beds count too: a shed drops one bit per food plant found, up to 3.
+
+**Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
+and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
+Plankton specks drift around your eyes, and motes glow in dark water.
+
 ## Crawling out
 
 At full size, two seconds on dry ground crawls you ashore. Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
