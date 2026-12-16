@@ -45,7 +45,7 @@ public final class Hud {
 
     /** The bond line's colour. */
     static final int BOND = 0xFFE87AA8;
-    static final int ROSTER_X = 4, ROSTER_Y = 6, ROW_H = 27, ROW_W = 102;
+    static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 118;
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
     private static int bossBottom;
@@ -55,6 +55,14 @@ public final class Hud {
         @SubscribeEvent
         public static void frameStart(RenderGuiEvent.Pre e) {
             bossBottom = 0;
+        }
+
+        /** The creature HUD draws its DNA bar where the XP bar was. */
+        @SubscribeEvent
+        public static void hideXp(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre e) {
+            if ((e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_BAR)
+                    || e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.EXPERIENCE_LEVEL))
+                    && hidesXpBar(Minecraft.getInstance())) e.setCanceled(true);
         }
 
         @SubscribeEvent
@@ -74,65 +82,141 @@ public final class Hud {
             diet(g, mc, w, h);
             return;
         }
+        // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
+        // a plain text line, square ability slots), so they no longer all look like the same stone plate.
         roster(g, font, mc);
-        dna(g, font, mc, w, h);
+        dnaBar(g, font, w, h);
         strip(g, font, mc, w, h);
         diet(g, mc, w, h);
         rapport(g, font, mc, w);
         goals(g, font, w, h);
     }
 
-    // ---- goal tracker --------------------------------------------------------------------------------------
-
-    static final int GOALS_W = 118;
-
-    /**
-     * One small card at the right edge: the next goal and its progress (0.15.0). Spore shows a single bar toward
-     * the next stage rather than a quest list, so the HUD carries only the top goal; the rest, and the daily
-     * instincts, live in the journal's Goals tab. A finished instinct shows a short pop-up under the card.
-     */
-    static void goals(GuiGraphics g, Font font, int w, int h) {
-        int y = Math.max(30, h / 5);
-        var list = ClientState.hud.goals();
-        if (!list.isEmpty()) y = tracker(g, font, w, y, list.get(0), list.size() - 1);
-        instinctPopup(g, font, w, y + 4);
+    /** The creature HUD replaces the vanilla XP bar with its DNA bar (a Spawnling keeps the vanilla one). */
+    static boolean hidesXpBar(Minecraft mc) {
+        return mc.player != null && ClientForms.self().isPresent() && !dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player);
     }
 
-    /** The next-goal card; returns its bottom edge. */
-    static int tracker(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal, int more) {
-        int x = w - GOALS_W - 4, pad = 4, textW = GOALS_W - 2 * pad;
-        String[] lines = wrap2(font, goal.text(), textW);
-        int n = lines[1].isEmpty() ? 1 : 2;
-        boolean bar = goal.need() > 0;
-        int hgt = pad + 9 + n * 10 + (bar ? 5 : 0) + (more > 0 ? 9 : 0) + pad - 1;
-        // A subtle backing so it reads over snow and sand, with a thin gold edge on the left.
-        g.fill(x, y, x + GOALS_W, y + hgt, 0x8C0B1214);
-        g.fill(x, y, x + 1, y + hgt, Tidepool.GILT);
-        int ty = y + pad;
+    // ---- pack roster ---------------------------------------------------------------------------------------
+
+    static final int PORTRAIT_STEP = 33;
+
+    /**
+     * Spore's pack column: one round portrait per member down the left edge, each with its own health line and
+     * order glyph; empty slots show as faint outlines once you have a pack, far members dim, downed ones pulse.
+     */
+    static void roster(GuiGraphics g, Font font, Minecraft mc) {
+        HudStatePayload hud = ClientState.hud;
+        if (hud.pack().isEmpty()) return;
+        int x = ROSTER_X + 2, y = ROSTER_Y + 2;
+        for (HudStatePayload.Member m : hud.pack()) {
+            portrait(g, font, mc, m, x, y);
+            y += PORTRAIT_STEP;
+        }
+        g.setColor(1, 1, 1, 0.35f);
+        for (int i = hud.pack().size(); i < hud.packLimit(); i++, y += PORTRAIT_STEP) Tidepool.medallionRim(g, x, y, false);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    private static void portrait(GuiGraphics g, Font font, Minecraft mc, HudStatePayload.Member m, int x, int y) {
+        boolean down = m.downed();
+        float alpha = down ? 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0)) : m.near() ? 1f : 0.5f;
+        Tidepool.medallion(g, x, y, down);
+        var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
+        if (down) {
+            Tidepool.icon(g, "downed", x + 8, y + 8);
+        } else if (entity instanceof CreatureEntity c && c.genome().isPresent()) {
+            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+                    new FaceInput(0, 0, c.getId(), false, false));
+        } else {
+            Tidepool.glyph(g, "pack", x + 4, y + 4);
+        }
+        g.setColor(1, 1, 1, alpha);
+        Tidepool.medallionRim(g, x, y, down);
+        g.setColor(1, 1, 1, 1);
+        // Health line under the portrait, then the bond as a thin pink line.
+        double hp = down ? 0 : m.health() / Math.max(1f, m.maxHealth());
+        g.fill(x + 2, y + 26, x + 22, y + 28, 0xC0070D10);
+        if (hp > 0) g.fill(x + 2, y + 26, x + 2 + (int) Math.round(20 * hp), y + 28, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
+        int bond = (int) Math.round(20 * Math.max(0, Math.min(100, m.bond())) / 100.0);
+        if (bond > 0) g.fill(x + 2, y + 28, x + 2 + bond, y + 29, BOND);
+        if (down) {
+            g.drawString(font, Tidepool.tr("seconds", m.downedSeconds()), x + 27, y + 8, Tidepool.BAD_LIGHT, true);
+            return;
+        }
+        Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
+        Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + 18, y - 1);
+        if (m.want() >= 0) { // a care request: a pulsing heart beside the portrait
+            g.setColor(1, 1, 1, 0.55f + 0.45f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 300.0)));
+            Tidepool.icon(g, "heart_social", x + 26, y + 8);
+            g.setColor(1, 1, 1, 1);
+        }
+    }
+
+    // ---- DNA bar -------------------------------------------------------------------------------------------
+
+    /**
+     * Spore's long DNA bar along the bottom, filling toward the next level, in the XP bar's place, with the level
+     * badge and spendable DNA beside the hotbar (no plate behind them).
+     */
+    static void dnaBar(GuiGraphics g, Font font, int w, int h) {
+        int lv = DnaRewards.level(ClientState.lifetimeDna());
+        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
+        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        int x = w / 2 - 91, y = h - 29, bw = 182;
         g.pose().pushPose();
-        g.pose().translate(x + pad, ty, 0);
-        g.pose().scale(0.75f, 0.75f, 1);
-        g.drawString(font, Tidepool.tr("hud.goals"), 0, 0, Tidepool.SAND, false);
-        if (bar) {
-            String num = Tidepool.number(Math.min(goal.have(), goal.need())) + " / " + Tidepool.number(goal.need());
-            g.drawString(font, num, (int) ((textW) / 0.75f) - font.width(num), 0, Tidepool.MUTED, false);
-        }
+        g.pose().translate(0, 0, 200); // over the hotbar layer's depth
+        g.fill(x, y, x + bw, y + 5, 0xFF070D10);
+        g.fill(x + 1, y + 1, x + bw - 1, y + 4, 0xFF1D3236);
+        int fw = (int) Math.round((bw - 2) * Math.max(0, Math.min(1, frac)));
+        g.fill(x + 1, y + 1, x + 1 + fw, y + 2, Tidepool.DNA_LIGHT);
+        g.fill(x + 1, y + 2, x + 1 + fw, y + 4, Tidepool.DNA);
+        for (int i = 1; i < 4; i++) g.fill(x + bw * i / 4, y, x + bw * i / 4 + 1, y + 5, 0xFF070D10);
         g.pose().popPose();
-        ty += 9;
-        for (int i = 0; i < n; i++) g.drawString(font, lines[i], x + pad, ty + i * 10, Tidepool.TEXT, true);
-        ty += n * 10;
-        if (bar) {
-            Tidepool.bar(g, x + pad, ty, textW, Math.min(1, goal.have() / (double) goal.need()), Tidepool.DNA);
-            ty += 5;
+        int bx = x - 8 - 64, by = h - 24;
+        boolean offhandLeft = !Minecraft.getInstance().player.getOffhandItem().isEmpty()
+                && Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT;
+        if (offhandLeft) bx -= 29;
+        Tidepool.levelBadge(g, font, bx, by, lv, frac);
+        Tidepool.icon(g, "dna", bx + 28, by + 8);
+        Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), bx + 39, by + 9, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
+    }
+
+    // ---- goal line -----------------------------------------------------------------------------------------
+
+    /**
+     * Spore's mission line: the next goal as one line of text at the top centre, with a pip per step (or a slim bar
+     * for big counts), and no box. It steps aside while a befriending encounter holds the top of the screen. The
+     * other goals and the daily instincts are in the journal; a finished instinct shows a short pop-up.
+     */
+    static void goals(GuiGraphics g, Font font, int w, int h) {
+        var list = ClientState.hud.goals();
+        if (!list.isEmpty() && ClientState.hud.impressId() < 0) goalLine(g, font, w, list.get(0));
+        instinctPopup(g, font, w, Math.max(30, h / 5));
+    }
+
+    static void goalLine(GuiGraphics g, Font font, int w, HudStatePayload.Goal goal) {
+        int y = Math.max(6, bossBottom + 4);
+        String text = Tidepool.fit(font, goal.text(), Math.min(220, w - 160));
+        Tidepool.centred(g, font, text, w / 2, y, Tidepool.GILT, true);
+        int n = goal.need(), py = y + 12;
+        if (n <= 0) return;
+        if (n <= 10) {
+            int pw = 9, x0 = w / 2 - (n * pw - 2) / 2;
+            for (int i = 0; i < n; i++) {
+                int px = x0 + i * pw;
+                boolean on = i < goal.have();
+                g.fill(px + 1, py, px + 6, py + 7, 0xFF070D10);
+                g.fill(px, py + 1, px + 7, py + 6, 0xFF070D10);
+                g.fill(px + 1, py + 1, px + 6, py + 6, on ? Tidepool.DNA : 0xFF24363A);
+                if (on) g.fill(px + 2, py + 2, px + 4, py + 3, Tidepool.DNA_LIGHT);
+            }
+        } else {
+            int bw = 80, x0 = w / 2 - bw / 2;
+            Tidepool.bar(g, x0, py + 1, bw, Math.min(1, goal.have() / (double) n), Tidepool.DNA);
+            String num = Tidepool.number(Math.min(goal.have(), n)) + " / " + Tidepool.number(n);
+            g.drawString(font, num, x0 + bw + 4, py, Tidepool.DNA_LIGHT, true);
         }
-        if (more > 0) {
-            g.pose().pushPose();
-            g.pose().translate(x + pad, ty + 1, 0);
-            g.pose().scale(0.75f, 0.75f, 1);
-            g.drawString(font, Tidepool.tr("hud.more", more, ClientJournal.keyName("journal")), 0, 0, Tidepool.MUTED, false);
-            g.pose().popPose();
-        }
-        return y + hgt;
     }
 
     // ---- instinct pop-up -----------------------------------------------------------------------------------
@@ -177,82 +261,6 @@ public final class Hud {
         if (first.isEmpty()) return new String[]{Tidepool.fit(font, s, width), ""};
         String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
         return new String[]{first.toString(), Tidepool.fit(font, rest, width)};
-    }
-
-    // ---- pack roster ---------------------------------------------------------------------------------------
-
-    static void roster(GuiGraphics g, Font font, Minecraft mc) {
-        HudStatePayload hud = ClientState.hud;
-        // No pack yet: no empty "Free slot" panels (0.15.0); the roster appears with your first ally.
-        if (hud.pack().isEmpty()) return;
-        int x = ROSTER_X, y = ROSTER_Y;
-        Tidepool.hudPanel(g, x, y, 64, 13);
-        Tidepool.gem(g, "sand", x + 3, y + 3);
-        g.drawString(font, Tidepool.tr("hud.pack"), x + 13, y + 3, Tidepool.SAND, false);
-        Tidepool.right(g, font, hud.pack().size() + "/" + hud.packLimit(), x + 61, y + 3, Tidepool.TEXT, false);
-        y += 17;
-        for (HudStatePayload.Member m : hud.pack()) {
-            member(g, font, mc, m, x, y);
-            y += ROW_H;
-        }
-        for (int i = hud.pack().size(); i < hud.packLimit(); i++) {
-            Tidepool.hudPanel(g, x + 10, y + 3, ROW_W - 10, 20);
-            g.fill(x + 11, y + 4, x + ROW_W - 1, y + 22, 0x70070D10);
-            Tidepool.medallion(g, x, y, false);
-            Tidepool.medallionRim(g, x, y, false);
-            g.drawString(font, "+", x + 10, y + 8, Tidepool.MUTED, false);
-            g.drawString(font, Tidepool.tr("hud.free"), x + 28, y + 9, Tidepool.MUTED, false);
-            y += ROW_H;
-        }
-    }
-
-    private static void member(GuiGraphics g, Font font, Minecraft mc, HudStatePayload.Member m, int x, int y) {
-        boolean down = m.downed();
-        Tidepool.hudPanel(g, x + 10, y + 3, ROW_W - 10, 20);
-        if (!m.near()) g.fill(x + 11, y + 4, x + ROW_W - 1, y + 22, 0x60070D10);
-        Tidepool.medallion(g, x, y, down);
-        var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
-        if (entity instanceof CreatureEntity c && c.genome().isPresent() && !down) {
-            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
-                    new FaceInput(0, 0, c.getId(), false, false));
-        } else if (!down) {
-            Tidepool.glyph(g, "pack", x + 4, y + 4);
-        }
-        Tidepool.medallionRim(g, x, y, down);
-        int nameW = ROW_W - 28 - 12;
-        if (down) {
-            Tidepool.icon(g, "downed", x + 8, y + 8);
-            String secs = Tidepool.tr("seconds", m.downedSeconds());
-            // The gem pulses while the timer runs.
-            float pulse = 0.6f + 0.4f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 250.0));
-            g.setColor(1, 1, 1, pulse);
-            Tidepool.gem(g, "coral", x + ROW_W - 5 - font.width(secs) - 9, y + 7);
-            g.setColor(1, 1, 1, 1);
-            Tidepool.right(g, font, secs, x + ROW_W - 4, y + 6, Tidepool.BAD_LIGHT, true);
-            g.drawString(font, Tidepool.fit(font, m.name(), nameW - font.width(secs) - 10), x + 28, y + 6, Tidepool.BAD_LIGHT, true);
-            // The server config isn't readable on every client; 30 s is its default, longer timers just start full.
-            int total = Math.max(30, m.downedSeconds());
-            Tidepool.gauge(g, x + 26, y + 14, ROW_W - 28, m.downedSeconds() / (double) Math.max(1, total), Tidepool.BAD, 6);
-            return;
-        }
-        int nameColour = m.near() ? Tidepool.TEXT : Tidepool.MUTED;
-        g.drawString(font, Tidepool.fit(font, m.name(), nameW - (m.want() >= 0 ? 11 : 0)), x + 28, y + 6, nameColour, true);
-        Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
-        Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + ROW_W - 12, y + 6);
-        if (m.want() >= 0) {
-            // A care request: a pulsing heart beside the order icon.
-            float pulse = 0.55f + 0.45f * (float) Math.abs(Math.sin(System.currentTimeMillis() / 300.0));
-            g.setColor(1, 1, 1, pulse);
-            Tidepool.icon(g, "heart_social", x + ROW_W - 23, y + 6);
-            g.setColor(1, 1, 1, 1);
-        }
-        double hp = m.health() / Math.max(1f, m.maxHealth());
-        Tidepool.gauge(g, x + 26, y + 14, ROW_W - 28, hp, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH, 5);
-        // The bond: a thin pink line under the health gauge.
-        int bw = ROW_W - 36, bx = x + 30;
-        g.fill(bx, y + 20, bx + bw, y + 21, 0x60070D10);
-        int fill = (int) Math.round(bw * Math.max(0, Math.min(100, m.bond())) / 100.0);
-        if (fill > 0) g.fill(bx, y + 20, bx + fill, y + 21, BOND);
     }
 
     // ---- DNA and level -------------------------------------------------------------------------------------
