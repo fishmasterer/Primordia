@@ -373,6 +373,26 @@ public final class Tribes {
         }
     }
 
+    /**
+     * A migrant from a Kindred city (win-routes 3.7) joins as kin at the Totem's foot, if the Totem is loaded and the
+     * tribe has room. Returns whether one joined.
+     */
+    public static boolean migrant(MinecraftServer server, UUID tribeId) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId);
+        if (t.isEmpty() || t.get().copy().body() == null) return false;
+        ServerLevel level = levelOf(server, t.get());
+        if (level == null || !level.isLoaded(totemPos(t.get())) || !totemStands(level, t.get())) return false;
+        if (t.get().population() >= t.get().cap(maxMembers(server, tribeId))) return false;
+        CreatureEntity kin = spawnKin(level, t.get());
+        if (kin == null) return false;
+        kin.setAge(0); // a migrant arrives grown
+        Tribe after = t.get().join(kin.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, maxMembers(server, tribeId));
+        if (after == t.get()) { kin.discard(); return false; }
+        data.put(after);
+        return true;
+    }
+
     /** Whether this tribe's carved Totem still stands where the tribe thinks it does. */
     static boolean totemStands(ServerLevel level, Tribe t) {
         return level.getBlockEntity(totemPos(t)) instanceof TotemBlockEntity be && be.tribe().filter(t.id()::equals).isPresent();

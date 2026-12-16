@@ -439,6 +439,7 @@ public final class Towns {
         if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
+        parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
         return String.join(" · ", parts);
     }

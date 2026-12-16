@@ -1,0 +1,497 @@
+package dev.primordia.neoforge.civ.influence;
+
+import com.mojang.brigadier.context.CommandContext;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.influence.InfluenceRules;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.social.Display;
+import dev.primordia.neoforge.civ.TownBuildings;
+import dev.primordia.neoforge.civ.TownChests;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.social.ImpressEncounter;
+import dev.primordia.neoforge.social.Social;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BannerBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Festivals (win-routes 3.3 and 3.5): held on your Temple's stage at dusk, with you there. Prepare the feast table (the
+ * town's food and wealth, plus a barrel or chest of foods by the lectern for variety), invite up to two guests of
+ * honour in person, then hold a Feast or a Song. In a Song the crowd asks for displays in turn and you answer with
+ * Call, Dance, Flare or Glow; your body's power for each sets how long you have. A city that has sent an envoy joins
+ * the night it is your only guest of honour at a festival of two stars or more.
+ */
+public final class Festivals {
+    private Festivals() {}
+
+    /** The host must stay this close to the stage, and the table, music and banners count this far from it. */
+    public static final int STAGE_RANGE = 8, TABLE_RANGE = 4, FIREWORK_RANGE = 16;
+    /** Session ticks per step. */
+    static final int STEP = 5;
+    /** A Feast lasts this long (ticks), for fireworks and the meal. */
+    public static final int FEAST_TICKS = 600;
+
+    /** A festival under way. */
+    public static final class Session {
+        public final UUID town, host;
+        public final InfluenceRules.Kind kind;
+        public final String dim;
+        public final BlockPos stage;
+        public final List<UUID> guests;
+        public final List<Display> asks;
+        public final int foods;
+        public final boolean music, banners, free;
+        /** The envoy's city when this is a Grand Festival, or null. */
+        public final UUID grand;
+        public boolean fireworks;
+        public int t, hits, asked;
+        int answeredAsk = -1;
+
+        Session(UUID town, UUID host, InfluenceRules.Kind kind, String dim, BlockPos stage, List<UUID> guests, List<Display> asks,
+                int foods, boolean music, boolean banners, boolean free, UUID grand) {
+            this.town = town;
+            this.host = host;
+            this.kind = kind;
+            this.dim = dim;
+            this.stage = stage;
+            this.guests = List.copyOf(guests);
+            this.asks = List.copyOf(asks);
+            this.foods = foods;
+            this.music = music;
+            this.banners = banners;
+            this.free = free;
+            this.grand = grand;
+        }
+
+        public int length() {
+            return kind == InfluenceRules.Kind.SONG ? InfluenceRules.LEAD_TICKS + asks.size() * InfluenceRules.ASK_TICKS : FEAST_TICKS;
+        }
+
+        /** The ask under way, if the performance has reached one. */
+        public int askIndex() {
+            if (kind != InfluenceRules.Kind.SONG || t < InfluenceRules.LEAD_TICKS) return -1;
+            int i = (t - InfluenceRules.LEAD_TICKS) / InfluenceRules.ASK_TICKS;
+            return i < asks.size() ? i : -1;
+        }
+
+        public Optional<Display> currentAsk() {
+            int i = askIndex();
+            return i < 0 ? Optional.empty() : Optional.of(asks.get(i));
+        }
+
+        int sinceAsk() {
+            return (t - InfluenceRules.LEAD_TICKS) % InfluenceRules.ASK_TICKS;
+        }
+
+        public int stars() {
+            return kind == InfluenceRules.Kind.SONG ? InfluenceRules.songStars(hits, asks.size()) : InfluenceRules.feastStars(foods);
+        }
+    }
+
+    private static final Map<UUID, Session> running = new HashMap<>();
+
+    static void register() {
+        NeoForge.EVENT_BUS.addListener(Festivals::commands);
+        NeoForge.EVENT_BUS.addListener(Festivals::lecternUsed);
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.clear());
+        WorldClock.every(STEP, Festivals::step);
+    }
+
+    public static Optional<Session> running(UUID town) {
+        return Optional.ofNullable(running.get(town));
+    }
+
+    // ---- the stage --------------------------------------------------------------------------------------------
+
+    /** The town's stages: the lectern of each finished Temple (or the Temple's centre if the lectern is gone). */
+    public static List<BlockPos> stages(MinecraftServer server, Town t) {
+        List<BlockPos> out = new ArrayList<>();
+        ServerLevel level = Visitors.level(server, t).orElse(null);
+        BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        for (TownBuilding.Placed b : Influence.landmarks(server, t)) {
+            BlockPos o = TownBuildings.origin(hall, b.plot(), t.hall().y());
+            BlockPos found = null;
+            if (level != null && level.isLoaded(o))
+                for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, -2, -2), o.offset(2, 4, 2)))
+                    if (level.getBlockState(p).is(Blocks.LECTERN)) { found = p.immutable(); break; }
+            out.add(found != null ? found : o.above());
+        }
+        return out;
+    }
+
+    static Optional<BlockPos> stageNear(MinecraftServer server, Town t, BlockPos at, double range) {
+        for (BlockPos s : stages(server, t)) if (s.distSqr(at) <= range * range) return Optional.of(s);
+        return Optional.empty();
+    }
+
+    /** The Temple's lectern shows the festival menu to a member of its town. */
+    static void lecternUsed(PlayerInteractEvent.RightClickBlock e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+        if (!Influence.enabled() || !e.getLevel().getBlockState(e.getPos()).is(Blocks.LECTERN)) return;
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty() || stageNear(p.server, t.get(), e.getPos(), 1.5).isEmpty()) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        menu(p, t.get(), e.getPos());
+    }
+
+    /** The menu: what the next festival would be, what it costs, and a button for each kind. */
+    static void menu(ServerPlayer p, Town t, BlockPos stage) {
+        MinecraftServer server = p.server;
+        InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
+        p.sendSystemMessage(Component.literal("Festival stage of " + t.name()).withStyle(ChatFormatting.GOLD));
+        Optional<Session> now = running(t.id());
+        if (now.isPresent()) {
+            p.sendSystemMessage(Component.literal("A " + now.get().kind.displayName + " is under way.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            return;
+        }
+        List<String> names = new ArrayList<>();
+        for (UUID g : plan.guests()) RivalCityData.get(server).get(g).ifPresent(c -> names.add(c.name()));
+        p.sendSystemMessage(Component.literal(names.isEmpty() ? "No guests of honour yet. Invite a city at its Hall, in person."
+                : "Guests of honour: " + String.join(", ", names)).withStyle(ChatFormatting.YELLOW));
+        boolean free = free(t, plan);
+        p.sendSystemMessage(Component.literal(free ? "Your first festival is free (Hearthbound)."
+                : "The feast table takes " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food and " + InfluenceRules.FESTIVAL_WEALTH
+                + " wealth. Foods in a barrel or chest by the lectern add variety; music, banners and fireworks add more.").withStyle(ChatFormatting.GRAY));
+        refusal(server, t, p, false).ifPresent(r -> p.sendSystemMessage(Component.literal(r).withStyle(ChatFormatting.RED)));
+        MutableComponent row = Component.empty();
+        for (InfluenceRules.Kind k : InfluenceRules.Kind.values())
+            row.append(Influence.button("[Hold a " + k.displayName + "] ", "/festival " + k.name().toLowerCase(), k.description));
+        p.sendSystemMessage(row);
+    }
+
+    static boolean free(Town t, InfluenceData.Plan plan) {
+        return t.style() == TownStyle.HEARTHBOUND && !plan.freeUsed();
+    }
+
+    /** Why the town can't hold a festival now, or empty. {@code anyTime} skips the dusk check (tests). */
+    static Optional<String> refusal(MinecraftServer server, Town t, ServerPlayer host, boolean anyTime) {
+        if (running.containsKey(t.id())) return Optional.of("A festival is already under way.");
+        if (Influence.landmarks(server, t).isEmpty()) return Optional.of("Festivals are held at a Temple. Build one first.");
+        InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        if (online - plan.lastFestival() < InfluenceRules.COOLDOWN_DAYS)
+            return Optional.of("The town is still resting from its last festival. Try again in "
+                    + (InfluenceRules.COOLDOWN_DAYS - (online - plan.lastFestival())) + " day(s).");
+        if (!anyTime && !InfluenceRules.dusk(WorldClock.dayTime(server))) return Optional.of("Festivals begin at dusk. Come back as the sun sets.");
+        if (!free(t, plan)) {
+            int food = TribeSavedData.get(server).get(t.id()).map(tr -> tr.food()).orElse(0);
+            long wealth = TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH);
+            if (food < dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD || wealth < InfluenceRules.FESTIVAL_WEALTH)
+                return Optional.of("The feast table needs " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food (you have " + food + ") and "
+                        + InfluenceRules.FESTIVAL_WEALTH + " wealth (you have " + wealth + "). A hungry town can't host.");
+        }
+        return Optional.empty();
+    }
+
+    // ---- starting -----------------------------------------------------------------------------------------------
+
+    /** The host starts a festival at the stage they stand by. Returns the session, or empty with the reason told. */
+    public static Optional<Session> start(ServerPlayer host, InfluenceRules.Kind kind, boolean anyTime) {
+        MinecraftServer server = host.server;
+        Optional<Town> t = RivalCities.townOf(server, host.getUUID());
+        if (t.isEmpty()) return refuse(host, "Found a town first.");
+        Optional<BlockPos> stage = host.level().dimension().location().toString().equals(t.get().hall().dim())
+                ? stageNear(server, t.get(), host.blockPosition(), STAGE_RANGE) : Optional.empty();
+        if (stage.isEmpty()) return refuse(host, "Stand on your Temple's stage to hold a festival.");
+        Optional<String> no = refusal(server, t.get(), host, anyTime);
+        if (no.isPresent()) return refuse(host, no.get());
+        return Optional.of(begin(host, t.get(), kind, stage.get()));
+    }
+
+    static <T> Optional<T> refuse(ServerPlayer p, String why) {
+        p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+        return Optional.empty();
+    }
+
+    /** Pays for the table, counts what's around the stage, and opens the festival. */
+    static Session begin(ServerPlayer host, Town t, InfluenceRules.Kind kind, BlockPos stage) {
+        MinecraftServer server = host.server;
+        ServerLevel level = host.serverLevel();
+        InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
+        boolean free = free(t, plan);
+        if (!free) {
+            Tribes.takeFood(server, t.id(), dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD);
+            TownSavedData data = TownSavedData.get(server);
+            data.putLedger(t.id(), data.ledger(t.id()).spend(Map.of(Resource.WEALTH, (long) InfluenceRules.FESTIVAL_WEALTH)));
+        }
+        int foods = takeTable(level, stage);
+        boolean music = false, banners = false;
+        for (BlockPos p : BlockPos.betweenClosed(stage.offset(-STAGE_RANGE, -3, -STAGE_RANGE), stage.offset(STAGE_RANGE, 4, STAGE_RANGE))) {
+            var s = level.getBlockState(p);
+            if (s.is(Blocks.JUKEBOX) || s.is(Blocks.NOTE_BLOCK)) music = true;
+            if (s.getBlock() instanceof net.minecraft.world.level.block.AbstractBannerBlock) banners = true;
+        }
+        // Guests still able to come: not held by the town, still on its Atlas.
+        RivalCityData rd = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        List<UUID> guests = new ArrayList<>();
+        List<Display> likes = new ArrayList<>();
+        for (UUID g : plan.guests()) {
+            Optional<RivalCity> c = rd.get(g);
+            if (c.isEmpty() || rd.standing(g, t.id(), online).holds()) continue;
+            guests.add(g);
+            likes.addAll(tasteOf(server, c.get()));
+        }
+        UUID grand = null;
+        if (guests.size() == 1) {
+            CityStanding s = rd.standing(guests.get(0), t.id(), online);
+            if (s.progress(Influence.ROUTE, Influence.ENVOY) > 0 && InfluenceRules.envoy(s.loyalty(), s.progress(Influence.ROUTE, Influence.HONOURED)))
+                grand = guests.get(0);
+        }
+        List<Display> asks = kind == InfluenceRules.Kind.SONG ? InfluenceRules.asks(level.getRandom().nextLong(), likes, InfluenceRules.ASKS) : List.of();
+        Session s = new Session(t.id(), host.getUUID(), kind, t.hall().dim(), stage, guests, asks, foods, music, banners, free, grand);
+        running.put(t.id(), s);
+        level.playSound(null, stage, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.0f);
+        String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
+        Influence.tell(server, t, Component.literal((grand != null ? "The Grand Festival" : "A " + kind.displayName) + " begins at "
+                + t.name() + "'s Temple, with " + who + " and " + foods + (foods == 1 ? " food" : " foods") + " on the table.")
+                .withStyle(ChatFormatting.GOLD));
+        if (kind == InfluenceRules.Kind.SONG)
+            host.sendSystemMessage(Component.literal("Stay in social stance. The crowd will ask for displays: answer each with the same one.")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        return s;
+    }
+
+    /** Takes one of each different food from the containers by the stage; returns how many different foods there were. */
+    static int takeTable(ServerLevel level, BlockPos stage) {
+        Set<Item> seen = new LinkedHashSet<>();
+        for (BlockPos p : BlockPos.betweenClosed(stage.offset(-TABLE_RANGE, -2, -TABLE_RANGE), stage.offset(TABLE_RANGE, 2, TABLE_RANGE))) {
+            if (!(level.getBlockEntity(p) instanceof Container box)) continue;
+            for (int i = 0; i < box.getContainerSize(); i++) {
+                ItemStack st = box.getItem(i);
+                if (st.isEmpty() || !st.has(DataComponents.FOOD) || seen.contains(st.getItem())) continue;
+                seen.add(st.getItem());
+                st.shrink(1);
+                box.setChanged();
+            }
+        }
+        return seen.size();
+    }
+
+    /** The displays a city's species likes (from a creature of its kind, built from its body). */
+    static List<Display> tasteOf(MinecraftServer server, RivalCity c) {
+        return dev.primordia.neoforge.species.SpeciesRegistry.get(server).find(c.species()).map(sp -> {
+            var g = sp.body();
+            return dev.primordia.core.social.Taste.generate(g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits(),
+                    dev.primordia.core.social.SocialRules.powers(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE),
+                    dev.primordia.core.progress.Diet.OMNIVORE).likes();
+        }).orElse(List.of());
+    }
+
+    // ---- the performance ----------------------------------------------------------------------------------------
+
+    static void step(MinecraftServer server) {
+        for (Session s : new ArrayList<>(running.values())) advance(server, s, STEP);
+    }
+
+    /** Moves a festival on by {@code ticks}: asks, the host's presence, fireworks, and the end. Public for tests. */
+    public static void advance(MinecraftServer server, Session s, int ticks) {
+        Optional<Town> t = TownSavedData.get(server).get(s.town);
+        ServerLevel level = t.flatMap(tt -> Visitors.level(server, tt)).orElse(null);
+        if (t.isEmpty() || level == null) { running.remove(s.town); return; }
+        int before = s.askIndex();
+        s.t += ticks;
+        ServerPlayer host = server.getPlayerList().getPlayer(s.host);
+        if (host == null || host.isRemoved() || !host.level().dimension().location().toString().equals(s.dim)
+                || host.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) {
+            running.remove(s.town);
+            Influence.tell(server, t.get(), Component.literal("The festival broke up: its host left the stage. Nothing was won.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (!s.fireworks && !level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(s.stage).inflate(FIREWORK_RANGE)).isEmpty()) {
+            s.fireworks = true;
+            host.displayClientMessage(Component.literal("Fireworks! The crowd roars.").withStyle(ChatFormatting.GOLD), true);
+        }
+        if (s.t % 40 < ticks) level.sendParticles(ParticleTypes.NOTE, s.stage.getX() + 0.5, s.stage.getY() + 1.5, s.stage.getZ() + 0.5, 3, 1.5, 0.5, 1.5, 1);
+        int now = s.askIndex();
+        if (now >= 0 && now != before) {
+            s.asked++;
+            Display d = s.asks.get(now);
+            ItemStack icon = ImpressEncounter.icon(new dev.primordia.core.social.Taste.Wish(Optional.of(d)), null);
+            for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.stage).inflate(16), Visitors::isVisitor))
+                c.setImpressDisplay(icon, 50);
+            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0f, 1.2f);
+        }
+        if (now >= 0 && s.answeredAsk != now) {
+            int window = InfluenceRules.window(Social.power(host, s.asks.get(now)));
+            if (s.sinceAsk() < window)
+                host.displayClientMessage(Component.literal("The crowd asks for: " + s.asks.get(now).displayName + "!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        }
+        if (s.t >= s.length()) finish(server, t.get(), s);
+    }
+
+    /** A display from the host or a teammate answers the crowd's ask while its window is open. */
+    public static void answer(ServerPlayer p, Display d, int power) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty()) return;
+        Session s = running.get(t.get().id());
+        if (s == null || p.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) return;
+        answer(p.serverLevel(), s, d, power);
+    }
+
+    /** Answers the open ask; returns whether it was a hit. Public for tests. */
+    public static boolean answer(ServerLevel level, Session s, Display d, int power) {
+        int i = s.askIndex();
+        if (i < 0 || s.answeredAsk == i || s.sinceAsk() >= InfluenceRules.window(power)) return false;
+        s.answeredAsk = i;
+        boolean hit = s.asks.get(i) == d;
+        if (hit) {
+            s.hits++;
+            level.sendParticles(ParticleTypes.HEART, s.stage.getX() + 0.5, s.stage.getY() + 1.5, s.stage.getZ() + 0.5, 6, 2, 0.5, 2, 0);
+            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0f, 1.0f + s.hits / 12f);
+        } else {
+            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 1.0f, 0.6f);
+        }
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.stage).inflate(16), Visitors::isVisitor))
+            c.setImpressDisplay(ItemStack.EMPTY, -1);
+        return hit;
+    }
+
+    // ---- the end ------------------------------------------------------------------------------------------------
+
+    /** The result: loyalty to every city in range (full to guests of honour), and the Grand Festival's win. */
+    static void finish(MinecraftServer server, Town t, Session s) {
+        running.remove(s.town);
+        ServerPlayer host = server.getPlayerList().getPlayer(s.host);
+        boolean call = host != null && Social.power(host, Display.CALL) > 0;
+        int stars = s.stars();
+        int full = InfluenceRules.value(s.kind, stars, new InfluenceRules.Extras(s.music, s.fireworks, s.banners), s.foods, call);
+        LoyaltySource source = s.kind == InfluenceRules.Kind.SONG ? LoyaltySource.SONG : LoyaltySource.FEAST;
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int renown = Influence.renown(server, t).total();
+        List<String> lines = new ArrayList<>();
+        for (UUID id : data.atlas(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            Optional<CityStanding> st = data.existing(id, t.id());
+            if (c.isEmpty() || st.isEmpty() || !st.get().met() || st.get().holds()) continue;
+            boolean guest = s.guests.contains(id);
+            if (!guest && !InfluenceRules.inRange(Influence.distance(t, c.get()))) continue;
+            int got = Influence.gain(server, t, c.get(), InfluenceRules.share(full, guest), source, renown);
+            if (guest) {
+                RivalCities.putProgress(server, id, t.id(), Influence.ROUTE, Influence.HONOURED,
+                        RivalCities.progress(server, id, t.id(), Influence.ROUTE, Influence.HONOURED) + 1);
+            }
+            RivalCities.putProgress(server, id, t.id(), Influence.ROUTE, Influence.FESTIVALS,
+                    RivalCities.progress(server, id, t.id(), Influence.ROUTE, Influence.FESTIVALS) + 1);
+            if (got != 0) lines.add(c.get().name() + " +" + got + (guest ? " (guest of honour)" : ""));
+        }
+        InfluenceData.get(server).put(t.id(), InfluenceData.get(server).plan(t.id()).held(online, s.free));
+        String starText = stars + (stars == 1 ? " star" : " stars");
+        Influence.tell(server, t, Component.literal("The " + s.kind.displayName + " is over: " + starText
+                + (s.kind == InfluenceRules.Kind.SONG ? " (" + s.hits + " of " + s.asks.size() + " asks answered)" : "") + ".")
+                .withStyle(ChatFormatting.GOLD));
+        if (!lines.isEmpty()) Influence.tell(server, t, Component.literal(String.join(", ", lines)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        else Influence.tell(server, t, Component.literal("No city in range was watching. Meet your neighbours first.").withStyle(ChatFormatting.GRAY));
+        if (s.grand != null) {
+            Optional<RivalCity> c = data.get(s.grand);
+            boolean already = data.existing(s.grand, t.id()).map(CityStanding::holds).orElse(false);
+            if (c.isPresent() && !already && InfluenceRules.grandWin(true, s.guests.size(), stars)) {
+                int loyalty = data.existing(s.grand, t.id()).map(CityStanding::loyalty).orElse(InfluenceRules.GRAND_LOYALTY);
+                if (RivalCities.join(server, s.grand, t.id(), HeldKind.KINDRED, loyalty))
+                    hangBanner(server, t, s.stage, c.get());
+            } else if (c.isPresent() && !already) {
+                Influence.tell(server, t, Component.literal(c.get().name() + "'s envoy wanted two stars. Try again after the town rests.")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+        if (s.kind == InfluenceRules.Kind.FEAST && host != null) {
+            ServerLevel level = host.serverLevel();
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.stage.getX() + 0.5, s.stage.getY() + 1, s.stage.getZ() + 0.5, 20, 3, 1, 3, 0);
+        }
+    }
+
+    /** The joined city's banner goes up on the stage, in its colour. */
+    static void hangBanner(MinecraftServer server, Town t, BlockPos stage, RivalCity c) {
+        ServerLevel level = Visitors.level(server, t).orElse(null);
+        if (level == null) return;
+        var banner = BannerBlock.byColor(nearestDye(c.colour()));
+        for (BlockPos p : BlockPos.betweenClosed(stage.offset(-2, 0, -2), stage.offset(2, 0, 2))) {
+            if (p.equals(stage) || !level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isSolid()) continue;
+            level.setBlockAndUpdate(p.immutable(), banner.defaultBlockState());
+            level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5, 30, 0.5, 1, 0.5, 0.3);
+            return;
+        }
+    }
+
+    static DyeColor nearestDye(int rgb) {
+        DyeColor best = DyeColor.WHITE;
+        long bestD = Long.MAX_VALUE;
+        for (DyeColor d : DyeColor.values()) {
+            int c = d.getTextureDiffuseColor();
+            long dr = ((c >> 16) & 255) - ((rgb >> 16) & 255), dg = ((c >> 8) & 255) - ((rgb >> 8) & 255), db = (c & 255) - (rgb & 255);
+            long dist = dr * dr + dg * dg + db * db;
+            if (dist < bestD) { bestD = dist; best = d; }
+        }
+        return best;
+    }
+
+    // ---- the command --------------------------------------------------------------------------------------------
+
+    static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("festival")
+                .executes(c -> status(c))
+                .then(Commands.literal("feast").executes(c -> hold(c, InfluenceRules.Kind.FEAST)))
+                .then(Commands.literal("song").executes(c -> hold(c, InfluenceRules.Kind.SONG)))
+                .then(Commands.literal("invite").executes(c -> Influence.invite(c.getSource().getPlayerOrException()) ? 1 : 0)));
+    }
+
+    static int hold(CommandContext<CommandSourceStack> c, InfluenceRules.Kind kind) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        return start(c.getSource().getPlayerOrException(), kind, false).isPresent() ? 1 : 0;
+    }
+
+    static int status(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty()) { p.sendSystemMessage(Component.literal("Found a town first.").withStyle(ChatFormatting.RED)); return 0; }
+        for (String line : Influence.renown(p.server, t.get()).lines()) p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
+        List<BlockPos> st = stages(p.server, t.get());
+        menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0));
+        return 1;
+    }
+}
