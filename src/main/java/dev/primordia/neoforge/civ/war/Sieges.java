@@ -111,6 +111,13 @@ public final class Sieges {
         });
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
+        // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.RamAtGate e) -> {
+            if (e.getVehicle().getServer() != null) ramAtGate(e.getVehicle().getServer(), e.getCity(), e.getGate());
+        });
+        NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.CatapultHit e) -> {
+            if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost());
+        });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             for (Night n : nights.values()) n.bar.removeAllPlayers();
             nights.clear();
@@ -450,6 +457,7 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
+        if (catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         bar(server, level, s, c, g, n);
 
         // The gates: on foot, by ram, or at the winch.
@@ -519,6 +527,23 @@ public final class Sieges {
             default -> {}
         }
     }
+
+    /** Whether one of the town's catapults, crewed, has a clear line to the square (4.4: it stops the drain). */
+    static boolean catapultSeesSquare(ServerLevel level, Geo g, Town t) {
+        Vec3 square = new Vec3(g.x() + 0.5, g.y() + 2.5, g.z() + 0.5);
+        for (var v : level.getEntities(dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get(), g.area().inflate(32),
+                v -> v.stats().catapult() && !v.getPassengers().isEmpty() && t.id().equals(v.town()))) {
+            Vec3 eye = v.position().add(0, v.getBbHeight() + 0.5, 0);
+            if (eye.distanceTo(square) > CATAPULT_SIGHT) continue;
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, square, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, v));
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getLocation().distanceTo(square) <= CityPlan.PLAZA) return true;
+        }
+        return false;
+    }
+
+    /** How far a catapult can watch the square from. */
+    static final double CATAPULT_SIGHT = 48;
 
     /** The town's players in the city's area, and their companions. */
     static List<LivingEntity> attackers(MinecraftServer server, ServerLevel level, Geo g, Town t) {
@@ -770,6 +795,11 @@ public final class Sieges {
         Night n = nights.get(city);
         return n == null || n.chief == null ? Optional.empty()
                 : Optional.ofNullable(level.getEntity(n.chief) instanceof CreatureEntity c ? c : null);
+    }
+
+    public static void forTestsExpireCatapult(UUID city) {
+        Night n = nights.get(city);
+        if (n != null) n.catapultUntil = 0;
     }
 
     public static int forTestsGarrison(UUID city) {
