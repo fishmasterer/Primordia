@@ -1376,6 +1376,28 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor", batch = "hooks", timeoutTicks = 60)
+    public static void aFullStaggerBarKnocksAnAlphaDown(GameTestHelper helper) {
+        CreatureEntity alpha = withPart(helper, "primordia:body_plates", 0.5, 0, false);
+        alpha.setRank(dev.primordia.core.progress.StageGoals.Rank.ALPHA);
+        helper.assertTrue(alpha.staggers(), "An alpha has no stagger bar");
+        net.minecraft.world.phys.Vec3 cp = alpha.position();
+        var back = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() - 1.5);
+        int hits = 0;
+        while (alpha.combatPhase() != dev.primordia.core.companion.MoveRules.Phase.STUNNED && hits < 40 && alpha.isAlive()) {
+            alpha.invulnerableTime = 0;
+            alpha.hurt(helper.getLevel().damageSources().mobAttack(back), 1);
+            hits++;
+        }
+        helper.assertTrue(alpha.combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED, "Never staggered after " + hits + " hits");
+        helper.assertTrue(alpha.isOpen() && alpha.staggerFill() == 0, "Staggered but not open, or the bar didn't reset");
+        helper.assertTrue(hits >= 3, "Staggered too easily (" + hits + " hits)");
+        CreatureEntity plain = carnivoreNear(helper);
+        plain.hurt(helper.getLevel().damageSources().mobAttack(back), 4);
+        helper.assertTrue(!plain.staggers() && plain.staggerFill() == 0, "An ordinary creature has a stagger bar");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks", timeoutTicks = 60)
     public static void platesGuardTheFrontAndTheRearIsSoft(GameTestHelper helper) {
         CreatureEntity c = withPart(helper, "primordia:body_plates", 0.5, 0, false);
         net.minecraft.world.phys.Vec3 cp = c.position();
