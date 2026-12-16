@@ -18,6 +18,8 @@ public final class ClientState {
     /** Social stance, as this client last asked for it. */
     public static volatile boolean socialStance;
     /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
+    /** The tribe strip under the pack roster (Tribe stage). */
+    public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {

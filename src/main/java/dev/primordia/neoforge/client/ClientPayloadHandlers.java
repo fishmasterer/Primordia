@@ -82,6 +82,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> HatchChoiceScreen.open(msg));
     }
 
+    public static void tribeHud(dev.primordia.neoforge.network.TribeHudPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.tribe = msg);
+    }
+
     public static void openTotem(dev.primordia.neoforge.network.OpenTotemPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.open(msg));
     }

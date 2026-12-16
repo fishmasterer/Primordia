@@ -1,0 +1,76 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.TribeHudPayload;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Server side of the tribe HUD strip: every second, the tribe the player leads (or, failing that, the nearest tribe they
+ * live in) and its nearest members within {@link #RANGE} blocks. Sent only when it changes.
+ */
+public final class TribeHud {
+    private TribeHud() {}
+
+    /** The strip shows while the player is this close to a member or the Totem. */
+    static final int RANGE = 48;
+    private static final Map<UUID, TribeHudPayload> last = new ConcurrentHashMap<>();
+
+    public static void register() {
+        WorldClock.everyPlayer(20, TribeHud::sync);
+    }
+
+    static void sync(ServerPlayer p) {
+        TribeHudPayload now = build(p);
+        if (now.equals(last.get(p.getUUID()))) return;
+        last.put(p.getUUID(), now);
+        if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
+    }
+
+    public static TribeHudPayload build(ServerPlayer p) {
+        Optional<Tribe> tribe = Tribes.ledBy(p);
+        if (tribe.isEmpty()) tribe = nearestLivedIn(p);
+        if (tribe.isEmpty() || !(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(tribe.get().totem().dim()))
+            return TribeHudPayload.NONE;
+        Tribe t = tribe.get();
+        List<CreatureEntity> near = new ArrayList<>();
+        for (TribeMember m : t.members())
+            if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.distanceToSqr(p) <= (double) RANGE * RANGE) near.add(c);
+        boolean atTotem = p.blockPosition().distSqr(Tribes.totemPos(t)) <= (double) RANGE * RANGE;
+        if (near.isEmpty() && !atTotem) return TribeHudPayload.NONE;
+        near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
+        List<TribeHudPayload.Member> strip = new ArrayList<>();
+        for (CreatureEntity c : near.subList(0, Math.min(TribeHudPayload.STRIP, near.size())))
+            strip.add(new TribeHudPayload.Member(c.getId(), t.find(c.getUUID()).map(TribeMember::kin).orElse(true),
+                    Math.round(c.getHealth()), Math.round(c.getMaxHealth()), c.isDowned()));
+        return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers()), t.food(), t.foodCap(), t.starving(), strip);
+    }
+
+    /** The nearest tribe whose Totem is within range and that the player may live in (a teammate's). */
+    static Optional<Tribe> nearestLivedIn(ServerPlayer p) {
+        Tribe best = null;
+        double bestD = (double) RANGE * RANGE;
+        for (Tribe t : TribeSavedData.get(p.server).all()) {
+            if (!t.totem().dim().equals(p.level().dimension().location().toString())) continue;
+            double d = p.blockPosition().distSqr(Tribes.totemPos(t));
+            if (d <= bestD && Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.id()))) {
+                best = t;
+                bestD = d;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+}
