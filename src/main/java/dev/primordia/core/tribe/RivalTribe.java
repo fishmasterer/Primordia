@@ -260,6 +260,11 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return with(m, f, totemStanding, chiefDownUntil, RivalRules.fade(goodwill), raid, trade, trials, wonBy);
     }
 
+    /** The rival with a new member count (an ally that lost a member to an ignored call for help). */
+    public RivalTribe withMembers(int m) {
+        return with(Math.max(0, m), food, totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
+    }
+
     /** Rivals gather a little food each day off-screen (one member's worth of upkeep each). */
     public RivalTribe gather(int points) {
         if (won() || points <= 0) return this;

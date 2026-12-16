@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Mood;
@@ -35,6 +36,7 @@ public final class RivalTests {
         boardAndGoal();
         safety();
         raidsAndTrialRules();
+        feudsAndAlliances();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -252,6 +254,100 @@ public final class RivalTests {
         check("favourite food suits the diet", RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("berries") || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("melon")
                 || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("carrot"));
         check("carnivores favour meat", RivalRules.favouriteFood(Diet.CARNIVORE, 3).startsWith("minecraft:cooked_"));
+    }
+
+    /** Rival feuds and living alliances (docs/rival-relations.md). */
+    static void feudsAndAlliances() {
+        // Dealing: three rivals always get exactly one feud, one wary pair and one friendship, stable for a seed.
+        boolean dealt = true, stable = true;
+        Set<Integer> firstPairs = new HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            List<Integer> v = new ArrayList<>(List.of(RivalBonds.pairStart(0, 1, seed), RivalBonds.pairStart(0, 2, seed), RivalBonds.pairStart(1, 2, seed)));
+            v.sort(null);
+            dealt &= v.equals(List.of(RivalBonds.FEUD_START, RivalBonds.WARY_START, RivalBonds.FRIENDS_START));
+            stable &= RivalBonds.pairStart(1, 0, seed) == RivalBonds.pairStart(0, 1, seed);
+            firstPairs.add(RivalBonds.pairStart(0, 1, seed));
+        }
+        check("Three rivals: one feud, one wary pair, one friendship", dealt);
+        check("A pair's start does not depend on order", stable);
+        check("Which pair feuds varies by world", firstPairs.size() == 3);
+        check("Pair order (0,1) (0,2) (1,2) (0,3)", RivalBonds.pairIndex(0, 1) == 0 && RivalBonds.pairIndex(2, 0) == 1
+                && RivalBonds.pairIndex(1, 2) == 2 && RivalBonds.pairIndex(0, 3) == 3);
+        check("Bond bands", RivalBonds.bond(-60) == RivalBonds.Bond.FEUD && RivalBonds.bond(-20) == RivalBonds.Bond.NONE
+                && RivalBonds.bond(30) == RivalBonds.Bond.FRIENDS && RivalBonds.bond(-50) == RivalBonds.Bond.FEUD && RivalBonds.bond(10) == RivalBonds.Bond.FRIENDS);
+
+        // Ripples: half the opposite for a feud, a third the same for friends, rounding toward zero.
+        check("Helping a rival cools its enemy", RivalBonds.ripple(-60, 15) == -7);
+        check("Hurting a rival warms its enemy", RivalBonds.ripple(-60, -25) == 12);
+        check("Helping a rival warms its friend", RivalBonds.ripple(30, 15) == 5);
+        check("Hurting a rival cools its friend", RivalBonds.ripple(30, -25) == -8);
+        check("A small gift to a friend's friend ripples nothing", RivalBonds.ripple(30, 2) == 0);
+        check("Wary pairs don't ripple", RivalBonds.ripple(-20, 15) == 0);
+        check("Win ripples", RivalBonds.winRipple(-60, Route.RAID) == 20 && RivalBonds.winRipple(30, Route.RAID) == -25
+                && RivalBonds.winRipple(-60, Route.TRADE) == -15 && RivalBonds.winRipple(30, Route.TRIALS) == 15
+                && RivalBonds.winRipple(-20, Route.RAID) == 0);
+
+        // Who is an ally.
+        RivalTribe traded = rival(Diet.HERBIVORE);
+        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) traded = traded.deliver(i, (long) i * RivalRules.DELIVERY_GAP_TICKS).rival();
+        RivalTribe raided = rival(Diet.CARNIVORE).totemBroken(0).rival().chiefDefeated(0).rival();
+        check("A trade win makes an ally", RivalBonds.allyRoute(traded) && RivalBonds.isAlly(traded, dev.primordia.core.faction.Stance.ALLIED));
+        check("A raid win never does", raided.won() && !RivalBonds.allyRoute(raided) && !RivalBonds.isAlly(raided, dev.primordia.core.faction.Stance.ALLIED));
+        check("An unwon rival is no ally", !RivalBonds.allyRoute(rival(Diet.OMNIVORE)));
+        check("A broken alliance re-forms at 70", RivalBonds.reforms(traded, dev.primordia.core.faction.Stance.NEUTRAL, 70)
+                && !RivalBonds.reforms(traded, dev.primordia.core.faction.Stance.NEUTRAL, 69)
+                && !RivalBonds.reforms(traded, dev.primordia.core.faction.Stance.ALLIED, 90));
+
+        // a) helpers
+        check("Two helpers, three when close", RivalBonds.helpers(70, 6, false) == 2 && RivalBonds.helpers(85, 6, false) == 3);
+        check("Never more helpers than members", RivalBonds.helpers(90, 1, false) == 1 && RivalBonds.helpers(90, 0, false) == 0);
+        check("No helpers against their friends", RivalBonds.helpers(100, 6, true) == 0);
+        // b) war party
+        check("War party sent", RivalBonds.warParty(70, 4, -1, 5) == RivalBonds.PartyAnswer.SENT);
+        check("War party refused when not close", RivalBonds.warParty(69, 4, -1, 5) == RivalBonds.PartyAnswer.NOT_CLOSE_ENOUGH);
+        check("One war party a day", RivalBonds.warParty(90, 4, 5, 5) == RivalBonds.PartyAnswer.ALREADY_TODAY
+                && RivalBonds.warParty(90, 4, 4, 5) == RivalBonds.PartyAnswer.SENT);
+        check("No war party from an empty camp", RivalBonds.warParty(90, 0, -1, 5) == RivalBonds.PartyAnswer.NO_MEMBERS);
+        // c) calls for help
+        check("A call can roll", RivalBonds.callEligible(true, false, -1, 4, true, false));
+        check("Not while another is open, on a raid night, or with the chief away",
+                !RivalBonds.callEligible(true, true, -1, 4, true, false) && !RivalBonds.callEligible(true, false, -1, 4, true, true)
+                        && !RivalBonds.callEligible(true, false, -1, 4, false, false) && !RivalBonds.callEligible(false, false, -1, 4, true, false));
+        check("At most once every three days", !RivalBonds.callEligible(true, false, 2, 4, true, false)
+                && RivalBonds.callEligible(true, false, 1, 4, true, false));
+        check("A quarter of eligible dawns", RivalBonds.callRolls(0.24) && !RivalBonds.callRolls(0.25));
+        check("An ignored call costs a member, never the last", RivalBonds.afterIgnored(5) == 4 && RivalBonds.afterIgnored(1) == 1);
+        // d) arms
+        check("Arms levels every four weapons, up to three", RivalBonds.armsLevel(0) == 0 && RivalBonds.armsLevel(3) == 0
+                && RivalBonds.armsLevel(4) == 1 && RivalBonds.armsLevel(12) == 3 && RivalBonds.armsLevel(40) == 3);
+        check("Weapons stop counting at the top level", RivalBonds.takesWeapon(11) && !RivalBonds.takesWeapon(12));
+        check("15% health and damage a level", Math.abs(RivalBonds.armsBonus(2) - 0.30) < 1e-9 && RivalBonds.armsBonus(5) == RivalBonds.armsBonus(3));
+
+        // Guardrail: allying the feud partner by trials can push the other rival to Hostile, but it can always come back.
+        long seed = 7;
+        int feudA = -1, feudB = -1;
+        for (int i = 0; i < 3 && feudA < 0; i++)
+            for (int j = i + 1; j < 3; j++)
+                if (RivalBonds.pairStart(i, j, seed) == RivalBonds.FEUD_START) { feudA = i; feudB = j; break; }
+        int other = -50; // worst start: already on the Hostile line
+        RivalTribe ally = rival(Diet.CARNIVORE);
+        for (int t = 0; t < RivalRules.TRIALS_TO_WIN; t++) {
+            RivalTribe.Outcome o = ally.trialPassed(t, 0);
+            other += RivalBonds.ripple(RivalBonds.FEUD_START, o.meterDelta());
+            if (o.won()) other += RivalBonds.winRipple(RivalBonds.FEUD_START, Route.TRIALS);
+            ally = o.rival();
+        }
+        check("The feud partner's enemy turns hostile", feudA >= 0 && RivalRules.mood(other) == Mood.HOSTILE);
+        RivalTribe cold = rival(Diet.HERBIVORE);
+        int steps = 0;
+        for (long day = 0; RivalRules.mood(other) != Mood.FRIENDLY && steps < 60; day++, steps++) {
+            RivalTribe.Outcome g = cold.gift();
+            other = Math.min(100, other + g.meterDelta());
+            cold = g.rival();
+            RivalTribe.Outcome t = cold.trialPassed(day, 0);
+            if (!t.won()) { other += t.meterDelta(); cold = t.rival(); }
+        }
+        check("...and gifts and trials still bring it back to Friendly", RivalRules.mood(other) == Mood.FRIENDLY);
     }
 
     static void check(String name, boolean ok) {
