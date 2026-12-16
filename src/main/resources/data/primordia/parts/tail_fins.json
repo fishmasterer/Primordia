@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/tail_fins",
+ "slot": "detail",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 40,
+ "reach": 0.4,
+ "stats": {
+  "speed": 0.015
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_beach"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

@@ -1,0 +1,301 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.tail_fins",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "tail_end",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ext0",
+     "parent": "tail_end",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      3,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1.5,
+        -6.0
+       ],
+       "size": [
+        3,
+        3,
+        6
+       ],
+       "uv": [
+        0,
+        24
+       ]
+      },
+      {
+       "origin": [
+        -7.5,
+        0.0,
+        -8.0
+       ],
+       "size": [
+        7,
+        0,
+        7
+       ],
+       "uv": [
+        0,
+        33
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -3.0
+       ],
+       "rotation": [
+        0,
+        0,
+        -14
+       ]
+      },
+      {
+       "origin": [
+        0.5,
+        0.0,
+        -8.0
+       ],
+       "size": [
+        7,
+        0,
+        7
+       ],
+       "uv": [
+        28,
+        33
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -3.0
+       ],
+       "rotation": [
+        0,
+        0,
+        14
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext1",
+     "parent": "ext0",
+     "pivot": [
+      0,
+      0,
+      -5.5
+     ],
+     "rotation": [
+      4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.0,
+        -1.0,
+        -11.5
+       ],
+       "size": [
+        2,
+        2,
+        6
+       ],
+       "uv": [
+        18,
+        24
+       ]
+      }
+     ]
+    },
+    {
+     "name": "ext2",
+     "parent": "ext1",
+     "pivot": [
+      0,
+      0,
+      -11.0
+     ],
+     "rotation": [
+      4,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        -0.5,
+        -17.0
+       ],
+       "size": [
+        1,
+        1,
+        6
+       ],
+       "uv": [
+        34,
+        24
+       ]
+      }
+     ]
+    },
+    {
+     "name": "fin",
+     "parent": "ext1",
+     "pivot": [
+      0,
+      0,
+      -11
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -13.0,
+        0.0,
+        -23.0
+       ],
+       "size": [
+        13,
+        0,
+        12
+       ],
+       "uv": [
+        0,
+        0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -11.0
+       ],
+       "rotation": [
+        0,
+        0,
+        -10
+       ]
+      },
+      {
+       "origin": [
+        -13.0,
+        -0.5,
+        -11.5
+       ],
+       "size": [
+        13,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        40
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -11.0
+       ],
+       "rotation": [
+        0,
+        -29,
+        -10
+       ]
+      },
+      {
+       "origin": [
+        0.0,
+        0.0,
+        -23.0
+       ],
+       "size": [
+        13,
+        0,
+        12
+       ],
+       "uv": [
+        0,
+        12
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -11.0
+       ],
+       "rotation": [
+        0,
+        0,
+        10
+       ]
+      },
+      {
+       "origin": [
+        0.0,
+        -0.5,
+        -11.5
+       ],
+       "size": [
+        13,
+        1,
+        1
+       ],
+       "uv": [
+        28,
+        40
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -11.0
+       ],
+       "rotation": [
+        0,
+        29,
+        10
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,150 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.antennae",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ear",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "whip0",
+     "parent": "ear",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -12,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        0.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "whip1",
+     "parent": "whip0",
+     "pivot": [
+      0,
+      4.5,
+      0
+     ],
+     "rotation": [
+      -28,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        4.5,
+        -0.5
+       ],
+       "size": [
+        1,
+        5,
+        1
+       ],
+       "uv": [
+        4,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "whip2",
+     "parent": "whip1",
+     "pivot": [
+      0,
+      9.0,
+      0
+     ],
+     "rotation": [
+      -34,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        9.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        4,
+        1
+       ],
+       "uv": [
+        8,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.0,
+        13.0,
+        -1.0
+       ],
+       "size": [
+        2,
+        2,
+        2
+       ],
+       "uv": [
+        12,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

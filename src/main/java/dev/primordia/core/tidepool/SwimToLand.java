@@ -68,7 +68,7 @@ public final class SwimToLand {
             out.add(new PartPlacement(STOUT_LEG, 0.7, 90, Vec3.ZERO, 0.8, true));
         }
         return new Genome(swim.format(), swim.id(), swim.name(), swim.author(), swim.segments(), swim.spineLength(),
-                out, swim.paint(), swim.generation() + 1, swim.dnaSpent());
+                out, swim.paint(), swim.generation() + 1, swim.dnaSpent(), swim.build());
     }
 
     /** Legs at the very ends of the spine look wrong; keep them on the body. */

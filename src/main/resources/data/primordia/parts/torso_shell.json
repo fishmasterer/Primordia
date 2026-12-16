@@ -1,0 +1,17 @@
+{
+ "model": "primordia:parts/torso_shell",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 7,
+ "cost": 55,
+ "reach": 0.4,
+ "stats": {
+  "defence": 3,
+  "health": 2,
+  "speed": -0.01
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_beach"
+ }
+}

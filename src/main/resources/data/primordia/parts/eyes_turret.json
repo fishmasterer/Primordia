@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/eyes_turret",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 32,
+ "reach": 0.15,
+ "stats": {
+  "perception": 4
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_swamp"
+ }
+}
