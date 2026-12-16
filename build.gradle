@@ -186,6 +186,13 @@ tasks.register('rivalTests', JavaExec) {
     mainClass = 'dev.primordia.core.RivalTests'
 }
 tasks.named('check') { dependsOn 'rivalTests' }
+tasks.register('influenceTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Influence route tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.InfluenceTests'
+}
+tasks.named('check') { dependsOn 'influenceTests' }
 tasks.register('tribeWorkTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tribe role, skill and order tests.'
