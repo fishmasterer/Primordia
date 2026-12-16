@@ -302,6 +302,15 @@ public final class RivalCityRules {
 
     /** {@link #onlineDay(CityStanding, long, boolean, boolean)}, with whether {@link #GUARDS_TO_HOLD} guards stand posted there. */
     public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning, boolean guarded) {
+        boolean occupied = s.held().map(h -> h.kind() == HeldKind.OCCUPIED).orElse(false);
+        return onlineDay(s, onlineDay, visited, routeRunning, guarded && occupied ? GUARDED : 0, "your guards keep order");
+    }
+
+    /**
+     * {@link #onlineDay(CityStanding, long, boolean, boolean)}, with the day's upkeep loyalty from guards or a governor
+     * ({@link GovernorRules#upkeep}) and the words for it.
+     */
+    public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning, int upkeep, String upkeepWords) {
         if (onlineDay <= s.lastDecayDay()) return s;
         CityStanding n = s.decayedTo(onlineDay);
         if (s.held().isEmpty()) {
@@ -323,9 +332,9 @@ public final class RivalCityRules {
             default -> {}
         }
         if (visited) delta += VISIT;
-        if (guarded && h.kind() == HeldKind.OCCUPIED) delta += GUARDED;
+        delta += Math.max(0, upkeep);
         if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta,
-                delta > 0 ? (visited ? "your visit" : "your guards keep order") : "unrest", false);
+                delta > 0 ? (visited ? "your visit" : upkeepWords) : "unrest", false);
         if (n.loyalty() < REBEL_BELOW && h.kind() == HeldKind.OCCUPIED) {
             n = n.withHeld(Optional.empty()).withLoyalty(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
         }

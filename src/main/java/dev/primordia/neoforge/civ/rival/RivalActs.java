@@ -222,8 +222,9 @@ public final class RivalActs {
     /** A Martial city's raid on another city: beaten off by a holder's guards, otherwise a fifth of its stock goes. */
     public static void raidCity(MinecraftServer server, RivalCity raider, RivalCity victim) {
         Optional<Town> holder = holder(server, victim.id());
-        if (holder.isPresent() && RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))) {
-            tell(server, holder.get(), Component.literal("Your guards in " + victim.name() + " beat off a raid from " + raider.name() + ".")
+        if (holder.isPresent() && (RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))
+                || Governors.defends(server, victim.id(), holder.get()))) {
+            tell(server, holder.get(), Component.literal("Your guards and governor in " + victim.name() + " beat off a raid from " + raider.name() + ".")
                     .withStyle(ChatFormatting.GREEN));
             return;
         }

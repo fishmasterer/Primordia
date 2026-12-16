@@ -1023,4 +1023,54 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    /** Won cities get a governor: it keeps loyalty, works to its focus, and an Occupied city waits out its unrest first. */
+    @GameTest(template = "floor", batch = "governors", timeoutTicks = 200)
+    public static void governorsRunWonCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var M = dev.primordia.core.sim.Resource.MATERIALS;
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID joined = atlas.get(0), occupied = atlas.get(1);
+        for (UUID id : atlas) data.standing(id, town.id(), 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, joined, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, occupied, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        java.util.function.Function<UUID, Integer> loyalty = id -> data.existing(id, town.id()).orElseThrow().loyalty();
+
+        // Day 1: the joined city's governor keeps +5 (Grow: its materials stay to build); the occupied city is in unrest.
+        long cityM = data.get(joined).orElseThrow().amount(M);
+        long townM = towns.ledger(town.id()).amount(M), townW = towns.ledger(town.id()).amount(W);
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        helper.assertTrue(loyalty.apply(joined) == 65, "A governor keeps +5: " + loyalty.apply(joined));
+        helper.assertTrue(loyalty.apply(occupied) == 46, "No governor in unrest: " + loyalty.apply(occupied));
+        helper.assertTrue(data.get(joined).orElseThrow().amount(M) > cityM, "Grow: the city raises materials for itself");
+        helper.assertTrue(towns.ledger(town.id()).amount(M) > townM, "and the town still gets its tribute");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) > townW, "The wealth still comes home");
+
+        // Sneak-use at the Hall: Grow -> Defend -> Trade.
+        var jc = data.get(joined).orElseThrow();
+        p.setShiftKeyDown(true);
+        dev.primordia.neoforge.civ.rival.Governors.forTestsHallUsed(p, jc, town, towns.onlineDays(town.id()));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.defends(server, joined, town), "Defend focus");
+        dev.primordia.neoforge.civ.rival.Governors.forTestsHallUsed(p, jc, town, towns.onlineDays(town.id()));
+        p.setShiftKeyDown(false);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(joined, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE, "Trade focus");
+
+        // Day 2 is still unrest (-4); on day 3 the occupied city gets its governor (-4 + 5).
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        helper.assertTrue(loyalty.apply(occupied) == 43, "Unrest for 2 days, then on day 3 its governor steadies it: " + loyalty.apply(occupied));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

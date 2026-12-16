@@ -441,6 +441,10 @@ public final class Towns {
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
         parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        int held = 0;
+        for (UUID id : rivals.atlas(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
         return String.join(" · ", parts);
