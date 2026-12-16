@@ -16,7 +16,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * server checks range, the tribe and who may do it.
  */
 public record TotemActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
-    public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3;
+    public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3, ABILITY = 4, DISBAND = 5;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     public static final Type<TotemActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_action"));

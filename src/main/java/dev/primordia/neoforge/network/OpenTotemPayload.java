@@ -22,11 +22,17 @@ import java.util.List;
 public record OpenTotemPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String ability,
                                int dna, int cost, int joining, int nestFood,
                                int population, int cap, int food, int foodCap, boolean starving, int freeLeft, long foundedDay,
-                               boolean chief, int hatchFood, int hatchDna, List<Member> members) implements CustomPacketPayload {
+                               boolean chief, int hatchFood, int hatchDna, List<Member> members, Card card) implements CustomPacketPayload {
     public static final Type<OpenTotemPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_totem"));
 
     /** One member row: kin or companion, and its health. */
     public record Member(String name, boolean kin, float health, float maxHealth) {}
+
+    /** The chief's consequence card: its name, ability and effect, and whether the ability may be used today. */
+    public record Card(String name, String ability, String effect, boolean ready) {
+        public static final Card NONE = new Card("", "", "", false);
+        public boolean held() { return !name.isEmpty(); }
+    }
 
     public static final StreamCodec<FriendlyByteBuf, OpenTotemPayload> STREAM_CODEC = StreamCodec.of(OpenTotemPayload::write, OpenTotemPayload::read);
 
@@ -58,6 +64,10 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
             b.writeFloat(x.health);
             b.writeFloat(x.maxHealth);
         }
+        b.writeUtf(m.card.name);
+        b.writeUtf(m.card.ability);
+        b.writeUtf(m.card.effect);
+        b.writeBoolean(m.card.ready);
     }
 
     static OpenTotemPayload read(FriendlyByteBuf b) {
@@ -74,8 +84,9 @@ public record OpenTotemPayload(BlockPos pos, boolean founded, String name, Strin
         int n = Math.min(b.readVarInt(), 64);
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < n; i++) members.add(new Member(b.readUtf(), b.readBoolean(), b.readFloat(), b.readFloat()));
+        Card card = new Card(b.readUtf(), b.readUtf(), b.readUtf(), b.readBoolean());
         return new OpenTotemPayload(pos, founded, name, refusal, style, ability, dna, cost, joining, nestFood, population, cap, food,
-                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members);
+                foodCap, starving, freeLeft, day, chief, hatchFood, hatchDna, members, card);
     }
 
     @Override

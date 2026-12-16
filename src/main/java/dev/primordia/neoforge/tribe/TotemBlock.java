@@ -166,10 +166,15 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     /** Carves both halves (the tribe was founded). */
     static void carve(Level level, BlockPos lower) {
+        carve(level, lower, true);
+    }
+
+    /** Carves both halves, or with {@code carved} false wears them back to plain wood (a disbanded tribe's ruin). */
+    static void carve(Level level, BlockPos lower, boolean carved) {
         BlockState s = level.getBlockState(lower);
-        if (s.getBlock() instanceof TotemBlock) level.setBlock(lower, s.setValue(CARVED, true), Block.UPDATE_ALL);
+        if (s.getBlock() instanceof TotemBlock) level.setBlock(lower, s.setValue(CARVED, carved), Block.UPDATE_ALL);
         BlockState u = level.getBlockState(lower.above());
-        if (u.getBlock() instanceof TotemBlock) level.setBlock(lower.above(), u.setValue(CARVED, true), Block.UPDATE_ALL);
+        if (u.getBlock() instanceof TotemBlock) level.setBlock(lower.above(), u.setValue(CARVED, carved), Block.UPDATE_ALL);
     }
 
     // ---- the two halves ---------------------------------------------------------------------------------------
@@ -213,7 +218,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     // ---- using it ---------------------------------------------------------------------------------------------
 
-    /** Food on a founded Totem goes into the tribe's store, at full value. */
+    /** Food on a founded Totem goes into the tribe's store, worth what Minecraft's hunger says ({@link Tribes#foodValue}). */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
@@ -222,7 +227,9 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())
             return ItemInteractionResult.SUCCESS;
         if (!mayLive(p, t)) return ItemInteractionResult.FAIL;
-        int stored = Tribes.storeFood(p.server, t.tribe().get(), food.nutrition());
+        int value = Tribes.foodValue(stack);
+        if (value <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int stored = Tribes.storeFood(p.server, t.tribe().get(), value);
         if (stored <= 0) {
             p.displayClientMessage(Component.literal("The tribe's food store is full."), true);
             return ItemInteractionResult.FAIL;
