@@ -51,6 +51,7 @@ public final class ClientJournal {
             case "ability4", "display4" -> PlayerFormClient.GLOW;
             default -> null;
         };
+        if (token.equals("sneak")) k = net.minecraft.client.Minecraft.getInstance().options.keyShift;
         return k == null ? token : k.getTranslatedKeyMessage().getString();
     }
 }
