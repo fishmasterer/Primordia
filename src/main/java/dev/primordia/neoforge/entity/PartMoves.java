@@ -1,0 +1,171 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.Kind;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Server side: the moves a wild creature's parts give it (deeper combat, step 2): crunch, gore sweep, double
+ * swipe, tail slam and stomp. Each runs through {@link CombatState} (tell, aim lock, strike, recovery) and hits
+ * everything hostile inside its {@link MoveRules#shape}, so a sidestep, a step back or a jump at the right moment
+ * avoids it. Which moves a body has comes from its parts' JSON, never from their models.
+ */
+final class PartMoves {
+    private final CreatureEntity c;
+    private final Map<Kind, Long> lastUsed = new EnumMap<>(Kind.class);
+    private Kind last = Kind.SNAP;
+    private int secondSwipe;
+    private long rearSoftUntil;
+
+    PartMoves(CreatureEntity c) { this.c = c; }
+
+    /** The move to make on a target in melee reach (SNAP when none of its part moves fits). */
+    Kind choose(LivingEntity t) {
+        var zone = MoveRules.zone(c.getYRot(), t.getX() - c.getX(), t.getZ() - c.getZ());
+        return MoveRules.chooseMelee(c.fight().moves(), zone, last, this::ready);
+    }
+
+    private boolean ready(Kind k) {
+        Long at = lastUsed.get(k);
+        return at == null || c.level().getGameTime() - at >= MoveRules.PART_MOVE_COOLDOWN;
+    }
+
+    /** Starts a part move's tell; the strike lands on whatever is in its shape when the tell ends. */
+    void start(Kind k) {
+        lastUsed.put(k, c.level().getGameTime());
+        last = k;
+        c.combat().tell(k, () -> strike(k));
+    }
+
+    /** A plain snap also counts as the last move, so two heavy moves can be back to back only with a snap between. */
+    void snapped() { last = Kind.SNAP; }
+
+    /** True for a moment after a tail slam: its rear is soft even when armoured. */
+    boolean rearExposed() { return c.level().getGameTime() < rearSoftUntil; }
+
+    /** Once per server tick, after the combat state. */
+    void tick() {
+        if (secondSwipe > 0 && --secondSwipe == 0) {
+            // Second swipe: a short step forward along the locked aim, then the same arc again.
+            double yaw = Math.toRadians(c.combat().lockedYaw());
+            c.setDeltaMovement(-Math.sin(yaw) * 0.3, c.getDeltaMovement().y, Math.cos(yaw) * 0.3);
+            c.hurtMarked = true;
+            area(Kind.DOUBLE_SWIPE);
+            c.combat().strikeDone();
+        }
+        if (c.combat().phase() == MoveRules.Phase.TELL) tellMarks();
+        else if (!c.combat().busy() && !c.isTame() && c.tickCount % 5 == 0) tailWatch();
+    }
+
+    /** Something hit it from behind: a body with a tail weapon answers with a slam (after its tell), not instantly. */
+    void hitFromBehind() {
+        if (!c.isTame() && !c.combat().busy() && c.fight().has(Kind.TAIL_SLAM) && ready(Kind.TAIL_SLAM)) start(Kind.TAIL_SLAM);
+    }
+
+    /** A wild body with a tail weapon slams anyone lingering behind it. */
+    private void tailWatch() {
+        if (c.getTarget() == null || !c.fight().has(Kind.TAIL_SLAM) || !ready(Kind.TAIL_SLAM)) return; // only in a fight
+        var shape = MoveRules.shape(Kind.TAIL_SLAM);
+        double r = c.getBbWidth() / 2 + shape.reach();
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r), this::isFoe)) {
+            if (MoveRules.zone(c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ()) == MoveRules.Zone.REAR
+                    && MoveRules.hits(Kind.TAIL_SLAM, c.getYRot(), e.getX() - c.getX(), e.getZ() - c.getZ(), e.getY() - c.getY(),
+                    c.getBbWidth() / 2, e.getBbWidth() / 2, e.onGround())) {
+                start(Kind.TAIL_SLAM);
+                return;
+            }
+        }
+    }
+
+    private void strike(Kind k) {
+        area(k);
+        if (k == Kind.DOUBLE_SWIPE) {
+            secondSwipe = MoveRules.SWIPE_GAP_TICKS; // the combat state waits in its strike phase for the second
+            return;
+        }
+        if (k == Kind.TAIL_SLAM) rearSoftUntil = c.level().getGameTime() + MoveRules.TAIL_SOFT_TICKS;
+        if (k == Kind.STOMP) stompDust();
+        c.combat().strikeDone();
+    }
+
+    /** Hits everything hostile inside the move's shape. */
+    private void area(Kind k) {
+        var shape = MoveRules.shape(k);
+        double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
+        double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
+        playStrikeSound(k);
+        boolean any = false;
+        for (LivingEntity e : c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1), this::isFoe)) {
+            double dx = e.getX() - c.getX(), dz = e.getZ() - c.getZ();
+            if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - c.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
+            if (!e.hurt(c.damageSources().mobAttack(c), (float) attack)) continue;
+            any = true;
+            Vec3 away = new Vec3(dx, 0, dz);
+            if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+            away = away.normalize();
+            e.knockback(shape.knockback(), -away.x, -away.z);
+            if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
+            e.hurtMarked = true;
+            if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
+                // Heavy hits shake the screen in step with the damage (the config toggle is applied client side).
+                double s = Math.max(0.15, Math.min(0.7, attack / 20));
+                dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(s));
+            }
+        }
+        if (any) c.setLastHurtMob(c.getTarget());
+    }
+
+    private boolean isFoe(LivingEntity e) {
+        if (e == c || !e.isAlive()) return false;
+        if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return e == c.getTarget();
+        return e == c.getTarget() || c.moves().isEnemy(e);
+    }
+
+    private void playStrikeSound(Kind k) {
+        switch (k) {
+            case CRUNCH -> c.playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8f, 1.3f);
+            case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
+            case TAIL_SLAM -> c.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.6f);
+            case STOMP -> c.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.6f);
+            default -> {}
+        }
+        if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM)) {
+            double yaw = Math.toRadians(c.combat().lockedYaw() + (k == Kind.TAIL_SLAM ? 180 : 0)), d = c.getBbWidth() / 2 + 1;
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, c.getX() - Math.sin(yaw) * d, c.getY(0.4), c.getZ() + Math.cos(yaw) * d, 1, 0, 0, 0, 0);
+        }
+    }
+
+    /** Ground marks while a stomp winds up: a ring of dust where it will land. */
+    private void tellMarks() {
+        if (c.combat().kind() != Kind.STOMP || c.tickCount % 3 != 0 || !(c.level() instanceof ServerLevel sl)) return;
+        double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
+        for (int i = 0; i < 20; i++) {
+            double a = i * Math.PI * 2 / 20;
+            sl.sendParticles(ParticleTypes.CLOUD, c.getX() + Math.cos(a) * r, c.getY() + 0.1, c.getZ() + Math.sin(a) * r, 1, 0.05, 0, 0.05, 0);
+        }
+    }
+
+    private void stompDust() {
+        if (!(c.level() instanceof ServerLevel sl)) return;
+        var ground = c.getBlockStateOn();
+        var dust = new BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? Blocks.DIRT.defaultBlockState() : ground);
+        double r = c.getBbWidth() / 2 + MoveRules.shape(Kind.STOMP).reach();
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI * 2 / 24;
+            sl.sendParticles(dust, c.getX() + Math.cos(a) * r * 0.7, c.getY() + 0.1, c.getZ() + Math.sin(a) * r * 0.7, 3, 0.2, 0.05, 0.2, 0.1);
+        }
+    }
+}

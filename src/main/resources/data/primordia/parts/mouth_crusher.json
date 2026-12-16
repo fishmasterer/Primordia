@@ -20,5 +20,8 @@
  "display": {
   "type": "primordia:call",
   "power": 1
- }
+ },
+ "moves": [
+  "primordia:crunch"
+ ]
 }

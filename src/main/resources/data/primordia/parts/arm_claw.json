@@ -14,5 +14,8 @@
  },
  "abilities": [
   "primordia:dig"
+ ],
+ "moves": [
+  "primordia:double_swipe"
  ]
 }

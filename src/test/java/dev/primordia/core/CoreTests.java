@@ -102,6 +102,7 @@ public final class CoreTests {
         lifeLayer();
         creatureTactics();
         moveRules();
+        partMovesAndSides();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -619,6 +620,93 @@ public final class CoreTests {
                 false, false, 1, false, false, true, new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,
                 dev.primordia.core.companion.MoveRules.Phase.RECOVERY, i / 8.0)));
         check("then drops it and goes spent", a.life(1).windup() < 0.1 && a.life(1).spent() > 0.9);
+    }
+
+    // ---- deeper combat, step 2: part moves and sides ------------------------------------------------------
+
+    static void partMovesAndSides() {
+        var K = dev.primordia.core.companion.MoveRules.Kind.class;
+        // Part JSON names moves; every shipped move id round-trips.
+        boolean ids = true;
+        for (var k : dev.primordia.core.companion.MoveRules.Kind.values()) ids &= dev.primordia.core.companion.MoveRules.Kind.byId(k.id()).orElse(null) == k;
+        check("every move has an id parts can name", ids && K != null);
+        var tusks = dev.primordia.core.companion.MoveRules.movesFor(java.util.Set.of(), List.of("primordia:gore_sweep", "primordia:not_yet", "primordia:gore_sweep"));
+        check("part moves join snap once each, unknown ids skipped", tusks.equals(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP)));
+        // Every shipped part move reads from the part JSON on disk.
+        java.util.Map<String, String> expect = java.util.Map.of("mouth_tusks", "primordia:gore_sweep", "mouth_crusher", "primordia:crunch",
+                "detail_horns", "primordia:charge", "arm_claw", "primordia:double_swipe", "detail_tail_club", "primordia:tail_slam",
+                "leg_stout", "primordia:stomp");
+        boolean onDisk = true;
+        for (var e : expect.entrySet()) {
+            try {
+                String json = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/data/primordia/parts/" + e.getKey() + ".json"));
+                onDisk &= json.contains("\"" + e.getValue() + "\"");
+            } catch (java.io.IOException ex) { onDisk = false; }
+        }
+        check("the shipped parts carry their moves in JSON", onDisk);
+
+        // The fairness rules hold for every move.
+        boolean fair = true;
+        for (var k : dev.primordia.core.companion.MoveRules.Kind.values()) {
+            var sh = dev.primordia.core.companion.MoveRules.shape(k);
+            if (sh.damage() > 1.0) fair &= k.weight != dev.primordia.core.companion.MoveRules.Weight.LIGHT;
+            if (sh.damage() >= 1.75) fair &= k.weight.tell >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell;
+        }
+        check("anything that hits harder than a plain bite has a heavy tell or longer", fair);
+
+        // Shapes: you can step out of every one. Yaw 0 faces +z; attacker radius 0.6, target 0.3.
+        check("gore sweep catches a wide front arc", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, 0, 1.6, 1.0, 0, 0.6, 0.3, true));
+        check("but not its rear or beyond its reach", !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, 0, 0, -2, 0, 0.6, 0.3, true)
+                && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, 0, 0, 4, 0, 0.6, 0.3, true));
+        check("crunch is narrow: a side step clears it", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.CRUNCH, 0, 0, 1.5, 0, 0.6, 0.3, true)
+                && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.CRUNCH, 0, 1.5, 0.8, 0, 0.6, 0.3, true));
+        check("tail slam hits behind, not in front", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0.5, -2, 0, 0.6, 0.3, true)
+                && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, 0, 0, 2, 0, 0.6, 0.3, true));
+        check("stomp: a jump clears the ring", dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0, 0.6, 0.3, true)
+                && !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 2, 2, 0.8, 0.6, 0.3, false));
+        check("stomp: outside the ring is safe", !dev.primordia.core.companion.MoveRules.hits(dev.primordia.core.companion.MoveRules.Kind.STOMP, 0, 4, 3, 0, 0.6, 0.3, true));
+        check("crunch, stomp and the charge get past a shield; the sweep doesn't",
+                dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.CRUNCH).breaksShield() && dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.STOMP).breaksShield()
+                        && dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.CHARGE).breaksShield() && !dev.primordia.core.companion.MoveRules.shape(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP).breaksShield());
+
+        // Choosing.
+        var body = List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Kind.STOMP, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM);
+        check("in front it uses a part move", dev.primordia.core.companion.MoveRules.chooseMelee(body, dev.primordia.core.companion.MoveRules.Zone.FRONT, dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP);
+        check("never the same heavy move twice in a row", dev.primordia.core.companion.MoveRules.chooseMelee(body, dev.primordia.core.companion.MoveRules.Zone.FRONT, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.STOMP);
+        check("recharging moves wait, and it snaps", dev.primordia.core.companion.MoveRules.chooseMelee(body, dev.primordia.core.companion.MoveRules.Zone.FRONT, dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> false) == dev.primordia.core.companion.MoveRules.Kind.SNAP);
+        check("behind it, the tail slams", dev.primordia.core.companion.MoveRules.chooseMelee(body, dev.primordia.core.companion.MoveRules.Zone.REAR, dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM);
+        check("no tail, nothing new behind", dev.primordia.core.companion.MoveRules.chooseMelee(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP), dev.primordia.core.companion.MoveRules.Zone.REAR, dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.SNAP);
+
+        // Sides.
+        var plain = dev.primordia.core.companion.MoveRules.Sides.PLAIN;
+        check("a plain body is soft at the rear", plain.hit(dev.primordia.core.companion.MoveRules.Zone.REAR, false, false) == dev.primordia.core.companion.MoveRules.HitKind.SOFT
+                && plain.hit(dev.primordia.core.companion.MoveRules.Zone.FRONT, false, false) == dev.primordia.core.companion.MoveRules.HitKind.PLAIN && plain.hit(dev.primordia.core.companion.MoveRules.Zone.SIDE, false, false) == dev.primordia.core.companion.MoveRules.HitKind.PLAIN);
+        var plated = dev.primordia.core.companion.MoveRules.Sides.of(java.util.Set.of(dev.primordia.core.companion.MoveRules.Guard.FRONT));
+        check("plates guard the front", plated.hit(dev.primordia.core.companion.MoveRules.Zone.FRONT, false, false) == dev.primordia.core.companion.MoveRules.HitKind.GUARDED
+                && plated.hit(dev.primordia.core.companion.MoveRules.Zone.REAR, false, false) == dev.primordia.core.companion.MoveRules.HitKind.SOFT);
+        var shelled = dev.primordia.core.companion.MoveRules.Sides.of(java.util.Set.of(dev.primordia.core.companion.MoveRules.Guard.REAR));
+        check("a shell guards the rear and moves the soft spot to the sides", shelled.hit(dev.primordia.core.companion.MoveRules.Zone.REAR, false, false) == dev.primordia.core.companion.MoveRules.HitKind.GUARDED
+                && shelled.hit(dev.primordia.core.companion.MoveRules.Zone.SIDE, false, false) == dev.primordia.core.companion.MoveRules.HitKind.SOFT);
+        var tank = dev.primordia.core.companion.MoveRules.Sides.of(java.util.Set.of(dev.primordia.core.companion.MoveRules.Guard.FRONT, dev.primordia.core.companion.MoveRules.Guard.REAR));
+        check("even a fully armoured body is open when spent", tank.hit(dev.primordia.core.companion.MoveRules.Zone.FRONT, true, false) == dev.primordia.core.companion.MoveRules.HitKind.OPEN);
+        check("after a tail slam the rear is soft, shell or not", shelled.hit(dev.primordia.core.companion.MoveRules.Zone.REAR, false, true) == dev.primordia.core.companion.MoveRules.HitKind.SOFT);
+        check("guarded takes less, soft more, open most", dev.primordia.core.companion.MoveRules.HitKind.GUARDED.multiplier < 1 && dev.primordia.core.companion.MoveRules.HitKind.SOFT.multiplier > 1
+                && dev.primordia.core.companion.MoveRules.HitKind.OPEN.multiplier > dev.primordia.core.companion.MoveRules.HitKind.SOFT.multiplier);
+        check("bite bites on the soft side and openings only", dev.primordia.core.companion.MoveRules.biteMultiplier(true, dev.primordia.core.companion.MoveRules.HitKind.SOFT) == 1.5
+                && dev.primordia.core.companion.MoveRules.biteMultiplier(true, dev.primordia.core.companion.MoveRules.HitKind.OPEN) == 1.5 && dev.primordia.core.companion.MoveRules.biteMultiplier(true, dev.primordia.core.companion.MoveRules.HitKind.GUARDED) == 1
+                && dev.primordia.core.companion.MoveRules.biteMultiplier(true, dev.primordia.core.companion.MoveRules.HitKind.PLAIN) == 1);
+
+        // A body's fight profile comes from its parts.
+        var lookup = (dev.primordia.core.part.PartLookup) id -> java.util.Optional.ofNullable(switch (id) {
+            case "t:tusks" -> new dev.primordia.core.part.PartDefinition(id, dev.primordia.core.part.PartSlot.MOUTH, 1, 1, dev.primordia.core.part.Stats.ZERO,
+                    java.util.Set.of(), 0.3, null, null, null, List.of("primordia:gore_sweep"), null);
+            case "t:plates" -> new dev.primordia.core.part.PartDefinition(id, dev.primordia.core.part.PartSlot.BODY, 1, 1, dev.primordia.core.part.Stats.ZERO,
+                    java.util.Set.of(), 0.3, null, null, null, List.of(), dev.primordia.core.companion.MoveRules.Guard.FRONT);
+            default -> null;
+        });
+        var g = genome(List.of(place("t:tusks", 1.0, 0, 1.0, false), place("t:plates", 0.5, 0, 1.0, false)));
+        var fb = dev.primordia.core.companion.MoveRules.Body.of(g, lookup);
+        check("a body's moves and sides come from its parts", fb.has(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP) && fb.sides().front() && !fb.sides().rear());
     }
 
     // ---- mesh --------------------------------------------------------------------------------------------

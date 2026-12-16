@@ -310,7 +310,8 @@ public final class CreatureLook {
         // high when celebrating.
         double tilt = 0.30 - 0.45 * (1 - life.health()) - 0.5 * life.hurt() - 0.35 * life.rest() + 0.2 * life.celebrate()
                 // Tells lift the tail like a cat's before it springs; a spent body lets it drop.
-                + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.4 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) - 0.35 * life.spent();
+                + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.4 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) - 0.35 * life.spent()
+                + 0.9 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP); // a tail slam's tell: the tail goes high
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
         double glee = Math.max(life.celebrate(), 0.7 * life.happy());
         Vec3 tailEnd = joint;
@@ -362,7 +363,8 @@ public final class CreatureLook {
                 + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
                 // Tells: rear the head back to bite, drop it low to charge, level it to pounce. Spent: droop and pant.
                 - 0.45 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.6 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
-                + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent();
+                + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
+                - 0.3 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE);
         yaw = yaw * (1 - life.rest()) + 0.35 * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t); // dazed: the head wobbles
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right

@@ -17,5 +17,9 @@
  "display": {
   "type": "primordia:dance",
   "power": 1
- }
+ },
+ "moves": [
+  "primordia:stomp"
+ ],
+ "guard": "front"
 }

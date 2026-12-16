@@ -1,7 +1,9 @@
 package dev.primordia.core.companion;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -45,11 +47,15 @@ public final class MoveRules {
     }
 
     /** What the body shows during the tell, one pose per move family (read by the animator). */
-    public enum Pose { NONE, REAR_BACK, CROUCH, HEAD_LOW }
+    public enum Pose { NONE, REAR_BACK, CROUCH, HEAD_LOW, SWIPE, TAIL_HIGH, REAR_UP }
 
     public enum Phase { NONE, TELL, STRIKE, RECOVERY, STUNNED }
 
-    /** The moves of step 1. Step 2 adds the part moves (gore sweep, charge for horns, double swipe and so on). */
+    /**
+     * Every move. Step 1 made snap, lunge, pounce, spit, roar and the charge; step 2 added the part moves (crunch,
+     * gore sweep, double swipe, tail slam, stomp) and gave the charge to horned bodies. New kinds go at the end: the
+     * ordinal is synced to clients.
+     */
     public enum Kind {
         /** Any mouth: a quick bite in a narrow cone in front. */
         SNAP(Weight.LIGHT, Pose.REAR_BACK),
@@ -61,8 +67,18 @@ public final class MoveRules {
         SPIT(Weight.LIGHT, Pose.REAR_BACK),
         /** Frills and spikes: a roar that slows and pushes. */
         ROAR(Weight.LIGHT, Pose.REAR_BACK),
-        /** The apex's signature: paws the ground, runs a straight line, stuns itself on a wall. */
-        CHARGE(Weight.SIGNATURE, Pose.HEAD_LOW);
+        /** Horns and the apex: paws the ground, runs a straight line, stuns itself on a wall. */
+        CHARGE(Weight.SIGNATURE, Pose.HEAD_LOW),
+        /** Crusher jaws: a narrow cone for 1.75x that knocks a raised shield aside like an axe. Don't block it. */
+        CRUNCH(Weight.HEAVY, Pose.REAR_BACK),
+        /** Tusks: a wide 150 degree arc in front that throws you up and back. Be at its side or behind it. */
+        GORE_SWEEP(Weight.HEAVY, Pose.HEAD_LOW),
+        /** Claws: two 120 degree swipes ten ticks apart, a short step forward on the second. Back off twice. */
+        DOUBLE_SWIPE(Weight.LIGHT, Pose.SWIPE),
+        /** Tail club, blade or spikes: the tail lifts, then slams a 180 degree arc behind. Its rear is soft after. */
+        TAIL_SLAM(Weight.HEAVY, Pose.TAIL_HIGH),
+        /** Stout or armoured legs: rears up, then a ring along the ground. Jump as it lands, or be outside it. */
+        STOMP(Weight.HEAVY, Pose.REAR_UP);
 
         public final Weight weight;
         public final Pose pose;
@@ -72,11 +88,104 @@ public final class MoveRules {
             this.pose = pose;
         }
 
+        /** The id parts use for this move in their JSON {@code "moves"} list, e.g. "primordia:gore_sweep". */
+        public String id() {
+            return "primordia:" + name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        public static java.util.Optional<Kind> byId(String id) {
+            for (Kind k : values()) if (k.id().equals(id)) return java.util.Optional.of(k);
+            return java.util.Optional.empty();
+        }
+
         public static Kind of(int ordinal) {
             Kind[] all = values();
             return ordinal >= 0 && ordinal < all.length ? all[ordinal] : SNAP;
         }
     }
+
+    // ---- shapes -------------------------------------------------------------------------------------------
+
+    public enum Area { CONE, REAR_ARC, RING, LINE }
+
+    /**
+     * Where a move hits and how hard.
+     *
+     * @param area        cone in front, arc behind, ring round the body, or a line ahead
+     * @param angle       full width of a cone or arc, degrees
+     * @param reach       how far past the edge of the attacker's body it reaches, blocks (the ring's radius)
+     * @param damage      times the creature's attack
+     * @param knockback   push away from the attacker (vanilla knockback units)
+     * @param lift        upward throw, blocks per tick
+     * @param breaksShield a raised shield doesn't stop it: the shield is knocked aside, as an axe does
+     */
+    public record Shape(Area area, double angle, double reach, double damage, double knockback, double lift, boolean breaksShield) {}
+
+    /** The shape of each part move (step 2). Step 1 moves keep their own handling. */
+    public static Shape shape(Kind k) {
+        return switch (k) {
+            case CRUNCH -> new Shape(Area.CONE, 60, 1.5, 1.75, 0.4, 0, true);
+            case GORE_SWEEP -> new Shape(Area.CONE, 150, 2.2, 1.5, 1.2, 0.45, false);
+            case DOUBLE_SWIPE -> new Shape(Area.CONE, 120, 1.7, 1.0, 0.3, 0, false);
+            case TAIL_SLAM -> new Shape(Area.REAR_ARC, 180, 2.2, 1.5, 1.4, 0.2, false);
+            case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true);
+            case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true);
+            default -> new Shape(Area.CONE, SNAP_CONE, 1.0, 1.0, 0.4, 0, false);
+        };
+    }
+
+    /** Ticks between the two swipes of a double swipe. */
+    public static final int SWIPE_GAP_TICKS = 10;
+    /** How long a part move waits before it can be used again, ticks (the charge has its own). */
+    public static final int PART_MOVE_COOLDOWN = 80;
+    /** After a tail slam the creature's rear is soft for this long, ticks. */
+    public static final int TAIL_SOFT_TICKS = 60;
+    /** A stomp misses anyone this high off the ground as it lands (jumped). */
+    public static final double STOMP_JUMP_CLEARANCE = 0.4;
+
+    /**
+     * True if a target is caught by a move. {@code (dx, dz)} is from the attacker's centre to the target's,
+     * {@code dy} how far the target's feet are above the attacker's.
+     */
+    public static boolean hits(Kind k, double yawDeg, double dx, double dz, double dy, double attackerRadius, double targetRadius,
+                               boolean targetOnGround) {
+        Shape s = shape(k);
+        double dist = Math.hypot(dx, dz);
+        if (dist - targetRadius > attackerRadius + s.reach()) return false;
+        if (Math.abs(dy) > 2.5) return false;
+        return switch (s.area()) {
+            case CONE -> inCone(yawDeg, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
+            case REAR_ARC -> inCone(yawDeg + 180, dx, dz, s.angle(), targetRadius, attackerRadius * 0.5);
+            case RING -> targetOnGround || dy < STOMP_JUMP_CLEARANCE;
+            case LINE -> onLine(yawDeg, dx, dz, attackerRadius + s.reach() + 1, attackerRadius + targetRadius);
+        };
+    }
+
+    /**
+     * Picks the move to make on a target already in melee reach: the tail slam if the target is behind and the
+     * body has one; otherwise a ready part move that isn't the heavy move it just made (never the same heavy move
+     * twice in a row), else a plain snap. Moves keep their order in {@code moves}, which follows the parts.
+     *
+     * @param moves     what the body has ({@link #movesFor})
+     * @param targetAt  where the target stands relative to the body's facing
+     * @param last      the move it made last (SNAP when none)
+     * @param ready     whether a move's recharge is over
+     */
+    public static Kind chooseMelee(List<Kind> moves, Zone targetAt, Kind last, java.util.function.Predicate<Kind> ready) {
+        if (targetAt == Zone.REAR) {
+            return moves.contains(Kind.TAIL_SLAM) && ready.test(Kind.TAIL_SLAM) ? Kind.TAIL_SLAM : Kind.SNAP;
+        }
+        for (Kind k : moves) {
+            if (!MELEE_PART_MOVES.contains(k) || k == Kind.TAIL_SLAM || !ready.test(k)) continue;
+            if (k == last && k.weight != Weight.LIGHT) continue;
+            return k;
+        }
+        return Kind.SNAP;
+    }
+
+    /** Part moves made from melee range (the charge is made from further off). */
+    public static final Set<Kind> MELEE_PART_MOVES = java.util.EnumSet.of(Kind.CRUNCH, Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE,
+            Kind.TAIL_SLAM, Kind.STOMP);
 
     /** The creature stops turning this many ticks before the strike: its aim is locked. */
     public static final int AIM_LOCK_TICKS = 4;
@@ -100,6 +209,23 @@ public final class MoveRules {
      * pounce instead of lunging; a spit gland spits; intimidating parts roar. The apex charge comes from its rank.
      */
     public static List<Kind> movesFor(Set<String> abilities) {
+        return movesFor(abilities, List.of());
+    }
+
+    /**
+     * As above, plus the moves the parts name in their JSON ({@code "moves": ["primordia:gore_sweep"]}), in part
+     * order, each once. Unknown ids are skipped, so a datapack can name moves a later version adds.
+     */
+    public static List<Kind> movesFor(Set<String> abilities, List<String> partMoves) {
+        List<Kind> out = new ArrayList<>();
+        for (String id : partMoves) byId(id).filter(k -> !out.contains(k)).ifPresent(out::add);
+        out.addAll(0, baseMoves(abilities));
+        return List.copyOf(new java.util.LinkedHashSet<>(out));
+    }
+
+    private static Optional<Kind> byId(String id) { return Kind.byId(id); }
+
+    private static List<Kind> baseMoves(Set<String> abilities) {
         List<Kind> out = new ArrayList<>();
         out.add(Kind.SNAP);
         if (abilities.contains(Abilities.POUNCE)) out.add(Kind.POUNCE);
@@ -184,19 +310,102 @@ public final class MoveRules {
         return across <= halfWidth;
     }
 
+    // ---- guarded and soft sides (step 2) ------------------------------------------------------------------
+
+    /** Which side of the body a part armours. Parts name it in their JSON: {@code "guard": "front"}. */
+    public enum Guard {
+        NONE, FRONT, REAR;
+
+        public static Guard parse(String s) {
+            for (Guard g : values()) if (g.name().equalsIgnoreCase(s)) return g;
+            return NONE;
+        }
+    }
+
+    /** How a hit landed, which sets its damage and its sound. */
+    public enum HitKind {
+        /** On an armoured side: clank and sparks. */
+        GUARDED(0.7),
+        PLAIN(1.0),
+        /** On the soft side: a thud and a crit burst. */
+        SOFT(1.25),
+        /** On a spent or stunned body: guards are off. */
+        OPEN(OPEN_MULTIPLIER);
+
+        public final double multiplier;
+
+        HitKind(double multiplier) { this.multiplier = multiplier; }
+    }
+
+    /**
+     * A body's guarded and soft sides, from its parts. A plain body is soft at the rear. Plates and armoured legs
+     * guard the front; a shell or back spikes guard the rear, and then the sides become the soft spot. The same
+     * rule covers wild creatures and the body you play.
+     */
+    public record Sides(boolean front, boolean rear) {
+        public static final Sides PLAIN = new Sides(false, false);
+
+        public static Sides of(Collection<Guard> guards) {
+            return new Sides(guards.contains(Guard.FRONT), guards.contains(Guard.REAR));
+        }
+
+        /** The soft zone: the rear, or the sides when the rear is armoured. */
+        public Zone soft() {
+            return rear ? Zone.SIDE : Zone.REAR;
+        }
+
+        /**
+         * How a hit from {@code zone} lands. An open body takes everything as open; a tail that just slammed
+         * leaves the rear soft even when it is armoured.
+         */
+        public HitKind hit(Zone zone, boolean open, boolean rearExposed) {
+            if (open) return HitKind.OPEN;
+            if (zone == Zone.REAR && rearExposed) return HitKind.SOFT;
+            if ((zone == Zone.FRONT && front) || (zone == Zone.REAR && rear)) return HitKind.GUARDED;
+            if (zone == soft()) return HitKind.SOFT;
+            return HitKind.PLAIN;
+        }
+    }
+
+    /** What a body brings to a fight: its moves and its sides, from its parts. */
+    public record Body(List<Kind> moves, Sides sides) {
+        public static final Body PLAIN = new Body(List.of(Kind.SNAP), Sides.PLAIN);
+
+        public static Body of(dev.primordia.core.genome.Genome genome, dev.primordia.core.part.PartLookup parts) {
+            Set<String> abilities = new java.util.HashSet<>();
+            List<String> moves = new ArrayList<>();
+            java.util.EnumSet<Guard> guards = java.util.EnumSet.noneOf(Guard.class);
+            for (var p : genome.parts()) {
+                var def = parts.get(p.partId()).orElse(null);
+                if (def == null) continue;
+                abilities.addAll(def.abilities());
+                moves.addAll(def.moves());
+                guards.add(def.guard());
+            }
+            return new Body(movesFor(abilities, moves), Sides.of(guards));
+        }
+
+        public boolean has(Kind k) { return moves.contains(k); }
+    }
+
     // ---- skill-based bite ---------------------------------------------------------------------------------
 
-    /** Bite parts (fangs, crusher) on a hit that lands on an open target or from behind. */
+    /** Bite parts (fangs, crusher) on a hit that lands on an open target or its soft side. */
     public static final double BITE_MULTIPLIER = CompanionRules.BITE_MULTIPLIER;
 
     /**
      * The bite bonus is earned, not rolled (decided 16 Dec 2026, replacing the 30% chance): a body with bite parts
-     * does {@link #BITE_MULTIPLIER}x when the target is open (spent or stunned) or the hit comes from behind it.
-     * The same rule holds for creatures biting you, so your own rear is your soft side too.
+     * does {@link #BITE_MULTIPLIER}x when the hit is soft or open. The same rule holds for creatures biting you, so
+     * your own soft side is a weak spot too.
      */
-    public static double biteMultiplier(boolean hasBite, boolean targetOpen, Zone fromWhere) {
+    public static double biteMultiplier(boolean hasBite, HitKind hit) {
         if (!hasBite) return 1;
-        return targetOpen || fromWhere == Zone.REAR ? BITE_MULTIPLIER : 1;
+        return hit == HitKind.OPEN || hit == HitKind.SOFT ? BITE_MULTIPLIER : 1;
+    }
+
+    /** Step 1's form: open, or from behind a plain body. */
+    public static double biteMultiplier(boolean hasBite, boolean targetOpen, Zone fromWhere) {
+        return biteMultiplier(hasBite, Sides.PLAIN.hit(fromWhere, targetOpen, false));
     }
 
     static double wrap(double deg) {

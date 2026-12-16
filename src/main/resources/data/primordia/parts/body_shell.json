@@ -14,5 +14,6 @@
   "type": "loot",
   "loot_table": "minecraft:chests/shipwreck_supply",
   "chance": 0.5
- }
+ },
+ "guard": "rear"
 }

@@ -20,5 +20,8 @@
  },
  "abilities": [
   "primordia:tail_swipe"
+ ],
+ "moves": [
+  "primordia:tail_slam"
  ]
 }

@@ -1260,6 +1260,10 @@ public final class CreatureGameTests {
         helper.onEachTick(() -> {
             long now = helper.getTick();
             if (idle[0] < 0) {
+                // Face the pig, so the plain hit lands on the front (the rear is soft).
+                float face = (float) dev.primordia.core.companion.MoveRules.yawToward(pig.getX() - c.getX(), pig.getZ() - c.getZ());
+                c.setYRot(face);
+                c.setYBodyRot(face);
                 float before = c.getHealth();
                 c.hurt(source, 4);
                 idle[0] = before - c.getHealth();
@@ -1354,7 +1358,9 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor", batch = "hooks")
     public static void tailClubSwipesOnlyBehind(GameTestHelper helper) {
+        // A pack member's tail club still answers at once (it fights mobs, never players); wild ones slam after a tell.
         CreatureEntity c = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
+        c.tame(helper.makeMockServerPlayerInLevel());
         net.minecraft.world.phys.Vec3 cp = c.position();
         var front = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() + 1.5);
         float fBefore = front.getHealth();
@@ -1367,6 +1373,70 @@ public final class CreatureGameTests {
         helper.assertTrue(back.getHealth() < bBefore, "No swipe from behind");
         helper.assertTrue(back.getDeltaMovement().z < 0, "Swipe didn't knock it away: " + back.getDeltaMovement());
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "hooks", timeoutTicks = 60)
+    public static void platesGuardTheFrontAndTheRearIsSoft(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:body_plates", 0.5, 0, false);
+        net.minecraft.world.phys.Vec3 cp = c.position();
+        double rx = cp.x - helper.absolutePos(BlockPos.ZERO).getX(), rz = cp.z - helper.absolutePos(BlockPos.ZERO).getZ();
+        var front = zombieAt(helper, rx, rz + 1.5);
+        var back = zombieAt(helper, rx, rz - 1.5);
+        float face = (float) dev.primordia.core.companion.MoveRules.yawToward(front.getX() - c.getX(), front.getZ() - c.getZ());
+        c.setYRot(face);
+        c.setYBodyRot(face);
+        helper.assertTrue(c.fight().sides().front(), "Plates don't guard the front");
+        float h0 = c.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(front), 6);
+        float fromFront = h0 - c.getHealth();
+        c.invulnerableTime = 0;
+        float h1 = c.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(back), 6);
+        float fromBack = h1 - c.getHealth();
+        helper.assertTrue(fromFront > 0 && fromBack > fromFront * 1.5f, "Front took " + fromFront + ", rear " + fromBack);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 200)
+    public static void tuskedCreatureGoresAfterATell(GameTestHelper helper) {
+        // A body whose only part move is the tusks' (the hexapod's stout legs and crusher would stomp and crunch first).
+        clearArena(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 0));
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("biped").apply(java.util.UUID.randomUUID());
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.removeIf(pl -> pl.partId().startsWith("primordia:mouth_"));
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:mouth_tusks", 1.0, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        c.setGenome(g.withParts(parts));
+        var pig = dummyAt(helper, 2);
+        c.setTarget(pig);
+        float full = pig.getHealth();
+        boolean[] told = new boolean[1];
+        helper.onEachTick(() -> {
+            if (c.isWindingUp() && c.combatKind() == dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP) told[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.fight().has(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP), "Tusks gave no gore sweep");
+            helper.assertTrue(told[0], "No gore sweep tell yet");
+            helper.assertTrue(pig.getHealth() < full, "The sweep never landed");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "hooks", timeoutTicks = 100)
+    public static void wildTailClubSlamsAfterATell(GameTestHelper helper) {
+        CreatureEntity c = withPart(helper, "primordia:detail_tail_club", 0.0, 0, false);
+        net.minecraft.world.phys.Vec3 cp = c.position();
+        var back = zombieAt(helper, cp.x - helper.absolutePos(BlockPos.ZERO).getX(), cp.z - helper.absolutePos(BlockPos.ZERO).getZ() - 1.5);
+        c.setTarget(back);
+        float before = back.getHealth();
+        c.hurt(helper.getLevel().damageSources().mobAttack(back), 1);
+        helper.assertTrue(back.getHealth() == before, "A wild tail club swiped with no tell");
+        helper.assertTrue(c.isWindingUp() && c.combatKind() == dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, "No tail slam tell");
+        long told = helper.getTick();
+        helper.succeedWhen(() -> {
+            helper.assertTrue(back.getHealth() < before, "The slam never landed");
+            helper.assertTrue(helper.getTick() - told >= dev.primordia.core.companion.MoveRules.Weight.HEAVY.tell - 1, "Slammed before the tell ended");
+            helper.assertTrue(c.rearExposed(), "Its rear isn't soft after the slam");
+        });
     }
 
     @GameTest(template = "floor", batch = "hooks", timeoutTicks = 120)

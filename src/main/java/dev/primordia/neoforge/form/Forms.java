@@ -110,6 +110,12 @@ public final class Forms {
         return genome(player).map(g -> StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
     }
 
+    /** The moves and guarded sides of the body a player plays (plain for a normal player). */
+    public static dev.primordia.core.companion.MoveRules.Body fight(Player player) {
+        return genome(player).map(g -> dev.primordia.core.companion.MoveRules.Body.of(g, PartDataLoader.INSTANCE))
+                .orElse(dev.primordia.core.companion.MoveRules.Body.PLAIN);
+    }
+
     public static boolean has(Player player, String ability) {
         return abilities(player).contains(ability);
     }
@@ -366,8 +372,15 @@ public final class Forms {
             e.setCanceled(true);
             return;
         }
-        if (e.getEntity() instanceof ServerPlayer victim && isEvolved(victim) && e.getAmount() > 0)
+        if (e.getEntity() instanceof ServerPlayer victim && isEvolved(victim) && e.getAmount() > 0) {
+            // Your body has guarded and soft sides too: plates and armoured legs take the front, a shell the back.
+            var hit = dev.primordia.neoforge.entity.HitSides.of(victim, e.getSource());
+            if (hit != null && hit != dev.primordia.core.companion.MoveRules.HitKind.PLAIN) {
+                e.setAmount((float) (e.getAmount() * hit.multiplier));
+                dev.primordia.neoforge.entity.HitSides.feedback(victim, hit, e.getSource());
+            }
             dev.primordia.neoforge.entity.PartHooks.onHurt(victim, abilities(victim), e.getSource());
+        }
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
             // Bite is skill, not luck (decided 16 Dec 2026): it lands on an open creature or from behind.
