@@ -15,6 +15,10 @@ public final class SwimNames {
     private static final String[] COLOURS = {"Crimson", "Amber", "Golden", "Moss", "Jade", "Teal", "Azure", "Indigo", "Violet", "Rose"};
 
     public static String of(Genome g) {
+        // The kinds that arrive with growth keep their kind name, so the chat line that announces one matches what
+        // you then meet: a colour and the name ("Amber Stingbell"). The Gulper is one of a kind and has no colour.
+        for (MicroSwimmers.Kind k : MicroSwimmers.Kind.values())
+            if (k.fromStep > 0 && k.name.equals(g.name())) return k == MicroSwimmers.Kind.GULPER ? k.name : colour(g.paint().base()) + " " + k.name;
         boolean hunter = has(g, "mouth_fangs");
         String root = has(g, "eyes_stalk") ? "Stalk" : has(g, "eyes_compound") ? "Gem" : has(g, "mouth_filter") ? "Sieve"
                 : has(g, "spikes_back") ? "Spine" : has(g, "fin_dorsal") ? (hunter ? "Sail" : "Crest") : has(g, "fin_side") ? "Wing"

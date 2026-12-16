@@ -55,7 +55,9 @@ Each new kind is announced when you reach its step. 6 micro-swimmers live around
 a sinking **carcass** (meat), picked by what its mouth eats (omnivores get a carcass a third of the time). It keeps
 8 bits around itself, gives 30 in all, and moves on after 90 seconds or when left 48 blocks behind. Its glow shows
 from 12 blocks plus the eyes: basic +6, stalk +10, compound +14, a second pair a little more. Grazers gather there,
-and hunters follow them. Kelp beds count too: a shed drops one bit per food plant found, up to 3.
+and hunters follow them. A hatchling's (steps 0 and 1) spot is closer, 6 to 12 blocks. Kelp beds count too: a shed
+drops one bit per food plant found, up to 3, looking as far as 6 blocks below you so a deep seabed still feeds you.
+In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
 
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.

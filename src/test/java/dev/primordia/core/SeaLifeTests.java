@@ -73,6 +73,9 @@ public final class SeaLifeTests {
                 if (!TidePoolTests.valid(g) && i == 0) System.out.println("  invalid " + k);
             }
         check("every kind's designs are valid bodies", valid);
+        String bell = dev.primordia.core.tidepool.SwimNames.of(MicroSwimmers.design(Kind.STINGBELL, rng));
+        check("new kinds keep their name with a colour (" + bell + ")", bell.endsWith(" Stingbell") && bell.split(" ").length == 2);
+        check("the Gulper is just the Gulper", dev.primordia.core.tidepool.SwimNames.of(MicroSwimmers.design(Kind.GULPER, rng)).equals("Gulper"));
         check("every kind is made only of swim parts", swim);
         check("grazers eat plants, hunters eat meat", diet);
     }
