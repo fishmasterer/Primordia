@@ -1,1 +1,10 @@
-{ "variants": { "": { "model": "primordia:block/rival_totem" } } }
+{
+  "variants": {
+    "half=lower": {
+      "model": "primordia:block/rival_totem_lower"
+    },
+    "half=upper": {
+      "model": "primordia:block/rival_totem_upper"
+    }
+  }
+}

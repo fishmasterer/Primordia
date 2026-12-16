@@ -449,6 +449,7 @@ public final class TribeHuts {
         WorkData.get(p.server).setDirty();
         TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
+        Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
         level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
         int total = HutRules.paidWith(bp.get().cost()).values().stream().mapToInt(Integer::intValue).sum();
         p.sendSystemMessage(Component.literal(k.get().title() + " staked. Builders take its " + total

@@ -107,6 +107,8 @@ public final class HutRules {
      */
     public static String substitute(String itemId) {
         if (PAINTED.contains(itemId)) return "minecraft:oak_planks";
+        // Hut furniture (a Den's barrel and work bench) is made on site from planks too.
+        if (itemId.equals("minecraft:barrel") || itemId.equals("minecraft:crafting_table")) return "minecraft:oak_planks";
         if (itemId.endsWith("_stairs") && WOODS.stream().anyMatch(w -> itemId.equals("minecraft:" + w + "_stairs"))) return itemId.replace("_stairs", "_planks");
         if (itemId.endsWith("_slab") && !itemId.contains("stone") && !itemId.contains("brick")) return itemId.replace("_slab", "_planks");
         if (itemId.endsWith("_fence") && !itemId.contains("nether_brick")) return itemId.replace("_fence", "_planks");

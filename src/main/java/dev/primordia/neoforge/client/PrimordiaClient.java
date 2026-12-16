@@ -11,6 +11,11 @@ public final class PrimordiaClient {
     private PrimordiaClient() {}
 
     @SubscribeEvent
+    public static void menuScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(Primordia.TOTEM_STORES_MENU.get(), TotemStoresScreen::new);
+    }
+
+    @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Primordia.CREATURE.get(), CreatureRenderer::new);
         event.registerEntityRenderer(Primordia.MICRO_SWIMMER.get(), microRenderer());

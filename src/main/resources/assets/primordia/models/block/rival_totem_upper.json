@@ -1,0 +1,15 @@
+{
+  "parent": "primordia:block/totem_upper_carved_raid",
+  "textures": {
+    "particle": "primordia:block/rival_totem_side",
+    "post": "primordia:block/rival_totem_side",
+    "post_top": "primordia:block/rival_totem_top",
+    "foot": "primordia:block/rival_totem_foot",
+    "bark": "primordia:block/rival_totem_bark",
+    "band": "primordia:block/rival_totem_band",
+    "face": "primordia:block/rival_totem_face",
+    "paint": "primordia:block/rival_totem_paint",
+    "feathers": "primordia:block/rival_totem_feathers",
+    "feathers_painted": "primordia:block/rival_totem_feathers_painted"
+  }
+}

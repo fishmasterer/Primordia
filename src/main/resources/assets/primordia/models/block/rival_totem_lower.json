@@ -1,0 +1,11 @@
+{
+  "parent": "primordia:block/totem_lower_carved",
+  "textures": {
+    "particle": "primordia:block/rival_totem_side",
+    "post": "primordia:block/rival_totem_side",
+    "post_top": "primordia:block/rival_totem_top",
+    "foot": "primordia:block/rival_totem_foot",
+    "bark": "primordia:block/rival_totem_bark",
+    "band": "primordia:block/rival_totem_band"
+  }
+}

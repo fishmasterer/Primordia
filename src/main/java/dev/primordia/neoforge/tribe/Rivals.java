@@ -203,8 +203,8 @@ public final class Rivals {
     /** A camp site: fit to build on, unfit (sea, river, someone's build, another camp), or not loaded enough to tell. */
     public enum Site { GOOD, BAD, UNKNOWN }
 
-    /** The camp's half-width (the blueprint is 9 by 9) and how close two camps may be. */
-    static final int CAMP_HALF = 4, CAMP_SPACING = 24;
+    /** The camp's half-width (the blueprint is 15 by 15) and how close two camps may be. */
+    static final int CAMP_HALF = 7, CAMP_SPACING = 32;
 
     static boolean wetBiome(Holder<Biome> b) {
         return b.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || b.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN)
@@ -280,14 +280,78 @@ public final class Rivals {
             return level.hasChunkAt(new BlockPos(xz[0], 0, xz[1])) && site(server, level, moved, xz[0], xz[1]) == Site.GOOD
                     ? buildCamp(server, moved) : moved;
         }
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, r.camp().x(), r.camp().z());
+        int y = groundY(level, r.camp().x(), r.camp().z());
         BlockPos at = new BlockPos(r.camp().x(), y, r.camp().z());
         var camp = dev.primordia.neoforge.work.Blueprints.get(CAMP_BLUEPRINT);
-        if (camp.isPresent()) dev.primordia.neoforge.work.Building.placeAll(level, camp.get(), at, Math.floorMod(r.id().hashCode(), 4));
-        level.setBlockAndUpdate(at, Primordia.RIVAL_TOTEM.get().defaultBlockState());
+        int turns = Math.floorMod(r.id().hashCode(), 4);
+        if (camp.isPresent()) {
+            // Fell the trees and level the ground first, so no trunk cuts a hut or floats over its roof (0.19.0 playtest).
+            dev.primordia.neoforge.work.Building.clearTrees(level, camp.get(), at, turns);
+            levelGround(level, at, CAMP_HALF);
+            dev.primordia.neoforge.work.Building.placeAll(level, camp.get(), at, turns);
+            stockBarrels(level, at, CAMP_HALF, r.seed());
+        }
+        RivalTotemBlock.place(level, at);
         BlockPos store = at.east(2);
         if (camp.isEmpty() && level.getBlockState(store).canBeReplaced()) level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
         return r.placedAt(y);
+    }
+
+    /** The ground under any trees: the top block that isn't a log or leaves. */
+    static int groundY(ServerLevel level, int x, int z) {
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y - 1, z);
+        while (at.getY() > level.getMinBuildHeight() && (dev.primordia.neoforge.work.Building.treePart(level.getBlockState(at))
+                || level.getBlockState(at).canBeReplaced() && level.getFluidState(at).isEmpty())) at.move(0, -1, 0);
+        return at.getY() + 1;
+    }
+
+    /**
+     * Levels a camp's square: natural ground standing above the camp's floor is dug away (a few blocks up) and gaps
+     * under it filled with dirt (a few blocks down), so a camp on choppy ground sits flat instead of being cut into
+     * the slope.
+     */
+    static void levelGround(ServerLevel level, BlockPos at, int half) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -half; dx <= half; dx++)
+            for (int dz = -half; dz <= half; dz++) {
+                if (dx * dx + dz * dz > (half + 0.5) * (half + 0.5)) continue; // the camp is round
+                for (int dy = 0; dy <= 6; dy++) {
+                    p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
+                    var st = level.getBlockState(p);
+                    if (!st.isAir() && !built(level, p)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                }
+                for (int dy = 1; dy <= 4; dy++) {
+                    p.set(at.getX() + dx, at.getY() - dy, at.getZ() + dz);
+                    var st = level.getBlockState(p);
+                    if (st.isAir() || st.canBeReplaced() || !level.getFluidState(p).isEmpty())
+                        level.setBlock(p, Blocks.DIRT.defaultBlockState(), 2);
+                    else break;
+                }
+            }
+    }
+
+    /**
+     * Fills the camp's barrels with what a tribe keeps: food, bones, feathers, string and the odd flint (0.19.0
+     * playtest: "barrels could be lootable"). Taking from them is stealing like sneaking at the Totem, only quieter.
+     */
+    static void stockBarrels(ServerLevel level, BlockPos at, int half, long seed) {
+        var rng = net.minecraft.util.RandomSource.create(seed ^ at.asLong());
+        net.minecraft.world.item.Item[] food = {net.minecraft.world.item.Items.SWEET_BERRIES, net.minecraft.world.item.Items.APPLE,
+                net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.COOKED_MUTTON, net.minecraft.world.item.Items.DRIED_KELP,
+                net.minecraft.world.item.Items.CARROT, net.minecraft.world.item.Items.POTATO, net.minecraft.world.item.Items.COOKED_COD};
+        net.minecraft.world.item.Item[] goods = {net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.FEATHER,
+                net.minecraft.world.item.Items.STRING, net.minecraft.world.item.Items.FLINT, net.minecraft.world.item.Items.LEATHER,
+                net.minecraft.world.item.Items.STICK, net.minecraft.world.item.Items.WHEAT};
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-half, -1, -half), at.offset(half, 3, half))) {
+            if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel)) continue;
+            int stacks = 3 + rng.nextInt(3);
+            for (int i = 0; i < stacks; i++) {
+                boolean isFood = rng.nextInt(3) > 0;
+                var item = isFood ? food[rng.nextInt(food.length)] : goods[rng.nextInt(goods.length)];
+                barrel.setItem(rng.nextInt(barrel.getContainerSize()), new net.minecraft.world.item.ItemStack(item, 2 + rng.nextInt(isFood ? 6 : 4)));
+            }
+        }
     }
 
     // ---- the day ----------------------------------------------------------------------------------------------
@@ -428,6 +492,7 @@ public final class Rivals {
     /** Whether the Totem at {@code pos}, if it is a rival's, may be broken by {@code p}. */
     public static boolean mayBreakTotem(ServerPlayer p, BlockPos pos) {
         ServerLevel level = p.serverLevel();
+        pos = RivalTotemBlock.base(level.getBlockState(pos), pos);
         return RivalSavedData.get(p.server).at(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())
                 .map(r -> mayConquer(p, r) || p.isCreative() && p.hasPermissions(2)).orElse(true);
     }

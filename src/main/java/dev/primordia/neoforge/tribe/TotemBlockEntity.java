@@ -118,7 +118,7 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
 
     @Override
     protected AbstractContainerMenu createMenu(int id, Inventory inv) {
-        return ChestMenu.threeRows(id, inv, this);
+        return new ChestMenu(Primordia.TOTEM_STORES_MENU.get(), id, inv, this, 3);
     }
 
     /** Only players who may live in the tribe open its store. */
