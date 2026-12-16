@@ -906,8 +906,18 @@ public final class CoreTests {
         var lunge = dev.primordia.core.companion.ActiveAbility.LUNGE;
         check("lunge needs bite", lunge.availableWith(Set.of("primordia:bite")) && !lunge.availableWith(Set.of()));
         check("cooldown counts down", lunge.cooldownLeft(100, 130) == 50 && lunge.cooldownLeft(100, 500) == 0);
-        check("three ability slots", dev.primordia.core.companion.ActiveAbility.slot(2).isPresent()
-                && dev.primordia.core.companion.ActiveAbility.slot(3).isEmpty());
+        check("four ability slots", dev.primordia.core.companion.ActiveAbility.slot(3).isPresent()
+                && dev.primordia.core.companion.ActiveAbility.slot(4).isEmpty());
+        var spit = dev.primordia.core.companion.ActiveAbility.SPIT;
+        check("spit needs a spit gland", spit.availableWith(Set.of(dev.primordia.core.companion.Abilities.SPIT_GLAND))
+                && !spit.availableWith(Set.of("primordia:bite")));
+        var C = dev.primordia.core.companion.CombatRules.class;
+        check("spit is weaker than a bite but never harmless", C != null
+                && dev.primordia.core.companion.CombatRules.spitDamage(1) == dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE
+                && dev.primordia.core.companion.CombatRules.spitDamage(10) < 10 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE
+                && dev.primordia.core.companion.CombatRules.spitDamage(10) > dev.primordia.core.companion.CombatRules.spitDamage(4));
+        check("big bodies spit faster and further", dev.primordia.core.companion.CombatRules.spitSpeed(3)
+                > dev.primordia.core.companion.CombatRules.spitSpeed(0.5));
     }
 
     static void animatorMatchesOldBehaviour() {

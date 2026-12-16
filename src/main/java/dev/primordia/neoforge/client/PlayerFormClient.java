@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Set;
 
 /**
- * Client side of playing as your creature: draws players as their creature, runs the ability keys (Z, X, C)
+ * Client side of playing as your creature: draws players as their creature, runs the ability keys (Z, X, C, G)
  * and the status screen key (B), and shows a small DNA and ability HUD.
  */
 public final class PlayerFormClient {
@@ -39,20 +39,24 @@ public final class PlayerFormClient {
 
     static final String CATEGORY = "key.categories.primordia";
     public static final KeyMapping STATUS = new KeyMapping("key.primordia.status", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
+    /**
+     * Fourth ability key (Spit) in combat stance and the fourth display (glow) in social stance, the way Z, X and C
+     * double as call, dance and flare. Kept under its old id so players' rebinds survive.
+     */
+    public static final KeyMapping GLOW = new KeyMapping("key.primordia.display4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
     public static final KeyMapping[] ABILITY = {
             new KeyMapping("key.primordia.ability1", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CATEGORY),
             new KeyMapping("key.primordia.ability2", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, CATEGORY),
-            new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY)};
+            new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY),
+            GLOW};
 
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
-    /** Fourth display key (glow); Z, X and C double as call, dance and flare in social stance. */
-    public static final KeyMapping GLOW = new KeyMapping("key.primordia.display4", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
-    static final long[] lastUsed = {-100000, -100000, -100000};
+    static final long[] lastUsed = {-100000, -100000, -100000, -100000};
     /** The same guess for the four social displays (call, dance, flare, glow). */
     static final long[] lastDisplay = {-100000, -100000, -100000, -100000};
 
@@ -65,7 +69,6 @@ public final class PlayerFormClient {
             e.register(STANCE);
             e.register(JOURNAL);
             e.register(STYLE_ABILITY);
-            e.register(GLOW);
             for (KeyMapping k : ABILITY) e.register(k);
         }
     }
@@ -169,9 +172,8 @@ public final class PlayerFormClient {
             }
             if (ClientForms.self().isEmpty()) ClientState.socialStance = false;
             if (ClientState.socialStance) {
-                KeyMapping[] keys = {ABILITY[0], ABILITY[1], ABILITY[2], GLOW};
-                for (int i = 0; i < keys.length; i++) {
-                    while (keys[i].consumeClick()) {
+                for (int i = 0; i < ABILITY.length; i++) {
+                    while (ABILITY[i].consumeClick()) {
                         long now = mc.level.getGameTime();
                         if (now - lastDisplay[i] >= dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS) lastDisplay[i] = now;
                         PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
@@ -179,11 +181,11 @@ public final class PlayerFormClient {
                 }
                 return;
             }
-            while (GLOW.consumeClick()) { /* only used in social stance */ }
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
                     if (ClientForms.self().isEmpty()) continue;
-                    var ability = ActiveAbility.slot(i).orElseThrow();
+                    var ability = ActiveAbility.slot(i).orElse(null);
+                    if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
@@ -210,7 +212,7 @@ public final class PlayerFormClient {
     static void syncCooldown(int slot, int ticksLeft) {
         var mc = Minecraft.getInstance();
         var ability = ActiveAbility.slot(slot).orElse(null);
-        if (mc.level == null || ability == null) return;
+        if (mc.level == null || ability == null || slot < 0 || slot >= lastUsed.length) return;
         lastUsed[slot] = mc.level.getGameTime() + ticksLeft - ability.cooldownTicks;
     }
 

@@ -207,7 +207,7 @@ public final class Hud {
             var form = ClientForms.self().orElse(null);
             if (form == null) return;
             var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
-            KeyMapping[] keys = {PlayerFormClient.ABILITY[0], PlayerFormClient.ABILITY[1], PlayerFormClient.ABILITY[2], PlayerFormClient.GLOW};
+            KeyMapping[] keys = PlayerFormClient.ABILITY;
             for (Display d : Display.values()) {
                 int power = powers.get(d);
                 long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
@@ -226,7 +226,10 @@ public final class Hud {
         }
         Set<String> abilities = PlayerFormClient.selfAbilities();
         for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
-            ActiveAbility a = ActiveAbility.slot(i).orElseThrow();
+            ActiveAbility a = ActiveAbility.slot(i).orElse(null);
+            if (a == null) continue;
+            // The Spit slot only shows once you have something to spit with, so the bar stays at three for most.
+            if (i == ActiveAbility.SPIT.key && !a.availableWith(abilities)) continue;
             boolean usable = a.availableWith(abilities);
             int left = usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.ABILITY_GLYPH[i], key(PlayerFormClient.ABILITY[i]),

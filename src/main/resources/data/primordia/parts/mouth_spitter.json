@@ -1,0 +1,24 @@
+{
+ "model": "primordia:parts/mouth_spitter",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 10,
+ "cost": 60,
+ "reach": 0.35,
+ "stats": {
+  "attack": 1,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:spit_gland"
+ ],
+ "diet": "omnivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_swamp"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 1
+ }
+}

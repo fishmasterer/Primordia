@@ -122,8 +122,9 @@ public final class SharedFoundationTests {
     // ---- abilities -----------------------------------------------------------------------------------------
 
     static void abilities() {
-        check("three built-in actives on keys 0-2", ActiveAbility.slot(0).orElseThrow().id.equals("primordia:lunge")
-                && ActiveAbility.slot(2).orElseThrow().id.equals("primordia:dash") && ActiveAbility.slot(3).isEmpty());
+        check("four built-in actives on keys 0-3", ActiveAbility.slot(0).orElseThrow().id.equals("primordia:lunge")
+                && ActiveAbility.slot(2).orElseThrow().id.equals("primordia:dash")
+                && ActiveAbility.slot(3).orElseThrow().id.equals("primordia:spit") && ActiveAbility.slot(4).isEmpty());
         check("built-in passives are registered", Abilities.REGISTRY.contains(Abilities.GLIDE) && Abilities.displayName(Abilities.GLIDE).equals("Glide"));
 
         // A datapack retunes Roar, adds a passive tag, and adds an active on Roar's key, so it must clash.

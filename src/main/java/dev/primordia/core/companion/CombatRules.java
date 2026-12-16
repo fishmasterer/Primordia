@@ -98,6 +98,26 @@ public final class CombatRules {
     /** A dash is also a dodge: hits are ignored for this many ticks after it starts. */
     public static final int DASH_DODGE_TICKS = 5;
 
+    // ---- Spit (needs a spit gland) -------------------------------------------------------------------------
+
+    /** The least a spit glob does, so a weak-jawed spitter can still knock a phantom out of the sky. */
+    public static final double SPIT_MIN_DAMAGE = 3;
+    /** Spit damage as a share of your attack: a ranged poke, well under a lunge. */
+    public static final double SPIT_DAMAGE = 0.6;
+    /** Slowness from a spit hit, so a fleeing target or a skeleton you are closing on stays put. */
+    public static final int SPIT_SLOW_TICKS = 60;
+    /** Spread, in vanilla inaccuracy units (a player's bow shot is 1). */
+    public static final float SPIT_INACCURACY = 1.0f;
+
+    public static double spitDamage(double attack) {
+        return Math.max(SPIT_MIN_DAMAGE, attack * SPIT_DAMAGE);
+    }
+
+    /** Launch speed (blocks per tick): about a snowball's, a little more for big bodies. Reaches ~25 blocks flat. */
+    public static double spitSpeed(double scale) {
+        return 1.5 + 0.4 * normalised(scale);
+    }
+
     // ---- feedback -------------------------------------------------------------------------------------------
 
     /** Screen shake strength (0..1) for the attacker when a lunge lands, bigger for big bodies. */
