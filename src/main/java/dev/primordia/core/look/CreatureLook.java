@@ -259,6 +259,9 @@ public final class CreatureLook {
 
     private boolean anyGlowParts;
 
+    /** The seed for this body's idle quirk timers (blinks, sniffs, grazing). */
+    public long seed() { return seed; }
+
     public boolean glows() { return anyGlow || anyGlowParts; }
 
     public Piece piece(Kind k) {
@@ -280,6 +283,8 @@ public final class CreatureLook {
         BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
         double t = motion == null ? 0 : motion.timeSeconds();
         double moving = motion == null ? 0 : motion.moving();
+        dev.primordia.core.anim.Life life = motion == null ? dev.primordia.core.anim.Life.NONE : motion.life();
+        double still = 1 - moving;
 
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
@@ -296,15 +301,21 @@ public final class CreatureLook {
         double cyc = motion == null ? 0 : motion.cyclePhase();
         double bend = motion == null ? 0 : motion.bend();
         Vec3 joint = back.add(dir.scale(PX)); // overlap 1 px
-        double tilt = 0.30;
+        // Carried lower the more hurt the body is (like a Minecraft wolf's), tucked on a flinch, low when resting,
+        // high when celebrating.
+        double tilt = 0.30 - 0.45 * (1 - life.health()) - 0.5 * life.hurt() - 0.35 * life.rest() + 0.2 * life.celebrate();
+        // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
+        double glee = Math.max(life.celebrate(), 0.7 * life.happy());
         Vec3 tailEnd = joint;
         for (Kind k : new Kind[]{Kind.TAIL2, Kind.TAIL3}) {
             Piece p = piece(k);
             double follow = k == Kind.TAIL2 ? 1 : 1.7;
             // Overlapping action: each segment swings a beat (0.6 rad) after the one before it.
             double lag = k == Kind.TAIL2 ? 0 : 0.6;
-            double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving)
-                    + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving;
+            double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving) * (1 - glee) * (1 - life.rest())
+                    + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving * (1 - glee)
+                    + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
+                    + 0.55 * life.rest();
             Vec3 flat = new Vec3(dir.x(), 0, dir.z()).normalize();
             Vec3 side = Vec3.UP.cross(flat).normalize();
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
@@ -325,14 +336,32 @@ public final class CreatureLook {
         Vec3 fwd = spine.tangentAt(1.0);
         Vec3 flatFwd = new Vec3(fwd.x(), 0, fwd.z()).normalize();
         double yaw = clamp(face.lookYaw(), -0.9, 0.9) * (face.downed() ? 0 : 1);
-        double sniff = face.downed() ? 0 : Quirks.sniff(seed, t) * (1 - moving);
-        double pitch = clamp(face.lookPitch(), -0.5, 0.5) + 0.35 * sniff + (face.downed() ? 0.3 : 0);
+        double busy = life.busy();
+        double sniff = face.downed() ? 0 : Quirks.sniff(seed, t) * still * (1 - busy);
+        // Plant-eating creatures graze now and then while standing about (not players: their head is theirs).
+        boolean grazer = false;
+        for (PartPlacement p : genome.parts()) {
+            PartDefinition d = parts.get(p.partId()).orElse(null);
+            if (d != null && d.slot().is(PartSlot.MOUTH) && d.diet() == Diet.HERBIVORE) grazer = true;
+        }
+        double graze = life.npc() && grazer && !face.downed() ? Quirks.graze(seed, t) * still * (1 - busy) : 0;
+        double eatDip = Math.max(life.eat(), graze);
+        // Work: a peck or chop in time with the body's dip.
+        double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
+        // A flinch tosses the head up and aside; celebrating holds it high, bobbing; resting lays it down.
+        double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
+        double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
+        double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
+                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest();
+        yaw = yaw * (1 - life.rest()) + 0.35 * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t);
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = Vec3.UP.cross(hz).normalize();
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
         Vec3 hy = hz.cross(hRight).normalize();
-        double breathe = 0.5 * PX * Math.sin(2 * Math.PI * 0.25 * (t - 0.2));
-        Vec3 neckTop = spine.pointAt(neck.s1).add(Vec3.UP.scale(headRaisePx * PX * 0.6 + breathe));
+        double breathe = (0.5 + 0.5 * life.rest()) * PX * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * (t - 0.2));
+        // The neck stretches down to reach the ground when eating, and the head rests low when lying down.
+        double reachDown = (0.8 * eatDip + 0.4 * life.rest()) * headRaisePx * PX + 2 * PX * eatDip;
+        Vec3 neckTop = spine.pointAt(neck.s1).add(Vec3.UP.scale(headRaisePx * PX * 0.6 + breathe - reachDown));
         Vec3 headCentre = neckTop.add(hz.scale((head.d / 2.0 - 1) * PX)).add(hy.scale(headRaisePx * PX * 0.4));
         Frame headFrame = new Frame(headCentre, hRight, hy, hz);
         out.add(OrientedBox.skinned(headCentre, hRight, hy, hz, head.w * PX / 2, head.h * PX / 2, head.d * PX / 2,
@@ -361,7 +390,8 @@ public final class CreatureLook {
                 Frame socket = new Frame(headFrame.at(0, -head.h / 2.0, -head.d / 2.0), hRight, hy, hz);
                 Map<String, Vec3> bp = new HashMap<>();
                 PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
-                double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff;
+                double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff
+                        + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer;
                 if (biteClip != null) {
                     if (threat) add(bp, biteClip.sampleFraction(attack), 1);
                 } else {
@@ -386,7 +416,10 @@ public final class CreatureLook {
             if (art == null || def == null) continue;
             if (def.slot().is(PartSlot.EYES) && p.seg() >= 0.8) {
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
+                        : life.hurt() > 0.4 || life.rest() > 0.7 ? Quirks.Eye.CLOSED
                         : attack > 0 ? Quirks.Eye.ANGRY
+                        : life.celebrate() > 0.5 ? Quirks.Eye.HAPPY
+                        : life.rest() > 0.3 || life.eat() > 0.5 ? Quirks.Eye.HALF
                         : Quirks.blinking(seed + i, t) ? Quirks.Eye.CLOSED
                         : face.happy() ? Quirks.Eye.HAPPY
                         : sniff > 0.5 ? Quirks.Eye.HALF
@@ -450,7 +483,14 @@ public final class CreatureLook {
                 if (threat) add(bp, flare.sampleFraction(Math.min(1, attack * 1.6)), 1);
                 else if (ft >= 0 && !face.downed()) add(bp, flare.sample(ft), 1 - 0.5 * moving);
             }
+            if (flare != null && !threat && life.celebrate() > 0) add(bp, flare.sampleFraction(0.5), life.celebrate());
             if (idle != null && !face.downed()) add(bp, idle.sample(t), 1);
+            if (art.partId().contains("ears_")) {
+                // Ears flick now and then, lie back on a flinch or while resting, and perk up when celebrating.
+                double flick = face.downed() ? 0 : Quirks.earFlick(seed ^ i, t) * (1 - life.rest());
+                double earBack = 40 * life.hurt() + 30 * life.rest() + 25 * (1 - life.health()) - 12 * life.celebrate() + 10 * moving;
+                bp.merge("ear", new Vec3(earBack, 0, 22 * flick), Vec3::add);
+            }
             PartAnim.Clip brace = art.anim().clip("brace");
             if (brace != null && threat) add(bp, brace.sampleFraction(attack), 1);
             boolean onHead = p.seg() >= HEAD_SEG;

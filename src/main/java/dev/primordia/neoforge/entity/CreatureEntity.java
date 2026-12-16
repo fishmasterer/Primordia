@@ -132,6 +132,14 @@ public class CreatureEntity extends TamableAnimal {
     /** True while winding up a strike at a player: readable on the client (particles, pose). */
     private static final EntityDataAccessor<Boolean> WINDUP =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
+    private static final EntityDataAccessor<String> TRIBE_TOOL =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** What the creature is busy with, for animation ({@link dev.primordia.core.anim.Activity}). */
+    private static final EntityDataAccessor<Byte> ACTIVITY =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
+    /** Entity events for one-off animations: a meal, and a short celebration. */
+    public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
@@ -165,6 +173,8 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
         builder.define(WINDUP, false);
+        builder.define(TRIBE_TOOL, "");
+        builder.define(ACTIVITY, (byte) 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -177,6 +187,12 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
+
+    public String tribeTool() { return entityData.get(TRIBE_TOOL); }
+
+    public void setTribeTool(String tool) {
+        if (!tool.equals(tribeTool())) entityData.set(TRIBE_TOOL, tool);
+    }
 
     public int rapport() { return entityData.get(RAPPORT); }
 
@@ -297,6 +313,7 @@ public class CreatureEntity extends TamableAnimal {
     public void tame(Player player) {
         super.tame(player);
         if (homeNest != null) setHomeNest(null);
+        if (!level().isClientSide) celebrate();
     }
 
     /** How far this creature flees from a player, by that player's reputation with its species. */
@@ -339,7 +356,14 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
+        // it sits only when told to.
+        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
+            @Override
+            public boolean canUse() {
+                return groupOwner != null ? isOrderedToSit() && onGround() && !isInWaterOrBubble() : super.canUse();
+            }
+        });
         // Wild herbivores keep their distance from players until befriended.
         // Wild herbivores keep their distance, further from players their species distrusts.
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
@@ -354,6 +378,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
+        dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -434,7 +459,10 @@ public class CreatureEntity extends TamableAnimal {
         this.genome = g;
         this.rig = null; // rebuilt lazily on the client
         String title = rank().title;
-        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? g.name() : title + " " + g.name()));
+        // Micro-swimmers are named by their design, like wild species (a mate keeps its Spawnling's name).
+        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
+                ? dev.primordia.core.tidepool.SwimNames.of(g) : g.name();
+        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? name : title + " " + name));
         if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
         refreshDimensions();
     }
@@ -526,6 +554,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
     }
@@ -536,6 +565,7 @@ public class CreatureEntity extends TamableAnimal {
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
         if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
@@ -550,6 +580,28 @@ public class CreatureEntity extends TamableAnimal {
     // ---- client animation --------------------------------------------------------------------------------
 
     public boolean isWindingUp() { return entityData.get(WINDUP); }
+
+    /** What the creature is busy with, for animation. Jobs and stage code set it; NONE when free. */
+    public dev.primordia.core.anim.Activity activity() { return dev.primordia.core.anim.Activity.of(entityData.get(ACTIVITY)); }
+
+    public void setActivity(dev.primordia.core.anim.Activity a) {
+        if (activity() != a) entityData.set(ACTIVITY, (byte) a.ordinal());
+    }
+
+    /** Server: plays a short celebration on every watching client (hops, happy eyes, fast tail wag). */
+    public void celebrate() { level().broadcastEntityEvent(this, EVENT_CELEBRATE); }
+
+    /** Server: plays the eating animation on every watching client (head down, chewing). */
+    public void playEat() { level().broadcastEntityEvent(this, EVENT_EAT); }
+
+    private int eatTicks, celebrateTicks;
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == EVENT_EAT) eatTicks = 40;
+        else if (id == EVENT_CELEBRATE) celebrateTicks = 60;
+        else super.handleEntityEvent(id);
+    }
 
     public void setWindingUp(boolean w) { entityData.set(WINDUP, w); }
 
@@ -717,7 +769,7 @@ public class CreatureEntity extends TamableAnimal {
         double mult = 1;
         if (has(Abilities.BITE) && getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
             mult *= CompanionRules.BITE_MULTIPLIER;
-            playSound(SoundEvents.EVOKER_FANGS_ATTACK, 0.6f, 1.4f);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
         }
         if (isTame()) {
             int allies = level().getEntitiesOfClass(CreatureEntity.class, getBoundingBox().inflate(CompanionRules.PACK_RADIUS),
@@ -737,6 +789,8 @@ public class CreatureEntity extends TamableAnimal {
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
     @Override
     public boolean canAttack(LivingEntity target) {
+        // Tribe guards, hunters and raiders leave the Tide Pool's small life alone (Spawnlings and micro-swimmers).
+        if (!level().isClientSide && dev.primordia.neoforge.tidepool.TidePool.protectedFromGroups(this, target)) return false;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP) && isTame()) {
             if (target instanceof Player) return false;
             if (target instanceof CreatureEntity other && other.isTame() && !isFriendlyWith(other)) return false;
@@ -840,6 +894,14 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public int getAmbientSoundInterval() {
         return 240;
+    }
+
+    /** Footsteps: the block's step sound, deeper for big feet, skittering for many legs. */
+    @Override
+    protected void playStepSound(BlockPos pos, net.minecraft.world.level.block.state.BlockState state) {
+        if (level().isClientSide || isInWater()) { super.playStepSound(pos, state); return; }
+        var type = state.getSoundType(level(), pos, this);
+        dev.primordia.neoforge.voice.Voices.footstep(this, type.getStepSound(), type.getVolume() * 0.15f, type.getPitch());
     }
 
     @Override
@@ -947,6 +1009,7 @@ public class CreatureEntity extends TamableAnimal {
         downedTicks = 0;
         setHealth((float) (getMaxHealth() * CompanionRules.REVIVE_HEALTH));
         level().broadcastEntityEvent(this, (byte) 7);
+        celebrate();
         if (getOwner() instanceof ServerPlayer owner) {
             owner.sendSystemMessage(Component.literal(getName().getString() + " was revived"
                     + (by == owner ? "" : " by " + by.getName().getString()) + ".").withStyle(net.minecraft.ChatFormatting.GREEN));
@@ -961,8 +1024,16 @@ public class CreatureEntity extends TamableAnimal {
                     getZ() + (random.nextDouble() - 0.5) * getBbWidth(), 0, 0.02, 0);
         }
         CreatureRig r = rig();
+        if (eatTicks > 0) eatTicks--;
+        if (celebrateTicks > 0) celebrateTicks--;
+        long day = level().getDayTime() % 24000L;
+        boolean night = day >= 13000 && day < 23000;
+        var owner = getOwner();
+        boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false));
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false),
+                new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
+                        getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true));
     }
 
     /** Client only: nose-up pitch while swimming, radians. */
@@ -1068,7 +1139,8 @@ public class CreatureEntity extends TamableAnimal {
             if (!canBeRevivedBy(player)) return InteractionResult.PASS;
             if (!client) {
                 stack.consume(1, player);
-                playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+                dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
+                playEat();
                 revive(player);
             }
             return InteractionResult.sidedSuccess(client);
@@ -1091,7 +1163,8 @@ public class CreatureEntity extends TamableAnimal {
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
             stack.consume(1, player);
-            playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+            dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
+            playEat();
             level().broadcastEntityEvent(this, (byte) 7); // hearts
         }
         return InteractionResult.sidedSuccess(client);
@@ -1107,7 +1180,8 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         stack.consume(1, player);
-        playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
+        playEat();
         boolean loves = d != Diet.OMNIVORE; // a specialist loves the one food it eats
         if (getRandom().nextDouble() < CompanionRules.befriendChance(loves, befriendTries)) {
             tame(player);

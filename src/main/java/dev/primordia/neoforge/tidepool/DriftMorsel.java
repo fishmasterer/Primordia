@@ -24,6 +24,8 @@ public class DriftMorsel extends Entity implements ItemSupplier {
     public static final int PLANT_LIFE = 1200, MEAT_LIFE = 600;
 
     private int age;
+    /** Lifetime override in ticks (0 = the usual for its food). Server only. */
+    private int life;
 
     public DriftMorsel(EntityType<? extends DriftMorsel> type, Level level) {
         super(type, level);
@@ -62,7 +64,12 @@ public class DriftMorsel extends Entity implements ItemSupplier {
         }
         setDeltaMovement(v);
         move(MoverType.SELF, v);
-        if (!level().isClientSide && ++age > (isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
+        if (!level().isClientSide && ++age > (life > 0 ? life : isMeat() ? MEAT_LIFE : PLANT_LIFE)) discard();
+    }
+
+    /** Makes this bit vanish sooner (a scavenged scrap). */
+    public void setLife(int ticks) {
+        life = ticks;
     }
 
     @Override

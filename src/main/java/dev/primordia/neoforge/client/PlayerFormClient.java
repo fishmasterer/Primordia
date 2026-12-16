@@ -166,7 +166,12 @@ public final class PlayerFormClient {
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
             while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
             while (STANCE.consumeClick()) {
-                if (ClientForms.self().isEmpty() || dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) continue;
+                // A Spawnling's call key calls a mate (it has no social stance yet).
+                if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+                    PacketDistributor.sendToServer(dev.primordia.neoforge.network.CallMatePayload.INSTANCE);
+                    continue;
+                }
+                if (ClientForms.self().isEmpty()) continue;
                 ClientState.socialStance = !ClientState.socialStance;
                 PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
             }

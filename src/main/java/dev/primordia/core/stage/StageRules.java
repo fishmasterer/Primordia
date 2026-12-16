@@ -15,9 +15,9 @@ public final class StageRules {
     private StageRules() {}
 
     public enum Feature {
-        /** Night raids on your Nest. */
-        RAIDS,
-        /** Migration Scents and moving your Nest. */
+        /** Night raids on your Nest. Off once you lead a tribe: tribe raids replace them. */
+        NEST_RAIDS,
+        /** Migration Scents and moving your Nest. Off once you lead a tribe (the Totem stays by the Nest). */
         MIGRATION,
         /** The ability keys (Lunge, Roar, Dash) and part passives that act on others (bite, intimidate). */
         ACTIVE_ABILITIES,
@@ -38,10 +38,43 @@ public final class StageRules {
         /** Drift Food, growth and DNA from micro-swimmers (Tide Pool only). */
         TIDE_POOL_LIFE,
         /** Co-op knock-down and revive. */
-        REVIVE
+        REVIVE,
+        /**
+         * Living in a tribe: opening a Totem, adding materials, using its storage and being defended by its members.
+         * Any land player may; the tribe itself checks that they are its chief's teammate.
+         */
+        TRIBE_LIVE,
+        /**
+         * Commanding a tribe: roles, whistle orders. Needs the player to have finished the creature stage themselves,
+         * as Monster Hunter gates by each hunter's own rank. The tribe checks the team.
+         */
+        TRIBE_COMMAND,
+        /** Leading a tribe: hatching, planning huts, breaking the Totem. Only while the player holds one. */
+        TRIBE_CHIEF
     }
 
-    private static final Set<Feature> LAND = EnumSet.of(Feature.RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES,
+    /**
+     * What a player has, which is what systems switch on by. A stage adds a layer and never takes one away, so the
+     * stage name alone isn't enough: a Spawnling of a new generation has reached the creature stage, and a chief
+     * whose tribe died out is still in the tribe stage but leads nothing.
+     *
+     * @param furthest     the furthest stage reached ({@link StageFlow#furthest}); never goes back
+     * @param spawnling    whether their body is a Spawnling (Tide Pool rules) rather than a land body
+     * @param leadsTribe   whether they lead a tribe now
+     * @param creatureDone whether they finished the creature stage themselves
+     */
+    public record Holdings(String furthest, boolean spawnling, boolean leadsTribe, boolean creatureDone) {
+        /** The holdings a stage id implies on its own: its body, nothing led, earlier stages finished. */
+        public static Holdings of(String stageId) {
+            return new Holdings(stageId, isSpawnling(stageId), false, Stage.order(stageId) > Stage.order(Stage.CREATURE));
+        }
+
+        public boolean hatched() {
+            return Stage.byId(furthest).isPresent();
+        }
+    }
+
+    private static final Set<Feature> LAND = EnumSet.of(Feature.NEST_RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES,
             Feature.SOCIAL, Feature.PACK, Feature.LAND_EDITOR, Feature.GEAR_BONUS, Feature.CREATURE_GOALS,
             Feature.WILD_DNA, Feature.REVIVE);
 
@@ -62,9 +95,26 @@ public final class StageRules {
         return copy;
     }
 
+    /** {@link #allows(Holdings, Feature)} for the holdings a stage id implies on its own ({@link Holdings#of}). */
     public static boolean allows(String stageId, Feature f) {
-        Set<Feature> s = ALLOWED.get(stageId);
-        return s != null && s.contains(f);
+        return allows(Holdings.of(stageId), f);
+    }
+
+    /**
+     * Whether a player with these holdings has a system. The body picks the row (a Spawnling gets the Tide Pool's,
+     * whatever stage it has reached); the tribe layer then switches on by what the player holds.
+     */
+    public static boolean allows(Holdings h, Feature f) {
+        if (!h.hatched()) return false;
+        Set<Feature> row = ALLOWED.get(h.spawnling() ? Stage.TIDE_POOL : h.furthest());
+        if (row == null) return false;
+        return switch (f) {
+            case TRIBE_LIVE -> !h.spawnling();
+            case TRIBE_COMMAND -> !h.spawnling() && h.creatureDone();
+            case TRIBE_CHIEF -> !h.spawnling() && h.leadsTribe();
+            case NEST_RAIDS, MIGRATION -> !h.leadsTribe() && row.contains(f);
+            default -> row.contains(f);
+        };
     }
 
     /** Whether a player in this stage is a tiny Spawnling: own size rules, own food, own dangers. */

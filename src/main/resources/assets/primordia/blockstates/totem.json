@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "half=lower,carved=false": { "model": "primordia:block/totem_lower" },
+    "half=lower,carved=true": { "model": "primordia:block/totem_lower_carved" },
+    "half=upper,carved=false": { "model": "primordia:block/totem_upper" },
+    "half=upper,carved=true": { "model": "primordia:block/totem_upper_carved" }
+  }
+}

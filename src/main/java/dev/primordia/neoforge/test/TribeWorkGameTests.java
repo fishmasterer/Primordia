@@ -1,0 +1,273 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.core.work.Job;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeWorkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** Tribe roles, skills, gatherers, hunters and Bone Whistle orders (Tribe stage, roles and orders). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TribeWorkGameTests {
+    private TribeWorkGameTests() {}
+
+    private static final BlockPos TOTEM = new BlockPos(1, 1, 1);
+
+    /** A tribe record with {@code n} kin standing near the Totem spot; no Totem block or land needed. */
+    private static Tribe tribe(GameTestHelper helper, UUID chief, Diet diet, int n, List<CreatureEntity> out) {
+        clear(helper);
+        BlockPos at = helper.absolutePos(TOTEM);
+        UUID id = UUID.randomUUID();
+        List<TribeMember> members = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2 + i, 1, 2));
+            c.setGenome(Presets.ALL.get("starter").apply(chief));
+            Ownership.assign(c, Owner.settlement(id));
+            members.add(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, i + 1));
+            out.add(c);
+        }
+        Tribe t = new Tribe(id, chief, "Work Tribe", new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, diet, Set.of(), StageGoals.Style.KINDRED), 0, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, n);
+        TribeSavedData.get(helper.getLevel().getServer()).put(t);
+        return t;
+    }
+
+    /** The floor template has blocks above y 0 in places; tests stand on a clear floor. */
+    private static void clear(GameTestHelper helper) {
+        for (int x = 0; x < 8; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 8; z++)
+            if (!helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.WHEAT) && !helper.getBlockState(new BlockPos(x, y, z)).is(Blocks.FARMLAND))
+                helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+    }
+
+    private static void cleanUp(GameTestHelper helper, Tribe t) {
+        TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
+    }
+
+    private static void targets(GameTestHelper helper, Tribe t, String role, int n) {
+        TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
+        var w = d.of(t);
+        for (String r : List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER)) w = w.withTarget(r, 0);
+        d.put(w.withTarget(role, n));
+    }
+
+    private static String role(GameTestHelper helper, Tribe t, CreatureEntity c) {
+        return TribeRoles.roleOf(TribeSavedData.get(helper.getLevel().getServer()).get(t.id()).orElseThrow(), c.getUUID());
+    }
+
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void rolesFollowTargetsAndLocks(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.HERBIVORE, 2, kin);
+        targets(helper, t, Roles.BUILDER, 2);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.BUILDER) && role(helper, t, kin.get(1)).equals(Roles.BUILDER),
+                "Both kin build, armless or not");
+        helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "A builder gets the building job");
+
+        targets(helper, t, Roles.GUARD, 2);
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "Guards stay locked without a Watch Post");
+        targets(helper, t, Roles.HUNTER, 1);
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "A herbivore tribe can't hunt");
+
+        var rows = TribeRoles.rows(server, t.id());
+        helper.assertTrue(rows.size() == 5 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
+                "The Roles tab shows five rows with lock hints");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void whistleCyclesTribeOrders(GameTestHelper helper) {
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        targets(helper, t, Roles.BUILDER, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Working as a builder");
+        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.RALLY, "Work to Rally");
+        helper.assertTrue(kin.get(0).work.job() == Job.NONE, "Jobs pause outside Work");
+        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.DEFEND, "Rally to Defend");
+        helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.WORK, "Defend to Work");
+        helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Back to building");
+        helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.GATHERER, 3), "The chief sets targets");
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        helper.assertFalse(TribeRoles.setTarget(stranger, t.id(), Roles.GATHERER, 0), "A stranger can't");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe_work_field", timeoutTicks = 600)
+    public static void gathererHarvestsAndReplants(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        clear(helper);
+        BlockPos[] field = {new BlockPos(4, 1, 4), new BlockPos(5, 1, 4), new BlockPos(4, 1, 5)};
+        for (BlockPos p : field) {
+            helper.setBlock(p.below(), Blocks.FARMLAND);
+            helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
+        }
+        List<CreatureEntity> kin = new ArrayList<>();
+        // Members answer their chief and sit while no chief is around, so the chief is here.
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 1, kin);
+        targets(helper, t, Roles.GATHERER, 1);
+        TribeRoles.recheck(server, t);
+        helper.succeedWhen(() -> {
+            for (BlockPos p : field)
+                helper.assertTrue(helper.getBlockState(p).is(Blocks.WHEAT) && !((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(p)),
+                        "Harvested and replanted at " + p + ": " + helper.getBlockState(p) + " below " + helper.getBlockState(p.below()) + " role " + role(helper, t, kin.get(0)) + " at " + kin.get(0).blockPosition() + " job " + kin.get(0).work.job());
+            Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+            helper.assertTrue(now.food() > 0, "The harvest reached the Totem: " + now.food());
+            cleanUp(helper, now);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tribe_work_pen", timeoutTicks = 200)
+    public static void hunterSkipsTheLastTwo(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        clear(helper);
+        Cow a = helper.spawn(EntityType.COW, new BlockPos(5, 1, 5));
+        Cow b = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, helper.makeMockServerPlayerInLevel().getUUID(), Diet.CARNIVORE, 1, kin);
+        targets(helper, t, Roles.HUNTER, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
+        helper.runAfterDelay(120, () -> {
+            helper.assertTrue(a.isAlive() && b.isAlive(), "The last two cows are left to breed: " + a.getLastDamageSource() + " / " + b.getLastDamageSource() + " " + a.getLastHurtByMob() + " " + b.getLastHurtByMob());
+            helper.assertTrue(kin.get(0).getTarget() == null, "The hunter isn't after them");
+            cleanUp(helper, t);
+            helper.succeed();
+        });
+    }
+
+    // ---- huts -------------------------------------------------------------------------------------------------
+
+    /** Claims the chunks around the test for the tribe, as founding would. */
+    private static void claim(GameTestHelper helper, Tribe t) {
+        var server = helper.getLevel().getServer();
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id());
+        for (var c : dev.primordia.core.tribe.TribeRules.claimChunks(t.totem().dim(), t.totem().x(), t.totem().z(), 1)) {
+            dev.primordia.neoforge.claim.Claims.claim(server, c, land, 0, t.chief());
+        }
+    }
+
+    private static void unclaim(GameTestHelper helper, Tribe t) {
+        dev.primordia.neoforge.claim.Claims.releaseAll(helper.getLevel().getServer(),
+                new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()));
+    }
+
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void hutStakeChecksGroundFoodAndClaim(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        TribeHuts.Stake stake = new TribeHuts.Stake("larder", t.id(), 0);
+
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused outside the tribe's land");
+        claim(helper, t);
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused without food");
+        Tribes.storeFood(server, t.id(), 100);
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.COBBLESTONE_WALL);
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused over a player's wall");
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.AIR);
+        helper.assertFalse(TribeHuts.stake(helper.makeMockServerPlayerInLevel(), stake, origin).isPresent(), "Only the chief stakes huts");
+
+        var order = TribeHuts.stake(chief, stake, origin);
+        helper.assertTrue(order.isPresent(), "Staked over clear ground");
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(now.food() == 100 - HutKind.LARDER.food(), "The food is paid: " + now.food());
+        helper.assertTrue(TribeHuts.progress(server, t.id()).map(p -> p.hut().equals("larder") && p.total() > 0).orElse(false), "The Huts tab shows it building");
+        helper.assertTrue(TribeHuts.cards(server, t.id()).stream().allMatch(c -> c.refusal().isPresent()), "One hut at a time");
+
+        // A player builds into the site after it was staked: builders leave it standing.
+        BlockPos wallAt = origin.above();
+        helper.getLevel().setBlockAndUpdate(wallAt, Blocks.COBBLESTONE.defaultBlockState());
+        var bp = TribeHuts.blueprint(HutKind.LARDER).orElseThrow();
+        var steps = dev.primordia.neoforge.work.Building.steps(bp, 0);
+        boolean tried = false;
+        for (int i = 0; i < steps.size(); i++) {
+            if (!dev.primordia.neoforge.work.Building.posOf(order.get(), steps.get(i)).equals(wallAt)) continue;
+            var r = dev.primordia.neoforge.work.Building.step(helper.getLevel(), order.get(), i, steps.get(i),
+                    dev.primordia.core.work.MaterialStore.FREE, kin.isEmpty() ? chief : kin.get(0));
+            helper.assertTrue(r == dev.primordia.neoforge.work.Building.StepResult.SKIPPED, "The step over the wall is skipped: " + r);
+            tried = true;
+        }
+        helper.assertTrue(tried, "The hut has a step where the wall stands");
+        helper.assertTrue(helper.getLevel().getBlockState(wallAt).is(Blocks.COBBLESTONE), "The player's block still stands");
+
+        helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "The chief cancels");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 100, "Cancelling gives the food back");
+        unclaim(helper, t);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void totemStoresPayAndHutsFinish(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 3));
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 5));
+        var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), Owner.settlement(t.id()), "primordia:den",
+                t.totem().dim(), t.totem().x() + 30, t.totem().y(), t.totem().z(), 0, false);
+        var store = dev.primordia.neoforge.work.Building.storeFor(helper.getLevel(), o);
+        helper.assertTrue(store.count("minecraft:oak_slab") == 5, "Planks beside the Totem pay for slabs, far from the site");
+        helper.assertTrue(store.take("minecraft:oak_slab", 2) == 2 && chest.getItem(0).getCount() == 3, "and are taken");
+        var cards = TribeHuts.cards(server, t.id());
+        helper.assertTrue(cards.size() == 3 && cards.get(0).need().getOrDefault("minecraft:oak_planks", 0) > 0, "Cards show what each hut needs");
+
+        targets(helper, t, Roles.GUARD, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE) && kin.get(0).tribeTool().isEmpty(), "No guards, and no tools, before a Watch Post");
+        double before = TribeRoles.skill(kin.get(0), Roles.GUARD);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false)));
+        TribeHuts.finish(server, t, new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false));
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GUARD) && kin.get(0).work.job() == Job.GUARD, "A finished Watch Post unlocks guards");
+        helper.assertTrue(TribeRoles.skill(kin.get(0), Roles.GUARD) > before, "and its shields help them");
+        helper.assertTrue(kin.get(0).tribeTool().equals("tribe_shield"), "The guard carries the shield: " + kin.get(0).tribeTool());
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(now.finishedHuts() == 1 && TribeHuts.cards(server, t.id()).get(2).built() == 1, "Counted as built");
+        cleanUp(helper, now);
+        helper.succeed();
+    }
+}

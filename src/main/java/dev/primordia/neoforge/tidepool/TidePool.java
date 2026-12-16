@@ -60,7 +60,35 @@ public final class TidePool {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) syncProgress(p);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Mates.forget(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
+            if (beached(e.getEntity())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
+            if (beached(e.getEntity())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
+            if (beached(e.getEntity())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start e) -> {
+            if (e.getEntity() instanceof Player p && beached(p)) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.BreakEvent e) -> {
+            if (beached(e.getPlayer())) e.setCanceled(true);
+        });
         DriftFood.register();
+    }
+
+    /** A Spawnling out of the water: it can't use items, eat, open things or break blocks, as a beached fish can't. */
+    public static boolean beached(Player p) {
+        return isSpawnling(p) && !waterHere(p) && !p.getAbilities().instabuild;
+    }
+
+    /** Water at the player's position right now (not the flag from the last tick). */
+    static boolean waterHere(Player p) {
+        return p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER) || p.isInWaterOrBubble() && p.level().getFluidState(BlockPos.containing(p.getEyePosition())).is(FluidTags.WATER);
     }
 
     // ---- state -------------------------------------------------------------------------------------------
@@ -76,7 +104,7 @@ public final class TidePool {
     /** Sends the player their growth and food log for the growth meter. */
     public static void syncProgress(ServerPlayer p) {
         SpawnlingData d = data(p);
-        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat()));
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat(), d.moisture()));
     }
 
     public static boolean isSpawnling(Player p) {
@@ -102,7 +130,11 @@ public final class TidePool {
      * it, so it is a pool and not a puddle.
      */
     public static Optional<BlockPos> findPool(Level level, BlockPos nest) {
-        int r = TidePoolRules.SEA_START_RANGE;
+        return findPool(level, nest, TidePoolRules.SEA_START_RANGE);
+    }
+
+    /** {@link #findPool(Level, BlockPos)} within {@code r} blocks. */
+    public static Optional<BlockPos> findPool(Level level, BlockPos nest, int r) {
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(nest.offset(-r, -r / 2, -r), nest.offset(r, r / 2, r))) {
@@ -297,27 +329,38 @@ public final class TidePool {
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p) || p.isSpectator() || p.getAbilities().invulnerable) return;
+        Mates.tick(p);
         SpawnlingData d = data(p);
         boolean wet = p.isInWaterOrBubble();
-        if (wet) {
-            if (d.dry() != 0) set(p, d.withDry(0));
-            p.setAirSupply(p.getMaxAirSupply());
-        } else {
-            int dry = d.dry() + 1;
-            d = d.withDry(dry);
+        if (wet) p.setAirSupply(p.getMaxAirSupply());
+        // Moisture: refills only in real water, holds in rain or a puddle, drains on land (boats and mounts too).
+        boolean deep = wet && (p.tickCount % 10 == 0 ? deepWater(p) : lastDeep.contains(p.getUUID()));
+        if (p.tickCount % 10 == 0) { if (deep) lastDeep.add(p.getUUID()); else lastDeep.remove(p.getUUID()); }
+        int m = TidePoolRules.moisture(d.moisture(), deep, wet, p.isInWaterOrRain());
+        if (m != d.moisture()) {
+            if (m == TidePoolRules.MOISTURE_LOW - 1) p.displayClientMessage(Component.literal("You're drying out! Get back to deep water.").withStyle(ChatFormatting.GOLD), true);
+            d = d.withMoisture(m);
             set(p, d);
-            if (TidePoolRules.fullSize(d.growth())) {
-                // Full grown: a moment on dry ground and it crawls ashore for good.
-                if (dry == 1) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
-                if (dry >= ASHORE_TICKS && p.onGround()) {
+            if (m % 20 == 0 || m == TidePoolRules.MOISTURE_MAX) syncProgress(p);
+        }
+        if (m == 0) {
+            washBack(p);
+            return;
+        }
+        if (!wet && TidePoolRules.fullSize(d.growth())) {
+            // Full grown: crawling ashore ends the stage for good, so it takes a deliberate choice (holding sneak on
+            // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
+            if (canCrawlOutHere(p)) {
+                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold sneak on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
+                int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
+                set(p, d.withAshore(t));
+                if (p.isShiftKeyDown() && t == 2) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
+                if (t >= ASHORE_TICKS) {
                     crawlAshore(p);
                     return;
                 }
-            } else if (!p.isInWaterOrRain()) { // rain keeps a Spawnling damp
-                if (dry == 60) p.displayClientMessage(Component.literal("You're drying out! Get back in the water.").withStyle(ChatFormatting.GOLD), true);
-                if (dry > TidePoolRules.DRY_TICKS && dry % 20 == 0) p.hurt(p.damageSources().dryOut(), TidePoolRules.DRY_DAMAGE);
-            }
-        }
+            } else if (d.ashore() != 0) set(p, d.withAshore(0));
+        } else if (d.ashore() != 0) set(p, data(p).withAshore(0));
         if (p.tickCount % 5 == 0) {
             // Fins push hard in water and flop on land.
             if (p.isInWater()) {
@@ -331,28 +374,54 @@ public final class TidePool {
 
     /** A Spawnling comes back in its pool. If the pool is gone it hatches on land instead. */
     private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p && !e.isEndConquered()) afterRespawn(p);
+        if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p)) return;
+        // Coming back from the End is not a death; dying costs a little growth (never a step), so drying out or
+        // dying is never a free trip home.
+        if (!e.isEndConquered()) {
+            SpawnlingData d = data(p);
+            int g = TidePoolRules.afterDeath(d.growth());
+            if (g < d.growth()) {
+                set(p, d.withGrowth(g));
+                p.displayClientMessage(Component.literal("You lost " + (d.growth() - g) + " growth.").withStyle(ChatFormatting.GOLD), true);
+            }
+        }
+        afterRespawn(p);
     }
 
     /** Puts a respawned Spawnling back in its pool, or on land if the pool is gone. Public for game tests. */
     public static void afterRespawn(ServerPlayer p) {
+        afterRespawn(p, true);
+    }
+
+    static void afterRespawn(ServerPlayer p, boolean heal) {
         if (!isSpawnling(p)) return;
-        SpawnlingData d = data(p).withDry(0);
+        SpawnlingData d = data(p).withMoisture(TidePoolRules.MOISTURE_MAX).withAshore(0);
         set(p, d);
         Optional<GlobalPos> pool = d.pool();
         ServerLevel level = pool.map(g -> p.server.getLevel(g.dimension())).orElse(null);
-        if (level == null || !isWater(level, pool.get().pos())) {
+        if (level == null) {
             fallBackToLand(p);
             return;
         }
+        BlockPos at = pool.get().pos();
+        if (!isWater(level, at)) {
+            // The saved spot was filled in, drained or griefed: look for water nearby before giving up.
+            Optional<BlockPos> near = findPool(level, at, POOL_RESEARCH);
+            if (near.isEmpty()) {
+                fallBackToLand(p);
+                return;
+            }
+            at = near.get();
+            set(p, data(p).withPool(Optional.of(GlobalPos.of(level.dimension(), at))));
+        }
         if (level != p.serverLevel()) {
-            BlockPos b = pool.get().pos();
-            p.teleportTo(level, b.getX() + 0.5, b.getY() + 0.2, b.getZ() + 0.5, p.getYRot(), p.getXRot());
+            p.teleportTo(level, at.getX() + 0.5, at.getY() + 0.2, at.getZ() + 0.5, p.getYRot(), p.getXRot());
         } else {
-            swimTo(p, pool.get().pos());
+            swimTo(p, at);
         }
         Forms.applyStats(p);
-        p.setHealth(p.getMaxHealth());
+        if (heal) p.setHealth(p.getMaxHealth());
+        syncProgress(p);
     }
 
     // ---- the Swim Editor and crawling ashore -------------------------------------------------------------------
@@ -375,6 +444,40 @@ public final class TidePool {
         dev.primordia.neoforge.form.EditorSafety.opened(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.OpenEditorPayload(p.getId()));
         return true;
+    }
+
+    /** How far around a lost pool spot to look for its water again. */
+    static final int POOL_RESEARCH = 6;
+
+    private static final java.util.Set<java.util.UUID> lastDeep = new java.util.HashSet<>();
+
+    /** Water that refills moisture: a pool, not a puddle, a stream or a bucket splash. */
+    static boolean deepWater(Player p) {
+        return inWater(p) && waterAround(p.level(), p.blockPosition()) >= TidePoolRules.DEEP_WATER;
+    }
+
+    /** Solid, real land: standing on it, not riding, not on a lily pad or ice, and in the pool's own world. */
+    static boolean canCrawlOutHere(ServerPlayer p) {
+        if (p.isPassenger() || !p.onGround()) return false;
+        var below = p.level().getBlockState(p.getOnPos());
+        if (below.is(net.minecraft.world.level.block.Blocks.LILY_PAD) || below.is(net.minecraft.tags.BlockTags.ICE)) return false;
+        return data(p).pool().map(g -> g.dimension() == p.level().dimension()).orElse(p.level().dimension() == Level.OVERWORLD);
+    }
+
+    /**
+     * Dried out: washed back to the pool with full moisture. Not a death and no damage, so nothing (Peaceful, food,
+     * a revive) can turn it into a way to live on land.
+     */
+    public static void washBack(ServerPlayer p) {
+        Mates.forget(p);
+        set(p, data(p).withMoisture(TidePoolRules.MOISTURE_MAX).withAshore(0));
+        if (p.isPassenger()) p.stopRiding();
+        afterRespawn(p, false);
+        if (isSpawnling(p)) {
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, 0.8f, 1.6f);
+            p.displayClientMessage(Component.literal("You dried out and washed back to your pool.").withStyle(ChatFormatting.AQUA), true);
+        }
+        syncProgress(p);
     }
 
     /** Ticks a full-grown Spawnling must spend on dry ground before it crawls ashore. */
@@ -451,11 +554,24 @@ public final class TidePool {
 
     // ---- sharing the world with bigger players ------------------------------------------------------------------
 
-    /** The stage of the player behind an entity: the player itself, or the owner of a tamed creature. Null for anything else. */
+    /**
+     * The stage of the player behind an entity: the player itself, the owner of a tamed creature, or for a member of a
+     * group (a tribe, a settlement, a rival tribe) its chief, who is always a land player. Null for anything else.
+     */
     static String stageBehind(Entity e) {
         if (e instanceof Player pl) return Forms.get(pl).stage();
         if (e instanceof CreatureEntity c && c.isTame() && c.getOwner() instanceof Player owner) return Forms.get(owner).stage();
+        if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Stage.TRIBE;
         return null;
+    }
+
+    /**
+     * Whether a group member (a tribe guard, hunter or raider) is going after the Tide Pool's small life: a Spawnling or
+     * a micro-swimmer. They never may, so a tribe can live by a pool without emptying it.
+     */
+    public static boolean protectedFromGroups(Entity attacker, Entity victim) {
+        if (!(attacker instanceof CreatureEntity a) || a.groupOwner().isEmpty()) return false;
+        return victim instanceof Player p && isSpawnling(p) || victim instanceof CreatureEntity c && isMicroSwimmer(c);
     }
 
     /**
@@ -466,7 +582,9 @@ public final class TidePool {
         Entity attacker = e.getSource().getEntity();
         if (attacker == null || attacker == e.getEntity()) return;
         String a = stageBehind(attacker), v = stageBehind(e.getEntity());
-        if (a != null && v != null && !StageRules.canHurt(a, v)) {
+        // A Spawnling is only safe from land players and pets in its own water; beached, it is fair game.
+        boolean beached = e.getEntity() instanceof Player vp && isSpawnling(vp) && !waterHere(vp);
+        if (a != null && v != null && !StageRules.canHurt(a, v) && !beached || protectedFromGroups(attacker, e.getEntity())) {
             e.setCanceled(true);
             return;
         }
@@ -480,7 +598,14 @@ public final class TidePool {
                 e.setCanceled(true);
                 return;
             }
-            if (e.getSource().getDirectEntity() == sp) e.setAmount(bite(data(sp).step()));
+            // The bite cap holds for anything it throws or shoots too, so bows and tridents can't farm the sea.
+            e.setAmount(Math.min(e.getAmount(), bite(data(sp).step())));
+        }
+        // ...and a monster that already had it in its sights (or a stray trident) does nothing while it is in water.
+        if (e.getEntity() instanceof Player sv && isSpawnling(sv) && waterHere(sv) && attacker instanceof net.minecraft.world.entity.monster.Enemy
+                && !(attacker instanceof CreatureEntity)) {
+            e.setCanceled(true);
+            return;
         }
         // 0.15.5: a vanilla hostile can't hurt a Spawnling in the water (it ignores it as a target too).
         if (e.getEntity() instanceof Player victim0 && isSpawnling(victim0) && inWater(victim0)
@@ -522,12 +647,13 @@ public final class TidePool {
     /** Land creatures (wild or tamed) leave Spawnlings alone: a Spawnling is far too small to notice. */
     private static void changeTarget(LivingChangeTargetEvent e) {
         LivingEntity target = e.getNewAboutToBeSetTarget();
-        // Vanilla hostiles (drowned and the like) don't hunt a Spawnling in the water; a beached one is fair game.
-        if (target instanceof Player sp && isSpawnling(sp) && inWater(sp) && e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
+        // Vanilla monsters (drowned, guardians, zombies...) don't hunt Spawnlings in the water either: as in the
+        // cell stage, the threats in the pool are the pool's own life. Beached, a Spawnling is fair game.
+        if (target instanceof Player sp && isSpawnling(sp) && waterHere(sp) && e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
             e.setCanceled(true);
             return;
         }
-        if (target instanceof Player p && isSpawnling(p) && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c))
+        if (target instanceof Player p && isSpawnling(p) && waterHere(p) && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c))
             e.setCanceled(true);
         // ...and leave micro-swimmers alone: they are Spawnling food, not theirs.
         if (target instanceof MicroSwimmer && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c)) e.setCanceled(true);

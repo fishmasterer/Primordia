@@ -348,7 +348,7 @@ public final class Forms {
             if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && !dev.primordia.neoforge.stage.Stages.isSpawnling(attacker) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
                 e.setAmount((float) (e.getAmount() * CompanionRules.BITE_MULTIPLIER));
                 var v = e.getEntity();
-                attacker.level().playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.6f, 1.4f);
+                dev.primordia.neoforge.voice.Voices.say(attacker, dev.primordia.core.voice.Voice.Utterance.BITE);
                 attacker.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.25, 0.25, 0.2);
             }
         }

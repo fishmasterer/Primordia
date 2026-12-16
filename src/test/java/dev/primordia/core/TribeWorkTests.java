@@ -1,0 +1,179 @@
+package dev.primordia.core;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutPlan;
+import dev.primordia.core.tribe.HutRules;
+import dev.primordia.core.tribe.RoleAssignment;
+import dev.primordia.core.tribe.RoleAssignment.Member;
+import dev.primordia.core.tribe.RoleAssignment.Unlocks;
+import dev.primordia.core.tribe.RoleSkills;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeWork;
+import dev.primordia.core.tribe.TribeWorkRules;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/** Dependency-free checks for tribe roles, skills and orders. Run with {@code ./gradlew tribeWorkTests}. */
+public final class TribeWorkTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        skills();
+        unlocks();
+        assignment();
+        orders();
+        numbers();
+        huts();
+        System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static Genome slowArmless() {
+        return CoreTests.genome(List.of(CoreTests.place("primordia:leg_stout", 0.5, 90, 1.0, true)));
+    }
+
+    static Genome fastArmed() {
+        return CoreTests.genome(List.of(CoreTests.place("primordia:leg_fast", 0.2, 90, 1.0, true),
+                CoreTests.place("primordia:leg_fast", 0.8, 90, 1.0, true),
+                CoreTests.place("primordia:arm_grasper", 0.7, 90, 1.0, true)));
+    }
+
+    static Genome fighter() {
+        return CoreTests.genome(List.of(CoreTests.place("primordia:leg_stout", 0.5, 90, 1.0, true),
+                CoreTests.place("primordia:mouth_crusher", 1.0, 0, 1.5, false),
+                CoreTests.place("primordia:arm_claw", 0.7, 90, 1.5, true),
+                CoreTests.place("primordia:spikes_back", 0.5, 0, 1.5, false)));
+    }
+
+    static Map<String, Double> skills(Genome g) {
+        return RoleSkills.skills(RoleSkills.DEFAULTS, RoleSkills.features(g, CoreTests.PARTS));
+    }
+
+    static void skills() {
+        for (Genome g : List.of(slowArmless(), fastArmed(), fighter()))
+            for (double s : skills(g).values()) check("skill stays within 0.5 to 1.5", s >= 0.5 && s <= 1.5);
+        check("a fast, armed body gathers better than a slow, armless one",
+                skills(fastArmed()).get(Roles.GATHERER) > skills(slowArmless()).get(Roles.GATHERER));
+        check("a fighter hunts better than a plain body", skills(fighter()).get(Roles.HUNTER) > skills(slowArmless()).get(Roles.HUNTER));
+        check("a fighter guards better than a plain body", skills(fighter()).get(Roles.GUARD) > skills(slowArmless()).get(Roles.GUARD));
+        check("arms make a builder", RoleSkills.hasArms(RoleSkills.features(fastArmed(), CoreTests.PARTS))
+                && !RoleSkills.hasArms(RoleSkills.features(slowArmless(), CoreTests.PARTS)));
+        // The JSON weights apply: a role weighted only on attack follows attack.
+        var onlyAttack = Map.of(Roles.GATHERER, new RoleSkills.Weights(0, Map.of("attack", 1.0)));
+        var f = RoleSkills.features(fighter(), CoreTests.PARTS);
+        check("JSON weights replace the defaults", RoleSkills.skills(onlyAttack, f).get(Roles.GATHERER) == RoleSkills.skill(onlyAttack.get(Roles.GATHERER), f)
+                && RoleSkills.skills(onlyAttack, f).get(Roles.GATHERER) > skills(fighter()).get(Roles.GATHERER));
+        check("missing roles fall back to the defaults", RoleSkills.skills(onlyAttack, f).get(Roles.GUARD).equals(skills(fighter()).get(Roles.GUARD)));
+        check("no body gives plain skills", RoleSkills.features(null, CoreTests.PARTS).isEmpty());
+        check("a companion's skill comes from its own body", !skills(fighter()).equals(skills(slowArmless())));
+    }
+
+    static void unlocks() {
+        Unlocks herb = new Unlocks(Diet.HERBIVORE, 0, 0);
+        check("gatherers and builders always", herb.unlocked(Roles.GATHERER) && herb.unlocked(Roles.BUILDER));
+        check("herbivores can't hunt", !herb.unlocked(Roles.HUNTER) && new Unlocks(Diet.OMNIVORE, 0, 0).unlocked(Roles.HUNTER));
+        check("guards need a Watch Post", !herb.unlocked(Roles.GUARD) && new Unlocks(Diet.HERBIVORE, 1, 0).unlocked(Roles.GUARD));
+        check("traders need a Larder", !herb.unlocked(Roles.TRADER) && new Unlocks(Diet.HERBIVORE, 0, 1).unlocked(Roles.TRADER));
+        check("locked rows have a hint", !herb.hint(Roles.GUARD).isEmpty() && herb.hint(Roles.GATHERER).isEmpty());
+    }
+
+    static Member member(String role, boolean arms, double gather, double build) {
+        return new Member(UUID.randomUUID(), role, Map.of(Roles.GATHERER, gather, Roles.BUILDER, build), arms, false);
+    }
+
+    static void assignment() {
+        Unlocks u = new Unlocks(Diet.OMNIVORE, 1, 0);
+        Map<String, Integer> targets = Map.of(Roles.GATHERER, 2, Roles.BUILDER, 1);
+        List<Member> all = new ArrayList<>();
+        Member a = member(Roles.IDLE, true, 1.0, 1.4);
+        Member b = member(Roles.GATHERER, true, 1.0, 1.0);
+        all.add(a);
+        all.add(b);
+        // Gatherer gap 1, builder gap 1: a tie goes to the role a is best at.
+        check("ties go to the best skill", RoleAssignment.choose(a, all, targets, u).equals(Roles.BUILDER));
+        Map<String, Integer> moreGather = Map.of(Roles.GATHERER, 3, Roles.BUILDER, 1);
+        check("the role furthest below target wins", RoleAssignment.choose(a, all, moreGather, u).equals(Roles.GATHERER));
+        check("a member keeps its role on a tie", RoleAssignment.choose(b, all, Map.of(Roles.GATHERER, 2, Roles.BUILDER, 1), u).equals(Roles.GATHERER));
+        check("locked roles get no one", RoleAssignment.choose(a, all, Map.of(Roles.TRADER, 3), u).equals(Roles.IDLE));
+        Member armless = member(Roles.IDLE, false, 1.0, 1.5);
+        check("companions build only with arm parts", RoleAssignment.choose(armless, List.of(armless), Map.of(Roles.BUILDER, 1), u).equals(Roles.IDLE));
+        Member armlessKin = new Member(UUID.randomUUID(), Roles.IDLE, Map.of(), false, true);
+        check("kin can always build", RoleAssignment.choose(armlessKin, List.of(armlessKin), Map.of(Roles.BUILDER, 1), u).equals(Roles.BUILDER));
+        check("over every target stays idle", RoleAssignment.choose(a, all, Map.of(Roles.GATHERER, 1), u).equals(Roles.IDLE));
+        check("a met target keeps its member", RoleAssignment.choose(b, all, Map.of(Roles.GATHERER, 1), u).equals(Roles.GATHERER));
+        check("targets clamp to the cap", RoleAssignment.clampTarget(20, 12) == 12 && RoleAssignment.clampTarget(-1, 12) == 0);
+        check("herbivores start with no hunters", RoleAssignment.defaultTargets(Diet.HERBIVORE).get(Roles.HUNTER) == 0);
+    }
+
+    static void orders() {
+        check("orders cycle Work, Rally, Defend", TribeOrder.WORK.next() == TribeOrder.RALLY && TribeOrder.RALLY.next() == TribeOrder.DEFEND
+                && TribeOrder.DEFEND.next() == TribeOrder.WORK);
+        check("orders parse with Work as default", TribeOrder.parse("defend") == TribeOrder.DEFEND && TribeOrder.parse("?") == TribeOrder.WORK);
+        TribeWork w = TribeWork.fresh(UUID.randomUUID(), Diet.HERBIVORE);
+        check("a new tribe works", w.order() == TribeOrder.WORK);
+        check("targets change one at a time", w.withTarget(Roles.GUARD, 3).target(Roles.GUARD) == 3
+                && w.withTarget(Roles.GUARD, 3).target(Roles.GATHERER) == w.target(Roles.GATHERER));
+    }
+
+    static void numbers() {
+        check("skill 1.5 works three times as fast as 0.5", TribeWorkRules.ticksFor(60, 0.5) == 3 * TribeWorkRules.ticksFor(60, 1.5));
+        check("omnivores get 80%", TribeWorkRules.yield(10, 1.0, true) == 8 && TribeWorkRules.yield(10, 1.0, false) == 10);
+        check("breeding floor keeps 2", !TribeWorkRules.aboveBreedingFloor(2) && TribeWorkRules.aboveBreedingFloor(3));
+    }
+
+    static void huts() {
+        List<HutPlan> none = List.of();
+        check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, 60).isEmpty());
+        check("not without the food", HutRules.planRefusal(none, HutKind.DEN, 59).get() == HutRules.Refusal.NO_FOOD);
+        List<HutPlan> building = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), false));
+        check("one hut at a time", HutRules.planRefusal(building, HutKind.LARDER, 999).get() == HutRules.Refusal.ONE_AT_A_TIME);
+        List<HutPlan> twoDens = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), true), new HutPlan(HutKind.DEN, UUID.randomUUID(), true));
+        check("two Dens at most", HutRules.planRefusal(twoDens, HutKind.DEN, 999).get() == HutRules.Refusal.AT_LIMIT
+                && HutRules.planRefusal(twoDens, HutKind.WATCH_POST, 999).isEmpty());
+        check("built counts only finished huts", HutRules.built(building, HutKind.DEN) == 0 && HutRules.built(twoDens, HutKind.DEN) == 2);
+
+        List<int[]> cells = List.of(new int[]{0, 0, 0}, new int[]{1, 0, 0});
+        check("a clear site in the claim is fine", HutRules.siteRefusal(cells, c -> true, c -> true).isEmpty());
+        check("outside the claim is refused", HutRules.siteRefusal(cells, c -> c[0] == 0, c -> true).get() == HutRules.Refusal.OUTSIDE_CLAIM);
+        check("a built block is refused", HutRules.siteRefusal(cells, c -> true, c -> c[0] == 0).get() == HutRules.Refusal.BLOCKED);
+
+        var need = Map.of("minecraft:oak_planks", 10, "minecraft:oak_slab", 4, "minecraft:spruce_log", 2);
+        check("planks pay for slabs", HutRules.missing(need, Map.of("minecraft:oak_planks", 14, "minecraft:spruce_log", 2)).isEmpty());
+        var short_ = HutRules.missing(need, Map.of("minecraft:oak_planks", 12));
+        check("what is still missing", short_.get("minecraft:oak_slab") == 2 && short_.get("minecraft:spruce_log") == 2 && !short_.containsKey("minecraft:oak_planks"));
+        check("stone slabs aren't cut from planks", HutRules.substitute("minecraft:stone_slab") == null
+                && "minecraft:oak_planks".equals(HutRules.substitute("minecraft:oak_fence")));
+
+        TribeWork w = TribeWork.fresh(UUID.randomUUID(), Diet.OMNIVORE);
+        UUID post = UUID.randomUUID();
+        TribeWork staked = w.withHut(new HutPlan(HutKind.WATCH_POST, post, false));
+        check("a staked hut stocks no tools yet", !staked.hasTool(Roles.GUARD) && staked.built(HutKind.WATCH_POST) == 0);
+        TribeWork up = staked.withHut(new HutPlan(HutKind.WATCH_POST, post, true));
+        check("a finished Watch Post stocks spears and shields", up.hasTool(Roles.GUARD) && up.hasTool(Roles.HUNTER) && !up.hasTool(Roles.BUILDER)
+                && up.huts().size() == 1);
+        check("and unlocks guards", new Unlocks(Diet.OMNIVORE, up.built(HutKind.WATCH_POST), 0).unlocked(Roles.GUARD));
+        check("a cancelled hut goes", staked.withoutHut(post).huts().isEmpty());
+        check("every role has a tool hut", RoleSkills.ROLES.stream().allMatch(r -> HutKind.stocking(r).isPresent() && !HutKind.toolOf(r).isEmpty()));
+        check("hut ids parse", HutKind.parse("primordia:watch_post").orElseThrow() == HutKind.WATCH_POST && HutKind.parse("x").isEmpty());
+
+        var t = TribeTests.fresh(100);
+        var den = t.withHutFinished(HutKind.DEN);
+        check("a Den raises the cap and counts for the claim", den.cap(12) == 9 && den.finishedHuts() == 1 && den.larders() == 0);
+        check("a Larder raises the food cap", t.withHutFinished(HutKind.LARDER).foodCap() == 600);
+        check("food is spent, never below 0", t.spendFood(60).food() == 40 && t.spendFood(999).food() == 0);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+}

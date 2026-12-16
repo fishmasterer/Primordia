@@ -8,12 +8,13 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
 /** Server → client: the player's own Tide Pool progress, for the growth meter. Sent when it changes and on login. */
-public record SyncSpawnlingPayload(int growth, int plant, int meat) implements CustomPacketPayload {
+public record SyncSpawnlingPayload(int growth, int plant, int meat, int moisture) implements CustomPacketPayload {
     public static final Type<SyncSpawnlingPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_spawnling"));
     public static final StreamCodec<ByteBuf, SyncSpawnlingPayload> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, SyncSpawnlingPayload::growth,
             ByteBufCodecs.VAR_INT, SyncSpawnlingPayload::plant,
             ByteBufCodecs.VAR_INT, SyncSpawnlingPayload::meat,
+            ByteBufCodecs.VAR_INT, SyncSpawnlingPayload::moisture,
             SyncSpawnlingPayload::new);
 
     @Override

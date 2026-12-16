@@ -1,0 +1,42 @@
+{
+  "name": "Larder",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "P": "minecraft:oak_planks",
+    "C": "minecraft:cobblestone",
+    "B": "minecraft:barrel[facing=up]",
+    "H": "minecraft:hay_block[axis=y]",
+    "S": "minecraft:oak_slab[type=bottom]",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "C...C",
+      "C.H.C",
+      "CB..C",
+      "CBBBC",
+      "CCCCC"
+    ],
+    [
+      "L...L",
+      "P...P",
+      "P...P",
+      "P...P",
+      "LPPPL"
+    ],
+    [
+      "L...L",
+      ".....",
+      ".....",
+      ".....",
+      "LPPPL"
+    ],
+    [
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS"
+    ]
+  ]
+}

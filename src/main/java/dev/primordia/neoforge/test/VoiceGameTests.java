@@ -12,6 +12,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.Optional;
+
 /** Creature voices in a real game: every sound they use exists, and a wild creature speaks with its own mouth. */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
@@ -41,5 +43,33 @@ public final class VoiceGameTests {
         // Speaking must not throw, with or without delayed layers.
         for (Voice.Utterance u : Voice.Utterance.values()) Voices.say(wild, u);
         helper.runAfterDelay(20, () -> { Voices.reset(); helper.succeed(); });
+    }
+
+    @GameTest(template = "floor", batch = "voice")
+    public static void creatureBodyReplacesHumanSounds(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        var hurt = new net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity(p, net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PLAYER_HURT),
+                net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hurt);
+        helper.assertFalse(hurt.isCanceled(), "A human still says oof");
+
+        dev.primordia.neoforge.form.Forms.set(p, Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        hurt = new net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity(p, net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PLAYER_HURT),
+                net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(hurt);
+        helper.assertTrue(hurt.isCanceled(), "A creature body doesn't play the human hurt sound");
+
+        var at = new net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition(p.level(), p.position(),
+                net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.PLAYER_DEATH), net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(at);
+        helper.assertTrue(at.isCanceled(), "Others don't hear the human death sound either");
+
+        var step = new net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity(p, net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(net.minecraft.sounds.SoundEvents.GRASS_STEP),
+                net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(step);
+        helper.assertFalse(step.isCanceled(), "Steps still play");
+        helper.assertTrue(Math.abs(step.getNewPitch() - Voices.footfall(p).pitch()) < 1e-5, "Steps follow the body's feet");
+        dev.primordia.neoforge.form.Forms.set(p, Optional.empty());
+        helper.succeed();
     }
 }

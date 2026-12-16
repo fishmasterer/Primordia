@@ -1,0 +1,220 @@
+package dev.primordia.core;
+
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals.Style;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.Founding;
+import dev.primordia.core.tribe.Founding.Refusal;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/** Dependency-free checks for the Tribe stage rules (core.tribe). Run with {@code ./gradlew tribeTests}. */
+public final class TribeTests {
+    private static int passed, failed;
+    private static final String DIM = "minecraft:overworld";
+
+    public static void main(String[] args) {
+        populationAndFood();
+        claimSize();
+        founding();
+        freeKinThenPaid();
+        upkeepAndHunger();
+        chiefCopy();
+        cardsAndFoodValue();
+        foundingSteps();
+        System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static Tribe fresh(int food) {
+        return Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Mossback Tribe", new Tribe.Totem(DIM, 8, 64, 8),
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), Style.KINDRED), food, 0, 0);
+    }
+
+    static void populationAndFood() {
+        check("cap is 6 with no Den", TribeRules.populationCap(0) == 6);
+        check("cap is 9 with one Den", TribeRules.populationCap(1) == 9);
+        check("cap is 12 with two Dens", TribeRules.populationCap(2) == 12);
+        check("a third Den adds nothing", TribeRules.populationCap(3) == 12);
+        check("server max wins", TribeRules.populationCap(2, 8) == 8);
+        check("food cap 300, 600 with a Larder", TribeRules.foodCap(0) == 300 && TribeRules.foodCap(1) == 600 && TribeRules.foodCap(2) == 600);
+        check("companions leave room for 4 kin", TribeRules.companionsAtFounding(6) == 2 && TribeRules.companionsAtFounding(3) == 0);
+        Tribe t = fresh(250);
+        var s = t.storeFood(100);
+        check("store stops at the cap", s.tribe().food() == 300 && s.accepted() == 50);
+        check("founding food is capped too", fresh(999).food() == 300);
+        check("taking food stops at 0", t.takeFood(100).food() == 150 && t.takeFood(999).food() == 0 && t.takeFood(-5).food() == 250);
+        check("hearthbound hatches cheaper", TribeRules.hatchFood(true) == 32 && TribeRules.hatchFood(false) == 40);
+    }
+
+    static void claimSize() {
+        check("3x3 chunks at first", TribeRules.claimChunks(DIM, 8, 8, TribeRules.claimRadius(0)).size() == 9);
+        check("still 3x3 after one hut", TribeRules.claimRadius(1) == 1);
+        check("5x5 from the second hut", TribeRules.claimChunks(DIM, 8, 8, TribeRules.claimRadius(2)).size() == 25);
+        check("centred on the Totem's chunk", TribeRules.claimChunks(DIM, -1, 40, 1).contains(new ChunkRef(DIM, -1, 2)));
+    }
+
+    static Founding.Site site(boolean done, boolean leads, boolean nest, Map<ChunkRef, Claimant> held, Set<Claimant> friends,
+                              Set<ChunkRef> homes) {
+        return new Founding.Site(done, leads, nest, c -> Optional.ofNullable(held.get(c)), friends::contains, homes::contains);
+    }
+
+    static void founding() {
+        Map<ChunkRef, Claimant> none = new HashMap<>();
+        check("ok when every rule is met", Founding.placeRefusal(site(true, false, true, none, Set.of(), Set.of()), DIM, 8, 8).isEmpty());
+        check("needs the creature stage done", Founding.placeRefusal(site(false, false, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.GATE)));
+        check("one tribe per player", Founding.placeRefusal(site(true, true, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.HAS_TRIBE)));
+        check("needs a Nest near", Founding.placeRefusal(site(true, false, false, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.NO_NEST)));
+        Claimant stranger = Claimant.player(UUID.randomUUID()), mate = Claimant.player(UUID.randomUUID());
+        Map<ChunkRef, Claimant> edge = Map.of(new ChunkRef(DIM, 2, 2), stranger);
+        check("overlap is checked at the grown 5x5 size",
+                Founding.placeRefusal(site(true, false, true, edge, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.CLAIM_TAKEN)));
+        check("land past 5x5 doesn't count", Founding.placeRefusal(site(true, false, true, Map.of(new ChunkRef(DIM, 3, 0), stranger),
+                Set.of(), Set.of()), DIM, 8, 8).isEmpty());
+        check("teammates' claims may overlap", Founding.placeRefusal(site(true, false, true, Map.of(new ChunkRef(DIM, 0, 0), mate),
+                Set.of(mate), Set.of()), DIM, 8, 8).isEmpty());
+        check("can't cover a stranger's Nest or pool", Founding.placeRefusal(site(true, false, true, none, Set.of(),
+                Set.of(new ChunkRef(DIM, -2, 1))), DIM, 8, 8).equals(Optional.of(Refusal.COVERS_HOME)));
+        var ok = site(true, false, true, none, Set.of(), Set.of());
+        check("founding needs 300 DNA", Founding.foundRefusal(ok, DIM, 8, 8, 299).equals(Optional.of(Refusal.NO_DNA))
+                && Founding.foundRefusal(ok, DIM, 8, 8, 300).isEmpty());
+        check("founding rechecks the rest first", Founding.foundRefusal(site(true, true, true, none, Set.of(), Set.of()), DIM, 8, 8, 0)
+                .equals(Optional.of(Refusal.HAS_TRIBE)));
+    }
+
+    static void freeKinThenPaid() {
+        Tribe t = fresh(0);
+        for (int i = 0; i < 2; i++) t = t.join(UUID.randomUUID(), TribeMember.Kind.COMPANION, 12);
+        check("not due before 2,000 ticks", !t.freeHatchDue(1_999, 12) && t.freeHatchDue(2_000, 12));
+        long now = 2_000;
+        int hatched = 0;
+        for (int i = 0; i < 10 && t.freeHatchDue(now, 12); i++) {
+            Tribe before = t;
+            t = t.hatchFree(UUID.randomUUID(), now, 12);
+            check("one at a time", !t.freeHatchDue(now, 12) || before == t);
+            now += TribeRules.FREE_HATCH_TICKS;
+            hatched++;
+        }
+        check("4 free kin with 2 companions fill the cap of 6", hatched == 4 && t.kinCount() == 4 && t.population() == 6);
+        check("free hatches stop at 4", !t.freeHatchDue(now + 100_000, 12));
+        check("full tribe refuses a paid hatch", t.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.FULL)));
+        Tribe early = fresh(300);
+        check("paid hatches wait for the free ones", early.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.FREE_PENDING)));
+        Tribe roomy = withDens(t, 1);
+        check("no food, no hatch", roomy.paidHatchRefusal(100, 12, false).equals(Optional.of(Tribe.HatchRefusal.NO_FOOD)));
+        roomy = roomy.storeFood(40).tribe();
+        check("no DNA, no hatch", roomy.paidHatchRefusal(24, 12, false).equals(Optional.of(Tribe.HatchRefusal.NO_DNA)));
+        check("food and DNA, hatch", roomy.paidHatchRefusal(25, 12, false).isEmpty());
+        Tribe paid = roomy.hatchPaid(UUID.randomUUID(), 12, false);
+        check("a paid hatch takes 40 food", paid.food() == 0 && paid.population() == 7);
+        check("join ignores a member already in", paid.join(paid.members().get(0).id(), TribeMember.Kind.KIN, 12) == paid);
+    }
+
+    static Tribe withDens(Tribe t, int dens) {
+        return new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), dens, t.larders(), t.finishedHuts(),
+                t.freeHatched(), t.nextFreeHatch(), t.starvingDays(), t.foundedDay(), t.joinCounter());
+    }
+
+    static void upkeepAndHunger() {
+        Tribe t = fresh(0);
+        UUID companion = UUID.randomUUID(), oldKin = UUID.randomUUID(), newKin = UUID.randomUUID();
+        t = t.join(companion, TribeMember.Kind.COMPANION, 12).join(oldKin, TribeMember.Kind.KIN, 12).join(newKin, TribeMember.Kind.KIN, 12);
+        t = t.storeFood(20).tribe();
+        var fed = t.dusk();
+        check("each member eats 6 at dusk", fed.eaten() == 18 && fed.tribe().food() == 2 && fed.left().isEmpty());
+        var hungry = fed.tribe().dusk();
+        check("a short day empties the store", hungry.tribe().food() == 0 && hungry.tribe().starvingDays() == 1 && hungry.left().isEmpty());
+        check("starving at 0", hungry.tribe().starving());
+        var second = hungry.tribe().dusk();
+        check("after 2 days the newest kin leaves", second.left().equals(Optional.of(newKin)) && second.tribe().population() == 2);
+        var third = second.tribe().dusk();
+        check("the count starts again", third.left().isEmpty());
+        var fourth = third.tribe().dusk();
+        check("then the next kin", fourth.left().equals(Optional.of(oldKin)));
+        Tribe onlyPets = fourth.tribe();
+        for (int i = 0; i < 4; i++) onlyPets = onlyPets.dusk().tribe();
+        check("companions are never lost to hunger", onlyPets.has(companion));
+        check("a fed tribe stops counting", onlyPets.storeFood(100).tribe().dusk().tribe().starvingDays() == 0);
+    }
+
+    static void chiefCopy() {
+        ChiefCopy c = new ChiefCopy(null, Diet.HERBIVORE, Set.of("a"), Style.NONE);
+        check("no style counts as Adaptive", c.effectiveStyle() == Style.ADAPTIVE);
+        check("a body edit keeps the style", c.withBody(null, Diet.CARNIVORE, Set.of()).style() == Style.NONE
+                && c.withBody(null, Diet.CARNIVORE, Set.of()).diet() == Diet.CARNIVORE);
+        Tribe t = fresh(0);
+        Tribe other = fresh(0);
+        Tribe edited = t.withCopy(t.copy().withBody(null, Diet.CARNIVORE, Set.of()));
+        check("one tribe's edit leaves another's copy", other.copy().diet() == Diet.OMNIVORE && edited.copy().diet() == Diet.CARNIVORE);
+    }
+
+    static void cardsAndFoodValue() {
+        java.util.Map<dev.primordia.core.tribe.RivalTribe.Route, Integer> w = new java.util.EnumMap<>(dev.primordia.core.tribe.RivalTribe.Route.class);
+        check("no wins, no card", dev.primordia.core.tribe.TribeCard.decide(w).isEmpty());
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("mostly raids is Aggressive", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 1);
+        check("an even split is Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.clear();
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3);
+        check("all trials is Friendly", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY);
+
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        var h = dev.primordia.core.tribe.TribeCard.Held.NONE;
+        check("nothing held pays DNA", h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID) && !h.mayUse(0));
+        h = h.award(dev.primordia.core.tribe.TribeCard.AGGRESSIVE, first);
+        check("awarded once per tribe", h.awarded(first) && !h.awarded(second));
+        check("an earned card's route pays no DNA again", !h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID)
+                && h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.TRADE));
+        check("ability once a day", h.mayUse(3) && !h.used(3).mayUse(3) && h.used(3).mayUse(4));
+        h = h.award(dev.primordia.core.tribe.TribeCard.FRIENDLY, second);
+        check("a new tribe's card is active, both kept", h.active().orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY
+                && h.earned().size() == 2 && h.awarded(second));
+
+        check("steak 10, bread 6", TribeRules.foodValue(8, 12.8f, false) == 10 && TribeRules.foodValue(5, 6f, false) == 6);
+        check("rotten flesh is worth 1", TribeRules.foodValue(4, 0.8f, true) == 1);
+        check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) {
+            passed++;
+        } else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+
+    /** The tracker walks a finished creature to a founded tribe, one visible step at a time. */
+    static void foundingSteps() {
+        var none = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, false, 500, 0);
+        var g = dev.primordia.core.progress.FoundingGoals.goals(none);
+        check("nothing gathered: the materials first " + g, g.size() == 3 && g.get(0).text().contains("stripped logs") && g.get(0).need() == 3);
+        var gathered = new dev.primordia.core.progress.FoundingGoals.Prep(true, 3, 2, 2, true, false, false, 500, 0);
+        check("all gathered: craft", dev.primordia.core.progress.FoundingGoals.goals(gathered).get(0).text().equals("Craft a Totem"));
+        var holding = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, true, false, 500, 0);
+        check("holding a Totem: place it", dev.primordia.core.progress.FoundingGoals.goals(holding).get(0).text().startsWith("Place the Totem"));
+        var placed = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, true, 120, 2);
+        var gp = dev.primordia.core.progress.FoundingGoals.goals(placed);
+        check("placed: use it, save DNA, last edit " + gp, gp.get(0).text().startsWith("Use your Totem") && gp.get(1).need() == TribeRules.FOUNDING_DNA
+                && gp.get(2).text().startsWith("Last changes"));
+        var noNest = new dev.primordia.core.progress.FoundingGoals.Prep(false, 3, 2, 2, true, false, false, 500, 0);
+        check("no Nest: that first", dev.primordia.core.progress.FoundingGoals.goals(noNest).get(0).text().startsWith("Place a Nest"));
+        var fresh = new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 20, 18, false, true);
+        var tg = dev.primordia.core.progress.FoundingGoals.tribeGoals(fresh);
+        check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
+        var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
+        check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
+    }
+}
