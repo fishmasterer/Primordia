@@ -610,6 +610,9 @@ public class CreatureEntity extends TamableAnimal {
         return getAttackBoundingBox().inflate(grace, 0, grace).intersects(target.getHitbox());
     }
 
+    /** Climbs out of pits an owned creature can't walk out of. */
+    private final Unstick unstick = new Unstick();
+
     @Override
     public void tick() {
         super.tick();
@@ -624,6 +627,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             serverAbilityTick();
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
+            if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
             if (canBeImpressed()) impress.tick(this);
             if (isApex() && !isTame() && isAlive()) {
                 if (tickCount % 10 == 0) apexBarTick();
