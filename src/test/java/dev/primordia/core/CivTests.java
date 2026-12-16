@@ -39,6 +39,7 @@ public final class CivTests {
         townRaidRules();
         rivalActRules();
         governorRules();
+        signalRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -706,5 +707,16 @@ public final class CivTests {
                 && !GovernorRules.defends(GovernorRules.Focus.TRADE, true));
         check("the focus cycles and saves", GovernorRules.Focus.GROW.next() == GovernorRules.Focus.DEFEND && GovernorRules.Focus.TRADE.next() == GovernorRules.Focus.GROW
                 && GovernorRules.Focus.of(0) == GovernorRules.Focus.GROW && GovernorRules.Focus.of(GovernorRules.Focus.TRADE.saved()) == GovernorRules.Focus.TRADE);
+    }
+
+    static void signalRules() {
+        check("posts link at Road or better", !dev.primordia.core.civ.SignalRules.linked(0) && dev.primordia.core.civ.SignalRules.linked(1)
+                && dev.primordia.core.civ.SignalRules.linked(2));
+        var l = java.util.List.of("a", "b", "c");
+        check("destinations cycle", dev.primordia.core.civ.SignalRules.next(l, "a").orElseThrow().equals("b")
+                && dev.primordia.core.civ.SignalRules.next(l, "c").orElseThrow().equals("a") && dev.primordia.core.civ.SignalRules.next(l, "x").orElseThrow().equals("a")
+                && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
+        check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
+                && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
     }
 }
