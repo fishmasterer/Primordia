@@ -1,0 +1,93 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.ears_long",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "ear",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      50,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        -1,
+        -1
+       ],
+       "size": [
+        3,
+        2,
+        2
+       ],
+       "uv": [
+        8,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        1,
+        -0.5
+       ],
+       "size": [
+        3,
+        6,
+        1
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1,
+        7,
+        -0.5
+       ],
+       "size": [
+        2,
+        1,
+        1
+       ],
+       "uv": [
+        18,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

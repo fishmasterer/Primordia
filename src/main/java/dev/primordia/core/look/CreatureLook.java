@@ -121,6 +121,11 @@ public final class CreatureLook {
         // Big heads read as charming: 0.85 to 0.9 of the chest, never too small to hold a face.
         int headH = Math.max(10, (int) Math.round(chestH * 0.9 * headK)), headW = Math.max(10, (int) Math.round(chestW * 0.9 * headK));
         int headL = Math.max(px(0.28 * len), (int) Math.round(headH * 0.8));
+        // The tip vertebra shapes the head: thinner than the starter's tip stretches it into a long snout,
+        // thicker makes it short and tall. An unsculpted body keeps the kit's head.
+        double[] shape = headShape(rig.radiusAt(1.0) / Math.max(1e-6, rig.radiusAt(0.92)));
+        headL = Math.max(8, (int) Math.round(headL * shape[0]));
+        headH = Math.max(10, (int) Math.round(headH * shape[1]));
         int headRaise = (int) Math.round(chestH / 2.0 + 1.5 - headH / 2.0);
 
         double[][] spans = {{0.00, 0.15}, {0.13, 0.45}, {0.42, 0.74}, {0.70, 0.84}};
@@ -187,8 +192,12 @@ public final class CreatureLook {
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
             List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
             for (double ex : xs) {
-                int col = (int) Math.round(headW / 2.0 - ex - 2), row = (int) Math.round(headH / 2.0 - e[1] - 2.5);
-                eyeRects.add(new int[]{col, row, 4, 5, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0});
+                // The socket ring hugs the eye's own size.
+                GeoModel.Cube ec = used.get(p.partId()).geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+                int ew = ec == null ? 4 : (int) ec.size().x(), eh = ec == null ? 5 : (int) ec.size().y();
+                int col = (int) Math.round(headW / 2.0 - ex - ew / 2.0), row = (int) Math.round(headH / 2.0 - e[1] - eh / 2.0);
+                boolean decal = ec != null && ec.size().z() <= 1; // painted-on eyes carry no socket ring
+                eyeRects.add(new int[]{col, row, ew, eh, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0, decal ? 1 : 0});
             }
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
@@ -231,6 +240,17 @@ public final class CreatureLook {
      * How much an end of the kit grows with its vertebrae: the local-to-chest radius ratio over the starter's,
      * within 0.8 to 1.3 (a 2% dead zone keeps near-default bodies pixel-identical).
      */
+    /** The starter's tip-to-head radius ratio (0.25 at the tip over 0.274 at the head). */
+    static final double STARTER_TIP = 0.912;
+
+    /** Head length and height factors for a tip-to-head radius ratio: {length, height}. */
+    public static double[] headShape(double tipRatio) {
+        double q = tipRatio / STARTER_TIP;
+        if (Math.abs(q - 1) < 0.03) return new double[]{1, 1};
+        if (q < 1) return new double[]{Math.min(1.5, 1 + (1 - q) * 1.4), Math.max(0.8, 1 - (1 - q) * 0.45)};
+        return new double[]{Math.max(0.75, 1 - (q - 1) * 0.7), Math.min(1.15, 1 + (q - 1) * 0.5)};
+    }
+
     public static double endFactor(double ratio, double starterRatio) {
         double k = ratio / starterRatio;
         if (Math.abs(k - 1) < 0.02) return 1;
@@ -372,7 +392,11 @@ public final class CreatureLook {
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
                 int[] stride = frameStride(art);
-                int row = pupilRow < pupilRows(art) ? pupilRow : 0;
+                int rows = pupilRows(art);
+                int row = pupilRow < rows ? pupilRow : 0;
+                // Sheets with several eye styles stack them in threes (round, bar, slit pupils); the placement's
+                // shape picks the style.
+                if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;
                 double du = expr.ordinal() * stride[0], dv = row * stride[1];
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (stalked(art)) {
@@ -393,12 +417,18 @@ public final class CreatureLook {
                 }
                 double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
                 double ex = e[0], ey = e[1];
+                // Painted eyes keep about a third of the face's width: on big heads they grow with it.
+                GeoModel.Cube eyeCube = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+                double eyeScale = eyeCube != null && eyeCube.size().z() <= 1 ? p.scale() * Math.max(1, head.w / 14.0) : p.scale();
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
-                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, p.scale());
+                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, eyeScale);
                 } else {
                     double side = sin >= 0 ? 1 : -1;
-                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, p.scale());
-                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, p.scale());
+                    // A pair never merges into one dark band across a small face: painted eyes move apart until
+                    // two pixels of face show between them.
+                    if (p.mirror() && eyeCube != null && eyeCube.size().z() <= 1) ex = Math.max(ex, eyeCube.size().x() * LocomotionLook.size(eyeScale) / 2 + 1);
+                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, eyeScale);
+                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, eyeScale);
                 }
                 drawn.add(i);
             }
@@ -508,6 +538,17 @@ public final class CreatureLook {
         return Math.max(1, 1 + (art.geo().textureHeight() - bottom) / s[1]);
     }
 
+    /** Eye styles on sheets that hold them, in sheet order. */
+    public static final int EYE_ROUND = 0, EYE_ALMOND = 1, EYE_SLEEPY = 2, EYE_BEADY = 3;
+
+    /** The eye style an eye placement's shape asks for: wide is almond, short is sleepy, narrow is beady. */
+    public static int eyeStyle(dev.primordia.core.genome.PartShape shape) {
+        if (shape.width() >= 1.2) return EYE_ALMOND;
+        if (shape.length() <= 0.8) return EYE_SLEEPY;
+        if (shape.width() <= 0.8) return EYE_BEADY;
+        return EYE_ROUND;
+    }
+
     /** Eyes on spring stalks stand on top of the head rather than sitting in its front face. */
     static boolean stalked(PartArt art) {
         return art.geo().bones().stream().anyMatch(b -> b.name().startsWith("spring_"));
@@ -588,7 +629,7 @@ public final class CreatureLook {
     static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel) {
         double mouthTop = mouthModel ? -headH / 2.0 + 3 : -headH / 2.0 + 1;
         double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
-        double ex = Math.min(headW / 2.0 - 2, Math.max(2.5, headW / 2.0 * 0.62));
+        double ex = Math.min(headW / 2.0 - 2, Math.max(3, headW / 2.0 * 0.6));
         return new double[]{ex, ey};
     }
 

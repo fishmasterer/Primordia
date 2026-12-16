@@ -609,6 +609,49 @@ def detail_horns():
     return p.build(32)
 
 
+# ------------------------------------------------------------------------------------------------ ears
+# Starter head shapes, so every species can have its own silhouette. One ear per placement (mirror for a pair),
+# on the head's surface: +Y out of the head, -Z toward the face. The front (north) face carries the inner ear in
+# the accent colour.
+
+def inner_ear(rim=1):
+    def paint(face, x, y, fw, fh):
+        if face == "north" and rim <= x < fw - rim and y >= rim:
+            return grey(LIGHT if y == rim else MID, ACCENT)
+        return None
+    return paint
+
+
+def ears_pointed():
+    """A cat or fox ear: a 4-wide base tapering to a 1 px tip, leaning back a little."""
+    p = Part("ears_pointed")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[12, 0, 0])
+    p.box("ear", [-2, -1, -1], [4, 3, 2], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1.5, 2, -1], [3, 2, 2], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1, 4, -0.5], [2, 1, 1], shade(BASE))
+    p.box("ear", [-0.5, 5, -0.5], [1, 1, 1], shade(DETAIL))
+    return p.build(32)
+
+
+def ears_round():
+    """A bear or mouse ear: a flat, round disc standing up from the head."""
+    p = Part("ears_round")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[5, 0, 0])
+    p.box("ear", [-2.5, -1, -0.5], [5, 4, 1], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1.5, 3, -0.5], [3, 1, 1], shade(BASE))
+    return p.build(32)
+
+
+def ears_long():
+    """A rabbit or deer ear: long and flat, laid back along the head, with a darker tip."""
+    p = Part("ears_long")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[50, 0, 0])
+    p.box("ear", [-1.5, -1, -1], [3, 2, 2], shade(BASE))
+    p.box("ear", [-1.5, 1, -0.5], [3, 6, 1], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1, 7, -0.5], [2, 1, 1], shade(DETAIL))
+    return p.build(32)
+
+
 def detail_frill():
     """A display frill: three fan planes (a big centre fan and two side fans) on a thick collar, scalloped along
     the top edge, accent membrane with detail ribs and a ring of detail eye-spots whose centres glow. At rest it
@@ -892,7 +935,7 @@ def mouth_spitter():
 
 
 ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, eyes_compound, eyes_glow, eyes_stalk,
-       detail_horns, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
+       detail_horns, ears_pointed, ears_round, ears_long, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

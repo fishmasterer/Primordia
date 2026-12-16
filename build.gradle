@@ -163,3 +163,12 @@ tasks.register('bondTests', JavaExec) {
     mainClass = 'dev.primordia.core.BondTests'
 }
 tasks.named('check') { dependsOn 'bondTests' }
+
+// ./gradlew wildSheet -Pout=/tmp/wild.png [-Pseed=123]   (each biome's three wild species, rendered)
+tasks.register('wildSheet', JavaExec) {
+    group = 'verification'
+    description = 'Renders the wild species of several biomes to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.WildSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/wild.png", project.findProperty('seed') ?: '20261216']
+}
