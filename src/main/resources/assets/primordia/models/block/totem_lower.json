@@ -1,0 +1,100 @@
+{
+ "parent": "minecraft:block/block",
+ "textures": {
+  "particle": "minecraft:block/stripped_oak_log",
+  "post": "minecraft:block/stripped_oak_log",
+  "post_top": "minecraft:block/stripped_oak_log_top",
+  "foot": "minecraft:block/dark_oak_log",
+  "band": "minecraft:block/brown_wool",
+  "bark": "minecraft:block/oak_log",
+  "bone": "minecraft:block/bone_block_side",
+  "feather": "minecraft:block/white_wool",
+  "ochre": "minecraft:block/orange_terracotta"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    2,
+    14
+   ],
+   "faces": {
+    "north": {
+     "texture": "#foot"
+    },
+    "south": {
+     "texture": "#foot"
+    },
+    "east": {
+     "texture": "#foot"
+    },
+    "west": {
+     "texture": "#foot"
+    },
+    "up": {
+     "texture": "#foot"
+    },
+    "down": {
+     "texture": "#foot"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    2,
+    3
+   ],
+   "to": [
+    13,
+    16,
+    13
+   ],
+   "faces": {
+    "north": {
+     "texture": "#post"
+    },
+    "south": {
+     "texture": "#post"
+    },
+    "east": {
+     "texture": "#post"
+    },
+    "west": {
+     "texture": "#post"
+    }
+   }
+  },
+  {
+   "from": [
+    2.5,
+    11,
+    2.5
+   ],
+   "to": [
+    13.5,
+    13,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "texture": "#band"
+    },
+    "south": {
+     "texture": "#band"
+    },
+    "east": {
+     "texture": "#band"
+    },
+    "west": {
+     "texture": "#band"
+    }
+   }
+  }
+ ]
+}

@@ -64,9 +64,9 @@ public final class Stages {
                 done.contains(Stage.CREATURE) || Stage.order(StageFlow.furthest(stage, done)) > Stage.order(Stage.CREATURE));
     }
 
-    /** Whether the player leads a tribe now. No tribes exist until the Totem ships, so nobody does yet. */
+    /** Whether the player leads a tribe now. */
     public static boolean leadsTribe(ServerPlayer p) {
-        return false;
+        return dev.primordia.neoforge.tribe.Tribes.leadsTribe(p);
     }
 
     /** Whether the player has finished their stage and may do the act that starts the next ("Ready to found a tribe"). */

@@ -200,7 +200,7 @@ public final class SaveGameTests {
         Evolution.set(p, d.withGoals(d.goals().withApexDealt()));
         Stages.checkCreatureGoal(p);
         helper.assertTrue(Stages.progress(p).finished(Stage.CREATURE), "Finished: " + Stages.progress(p));
-        helper.assertTrue(Stages.current(p).equals(Stage.CREATURE) && Stages.waitingForNext(p), "Stays a creature until the tribe stage exists");
+        helper.assertTrue(Stages.current(p).equals(Stage.CREATURE) && Stages.readyToEnter(p), "Stays a creature, ready to found a tribe");
         var again = Stages.completeCurrent(p);
         helper.assertTrue(!again.changed(), "A second check changes nothing");
         helper.assertTrue(Evolution.get(p).goals().apexDealt() && Evolution.get(p).level() == DnaRewards.MAX_LEVEL, "Creature progress kept");

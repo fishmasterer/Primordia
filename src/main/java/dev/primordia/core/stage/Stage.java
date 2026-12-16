@@ -30,7 +30,7 @@ public record Stage(String id, String title, String next, boolean playable, bool
     public static final List<Stage> ALL = List.of(
             new Stage(TIDE_POOL, "Tide Pool", CREATURE, true, true, Entry.AUTO),
             new Stage(CREATURE, "Creature", TRIBE, true, false, Entry.AUTO),
-            new Stage(TRIBE, "Tribe", CIVILIZATION, false, false, Entry.ACT),
+            new Stage(TRIBE, "Tribe", CIVILIZATION, true, false, Entry.ACT),
             new Stage(CIVILIZATION, "Civilization", VOYAGE, false, false, Entry.ACT),
             new Stage(VOYAGE, "Voyage", "", false, false, Entry.ACT));
 

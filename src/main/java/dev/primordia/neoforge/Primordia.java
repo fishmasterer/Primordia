@@ -143,6 +143,17 @@ public final class Primordia {
             BLOCK_ENTITIES.register("creature_egg", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.breeding.EggBlockEntity::new, CREATURE_EGG.get()).build(null));
 
+    /** The tribe's Totem (Tribe stage): 1x1x2, placed uncarved, carved when the tribe is founded. */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.TotemBlock> TOTEM = BLOCKS.register("totem",
+            () -> new dev.primordia.neoforge.tribe.TotemBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.0f, 6.0f).sound(SoundType.WOOD)
+                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> TOTEM_ITEM = ITEMS.register("totem",
+            () -> new net.minecraft.world.item.DoubleHighBlockItem(TOTEM.get(), new net.minecraft.world.item.Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.tribe.TotemBlockEntity>> TOTEM_ENTITY =
+            BLOCK_ENTITIES.register("totem", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.tribe.TotemBlockEntity::new, TOTEM.get()).build(null));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
@@ -196,6 +207,7 @@ public final class Primordia {
         dev.primordia.neoforge.hud.HudSync.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.ownership.Ownership.register();
+        dev.primordia.neoforge.tribe.Tribes.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -245,6 +257,7 @@ public final class Primordia {
     private static void creativeTab(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             e.accept(NEST_ITEM.get());
+            e.accept(TOTEM_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());
