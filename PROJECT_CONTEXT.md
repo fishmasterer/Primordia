@@ -17,7 +17,8 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Playtesters (the owner's brother) get builds automatically: after each release, run
   `tools/play/publish-build.sh build/libs/primordia-<version>.jar "short what's-new line"`.
   It pushes the jar to the public repo fishmasterer/primordia-builds (builds/ + latest.txt);
-  `tools/play/Play Primordia.command` downloads the newest one on every launch.
+  `Play Primordia.app` (source `tools/play/mac-app/`, zipped into `Play-Primordia.zip` by the publish script) downloads
+  the newest one on every launch, with no Terminal window. The older `tools/play/Play Primordia.command` does the same.
 
 ## Status
 | Milestone | State |
