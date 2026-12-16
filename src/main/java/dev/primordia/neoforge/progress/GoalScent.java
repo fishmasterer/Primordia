@@ -162,8 +162,36 @@ public final class GoalScent {
         }
     }
 
-    /** The place of the first goal on the tracker that has one and can be found now, or null. */
+    /** Persisted: the species id the player tracks from the journal's catalogue, or absent. */
+    static final String TRACKED = "primordia_tracked_species";
+
+    /** Tracks a species the player has met (from the journal), or stops tracking with an empty or unknown id. */
+    public static void track(ServerPlayer p, String speciesId) {
+        CompoundTag data = p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        if (speciesId == null || speciesId.isEmpty() || !Journals.get(p).hasMet(speciesId)) data.remove(TRACKED);
+        else data.putString(TRACKED, speciesId);
+        p.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
+    }
+
+    /** The species the player tracks, or empty. */
+    public static String tracked(ServerPlayer p) {
+        return p.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getString(TRACKED);
+    }
+
+    /** The nearest herd of the tracked species within smelling range, or null. */
+    public static Target trackedTarget(ServerPlayer p) {
+        String id = tracked(p);
+        if (id.isEmpty()) return null;
+        CreatureEntity c = nearest(p, x -> id.equals(Social.species(x)));
+        if (c == null) return null;
+        SpeciesRecord r = Journals.get(p).species().get(id);
+        return new Target(c.blockPosition(), "the " + (r == null || r.name().isEmpty() ? c.getName().getString() : r.name()));
+    }
+
+    /** The place of the tracked species if one is near, else of the first goal on the tracker that has one, or null. */
     public static Target target(ServerPlayer p) {
+        Target t0 = trackedTarget(p);
+        if (t0 != null) return t0;
         for (CreatureGoals.Goal g : LoopGoals.goals(p)) {
             Target t = targetFor(p, g);
             if (t != null) return t;
