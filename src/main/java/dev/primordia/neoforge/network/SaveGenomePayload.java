@@ -102,9 +102,9 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Genome base = before != null ? before : proposed;
         Genome result = new Genome(base.format(), base.id(), proposed.name(), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
-                proposed.paint(), base.generation() + 1, base.dnaSpent() + cost);
+                proposed.paint(), base.generation() + 1, Math.max(0, base.dnaSpent() + cost));
         if (cost > 0) dev.primordia.neoforge.progress.DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.EVOLVE);
-        return new Validated(new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : "Body updated.", cost), result);
+        return new Validated(new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : cost < 0 ? "Body updated. " + -cost + " DNA refunded." : "Body updated.", cost), result);
     }
 
     /** The whole server-side save: ownership, distance, validation, DNA, then the new genome. */
@@ -125,7 +125,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Genome base = before != null ? before : proposed;
         creature.setGenome(new Genome(base.format(), base.id(), proposed.name(), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
-                proposed.paint(), base.generation() + 1, base.dnaSpent() + cost));
-        return new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : "Creature updated.", cost);
+                proposed.paint(), base.generation() + 1, Math.max(0, base.dnaSpent() + cost)));
+        return new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : cost < 0 ? "Creature updated. " + -cost + " DNA refunded." : "Creature updated.", cost);
     }
 }

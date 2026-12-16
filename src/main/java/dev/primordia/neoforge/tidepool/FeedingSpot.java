@@ -123,10 +123,35 @@ public final class FeedingSpot {
             BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
             if (!water(level, b) || !water(level, b.above()) || !water(level, b.north()) || !water(level, b.south())
                     || !water(level, b.east()) || !water(level, b.west())) continue;
-            return new Spot(kind, Vec3.atCenterOf(b), p.tickCount, 0);
+            Spot spot = new Spot(kind, Vec3.atCenterOf(b), p.tickCount, 0);
+            if (kind == Kind.BLOOM) guard(level, spot.pos, step);
+            return spot;
         }
         return null;
     }
+
+    /**
+     * A bloom is guarded: a hunter keeps close to it, so the richest plant food is a choice of when and how to go in
+     * (wait for it to swim off, lure it, or bring spikes), not a free meal. No guard for hatchlings or at full size.
+     */
+    static void guard(ServerLevel level, Vec3 at, int step) {
+        var kind = dev.primordia.core.tidepool.SwimDefence.bloomGuard(step);
+        if (kind == null) return;
+        BlockPos home = BlockPos.containing(at);
+        Vec3 pos = at.add(1.5, 0, 0);
+        if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW) {
+            BlockPos b = home;
+            for (int i = 0; i < 8 && water(level, b.below()); i++) b = b.below();
+            pos = Vec3.atBottomCenterOf(b);
+        }
+        if (!water(level, BlockPos.containing(pos))) pos = at;
+        MicroSwimmer m = MicroSwimmer.create(level, pos, kind);
+        m.restrictTo(home, GUARD_RANGE);
+        level.addFreshEntity(m);
+    }
+
+    /** How far a bloom's guard strays from it, in blocks. */
+    static final int GUARD_RANGE = 4;
 
     private static boolean water(ServerLevel level, BlockPos b) {
         return level.getFluidState(b).is(FluidTags.WATER);

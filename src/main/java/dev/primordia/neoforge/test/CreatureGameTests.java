@@ -357,9 +357,11 @@ public final class CreatureGameTests {
             Evolution.set(player, before);
             Progression.openFossil(player, helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2)));
             EvolutionData after = Evolution.get(player);
-            boolean dna = after.dna() >= DnaRewards.FOSSIL_MIN && after.dna() <= DnaRewards.FOSSIL_MAX;
+            // Opening a fossil also counts toward a daily instinct, which may pay its own DNA on top, so only the
+            // lower bound of the fossil's DNA is checked.
+            boolean dna = after.dna() >= DnaRewards.FOSSIL_MIN;
             boolean part = after.unlockedParts().size() == before.unlockedParts().size() + 1;
-            helper.assertTrue(dna ^ part, "Fossil should give DNA or a part: " + after);
+            helper.assertTrue(dna || part, "Fossil should give DNA or a part: " + after);
         }
         helper.succeed();
     }
@@ -561,6 +563,7 @@ public final class CreatureGameTests {
                 net.minecraft.world.entity.MobSpawnType.NATURAL, null);
         helper.assertTrue(wild.genome().isPresent() && !wild.isTame(), "Wild creature should get a design");
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // creature credit needs a hatched player (0.16.3)
         Evolution.set(player, new EvolutionData(0, Set.of()));
         boolean meat = wild.diet().eatsMeat();
         for (int i = 0; i < 10 && !wild.isTame(); i++) {
@@ -1481,6 +1484,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "goal")
     public static void alphaSampleFirstTimePerSpecies(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()))); // creature credit needs a hatched player (0.16.3)
         CreatureEntity alpha = wildNear(helper);
         var parts = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values().stream()
                 .filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.FOSSIL).toList());

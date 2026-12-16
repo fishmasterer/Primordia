@@ -40,6 +40,8 @@ public class EggBlockEntity extends BlockEntity {
 
     @Nullable private EggData data;
     @Nullable private UUID keeper;
+
+    @Nullable public UUID keeper() { return keeper; }
     private int progress;
     private boolean warm;
 

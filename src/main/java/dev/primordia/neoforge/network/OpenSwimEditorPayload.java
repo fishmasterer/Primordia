@@ -19,7 +19,7 @@ public record OpenSwimEditorPayload() implements CustomPacketPayload {
 
     public static void handle(OpenSwimEditorPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.tidepool.TidePool.openSwimEditor(p);
+            if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.tidepool.TidePool.openSwimEditorByKey(p);
         });
     }
 }

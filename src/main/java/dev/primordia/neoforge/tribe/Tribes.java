@@ -304,6 +304,9 @@ public final class Tribes {
         if (c == null) return null;
         BlockPos at = totemPos(t);
         c.setGenome(t.copy().body());
+        // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
+        // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
+        c.setAge(-dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
         // The first free spot around the Totem's foot, so a kin never hatches inside a block.
         boolean placed = false;
         for (int tries = 0; tries < 16 && !placed; tries++) {
@@ -496,10 +499,16 @@ public final class Tribes {
                 + " blocks, " + h.builders() + " building" + (h.waitingFor().isEmpty() ? "" : ", waiting for " + h.waitingFor())).orElse("");
         var board = Rivals.board(server, t.id());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Rival> rivals = new ArrayList<>();
-        for (var r : board.rivals())
+        List<dev.primordia.core.tribe.RivalTribe> camps = Rivals.of(server, t.id()); // the board's order
+        for (int i = 0; i < board.rivals().size(); i++) {
+            var r = board.rivals().get(i);
+            // Where its camp is, so the player can find it (0.16.0 playtest: "where do I find other tribes?").
+            String where = i < camps.size() ? dev.primordia.neoforge.util.Where.describe(p, camps.get(i).camp().dim(),
+                    camps.get(i).camp().x(), camps.get(i).camp().y(), camps.get(i).camp().z()) : "";
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
-                    r.trait(), r.hidden().orElse("")));
+                    r.trait(), r.hidden().orElse(""), where));
+        }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total());
     }

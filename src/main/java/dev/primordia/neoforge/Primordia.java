@@ -201,6 +201,7 @@ public final class Primordia {
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.form.EditorSafety.register();
+        dev.primordia.neoforge.team.PlayerProperty.register();
         dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
@@ -423,6 +424,8 @@ public final class Primordia {
                     NestBlock.hatch(c.getSource().getPlayerOrException());
                     return 1;
                 }))
+                .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
+                        dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

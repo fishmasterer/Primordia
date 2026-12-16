@@ -123,10 +123,11 @@ public final class TidePoolTests {
         boolean rising = true;
         for (int s = 0; s <= 5; s++) { rising &= TidePoolRules.growthFor(s) > prev; prev = TidePoolRules.growthFor(s); }
         check("steps get longer", rising);
-        // About 160 morsels at a third meat, eaten at 3 a minute, is 30 to 60 minutes (0.14.1: meat no longer
-        // races ahead, so mixed eating takes the intended time).
-        int growth = 127 * TidePoolRules.PLANT_GROWTH + 63 * TidePoolRules.MEAT_GROWTH;
-        check("190 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
+        // A plant bit is worth more than a meat bit, because kills drop meat in bunches (0.16.1 playtest).
+        check("a plant eater fills the meter in about 125 bits", 125 * TidePoolRules.PLANT_GROWTH >= TidePoolRules.fullGrowth()
+                && 115 * TidePoolRules.PLANT_GROWTH < TidePoolRules.fullGrowth());
+        check("a meat eater needs about 190 bits", 188 * TidePoolRules.MEAT_GROWTH >= TidePoolRules.fullGrowth()
+                && 175 * TidePoolRules.MEAT_GROWTH < TidePoolRules.fullGrowth());
     }
 
     static void sizeStartsTinyAndEndsWhereLandBodiesStart() {

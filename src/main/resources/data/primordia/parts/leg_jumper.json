@@ -2,8 +2,8 @@
  "model": "primordia:parts/leg_jumper",
  "slot": "leg",
  "socket": "side",
- "complexity": 12,
- "cost": 75,
+ "complexity": 13,
+ "cost": 90,
  "reach": 0.7,
  "stats": {
   "speed": 0.01,

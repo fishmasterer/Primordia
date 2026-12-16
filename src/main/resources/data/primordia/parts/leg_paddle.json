@@ -2,8 +2,8 @@
  "model": "primordia:parts/leg_paddle",
  "slot": "leg",
  "socket": "side",
- "complexity": 10,
- "cost": 60,
+ "complexity": 6,
+ "cost": 40,
  "reach": 0.5,
  "stats": {
   "speed": 0.01

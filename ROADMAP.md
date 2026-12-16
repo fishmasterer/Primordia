@@ -221,8 +221,10 @@ These are targets for tuning. The model in the core tests checks them, and the c
 Sky found in play that making a part bigger in the editor raises its stats but costs no DNA or complexity. The code
 confirms it: `StatCalculator.profile` multiplies each part's stats by its scale (0.5 to 1.5), while complexity and
 `editCost` ignore scale. So every part at 1.5x gives up to 50% more stats for free. In Spore, part size was cosmetic
-and stats came only from the part itself. Not fixed yet. Options: make scale cosmetic as Spore did, or charge
-complexity and DNA for size.
+and stats came only from the part itself. **Fixed in 0.16.2:** size is cosmetic, as in Spore. The same release
+re-priced every non-starter part at about 15 DNA and 2.2 complexity per stat point (abilities counted by worth,
+glide highest), and removing a part refunds its price up to the DNA spent on that body (Spore gives a full refund
+for parts sold off a creature).
 
 ## 0.13.0: look and editor foundation
 

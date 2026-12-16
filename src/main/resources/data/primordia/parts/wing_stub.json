@@ -2,8 +2,8 @@
  "model": "primordia:parts/wing_stub",
  "slot": "wing",
  "socket": "side",
- "complexity": 8,
- "cost": 40,
+ "complexity": 3,
+ "cost": 20,
  "reach": 0.4,
  "stats": {
   "jump": 0.06

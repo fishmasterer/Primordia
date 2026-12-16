@@ -2,7 +2,7 @@
  "model": "primordia:parts/mouth_spitter",
  "slot": "mouth",
  "socket": "spine_end",
- "complexity": 10,
+ "complexity": 9,
  "cost": 60,
  "reach": 0.35,
  "stats": {

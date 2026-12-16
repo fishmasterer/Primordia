@@ -138,6 +138,30 @@ public final class WorkGameTests {
         });
     }
 
+    /**
+     * 0.16.2 playtest: a builder finished the first layer and then stalled. It now builds the upper layers from
+     * the ground beside the wall instead of climbing onto the layer below and walling itself in.
+     */
+    @GameTest(template = "floor", timeoutTicks = 1200)
+    public static void builderReachesUpperLayers(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        String tall = "primordia:gametest_tall_wall";
+        if (Blueprints.get(tall).isEmpty()) Blueprints.REGISTRY.builtin(tall, Blueprint.of("Tall test wall",
+                Map.of("P", "minecraft:oak_planks"),
+                List.of(List.of("PPP"), List.of("PPP"), List.of("PPP"), List.of("PPP")), new int[]{0, 0, 0}));
+        BlockPos o = helper.absolutePos(new BlockPos(2, 1, 3));
+        WorkOrder order = new WorkOrder(UUID.randomUUID(), Owner.player(p.getUUID()), tall,
+                helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, true);
+        helper.assertTrue(WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "order refused");
+        CreatureEntity c = worker(helper, p, Job.BUILDER, new BlockPos(3, 1, 5));
+        helper.succeedWhen(() -> {
+            for (int y = 1; y <= 4; y++) for (int x = 2; x <= 4; x++)
+                helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(x, y, 3));
+            helper.assertTrue(order.status() == WorkOrder.Status.DONE, "order is " + order.status());
+            helper.assertFalse(c.isInWall(), "builder walled itself in");
+        });
+    }
+
     /** With nothing in the chest the order waits; filling the chest gets it going again. */
     @GameTest(template = "floor", timeoutTicks = 800)
     public static void builderWaitsForMaterials(GameTestHelper helper) {

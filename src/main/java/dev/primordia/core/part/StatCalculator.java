@@ -24,8 +24,9 @@ public final class StatCalculator {
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (def == null) continue;
             int n = p.instances();
-            // Stats scale with part size; complexity does not, so big parts are not a free lunch.
-            total = total.plus(def.stats().times(p.scale() * n));
+            // Size is cosmetic, as in Spore, where a part's ability levels come from the part alone: scaling a
+            // part up used to add up to 50% stats for free (ROADMAP, 0.16.0 playtest).
+            total = total.plus(def.stats().times(n));
             complexity += def.complexity() * n;
             abilities.addAll(def.abilities());
             canMove |= def.slot().isLocomotion();
@@ -34,19 +35,28 @@ public final class StatCalculator {
     }
 
     /**
-     * DNA cost of changing {@code before} into {@code after}. Part instances the creature already had are free;
-     * only added instances are charged. Removing parts refunds nothing (keeps players from farming swaps).
+     * DNA cost of changing {@code before} into {@code after}: added part instances at their price, minus a refund for
+     * removed ones. Spore gives a full refund for parts sold off a creature (spore.fandom.com/wiki/DNA). The refund
+     * never exceeds the DNA this body has had spent on it ({@link Genome#dnaSpent}), so free parts (the starter body,
+     * parts grown when crawling ashore) refund nothing and no swap can mint DNA. Negative means DNA comes back.
      */
     public static int editCost(Genome before, Genome after, PartLookup parts) {
         Map<String, Integer> owned = countInstances(before == null ? List.of() : before.parts());
-        int cost = 0;
-        for (Map.Entry<String, Integer> e : countInstances(after.parts()).entrySet()) {
+        Map<String, Integer> now = countInstances(after.parts());
+        int cost = 0, refund = 0;
+        for (Map.Entry<String, Integer> e : now.entrySet()) {
             int added = e.getValue() - owned.getOrDefault(e.getKey(), 0);
-            if (added > 0) {
-                cost += added * parts.get(e.getKey()).map(PartDefinition::cost).orElse(0);
-            }
+            if (added > 0) cost += added * price(parts, e.getKey());
         }
-        return cost;
+        for (Map.Entry<String, Integer> e : owned.entrySet()) {
+            int removed = e.getValue() - now.getOrDefault(e.getKey(), 0);
+            if (removed > 0) refund += removed * price(parts, e.getKey());
+        }
+        return cost - Math.min(refund, before == null ? 0 : Math.max(0, before.dnaSpent()));
+    }
+
+    private static int price(PartLookup parts, String id) {
+        return parts.get(id).map(PartDefinition::cost).orElse(0);
     }
 
     static Map<String, Integer> countInstances(List<PartPlacement> placements) {

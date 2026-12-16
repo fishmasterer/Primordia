@@ -65,6 +65,20 @@ public final class TidePool {
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             if (beached(e.getEntity())) e.setCanceled(true);
+            else if (isSpawnling(e.getEntity()) && isTool(e.getItemStack())) {
+                e.setCanceled(true);
+                e.getEntity().displayClientMessage(Component.literal("Spawnlings have no hands for tools."), true);
+            }
+        });
+        // No tools in the sea, as in Spore, where tools come with the tribe: a held tool mines no faster than a
+        // bare fin and can't harvest what needs it (weapons and armour already do nothing for a Spawnling).
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.BreakSpeed e) -> {
+            if (!isSpawnling(e.getEntity())) return;
+            float toolSpeed = e.getEntity().getMainHandItem().getDestroySpeed(e.getState());
+            if (toolSpeed > 1) e.setNewSpeed(e.getNewSpeed() / toolSpeed);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.HarvestCheck e) -> {
+            if (isSpawnling(e.getEntity()) && e.getTargetBlock().requiresCorrectToolForDrops()) e.setCanHarvest(false);
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock e) -> {
             if (beached(e.getEntity())) e.setCanceled(true);
@@ -105,6 +119,14 @@ public final class TidePool {
     public static void syncProgress(ServerPlayer p) {
         SpawnlingData d = data(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncSpawnlingPayload(d.growth(), d.food().plant(), d.food().meat(), d.moisture()));
+    }
+
+    /** Tools and ranged weapons: what a Spawnling can't use. */
+    static boolean isTool(net.minecraft.world.item.ItemStack stack) {
+        var item = stack.getItem();
+        return stack.get(net.minecraft.core.component.DataComponents.TOOL) != null
+                || item instanceof net.minecraft.world.item.ProjectileWeaponItem || item instanceof net.minecraft.world.item.TridentItem
+                || item instanceof net.minecraft.world.item.FishingRodItem || item instanceof net.minecraft.world.item.ShieldItem;
     }
 
     public static boolean isSpawnling(Player p) {
@@ -182,7 +204,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and press your status key (B) in the water to evolve. Stay in the water: you dry out on land.")
+        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (V) and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
     }
@@ -429,6 +451,20 @@ public final class TidePool {
     /** In water, by the fluid at the player's feet (works before the first tick updates {@code isInWater}). */
     public static boolean inWater(Player p) {
         return p.isInWater() || p.level().getFluidState(p.blockPosition()).is(FluidTags.WATER);
+    }
+
+    /**
+     * The status key (B). As in Spore's cell stage, where the editor only opens after a mate call, B opens the Swim
+     * Editor only once a mate has been met and not yet used; before that it says how to find one.
+     */
+    public static boolean openSwimEditorByKey(ServerPlayer p) {
+        if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
+        if (!Mates.met(p)) {
+            p.displayClientMessage(Component.literal(Mates.waiting(p) ? "Your mate is waiting for you. Follow the glow."
+                    : "Find a mate to evolve: press V to call one, then swim to it."), true);
+            return false;
+        }
+        return openSwimEditor(p);
     }
 
     /** Opens the Swim Editor for a Spawnling in water. False (with a message) otherwise. */
