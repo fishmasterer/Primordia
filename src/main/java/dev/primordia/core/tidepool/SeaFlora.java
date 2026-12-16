@@ -36,8 +36,8 @@ public final class SeaFlora {
     public record Tuft(Kind kind, double dx, double dz, double height, int rgb, double phase) {}
 
     /** Chance a seabed block grows anything, the most tufts on one block, and the chance a bare block bubbles. */
-    public static final double GROW_CHANCE = 0.7, VENT_CHANCE = 0.025;
-    public static final int MAX_PER_BLOCK = 4;
+    public static final double GROW_CHANCE = 0.75, VENT_CHANCE = 0.025;
+    public static final int MAX_PER_BLOCK = 6;
     /** How far around a Spawnling the garden is drawn, in blocks across and up or down. */
     public static final int RANGE = 10, RANGE_Y = 6;
 
