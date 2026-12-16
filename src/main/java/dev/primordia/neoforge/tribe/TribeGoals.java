@@ -453,9 +453,7 @@ public final class TribeGoals {
         @Override
         public void tick() {
             if (c.distanceTo(chief) > CATCH_UP && chief.onGround()) {
-                c.getNavigation().stop();
-                c.teleportTo(chief.getX(), chief.getY(), chief.getZ());
-                return;
+                if (c.teleportNear(chief.blockPosition(), 1)) return;
             }
             walkTo(c, chief.blockPosition(), chief.isSprinting() ? 1.5 : 1.25);
         }

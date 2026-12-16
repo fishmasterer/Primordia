@@ -643,6 +643,7 @@ public class CreatureEntity extends TamableAnimal {
             }
             serverAbilityTick();
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
+            if (noRoomFor > 0) noRoomFor--;
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
             if (canBeImpressed()) impress.tick(this);
             if (isApex() && !isTame() && isAlive()) {
@@ -1000,6 +1001,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
+        // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
+        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
+                && teleportNear(blockPosition(), 0)) return false;
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -1059,7 +1064,35 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         fallDistance = 0;
-        teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
+        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0);
+        if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
+        else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
+    }
+
+    /** Ticks to wait before looking for room again after a teleport found none (the follow goal asks every tick). */
+    private int noRoomFor;
+
+    /**
+     * Teleports next to {@code around}, landing only where the whole body fits on solid ground; stays put if there is
+     * no room. True if it moved. Every companion teleport goes through here so none lands inside a wall.
+     */
+    public boolean teleportNear(BlockPos around, int minDist) {
+        if (!(level() instanceof ServerLevel level) || noRoomFor > 0) return false;
+        BlockPos at = Unstick.landing(level, this, around, minDist);
+        if (at == null) {
+            noRoomFor = 10;
+            return false;
+        }
+        getNavigation().stop();
+        fallDistance = 0;
+        moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, getYRot(), getXRot());
+        return true;
+    }
+
+    /** Minecraft's follow-teleport, made safe for big bodies (see {@link Unstick#landing}). */
+    @Override
+    public void tryToTeleportToOwner() {
+        if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
     }
 
     private void revive(Player by) {
