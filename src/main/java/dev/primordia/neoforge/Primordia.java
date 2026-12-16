@@ -143,6 +143,23 @@ public final class Primordia {
             BLOCK_ENTITIES.register("creature_egg", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.breeding.EggBlockEntity::new, CREATURE_EGG.get()).build(null));
 
+    /** The tribe's Totem (Tribe stage): 1x1x2, placed uncarved, carved when the tribe is founded. */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.TotemBlock> TOTEM = BLOCKS.register("totem",
+            () -> new dev.primordia.neoforge.tribe.TotemBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.0f, 6.0f).sound(SoundType.WOOD)
+                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> TOTEM_ITEM = ITEMS.register("totem",
+            () -> new net.minecraft.world.item.DoubleHighBlockItem(TOTEM.get(), new net.minecraft.world.item.Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.tribe.TotemBlockEntity>> TOTEM_ENTITY =
+            BLOCK_ENTITIES.register("totem", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.tribe.TotemBlockEntity::new, TOTEM.get()).build(null));
+
+    /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
+            () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 6.0f).sound(SoundType.WOOD)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
@@ -197,9 +214,15 @@ public final class Primordia {
         dev.primordia.neoforge.hud.HudSync.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.ownership.Ownership.register();
+        dev.primordia.neoforge.tribe.Tribes.register();
+        dev.primordia.neoforge.tribe.Rivals.register();
+        dev.primordia.neoforge.tribe.TribeRoles.register();
+        dev.primordia.neoforge.tribe.TribeGoals.register();
+        dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
+        dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
 
@@ -246,6 +269,7 @@ public final class Primordia {
     private static void creativeTab(net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) {
         if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             e.accept(NEST_ITEM.get());
+            e.accept(TOTEM_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());
@@ -270,7 +294,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("8");
+        var r = e.registrar("9");
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
@@ -299,6 +323,14 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeamInfoPayload.TYPE, dev.primordia.neoforge.network.TeamInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teamInfo(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TribeHudPayload.TYPE, dev.primordia.neoforge.network.TribeHudPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tribeHud(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.TotemActionPayload.TYPE, dev.primordia.neoforge.network.TotemActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TotemActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTotem(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestActionPayload.TYPE, dev.primordia.neoforge.network.NestActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.NestActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenNestPayload.TYPE, dev.primordia.neoforge.network.OpenNestPayload.STREAM_CODEC,
@@ -307,6 +339,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.CallMatePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.TYPE, dev.primordia.neoforge.network.OpenSwimEditorPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.OpenSwimEditorPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HatchChoicePayload.TYPE, dev.primordia.neoforge.network.HatchChoicePayload.STREAM_CODEC,

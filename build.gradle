@@ -112,6 +112,15 @@ tasks.register('lookPreview', JavaExec) {
     if (project.hasProperty('palette')) systemProperty 'palette', project.property('palette').toString()
 }
 
+// ./gradlew lifePreview -Pout=/tmp/life   (frames of the life layer: idle, eat, work, celebrate, hurt, rest, shake, run)
+tasks.register('lifePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders the creature life-layer animations to PNG frames (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LifePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/life"]
+}
+
 // ./gradlew locomotionSheet -Pout=/tmp/loco.png [-Pframes=wing_membrane]   (contact sheet of legs, wings, fins, tail tips)
 tasks.register('locomotionSheet', JavaExec) {
     group = 'verification'
@@ -156,6 +165,34 @@ tasks.register('tidePoolTests', JavaExec) {
     mainClass = 'dev.primordia.core.TidePoolTests'
 }
 tasks.named('check') { dependsOn 'tidePoolTests' }
+tasks.register('tribeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Tribe stage rule tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TribeTests'
+}
+tasks.named('check') { dependsOn 'tribeTests' }
+tasks.register('rivalTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free rival tribe tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.RivalTests'
+}
+tasks.named('check') { dependsOn 'rivalTests' }
+tasks.register('tribeWorkTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe role, skill and order tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TribeWorkTests'
+}
+tasks.named('check') { dependsOn 'tribeWorkTests' }
+tasks.register('seaLifeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free sea life tests: micro-swimmers by growth step, feeding spots and seabed flora.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SeaLifeTests'
+}
+tasks.named('check') { dependsOn 'seaLifeTests' }
 tasks.register('workTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free creature job, blueprint and work order tests.'

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["F F", "BLB", "LCL"],
+  "key": {
+    "F": { "item": "minecraft:feather" },
+    "B": { "item": "minecraft:bone_block" },
+    "L": { "tag": "c:stripped_logs" },
+    "C": { "item": "primordia:species_card" }
+  },
+  "result": { "id": "primordia:totem", "count": 1 }
+}

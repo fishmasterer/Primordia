@@ -51,6 +51,15 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, int plan, List<PartDefinition> common, List<PartDefinition> nativeParts,
                                   PartLookup lookup) {
+        return generate(rng, plan, Climate.TEMPERATE, common, nativeParts, lookup);
+    }
+
+    /**
+     * @param climate the biome's climate: cold species get pale coats and, where fur is native, often wear it; hot
+     *                species get sandy coats. Temperate species come out exactly as without a climate.
+     */
+    public static Genome generate(RandomGenerator rng, int plan, Climate climate, List<PartDefinition> common,
+                                  List<PartDefinition> nativeParts, PartLookup lookup) {
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
@@ -80,7 +89,7 @@ public final class WildDesigns {
         if (spine.get(spine.size() - 1).t() >= 0.86) spine.remove(spine.size() - 1);
         spine.add(new SpineSegment(0.9, headR, last.pitchDeg()));
         spine.add(new SpineSegment(1, Math.min(0.7, headR * range(v, 0.55, 1.3)), last.pitchDeg()));
-        Genome g = new Genome(Genome.CURRENT_FORMAT, id, name, WILD, spine, length, List.of(), paint(v), 1, 0);
+        Genome g = new Genome(Genome.CURRENT_FORMAT, id, name, WILD, spine, length, List.of(), climate.coat(paint(v)), 1, 0);
 
         // Legs from the plan, or none for a swimmer when a fin is native here.
         PartDefinition fin = pick(v, nativeParts, PartSlot.FIN);
@@ -121,6 +130,12 @@ public final class WildDesigns {
         for (PartSlot extra : List.of(PartSlot.WING, PartSlot.DETAIL, PartSlot.ARM)) {
             PartDefinition d = pick(v, nativeParts, extra);
             if (d != null && v.nextDouble() < body.extraChance()) g = GenomeEdits.addPart(g, d);
+        }
+        // A cold species' winter coat: the fur native to its biome (only drawn for cold species, so the rest keep
+        // their designs). Hot species never wear fur.
+        if (climate == Climate.COLD) {
+            PartDefinition fur = pick(v, nativeParts.stream().filter(d -> d.id().contains("fur")).toList(), PartSlot.BODY);
+            if (fur != null && v.nextDouble() < Climate.FUR_CHANCE) g = GenomeEdits.addPart(g, fur);
         }
 
         List<PartPlacement> scaled = new ArrayList<>();

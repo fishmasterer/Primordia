@@ -7,7 +7,7 @@ import java.util.Set;
 /** What the client knows about its own player's progression, kept current by SyncEvolutionPayload. */
 public final class ClientState {
     /** The player's own Tide Pool growth and food log (meaningful only while a Spawnling). */
-    public static volatile dev.primordia.neoforge.network.SyncSpawnlingPayload spawnling = new dev.primordia.neoforge.network.SyncSpawnlingPayload(0, 0, 0);
+    public static volatile dev.primordia.neoforge.network.SyncSpawnlingPayload spawnling = new dev.primordia.neoforge.network.SyncSpawnlingPayload(0, 0, 0, dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX);
 
     private ClientState() {}
 
@@ -18,6 +18,8 @@ public final class ClientState {
     /** Social stance, as this client last asked for it. */
     public static volatile boolean socialStance;
     /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
+    /** The tribe strip under the pack roster (Tribe stage). */
+    public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {

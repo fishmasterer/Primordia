@@ -33,13 +33,15 @@ import java.util.UUID;
 /**
  * A wild herd's nest. Its species is fixed by the biome and the spot (one of the biome's few species, the same
  * design every wild member of that species has), worked out the first time the nest ticks. While a player is
- * near it raises members up to the herd size, heals players its species welcomes, marks itself on the maps of
+ * near it lays eggs that hatch into members, up to the herd size, heals players its species welcomes, marks itself on the maps of
  * players who find it, and sets its herd on intruders the species distrusts.
  */
 public class HerdNestBlockEntity extends BlockEntity {
     private String species = "", speciesName = "", biome = "";
     private int index = -1;
-    private long lastRaised = Long.MIN_VALUE / 2;
+    private long lastLaid = Long.MIN_VALUE / 2;
+    /** When each egg in the nest was laid, oldest first. */
+    private final List<Long> eggs = new java.util.ArrayList<>();
     private final Set<UUID> discovered = new HashSet<>();
     @Nullable private Genome design;
 
@@ -57,6 +59,11 @@ public class HerdNestBlockEntity extends BlockEntity {
         if (design != null) return;
         var holder = level.getBiome(worldPosition);
         if (biome.isEmpty()) biome = holder.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        if (index < 0 && eggs.isEmpty() && getBlockState().hasProperty(HerdNestBlock.EGGS)) {
+            // A freshly generated nest starts with the eggs world generation drew in it.
+            long now = WorldClock.now(level.getServer());
+            for (int i = 0; i < getBlockState().getValue(HerdNestBlock.EGGS); i++) eggs.add(now);
+        }
         if (index < 0) index = HerdNestRules.speciesIndex(worldPosition.getX(), worldPosition.getZ(), WildSpawns.SPECIES_PER_BIOME);
         design = WildSpawns.designFor(level, biome, holder, index);
         if (!design.id().toString().equals(species)) {
@@ -71,6 +78,9 @@ public class HerdNestBlockEntity extends BlockEntity {
         nest.tick(sl);
     }
 
+    /** One nest update now, for game tests. */
+    public void tickForTest(ServerLevel level) { tick(level); }
+
     void tick(ServerLevel level) {
         List<ServerPlayer> near = level.getPlayers(p -> !p.isSpectator()
                 && p.distanceToSqr(worldPosition.getCenter()) <= HerdNestRules.ACTIVE_RANGE * HerdNestRules.ACTIVE_RANGE);
@@ -79,13 +89,18 @@ public class HerdNestBlockEntity extends BlockEntity {
         List<CreatureEntity> members = HerdNests.members(level, worldPosition);
         long now = WorldClock.now(level.getServer());
         boolean emptied = near.stream().allMatch(p -> LoopGoals.bond(p, species) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED);
-        if (HerdNestRules.shouldRaise(members.size(), lastRaised, now, emptied)) {
+        if (HerdNestRules.shouldLay(members.size(), eggs.size(), lastLaid, now, emptied)) lay(now);
+        if (!eggs.isEmpty() && HerdNestRules.hatches(eggs.get(0), now)) {
             CreatureEntity c = raise(level);
             if (c != null) {
+                eggs.remove(0);
+                showEggs();
+                level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.TURTLE_EGG_HATCH, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.0f);
                 members = new java.util.ArrayList<>(members);
                 members.add(c);
             }
         }
+        raidTick(level, members);
         for (ServerPlayer p : near) {
             discover(p);
             HerdNests.rest(p, this, level);
@@ -93,12 +108,56 @@ public class HerdNestBlockEntity extends BlockEntity {
         }
     }
 
-    /** Raises one new member next to the nest. Returns it, or null if there was no room. */
+    public int eggs() { return eggs.size(); }
+
+    /** Lays an egg (if there's room). */
+    public void lay(long now) {
+        if (eggs.size() >= HerdNestRules.MAX_EGGS) return;
+        eggs.add(now);
+        lastLaid = now;
+        showEggs();
+    }
+
+    /** Takes the newest egg. Returns false if there was none. */
+    public boolean takeEgg() {
+        if (eggs.isEmpty()) return false;
+        eggs.remove(eggs.size() - 1);
+        showEggs();
+        return true;
+    }
+
+    /** Keeps the block's egg count (what the model shows) in step with the list. */
+    private void showEggs() {
+        setChanged();
+        if (level != null && getBlockState().hasProperty(HerdNestBlock.EGGS)) {
+            int shown = Math.min(HerdNestRules.MAX_EGGS, eggs.size());
+            if (getBlockState().getValue(HerdNestBlock.EGGS) != shown)
+                level.setBlock(worldPosition, getBlockState().setValue(HerdNestBlock.EGGS, shown), 3);
+        }
+    }
+
+    /** A wild meat-eater of another species close by may snatch an egg; the herd goes after it. */
+    void raidTick(ServerLevel level, List<CreatureEntity> members) {
+        if (eggs.isEmpty() || level.getRandom().nextDouble() >= HerdNestRules.RAID_CHANCE) return;
+        var raider = level.getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(worldPosition).inflate(HerdNestRules.RAIDER_RANGE),
+                c -> c.isAlive() && !c.isTame() && HerdNestRules.eatsEggs(c.diet())
+                        && !species.equals(dev.primordia.neoforge.social.Social.species(c))).stream().findFirst();
+        if (raider.isEmpty()) return;
+        raidedBy(level, raider.get(), members);
+    }
+
+    /** {@code raider} eats an egg: it heals a little and the herd turns on it. */
+    public void raidedBy(ServerLevel level, CreatureEntity raider, List<CreatureEntity> members) {
+        if (!takeEgg()) return;
+        raider.heal(HerdNestRules.EGG_FOOD);
+        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.TURTLE_EGG_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.9f);
+        for (CreatureEntity c : members) if (c != raider) c.setTarget(raider);
+    }
+
+    /** Hatches one new member next to the nest. Returns it, or null if there was no room. */
     @Nullable
     public CreatureEntity raise(ServerLevel level) {
         resolve(level);
-        lastRaised = WorldClock.now(level.getServer());
-        setChanged();
         var rng = level.getRandom();
         for (int i = 0; i < 6; i++) {
             int x = worldPosition.getX() + rng.nextInt(7) - 3, z = worldPosition.getZ() + rng.nextInt(7) - 3;
@@ -155,7 +214,8 @@ public class HerdNestBlockEntity extends BlockEntity {
         tag.putString("SpeciesName", speciesName);
         tag.putString("Biome", biome);
         tag.putInt("Index", index);
-        tag.putLong("LastRaised", lastRaised);
+        tag.putLong("LastLaid", lastLaid);
+        tag.putLongArray("Eggs", eggs.stream().mapToLong(Long::longValue).toArray());
         ListTag found = new ListTag();
         for (UUID u : discovered) found.add(StringTag.valueOf(u.toString()));
         tag.put("Discovered", found);
@@ -168,7 +228,9 @@ public class HerdNestBlockEntity extends BlockEntity {
         speciesName = tag.getString("SpeciesName");
         biome = tag.getString("Biome");
         index = tag.contains("Index") ? tag.getInt("Index") : -1;
-        if (tag.contains("LastRaised")) lastRaised = tag.getLong("LastRaised");
+        if (tag.contains("LastLaid")) lastLaid = tag.getLong("LastLaid");
+        eggs.clear();
+        for (long t : tag.getLongArray("Eggs")) eggs.add(t);
         discovered.clear();
         for (Tag t : tag.getList("Discovered", Tag.TAG_STRING)) {
             try { discovered.add(UUID.fromString(t.getAsString())); } catch (IllegalArgumentException ignored) {}

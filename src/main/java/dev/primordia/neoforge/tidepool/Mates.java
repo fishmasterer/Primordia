@@ -1,0 +1,159 @@
+package dev.primordia.neoforge.tidepool;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.data.Evolution;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Finding a mate, as in the cell stage of the original game. A Spawnling with enough DNA calls (its call key, V);
+ * a mate that looks like it appears a short swim away, glowing, and waits. Swimming up to it, or to a teammate's
+ * Spawnling, opens the Swim Editor, and the next save hatches the new body from an egg. Nothing can go wrong:
+ * the mate can't be hurt or chased, and a lost mate (logging out, a restart) is simply called again.
+ * The editor still opens with B to look around; only saving needs a mate.
+ */
+public final class Mates {
+    private Mates() {}
+
+    /** Player → their waiting mate's entity id. Not saved: a mate lost to a restart is called again. */
+    private static final Map<UUID, UUID> waiting = new HashMap<>();
+    /** Players who have met a mate and may save one new body. */
+    private static final Set<UUID> met = new HashSet<>();
+
+    public static boolean waiting(ServerPlayer p) { return waiting.containsKey(p.getUUID()); }
+    public static boolean met(ServerPlayer p) { return met.contains(p.getUUID()); }
+
+    /** For game tests and ops: lets this player save a new body without finding a mate. */
+    public static void markMet(ServerPlayer p) { met.add(p.getUUID()); }
+
+    /** The call key. False (with a message) when the call can't be made. */
+    public static boolean call(ServerPlayer p) {
+        if (!TidePool.isSpawnling(p)) return false;
+        if (met(p)) {
+            p.displayClientMessage(Component.literal("You've found your mate. Press B to evolve."), true);
+            return false;
+        }
+        if (waiting(p)) {
+            p.displayClientMessage(Component.literal("Your mate is waiting for you. Follow the glow."), true);
+            return false;
+        }
+        int dna = Evolution.get(p).dna();
+        if (!TidePoolRules.canCallMate(dna, false, false)) {
+            p.displayClientMessage(Component.literal("You need " + TidePoolRules.MATE_CALL_DNA + " DNA to call a mate (you have " + dna + ")."), true);
+            return false;
+        }
+        if (!TidePool.inWater(p)) {
+            p.displayClientMessage(Component.literal("Call from the water."), true);
+            return false;
+        }
+        ServerLevel level = p.serverLevel();
+        Vec3 at = spot(p);
+        Genome body = Forms.genome(p).orElse(null);
+        if (body == null) return false;
+        MicroSwimmer mate = MicroSwimmer.createMate(level, at, dev.primordia.core.genome.GenomeEdits.withPaint(body, partner(body.paint())), p);
+        level.addFreshEntity(mate);
+        waiting.put(p.getUUID(), mate.getUUID());
+        dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.CALL);
+        p.displayClientMessage(Component.literal("A mate answers your call! Swim to it.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        return true;
+    }
+
+    /** A water spot a short swim away, 2 deep; right beside the caller if the water is too small. */
+    static Vec3 spot(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        var rng = p.getRandom();
+        for (int i = 0; i < 24; i++) {
+            double a = rng.nextDouble() * Math.PI * 2;
+            int d = TidePoolRules.MATE_MIN + rng.nextInt(TidePoolRules.MATE_MAX - TidePoolRules.MATE_MIN + 1);
+            BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(3) - 1, p.getZ() + Math.sin(a) * d);
+            if (level.getFluidState(b).is(FluidTags.WATER) && level.getFluidState(b.above()).is(FluidTags.WATER)) return Vec3.atCenterOf(b);
+        }
+        return p.position().add(p.getLookAngle().scale(2));
+    }
+
+    /** The mate's colours: the same, with base and accent swapped, so the pair reads as a couple. */
+    static Paint partner(Paint paint) {
+        return new Paint(paint.accent(), paint.base(), paint.detail(), paint.pattern());
+    }
+
+    /** Every half second: a Spawnling that reaches its mate, or a teammate's Spawnling, meets it. */
+    static void tick(ServerPlayer p) {
+        if (p.tickCount % 10 == 0) checkMeet(p);
+    }
+
+    /** Meets the mate if this Spawnling is close enough to it or to a teammate's Spawnling. Public for game tests. */
+    public static void checkMeet(ServerPlayer p) {
+        UUID mateId = waiting.get(p.getUUID());
+        if (mateId == null) return;
+        var e = p.serverLevel().getEntity(mateId);
+        if (!(e instanceof MicroSwimmer mate) || !mate.isAlive()) {
+            waiting.remove(p.getUUID());
+            return;
+        }
+        double meet = TidePoolRules.MATE_MEET * TidePoolRules.MATE_MEET;
+        boolean reached = p.distanceToSqr(mate) < meet;
+        if (!reached) {
+            for (ServerPlayer o : p.serverLevel().players()) {
+                if (o != p && TidePool.isSpawnling(o) && p.distanceToSqr(o) < meet && dev.primordia.neoforge.team.Teams.allied(p, o)) {
+                    reached = true;
+                    break;
+                }
+            }
+        }
+        if (reached) meet(p, mate);
+    }
+
+    static void meet(ServerPlayer p, MicroSwimmer mate) {
+        ServerLevel level = p.serverLevel();
+        level.sendParticles(ParticleTypes.HEART, mate.getX(), mate.getY() + 0.2, mate.getZ(), 5, 0.3, 0.2, 0.3, 0);
+        level.playSound(null, mate.blockPosition(), SoundEvents.AXOLOTL_IDLE_WATER, SoundSource.PLAYERS, 1.0f, 1.5f);
+        mate.discard();
+        waiting.remove(p.getUUID());
+        met.add(p.getUUID());
+        TidePool.openSwimEditor(p);
+    }
+
+    /** Whether this player may save a new body now. */
+    public static boolean maySave(ServerPlayer p) {
+        return met(p);
+    }
+
+    /** After a save: the mate is used up, and the new body hatches from an egg. */
+    public static void hatched(ServerPlayer p) {
+        met.remove(p.getUUID());
+        ServerLevel level = p.serverLevel();
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TURTLE_EGG)),
+                p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);
+        level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.2, 0.2, 0.2, 0.05);
+        level.playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.4f);
+        p.displayClientMessage(Component.literal("You hatched from an egg as your new design!").withStyle(ChatFormatting.AQUA), true);
+    }
+
+    /** A Spawnling that leaves the stage, logs out or dies drops its mate. */
+    public static void forget(ServerPlayer p) {
+        UUID mateId = waiting.remove(p.getUUID());
+        if (mateId != null && p.serverLevel().getEntity(mateId) instanceof MicroSwimmer m) m.discard();
+    }
+
+    /** Whether a mate's owner still wants it. */
+    static boolean wanted(UUID owner, UUID mate) {
+        return mate.equals(waiting.get(owner));
+    }
+}

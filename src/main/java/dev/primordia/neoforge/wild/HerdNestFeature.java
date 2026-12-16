@@ -60,7 +60,7 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
             if (level.getBlockState(rim).isAir() && isGround(level.getBlockState(rim.below()))) level.setBlock(rim, Blocks.HAY_BLOCK.defaultBlockState(), 2);
         }
         int ny = surface(level, at.getX(), y, at.getZ());
-        level.setBlock(new BlockPos(at.getX(), ny, at.getZ()), HerdNests.HERD_NEST.get().defaultBlockState(), 2);
+        level.setBlock(new BlockPos(at.getX(), ny, at.getZ()), HerdNests.HERD_NEST.get().defaultBlockState().setValue(HerdNestBlock.EGGS, 1 + rng.nextInt(2)), 2);
         return true;
     }
 

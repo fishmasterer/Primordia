@@ -1,0 +1,6 @@
+{
+  "count": 3,
+  "sizes": [6, 8, 10],
+  "release_population": 8,
+  "spawn_distance": { "min": 150, "max": 400 }
+}

@@ -7,6 +7,7 @@ import dev.primordia.core.species.Species;
 import dev.primordia.core.species.SpeciesBook;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageFlow;
+import dev.primordia.core.stage.StageRules;
 
 import java.util.HashMap;
 import java.util.List;
@@ -24,6 +25,9 @@ public final class FoundationTests {
         stageListIsConsistent();
         finishingTheCreatureStage();
         stagesThatShipLaterCatchUp();
+        actStagesWaitForTheirAct();
+        stageIsTheFurthestReached();
+        holdingsSwitchSystems();
         wildSpeciesAreRecordedOnce();
         playerSpeciesTrackTheirBody();
         claimsKnowTheirOwners();
@@ -101,8 +105,8 @@ public final class FoundationTests {
     static void finishingTheCreatureStage() {
         var r = StageFlow.complete(Stage.CREATURE, Set.of());
         check("finishing records it", r.completed().contains(Stage.CREATURE) && r.finished());
-        check("tribe isn't built, so you stay", r.current().equals(Stage.CREATURE) && !r.advanced());
-        check("and wait for it", StageFlow.waitingForNext(r.current(), r.completed()));
+        check("tribe waits for its Totem, so you stay", r.current().equals(Stage.CREATURE) && !r.advanced());
+        check("and may found one", StageFlow.readyToEnter(r.current(), r.completed()) && !StageFlow.waitingForNext(r.current(), r.completed()));
         var again = StageFlow.complete(r.current(), r.completed());
         check("a second check announces nothing", !again.changed() && again.completed().equals(r.completed()));
         check("players who haven't hatched can't finish", !StageFlow.complete(Stage.NONE, Set.of()).changed());
@@ -116,8 +120,65 @@ public final class FoundationTests {
         var c = StageFlow.catchUp(Stage.TIDE_POOL, Set.of(Stage.TIDE_POOL));
         check("catch-up moves past finished stages", c.current().equals(Stage.CREATURE) && c.advanced());
         var stay = StageFlow.catchUp(Stage.CREATURE, Set.of(Stage.CREATURE));
-        check("catch-up stops before an unbuilt stage", stay.current().equals(Stage.CREATURE) && !stay.changed());
+        check("catch-up stops before an ACT stage", stay.current().equals(Stage.CREATURE) && !stay.changed());
         check("catch-up leaves unfinished stages", !StageFlow.catchUp(Stage.CREATURE, Set.of()).changed());
+    }
+
+    /** The stage list as it will be once Tribe ships: playable, entered by placing a Totem. */
+    static java.util.List<Stage> tribeShipped() {
+        java.util.List<Stage> out = new java.util.ArrayList<>();
+        for (Stage s : Stage.ALL) out.add(s.id().equals(Stage.TRIBE) ? new Stage(s.id(), s.title(), s.next(), true, s.optional(), s.entry()) : s);
+        return out;
+    }
+
+    static void actStagesWaitForTheirAct() {
+        var stages = tribeShipped();
+        check("tribe is entered by an act", Stage.byId(Stage.TRIBE).map(s -> s.entry() == Stage.Entry.ACT).orElse(false));
+        check("creature starts on its own", Stage.byId(Stage.CREATURE).map(s -> s.entry() == Stage.Entry.AUTO).orElse(false));
+        var login = StageFlow.catchUp(Stage.CREATURE, Set.of(Stage.CREATURE), stages);
+        check("shipping tribe moves no one at login", login.current().equals(Stage.CREATURE) && !login.changed());
+        var done = StageFlow.complete(Stage.CREATURE, Set.of(), stages);
+        check("finishing the creature stage only unlocks tribe", done.current().equals(Stage.CREATURE) && done.finished() && !done.advanced());
+        check("and you are ready to found", StageFlow.readyToEnter(done.current(), done.completed(), stages));
+        check("not ready before finishing", !StageFlow.readyToEnter(Stage.CREATURE, Set.of(), stages));
+        var founded = StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
+        check("placing a Totem enters tribe", founded.current().equals(Stage.TRIBE) && founded.advanced());
+        check("the act needs the gate", !StageFlow.enter(Stage.CREATURE, Set.of(), Stage.TRIBE, stages).advanced());
+        check("civilization isn't built, so a chief waits", StageFlow.waitingForNext(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE)));
+        check("no skipping ahead", !StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.CIVILIZATION, stages).advanced());
+        var again = StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
+        check("a second Totem never moves you back", again.current().equals(Stage.TRIBE) && !again.changed());
+        check("the tide pool still crawls ashore on its own",
+                StageFlow.complete(Stage.TIDE_POOL, Set.of(), stages).current().equals(Stage.CREATURE));
+    }
+
+    static void stageIsTheFurthestReached() {
+        check("a new generation's Spawnling has reached creature",
+                StageFlow.furthest(Stage.TIDE_POOL, Set.of(Stage.TIDE_POOL, Stage.CREATURE)).equals(Stage.CREATURE));
+        check("a chief stays in tribe", StageFlow.furthest(Stage.TRIBE, Set.of(Stage.CREATURE)).equals(Stage.TRIBE));
+        check("nothing finished, nothing gained", StageFlow.furthest(Stage.CREATURE, Set.of()).equals(Stage.CREATURE));
+    }
+
+    static void holdingsSwitchSystems() {
+        var chief = new StageRules.Holdings(Stage.TRIBE, false, true, true);
+        var lapsed = new StageRules.Holdings(Stage.TRIBE, false, false, true);
+        var ready = new StageRules.Holdings(Stage.CREATURE, false, false, true);
+        var young = new StageRules.Holdings(Stage.CREATURE, false, false, false);
+        var spawnling = new StageRules.Holdings(Stage.CREATURE, true, false, true);
+        check("a chief has no Nest raids", !StageRules.allows(chief, StageRules.Feature.NEST_RAIDS));
+        check("a chief has no migration", !StageRules.allows(chief, StageRules.Feature.MIGRATION));
+        check("a chief keeps the pack", StageRules.allows(chief, StageRules.Feature.PACK));
+        check("a chief leads", StageRules.allows(chief, StageRules.Feature.TRIBE_CHIEF));
+        check("a lapsed chief gets Nest raids back", StageRules.allows(lapsed, StageRules.Feature.NEST_RAIDS));
+        check("a lapsed chief leads nothing", !StageRules.allows(lapsed, StageRules.Feature.TRIBE_CHIEF));
+        check("a lapsed chief has no creature goal", !StageRules.allows(lapsed, StageRules.Feature.CREATURE_GOALS));
+        check("ready players keep the goal tracker", StageRules.allows(ready, StageRules.Feature.CREATURE_GOALS));
+        check("any land player may live in a tribe", StageRules.allows(young, StageRules.Feature.TRIBE_LIVE));
+        check("commanding needs the creature stage done", !StageRules.allows(young, StageRules.Feature.TRIBE_COMMAND)
+                && StageRules.allows(ready, StageRules.Feature.TRIBE_COMMAND));
+        check("a Spawnling gets the pool's rules", StageRules.allows(spawnling, StageRules.Feature.SWIM_EDITOR)
+                && !StageRules.allows(spawnling, StageRules.Feature.PACK) && !StageRules.allows(spawnling, StageRules.Feature.TRIBE_LIVE));
+        check("unhatched get nothing", !StageRules.allows(StageRules.Holdings.of(Stage.NONE), StageRules.Feature.TRIBE_LIVE));
     }
 
     // ---- species -------------------------------------------------------------------------------------------

@@ -1,0 +1,37 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.tribe.Tribes;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/**
+ * Client → server from the Totem screens: one action at the Totem at {@code pos}, with {@code text} for a name. The
+ * server checks range, the tribe and who may do it.
+ */
+public record TotemActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
+    public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3, ABILITY = 4, DISBAND = 5, ROLE = 6, PLAN_HUT = 7, CANCEL_HUT = 8;
+    /** Tribe names are short, like a player name with room for "Tribe". */
+    public static final int MAX_NAME = 32;
+    public static final Type<TotemActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_action"));
+    public static final StreamCodec<ByteBuf, TotemActionPayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, TotemActionPayload::pos,
+            ByteBufCodecs.VAR_INT, TotemActionPayload::action,
+            ByteBufCodecs.stringUtf8(MAX_NAME), TotemActionPayload::text,
+            TotemActionPayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+    public static void handle(TotemActionPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Tribes.action(p, msg.pos(), msg.action(), msg.text());
+        });
+    }
+}

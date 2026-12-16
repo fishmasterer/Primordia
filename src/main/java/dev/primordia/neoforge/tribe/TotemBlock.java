@@ -1,0 +1,267 @@
+package dev.primordia.neoforge.tribe;
+
+import com.mojang.serialization.MapCodec;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tribe.Founding;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+import javax.annotation.Nullable;
+import java.util.Optional;
+
+/**
+ * The Totem: 1x1x2, a lower and an upper half like a door. It goes down uncarved after the founding checks; its placer
+ * uses it to found the tribe, which carves it. The lower half holds the block entity.
+ */
+public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.WorldlyContainerHolder {
+    public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
+    public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
+    public static final BooleanProperty CARVED = BooleanProperty.create("carved");
+
+    private static final VoxelShape SHAPE = Block.box(3, 0, 3, 13, 16, 13);
+
+    public TotemBlock(Properties props) {
+        super(props);
+        registerDefaultState(stateDefinition.any().setValue(HALF, DoubleBlockHalf.LOWER).setValue(CARVED, false));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseEntityBlock> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(HALF, CARVED);
+    }
+
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return SHAPE;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new TotemBlockEntity(pos, state) : null;
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                      net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, dev.primordia.neoforge.Primordia.TOTEM_ENTITY.get(), TotemBlockEntity::serverTick);
+    }
+
+    /** Hoppers at either half reach the store in the lower half, so a hopper on top of the Totem feeds it. */
+    @Override
+    public net.minecraft.world.WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
+        return level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t ? t : null;
+    }
+
+    /** The store's items drop when the Totem breaks; the tribe itself is kept. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof TotemBlockEntity t)
+            net.minecraft.world.Containers.dropContents(level, pos, t);
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
+    // ---- placing ----------------------------------------------------------------------------------------------
+
+    /**
+     * Room for both halves, and on the server the founding checks ({@link Founding#placeRefusal}). A chief may place a
+     * Totem again inside their tribe's land, which moves the tribe's Totem there.
+     */
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext ctx) {
+        Level level = ctx.getLevel();
+        BlockPos pos = ctx.getClickedPos();
+        if (pos.getY() >= level.getMaxBuildHeight() - 1 || !level.getBlockState(pos.above()).canBeReplaced(ctx)) return null;
+        if (ctx.getPlayer() instanceof ServerPlayer p && level instanceof ServerLevel server) {
+            Optional<Tribe> led = Tribes.ledBy(p);
+            if (led.isPresent()) {
+                // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
+                if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
+                    p.sendSystemMessage(Component.literal("Your tribe's Totem still stands. Break it first to move it.").withStyle(ChatFormatting.RED));
+                    return null;
+                }
+                boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
+                        && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
+                if (!inLand(server, led.get(), pos) && !nearOld) {
+                    p.sendSystemMessage(Component.literal("Your tribe's Totem must stand on its own land.").withStyle(ChatFormatting.RED));
+                    return null;
+                }
+            } else {
+                Optional<Founding.Refusal> r = Founding.placeRefusal(Tribes.site(p, server, pos),
+                        server.dimension().location().toString(), pos.getX(), pos.getZ());
+                if (r.isPresent()) {
+                    p.sendSystemMessage(Tribes.refusal(r.get()));
+                    return null;
+                }
+            }
+        }
+        return defaultBlockState();
+    }
+
+    static boolean inLand(ServerLevel level, Tribe t, BlockPos pos) {
+        return Claims.ownerAt(level.getServer(), level.dimension(), pos).filter(new Claimant(Claimant.SETTLEMENT, t.id())::equals).isPresent();
+    }
+
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
+        level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+        if (!(placer instanceof ServerPlayer p) || !(level.getBlockEntity(pos) instanceof TotemBlockEntity totem)) return;
+        totem.setPlacer(p.getUUID());
+        Tribes.ledBy(p).ifPresent(t -> {
+            totem.setTribe(t.id());
+            carve(level, pos);
+            TribeSavedData.get(p.server).put(t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())));
+            p.sendSystemMessage(Component.literal("The " + t.name() + " gathers at its new Totem.").withStyle(ChatFormatting.GOLD));
+        });
+        if (Tribes.ledBy(p).isEmpty())
+            p.sendSystemMessage(Component.literal("Use the Totem when you are ready to found your tribe.").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Carves both halves (the tribe was founded). */
+    static void carve(Level level, BlockPos lower) {
+        carve(level, lower, true);
+    }
+
+    /** Carves both halves, or with {@code carved} false wears them back to plain wood (a disbanded tribe's ruin). */
+    static void carve(Level level, BlockPos lower, boolean carved) {
+        BlockState s = level.getBlockState(lower);
+        if (s.getBlock() instanceof TotemBlock) level.setBlock(lower, s.setValue(CARVED, carved), Block.UPDATE_ALL);
+        BlockState u = level.getBlockState(lower.above());
+        if (u.getBlock() instanceof TotemBlock) level.setBlock(lower.above(), u.setValue(CARVED, carved), Block.UPDATE_ALL);
+    }
+
+    // ---- the two halves ---------------------------------------------------------------------------------------
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState neighbour, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+        DoubleBlockHalf half = state.getValue(HALF);
+        boolean towardOther = dir.getAxis() == Direction.Axis.Y && (half == DoubleBlockHalf.LOWER) == (dir == Direction.UP);
+        if (towardOther && !(neighbour.is(this) && neighbour.getValue(HALF) != half)) return Blocks.AIR.defaultBlockState();
+        return super.updateShape(state, dir, neighbour, level, pos, neighbourPos);
+    }
+
+    @Override
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (state.getValue(HALF) == DoubleBlockHalf.UPPER) {
+            BlockState below = level.getBlockState(pos.below());
+            return below.is(this) && below.getValue(HALF) == DoubleBlockHalf.LOWER;
+        }
+        return super.canSurvive(state, level, pos);
+    }
+
+    static BlockPos lower(BlockState state, BlockPos pos) {
+        return state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+    }
+
+    /** Breaking the upper half breaks the lower one with its drop, as a door does. */
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && state.getValue(HALF) == DoubleBlockHalf.UPPER && level.getBlockState(pos.below()).is(this))
+            level.destroyBlock(pos.below(), !player.isCreative(), player);
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /** Only the chief may break a founded Totem. */
+    @Override
+    protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
+        if (state.getValue(CARVED) && player instanceof ServerPlayer p && level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t
+                && t.tribe().isPresent() && Tribes.ledBy(p).map(x -> !x.id().equals(t.tribe().get())).orElse(true)) return 0;
+        return super.getDestroyProgress(state, player, level, pos);
+    }
+
+    // ---- using it ---------------------------------------------------------------------------------------------
+
+    /** Food on a founded Totem goes into the tribe's store, worth what Minecraft's hunger says ({@link Tribes#foodValue}). */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        FoodProperties food = stack.getFoodProperties(player);
+        if (food == null || !state.getValue(CARVED)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())
+            return ItemInteractionResult.SUCCESS;
+        if (!mayLive(p, t)) return ItemInteractionResult.FAIL;
+        int value = Tribes.foodValue(stack);
+        if (value <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        int stored = Tribes.storeFood(p.server, t.tribe().get(), value);
+        if (stored <= 0) {
+            p.displayClientMessage(Component.literal("The tribe's food store is full."), true);
+            return ItemInteractionResult.FAIL;
+        }
+        stack.consume(1, p);
+        p.displayClientMessage(Component.literal("+" + stored + " food for the tribe"), true);
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t))
+            return InteractionResult.SUCCESS;
+        if (t.tribe().isEmpty()) {
+            if (t.placer().filter(p.getUUID()::equals).isEmpty()) {
+                p.sendSystemMessage(Component.literal("Only the creature who raised this Totem can found a tribe here.").withStyle(ChatFormatting.GRAY));
+                return InteractionResult.SUCCESS;
+            }
+            Tribes.openScreen(p, t);
+            return InteractionResult.SUCCESS;
+        }
+        if (!mayLive(p, t)) {
+            p.sendSystemMessage(Component.literal("This Totem belongs to another tribe.").withStyle(ChatFormatting.GRAY));
+            return InteractionResult.SUCCESS;
+        }
+        Tribes.openScreen(p, t);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** The chief and their teammates may live in a tribe (open its Totem, add food and materials). */
+    static boolean mayLive(ServerPlayer p, TotemBlockEntity t) {
+        if (t.tribe().isEmpty() || !Stages.allows(p, StageRules.Feature.TRIBE_LIVE)) return false;
+        return Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.tribe().get()));
+    }
+}

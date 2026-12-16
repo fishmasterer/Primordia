@@ -1,0 +1,144 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.NonNullList;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import javax.annotation.Nullable;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The Totem's lower half. Holds who placed it (the only one who may found here), once founded the tribe id, and the
+ * tribe's 27-slot material store, which hoppers fill and empty like a chest's. Food put in the store (by hand or by
+ * hopper) goes into the tribe's food at full value. The tribe itself lives in {@link TribeSavedData}, so breaking the
+ * Totem never loses it; the store's items drop.
+ */
+public class TotemBlockEntity extends BaseContainerBlockEntity implements net.minecraft.world.WorldlyContainer {
+    public static final int SIZE = 27;
+    /** How often food in the store is moved into the tribe's food, in ticks. */
+    static final int FOOD_SWEEP = 20;
+
+    @Nullable private UUID placer;
+    @Nullable private UUID tribe;
+    private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+
+    public TotemBlockEntity(BlockPos pos, BlockState state) {
+        super(Primordia.TOTEM_ENTITY.get(), pos, state);
+    }
+
+    public Optional<UUID> placer() { return Optional.ofNullable(placer); }
+
+    public Optional<UUID> tribe() { return Optional.ofNullable(tribe); }
+
+    public void setPlacer(UUID p) {
+        placer = p;
+        setChanged();
+    }
+
+    public void setTribe(@Nullable UUID t) {
+        tribe = t;
+        setChanged();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        if (placer != null) tag.putUUID("Placer", placer);
+        if (tribe != null) tag.putUUID("Tribe", tribe);
+        ContainerHelper.saveAllItems(tag, items, registries);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        placer = tag.hasUUID("Placer") ? tag.getUUID("Placer") : null;
+        tribe = tag.hasUUID("Tribe") ? tag.getUUID("Tribe") : null;
+        items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag, items, registries);
+    }
+
+    // ---- the store --------------------------------------------------------------------------------------------
+
+    @Override
+    protected Component getDefaultName() {
+        return Component.translatable("container.primordia.totem");
+    }
+
+    @Override
+    protected NonNullList<ItemStack> getItems() {
+        return items;
+    }
+
+    @Override
+    protected void setItems(NonNullList<ItemStack> list) {
+        items = list;
+    }
+
+    @Override
+    public int getContainerSize() {
+        return SIZE;
+    }
+
+    /** The store is a tribe's: nothing goes in or out before founding. */
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return tribe != null;
+    }
+
+    private static final int[] ALL = java.util.stream.IntStream.range(0, SIZE).toArray();
+
+    @Override
+    public int[] getSlotsForFace(net.minecraft.core.Direction side) {
+        return ALL;
+    }
+
+    @Override
+    public boolean canPlaceItemThroughFace(int slot, ItemStack stack, @Nullable net.minecraft.core.Direction side) {
+        return canPlaceItem(slot, stack);
+    }
+
+    @Override
+    public boolean canTakeItemThroughFace(int slot, ItemStack stack, net.minecraft.core.Direction side) {
+        return true;
+    }
+
+    @Override
+    protected AbstractContainerMenu createMenu(int id, Inventory inv) {
+        return ChestMenu.threeRows(id, inv, this);
+    }
+
+    /** Only players who may live in the tribe open its store. */
+    @Override
+    public boolean canOpen(Player player) {
+        return tribe != null && player instanceof net.minecraft.server.level.ServerPlayer sp && TotemBlock.mayLive(sp, this) && super.canOpen(player);
+    }
+
+    /** Moves food from the store into the tribe's food, as far as its cap allows. */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, TotemBlockEntity t) {
+        if (t.tribe == null || level.getGameTime() % FOOD_SWEEP != 0 || !(level instanceof ServerLevel server)) return;
+        for (int i = 0; i < SIZE; i++) {
+            ItemStack stack = t.items.get(i);
+            int value = Tribes.foodValue(stack);
+            if (value <= 0) continue;
+            while (!stack.isEmpty() && Tribes.foodRoom(server.getServer(), t.tribe) >= value) {
+                Tribes.storeFood(server.getServer(), t.tribe, value);
+                stack.shrink(1);
+            }
+            t.setChanged();
+        }
+    }
+}

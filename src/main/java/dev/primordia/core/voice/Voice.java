@@ -47,7 +47,11 @@ public final class Voice {
         /** A display it didn't want. */
         ANNOYED,
         HURT,
-        DEATH
+        DEATH,
+        /** A biting attack: each mouth snaps, crunches or pecks its own way. */
+        BITE,
+        /** Eating. */
+        EAT
     }
 
     /** One sound to play: a vanilla sound id at a volume and pitch, after {@code delay} ticks. */
@@ -55,8 +59,8 @@ public final class Voice {
 
     /** The sound set of one mouth family. Pitches are multipliers on top of the body's own pitch. */
     public record Timbre(String name, String idle, String call, String roar, String growl, String hurt, String death,
-                         float callPitch, float roarPitch) {
-        List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death); }
+                         float callPitch, float roarPitch, String bite, String eat) {
+        List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death, bite, eat); }
     }
 
     /** A creature's voice: its main timbre, an optional second one from another kind of mouth, and its pitch. */
@@ -72,22 +76,30 @@ public final class Voice {
     // ---- timbres (one per mouth) -------------------------------------------------------------------------
 
     public static final Timbre CRITTER = new Timbre("critter", "minecraft:entity.fox.ambient", "minecraft:entity.fox.screech",
-            "minecraft:entity.fox.aggro", "minecraft:entity.fox.aggro", "minecraft:entity.fox.hurt", "minecraft:entity.fox.death", 1.0f, 0.8f);
+            "minecraft:entity.fox.aggro", "minecraft:entity.fox.aggro", "minecraft:entity.fox.hurt", "minecraft:entity.fox.death", 1.0f, 0.8f,
+            "minecraft:entity.fox.bite", "minecraft:entity.fox.eat");
     public static final Timbre BIRD = new Timbre("bird", "minecraft:entity.parrot.ambient", "minecraft:entity.parrot.ambient",
-            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.death", 1.2f, 1.1f);
+            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.death", 1.2f, 1.1f,
+            "minecraft:block.bamboo.hit", "minecraft:entity.parrot.eat");
     public static final Timbre HUNTER = new Timbre("hunter", "minecraft:entity.wolf.ambient", "minecraft:entity.wolf.howl",
-            "minecraft:entity.ravager.roar", "minecraft:entity.wolf.growl", "minecraft:entity.wolf.hurt", "minecraft:entity.wolf.death", 1.0f, 1.25f);
+            "minecraft:entity.ravager.roar", "minecraft:entity.wolf.growl", "minecraft:entity.wolf.hurt", "minecraft:entity.wolf.death", 1.0f, 1.25f,
+            "minecraft:entity.evoker_fangs.attack", "minecraft:entity.fox.eat");
     public static final Timbre BRUTE = new Timbre("brute", "minecraft:entity.ravager.ambient", "minecraft:entity.ravager.celebrate",
-            "minecraft:entity.ravager.roar", "minecraft:entity.ravager.ambient", "minecraft:entity.ravager.hurt", "minecraft:entity.ravager.death", 1.0f, 0.9f);
+            "minecraft:entity.ravager.roar", "minecraft:entity.ravager.ambient", "minecraft:entity.ravager.hurt", "minecraft:entity.ravager.death", 1.0f, 0.9f,
+            "minecraft:entity.ravager.attack", "minecraft:block.bone_block.break");
     public static final Timbre TUSKER = new Timbre("tusker", "minecraft:entity.hoglin.ambient", "minecraft:item.goat_horn.sound.0",
-            "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.hurt", "minecraft:entity.hoglin.death", 1.0f, 0.9f);
+            "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.hurt", "minecraft:entity.hoglin.death", 1.0f, 0.9f,
+            "minecraft:entity.hoglin.attack", "minecraft:entity.generic.eat");
     public static final Timbre GRAZER = new Timbre("grazer", "minecraft:entity.camel.ambient", "minecraft:entity.goat.ambient",
-            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.camel.ambient", "minecraft:entity.camel.hurt", "minecraft:entity.camel.death", 0.9f, 0.8f);
+            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.camel.ambient", "minecraft:entity.camel.hurt", "minecraft:entity.camel.death", 0.9f, 0.8f,
+            "minecraft:entity.goat.ram_impact", "minecraft:entity.camel.eat");
     public static final Timbre DRIFTER = new Timbre("drifter", "minecraft:entity.axolotl.idle_air", "minecraft:entity.dolphin.ambient",
-            "minecraft:entity.guardian.ambient", "minecraft:entity.axolotl.idle_air", "minecraft:entity.axolotl.hurt", "minecraft:entity.axolotl.death", 0.6f, 0.7f);
+            "minecraft:entity.guardian.ambient", "minecraft:entity.axolotl.idle_air", "minecraft:entity.axolotl.hurt", "minecraft:entity.axolotl.death", 0.6f, 0.7f,
+            "minecraft:entity.axolotl.attack", "minecraft:entity.dolphin.eat");
     /** No mouth at all: a dry chitter. */
     public static final Timbre CHITTER = new Timbre("chitter", "minecraft:entity.silverfish.ambient", "minecraft:entity.silverfish.ambient",
-            "minecraft:entity.spider.ambient", "minecraft:entity.spider.ambient", "minecraft:entity.silverfish.hurt", "minecraft:entity.silverfish.death", 1.3f, 0.9f);
+            "minecraft:entity.spider.ambient", "minecraft:entity.spider.ambient", "minecraft:entity.silverfish.hurt", "minecraft:entity.silverfish.death", 1.3f, 0.9f,
+            "minecraft:entity.evoker_fangs.attack", "minecraft:entity.generic.eat");
 
     public static final List<Timbre> TIMBRES = List.of(CRITTER, BIRD, HUNTER, BRUTE, TUSKER, GRAZER, DRIFTER, CHITTER);
 
@@ -103,6 +115,66 @@ public final class Voice {
     /** The timbre a mouth part gives. Mouths from add-ons sound like the basic mouth. */
     public static Timbre timbre(String mouthId) {
         return MOUTHS.getOrDefault(mouthId, CRITTER);
+    }
+
+    // ---- sea voices (Tide Pool) -------------------------------------------------------------------------
+
+    /*
+     * Tiny sea bodies get their own voices. The land voices above are made for dog- to bear-sized creatures; at
+     * Spawnling size every one of them hit the top pitch, so a fox or wolf mouth came out as the same puppy yip.
+     * Cell-stage games give their small swimmers squeaks, bubbles and clicks instead, so these come from
+     * Minecraft's own water life: axolotls, tadpoles, squid, pufferfish, dolphins and bubbles.
+     */
+    /** A small, plain mouth: chirpy squeaks. */
+    public static final Timbre SQUEAKER = new Timbre("squeaker", "minecraft:entity.axolotl.idle_water", "minecraft:entity.dolphin.ambient_water",
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.puffer_fish.blow_out", "minecraft:entity.tadpole.hurt", "minecraft:entity.tadpole.death", 1.0f, 0.9f,
+            "minecraft:entity.axolotl.attack", "minecraft:entity.generic.eat");
+    /** A filter mouth: bubbly burbles. */
+    public static final Timbre BURBLER = new Timbre("burbler", "minecraft:block.bubble_column.bubble_pop", "minecraft:entity.glow_squid.ambient",
+            "minecraft:entity.squid.squirt", "minecraft:entity.squid.squirt", "minecraft:entity.squid.hurt", "minecraft:entity.squid.death", 1.1f, 0.8f,
+            "minecraft:block.bubble_column.bubble_pop", "minecraft:entity.generic.eat");
+    /** Fangs: croaks and snaps. */
+    public static final Timbre SNAPPER = new Timbre("snapper", "minecraft:entity.frog.ambient", "minecraft:entity.dolphin.play",
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.axolotl.attack", "minecraft:entity.puffer_fish.hurt", "minecraft:entity.puffer_fish.death", 1.0f, 0.8f,
+            "minecraft:entity.axolotl.attack", "minecraft:entity.generic.eat");
+
+    public static final List<Timbre> SEA_TIMBRES = List.of(SQUEAKER, BURBLER, SNAPPER);
+
+    private static final Map<String, Timbre> SEA_MOUTHS = Map.of(
+            "primordia:mouth_basic", SQUEAKER,
+            "primordia:mouth_filter", BURBLER,
+            "primordia:mouth_fangs", SNAPPER);
+
+    /** Sea pitch at the smallest and largest Tide Pool sizes, in blocks tall. */
+    public static final float SEA_PITCH_SMALL = 1.65f, SEA_PITCH_BIG = 1.1f;
+    public static final double SEA_SMALL = 0.16, SEA_BIG = 0.5;
+    /** How far one individual's voice sits from its size's pitch, either way. */
+    public static final float INDIVIDUAL = 0.12f;
+
+    /**
+     * The voice of a tiny sea body (a Spawnling or a micro-swimmer), {@code height} blocks tall. The front mouth
+     * picks a sea timbre. Pitch falls as it grows, spread over the whole Tide Pool range instead of all hitting
+     * the ceiling, and each body has its own fixed offset from its id, so two of the same size still differ.
+     */
+    public static Profile sea(Genome g, PartLookup parts, double height) {
+        List<PartPlacement> mouths = new ArrayList<>();
+        for (PartPlacement p : g.parts()) {
+            if (parts.get(p.partId()).map(PartDefinition::slot).map(s -> s.kind() == PartSlot.Kind.MOUTH).orElse(false)) mouths.add(p);
+        }
+        mouths.sort((a, b) -> Double.compare(b.seg(), a.seg()));
+        Timbre first = mouths.isEmpty() ? CHITTER : SEA_MOUTHS.getOrDefault(mouths.get(0).partId(), SQUEAKER);
+        Optional<Timbre> second = mouths.stream().map(p -> SEA_MOUTHS.getOrDefault(p.partId(), SQUEAKER)).filter(t -> t != first).findFirst();
+        double t = Math.max(0, Math.min(1, (height - SEA_SMALL) / (SEA_BIG - SEA_SMALL)));
+        float pitch = (float) (SEA_PITCH_SMALL + (SEA_PITCH_BIG - SEA_PITCH_SMALL) * t);
+        return new Profile(first, second, clamp(pitch * individual(g.id()), MIN_PITCH, 1.85f));
+    }
+
+    /** A fixed pitch factor from an id, between 1 - INDIVIDUAL and 1 + INDIVIDUAL. */
+    public static float individual(java.util.UUID id) {
+        long h = id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 17);
+        h ^= h >>> 33; h *= 0xff51afd7ed558ccdL; h ^= h >>> 33;
+        double u = (h >>> 11) * 0x1.0p-53;
+        return (float) (1 - INDIVIDUAL + 2 * INDIVIDUAL * u);
     }
 
     // ---- profile ---------------------------------------------------------------------------------------
@@ -159,6 +231,8 @@ public final class Voice {
             case ANNOYED -> List.of(layer(t.growl(), 0.7f * vol, base * 0.8f, 0));
             case HURT -> List.of(layer(t.hurt(), vol, base, 0));
             case DEATH -> List.of(layer(t.death(), vol, base * 0.9f, 0));
+            case BITE -> List.of(layer(t.bite(), 0.7f * vol, base * 1.1f, 0));
+            case EAT -> List.of(layer(t.eat(), 0.8f * vol, base, 0));
         };
     }
 
@@ -182,6 +256,42 @@ public final class Voice {
         };
     }
 
+    // ---- footsteps ----------------------------------------------------------------------------------------
+
+    /**
+     * How a body's feet change the ground's step sound. From the original creature game's sound team: "the bigger
+     * the foot is", the more low end comes through, and many feet make it "skitter" (Mix, "The Magical World of
+     * Spore"). Minecraft has no filters on world sounds, so low end is pitch and loudness here.
+     *
+     * @param pitch   multiplier on the block's step pitch
+     * @param volume  multiplier on the block's step volume
+     * @param skitter many legs: each step is followed by a quick, quieter second tap
+     */
+    public record Footfall(float pitch, float volume, boolean skitter) {
+        public static final Footfall PLAIN = new Footfall(1, 1, false);
+    }
+
+    /** Legs at or above this count skitter. */
+    public static final int SKITTER_LEGS = 6;
+
+    /** Footsteps for a body at a scale: the size of its feet is body scale times its legs' average part scale. */
+    public static Footfall footfall(Genome g, PartLookup parts, double scale) {
+        int legs = 0;
+        double legScale = 0;
+        for (PartPlacement p : g.parts()) {
+            boolean leg = parts.get(p.partId()).map(PartDefinition::slot).map(s -> s.kind() == PartSlot.Kind.LEG).orElse(false);
+            if (!leg) continue;
+            legs += p.instances();
+            legScale += p.scale() * p.instances();
+        }
+        if (legs == 0) return new Footfall(sizePitch(scale), 0.6f, false); // no legs: it slithers, softly
+        double foot = scale * legScale / legs;
+        boolean skitter = legs >= SKITTER_LEGS;
+        float pitch = sizePitch(foot) * (skitter ? 1.15f : 1f);
+        float volume = clamp((float) Math.sqrt(foot), 0.5f, 2.0f) * (skitter ? 0.8f : 1f);
+        return new Footfall(clamp(pitch, MIN_PITCH, MAX_PITCH), volume, skitter);
+    }
+
     private static Layer layer(String sound, float volume, float pitch, int delay) {
         return new Layer(sound, volume, clamp(pitch, MIN_PITCH, MAX_PITCH), delay);
     }
@@ -194,6 +304,7 @@ public final class Voice {
     public static List<String> allSounds() {
         List<String> out = new ArrayList<>();
         for (Timbre t : TIMBRES) out.addAll(t.sounds());
+        for (Timbre t : SEA_TIMBRES) out.addAll(t.sounds());
         out.addAll(List.of(DANCE_SOUND, FLARE_SOUND, GLOW_SOUND, SNIFF_SOUND));
         return out.stream().distinct().toList();
     }

@@ -1,0 +1,272 @@
+package dev.primordia.neoforge.tribe;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.content.ContentRegistry;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutRules;
+import dev.primordia.core.tribe.RoleAssignment;
+import dev.primordia.core.tribe.RoleSkills;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeWork;
+import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.core.work.Job;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.content.ContentPipeline;
+import dev.primordia.neoforge.content.ContentType;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Tribe roles and orders on the server (Tribe spec, "Roles" and "Orders through the Bone Whistle"). Every
+ * {@link TribeWorkRules#ROLE_RECHECK_TICKS} each loaded member re-checks its role ({@link RoleAssignment}); its skills
+ * come from its own body ({@link RoleSkills}). Builders and guards reuse the creature jobs (blueprint building, guard
+ * post at the Totem); gatherers and hunters run {@link TribeGoals}.
+ *
+ * <p>The Totem screen calls {@link #setTarget}, {@link #rows} and {@link #order}; the Bone Whistle calls
+ * {@link #cycleOrder}.
+ */
+public final class TribeRoles {
+    private TribeRoles() {}
+
+    /** Role weights from {@code data/<ns>/tribe/roles/<role>.json}; the file name is the role id. */
+    public static final ContentRegistry<RoleSkills.Weights> WEIGHTS = new ContentRegistry<>("tribe/roles");
+
+    static final Codec<RoleSkills.Weights> WEIGHTS_CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.optionalFieldOf("bias", 0.0).forGetter(RoleSkills.Weights::bias),
+            Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).fieldOf("weights").forGetter(RoleSkills.Weights::weights)
+    ).apply(i, RoleSkills.Weights::new));
+
+    public static void register() {
+        ContentPipeline.register(ContentType.of("tribe/roles", WEIGHTS_CODEC, WEIGHTS));
+        WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
+    }
+
+    /** The loaded weights by role id (the file's path), falling back to {@link RoleSkills#DEFAULTS}. */
+    public static Map<String, RoleSkills.Weights> weights() {
+        Map<String, RoleSkills.Weights> out = new HashMap<>(RoleSkills.DEFAULTS);
+        WEIGHTS.all().forEach((id, w) -> out.put(id.substring(id.indexOf(':') + 1), w));
+        return out;
+    }
+
+    /** A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool. */
+    public static Map<String, Double> skills(CreatureEntity c) {
+        Map<String, Double> s = RoleSkills.skills(weights(), features(c));
+        Optional<Tribe> t = tribeOf(c);
+        if (t.isPresent()) withTools(s, work(c.getServer(), t.get()));
+        return s;
+    }
+
+    static Map<String, Double> withTools(Map<String, Double> skills, TribeWork w) {
+        skills.replaceAll((role, v) -> w.hasTool(role) ? Math.min(RoleSkills.MAX, v + HutRules.TOOL_BONUS) : v);
+        return skills;
+    }
+
+    static Map<String, Double> features(CreatureEntity c) {
+        return RoleSkills.features(c.genome().orElse(null), PartDataLoader.INSTANCE);
+    }
+
+    public static double skill(CreatureEntity c, String role) {
+        return skills(c).getOrDefault(role, 1.0);
+    }
+
+    // ---- who belongs where ------------------------------------------------------------------------------------
+
+    /** The tribe a creature belongs to, if any. */
+    public static Optional<Tribe> tribeOf(CreatureEntity c) {
+        if (c.getServer() == null) return Optional.empty();
+        Optional<Owner> o = c.groupOwner();
+        if (o.isEmpty() || o.get().kind() != Owner.Kind.SETTLEMENT) return Optional.empty();
+        return TribeSavedData.get(c.getServer()).get(o.get().id()).filter(t -> t.has(c.getUUID()));
+    }
+
+    public static String roleOf(Tribe t, UUID member) {
+        return t.find(member).map(TribeMember::role).orElse(Roles.IDLE);
+    }
+
+    public static TribeWork work(MinecraftServer server, Tribe t) {
+        return TribeWorkData.get(server).of(t);
+    }
+
+    public static TribeOrder order(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe).map(t -> work(server, t).order()).orElse(TribeOrder.WORK);
+    }
+
+    /** What unlocks roles for this tribe: its diet and its finished huts. */
+    public static RoleAssignment.Unlocks unlocks(MinecraftServer server, Tribe t) {
+        return new RoleAssignment.Unlocks(t.copy().diet(), work(server, t).built(HutKind.WATCH_POST), t.larders());
+    }
+
+    /**
+     * May this player change roles and give tribe orders? The chief always; a teammate only once they have finished
+     * their own creature stage (spec, "Living in a group and commanding it are separate").
+     */
+    public static boolean mayCommand(ServerPlayer p, Tribe t) {
+        if (t.chief().equals(p.getUUID())) return true;
+        return Stages.allows(p, StageRules.Feature.TRIBE_COMMAND)
+                && Tribes.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, t.id()));
+    }
+
+    // ---- the Totem screen's Roles tab -------------------------------------------------------------------------
+
+    /** One row of the Roles tab. */
+    public record RoleRow(String role, boolean unlocked, String hint, int target, int count) {}
+
+    public static List<RoleRow> rows(MinecraftServer server, UUID tribe) {
+        Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
+        if (t.isEmpty()) return List.of();
+        TribeWork w = work(server, t.get());
+        RoleAssignment.Unlocks u = unlocks(server, t.get());
+        Map<String, Integer> counts = new HashMap<>();
+        for (TribeMember m : t.get().members()) counts.merge(m.role(), 1, Integer::sum);
+        List<RoleRow> out = new ArrayList<>();
+        for (String r : RoleSkills.ROLES)
+            out.add(new RoleRow(r, u.unlocked(r), u.hint(r), w.target(r), counts.getOrDefault(r, 0)));
+        return out;
+    }
+
+    /** Members without a role, for the footer. */
+    public static int idle(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe)
+                .map(t -> (int) t.members().stream().filter(m -> m.role().equals(Roles.IDLE)).count()).orElse(0);
+    }
+
+    /** Sets a role's target count. Returns false if the player may not command this tribe or the role is unknown. */
+    public static boolean setTarget(ServerPlayer p, UUID tribe, String role, int n) {
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
+        if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers())));
+        return true;
+    }
+
+    // ---- orders -----------------------------------------------------------------------------------------------
+
+    /**
+     * The tribe whose order a player's whistle changes: the one they lead, else the nearest friendly tribe whose
+     * Totem is within {@link TribeWorkRules#RALLY_RANGE} and which they may command.
+     */
+    public static Optional<Tribe> commandedBy(ServerPlayer p) {
+        Optional<Tribe> led = Tribes.ledBy(p);
+        if (led.isPresent()) return led;
+        String dim = p.level().dimension().location().toString();
+        Tribe best = null;
+        double bestD = (double) TribeWorkRules.RALLY_RANGE * TribeWorkRules.RALLY_RANGE;
+        for (Tribe t : TribeSavedData.get(p.server).all()) {
+            if (!t.totem().dim().equals(dim)) continue;
+            double d = p.distanceToSqr(t.totem().x() + 0.5, t.totem().y(), t.totem().z() + 0.5);
+            if (d <= bestD && mayCommand(p, t)) {
+                best = t;
+                bestD = d;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Sneak-use of the Bone Whistle: the next tribe order. Returns false if the player commands no tribe. */
+    public static boolean cycleOrder(ServerPlayer p) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        TribeOrder next = work(p.server, t.get()).order().next();
+        setOrder(p.server, t.get(), next);
+        p.displayClientMessage(Component.literal(t.get().name() + ": " + next.title() + " (" + next.hint() + ")")
+                .withStyle(next == TribeOrder.DEFEND ? ChatFormatting.RED : ChatFormatting.GOLD), true);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.PLAYERS,
+                0.9f, 0.8f + next.ordinal() * 0.2f);
+        return true;
+    }
+
+    public static void setOrder(MinecraftServer server, Tribe t, TribeOrder o) {
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(t).withOrder(o));
+        recheck(server, t); // jobs pause outside Work and come back with it
+    }
+
+    // ---- the re-check -----------------------------------------------------------------------------------------
+
+    static void recheckAll(MinecraftServer server) {
+        for (Tribe t : TribeSavedData.get(server).all()) recheck(server, t);
+    }
+
+    /** Gives every loaded member the role it should have and the matching job. */
+    public static void recheck(MinecraftServer server, Tribe t) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        if (level == null || !level.isLoaded(Tribes.totemPos(t))) return;
+        TribeWork w = work(server, t);
+        RoleAssignment.Unlocks u = unlocks(server, t);
+        Map<UUID, CreatureEntity> loaded = new LinkedHashMap<>();
+        List<RoleAssignment.Member> members = new ArrayList<>();
+        for (TribeMember m : t.members()) {
+            if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
+            loaded.put(m.id(), c);
+            Map<String, Double> f = features(c);
+            members.add(new RoleAssignment.Member(m.id(), m.role(), withTools(RoleSkills.skills(weights(), f), w), RoleSkills.hasArms(f), m.kin()));
+        }
+        Tribe updated = t;
+        for (int i = 0; i < members.size(); i++) {
+            RoleAssignment.Member m = members.get(i);
+            String role = RoleAssignment.choose(m, members, w.targets(), u);
+            if (!role.equals(m.role())) {
+                m = new RoleAssignment.Member(m.id(), role, m.skills(), m.hasArms(), m.kin());
+                members.set(i, m);
+                updated = updated.withRole(m.id(), role);
+            }
+            applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK ? role : Roles.IDLE, Tribes.totemPos(t));
+            loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
+        }
+        if (updated != t) TribeSavedData.get(server).put(updated);
+    }
+
+    /**
+     * The tool a member shows: its role's tool once a hut stocks it (Spore's tool huts). Companions keep their own look
+     * and carry only the hunter's spear or the guard's shield (design list, "Members").
+     */
+    public static String toolFor(String role, boolean kin, TribeWork w) {
+        if (!w.hasTool(role)) return "";
+        if (!kin && !role.equals(Roles.HUNTER) && !role.equals(Roles.GUARD)) return "";
+        return HutKind.toolOf(role);
+    }
+
+    /** The creature job behind a role: builders build plans, guards hold a post at the Totem, the rest use TribeGoals. */
+    static void applyJob(CreatureEntity c, String role, BlockPos totem) {
+        Job want = switch (role) {
+            case Roles.BUILDER -> Job.BUILDER;
+            case Roles.GUARD -> Job.GUARD;
+            default -> Job.NONE;
+        };
+        if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
+        c.work.set(c, want, totem);
+        if (c.getServer() != null) dev.primordia.neoforge.work.WorkData.get(c.getServer()).board().release(c.getUUID());
+    }
+
+    /**
+     * The Trader's work: carrying goods to a rival on a trade route. Trade routes belong to the rival tribes code; with
+     * no route a Trader earns nothing (spec), so this does nothing until that code fills it in.
+     */
+    public static Optional<BlockPos> traderWork(CreatureEntity trader) {
+        return Optional.empty();
+    }
+}

@@ -1,0 +1,40 @@
+{
+  "name": "Den",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "P": "minecraft:oak_planks",
+    "S": "minecraft:oak_slab[type=bottom]",
+    "H": "minecraft:hay_block[axis=y]",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "LP.PL",
+      "P...P",
+      "P...P",
+      "P...P",
+      "LPPPL"
+    ],
+    [
+      "LP.PL",
+      "P...P",
+      "P....",
+      "P...P",
+      "LPPPL"
+    ],
+    [
+      "LPPPL",
+      "P...P",
+      "P...P",
+      "P...P",
+      "LPPPL"
+    ],
+    [
+      "SSSSS",
+      "SHHHS",
+      "SHHHS",
+      "SHHHS",
+      "SSSSS"
+    ]
+  ]
+}

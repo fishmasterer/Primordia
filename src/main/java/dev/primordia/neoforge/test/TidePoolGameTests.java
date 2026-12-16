@@ -94,7 +94,7 @@ public final class TidePoolGameTests {
     public static void spawnlingsSkipLandSystems(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
-        for (Feature f : new Feature[]{Feature.RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK, Feature.LAND_EDITOR})
+        for (Feature f : new Feature[]{Feature.NEST_RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK, Feature.LAND_EDITOR})
             helper.assertFalse(Stages.allows(p, f), "Spawnling has no " + f);
         helper.assertFalse(ActiveAbilities.use(p, 0), "No ability keys");
         helper.assertFalse(Primordia.openSelfEditor(p), "No land editor");
@@ -133,6 +133,27 @@ public final class TidePoolGameTests {
             helper.assertTrue(big.getHealth() == bigBefore, "A Spawnling can't hurt a creature");
             boolean hurt = small.hurt(small.damageSources().magic(), 2);
             helper.assertTrue(hurt && small.getHealth() < before, "The world can still hurt a Spawnling: " + small.getHealth() + "/" + before);
+            helper.succeed();
+        });
+    }
+
+    /** A tribe member (any group-owned creature) counts as its chief: it can't hurt or target a Spawnling. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void tribeMembersLeaveSpawnlingsAlone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        dev.primordia.neoforge.entity.CreatureEntity guard = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        guard.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        guard.setNoAi(true);
+        dev.primordia.neoforge.ownership.Ownership.assign(guard, dev.primordia.core.ownership.Owner.settlement(java.util.UUID.randomUUID()));
+        helper.runAfterDelay(80, () -> {
+            helper.assertFalse(guard.canAttack(small), "A tribe member never targets a Spawnling");
+            float before = small.getHealth();
+            small.hurt(guard.damageSources().mobAttack(guard), 4);
+            helper.assertTrue(small.getHealth() == before, "A tribe member can't hurt a Spawnling");
+            float guardBefore = guard.getHealth();
+            guard.hurt(small.damageSources().playerAttack(small), 2);
+            helper.assertTrue(guard.getHealth() == guardBefore, "A Spawnling can't hurt a tribe member");
             helper.succeed();
         });
     }
@@ -355,6 +376,8 @@ public final class TidePoolGameTests {
         var fins = withPart(body, "primordia:fin_side", 0.6, 90, true);
         helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins).ok(), "Side fins wait for step 1");
         while (TidePool.data(p).step() < 1) DriftFood.eat(p, false);
+        helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins).ok(), "Saving a new body needs a mate");
+        dev.primordia.neoforge.tidepool.Mates.markMet(p);
         var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins);
         helper.assertTrue(r.ok(), "Side fins at step 1: " + r.message());
         helper.assertTrue(Stages.isSpawnling(p) && Forms.genome(p).orElseThrow().parts().stream().anyMatch(x -> x.partId().equals("primordia:fin_side")),
@@ -363,6 +386,105 @@ public final class TidePoolGameTests {
         var legs = withPart(Forms.genome(p).orElseThrow(), "primordia:leg_stout", 0.5, 90, true);
         helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, legs).ok(), "No land legs in the sea");
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void dryingOutWashesYouBackWithoutDying(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+        helper.assertTrue(TidePool.beached(p), "On land a Spawnling is beached: " + p.blockPosition() + " " + helper.getLevel().getFluidState(p.blockPosition()) + " creative=" + p.isCreative() + " spawnling=" + Stages.isSpawnling(p) + " eye=" + p.getEyePosition());
+        helper.assertFalse(TidePool.data(p).moisture() < dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX, "Starts full");
+        float hp = p.getHealth();
+        TidePool.set(p, TidePool.data(p).withMoisture(0));
+        TidePool.washBack(p);
+        helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "Washed back into the pool at " + p.blockPosition());
+        helper.assertTrue(TidePool.data(p).moisture() == dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX, "Moisture refilled");
+        helper.assertTrue(p.isAlive() && p.getHealth() == hp && Stages.isSpawnling(p), "No damage, no death, still a Spawnling");
+        helper.assertFalse(TidePool.beached(p), "In water it isn't beached");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void aBlockedPoolSpotFindsTheWaterAgain(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        BlockPos saved = TidePool.data(p).pool().orElseThrow().pos();
+        helper.getLevel().setBlockAndUpdate(saved, Blocks.STONE.defaultBlockState());
+        p.moveTo(helper.absoluteVec(new Vec3(6.5, 1, 6.5)));
+        TidePool.afterRespawn(p);
+        helper.assertTrue(Stages.isSpawnling(p), "Still a Spawnling with all its growth");
+        helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "Back in the water at " + p.blockPosition());
+        helper.assertFalse(TidePool.data(p).pool().orElseThrow().pos().equals(saved), "The pool moved to water nearby");
+        helper.succeed();
+    }
+
+    /** New players can't be hurt for their first 3 seconds, so the check waits that out. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void aBeachedSpawnlingIsFairGame(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        ServerPlayer owner = player(helper);
+        NestBlock.hatch(owner);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 3, 0));
+        pet.tame(owner);
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner.getUUID()));
+        helper.runAfterDelay(80, () -> {
+            float before = small.getHealth();
+            small.hurt(small.damageSources().mobAttack(pet), 2);
+            helper.assertTrue(small.getHealth() == before, "In the water a pet can't hurt a Spawnling");
+            small.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+            small.hurt(small.damageSources().mobAttack(pet), 2);
+            helper.assertTrue(small.getHealth() < before, "Beached, a pet can hurt a Spawnling");
+            helper.succeed();
+        });
+    }
+
+    /** New players can't be hurt for their first 3 seconds, so the check waits that out. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void monstersLeaveSpawnlingsInWaterAlone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var drowned = helper.spawn(net.minecraft.world.entity.EntityType.DROWNED, new BlockPos(3, 1, 3));
+        drowned.setTarget(p);
+        helper.assertTrue(drowned.getTarget() == null, "A drowned won't target a Spawnling in water");
+        helper.runAfterDelay(80, () -> {
+            float before = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(drowned), 3);
+            helper.assertTrue(p.getHealth() == before, "A drowned can't hurt it in water");
+            p.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+            p.hurt(p.damageSources().mobAttack(drowned), 3);
+            helper.assertTrue(p.getHealth() < before, "Beached, it can");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void callingAMateLetsYouEvolveOnce(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        Evolution.set(p, Evolution.get(p).withDna(0));
+        helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.call(p), "No mate without enough DNA");
+        Evolution.set(p, Evolution.get(p).withDna(dev.primordia.core.tidepool.TidePoolRules.MATE_CALL_DNA + 40));
+        helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.call(p), "Enough DNA calls a mate");
+        helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.call(p), "One mate at a time");
+        var mate = p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.MicroSwimmer.class, p.getBoundingBox().inflate(16),
+                dev.primordia.neoforge.tidepool.MicroSwimmer::isMate).stream().findFirst();
+        helper.assertTrue(mate.isPresent(), "The mate appears nearby");
+        helper.assertFalse(mate.get().hurt(p.damageSources().playerAttack(p), 100), "The mate can't be hurt");
+        p.teleportTo(mate.get().getX(), mate.get().getY(), mate.get().getZ());
+        helper.runAfterDelay(15, () -> {
+            dev.primordia.neoforge.tidepool.Mates.checkMeet(p); // mock players aren't ticked
+            helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.met(p), "Swimming to the mate meets it");
+            helper.assertFalse(mate.get().isAlive(), "The mate is gone once met");
+            var body = Forms.genome(p).orElseThrow();
+            var bigger = body.withParts(body.parts().stream().map(x -> x.partId().equals("primordia:fin_tail")
+                    ? new dev.primordia.core.genome.PartPlacement(x.partId(), x.seg(), x.angleDeg(), x.offset(), 1.4, x.mirror()) : x).toList());
+            var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, bigger);
+            helper.assertTrue(r.ok(), "One save after meeting: " + r.message());
+            helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.met(p), "The mate is used up by the save");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "floor", batch = "tide_pool")

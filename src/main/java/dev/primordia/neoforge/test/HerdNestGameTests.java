@@ -101,7 +101,7 @@ public final class HerdNestGameTests {
         ServerPlayer p = creature(helper, nest);
         bond(p, nest, CreatureGoals.Bond.DOMINATED);
         helper.assertTrue(HerdNests.rest(p, nest, helper.getLevel()), "An emptied nest heals");
-        helper.assertFalse(HerdNestRules.shouldRaise(0, Long.MIN_VALUE / 2, 0, true), "An emptied nest raises no more");
+        helper.assertFalse(HerdNestRules.shouldLay(0, 0, Long.MIN_VALUE / 2, 0, true), "An emptied nest lays no more");
         helper.succeed();
     }
 
@@ -129,6 +129,65 @@ public final class HerdNestGameTests {
         HerdNests.HERD_NEST.get().playerWillDestroy(helper.getLevel(), nest.getBlockPos(), nest.getBlockState(), p);
         helper.assertTrue(Relations.standing(p, nest.species()) == before + HerdNestRules.WRECK_PENALTY,
                 "Standing drops: " + before + " -> " + Relations.standing(p, nest.species()) + " species " + nest.species() + " creative " + p.isCreative());
+        helper.succeed();
+    }
+
+    /** Eggs show in the nest's model, hatch into members on time, and survive a save. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void eggsHatchIntoTheHerd(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        long now = dev.primordia.neoforge.clock.WorldClock.now(helper.getLevel().getServer());
+        nest.lay(now - dev.primordia.core.wild.HerdNestRules.HATCH_TICKS);
+        nest.lay(now);
+        helper.assertTrue(nest.eggs() == 2 && helper.getBlockState(NEST).getValue(dev.primordia.neoforge.wild.HerdNestBlock.EGGS) == 2,
+                "Two eggs, and the model shows two");
+        var tag = nest.saveWithoutMetadata(helper.getLevel().registryAccess());
+        ServerPlayer p = creature(helper, nest); // a player nearby wakes the nest
+        nest.tickForTest(helper.getLevel());
+        helper.assertTrue(nest.eggs() == 1, "The old egg hatched: " + nest.eggs());
+        helper.assertTrue(HerdNests.members(helper.getLevel(), nest.getBlockPos()).size() == 1, "Into a herd member");
+        nest.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.assertTrue(nest.eggs() == 2, "Eggs are saved");
+        helper.succeed();
+    }
+
+    /** A meat-eating player can eat an egg, which costs standing and sets the herd on them; a plant-eater can't. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void meatEatersEatEggs(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        nest.lay(0);
+        ServerPlayer p = creature(helper, nest);
+        boolean meat = HerdNestRules.eatsEggs(dev.primordia.neoforge.form.Forms.diet(p));
+        CreatureEntity guard = nest.raise(helper.getLevel());
+        int before = Relations.standing(p, nest.species());
+        p.getFoodData().setFoodLevel(10);
+        boolean ate = HerdNests.eatEgg(p, nest, helper.getLevel());
+        if (!meat) {
+            helper.assertFalse(ate || nest.eggs() != 1, "A plant-eater leaves the egg");
+            dev.primordia.neoforge.form.Forms.set(p, Optional.of(Presets.ALL.get("biped").apply(p.getUUID())));
+            meat = HerdNestRules.eatsEggs(dev.primordia.neoforge.form.Forms.diet(p));
+            if (!meat) { helper.succeed(); return; } // no meat-eating preset to try with
+            ate = HerdNests.eatEgg(p, nest, helper.getLevel());
+        }
+        helper.assertTrue(ate && nest.eggs() == 0, "The meat-eater ate the egg");
+        helper.assertTrue(p.getFoodData().getFoodLevel() > 10, "It fed them");
+        helper.assertTrue(Relations.standing(p, nest.species()) == before + HerdNestRules.EGG_PENALTY, "The species remembers");
+        helper.assertTrue(guard.getTarget() == p, "The herd turns on the egg thief");
+        helper.succeed();
+    }
+
+    /** A wild meat-eater of another species raids the nest; the herd goes after it. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void wildMeatEatersRaidNests(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        nest.lay(0);
+        CreatureEntity guard = nest.raise(helper.getLevel());
+        CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        raider.setGenome(Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        raider.setNoAi(true);
+        nest.raidedBy(helper.getLevel(), raider, HerdNests.members(helper.getLevel(), nest.getBlockPos()));
+        helper.assertTrue(nest.eggs() == 0, "The raider took the egg");
+        helper.assertTrue(guard.getTarget() == raider, "The herd chases the raider");
         helper.succeed();
     }
 

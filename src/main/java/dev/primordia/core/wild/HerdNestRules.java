@@ -8,8 +8,9 @@ import dev.primordia.core.social.Reputation;
  * stays close to it, and greets you by how it sees you. Follows the project's Spore mechanics catalogue: in Spore
  * you heal near the nest of a species you allied or drove extinct, nest-mates attack enemies brought to their
  * nest, an extinct nest empties, and discovered nests are marked by relationship. So Allied and Dominated species
- * let you heal at their nest (and a Dominated herd raises no more), Wary and Hostile ones defend it, the rest
- * watch, and a nest you find is marked on the maps you carry.
+ * let you heal at their nest (and a Dominated herd lays no more), Wary and Hostile ones defend it, the rest
+ * watch, and a nest you find is marked on the maps you carry. New members hatch from eggs that sit in the nest,
+ * and meat-eaters, players and wild ones alike, can eat them, which the species does not forgive.
  * Pure numbers, so the core tests can check them.
  */
 public final class HerdNestRules {
@@ -35,7 +36,7 @@ public final class HerdNestRules {
     public static final double DISCOVER_RANGE = 16;
     /** Members a nest raises, its alpha included. */
     public static final int HERD_SIZE = 4;
-    /** Ticks between two new members while the herd is short: one Minecraft hour. */
+    /** Ticks between two eggs while the herd is short: one Minecraft hour. */
     public static final int RAISE_TICKS = 1000;
     /** You and your pack heal while this close to a nest that welcomes you, once not hurt for {@link #CALM_TICKS}. */
     public static final double REST_RANGE = 6;
@@ -65,13 +66,35 @@ public final class HerdNestRules {
         return (int) Math.floorMod(h, (long) Math.max(1, speciesPerBiome));
     }
 
+    // ---- eggs (Spore: nests hold eggs, and eating one makes the species hate you) -------------------------
+
+    /** Eggs a nest holds at most (and shows in its model). */
+    public static final int MAX_EGGS = 3;
+    /** Ticks from laying to hatching: two Minecraft hours. */
+    public static final int HATCH_TICKS = 2000;
+    /** Eating an egg: hunger, saturation and the standing it costs (the same as a kill). */
+    public static final int EGG_FOOD = 4;
+    public static final float EGG_SATURATION = 0.4f;
+    public static final int EGG_PENALTY = Reputation.KILL;
+    /** A wild meat-eater of another species this close to a nest may take an egg; the chance per second. */
+    public static final double RAIDER_RANGE = 8, RAID_CHANCE = 0.05;
+
     /**
-     * True if the nest should raise another member now: short-handed, the last one came long enough ago, and the
-     * herd hasn't been driven out. A herd whose species every nearby player has Dominated is "emptied", like an
-     * extinct nest in Spore: it raises no more, but its nest still heals those players.
+     * True if the nest should lay an egg now: the herd plus its eggs is short of the herd size, there's room in
+     * the nest, the last egg came long enough ago, and the herd hasn't been driven out (emptied).
      */
-    public static boolean shouldRaise(int members, long lastRaised, long now, boolean emptied) {
-        return !emptied && members < HERD_SIZE && now - lastRaised >= RAISE_TICKS;
+    public static boolean shouldLay(int members, int eggs, long lastLaid, long now, boolean emptied) {
+        return !emptied && eggs < MAX_EGGS && members + eggs < HERD_SIZE && now - lastLaid >= RAISE_TICKS;
+    }
+
+    /** True if an egg laid at {@code laidAt} hatches now. */
+    public static boolean hatches(long laidAt, long now) {
+        return now - laidAt >= HATCH_TICKS;
+    }
+
+    /** Only meat-eaters eat eggs. */
+    public static boolean eatsEggs(dev.primordia.core.progress.Diet diet) {
+        return diet.eatsMeat();
     }
 
     /** True if a player (or pack creature) last hurt {@code ticksSinceHurt} ago may heal at a welcoming nest. */

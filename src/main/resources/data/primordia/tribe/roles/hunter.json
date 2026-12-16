@@ -1,0 +1,10 @@
+{
+  "bias": 0.1,
+  "weights": {
+    "attack": 0.4,
+    "part:primordia:arm_claw": 0.15,
+    "ability:primordia:bite": 0.15,
+    "ability:primordia:sprint": 0.15,
+    "speed": 0.15
+  }
+}

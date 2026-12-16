@@ -76,6 +76,19 @@ final class VoiceTests {
         check("voice: asking for a call is its own call", Voice.ask(v, Optional.of(Display.CALL), new SplittableRandom(3)).get(0).sound().equals(Voice.HUNTER.call()));
         check("voice: asking for a dance stomps", Voice.ask(v, Optional.of(Display.DANCE), new SplittableRandom(3)).stream().allMatch(l -> l.sound().equals(Voice.DANCE_SOUND)));
         check("voice: asking for food sniffs", Voice.ask(v, Optional.empty(), new SplittableRandom(3)).get(0).sound().equals(Voice.SNIFF_SOUND));
+        check("voice: each mouth bites and eats its own way", Voice.TIMBRES.stream().filter(t -> t != Voice.CHITTER).map(Voice.Timbre::bite).distinct().count() == 7
+                && Voice.speak(v, Utterance.BITE, new SplittableRandom(4)).get(0).sound().equals(Voice.HUNTER.bite())
+                && Voice.speak(mixed, Utterance.EAT, new SplittableRandom(4)).size() == 1);
+
+        Genome four = genome(List.of(place("primordia:leg_stout", 0.2, 90, 1, true), place("primordia:leg_stout", 0.8, 90, 1, true)));
+        Genome bigFeet = genome(List.of(place("primordia:leg_stout", 0.2, 90, 1.6, true), place("primordia:leg_stout", 0.8, 90, 1.6, true)));
+        Genome six = genome(List.of(place("primordia:leg_stout", 0.2, 90, 1, true), place("primordia:leg_stout", 0.5, 90, 1, true), place("primordia:leg_stout", 0.8, 90, 1, true)));
+        Voice.Footfall f4 = Voice.footfall(four, PARTS, 1.0), fBig = Voice.footfall(bigFeet, PARTS, 1.0), f6 = Voice.footfall(six, PARTS, 1.0);
+        check("steps: starter-size feet sound like the block", Math.abs(f4.pitch() - 1) < 1e-6 && Math.abs(f4.volume() - 1) < 1e-6 && !f4.skitter());
+        check("steps: bigger feet are deeper and louder", fBig.pitch() < f4.pitch() && fBig.volume() > f4.volume());
+        check("steps: a bigger body has bigger feet", Voice.footfall(four, PARTS, 2.0).pitch() < f4.pitch());
+        check("steps: six legs skitter, lighter and higher", f6.skitter() && f6.pitch() > f4.pitch() && f6.volume() < f4.volume());
+        check("steps: no legs is soft", Voice.footfall(genome(List.of(place("primordia:mouth_basic", 1.0, 0, 1, false))), PARTS, 1.0).volume() < 1);
         check("voice: every sound id is namespaced", Voice.allSounds().stream().allMatch(s -> s.startsWith("minecraft:")));
     }
 }

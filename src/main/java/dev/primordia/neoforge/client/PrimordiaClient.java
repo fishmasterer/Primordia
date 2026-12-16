@@ -30,6 +30,15 @@ public final class PrimordiaClient {
         event.registerReloadListener(dev.primordia.neoforge.client.look.PartArtLoader.INSTANCE);
     }
 
+    /**
+     * The Totem's painted parts are grey in the textures: tintindex 0 is the paint (band, face paint, crest), 1 the
+     * eye glow. Default tribe teal for now; swap in the tribe's own colours here once the client knows them.
+     */
+    @SubscribeEvent
+    public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93, Primordia.TOTEM.get());
+    }
+
     /** Eggs take their colours from the hatchling: shell = body colour, spots = accent. */
     @SubscribeEvent
     public static void itemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {

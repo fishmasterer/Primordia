@@ -98,6 +98,7 @@ public final class CoreTests {
         bendCurvesIntoTurns();
         springSettlesAndStaysBounded();
         idleBreathesOnlyWhenStill();
+        lifeLayer();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -388,6 +389,41 @@ public final class CoreTests {
         double c = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         double d = rig.pose(new CreatureRig.Motion(0, 1, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         near("walking creature doesn't breathe-bob", c, d, 1e-9);
+    }
+
+    static void lifeLayer() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        CreatureRig.Motion still = new CreatureRig.Motion(0, 0.3, 0, 0);
+        CreatureRig.Pose base = rig.pose(still, CreatureRig.FLAT);
+        dev.primordia.core.anim.Life n = dev.primordia.core.anim.Life.NONE;
+        CreatureRig.Pose resting = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 1, 0, 1, 0, true)), CreatureRig.FLAT);
+        check("resting lies lower than standing", resting.bodyHeight() < base.bodyHeight() - 0.3 * rig.bodyHeight());
+        CreatureRig.Pose hopping = rig.pose(new CreatureRig.Motion(0, 0.28, 0, 0).withLife(new dev.primordia.core.anim.Life(0, 0, 0, 1, 0, 0, 1, 0, true)), CreatureRig.FLAT);
+        double feetUp = hopping.legs().stream().mapToDouble(l -> l.foot().y()).min().orElse(0);
+        check("a celebration hops the feet off the ground", feetUp > 0.02);
+        CreatureRig.Pose flinch = rig.pose(still.withLife(new dev.primordia.core.anim.Life(1, 0, 0, 0, 0, 0, 1, 0, true)), CreatureRig.FLAT);
+        check("a flinch pulls the body back", flinch.spine().get(4).z() < base.spine().get(4).z() - 0.01);
+        check("no life is the old pose", rig.pose(still.withLife(n), CreatureRig.FLAT).spine().get(8).equals(base.spine().get(8)));
+
+        // The animator: a still creature allowed to rest lies down after a while and gets up when hit.
+        var plan = rig.plan();
+        dev.primordia.core.anim.RigAnimator a = new dev.primordia.core.anim.RigAnimator();
+        var standStill = dev.primordia.core.anim.RigAnimator.Move.walking(0, 0, 0, true, 0);
+        var night = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, true, true);
+        for (int i = 0; i < 200; i++) a.tick(plan, 1, standStill, night);
+        check("not resting after ten seconds", a.life(1).rest() < 0.05);
+        for (int i = 0; i < 250; i++) a.tick(plan, 1, standStill, night);
+        check("resting after standing still at night", a.life(1).rest() > 0.9);
+        var hit = new dev.primordia.core.anim.RigAnimator.Cues(10, dev.primordia.core.anim.Activity.NONE, false, false, 0.8, false, true, true);
+        a.tick(plan, 1, standStill, hit);
+        a.tick(plan, 1, standStill, hit);
+        check("a hit gets it up and flinching", a.life(1).rest() < 0.6 && a.life(1).hurt() > 0.8);
+        // Out of the water after a swim: a shake.
+        dev.primordia.core.anim.RigAnimator w = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 20; i++) w.tick(plan, 1, new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, false, 0, 1, true, false, false));
+        w.tick(plan, 1, standStill);
+        w.tick(plan, 1, standStill);
+        check("shakes off water after a swim", w.life(1).shake() > 0.1);
     }
 
     // ---- mesh --------------------------------------------------------------------------------------------
@@ -920,6 +956,36 @@ public final class CoreTests {
         check("a biome's three species each get a different body plan", plansDiffer);
         check("a biome's three species have different body shapes", shapesDiffer);
         check("every body plan gives valid creatures", allPlansValid);
+        // Climate coats (Minecraft 1.21.5 warm/cold variants, Don't Starve's winter Koalefant).
+        PartDefinition furPart = new PartDefinition("primordia:body_fur", PartSlot.BODY, 8, 60, new Stats(6, 0, 0, 0, 0, 0), Set.of(), 0.2);
+        Map<String, PartDefinition> withFur = new java.util.HashMap<>(all);
+        withFur.put(furPart.id(), furPart);
+        PartLookup furLookup = PartLookup.of(withFur);
+        boolean temperateSame = true, idsSame = true, coldPaler = true, hotWarm = true, hotNoFur = true, coldValid = true;
+        int furred = 0;
+        for (int seed = 0; seed < 200; seed++) {
+            int plan = seed % dev.primordia.core.wild.BodyPlan.ALL.size();
+            Genome plain = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, common, List.of(furPart), furLookup);
+            Genome temp = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.TEMPERATE, common, List.of(furPart), furLookup);
+            Genome cold = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.COLD, common, List.of(furPart), furLookup);
+            Genome hot = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, dev.primordia.core.wild.Climate.HOT, common, List.of(furPart), furLookup);
+            temperateSame &= plain.equals(temp);
+            idsSame &= cold.id().equals(plain.id()) && hot.id().equals(plain.id()) && cold.name().equals(plain.name());
+            float[] p0 = dev.primordia.core.wild.Climate.rgbToHsb(plain.paint().base()), pc = dev.primordia.core.wild.Climate.rgbToHsb(cold.paint().base()),
+                    ph = dev.primordia.core.wild.Climate.rgbToHsb(hot.paint().base());
+            coldPaler &= pc[1] <= p0[1] + 0.01f && pc[2] >= p0[2] - 0.01f;
+            hotWarm &= ph[0] >= 0.02f && ph[0] <= 0.14f;
+            hotNoFur &= hot.parts().stream().noneMatch(p -> p.partId().equals(furPart.id()));
+            coldValid &= dev.primordia.core.wild.WildDesigns.valid(cold, furLookup);
+            if (cold.parts().stream().anyMatch(p -> p.partId().equals(furPart.id()))) furred++;
+        }
+        check("temperate species are unchanged by climate coats", temperateSame);
+        check("climate keeps a species' id and name", idsSame);
+        check("cold species have paler coats", coldPaler);
+        check("hot species have sand, ochre or rust coats", hotWarm);
+        check("hot species never wear fur", hotNoFur);
+        check("cold species stay valid", coldValid);
+        check("most cold species wear their biome's fur (" + furred + " of 200)", furred >= 100 && furred <= 190);
         Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         java.util.Random legacy = new java.util.Random(7);
         legacy.nextDouble();
