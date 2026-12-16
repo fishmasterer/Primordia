@@ -103,6 +103,7 @@ public final class CoreTests {
         creatureTactics();
         moveRules();
         partMovesAndSides();
+        stagger();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -708,6 +709,22 @@ public final class CoreTests {
         var g = genome(List.of(place("t:tusks", 1.0, 0, 1.0, false), place("t:plates", 0.5, 0, 1.0, false)));
         var fb = dev.primordia.core.companion.MoveRules.Body.of(g, lookup);
         check("a body's moves and sides come from its parts", fb.has(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP) && fb.sides().front() && !fb.sides().rear());
+    }
+
+    // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
+
+    static void stagger() {
+        check("only alphas, giants and the apex stagger", dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.ALPHA) && dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.GIANT)
+                && dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.APEX) && !dev.primordia.core.companion.StaggerRules.staggers(dev.primordia.core.progress.StageGoals.Rank.NORMAL));
+        check("weak spots and openings fill it twice as fast", dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.SOFT) == 20
+                && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.OPEN) == 20 && dev.primordia.core.companion.StaggerRules.fill(10, dev.primordia.core.companion.MoveRules.HitKind.PLAIN) == 10);
+        double cap = dev.primordia.core.companion.StaggerRules.capacity(dev.primordia.core.progress.StageGoals.APEX_HEALTH);
+        check("the apex's bar is a quarter of its health", cap == 112.5);
+        check("a few good rounds fill it: 8 open diamond-sword hits on the apex (" + (int) Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) + ")",
+                Math.ceil(cap / dev.primordia.core.companion.StaggerRules.fill(8.25 * 1.5, dev.primordia.core.companion.MoveRules.HitKind.OPEN)) <= 8);
+        check("it holds for a while after a hit", dev.primordia.core.companion.StaggerRules.decay(50, cap, 20) == 50);
+        check("then drains", dev.primordia.core.companion.StaggerRules.decay(50, cap, 200) < 50 && dev.primordia.core.companion.StaggerRules.decay(0.01, cap, 200) == 0);
+        check("a roar is a real chunk but never a knockdown on its own", dev.primordia.core.companion.StaggerRules.ROAR_SHARE > 0.1 && dev.primordia.core.companion.StaggerRules.ROAR_SHARE * 3 < 1);
     }
 
     // ---- mesh --------------------------------------------------------------------------------------------

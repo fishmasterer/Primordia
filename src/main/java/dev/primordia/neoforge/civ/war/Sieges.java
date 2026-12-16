@@ -249,7 +249,9 @@ public final class Sieges {
         final long[] ramUntil = new long[4];
         long catapultUntil;
         boolean spawned, gatesShut, rallied, yielded;
-        int garrison, bellTicks;
+        int garrison, bellTicks, sallyTicks;
+        boolean secondBell;
+        long payoff;
         UUID chief;
         final ServerBossEvent bar;
 
@@ -458,6 +460,15 @@ public final class Sieges {
         }
         CityGuards.recover(level, n, now);
         if (catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
+        // A Martial city's sally: guards standing by the War Banner knock it down.
+        if (CityGuards.atBanner(level, n, s.banner)) {
+            n.sallyTicks += SECOND;
+            if (n.sallyTicks >= SiegeRules.SALLY_TICKS && level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) {
+                tell(server, t, Component.literal(c.name() + "'s sally has knocked down your War Banner.").withStyle(ChatFormatting.RED));
+                level.removeBlock(s.banner, false); // the banner's removal ends the siege
+                return;
+            }
+        } else n.sallyTicks = 0;
         bar(server, level, s, c, g, n);
 
         // The gates: on foot, by ram, or at the winch.
@@ -492,12 +503,24 @@ public final class Sieges {
                 for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
                 double before = s.meter;
                 s.meter = SiegeRules.meterTick(s.meter, g.size(), attacker, defender, large, now < n.catapultUntil, SECOND);
+                if (c.trait() == RivalTrait.DEVOUT && !n.secondBell && SiegeRules.secondBell(before, s.meter)) {
+                    n.secondBell = true;
+                    int up = CityGuards.secondBell(level, n);
+                    level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6f);
+                    tell(server, t, Component.literal(c.name() + " rings its second bell: " + up + " downed guards rise again.").withStyle(ChatFormatting.RED));
+                }
                 switch (SiegeRules.beat(before, s.meter)) {
                     case RALLY -> {
                         if (!n.rallied) {
                             n.rallied = true;
                             CityGuards.rally(server, level, s, c, g, n);
                             tell(server, t, Component.literal(c.name() + " rallies: its guards and a militia charge the square!").withStyle(ChatFormatting.RED));
+                            long pay = SiegeRules.payoff(c.amount(Resource.WEALTH));
+                            if (c.trait() == RivalTrait.MERCHANT && pay > 0) {
+                                n.payoff = pay;
+                                tell(server, t, Component.literal(c.name() + " offers you " + pay + " wealth to leave. Sneak-use your War Banner to take it and end the siege.")
+                                        .withStyle(ChatFormatting.YELLOW));
+                            }
                         }
                     }
                     case CAPTAIN -> {
@@ -553,9 +576,14 @@ public final class Sieges {
         for (ServerPlayer p : level.players())
             if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && area.contains(p.position())) out.add(p);
         if (out.isEmpty()) return out;
-        for (TamableAnimal a : level.getEntitiesOfClass(TamableAnimal.class, area,
-                a -> a.isAlive() && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())))
-            if (!(a instanceof CreatureEntity ce && ce.isDowned())) out.add(a);
+        // The war party: the nearest companions to the square, up to 6 (7 for a Martial town).
+        List<TamableAnimal> party = new ArrayList<>(level.getEntitiesOfClass(TamableAnimal.class, area,
+                a -> a.isAlive() && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())
+                        && !(a instanceof CreatureEntity ce && ce.isDowned())));
+        Vec3 square = new Vec3(g.x() + 0.5, g.y() + 1, g.z() + 0.5);
+        party.sort(java.util.Comparator.comparingDouble(a -> a.position().distanceToSqr(square)));
+        int cap = SiegeRules.warParty(t.style() == dev.primordia.core.civ.TownStyle.MARTIAL);
+        out.addAll(party.subList(0, Math.min(cap, party.size())));
         return out;
     }
 
@@ -758,6 +786,29 @@ public final class Sieges {
         };
     }
 
+    /** Sneak-using the banner takes a Merchant city's offer: its wealth, and the siege ends (4.5). */
+    static boolean takePayoff(ServerPlayer p, BlockPos pos) {
+        String dim = p.level().dimension().location().toString();
+        for (Siege s : Data.get(p.server).all()) {
+            if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
+            Night n = nights.get(s.city);
+            Optional<Town> t = TownSavedData.get(p.server).get(s.town);
+            if (n == null || n.payoff <= 0 || s.phase != SiegeRules.Phase.OPEN || t.isEmpty()
+                    || !RivalCities.members(p.server, t.get()).contains(p.getUUID())) return false;
+            long take = RivalCities.takeStock(p.server, s.city, Resource.WEALTH, n.payoff);
+            TownSavedData towns = TownSavedData.get(p.server);
+            towns.putLedger(s.town, towns.ledger(s.town).receive(Resource.WEALTH, take));
+            String name = RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("The city");
+            tell(p.server, t.get(), Component.literal(name + " pays " + take + " wealth, and " + t.get().name() + " leaves. The siege is over.")
+                    .withStyle(ChatFormatting.GOLD));
+            after(p.server, s);
+            end(p.server, s);
+            p.level().removeBlock(pos, false);
+            return true;
+        }
+        return false;
+    }
+
     static void describe(ServerPlayer p, BlockPos pos) {
         String dim = p.level().dimension().location().toString();
         for (Siege s : Data.get(p.server).all())
@@ -800,6 +851,10 @@ public final class Sieges {
     public static void forTestsExpireCatapult(UUID city) {
         Night n = nights.get(city);
         if (n != null) n.catapultUntil = 0;
+    }
+
+    public static boolean forTestsTakePayoff(ServerPlayer p, BlockPos banner) {
+        return takePayoff(p, banner);
     }
 
     public static int forTestsGarrison(UUID city) {

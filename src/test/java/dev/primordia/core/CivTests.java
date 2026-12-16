@@ -338,6 +338,9 @@ public final class CivTests {
         var occ = s0.withLoyalty(27).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true)));
         var rebelled = RivalCityRules.onlineDay(occ, 1, false, false);
         check("an Occupied city below 25 rebels and stays at 25", rebelled.held().isEmpty() && rebelled.loyalty() == 25);
+        check("two guards posted calm an Occupied city: +5 a day, so it doesn't rebel",
+                RivalCityRules.onlineDay(occ, 1, false, false, true).loyalty() == 27 + RivalCityRules.OCCUPIED_UPKEEP + RivalCityRules.GUARDED
+                        && RivalCityRules.onlineDay(occ, 1, false, false, true).holds());
         check("a visit keeps it", RivalCityRules.onlineDay(occ, 1, true, false).held().isPresent() && RivalCityRules.onlineDay(occ, 1, true, false).loyalty() == 31);
         var partner = s0.withLoyalty(100).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.PARTNER, 0, true, true)));
         var p1 = RivalCityRules.onlineDay(partner, 1, false, false);
@@ -618,6 +621,10 @@ public final class CivTests {
                         && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
         check("the Atlas tells how to declare, then that a siege is on",
                 AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
+        check("a Merchant hires 2 guards if it has 20 wealth", SiegeRules.hires(25) == 2 && SiegeRules.hires(15) == 1 && SiegeRules.hires(0) == 0);
+        check("its pay-off is the fifth of its wealth a win would take", SiegeRules.payoff(100) == 20);
+        check("a Devout city's second bell rings once, at three quarters", SiegeRules.secondBell(0.74, 0.75) && !SiegeRules.secondBell(0.75, 0.8));
+        check("a war party brings 6 companions, 7 for a Martial town", SiegeRules.warParty(false) == 6 && SiegeRules.warParty(true) == 7);
         check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);

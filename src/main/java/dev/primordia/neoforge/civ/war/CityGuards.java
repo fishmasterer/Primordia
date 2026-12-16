@@ -61,7 +61,7 @@ final class CityGuards {
         final SiegeRules.Gate gate;
         GuardRules.Line line;
         BlockPos post;
-        boolean charge, fellBack;
+        boolean charge, fellBack, sally;
         long duckUntil;
 
         Duty(UUID city, Sieges.Geo geo, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post) {
@@ -87,7 +87,13 @@ final class CityGuards {
         long online = TownSavedData.get(server).onlineDays(s.town);
         int loyalty = RivalCityData.get(server).standing(c.id(), s.town, online).loyalty();
         int guards = SiegeRules.defending(c.guards(WorldClock.day(server)), loyalty);
+        if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MERCHANT) { // hires guards with its wealth
+            int hires = SiegeRules.hires(c.amount(dev.primordia.core.sim.Resource.WEALTH));
+            RivalCities.takeStock(server, c.id(), dev.primordia.core.sim.Resource.WEALTH, (long) hires * SiegeRules.HIRE_COST);
+            guards += hires;
+        }
         n.garrison = guards;
+        if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
         GuardRules.Split split = GuardRules.split(guards, g.walled());
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         for (int i = 0; i < split.wall(); i++) {
@@ -107,6 +113,43 @@ final class CityGuards {
             SiegeRules.Gate gate = gates[i % 4];
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
         }
+    }
+
+    /** A Martial city sends guards out of its nearest gate for the War Banner. */
+    static void sally(ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
+        SiegeRules.Gate near = SiegeRules.Gate.NORTH;
+        double best = Double.MAX_VALUE;
+        for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+            double d = Sieges.flat(g.face(gate, 2), Vec3.atBottomCenterOf(s.banner));
+            if (d < best) { best = d; near = gate; }
+        }
+        for (int i = 0; i < SiegeRules.SALLY; i++) {
+            BlockPos at = ground(level, g.walled() ? g.face(near, 2 + i) : g.face(near, -(g.ring() - CityPlan.PLAZA) + i));
+            CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, near, GuardRules.Line.WALL, s.banner);
+            if (e == null) continue;
+            e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            duties.get(e.getUUID()).sally = true;
+        }
+    }
+
+    /** Whether a sallying guard stands by the banner, on its feet. */
+    static boolean atBanner(ServerLevel level, Sieges.Night n, BlockPos banner) {
+        for (CreatureEntity e : standing(level, n)) {
+            Duty d = duties.get(e.getUUID());
+            if (d != null && d.sally && e.position().distanceTo(Vec3.atBottomCenterOf(banner)) <= SiegeRules.AT_BANNER) return true;
+        }
+        return false;
+    }
+
+    /** A Devout city's second bell: every downed guard gets up. Returns how many. */
+    static int secondBell(ServerLevel level, Sieges.Night n) {
+        int up = 0;
+        for (CreatureEntity e : all(level, n)) if (e.isDowned()) {
+            gettingUp.remove(e.getUUID());
+            e.getUp((float) GuardRules.RECOVER_HEALTH);
+            up++;
+        }
+        return up;
     }
 
     static BlockPos ground(ServerLevel level, Vec3 at) {
@@ -264,7 +307,7 @@ final class CityGuards {
         Sieges.Night n = nightOf(c, d);
         if (n == null) return Optional.empty();
         ServerLevel level = (ServerLevel) c.level();
-        double leash = d.charge ? 48 : GuardRules.ALARM_LEASH;
+        double leash = d.charge ? 48 : d.sally ? 6 : GuardRules.ALARM_LEASH;
         Map<UUID, LivingEntity> byId = new HashMap<>();
         List<GuardRules.Foe> foes = new ArrayList<>();
         for (UUID id : n.attackers) {
@@ -337,7 +380,7 @@ final class CityGuards {
             ServerLevel level = (ServerLevel) c.level();
             boolean yielded = c.getUUID().equals(chiefOf(d)) && Sieges.nights().get(d.city) != null && Sieges.nights().get(d.city).yielded;
             if (yielded) { c.getNavigation().stop(); taken.remove(c.getUUID()); return; }
-            if (!d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
+            if (!d.sally && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
                 d.post = postOn(level, d, d.line);
@@ -351,7 +394,7 @@ final class CityGuards {
             LivingEntity t = Optional.ofNullable(taken.get(c.getUUID())).map(level::getEntity)
                     .filter(e -> e instanceof LivingEntity l && l.isAlive()).map(e -> (LivingEntity) e).orElse(null);
             GuardRules.Kit kit = GuardPosts.kitOf(c).orElse(GuardRules.Kit.BRAWLER);
-            boolean holds = !d.charge && kit != GuardRules.Kit.BRAWLER;
+            boolean holds = d.sally || (!d.charge && kit != GuardRules.Kit.BRAWLER);
             if (t == null || holds) {
                 Vec3 post = Vec3.atBottomCenterOf(d.post);
                 if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))

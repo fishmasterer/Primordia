@@ -173,4 +173,35 @@ public final class SiegeRules {
     public static int defending(int garrison, int loyalty) {
         return Math.max(0, garrison - GuardRules.standingDown(loyalty, garrison));
     }
+
+    // ---- the traits' defences (4.5) ----------------------------------------------------------------------------------
+
+    /** A Merchant city hires this many more guards if it has the wealth, at this much each. */
+    public static final int MERCHANT_HIRES = 2, HIRE_COST = 10;
+
+    /** Guards a Merchant city can hire from its wealth. */
+    public static int hires(long wealth) {
+        return (int) Math.min(MERCHANT_HIRES, Math.max(0, wealth) / HIRE_COST);
+    }
+
+    /** At half meter a Merchant city offers to pay you to leave: the same fifth of its wealth that winning would take. */
+    public static long payoff(long wealth) {
+        return loot(wealth, false);
+    }
+
+    /** A Devout city rings its second bell once, when the meter passes this: every downed guard gets up. */
+    public static final double SECOND_BELL_AT = 0.75;
+
+    public static boolean secondBell(double before, double after) {
+        return before < SECOND_BELL_AT && after >= SECOND_BELL_AT;
+    }
+
+    /** A Martial city sallies at dusk: this many guards go for the War Banner; standing by it this long knocks it down. */
+    public static final int SALLY = 2, SALLY_TICKS = 5 * SECOND;
+    public static final double AT_BANNER = 2.5;
+
+    /** The most companions a war party brings: 6 guards, 7 for a Martial town (4.2, 4.7). */
+    public static int warParty(boolean martialTown) {
+        return martialTown ? GuardRules.WAR_PARTY_MARTIAL : GuardRules.WAR_PARTY;
+    }
 }
