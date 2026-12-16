@@ -165,6 +165,16 @@ public final class Primordia {
             BLOCK_ENTITIES.register("town_hall", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.civ.TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
 
+    /** The Town Chest: turns vanilla items into a town's goods, up to the daily intake cap (civilization research 9.4). */
+    public static final DeferredBlock<dev.primordia.neoforge.civ.TownChestBlock> TOWN_CHEST = BLOCKS.register("town_chest",
+            () -> new dev.primordia.neoforge.civ.TownChestBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TOWN_CHEST_ITEM = ITEMS.register("town_chest",
+            () -> new net.minecraft.world.item.BlockItem(TOWN_CHEST.get(), new net.minecraft.world.item.Item.Properties()));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.civ.TownChestBlockEntity>> TOWN_CHEST_ENTITY =
+            BLOCK_ENTITIES.register("town_chest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.civ.TownChestBlockEntity::new, TOWN_CHEST.get()).build(null));
+
     /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
     public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
             () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
@@ -231,6 +241,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.Towns.register();
+        dev.primordia.neoforge.civ.TownGoodsMap.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -285,6 +296,7 @@ public final class Primordia {
             e.accept(NEST_ITEM.get());
             e.accept(TOTEM_ITEM.get());
             e.accept(TOWN_HALL_ITEM.get());
+            e.accept(TOWN_CHEST_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());

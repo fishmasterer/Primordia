@@ -18,14 +18,19 @@ import java.util.List;
  * @param citizens  members who become citizens (before), or citizens now (after)
  * @param huts      finished huts that stay (before founding)
  * @param claimFrom chunks per side of the tribe's land, and {@code claimTo} of the town's
+ * @param goods     after founding: food, materials and wealth with today's intake against its cap
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
-                                  int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay)
+                                  int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
+                                  List<Good> goods)
         implements CustomPacketPayload {
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
     /** One "Ready to found" line and whether it is met. */
     public record Check(String label, boolean met) {}
+
+    /** One stockpile good: how much the town holds, how much came in today, and today's cap. */
+    public record Good(String id, long amount, int today, int cap) {}
 
     public static final StreamCodec<FriendlyByteBuf, OpenTownHallPayload> STREAM_CODEC = StreamCodec.of(OpenTownHallPayload::write, OpenTownHallPayload::read);
 
@@ -46,6 +51,13 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             b.writeBoolean(c.met);
         }
         b.writeVarLong(m.foundedDay);
+        b.writeVarInt(m.goods.size());
+        for (Good g : m.goods) {
+            b.writeUtf(g.id);
+            b.writeVarLong(g.amount);
+            b.writeVarInt(g.today);
+            b.writeVarInt(g.cap);
+        }
     }
 
     static OpenTownHallPayload read(FriendlyByteBuf b) {
@@ -56,7 +68,11 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         int n = b.readVarInt();
         List<Check> checks = new ArrayList<>(n);
         for (int i = 0; i < n; i++) checks.add(new Check(b.readUtf(), b.readBoolean()));
-        return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, b.readVarLong());
+        long foundedDay = b.readVarLong();
+        int g = b.readVarInt();
+        List<Good> goods = new ArrayList<>(g);
+        for (int i = 0; i < g; i++) goods.add(new Good(b.readUtf(), b.readVarLong(), b.readVarInt(), b.readVarInt()));
+        return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods);
     }
 
     @Override

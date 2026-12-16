@@ -153,18 +153,33 @@ public class TownHallScreen extends Screen {
     }
 
     private void renderTown(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 26, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
-        T.card(g, x, top, half, 96);
+        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, cardH = 68;
+        T.card(g, x, top, half, cardH);
         T.heading(g, font, Tidepool.tr("town.style"), x + 6, top + 4, half - 12);
         g.drawString(font, hall.style(), x + 6, top + 18, T.head(), false);
-        wrap(g, hall.perk(), x + 6, top + 30, half - 12, GOOD);
-        g.drawString(font, Tidepool.tr("town.founded_day", hall.foundedDay() + 1), x + 6, top + 50, T.cardText(), false);
+        int y = wrap(g, hall.perk(), x + 6, top + 30, half - 12, GOOD);
+        g.drawString(font, Tidepool.tr("town.founded_day", hall.foundedDay() + 1), x + 6, Math.max(y + 2, top + cardH - 12), T.cardText(), false);
 
         int rx = x + half + 8;
-        T.card(g, rx, top, half, 96);
+        T.card(g, rx, top, half, cardH);
         T.heading(g, font, Tidepool.tr("town.citizens_title"), rx + 6, top + 4, half - 12);
         g.drawString(font, Tidepool.tr("town.citizens", hall.citizens()), rx + 6, top + 20, T.cardText(), false);
         wrap(g, Tidepool.tr("town.land", hall.claimTo()), rx + 6, top + 32, half - 12, T.cardText());
-        wrap(g, Tidepool.tr("town.next"), x, top + 104, w, T.muted());
+
+        // The stockpile: one column per good, with today's Town Chest intake as a bar against its cap.
+        int gy = top + cardH + 6, gh = 58;
+        T.card(g, x, gy, w, gh);
+        T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
+        int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
+        for (int i = 0; i < hall.goods().size(); i++) {
+            var good = hall.goods().get(i);
+            int cx = x + 6 + i * colW, bw = colW - 12;
+            g.drawString(font, Tidepool.tr("town.good." + good.id(), good.amount()), cx, gy + 18, T.head(), false);
+            g.fill(cx, gy + 31, cx + bw, gy + 35, 0x55000000);
+            int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
+            g.fill(cx, gy + 31, cx + filled, gy + 35, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 39, T.cardText(), false);
+        }
+        wrap(g, Tidepool.tr("town.next"), x, gy + gh + 6, w, T.muted());
     }
 }
