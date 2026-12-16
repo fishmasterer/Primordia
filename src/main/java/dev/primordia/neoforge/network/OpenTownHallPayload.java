@@ -19,10 +19,13 @@ import java.util.List;
  * @param huts      finished huts that stay (before founding)
  * @param claimFrom chunks per side of the tribe's land, and {@code claimTo} of the town's
  * @param goods     after founding: food, materials and wealth with today's intake against its cap
+ * @param checks    before founding the "Ready to found" lines; after, the next level's bell cost, met or not
+ * @param level     town level; {@code size} its city size, {@code nextSize} the next one ("" at the top) and
+ *                  {@code growth} what that size still needs
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
-                                  List<Good> goods)
+                                  List<Good> goods, int level, String size, String nextSize, List<Check> growth)
         implements CustomPacketPayload {
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
@@ -58,6 +61,25 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             b.writeVarInt(g.today);
             b.writeVarInt(g.cap);
         }
+        b.writeVarInt(m.level);
+        b.writeUtf(m.size);
+        b.writeUtf(m.nextSize);
+        writeChecks(b, m.growth);
+    }
+
+    static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
+        b.writeVarInt(checks.size());
+        for (Check c : checks) {
+            b.writeUtf(c.label);
+            b.writeBoolean(c.met);
+        }
+    }
+
+    static List<Check> readChecks(FriendlyByteBuf b) {
+        int n = b.readVarInt();
+        List<Check> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(new Check(b.readUtf(), b.readBoolean()));
+        return out;
     }
 
     static OpenTownHallPayload read(FriendlyByteBuf b) {
@@ -72,7 +94,10 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         int g = b.readVarInt();
         List<Good> goods = new ArrayList<>(g);
         for (int i = 0; i < g; i++) goods.add(new Good(b.readUtf(), b.readVarLong(), b.readVarInt(), b.readVarInt()));
-        return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods);
+        int level = b.readVarInt();
+        String size = b.readUtf(), nextSize = b.readUtf();
+        return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
+                level, size, nextSize, readChecks(b));
     }
 
     @Override

@@ -170,11 +170,37 @@ public final class TownGameTests {
             helper.assertTrue(hud.shown() && hud.goods().size() == 2 && hud.goods().get(0).amount() == mats
                     && hud.goods().get(0).cap() == matCap, "The HUD strip carries the town's goods: " + hud.goods());
             var goals = dev.primordia.neoforge.progress.LoopGoals.goals(p);
-            helper.assertTrue(goals.isEmpty(), "With the first house paid for and today's intake full, the tracker has nothing to nag about: " + goals);
+            helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Ring"), "With the first house paid for, the tracker says ring the bell: " + goals);
             var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
             helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
             cleanUp(helper, tribe);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "floor", batch = "town_bell")
+    public static void ringingTheBellRaisesTheTown(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Bellford").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        helper.assertTrue(data.get(tribe.id()).orElseThrow().level() == 0, "A new town is level 0");
+
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SPRUCE_LOG, 16));
+        helper.assertTrue(!Towns.ring(p, hall), "No materials in the stockpile yet: the bell refuses");
+        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.SPRUCE_LOG) == 16, "Nothing was taken");
+
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 25, 0));
+        helper.assertTrue(Towns.ring(p, hall), "Any 16 logs and 20 materials ring the town to level 1");
+        helper.assertTrue(data.get(tribe.id()).orElseThrow().level() == 1, "Level 1");
+        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.SPRUCE_LOG) == 0, "The logs were spent");
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 5, "20 materials were spent");
+        helper.assertTrue(Towns.size(p.server, data.get(tribe.id()).orElseThrow()) == dev.primordia.core.civ.CitySize.VILLAGE, "Still a village");
+        var round = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(round.level() == 1, "The level is kept");
+        cleanUp(helper, tribe);
+        helper.succeed();
     }
 }

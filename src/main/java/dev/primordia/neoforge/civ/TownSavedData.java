@@ -105,6 +105,7 @@ public final class TownSavedData extends SavedData {
         c.putString("Style", t.style().name());
         c.putInt("CitizensAtFounding", t.citizensAtFounding());
         c.putLong("FoundedDay", t.foundedDay());
+        c.putInt("Level", t.level());
         return c;
     }
 
@@ -113,7 +114,7 @@ public final class TownSavedData extends SavedData {
         int[] pos = c.getIntArray("Hall");
         if (pos.length != 3) return null;
         return new Town(c.getUUID("Id"), c.getUUID("Leader"), c.getString("Name"), new Town.Hall(c.getString("Dim"), pos[0], pos[1], pos[2]),
-                TownStyle.parse(c.getString("Style")), c.getInt("CitizensAtFounding"), c.getLong("FoundedDay"));
+                TownStyle.parse(c.getString("Style")), c.getInt("CitizensAtFounding"), c.getLong("FoundedDay"), c.getInt("Level"));
     }
 
     public static CompoundTag writeLedger(UUID town, TownGoods.Ledger l) {

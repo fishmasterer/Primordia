@@ -24,6 +24,8 @@ public class TownHallScreen extends Screen {
     private static final int W = 400, H = 226;
     /** Green and red dark enough to read on the camp's tan cards (Tidepool's are made for dark panels). */
     private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;
+    /** Height of the two top cards on the founded screen. */
+    private static final int CARD_H = 96;
 
     private OpenTownHallPayload hall;
     private EditBox name;
@@ -69,6 +71,12 @@ public class TownHallScreen extends Screen {
             }).bounds(f.right() - 12 - 110, f.bottom() - 28, 110, Tidepool.BUTTON_H).theme(T).primary().build());
             found.active = hall.refusal().isEmpty();
             return;
+        }
+        int half = (f.w() - 24 - 8) / 2;
+        if (!hall.checks().isEmpty()) {
+            var ring = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.ring")), b -> send(TownHallActionPayload.RING, ""))
+                    .bounds(f.x() + 18, f.y() + 24 + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
+            ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
         name = addRenderableWidget(new EditBox(font, f.right() - 12 - 150 - 4 - 60, f.bottom() - 28, 150, 16, Component.literal(Tidepool.tr("town.name"))));
         name.setMaxLength(TownRules.MAX_NAME);
@@ -153,33 +161,53 @@ public class TownHallScreen extends Screen {
     }
 
     private void renderTown(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, cardH = 68;
-        T.card(g, x, top, half, cardH);
-        T.heading(g, font, Tidepool.tr("town.style"), x + 6, top + 4, half - 12);
-        g.drawString(font, hall.style(), x + 6, top + 18, T.head(), false);
-        int y = wrap(g, hall.perk(), x + 6, top + 30, half - 12, GOOD);
-        g.drawString(font, Tidepool.tr("town.founded_day", hall.foundedDay() + 1), x + 6, Math.max(y + 2, top + cardH - 12), T.cardText(), false);
+        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
 
+        // Left: the bell. Its cost for the next level, each line met or not; the button sits at the card's foot.
+        T.card(g, x, top, half, CARD_H);
+        int y = top + 4;
+        if (hall.checks().isEmpty()) {
+            T.heading(g, font, Tidepool.tr("town.top_level"), x + 6, y, half - 12);
+        } else {
+            T.heading(g, font, Tidepool.tr("town.bell", hall.level() + 1), x + 6, y, half - 12);
+            y += 14;
+            for (var c : hall.checks()) {
+                g.drawString(font, Tidepool.fit(font, c.label(), half - 12), x + 6, y, c.met() ? GOOD : BAD, false);
+                y += 10;
+            }
+        }
+
+        // Right: level, size and what the next size needs.
         int rx = x + half + 8;
-        T.card(g, rx, top, half, cardH);
-        T.heading(g, font, Tidepool.tr("town.citizens_title"), rx + 6, top + 4, half - 12);
-        g.drawString(font, Tidepool.tr("town.citizens", hall.citizens()), rx + 6, top + 20, T.cardText(), false);
-        wrap(g, Tidepool.tr("town.land", hall.claimTo()), rx + 6, top + 32, half - 12, T.cardText());
+        T.card(g, rx, top, half, CARD_H);
+        T.heading(g, font, Tidepool.tr("town.size", hall.size(), hall.level()), rx + 6, top + 4, half - 12);
+        y = top + 18;
+        g.drawString(font, Tidepool.tr("town.citizens", hall.citizens()), rx + 6, y, T.cardText(), false);
+        y += 12;
+        if (!hall.nextSize().isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.next_size", hall.nextSize()), half - 12), rx + 6, y, T.head(), false);
+            y += 11;
+            for (var c : hall.growth()) {
+                g.drawString(font, Tidepool.fit(font, "- " + c.label(), half - 12), rx + 6, y, c.met() ? GOOD : T.cardText(), false);
+                y += 10;
+            }
+        }
 
         // The stockpile: one column per good, with today's Town Chest intake as a bar against its cap.
-        int gy = top + cardH + 6, gh = 58;
+        int gy = top + CARD_H + 6, gh = 54;
         T.card(g, x, gy, w, gh);
         T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
         int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
         for (int i = 0; i < hall.goods().size(); i++) {
             var good = hall.goods().get(i);
             int cx = x + 6 + i * colW, bw = colW - 12;
-            g.drawString(font, Tidepool.tr("town.good." + good.id(), good.amount()), cx, gy + 18, T.head(), false);
-            g.fill(cx, gy + 31, cx + bw, gy + 35, 0x55000000);
+            g.drawString(font, Tidepool.tr("town.good." + good.id(), good.amount()), cx, gy + 17, T.head(), false);
+            g.fill(cx, gy + 29, cx + bw, gy + 33, 0x55000000);
             int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
-            g.fill(cx, gy + 31, cx + filled, gy + 35, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 39, T.cardText(), false);
+            g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
         }
-        wrap(g, Tidepool.tr("town.next"), x, gy + gh + 6, w, T.muted());
+        String style = Tidepool.tr("town.style_line", hall.style(), hall.perk());
+        g.drawString(font, Tidepool.fit(font, style, w - 230), x + 2, f.bottom() - 24, T.text(), false);
     }
 }

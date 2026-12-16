@@ -204,12 +204,20 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of());
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
+            List<OpenTownHallPayload.Check> bell = new ArrayList<>();
+            for (var n : dev.primordia.core.civ.TownLevel.needs(town.level(), have(p, town))) bell.add(new OpenTownHallPayload.Check(n.label(), n.met()));
+            var state = sizeState(p.server, town);
+            var size = dev.primordia.core.civ.CitySize.of(state);
+            List<OpenTownHallPayload.Check> growth = new ArrayList<>();
+            if (size != dev.primordia.core.civ.CitySize.CITY)
+                for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
-                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), List.of(), town.foundedDay(), goods(p.server, town.id()));
+                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
+                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth);
         }
         Net.send(p, msg);
     }
@@ -243,7 +251,8 @@ public final class Towns {
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
         return dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
                 citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
-                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town))));
+                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town)),
+                TownSavedData.get(server).get(town).map(Town::level).orElse(0)));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -352,8 +361,92 @@ public final class Towns {
                         s.dimension(), s.x(), s.y(), s.z())));
                 openScreen(p, hall);
             }
+            case TownHallActionPayload.RING -> {
+                if (hall.town().isPresent() && ledBy(p).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
+            }
             default -> {}
         }
+    }
+
+    // ---- level and size ---------------------------------------------------------------------------------------
+
+    /** What the ringer carries and the town holds, for {@link dev.primordia.core.civ.TownLevel}. */
+    static dev.primordia.core.civ.TownLevel.Have have(ServerPlayer p, Town town) {
+        var ledger = TownSavedData.get(p.server).ledger(town.id());
+        int items = dev.primordia.core.civ.TownLevel.next(town.level())
+                .map(c -> countItem(p, c.item())).orElse(0);
+        return new dev.primordia.core.civ.TownLevel.Have(items, ledger.amount(dev.primordia.core.sim.Resource.MATERIALS),
+                ledger.amount(dev.primordia.core.sim.Resource.WEALTH));
+    }
+
+    /** Whether a stack is the bell's item: an item id, or {@code #namespace:tag} for any item in that tag. */
+    static java.util.function.Predicate<net.minecraft.world.item.ItemStack> matcher(String id) {
+        if (id.startsWith("#")) {
+            var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM, ResourceLocation.parse(id.substring(1)));
+            return s -> s.is(tag);
+        }
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse(id));
+        return s -> s.is(item);
+    }
+
+    static int countItem(ServerPlayer p, String id) {
+        var match = matcher(id);
+        int n = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var s = p.getInventory().getItem(i);
+            if (!s.isEmpty() && match.test(s)) n += s.getCount();
+        }
+        return n;
+    }
+
+    /** The town's size from its level, citizens, districts and landmarks (districts and landmarks come with buildings). */
+    public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
+        int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
+        return new dev.primordia.core.civ.CitySize.State(town.level(), citizens, 0, 0);
+    }
+
+    public static dev.primordia.core.civ.CitySize size(MinecraftServer server, Town town) {
+        return dev.primordia.core.civ.CitySize.of(sizeState(server, town));
+    }
+
+    /**
+     * Rings the Hall's bell (research 9.2): with the tier's material in the ringer's pack and the stockpile's share in
+     * the ledger, both are spent and the town goes up a level. Otherwise one line says what is missing.
+     */
+    public static boolean ring(ServerPlayer p, TownHallBlockEntity hall) {
+        Optional<Town> led = ledBy(p);
+        if (led.isEmpty() || hall.town().filter(led.get().id()::equals).isEmpty() || !(hall.getLevel() instanceof ServerLevel level)) return false;
+        Town town = led.get();
+        var have = have(p, town);
+        var cost = dev.primordia.core.civ.TownLevel.next(town.level());
+        if (cost.isEmpty() || !dev.primordia.core.civ.TownLevel.canRing(town.level(), have)) {
+            String why = cost.isEmpty() ? "Your town is at the highest level."
+                    : "The bell needs: " + String.join(", ", dev.primordia.core.civ.TownLevel.needs(town.level(), have).stream()
+                    .filter(n -> !n.met()).map(dev.primordia.core.civ.TownLevel.Need::label).toList()) + ".";
+            p.sendSystemMessage(Component.literal(why).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        var c = cost.get();
+        p.getInventory().clearOrCountMatchingItems(matcher(c.item()), c.itemCount(), p.inventoryMenu.getCraftSlots());
+        TownSavedData data = TownSavedData.get(p.server);
+        data.putLedger(town.id(), data.ledger(town.id()).spend(java.util.Map.of(
+                dev.primordia.core.sim.Resource.MATERIALS, (long) c.materials(), dev.primordia.core.sim.Resource.WEALTH, (long) c.wealth())));
+        var before = size(p.server, town);
+        Town raised = town.withLevel(c.level());
+        data.put(raised);
+        var after = size(p.server, raised);
+        BlockPos pos = hall.getBlockPos();
+        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0f, 1.0f);
+        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
+            for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity ce) ce.celebrate();
+        });
+        p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
+        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(town.name() + " reached level " + c.level()).withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
+                : "The " + c.tier() + " age")));
+        openScreen(p, hall);
+        return true;
     }
 
     /** A name a player typed: printable characters only, trimmed, at most {@link TownRules#MAX_NAME}. */
