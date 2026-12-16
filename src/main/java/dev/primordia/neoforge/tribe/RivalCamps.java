@@ -266,6 +266,10 @@ public final class RivalCamps {
             Ownership.assign(c, Owner.settlement(t.id()));
             t = t.join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers(server, t.id()));
             ours.remove(id);
+            // Off the camp's shown list, or hiding the camp below would discard the new members with it
+            // (0.19.0 playtest: companions won from a rival never answered Rally).
+            shown.getOrDefault(r.id(), new ArrayList<>()).remove(id);
+            dev.primordia.neoforge.tribe.TribeRoles.applyJob(c, dev.primordia.core.sim.Roles.IDLE, Tribes.totemPos(t));
             joined++;
         }
         TribeSavedData.get(server).put(t);

@@ -34,6 +34,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.Optional;
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 /** Founding a town at a Town Hall: the Tribe to Civilization step. */
@@ -587,6 +588,41 @@ public final class TownGameTests {
         level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
         helper.assertTrue(posts.of(town.id()).isEmpty(), "A broken post is forgotten");
         c.discard();
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+    /** Streets follow the ground a block at a time with a slab on each step, bridge water and clear trees. */
+    @GameTest(template = "floor", batch = "town_streets", timeoutTicks = 200)
+    public static void streetsStepBridgeAndClearTrees(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Rivermouth").orElseThrow();
+        var server = p.server;
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN,
+                dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id())));
+        // The east avenue, off the plaza: level grass, a one-block rise, then water.
+        BlockPos a = HALL.offset(5, -1, 0), b = HALL.offset(6, -1, 0), w = HALL.offset(7, -1, 0), tree = HALL.offset(5, -1, -1);
+        for (BlockPos c : List.of(a, b, w, tree)) for (int y = 1; y < 10; y++) helper.setBlock(c.above(y), Blocks.AIR);
+        helper.setBlock(a, Blocks.GRASS_BLOCK);
+        helper.setBlock(b, Blocks.DIRT);
+        helper.setBlock(b.above(), Blocks.GRASS_BLOCK);
+        for (BlockPos side : List.of(w.below(), w.east(), w.north(), w.south())) helper.setBlock(side, Blocks.STONE);
+        helper.setBlock(w, Blocks.WATER);
+        helper.setBlock(tree, Blocks.GRASS_BLOCK);
+        helper.setBlock(tree.above(1), Blocks.OAK_LOG);
+        helper.setBlock(tree.above(2), Blocks.OAK_LOG);
+        helper.setBlock(tree.above(3), Blocks.OAK_LEAVES);
+
+        dev.primordia.neoforge.civ.TownStreetLayer.layFor(server, town, 400);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, a);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, b.above());
+        helper.assertBlockPresent(Blocks.OAK_SLAB, a.above());
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, w);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, tree);
+        helper.assertBlockPresent(Blocks.AIR, tree.above(1));
+        helper.assertBlockPresent(Blocks.AIR, tree.above(2));
         cleanUp(helper, tribe);
         helper.succeed();
     }

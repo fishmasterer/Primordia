@@ -130,7 +130,12 @@ public final class FoundingSteps {
                 TribeRules.UPKEEP_PER_MEMBER * t.population(), t.starving(),
                 t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers(p.server, t.id())),
                 t.cap(Tribes.maxMembers(p.server, t.id())), t.dens(), t.peak(), board.won(), board.total(),
-                dev.primordia.neoforge.tribe.Rivals.nextRivalWords(p.server, t)));
+                dev.primordia.neoforge.tribe.Rivals.nextRivalWords(p.server, t),
+                dev.primordia.neoforge.tribe.TribeRoles.work(p.server, t).huts().size(),
+                dev.primordia.neoforge.tribe.TribeHuts.progress(p.server, t.id())
+                        .map(h -> new FoundingGoals.Site(dev.primordia.core.tribe.HutKind.parse(h.hut()).map(dev.primordia.core.tribe.HutKind::title).orElse("hut"),
+                                h.placed(), h.total(), h.waitingFor()))
+                        .orElse(null)));
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {

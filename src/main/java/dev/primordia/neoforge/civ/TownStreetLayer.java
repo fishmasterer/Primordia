@@ -15,14 +15,18 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * The citizens lay the town's streets ({@link TownStreets}): every 5 seconds, a few avenue and street blocks on the
- * town's own land turn to the size's surface, nearest the Hall first. Only natural ground and lower streets change, so
- * a player's own paving and buildings are left alone.
+ * town's own land turn to the size's surface, nearest the Hall first. A street follows the ground a block at a time,
+ * cutting a little into rises and building over dips, with a slab on each step; it bridges water with a deck and clears
+ * the tree trunks in its way. Only natural ground and lower streets change, so a player's own paving and buildings
+ * are left alone.
  */
 public final class TownStreetLayer {
     private TownStreetLayer() {}
@@ -30,6 +34,11 @@ public final class TownStreetLayer {
     static void lay(MinecraftServer server) {
         for (Town t : TownSavedData.get(server).all()) layFor(server, t, TownStreets.BLOCKS_PER_PASS);
     }
+
+    /** How far above and below the Hall a street column is looked at. */
+    static final int RANGE = 24;
+    /** Headroom cleared of leaves and plants over a street. */
+    static final int HEADROOM = 3;
 
     /** Lays up to {@code budget} blocks for one town; returns how many went down. */
     public static int layFor(MinecraftServer server, Town town, int budget) {
@@ -39,28 +48,137 @@ public final class TownStreetLayer {
         if (level == null) return 0;
         CitySize size = Towns.size(server, town);
         int tier = TownStreets.tier(size);
-        Block surface = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(TownStreets.block(tier)));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int laid = 0;
         List<int[]> cells = TownStreets.cells(size.rings);
-        for (int[] c : cells) {
-            if (laid >= budget) break;
+        java.util.Map<Long, Integer> order = new java.util.HashMap<>();
+        for (int i = 0; i < cells.size(); i++) order.put(key(cells.get(i)[0], cells.get(i)[1]), i);
+        for (int i = 0; i < cells.size() && laid < budget; i++) {
+            int[] c = cells.get(i);
             int x = hall.getX() + c[0], z = hall.getZ() + c[1];
             if (!level.hasChunkAt(new BlockPos(x, hall.getY(), z))) continue;
-            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
-            BlockPos at = new BlockPos(x, top, z);
-            if (Math.abs(top - (hall.getY() - 1)) > TownStreets.MAX_STEP) continue;
-            BlockState had = level.getBlockState(at);
-            if (!TownStreets.replaces(BuiltInRegistries.BLOCK.getKey(had.getBlock()).toString(), tier)) continue;
-            if (Claims.ownerAt(server, level.dimension(), at).filter(land::equals).isEmpty()) continue;
-            BlockPos above = at.above();
-            BlockState up = level.getBlockState(above);
-            if (!up.isAir() && !up.canBeReplaced()) continue;
-            if (!up.isAir()) level.setBlockAndUpdate(above, Blocks.AIR.defaultBlockState());
-            level.setBlockAndUpdate(at, surface.defaultBlockState());
-            laid++;
+            if (Claims.ownerAt(server, level.dimension(), new BlockPos(x, hall.getY(), z)).filter(land::equals).isEmpty()) continue;
+            if (layOne(level, hall, tier, c, i, order)) laid++;
         }
         return laid;
+    }
+
+    static long key(int dx, int dz) {
+        return ((long) dx << 32) ^ (dz & 0xffffffffL);
+    }
+
+    /** One street column, read from the top: its surface, whether that is water, and whether a tree trunk stands on it. */
+    record Column(int top, BlockState state, boolean water, boolean trunk) {
+        String id() {
+            return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+        }
+    }
+
+    static boolean ours(BlockState s) {
+        String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
+        for (int t = 0; t <= 2; t++) if (TownStreets.slab(t).equals(id)) return true;
+        return false;
+    }
+
+    /** Reads a column down from the canopy: through air, plants, leaves, a tree's trunk and our own slabs. */
+    static Optional<Column> survey(ServerLevel level, int x, int z, int hallY) {
+        int y = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, hallY + RANGE);
+        boolean canopy = false, trunk = false;
+        for (; y >= hallY - RANGE; y--) {
+            BlockPos at = new BlockPos(x, y, z);
+            BlockState s = level.getBlockState(at);
+            if (s.isAir() || ours(s)) continue;
+            if (s.is(BlockTags.LEAVES)) { canopy = true; continue; }
+            if (s.is(BlockTags.LOGS) && canopy) { trunk = true; continue; } // a tree's trunk, not a log wall
+            if (s.canBeReplaced() && s.getFluidState().isEmpty()) continue; // grass, flowers, snow layers
+            boolean water = s.is(Blocks.WATER);
+            return Optional.of(new Column(y, s, water, trunk));
+        }
+        return Optional.empty();
+    }
+
+    /** The street height of a laid column, or empty: a street block or a bridge deck on its top. */
+    static Optional<Integer> streetAt(ServerLevel level, int x, int z, int hallY) {
+        return survey(level, x, z, hallY).filter(col -> {
+            String id = col.id();
+            if (TownStreets.tierOf(id) >= 0) return true;
+            for (int t = 0; t <= 2; t++) if (TownStreets.deck(t).equals(id)) return true;
+            return false;
+        }).map(Column::top);
+    }
+
+    static BlockState block(String id) {
+        return BuiltInRegistries.BLOCK.get(ResourceLocation.parse(id)).defaultBlockState();
+    }
+
+    /** Lays one street column if it needs it. Returns whether anything changed. */
+    static boolean layOne(ServerLevel level, BlockPos hall, int tier, int[] c, int index, java.util.Map<Long, Integer> order) {
+        int x = hall.getX() + c[0], z = hall.getZ() + c[1];
+        Optional<Column> col = survey(level, x, z, hall.getY());
+        if (col.isEmpty()) return false;
+        Column here = col.get();
+        String id = here.id();
+        if (TownStreets.tierOf(id) >= tier || id.equals(TownStreets.deck(tier))) return false; // done
+        // The laid neighbour nearer the Hall that this block follows; the plaza's edge is the Hall's ground.
+        Integer prev = null;
+        int[] near = null;
+        for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int nx = c[0] + d[0], nz = c[1] + d[1];
+            Integer o = order.get(key(nx, nz));
+            if (o != null && o < index) {
+                Optional<Integer> h = streetAt(level, hall.getX() + nx, hall.getZ() + nz, hall.getY());
+                if (h.isPresent()) { prev = h.get(); near = new int[]{nx, nz}; break; }
+            } else if (o == null && Math.max(Math.abs(nx), Math.abs(nz)) <= dev.primordia.core.civ.CityPlan.PLAZA) {
+                prev = hall.getY() - 1;
+            }
+        }
+        Optional<TownStreets.Step> step = TownStreets.step(here.top(), here.water(), prev, hall.getY() - 1);
+        if (step.isEmpty()) return false;
+        int y = step.get().y();
+        if (step.get().bridge()) {
+            BlockPos deck = new BlockPos(x, y, z);
+            BlockState at = level.getBlockState(deck);
+            if (!at.isAir() && !at.is(Blocks.WATER)) return false;
+            level.setBlockAndUpdate(deck, block(TownStreets.deck(tier)));
+        } else {
+            if (y == here.top()) {
+                if (!TownStreets.replaces(id, tier)) return false; // a player's block, or this tier already
+            } else if (y < here.top()) {
+                for (int yy = y; yy <= here.top(); yy++)
+                    if (!TownStreets.natural(BuiltInRegistries.BLOCK.getKey(level.getBlockState(new BlockPos(x, yy, z)).getBlock()).toString())) return false;
+                for (int yy = y + 1; yy <= here.top(); yy++) level.setBlockAndUpdate(new BlockPos(x, yy, z), Blocks.AIR.defaultBlockState());
+            } else {
+                if (!TownStreets.natural(id)) return false; // never build over a player's work
+                for (int yy = here.top() + 1; yy < y; yy++) level.setBlockAndUpdate(new BlockPos(x, yy, z), block(TownStreets.fill(tier)));
+            }
+            level.setBlockAndUpdate(new BlockPos(x, y, z), block(TownStreets.block(tier)));
+        }
+        clearAbove(level, x, y, z, here.trunk());
+        // A one-block step gets a slab on its low side.
+        if (prev != null && near != null) {
+            int nx = hall.getX() + near[0], nz = hall.getZ() + near[1];
+            if (TownStreets.needsSlab(y, prev)) slab(level, new BlockPos(x, y + 1, z), tier);
+            if (TownStreets.needsSlab(prev, y)) slab(level, new BlockPos(nx, prev + 1, nz), tier);
+        }
+        return true;
+    }
+
+    static void slab(ServerLevel level, BlockPos at, int tier) {
+        if (level.getBlockState(at).isAir()) level.setBlockAndUpdate(at, block(TownStreets.slab(tier)));
+    }
+
+    /** Headroom over a street: plants and low leaves go; a tree standing on it loses its trunk (its leaves then fall). */
+    static void clearAbove(ServerLevel level, int x, int y, int z, boolean trunk) {
+        int top = trunk ? y + RANGE : y + HEADROOM;
+        for (int yy = y + 1; yy <= top; yy++) {
+            BlockPos at = new BlockPos(x, yy, z);
+            BlockState s = level.getBlockState(at);
+            if (s.isAir() || ours(s)) continue;
+            boolean tree = s.is(BlockTags.LEAVES) || (trunk && s.is(BlockTags.LOGS));
+            boolean plant = s.canBeReplaced() && s.getFluidState().isEmpty();
+            if (tree || plant) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            else if (yy > y + HEADROOM) break;
+        }
     }
 }

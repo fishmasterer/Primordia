@@ -1,0 +1,93 @@
+package dev.primordia.core.civ.vehicle;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The numbers the Force route reads from siege vehicles (civilization-win-routes.md 4.3, which replaces the ram and
+ * catapult lines of research 9.6). The ram opens gates and does nothing after that; the catapult never opens a gate,
+ * but each hit on a wall post makes its guard duck. No block is ever broken. The gate meter and the siege itself
+ * belong to the siege code; vehicles only report what they do through {@code VehicleEvent.RamAtGate} and
+ * {@code VehicleEvent.CatapultHit}.
+ */
+public final class SiegeHooks {
+    private SiegeHooks() {}
+
+    /** Seconds to open a gate on foot (the same with one attacker or six). */
+    public static final int FOOT_PALISADE_SECONDS = 120, FOOT_STONE_SECONDS = 240;
+    /** Seconds to open a gate with a crewed ram against it. */
+    public static final int RAM_PALISADE_SECONDS = 30, RAM_STONE_SECONDS = 60;
+    /** A ram counts when it is this close to a gate cell (blocks, from its box). */
+    public static final double RAM_REACH = 1.0;
+    /** A catapult reaches wall posts this far away (blocks, horizontal). */
+    public static final int CATAPULT_RANGE = 16;
+    /** A wall post's guard ducks this long after a hit: 8 seconds. */
+    public static final int CATAPULT_SUPPRESS_TICKS = 8 * 20;
+    /** A catapult lobs once every 5 seconds, so one can keep one post down and two can keep two. */
+    public static final int CATAPULT_RELOAD_TICKS = 5 * 20;
+    /** Siege vehicles a war party may bring (4.2). */
+    public static final int WAR_PARTY_VEHICLES = 2;
+
+    /** Seconds to open a gate in this wall, with a ram or on foot. A village has no wall, so 0. */
+    public static int gateSeconds(RivalCityLayout.Wall wall, boolean ram) {
+        return switch (wall) {
+            case NONE -> 0;
+            case PALISADE -> ram ? RAM_PALISADE_SECONDS : FOOT_PALISADE_SECONDS;
+            case STONE -> ram ? RAM_STONE_SECONDS : FOOT_STONE_SECONDS;
+        };
+    }
+
+    /** The share of a gate meter one second fills (0 to 1), with a ram or on foot. */
+    public static double gateFillPerSecond(RivalCityLayout.Wall wall, boolean ram) {
+        int s = gateSeconds(wall, ram);
+        return s == 0 ? 1.0 : 1.0 / s;
+    }
+
+    /**
+     * A city's wall posts, as offsets from its centre: the four corners and a post either side of each gate, where
+     * watchers stand. Empty for a village.
+     */
+    public static List<int[]> wallPosts(CitySize size) {
+        List<int[]> out = new ArrayList<>();
+        if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return out;
+        int r = RivalCityLayout.wallRing(size), g = CityPlan.AVENUE + 1;
+        for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) out.add(new int[]{sx * r, sz * r});
+        for (int s : new int[]{-1, 1}) {
+            out.add(new int[]{s * g, -r});
+            out.add(new int[]{s * g, r});
+            out.add(new int[]{-r, s * g});
+            out.add(new int[]{r, s * g});
+        }
+        return out;
+    }
+
+    /** The nearest wall post within catapult range of a point (offsets from the city's centre), or null. */
+    public static int[] catapultTarget(CitySize size, double dx, double dz) {
+        int[] best = null;
+        double bestD = (double) CATAPULT_RANGE * CATAPULT_RANGE;
+        for (int[] p : wallPosts(size)) {
+            double d = (p[0] - dx) * (p[0] - dx) + (p[1] - dz) * (p[1] - dz);
+            if (d <= bestD) {
+                bestD = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    /** The gate cell (offset from the city's centre) within ram reach of a box, or null. Box in centre offsets. */
+    public static int[] gateTouched(CitySize size, double minX, double minZ, double maxX, double maxZ) {
+        if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return null;
+        for (int[] c : RivalCityLayout.wallCells(size)) {
+            if (RivalCityLayout.wallAt(c[0], c[1], size).orElse(null) != RivalCityLayout.WallPart.GATE) continue;
+            // A cell covers [c, c+1) on each axis.
+            if (c[0] + 1 >= minX - RAM_REACH && c[0] <= maxX + RAM_REACH && c[1] + 1 >= minZ - RAM_REACH && c[1] <= maxZ + RAM_REACH)
+                return c;
+        }
+        return null;
+    }
+}

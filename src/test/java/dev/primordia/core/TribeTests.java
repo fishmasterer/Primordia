@@ -245,6 +245,19 @@ public final class TribeTests {
         var wg = dev.primordia.core.progress.FoundingGoals.tribeGoals(waiting);
         check("first rival won, under 8: grow, and more rivals come " + wg, wg.size() == 1
                 && wg.get(0).text().contains("more rival tribes will settle") && wg.get(0).need() == 8);
+        var noHut = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 0, null);
+        check("no hut yet: plan the first", dev.primordia.core.progress.FoundingGoals.tribeGoals(noHut).get(0).text().startsWith("Plan your first hut"));
+        var stuck = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 1,
+                new dev.primordia.core.progress.FoundingGoals.Site("Larder", 12, 60, "minecraft:oak_planks"));
+        var sg = dev.primordia.core.progress.FoundingGoals.tribeGoals(stuck).get(0);
+        check("builder waiting: put the block in the stores " + sg, sg.text().equals("Put oak planks in the Totem's stores for the Larder")
+                && sg.have() == 12 && sg.need() == 60);
+        var going = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 1,
+                new dev.primordia.core.progress.FoundingGoals.Site("Larder", 30, 60, ""));
+        check("builder busy: shown", dev.primordia.core.progress.FoundingGoals.tribeGoals(going).get(0).text().equals("Your builder is raising the Larder"));
+        check("every role says what it does", !dev.primordia.core.sim.Roles.describe(dev.primordia.core.sim.Roles.BUILDER).isEmpty()
+                && dev.primordia.core.sim.Roles.describe(dev.primordia.core.sim.Roles.GATHERER).contains("Totem"));
+        check("free kin grow up within two minutes", TribeRules.FREE_KIN_GROWTH_TICKS <= 2_400);
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
     }
 

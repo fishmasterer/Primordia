@@ -778,6 +778,8 @@
   "primordia.ui.town.good.wealth": "Wealth %s",
   "primordia.ui.town.today": "Today %s of %s",
   "block.primordia.town_chest": "Town Chest",
+  "block.primordia.vehicle_workshop": "Vehicle Workshop",
+  "entity.primordia.vehicle": "Vehicle",
   "block.primordia.claim_post": "Claim Post",
   "block.primordia.rival_hall": "Rival Hall",
   "block.primordia.guard_post": "Guard Post",
