@@ -379,7 +379,7 @@ public final class CreatureGameTests {
         for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.MAX; tier++) {
             player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
             player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
-            helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_t" + tier), "Repeat sample refines to tier " + tier);
+            helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_" + tier), "Repeat sample refines to tier " + tier);
             helper.assertTrue(Evolution.get(player).dna() == 0, "A refine pays no DNA");
         }
         player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));

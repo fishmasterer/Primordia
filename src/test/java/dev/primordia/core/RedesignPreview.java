@@ -176,7 +176,7 @@ public final class RedesignPreview {
 
     static void sheet(String category, String title, File out) throws IOException {
         List<Entry> list = ENTRIES.values().stream().filter(e -> e.category.equals(category)).toList();
-        int cw = 360, ch = 300, cols = Math.min(4, list.size()), rows = (list.size() + cols - 1) / cols, top = 46;
+        int cw = 360, ch = 300, cols = Math.min(Integer.getInteger("primordia.cols", 4), list.size()), rows = (list.size() + cols - 1) / cols, top = 46;
         LookPreview r = new LookPreview(cw * cols, ch * rows);
         for (int i = 0; i < list.size(); i++) {
             Entry e = list.get(i);
