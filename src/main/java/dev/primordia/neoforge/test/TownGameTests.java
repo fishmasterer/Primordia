@@ -1073,4 +1073,44 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    /** The Town Hall ledger lists the cities the town holds, and sets a governor's focus from home. */
+    @GameTest(template = "floor", batch = "ledger", timeoutTicks = 200)
+    public static void theHallLedgerListsHeldCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town town = Towns.found(p, hallBe, "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID a = atlas.get(0), b = atlas.get(1);
+        data.standing(a, town.id(), 0);
+        data.standing(b, town.id(), 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, a, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, b, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        var ledger = dev.primordia.neoforge.civ.rival.Governors.ledger(server, town);
+        helper.assertTrue(ledger.size() == 2, "Both held cities listed: " + ledger.size());
+        var ja = ledger.stream().filter(h -> h.id().equals(a.toString())).findFirst().orElseThrow();
+        var ob = ledger.stream().filter(h -> h.id().equals(b.toString())).findFirst().orElseThrow();
+        helper.assertTrue(ja.focus().equals("Grow") && ja.loyalty() == 60 && ja.note().isEmpty(), "The joined city: Grow, loyalty 60");
+        helper.assertTrue(ob.focus().isEmpty() && ob.note().startsWith("Unrest"), "The occupied city: no governor yet, in unrest: " + ob.note());
+        // Through the network codec and back.
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var msg = new dev.primordia.neoforge.network.OpenTownHallPayload(hallBe.getBlockPos(), true, "Oakmere", "", "", "", 1, 0, 0, 0,
+                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger);
+        dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.encode(buf, msg);
+        helper.assertTrue(dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.decode(buf).equals(msg), "The ledger survives the network");
+        // Setting the focus from the Hall.
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.FOCUS, a.toString());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(a, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.DEFEND, "Focus set from home");
+        Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.FOCUS, b.toString());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(b, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.GROW, "No focus to set without a governor");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

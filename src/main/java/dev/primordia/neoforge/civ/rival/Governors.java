@@ -62,6 +62,46 @@ public final class Governors {
                 .withStyle(ChatFormatting.AQUA));
     }
 
+    /** Moves a held city's governor to its next focus, if the town holds it and the governor is in place. */
+    public static boolean cycleFocus(MinecraftServer server, UUID city, Town t) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        java.util.Optional<CityStanding> s = RivalCityData.get(server).existing(city, t.id());
+        if (s.isEmpty() || !s.get().holds() || !governed(s.get(), online)) return false;
+        setFocus(server, city, t.id(), focus(s.get()).next());
+        return true;
+    }
+
+    /** The Town Hall ledger: every city the town holds (research 13.1). */
+    public static java.util.List<dev.primordia.neoforge.network.OpenTownHallPayload.Held> ledger(MinecraftServer server, Town t) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        RivalCityData data = RivalCityData.get(server);
+        var out = new java.util.ArrayList<dev.primordia.neoforge.network.OpenTownHallPayload.Held>();
+        for (UUID id : data.atlas(t.id())) {
+            var s = data.existing(id, t.id());
+            var c = data.get(id);
+            if (s.isEmpty() || c.isEmpty() || !s.get().holds()) continue;
+            var h = s.get().held().get();
+            String focus = governed(s.get(), online) ? focus(s.get()).displayName : "";
+            out.add(new dev.primordia.neoforge.network.OpenTownHallPayload.Held(id.toString(), c.get().name(), h.kind().displayName,
+                    c.get().level(), c.get().size().displayName, s.get().loyalty(), focus, note(server, c.get(), t, s.get(), online),
+                    c.get().amount(dev.primordia.core.sim.Resource.MATERIALS), c.get().amount(dev.primordia.core.sim.Resource.WEALTH)));
+        }
+        return out;
+    }
+
+    /** What needs the town's attention in a held city, worst first; empty if nothing. */
+    static String note(MinecraftServer server, RivalCity c, Town t, CityStanding s, long online) {
+        if (dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent()) return "Under siege";
+        var h = s.held().get();
+        if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && !governed(s, online)) {
+            long left = h.since() + dev.primordia.core.civ.rival.RivalCityRules.UNREST_DAYS - online;
+            return "Unrest " + left + "d: post 2 guards";
+        }
+        if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && s.loyalty() < dev.primordia.core.civ.rival.RivalCityRules.REBEL_BELOW + 10)
+            return "Near rebellion";
+        return "";
+    }
+
     public static void forTestsHallUsed(ServerPlayer p, RivalCity c, Town t, long online) {
         RivalCityData.get(p.server).existing(c.id(), t.id()).ifPresent(s -> hallUsed(p, c, t, s, online));
     }
