@@ -102,6 +102,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> TownHallScreen.open(msg));
     }
 
+    public static void openAtlas(dev.primordia.neoforge.network.OpenAtlasPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> AtlasScreen.open(msg));
+    }
+
     public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestScreen.open(msg));
     }

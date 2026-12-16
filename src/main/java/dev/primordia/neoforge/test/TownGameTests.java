@@ -111,6 +111,7 @@ public final class TownGameTests {
         helper.assertTrue(founded.isPresent(), "Founded");
         Town town = founded.get();
         helper.assertTrue(Stages.current(p).equals(Stage.CIVILIZATION), "Now in the civilization stage: " + Stages.current(p));
+        helper.assertTrue(p.getInventory().contains(dev.primordia.neoforge.civ.rival.Atlas.stack()), "An Atlas comes with the Hall");
         helper.assertTrue(town.id().equals(tribe.id()) && town.name().equals("Oakmere"), "The town is the tribe's settlement, renamed");
         helper.assertTrue(TribeSavedData.get(p.server).get(tribe.id()).isPresent() && dev.primordia.neoforge.tribe.Tribes.leadsTribe(p),
                 "The tribe stays: its members are the citizens and keep working");
@@ -382,6 +383,44 @@ public final class TownGameTests {
         long expect = dev.primordia.core.civ.rival.RivalCityRules.tribute(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0)
                 .get(dev.primordia.core.sim.Resource.MATERIALS);
         helper.assertTrue(after - before == expect, "Tribute paid: " + (after - before) + " of " + expect);
+
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_atlas", timeoutTicks = 200)
+    public static void theAtlasShowsRumoursUntilACityIsMet(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Atlas.view(p).isEmpty(), "No town, no Atlas");
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+
+        var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+        helper.assertTrue(view.town().equals("Oakmere") && view.hallX() == town.hall().x() && view.cities().size() == 7, "The town's 7 cities");
+        for (int i = 0; i < view.cities().size(); i++) {
+            var c = view.cities().get(i);
+            var real = data.get(ring.get(i)).orElseThrow(); // the Atlas lists the ring in order
+            helper.assertTrue(!c.met() && c.size().isEmpty() && c.card().size() == 1, "Rumoured: a name and a ring only");
+            helper.assertTrue(Math.hypot(c.x() - real.x(), c.z() - real.z()) <= c.ring() / 2.0, "The ring holds the city");
+        }
+        for (var c : view.cities()) helper.assertTrue(Math.hypot(c.x() - view.hallX(), c.z() - view.hallZ()) + c.ring() / 2.0 <= view.radius(), "The map reaches every ring");
+
+        var first = data.get(ring.get(0)).orElseThrow();
+        Vec3 home = p.position();
+        p.moveTo(first.x() + 0.5, 80, first.z() + 0.5);
+        dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        p.moveTo(home);
+        var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
+        helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
+        helper.assertTrue(met.loyaltyCap() == 100 && met.card().stream().anyMatch(l -> l.startsWith("Relation ")) && met.card().size() > 6, "And its card");
+
+        data.addNode(town.id(), new dev.primordia.neoforge.civ.rival.RivalCityData.Node(town.hall().dim(), town.hall().x() + 40, town.hall().z(), "farmland"));
+        var after = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+        helper.assertTrue(after.nodes().size() == 1 && after.nodes().get(0).kind().equals("Farmland"), "Surveyed nodes are marked: " + after.nodes());
 
         cleanUp(helper, tribe);
         helper.succeed();

@@ -41,6 +41,16 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, long[]> mopUp = new HashMap<>();
     /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
     private final Map<UUID, int[]> shown = new HashMap<>();
+    /** Nodes a town's members surveyed with the Atlas, marked on its map. */
+    private final Map<UUID, List<Node>> nodes = new LinkedHashMap<>();
+    /** Other towns a town's members have met, by town. */
+    private final Map<UUID, java.util.Set<UUID>> metTowns = new LinkedHashMap<>();
+
+    /** A surveyed node: where, and its ClaimNodes kind name. */
+    public record Node(String dim, int x, int z, String kind) {}
+
+    /** Nodes kept per town, newest last; the oldest drop off. */
+    public static final int MAX_NODES = 64;
 
     public static RivalCityData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -125,6 +135,30 @@ public final class RivalCityData extends SavedData {
         setDirty();
     }
 
+    public List<Node> nodes(UUID town) {
+        return List.copyOf(nodes.getOrDefault(town, List.of()));
+    }
+
+    /** Marks a node; one within 16 blocks of a marked one replaces it. */
+    public void addNode(UUID town, Node n) {
+        List<Node> l = nodes.computeIfAbsent(town, k -> new ArrayList<>());
+        l.removeIf(o -> o.dim().equals(n.dim()) && Math.abs(o.x() - n.x()) <= 16 && Math.abs(o.z() - n.z()) <= 16);
+        l.add(n);
+        while (l.size() > MAX_NODES) l.remove(0);
+        setDirty();
+    }
+
+    public java.util.Set<UUID> metTowns(UUID town) {
+        return java.util.Set.copyOf(metTowns.getOrDefault(town, java.util.Set.of()));
+    }
+
+    /** Returns whether this is the first meeting. */
+    public boolean meetTown(UUID town, UUID other) {
+        boolean first = metTowns.computeIfAbsent(town, k -> new java.util.LinkedHashSet<>()).add(other);
+        if (first) setDirty();
+        return first;
+    }
+
     /** A city is gone (tests): its record, its standings, its place on every Atlas. */
     public void forgetCity(UUID city) {
         cities.remove(city);
@@ -139,6 +173,9 @@ public final class RivalCityData extends SavedData {
         atlas.remove(town);
         standings.values().removeIf(s -> s.town().equals(town));
         mopUp.remove(town);
+        nodes.remove(town);
+        metTowns.remove(town);
+        metTowns.values().forEach(set -> set.remove(town));
         setDirty();
     }
 
@@ -168,6 +205,27 @@ public final class RivalCityData extends SavedData {
         CompoundTag sh = new CompoundTag();
         shown.forEach((city, v) -> sh.putIntArray(city.toString(), v));
         tag.put("Shown", sh);
+        CompoundTag nd = new CompoundTag();
+        nodes.forEach((town, list) -> {
+            ListTag l = new ListTag();
+            for (Node n : list) {
+                CompoundTag t = new CompoundTag();
+                t.putString("Dim", n.dim());
+                t.putInt("X", n.x());
+                t.putInt("Z", n.z());
+                t.putString("Kind", n.kind());
+                l.add(t);
+            }
+            nd.put(town.toString(), l);
+        });
+        tag.put("Nodes", nd);
+        CompoundTag mt = new CompoundTag();
+        metTowns.forEach((town, set) -> {
+            ListTag l = new ListTag();
+            for (UUID id : set) l.add(StringTag.valueOf(id.toString()));
+            mt.put(town.toString(), l);
+        });
+        tag.put("MetTowns", mt);
         tag.putInt("Version", 1);
         return tag;
     }
@@ -192,6 +250,21 @@ public final class RivalCityData extends SavedData {
         for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
         CompoundTag mu = tag.getCompound("MopUp");
         for (String k : mu.getAllKeys()) d.mopUp.put(UUID.fromString(k), mu.getLongArray(k));
+        CompoundTag nd = tag.getCompound("Nodes");
+        for (String k : nd.getAllKeys()) {
+            List<Node> l = new ArrayList<>();
+            for (Tag x : nd.getList(k, Tag.TAG_COMPOUND)) {
+                CompoundTag t = (CompoundTag) x;
+                l.add(new Node(t.getString("Dim"), t.getInt("X"), t.getInt("Z"), t.getString("Kind")));
+            }
+            d.nodes.put(UUID.fromString(k), l);
+        }
+        CompoundTag mt = tag.getCompound("MetTowns");
+        for (String k : mt.getAllKeys()) {
+            java.util.Set<UUID> set = new java.util.LinkedHashSet<>();
+            for (Tag x : mt.getList(k, Tag.TAG_STRING)) set.add(UUID.fromString(x.getAsString()));
+            d.metTowns.put(UUID.fromString(k), set);
+        }
         CompoundTag sh = tag.getCompound("Shown");
         for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length == 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
         return d;
