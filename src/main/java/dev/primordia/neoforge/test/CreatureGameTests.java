@@ -1632,6 +1632,27 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** 0.17: growth steps between levels 4 and 5 bring the ability early, it follows the lean, and add hearts. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void growthStepsBringStyleAndHearts(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()).addActs(0, 10));
+        dev.primordia.neoforge.progress.Goals.reset();
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], "test");
+        double baseHealth = p.getMaxHealth();
+        helper.assertTrue(Evolution.get(p).goals().style().isEmpty(), "No style at level 4");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[0] - dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], "test");
+        helper.assertTrue(p.getMaxHealth() >= baseHealth + 2 || baseHealth >= 60, "Step 1 adds a heart (" + baseHealth + " to " + p.getMaxHealth() + ")");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 500, "test");
+        helper.assertTrue(Evolution.get(p).level() == dev.primordia.core.progress.DnaRewards.MAX_LEVEL - 1, "Still level 4");
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.HUNTER, "Step 2 brings the Hunter style");
+        Evolution.set(p, Evolution.get(p).addActs(60, 0));
+        dev.primordia.neoforge.progress.Goals.followLean(p);
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.KINDRED, "The style follows a new lean");
+        helper.succeed();
+    }
+
     /** The HUD state lists the pack with health, order and downed timer, and the pack limit. */
     @GameTest(template = "floor")
     public static void hudStateListsPack(GameTestHelper helper) {

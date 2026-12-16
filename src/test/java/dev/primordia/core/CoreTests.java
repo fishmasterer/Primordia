@@ -918,6 +918,24 @@ public final class CoreTests {
         // 0.12.0: no hour above the 700 ceiling (migrations used to spike hours 2, 3 and 5), none below 400 in 12 hours.
         int hi = now.stream().mapToInt(DnaPerHourSim.Hour::total).max().orElse(0), lo = now.stream().mapToInt(DnaPerHourSim.Hour::total).min().orElse(0);
         check("every hour of 12 earns 400-700 DNA (" + lo + " to " + hi + ")", lo >= 400 && hi <= 700);
+        // 0.17 growth steps: level 4, the three steps and level 5 each come within about an hour of the last.
+        int[] marks = {dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[0],
+                dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[1], dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[2],
+                dev.primordia.core.progress.DnaRewards.LEVEL_DNA[4]};
+        double[] at = new double[marks.length];
+        double acc = 0;
+        for (int h = 0; h < now.size(); h++) {
+            double before = acc;
+            acc += now.get(h).total();
+            for (int k = 0; k < marks.length; k++) if (at[k] == 0 && acc >= marks[k]) at[k] = h + (marks[k] - before) / now.get(h).total();
+        }
+        double gap = 0;
+        for (int k = 1; k < marks.length; k++) gap = Math.max(gap, at[k] - at[k - 1]);
+        System.out.printf("  level 4, steps and level 5 at hours: %.1f %.1f %.1f %.1f %.1f%n", at[0], at[1], at[2], at[3], at[4]);
+        check("from level 4 on, a reward comes at least every 1.2 hours (longest gap " + String.format("%.2f", gap) + ")", gap <= 1.2 && at[4] > 0);
+        int[] byHour = DnaPerHourSim.rewardsByHour(DnaPerHourSim.NOW, 9);
+        check("hours 5 to 8 each bring a level or growth step " + java.util.Arrays.toString(byHour),
+                byHour[4] > 0 && byHour[5] > 0 && byHour[6] > 0 && byHour[7] > 0);
         check("level 5 takes 6 to 10 hours (" + String.format("%.1f", reach[4]) + ")", reach[4] >= 6 && reach[4] <= 10);
         check("level 2 takes 30 to 60 minutes (" + String.format("%.2f", reach[1]) + ")", reach[1] >= 0.5 && reach[1] <= 1.0);
         // 0.14.0 loop bonuses, worst case: every Daily Instinct done every day (with 6+ bonded species doubling
@@ -1590,6 +1608,17 @@ public final class CoreTests {
         boolean rising = true;
         for (int l = 2; l <= dev.primordia.core.progress.DnaRewards.MAX_LEVEL; l++)
             if (dev.primordia.core.progress.CreatureGoals.complexityCap(l) < dev.primordia.core.progress.CreatureGoals.complexityCap(l - 1)) rising = false;
+        check("growth steps raise the cap to 105 then 110, with two hearts", dev.primordia.core.progress.CreatureGoals.complexityCapFor(3449) == 100
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(3450) == 105 && dev.primordia.core.progress.CreatureGoals.complexityCapFor(4449) == 105
+                && dev.primordia.core.progress.CreatureGoals.complexityCapFor(4450) == 110 && dev.primordia.core.progress.CreatureGoals.complexityCapFor(9000) == 110
+                && dev.primordia.core.progress.DnaRewards.growthHealth(3950) == 2 && dev.primordia.core.progress.DnaRewards.growthHealth(4950) == 4
+                && dev.primordia.core.progress.DnaRewards.growthHealth(2000) == 0);
+        var l4 = new dev.primordia.core.progress.CreatureGoals.Snapshot(4, 3600, 0, 0, true, 3, 3, null, 2, false, true, false);
+        check("at level 4 the tracker shows the next growth step: " + dev.primordia.core.progress.CreatureGoals.goals(l4),
+                dev.primordia.core.progress.CreatureGoals.goals(l4).stream().anyMatch(x -> x.text().equals("Growth step 2 of 3") && x.have() == 150 && x.need() == 500));
+        check("after step 3 the tracker shows level 5", dev.primordia.core.progress.DnaRewards.nextMilestone(4600).equals(
+                new dev.primordia.core.progress.DnaRewards.Milestone(false, 5, 4450, 4950)));
+        check("the bar fills four times at level 4", Math.abs(dev.primordia.core.progress.DnaRewards.milestoneProgress(3700) - 0.5) < 1e-9);
         check("complexity cap never falls with level and tops out at the hard cap", rising && CG != null
                 && dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.MAX_LEVEL) == dev.primordia.core.part.GenomeValidator.MAX_COMPLEXITY);
         boolean perks = true;

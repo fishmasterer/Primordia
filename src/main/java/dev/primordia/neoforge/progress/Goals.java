@@ -185,17 +185,45 @@ public final class Goals {
 
     // ---- play style ----------------------------------------------------------------------------------------
 
-    /** Reaching the top level fixes your play style and its ability. */
+    /**
+     * The play-style ability arrives at growth step 2 of level 4 (0.17), so the apex fight can use it. Until the
+     * creature stage ends the style follows your current lean (see {@link #followLean}); then it locks.
+     */
     public static void onLevelUp(ServerPlayer player, int level) {
-        EvolutionData d = Evolution.get(player);
-        if (level >= dev.primordia.core.progress.DnaRewards.MAX_LEVEL && d.goals().style().isEmpty()) {
-            Style s = StageGoals.style(d.socialActs(), d.predatorActs());
-            Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
-            player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal(" (" + s.effect + "). Press R to use it.").withStyle(ChatFormatting.GRAY)));
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
-        }
+        // Saves from before 0.17, or DNA added in one jump past the steps, still get the ability here.
+        if (level >= dev.primordia.core.progress.DnaRewards.MAX_LEVEL) grantStyle(player);
         checkComplete(player);
+    }
+
+    /** A growth step between levels 4 and 5: steps 1 and 3 add a heart, step 2 brings the style ability. */
+    public static void onGrowthStep(ServerPlayer player, int step) {
+        if (step >= dev.primordia.core.progress.DnaRewards.STYLE_STEP) grantStyle(player);
+        dev.primordia.neoforge.form.Forms.applyStats(player);
+    }
+
+    private static void grantStyle(ServerPlayer player) {
+        EvolutionData d = Evolution.get(player);
+        if (!d.goals().style().isEmpty()) return;
+        Style s = StageGoals.style(d.socialActs(), d.predatorActs());
+        Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
+        player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(" (" + s.effect + "). Press R to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
+        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+    }
+
+    /**
+     * After a social or predator act: once the style ability has arrived, and while the creature stage is still
+     * running, the style follows the current lean. It locks when the stage ends.
+     */
+    public static void followLean(ServerPlayer player) {
+        EvolutionData d = Evolution.get(player);
+        if (d.goals().style().isEmpty() || !dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.stage.Stages.current(player))) return;
+        if (d.stages().finished(dev.primordia.core.stage.Stage.CREATURE)) return;
+        Style now = StageGoals.style(d.socialActs(), d.predatorActs());
+        if (now.name().equals(d.goals().style())) return;
+        Evolution.set(player, d.withGoals(d.goals().withStyle(now.name())));
+        player.displayClientMessage(Component.literal("Your lean has shifted: play style " + now.displayName + ", ability " + now.ability + ".")
+                .withStyle(ChatFormatting.GOLD), false);
     }
 
     /** The creature stage ends once its goal is met; the stage framework records it and announces it once. */

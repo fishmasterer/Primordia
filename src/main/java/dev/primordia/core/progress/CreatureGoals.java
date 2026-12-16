@@ -15,20 +15,45 @@ public final class CreatureGoals {
 
     // ---- levels ---------------------------------------------------------------------------------------------
 
-    /** Complexity cap by level (1 to 5): each level lets your creature grow more complex. */
-    public static final int[] COMPLEXITY_CAP = {70, 80, 90, 100, 100};
+    /**
+     * Complexity cap by level (1 to 5): each level lets your creature grow more complex. Between levels 4 and 5
+     * the growth steps raise it to 105, then 110 (see {@link #complexityCapFor}).
+     */
+    public static final int[] COMPLEXITY_CAP = {70, 80, 90, 100, 110};
+    /** The cap after growth step 1 (step 3 reaches the level 5 cap). */
+    public static final int STEP_ONE_CAP = 105;
 
     public static int complexityCap(int level) {
         return COMPLEXITY_CAP[Math.max(1, Math.min(COMPLEXITY_CAP.length, level)) - 1];
     }
 
+    /** The cap from all the DNA you've ever earned: the level's cap, raised by growth steps 1 and 3. */
+    public static int complexityCapFor(int lifetimeDna) {
+        int cap = complexityCap(DnaRewards.level(lifetimeDna));
+        int steps = DnaRewards.growthSteps(lifetimeDna);
+        if (steps >= 3) return Math.max(cap, COMPLEXITY_CAP[COMPLEXITY_CAP.length - 1]);
+        if (steps >= 1) return Math.max(cap, STEP_ONE_CAP);
+        return cap;
+    }
+
+    /** What reaching growth step {@code step} (1 to 3) opens up, one line each. */
+    public static List<String> stepPerks(int step) {
+        return switch (step) {
+            case 1 -> List.of("Complexity cap " + STEP_ONE_CAP, "One extra heart");
+            case 2 -> List.of("Your play-style ability");
+            case 3 -> List.of("Complexity cap " + COMPLEXITY_CAP[COMPLEXITY_CAP.length - 1], "One extra heart");
+            default -> List.of();
+        };
+    }
+
     /** What reaching {@code level} opens up, one line each, for the level-up message. */
     public static List<String> perks(int level) {
         List<String> out = new ArrayList<>();
-        if (complexityCap(level) > complexityCap(level - 1)) out.add("Complexity cap " + complexityCap(level));
+        // Level 5's cap and ability come with the growth steps before it, so it only adds the pack slot.
+        if (level < DnaRewards.MAX_LEVEL && complexityCap(level) > complexityCap(level - 1)) out.add("Complexity cap " + complexityCap(level));
         if (DnaRewards.packSlots(level) > DnaRewards.packSlots(level - 1)) out.add("Pack of " + DnaRewards.packSlots(level));
         if (level == StageGoals.LAIR_MAP_LEVEL) out.add("Fossils can hold the apex lair map");
-        if (level >= DnaRewards.MAX_LEVEL) out.add("Your play-style ability");
+        if (level == DnaRewards.MAX_LEVEL - 1) out.add("Three growth steps to level " + DnaRewards.MAX_LEVEL);
         return out;
     }
 
@@ -100,10 +125,10 @@ public final class CreatureGoals {
         if (s.affordableParts() > 0) {
             out.add(new Goal("Evolve at Nest: " + s.affordableParts() + " ready", 0, 0));
         }
-        int next = DnaRewards.nextLevelDna(s.level());
-        if (next > 0) {
-            int prev = s.level() > 1 ? DnaRewards.LEVEL_DNA[s.level() - 1] : 0;
-            out.add(new Goal("Reach level " + (s.level() + 1), Math.max(0, s.lifetimeDna() - prev), next - prev));
+        DnaRewards.Milestone m = DnaRewards.nextMilestone(s.lifetimeDna());
+        if (m != null) {
+            String text = m.step() ? "Growth step " + m.number() + " of " + DnaRewards.GROWTH_STEPS : "Reach level " + m.number();
+            out.add(new Goal(text, Math.max(0, s.lifetimeDna() - m.from()), m.to() - m.from()));
         }
         if (s.nearest() != null) {
             SpeciesStep n = s.nearest();

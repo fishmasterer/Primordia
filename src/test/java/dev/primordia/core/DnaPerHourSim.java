@@ -193,6 +193,23 @@ public final class DnaPerHourSim {
         return out;
     }
 
+    /**
+     * Rewards (levels and growth steps, 0.17) reached in each hour of an average run, so a check can confirm
+     * that no long stretch between levels 4 and 5 goes without one.
+     */
+    public static int[] rewardsByHour(Rules r, int hours) {
+        List<Hour> run = run(r, hours);
+        int[] out = new int[hours];
+        int lifetime = 0;
+        for (int h = 0; h < hours; h++) {
+            int before = lifetime;
+            lifetime += run.get(h).total();
+            out[h] = DnaRewards.level(lifetime) - DnaRewards.level(before)
+                    + DnaRewards.growthSteps(lifetime) - DnaRewards.growthSteps(before);
+        }
+        return out;
+    }
+
     /** DNA per hour from a zombie farm killing one zombie every 6 seconds. */
     public static int farmPerHour(Rules r) {
         int dna = 0, recent = 0;
@@ -241,6 +258,7 @@ public final class DnaPerHourSim {
         sb.append("| Parts unlocked after 5 hours | ").append(b.get(4).partsUnlocked()).append(" | ").append(a.get(4).partsUnlocked()).append(" |\n");
         sb.append("| Hours to unlock 20 of 30 parts | ").append(hoursToUnlock(BEFORE, 20, 30)).append(" | ").append(hoursToUnlock(NOW, 20, 30)).append(" |\n");
         sb.append("| Hours to unlock every part | ").append(hoursToUnlockAll(BEFORE, 30)).append(" | ").append(hoursToUnlockAll(NOW, 30)).append(" |\n");
+        sb.append("| Levels and growth steps in hours 1 to 10 | | ").append(java.util.Arrays.toString(rewardsByHour(NOW, 10))).append(" |\n");
         sb.append("| Zombie farm, DNA per hour | ").append(farmPerHour(BEFORE)).append(" | ").append(farmPerHour(NOW)).append(" |\n");
         return sb.toString();
     }

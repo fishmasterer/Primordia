@@ -97,6 +97,52 @@ public final class DnaRewards {
         return level >= MAX_LEVEL ? -1 : LEVEL_DNA[level];
     }
 
+    // ---- growth steps between levels 4 and 5 (0.17) -------------------------------------------------------
+
+    /**
+     * Lifetime DNA for the three growth steps that split the long climb from level 4 to level 5 into rewards
+     * about 50 minutes apart: step 1 and 3 raise the complexity cap and add a heart, step 2 brings the play
+     * style ability. Level 5 itself counts as all three steps done.
+     */
+    public static final int[] GROWTH_STEP_DNA = {3450, 3950, 4450};
+    public static final int GROWTH_STEPS = GROWTH_STEP_DNA.length;
+    /** The growth step that brings the play-style ability. */
+    public static final int STYLE_STEP = 2;
+
+    /** Growth steps reached, 0 to 3, from all the DNA you've ever earned. */
+    public static int growthSteps(int lifetimeDna) {
+        int n = 0;
+        for (int at : GROWTH_STEP_DNA) if (lifetimeDna >= at) n++;
+        return n;
+    }
+
+    /** Extra health (half hearts) from growth steps: one heart at step 1 and one at step 3. */
+    public static int growthHealth(int lifetimeDna) {
+        int steps = growthSteps(lifetimeDna);
+        return (steps >= 1 ? 2 : 0) + (steps >= 3 ? 2 : 0);
+    }
+
+    /** The next growth step or level to aim at: lifetime DNA it starts and ends at, or null at the top. */
+    public record Milestone(boolean step, int number, int from, int to) {}
+
+    public static Milestone nextMilestone(int lifetimeDna) {
+        int level = level(lifetimeDna);
+        if (level >= MAX_LEVEL) return null;
+        if (level == MAX_LEVEL - 1) {
+            int steps = growthSteps(lifetimeDna);
+            int from = steps == 0 ? LEVEL_DNA[level - 1] : GROWTH_STEP_DNA[steps - 1];
+            return steps < GROWTH_STEPS ? new Milestone(true, steps + 1, from, GROWTH_STEP_DNA[steps])
+                    : new Milestone(false, MAX_LEVEL, from, LEVEL_DNA[MAX_LEVEL - 1]);
+        }
+        return new Milestone(false, level + 1, LEVEL_DNA[level - 1], LEVEL_DNA[level]);
+    }
+
+    /** How far you are to the next growth step or level, 0 to 1 (1 at the top). Fills four times at level 4. */
+    public static double milestoneProgress(int lifetimeDna) {
+        Milestone m = nextMilestone(lifetimeDna);
+        return m == null ? 1 : Math.max(0, Math.min(1, (lifetimeDna - m.from()) / (double) Math.max(1, m.to() - m.from())));
+    }
+
     /** How many befriended creatures can follow you at each level. */
     public static int packSlots(int level) {
         return switch (Math.max(1, Math.min(MAX_LEVEL, level))) {

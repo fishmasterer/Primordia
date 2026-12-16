@@ -141,6 +141,7 @@ public final class Social {
         count[1]++;
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
+        dev.primordia.neoforge.progress.Goals.followLean(p);
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
     }
@@ -153,6 +154,7 @@ public final class Social {
         firstMeeting(p, c);
         changeReputation(p, c, c.isAlpha() || c.isApex() || c.isGiant() ? Reputation.KILL_ALPHA : Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
+        dev.primordia.neoforge.progress.Goals.followLean(p);
         dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
         return dna;
