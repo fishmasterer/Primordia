@@ -82,6 +82,14 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `CAMP` | team screen (K) | tanned hide, lacing, painted band |
 | `POOL` | body editor | basalt rim, teal water, glassy cards |
 | `JOURNAL` | creature journal | stitched leather, ruled pages |
+| `TOTEM` | Totem | carved pole wood, painted triangle band, eye bosses |
+| `HALL` | Town Hall | dressed sandstone, brass trim, navy civic plate |
+| `DRAFT` | vehicle workshop (blueprint card) | blueprint paper, white drafting rules |
+| `ATLAS` | Atlas | map vellum, contour lines, scale-bar border |
+
+HUD plates follow the stage (`Tidepool.hudPanel(g, skin, ...)`): `pool` in the tide pool, the stone `hud_panel` for
+the creature stage, `camp` (laced hide) for a tribe and `town` (timber and iron) once it is a town.
+`Tidepool.hudAlert` lays an ember rim over a plate during a raid. Made by `tools/art/make_ui_contexts.py`.
 
 ```java
 private static final Theme T = Theme.JOURNAL;

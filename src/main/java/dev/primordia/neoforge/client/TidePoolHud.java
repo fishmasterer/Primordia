@@ -19,7 +19,7 @@ public final class TidePoolHud {
         var s = ClientState.spawnling;
         int step = TidePoolRules.step(s.growth());
         boolean full = step >= TidePoolRules.STEPS;
-        Tidepool.hudPanel(g, X, Y, W, H);
+        Tidepool.hudPanel(g, "pool", X, Y, W, H);
         g.drawString(font, full ? Tidepool.tr("hud.full_grown") : Tidepool.tr("hud.growth", step, TidePoolRules.STEPS), X + 6, Y + 4, Tidepool.SAND, false);
         for (int i = 0; i < TidePoolRules.STEPS; i++)
             Tidepool.gem(g, i < step ? "dna" : "sand", X + W - 6 - (TidePoolRules.STEPS - i) * 8, Y + 4);
@@ -36,7 +36,7 @@ public final class TidePoolHud {
         int below = Y + H + 3;
         if (s.moisture() < TidePoolRules.MOISTURE_MAX) {
             double f = (double) s.moisture() / TidePoolRules.MOISTURE_MAX;
-            Tidepool.hudPanel(g, X, below, W, 14);
+            Tidepool.hudPanel(g, "pool", X, below, W, 14);
             g.drawString(font, Tidepool.tr("hud.moisture"), X + 6, below + 3, Tidepool.TEXT, false);
             Tidepool.bar(g, X + 52, below + 4, W - 58, f, s.moisture() < TidePoolRules.MOISTURE_LOW ? Tidepool.BAD : 0xFF5AB4E0);
             below += 17;

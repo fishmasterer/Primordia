@@ -283,7 +283,11 @@ public final class Hud {
         var t = ClientState.tribe;
         if (!t.shown()) return;
         int x = ROSTER_X, headW = 6 * 26;
-        Tidepool.hudPanel(g, x, y, headW, 13);
+        // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
+        String skin = t.goods().isEmpty() ? "camp" : "town";
+        boolean raid = !t.raid().isEmpty();
+        Tidepool.hudPanel(g, skin, x, y, headW, 13);
+        if (raid) Tidepool.hudAlert(g, x, y, headW, 13);
         Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
         g.drawString(font, Tidepool.tr(t.goods().isEmpty() ? "hud.tribe" : "hud.town", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
         String food = Tidepool.tr("hud.tribe_food", t.food());
@@ -293,7 +297,7 @@ public final class Hud {
         y += 15;
         if (!t.goods().isEmpty()) {
             // A town's stockpile: each good with a thin bar for today's Town Chest intake (red once the cap is reached).
-            Tidepool.hudPanel(g, x, y, headW, 17);
+            Tidepool.hudPanel(g, skin, x, y, headW, 17);
             int colW = headW / t.goods().size();
             for (int i = 0; i < t.goods().size(); i++) {
                 var good = t.goods().get(i);
@@ -307,7 +311,8 @@ public final class Hud {
         }
         if (!t.raid().isEmpty()) {
             int w = font.width(t.raid()) + 8;
-            Tidepool.hudPanel(g, x, y, w, 13);
+            Tidepool.hudPanel(g, skin, x, y, w, 13);
+            Tidepool.hudAlert(g, x, y, w, 13);
             g.drawString(font, t.raid(), x + 4, y + 3, Tidepool.BAD_LIGHT, false);
             y += 15;
         }
