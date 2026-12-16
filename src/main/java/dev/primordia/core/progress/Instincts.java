@@ -8,8 +8,9 @@ import java.util.Random;
  * Daily Instincts (0.14.0): three small, varied tasks each world day that give a play session short-term aims,
  * plus night risk and reward and the species collection perks. Pure rules so the core tests can check them.
  *
- * <p>Instincts steer play rather than inflate it: each pays a little DNA, and finishing all three gives a Genetic
- * Sample of a part you lack (or DNA if there is none), so the level pacing in {@link DnaRewards} still holds.
+ * <p>Since 0.18 instincts are real income (about a quarter of a typical hour's DNA, see DnaPerHourSim): each pays
+ * {@link #INSTINCT_DNA}, finishing all three adds a Genetic Sample of a part you lack (or {@link #ALL_DONE_DNA} if
+ * none is left), one instinct a day can be rerolled, and they keep running in the Tribe stage with tribe tasks.
  */
 public final class Instincts {
     private Instincts() {}
@@ -25,15 +26,26 @@ public final class Instincts {
         EVOLVE("Evolve at your Nest", "Evolve at your Nest", 1),
         NIGHT_HUNT("Hunt %d creatures at night", "Hunt at night", 2),
         /** A plant-eater's own verb (0.17.2): see {@link Grazing}. */
-        GRAZE("Graze with a herd", "Graze with a herd", 1);
+        GRAZE("Graze with a herd", "Graze with a herd", 1),
+        // ---- Tribe stage (0.18) ----
+        OFFER("Bring %d food offerings to the Totem", "Bring an offering to the Totem", 5, true),
+        STAKE_HUT("Stake a new hut", "Stake a new hut", 1, true),
+        RIVAL_GIFT("Bring a rival tribe %d gifts", "Bring a rival tribe a gift", 2, true);
 
         public final String many, one;
         public final int target;
+        /** Only offered in the Tribe stage. */
+        public final boolean tribe;
 
         Kind(String many, String one, int target) {
+            this(many, one, target, false);
+        }
+
+        Kind(String many, String one, int target, boolean tribe) {
             this.many = many;
             this.one = one;
             this.target = target;
+            this.tribe = tribe;
         }
 
         public String text() {
@@ -47,8 +59,10 @@ public final class Instincts {
     }
 
     public static final int PER_DAY = 3;
-    /** DNA for each instinct; finishing all three adds a part sample, or {@link #ALL_DONE_DNA} if none is left. */
-    public static final int INSTINCT_DNA = 4, ALL_DONE_DNA = 12;
+    /** Rerolls a day: swap one unfinished instinct for another kind. */
+    public static final int REROLLS_PER_DAY = 1;
+    /** DNA for each instinct (0.18: six times the 0.14 pay); all three add a part sample, or {@link #ALL_DONE_DNA} if none is left. */
+    public static final int INSTINCT_DNA = 25, ALL_DONE_DNA = 75;
 
     /**
      * Today's instincts: {@link #PER_DAY} different kinds, the same all day for one player. Evolving is only
@@ -71,7 +85,55 @@ public final class Instincts {
      * grazing instead, only plant-eaters graze, and a creature with no mouth isn't asked to eat.
      */
     public static List<Kind> pick(long day, long playerSeed, int level, Diet diet) {
-        List<Kind> pool = new ArrayList<>(List.of(Kind.values()));
+        List<Kind> pool = creaturePool(level, diet);
+        Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed);
+        List<Kind> out = new ArrayList<>();
+        while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));
+        return out;
+    }
+
+    /**
+     * Today's instincts in the Tribe stage (0.18): tribe tasks (offerings, and for the chief a new hut and rival
+     * gifts) mixed with exploring, digging and, for meat-eaters, hunting.
+     */
+    public static List<Kind> pickTribe(long day, long playerSeed, Diet diet, boolean chief) {
+        List<Kind> pool = tribePool(diet, chief);
+        Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed ^ 0x7121BEL);
+        List<Kind> out = new ArrayList<>();
+        // At least one tribe task each day, then any.
+        List<Kind> tribeOnly = pool.stream().filter(k -> k.tribe).collect(java.util.stream.Collectors.toCollection(ArrayList::new));
+        Kind first = tribeOnly.get(r.nextInt(tribeOnly.size()));
+        out.add(first);
+        pool.remove(first);
+        while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));
+        return out;
+    }
+
+    static List<Kind> tribePool(Diet diet, boolean chief) {
+        List<Kind> pool = new ArrayList<>(List.of(Kind.OFFER, Kind.BIOME, Kind.FOSSIL));
+        if (chief) {
+            pool.add(Kind.STAKE_HUT);
+            pool.add(Kind.RIVAL_GIFT);
+        }
+        if (diet.eatsMeat()) pool.add(Kind.HUNT);
+        return pool;
+    }
+
+    /**
+     * A reroll: a kind to replace {@code old}, different from every kind in {@code today}, from the same pool. Null
+     * when the pool has nothing else.
+     */
+    public static Kind reroll(List<Kind> today, Kind old, long day, long playerSeed, int level, Diet diet, boolean tribe, boolean chief) {
+        List<Kind> pool = tribe ? tribePool(diet, chief) : creaturePool(level, diet);
+        pool.removeAll(today);
+        if (pool.isEmpty()) return null;
+        Random r = new Random(day * 0x2545F4914F6CDD1DL ^ playerSeed ^ old.ordinal());
+        return pool.get(r.nextInt(pool.size()));
+    }
+
+    static List<Kind> creaturePool(int level, Diet diet) {
+        List<Kind> pool = new ArrayList<>();
+        for (Kind k : Kind.values()) if (!k.tribe) pool.add(k);
         if (level < 2) pool.remove(Kind.NIGHT_HUNT);
         if (!diet.eatsMeat() && diet.eatsPlants()) {
             pool.remove(Kind.HUNT);
@@ -80,10 +142,7 @@ public final class Instincts {
             pool.remove(Kind.GRAZE);
         }
         if (diet == Diet.NONE) pool.remove(Kind.EAT);
-        Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed);
-        List<Kind> out = new ArrayList<>();
-        while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));
-        return out;
+        return pool;
     }
 
     // ---- night ----------------------------------------------------------------------------------------------

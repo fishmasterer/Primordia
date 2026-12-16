@@ -204,16 +204,20 @@ start.
 
 These are targets for tuning. The model in the core tests checks them, and the checkpoints confirm them.
 
-- **Income:** 400 to 700 DNA an hour from all sources together, falling slowly as new biomes run out.
+- **Income:** 400 to 750 DNA an hour from all sources together (Daily Instincts included since 0.18), falling
+  slowly as new biomes run out.
+- **Where it comes from (0.18):** firsts, not repeats. Kills, meals and repeat impresses stay under a quarter of
+  the DNA; the study ladder (five firsts per species), new biomes and Daily Instincts carry the stage.
 - **Levels:** level 2 at about 45 minutes, level 3 at 2 hours, level 4 at 4.5 hours, level 5 at 8 hours.
 - **Spending:** all parts about 2,000 DNA, a full body 500 to 700, Nest upgrades and later the Totem on top.
   Re-editing charges only for parts you add.
-- **Routes:** DNA per hour from hunting and from impressing stay within a ratio of 0.8 to 1.25. Tune the
-  impress multiplier, not the kill formula.
+- **Routes:** allying and dominating a species pay within a ratio of 0.8 to 1.25 a minute. A focused pacifist
+  and a focused hunter both take 5+ hours to level 5 and land within an hour of each other (0.17.5 let a
+  pacifist reach level 5 in about 3 hours on 150 DNA bonds).
 - **Fights:** a same-tier wild creature takes 3 to 6 hits with tier-appropriate gear, and a same-tier carnivore
   takes 8 to 12 hits to defeat the player. No single hit takes more than 40% of the player's health.
 - **Wild creature strength** comes from the biome's tier, not from the nearest player's stage.
-- **Farming:** a mob farm earns about 100 DNA an hour. Fossil parts take about 9 hours to collect.
+- **Farming:** a mob farm earns under 20 DNA an hour (0.18). Fossil parts take about 9 hours to collect.
 - **Health:** the player cap stays at 60 half-hearts unless the complexity decision below changes it.
 
 ### Known balance issue: part size is free (noted 0.16.0)

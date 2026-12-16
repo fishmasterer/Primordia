@@ -72,6 +72,18 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         return new Journal(m, parts, dnaBySource, bookGiven);
     }
 
+    /**
+     * Marks a study-ladder rung of a species reached (0.18). Returns this journal if the species is unknown or the
+     * rung was already reached; {@link dev.primordia.core.progress.StudyLadder#pay} says what it is worth.
+     */
+    public Journal study(String speciesId, dev.primordia.core.progress.StudyLadder.Rung rung) {
+        SpeciesRecord r = species.get(speciesId);
+        if (r == null || r.studied(rung)) return this;
+        Map<String, SpeciesRecord> m = new HashMap<>(species);
+        m.put(speciesId, r.withStudied(rung));
+        return new Journal(m, parts, dnaBySource, bookGiven);
+    }
+
     /** Records how a part was found. The first find is kept. */
     public Journal foundPart(String partId, PartFind how) {
         if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;

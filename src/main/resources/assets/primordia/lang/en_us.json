@@ -270,7 +270,7 @@
  "primordia.ui.journal.goals.today": "Today's instinct",
  "primordia.ui.journal.goals.none": "No goals yet. Hatch at a Nest to begin.",
  "primordia.ui.journal.goals.goal_hint": "Goals change as you play.",
- "primordia.ui.journal.goals.today_hint": "New instincts every morning.",
+ "primordia.ui.journal.goals.today_hint": "New instincts every morning. Swap one a day with /instinct.",
  "primordia.ui.seconds": "%ss",
  "item.primordia.building_plans": "Building Plans",
  "primordia.ui.journal.guide.nest.title": "The Nest",

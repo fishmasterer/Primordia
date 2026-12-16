@@ -458,6 +458,7 @@ public final class Rivals {
         if (isAsk(r.askToday(today), held)) {
             held.shrink(1);
             deliver(p.server, r.id());
+            dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
             if (!now.won()) p.displayClientMessage(Component.literal("The " + r.name() + " takes today's trade ("
@@ -470,6 +471,7 @@ public final class Rivals {
                 RivalTribe.Outcome o = r.gift();
                 apply(p.server, r, new RivalTribe.Outcome(o.rival(), dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER, o.dna()), "");
                 p.displayClientMessage(Component.literal("The " + r.name() + " dance to your drum."), true);
+                dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             }
             return true;
         }
@@ -488,6 +490,7 @@ public final class Rivals {
             }
             level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift bundle (" + n + " food)."), true);
+            dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
         FoodProperties food = held.get(DataComponents.FOOD);
@@ -496,6 +499,7 @@ public final class Rivals {
             apply(p.server, r, r.gift(), "");
             level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift."), true);
+            dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
         if (held.isEmpty() && p.isShiftKeyDown()) {

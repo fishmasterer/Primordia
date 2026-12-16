@@ -364,8 +364,27 @@ public class JournalScreen extends Screen {
         y += 5;
         y = fact(g, Tidepool.tr("journal.species.befriended"), times(s.befriended()), y, T.text());
         y = fact(g, Tidepool.tr("journal.species.hunted"), times(s.hunted()), y, T.text());
-        fact(g, Tidepool.tr("journal.species.first_met"),
+        y = fact(g, Tidepool.tr("journal.species.first_met"),
                 s.firstMetDay() < 0 ? Tidepool.tr("journal.species.long_ago") : Tidepool.tr("journal.species.day", s.firstMetDay() + 1), y, T.text());
+        // The study ladder (0.18): five firsts per species, each paying DNA once. Rows are 10 px so the page fits.
+        y += 2;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 4;
+        int studied = dev.primordia.core.progress.StudyLadder.count(s.study());
+        g.drawString(font, Tidepool.tr("journal.species.study", studied, dev.primordia.core.progress.StudyLadder.RUNGS), pageX(), y, T.muted(), false);
+        if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
+            Tidepool.right(g, font, Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA),
+                    pageX() + pageW(), y, T.muted(), false);
+        y += 11;
+        for (dev.primordia.core.progress.StudyLadder.Rung r : dev.primordia.core.progress.StudyLadder.Rung.values()) {
+            boolean done = dev.primordia.core.progress.StudyLadder.has(s.study(), r);
+            int dna = r == dev.primordia.core.progress.StudyLadder.Rung.BOND ? dev.primordia.core.progress.CreatureGoals.BOND_DNA : r.dna;
+            g.drawString(font, (done ? "\u2714 " : "\u25CB ") + Tidepool.tr("journal.species.study." + r.name().toLowerCase(java.util.Locale.ROOT)),
+                    pageX(), y, done ? GOOD_INK : T.text(), false);
+            Tidepool.right(g, font, done ? Tidepool.tr("journal.species.study.done") : Tidepool.tr("journal.species.study.dna", dna),
+                    pageX() + pageW(), y, done ? GOOD_INK : T.muted(), false);
+            y += 10;
+        }
     }
 
     private void drawPart(GuiGraphics g) {
