@@ -1574,8 +1574,22 @@ public class CreatureEntity extends TamableAnimal {
 
     /** How many of this player's own creatures are in the loaded world (species and settlement members, and creatures living at a Nest, don't count). */
     public static int packSize(ServerPlayer player) {
-        return player.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack()).size();
+        // Loaded ones in every dimension, then the saved roster for the rest, so a companion parked on Stay far away
+        // (or in another dimension) still takes its slot and can't be used to befriend past the limit.
+        java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
+        for (ServerLevel level : player.server.getAllLevels()) {
+            for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
+                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
+                counted.add(c.getUUID());
+            }
+        }
+        int n = counted.size();
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(player.server).roster();
+        for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(player.getUUID()))) {
+            if (counted.contains(e.entity()) || e.state() != dev.primordia.core.ownership.Roster.State.UNLOADED || e.data() == null) continue;
+            if (dev.primordia.core.companion.Order.parse(e.data().getString("Order")).inPack()) n++;
+        }
+        return n;
     }
 
     /** Wild creatures get a design generated from the biome they spawn in. */
