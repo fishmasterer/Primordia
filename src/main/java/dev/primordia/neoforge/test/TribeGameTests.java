@@ -169,7 +169,10 @@ public final class TribeGameTests {
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.WorldClockEvent.NightFell(server, 1));
         Tribe after = data.get(tribe.id()).orElseThrow();
         helper.assertTrue(after.food() == 100 - TribeRules.UPKEEP_PER_MEMBER, "One member ate 6 at dusk: " + after.food());
-        cleanUp(helper, after);
+        a.kill();
+        Tribe gone = data.get(tribe.id()).orElseThrow();
+        helper.assertTrue(!gone.has(a.getUUID()) && gone.population() == 0, "A member that dies leaves the record");
+        cleanUp(helper, gone);
         helper.succeed();
     }
 
