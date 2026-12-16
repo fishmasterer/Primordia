@@ -86,33 +86,76 @@ public final class Hud {
 
     /** Right edge, a third of the way down (clear of status effects): your next goals, with progress bars. */
     static void goals(GuiGraphics g, Font font, int w, int h) {
-        int y = goalPanel(g, font, w, Math.max(28, h / 4), Tidepool.tr("hud.goals"), ClientState.hud.goals(), false);
-        goalPanel(g, font, w, y + 3, Tidepool.tr("hud.today"), ClientState.hud.today(), true);
+        // A light objective tracker (after WoW's and Skyrim's): no stone plate, so it reads apart from the pack
+        // roster; long lines wrap to two; what doesn't fit points to the journal's Goals tab, which lists it all.
+        int bottom = h - 64; // keep clear of chat, hearts and the hotbar
+        int y = Math.max(28, h / 4);
+        Counter hidden = new Counter();
+        y = tracker(g, font, w, y, bottom, Tidepool.tr("hud.goals"), ClientState.hud.goals(), false, hidden);
+        tracker(g, font, w, y + 6, bottom, Tidepool.tr("hud.today"), ClientState.hud.today(), true, hidden);
+        if (hidden.n > 0) {
+            String more = Tidepool.tr("hud.more", hidden.n, ClientJournal.keyName("journal"));
+            g.drawString(font, more, w - GOALS_W - 2, Math.min(bottom, hidden.at) + 1, Tidepool.MUTED, true);
+        }
     }
 
-    /** One tracker panel; returns its bottom edge. Instincts that are done turn green. */
-    static int goalPanel(GuiGraphics g, Font font, int w, int y, String title, java.util.List<HudStatePayload.Goal> goals, boolean instincts) {
+    private static final class Counter { int n, at; }
+
+    /** One tracker section; returns its bottom edge. Goals have gold diamonds, instincts green check boxes. */
+    static int tracker(GuiGraphics g, Font font, int w, int y, int bottom, String title, java.util.List<HudStatePayload.Goal> goals,
+                       boolean instincts, Counter hidden) {
         if (goals.isEmpty()) return y;
-        int x = w - GOALS_W - 4;
-        int rows = 0;
-        for (var goal : goals) rows += goal.need() > 1 || !instincts && goal.need() > 0 ? 18 : 12;
-        Tidepool.hudPanel(g, x, y, GOALS_W, rows + 17);
-        g.drawString(font, title, x + 6, y + 4, Tidepool.SAND, false);
+        int x = w - GOALS_W - 4, textW = GOALS_W - 14;
+        int accent = instincts ? Tidepool.GOOD : Tidepool.SAND;
+        if (y + 12 > bottom) { hidden.n += goals.size(); hidden.at = y; return y; }
+        // Header: title over a short accent rule, on a soft shade that fades to the left.
+        g.fillGradient(x - 6, y - 2, x + GOALS_W, y + 11, 0x00000000, 0x66000000);
+        g.drawString(font, title, x, y, accent, true);
+        g.fill(x, y + 10, x + font.width(title), y + 11, accent);
         int ty = y + 15;
         for (var goal : goals) {
+            String[] lines = wrap2(font, goal.text(), textW);
+            int n = lines[1].isEmpty() ? 1 : 2;
+            boolean bar = goal.need() > 1 || !instincts && goal.need() > 0;
+            int rowH = n * 10 + (bar ? 6 : 0) + 3;
+            if (ty + rowH > bottom) { hidden.n++; hidden.at = ty; continue; }
             boolean done = instincts && goal.have() >= goal.need();
-            String text = Tidepool.fit(font, goal.text(), GOALS_W - 16);
-            g.fill(x + 6, ty + 3, x + 9, ty + 6, done ? Tidepool.GOOD : Tidepool.GILT);
-            g.drawString(font, text, x + 12, ty, done ? Tidepool.GOOD : Tidepool.TEXT, true);
-            if (goal.need() > 1 || !instincts && goal.need() > 0) {
+            g.fillGradient(x - 6, ty - 2, x + GOALS_W, ty + rowH - 2, 0x00000000, 0x55000000);
+            if (instincts) { // a check box
+                g.fill(x, ty + 1, x + 7, ty + 8, 0xFF0B1719);
+                g.fill(x + 1, ty + 2, x + 6, ty + 7, done ? Tidepool.GOOD : 0xFF24363A);
+            } else { // a gold diamond
+                g.fill(x + 3, ty + 1, x + 4, ty + 8, Tidepool.GILT);
+                g.fill(x + 1, ty + 3, x + 6, ty + 6, Tidepool.GILT);
+                g.fill(x + 2, ty + 2, x + 5, ty + 7, Tidepool.GILT);
+            }
+            for (int i = 0; i < n; i++)
+                g.drawString(font, lines[i], x + 11, ty + i * 10, done ? Tidepool.GOOD : Tidepool.TEXT, true);
+            if (bar) {
                 double frac = Math.min(1, goal.have() / (double) goal.need());
-                String n = goal.have() + "/" + goal.need();
-                Tidepool.bar(g, x + 12, ty + 11, GOALS_W - 24 - font.width(n), frac, done ? Tidepool.GOOD : Tidepool.DNA);
-                g.drawString(font, n, x + GOALS_W - 6 - font.width(n), ty + 9, Tidepool.MUTED, false);
-                ty += 18;
-            } else ty += 12;
+                String num = Math.min(goal.have(), goal.need()) + "/" + goal.need();
+                int by = ty + n * 10;
+                Tidepool.bar(g, x + 11, by, textW - font.width(num) - 4, frac, done ? Tidepool.GOOD : instincts ? Tidepool.GOOD : Tidepool.DNA);
+                g.drawString(font, num, x + GOALS_W - font.width(num) - 2, by - 2, Tidepool.MUTED, true);
+            }
+            ty += rowH;
         }
-        return y + rows + 17;
+        return ty;
+    }
+
+    /** Up to two lines at word breaks; the second ends in "..." if the text is longer still. */
+    static String[] wrap2(Font font, String s, int width) {
+        if (font.width(s) <= width) return new String[]{s, ""};
+        String[] words = s.split(" ");
+        StringBuilder first = new StringBuilder();
+        int i = 0;
+        while (i < words.length && font.width(first + (first.isEmpty() ? "" : " ") + words[i]) <= width) {
+            if (!first.isEmpty()) first.append(' ');
+            first.append(words[i++]);
+        }
+        if (first.isEmpty()) return new String[]{Tidepool.fit(font, s, width), ""};
+        String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
+        return new String[]{first.toString(), Tidepool.fit(font, rest, width)};
     }
 
     // ---- pack roster ---------------------------------------------------------------------------------------
