@@ -1,0 +1,296 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.CombatRules;
+import dev.primordia.core.companion.CreatureTactics;
+import dev.primordia.core.companion.CreatureTactics.Move;
+import dev.primordia.core.companion.StealthRules;
+import dev.primordia.neoforge.form.SpitGlob;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.EnumMap;
+import java.util.Map;
+
+/**
+ * Server side: a creature using the moves its parts give it (see {@link CreatureTactics} for when). Spit, Roar,
+ * Lunge and Dash reuse the player abilities' numbers from {@link CombatRules}; taking off leaps from a ledge and
+ * glides down, steering toward the target or the owner; stealthy creatures fade while they stalk and ambush.
+ */
+final class CreatureMoves {
+    private final CreatureEntity c;
+    private final Map<Move, Long> lastUsed = new EnumMap<>(Move.class);
+    /** A move waiting out its wind-up tell, and the ticks left. */
+    private Move pending = Move.NONE;
+    private int tell;
+    private long lungeUntil, dodgeUntil, ambushUntil;
+    private boolean stalking;
+    /** Where a glide is heading (null when not gliding). */
+    private Vec3 glideTo;
+
+    CreatureMoves(CreatureEntity c) { this.c = c; }
+
+    /** Once per server tick, after the passive abilities. */
+    void tick() {
+        long now = c.level().getGameTime();
+        LivingEntity t = c.getTarget();
+        if (t != null && (!t.isAlive() || !c.canAttack(t))) t = null;
+        glideTick();
+        stealthTick(t, now);
+        if (lungeUntil > now) { lungeTick(t, now); return; }
+        if (pending != Move.NONE) {
+            c.getNavigation().stop();
+            if (t != null) c.getLookControl().setLookAt(t, 30, 30);
+            if (--tell > 0) return;
+            c.setWindingUp(false);
+            Move m = pending;
+            pending = Move.NONE;
+            if (t != null) run(m, t, now);
+            return;
+        }
+        if (c.tickCount % 5 != 0) return;
+        if (t == null) {
+            followGlide(now);
+            return;
+        }
+        Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now));
+        if (m == Move.NONE) return;
+        lastUsed.put(CreatureTactics.cooldownGroup(m), now);
+        if (CreatureTactics.needsTell(m, c.isTame())) {
+            pending = m;
+            tell = CombatRules.WINDUP_TICKS;
+            c.setWindingUp(true);
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.GROWL);
+        } else {
+            run(m, t, now);
+        }
+    }
+
+    CreatureTactics.Situation situation(LivingEntity t) {
+        double d = c.distanceTo(t);
+        int enemies = c.level().getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(CreatureTactics.ROAR_RANGE),
+                e -> e != c && e.isAlive() && isEnemy(e)).size();
+        Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1);
+        return new CreatureTactics.Situation(c.abilities(), c.isTame(), d, c.getSensing().hasLineOfSight(t), c.onGround(),
+                c.getHealth() / Math.max(1, c.getMaxHealth()), Math.max(1, enemies), c.getY() - t.getY(), dropAhead(dir));
+    }
+
+    private boolean ready(Move m, long now) {
+        Long last = lastUsed.get(CreatureTactics.cooldownGroup(m));
+        return last == null || now - last >= CreatureTactics.cooldown(m);
+    }
+
+    /** Hostile to this creature: its target, anything hunting it or its owner, and (for wild ones) nearby players. */
+    boolean isEnemy(LivingEntity e) {
+        if (e == c.getTarget()) return true;
+        if (e instanceof CreatureEntity other && (other.isFriendlyWith(c) || other == c)) return false;
+        if (c.isAlliedTo(e) || e.isAlliedTo(c)) return false;
+        LivingEntity owner = c.getOwner();
+        if (e instanceof Mob m && (m.getTarget() == c || (owner != null && m.getTarget() == owner))) return true;
+        if (c.isTame()) return e instanceof Monster;
+        return e instanceof Player p && !p.isCreative() && !p.isSpectator();
+    }
+
+    private void run(Move m, LivingEntity t, long now) {
+        switch (m) {
+            case SPIT -> spit(t);
+            case ROAR -> roar();
+            case LUNGE -> lunge(t, now);
+            case DASH_IN -> dash(t.position().subtract(c.position()), now);
+            case DASH_AWAY -> {
+                dash(c.position().subtract(t.position()), now);
+                if (!c.isTame()) {
+                    // Bolts off, as hurt creatures do in Spore, and gives up the fight for now.
+                    Vec3 away = c.position().add(c.position().subtract(t.position()).multiply(1, 0, 1).normalize().scale(12));
+                    c.setTarget(null);
+                    c.getNavigation().moveTo(away.x, away.y, away.z, 1.4);
+                }
+            }
+            case TAKE_OFF -> takeOff(t.position());
+            case NONE -> {}
+        }
+    }
+
+    // ---- Spit ----------------------------------------------------------------------------------------------
+
+    private void spit(LivingEntity t) {
+        float damage = (float) CombatRules.spitDamage(c.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        SpitGlob.launchAt(c, t, damage, CombatRules.spitSpeed(c.getScale()));
+        c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.HOSTILE, 1.0f,
+                (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
+    }
+
+    // ---- Roar ----------------------------------------------------------------------------------------------
+
+    private void roar() {
+        ServerLevel level = (ServerLevel) c.level();
+        double scale = c.getScale() * c.getAgeScale(), radius = CombatRules.roarRadius(scale);
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI * 2 / 24;
+            level.sendParticles(ParticleTypes.POOF, c.getX() + Math.cos(a), c.getY() + 0.2, c.getZ() + Math.sin(a), 0, Math.cos(a), 0.02, Math.sin(a), 0.4);
+        }
+        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(radius), e -> e != c && e.isAlive() && isEnemy(e))) {
+            double d = e.distanceTo(c);
+            if (d > radius || e.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES)) continue;
+            // Players get a short slow and the push; mobs the full weaken and slow a player's roar gives.
+            int ticks = e instanceof Player ? CombatRules.ROAR_EFFECT_TICKS / 2 : CombatRules.ROAR_EFFECT_TICKS;
+            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, e instanceof Player ? 0 : 1), c);
+            if (!(e instanceof Player)) e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 1), c);
+            e.knockback(CombatRules.roarPush(scale, d, radius), c.getX() - e.getX(), c.getZ() - e.getZ());
+            e.hurtMarked = true;
+            if (e instanceof net.minecraft.world.entity.monster.Creeper cr) cr.setSwellDir(-1);
+            if (e instanceof ServerPlayer p) {
+                double shake = CombatRules.roarShake(scale, d, radius);
+                if (shake > 0) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(shake));
+            }
+        }
+    }
+
+    // ---- Lunge ---------------------------------------------------------------------------------------------
+
+    private void lunge(LivingEntity t, long now) {
+        Vec3 flat = t.position().subtract(c.position()).multiply(1, 0, 1);
+        if (flat.lengthSqr() < 1e-4) return;
+        flat = flat.normalize();
+        double speed = CombatRules.lungeSpeed(c.getScale() * c.getAgeScale());
+        c.setDeltaMovement(flat.x * speed, 0.3, flat.z * speed);
+        c.hurtMarked = true;
+        lungeUntil = now + CombatRules.LUNGE_WINDOW_TICKS;
+        c.playSound(SoundEvents.GOAT_LONG_JUMP, 0.9f, 1.1f);
+    }
+
+    private void lungeTick(LivingEntity t, long now) {
+        if (t == null) { lungeUntil = 0; return; }
+        double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.8;
+        if (c.distanceTo(t) > reach) {
+            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) lungeUntil = 0; // landed short
+            return;
+        }
+        lungeUntil = 0;
+        float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE);
+        c.setDeltaMovement(c.getDeltaMovement().multiply(0.2, 0.5, 0.2));
+        if (!t.hurt(c.damageSources().mobAttack(c), damage)) return;
+        c.setLastHurtMob(t);
+        Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
+        t.knockback(CombatRules.LUNGE_KNOCKBACK, -dir.x, -dir.z);
+        c.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.9f);
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
+        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
+    }
+
+    boolean isLunging() { return lungeUntil > c.level().getGameTime(); }
+
+    // ---- Dash ----------------------------------------------------------------------------------------------
+
+    private void dash(Vec3 toward, long now) {
+        Vec3 dir = toward.multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) return;
+        dir = dir.normalize();
+        double speed = CombatRules.dashSpeed(c.onGround());
+        c.setDeltaMovement(dir.x * speed, 0.15, dir.z * speed);
+        c.hurtMarked = true;
+        c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false));
+        dodgeUntil = now + CombatRules.DASH_DODGE_TICKS;
+        c.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.6f);
+        ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+    }
+
+    /** True for a moment after a dash: hits from mobs and players miss. */
+    boolean isDodging() { return c.level().getGameTime() < dodgeUntil; }
+
+    // ---- Take off and glide --------------------------------------------------------------------------------
+
+    /** Open air to glide over within a few blocks along {@code dir}: the ground there is 3 or more blocks lower. */
+    boolean dropAhead(Vec3 dir) {
+        if (dir.lengthSqr() < 1e-4) return false;
+        Vec3 n = dir.normalize();
+        int y = c.getBlockY();
+        for (double s = 1.5; s <= 4.5; s += 1.5) {
+            BlockPos p = BlockPos.containing(c.getX() + n.x * s, c.getY(), c.getZ() + n.z * s);
+            int ground = c.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
+            if (ground <= y - 3) return true;
+        }
+        return false;
+    }
+
+    private void takeOff(Vec3 to) {
+        Vec3 dir = to.subtract(c.position()).multiply(1, 0, 1);
+        if (dir.lengthSqr() < 1e-4) return;
+        dir = dir.normalize();
+        c.getNavigation().stop();
+        c.setDeltaMovement(dir.x * 0.5, 0.55, dir.z * 0.5);
+        c.hurtMarked = true;
+        glideTo = to;
+        c.setGliding(true);
+        c.playSound(SoundEvents.PHANTOM_FLAP, 0.8f, 1.2f);
+    }
+
+    /** A pack member with wings leaps off a ledge to reach its owner below instead of walking the long way. */
+    private void followGlide(long now) {
+        if (!c.isTame() || !(c.getOwner() instanceof Player owner) || owner.level() != c.level() || !ready(Move.TAKE_OFF, now)) return;
+        Vec3 dir = owner.position().subtract(c.position()).multiply(1, 0, 1);
+        double drop = c.getY() - owner.getY();
+        if (dir.length() > 24) return;
+        if (CreatureTactics.glideToOwner(c.abilities(), c.onGround(), dir.length(), drop, dropAhead(dir))) {
+            lastUsed.put(Move.TAKE_OFF, now);
+            takeOff(owner.position());
+        }
+    }
+
+    private void glideTick() {
+        if (glideTo == null) return;
+        if ((c.onGround() && c.getDeltaMovement().y <= 0) || c.isInWater() || !c.isAlive()) {
+            glideTo = null;
+            c.setGliding(false);
+            return;
+        }
+        // Steer like a player gliding: push toward the destination up to glide speed (the fall is capped elsewhere).
+        Vec3 v = c.getDeltaMovement();
+        Vec3 flat = glideTo.subtract(c.position()).multiply(1, 0, 1);
+        if (flat.lengthSqr() > 0.25) {
+            flat = flat.normalize();
+            double along = v.x * flat.x + v.z * flat.z;
+            double push = along < dev.primordia.core.companion.CompanionRules.GLIDE_SPEED ? 0.06 : 0;
+            c.setDeltaMovement(v.x * 0.9 + flat.x * (push + 0.04), v.y, v.z * 0.9 + flat.z * (push + 0.04));
+            c.setYRot((float) (Math.toDegrees(Math.atan2(-flat.x, flat.z))));
+            c.yBodyRot = c.getYRot();
+        }
+    }
+
+    // ---- Stealth -------------------------------------------------------------------------------------------
+
+    private void stealthTick(LivingEntity t, long now) {
+        boolean hurtRecently = c.hurtTime > 0 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 40);
+        boolean stalk = t != null && CreatureTactics.stalks(c.abilities(), true, c.distanceTo(t), hurtRecently);
+        if (stalk) {
+            c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
+        } else if (stalking) {
+            // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
+            c.removeEffect(MobEffects.INVISIBILITY);
+            if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
+            c.playSound(SoundEvents.SWEET_BERRY_BUSH_BREAK, 1.0f, 0.8f);
+            ((ServerLevel) c.level()).sendParticles(ParticleTypes.POOF, c.getX(), c.getY(0.5), c.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
+        }
+        stalking = stalk;
+    }
+
+    /** Damage multiplier for a melee strike now: an ambush right after leaving stealth. Uses up the ambush. */
+    double ambush() {
+        if (c.level().getGameTime() >= ambushUntil) return 1;
+        ambushUntil = 0;
+        return StealthRules.AMBUSH_MULTIPLIER;
+    }
+}

@@ -49,11 +49,36 @@ public class SpitGlob extends LlamaSpit {
         return g;
     }
 
+    /**
+     * A glob from a creature's mouth at a target, aimed like a llama's spit (a little high, for the drop). It homes
+     * no more than a player's: a sidestep still dodges it.
+     */
+    public static SpitGlob launchAt(net.minecraft.world.entity.LivingEntity spitter, net.minecraft.world.entity.LivingEntity target, float damage, double speed) {
+        SpitGlob g = new SpitGlob(Primordia.SPIT.get(), spitter.level());
+        g.setOwner(spitter);
+        g.damage = damage;
+        var to = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(spitter.getEyePosition());
+        var dir = to.normalize();
+        double ahead = 0.2 + spitter.getBbWidth() * 0.5;
+        g.setPos(spitter.getX() + dir.x * ahead, spitter.getEyeY() - 0.1 + dir.y * ahead, spitter.getZ() + dir.z * ahead);
+        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+        g.shoot(to.x, to.y + flat * 0.1, to.z, (float) speed, CombatRules.SPIT_INACCURACY);
+        spitter.level().addFreshEntity(g);
+        return g;
+    }
+
     public float damage() { return damage; }
 
     @Override
     protected boolean canHitEntity(Entity e) {
         if (!super.canHitEntity(e)) return false;
+        if (getOwner() instanceof CreatureEntity spitter) {
+            // A creature never spits its own pack, team or herd.
+            if (e == spitter || spitter.isAlliedTo(e) || e.isAlliedTo(spitter)) return false;
+            if (e instanceof CreatureEntity other && (other.isFriendlyWith(spitter)
+                    || (!spitter.isTame() && !other.isTame() && other.genomeKey() == spitter.genomeKey()))) return false;
+            return !(e instanceof Player p && spitter.isTame() && spitter.isOwnedBy(p));
+        }
         if (!(getOwner() instanceof Player p)) return true;
         if (e instanceof CreatureEntity c && c.isOwnedBy(p)) return false;
         if (e instanceof TamableAnimal t && t.isOwnedBy(p)) return false;

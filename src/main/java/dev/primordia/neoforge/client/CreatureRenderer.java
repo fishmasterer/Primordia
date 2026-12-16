@@ -42,6 +42,9 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     @Override
     public void render(CreatureEntity entity, float entityYaw, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight) {
+        // A stalking creature (stealth) is hidden like any invisible mob; spectators still see it.
+        var viewer = net.minecraft.client.Minecraft.getInstance().player;
+        if (viewer != null && entity.isInvisibleTo(viewer)) return;
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
         Genome genome = entity.genome().orElse(null);
         CreatureRig rig = entity.rig();

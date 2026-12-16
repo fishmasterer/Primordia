@@ -138,6 +138,9 @@ public class CreatureEntity extends TamableAnimal {
     /** What the creature is busy with, for animation ({@link dev.primordia.core.anim.Activity}). */
     private static final EntityDataAccessor<Byte> ACTIVITY =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
+    /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
+    private static final EntityDataAccessor<Boolean> GLIDING =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity events for one-off animations: a meal, and a short celebration. */
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
@@ -175,6 +178,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(WINDUP, false);
         builder.define(TRIBE_TOOL, "");
         builder.define(ACTIVITY, (byte) 0);
+        builder.define(GLIDING, false);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -726,6 +730,19 @@ public class CreatureEntity extends TamableAnimal {
         return abilities.contains(ability);
     }
 
+    /** The passive abilities its parts give it. */
+    public Set<String> abilities() { return abilities; }
+
+    /** Spit, Roar, Lunge, Dash, taking off, stealth: the moves its parts give it (server). */
+    private final CreatureMoves moves = new CreatureMoves(this);
+
+    public boolean isGliding() { return entityData.get(GLIDING); }
+
+    void setGliding(boolean g) { if (isGliding() != g) entityData.set(GLIDING, g); }
+
+    /** Server: whether a dash's dodge is on. */
+    public boolean isDodging() { return moves.isDodging(); }
+
     private static final ResourceLocation SPRINT_ID = ResourceLocation.fromNamespaceAndPath("primordia", "sprint");
     private static final ResourceLocation SWIM_ID = ResourceLocation.fromNamespaceAndPath("primordia", "swim");
     private static final ResourceLocation NIGHT_EYES_ID = ResourceLocation.fromNamespaceAndPath("primordia", "night_eyes");
@@ -757,6 +774,7 @@ public class CreatureEntity extends TamableAnimal {
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
+        if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
         if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             LivingEntity owner = getOwner();
             for (Monster m : level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
@@ -777,7 +795,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Bites hit harder, and every friendly creature on the same target adds a pack bonus. */
     @Override
     public boolean doHurtTarget(Entity target) {
-        double mult = 1;
+        double mult = moves.ambush();
         if (has(Abilities.BITE) && getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
             mult *= CompanionRules.BITE_MULTIPLIER;
             dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
@@ -966,6 +984,9 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
+        if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt) PartHooks.onHurt(this, abilities, source);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
@@ -1052,7 +1073,7 @@ public class CreatureEntity extends TamableAnimal {
         var owner = getOwner();
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, false),
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true));
     }
