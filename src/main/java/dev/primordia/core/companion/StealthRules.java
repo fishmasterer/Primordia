@@ -12,6 +12,10 @@ package dev.primordia.core.companion;
  * {@link #REVEAL_COOLDOWN_TICKS} before you can fade again.
  *
  * <p>Body size is a trade, as everywhere else: small creatures hide better, big ones are harder to miss.
+ *
+ * <p>Borrowed from other games: Spore's Sneak comes in levels 1 to 5 from feet and other parts, and a higher level
+ * lets you get closer before creatures see you ({@link #level}). Skyrim makes light and running give you away and
+ * multiplies a sneak attack (x2 unarmed). Spore and Skyrim both break stealth when you attack.
  */
 public final class StealthRules {
     private StealthRules() {}
@@ -20,26 +24,39 @@ public final class StealthRules {
     public static final int FADE_TICKS = 30;
     /** After an ambush, a hit taken or an ability, this long (5 s) before you can fade again. */
     public static final int REVEAL_COOLDOWN_TICKS = 100;
-    /** Damage multiplier on the first strike from hiding. Stacks with a bite. */
-    public static final double AMBUSH_MULTIPLIER = 1.75;
+    /**
+     * Damage multiplier on the first strike from hiding. Stacks with a bite. Skyrim's base sneak attack is x2 for
+     * unarmed and two-handed hits (x3 for one-handed blades), so x2 matches a bare-bodied creature.
+     */
+    public static final double AMBUSH_MULTIPLIER = 2.0;
+    /** Highest stealth level, as in Spore's Sneak 1 to 5. */
+    public static final int MAX_LEVEL = 5;
     /** Hidden or not, anything this close (blocks) still notices you; vanilla's own floor is 2. */
     public static final double SPOT_FLOOR = 2.0;
     /** Light level at or below which the dark helps you hide. */
     public static final int DARK_LIGHT = 7;
 
+    /** Stealth level from the number of part instances that grant Stealth (a pair of padded feet is 2), 0..5. */
+    public static int level(int stealthPartInstances) {
+        return Math.max(0, Math.min(MAX_LEVEL, stealthPartInstances));
+    }
+
     /**
      * How visible a hidden creature is, as a multiplier on a watcher's sight range (1 = fully visible).
+     * Level 1 is seen at about 40% of normal range, level 5 at about 15% (normal size, lit, still).
      *
+     * @param level  stealth level 1..5 ({@link #level}); 0 is treated as 1
      * @param scale  player scale (1.0 = 1.8 blocks tall), see {@link CombatRules#MIN_SCALE}
      * @param light  raw light level 0..15 where it stands
      * @param moving whether it is creeping rather than keeping still
      */
-    public static double visibility(double scale, int light, boolean moving) {
-        double v = 0.25;
+    public static double visibility(int level, double scale, int light, boolean moving) {
+        int l = Math.max(1, Math.min(MAX_LEVEL, level));
+        double v = 0.4 - (l - 1) * 0.0625;
         v *= Math.sqrt(clamp(scale, CombatRules.MIN_SCALE, CombatRules.MAX_SCALE));
         if (light <= DARK_LIGHT) v *= 0.6;
         if (moving) v *= 1.4;
-        return clamp(v, 0.08, 0.5);
+        return clamp(v, 0.06, 0.6);
     }
 
     /** How far (blocks) a watcher with sight range {@code range} notices a hidden creature. */

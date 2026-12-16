@@ -59,6 +59,18 @@ public final class Stealth {
                 && !Forms.isDowned(p) && !p.isSpectator() && p.isAlive();
     }
 
+    /** Stealth level 0..5: one per part instance that grants Stealth, like Spore's Sneak levels. */
+    public static int level(Player p) {
+        int n = 0;
+        var g = Forms.genome(p).orElse(null);
+        if (g == null) return 0;
+        for (var pl : g.parts()) {
+            var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(pl.partId()).orElse(null);
+            if (def != null && def.abilities().contains(Abilities.STEALTH)) n += pl.instances();
+        }
+        return StealthRules.level(n);
+    }
+
     /** Breaks stealth for a reason other than standing up (an ability key, an ambush, a hit). */
     public static void reveal(ServerPlayer p, Reveal why) {
         StealthRules.State s = states.get(p.getUUID());
@@ -86,7 +98,7 @@ public final class Stealth {
             return;
         }
         boolean moving = p.getX() != p.xo || p.getZ() != p.zo;
-        double vis = StealthRules.visibility(p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), moving);
+        double vis = StealthRules.visibility(level(p), p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), moving);
         lastVisibility.put(id, vis);
         if (c == Change.HIDDEN) {
             p.playNotifySound(SoundEvents.FOX_SNIFF, SoundSource.PLAYERS, 0.4f, 0.7f);
@@ -146,7 +158,7 @@ public final class Stealth {
         StealthRules.State s = states.computeIfAbsent(p.getUUID(), k -> new StealthRules.State());
         long now = p.level().getGameTime();
         for (int i = 0; i < StealthRules.FADE_TICKS && !s.hidden(); i++) s.tick(true, true, false, now);
-        double vis = StealthRules.visibility(p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), false);
+        double vis = StealthRules.visibility(level(p), p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), false);
         lastVisibility.put(p.getUUID(), vis);
         shakeOffHunters(p, vis);
     }

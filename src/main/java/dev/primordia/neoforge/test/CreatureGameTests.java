@@ -962,17 +962,21 @@ public final class CreatureGameTests {
         dev.primordia.neoforge.form.Stealth.resetForTest(p);
         helper.assertTrue(dev.primordia.neoforge.form.Forms.has(p, dev.primordia.core.companion.Abilities.STEALTH), "Padded feet grant stealth");
         Zombie near = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 5));
-        Zombie far = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 26));
+        // Stay inside the arena so nothing wanders into a neighbouring test: a short sight range stands in for distance.
+        Zombie far = helper.spawn(EntityType.ZOMBIE, new BlockPos(0, 1, 0));
+        far.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE).setBaseValue(4);
         near.setTarget(p);
         far.setTarget(p);
         double before = p.getVisibilityPercent(far);
         dev.primordia.neoforge.form.Stealth.hideForTest(p);
         helper.assertTrue(dev.primordia.neoforge.form.Stealth.isHidden(p), "Crouching long enough hides you");
         double after = p.getVisibilityPercent(far);
-        helper.assertTrue(after <= before * dev.primordia.core.companion.StealthRules.visibility(dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, true) + 1e-6,
+        helper.assertTrue(after <= before * dev.primordia.core.companion.StealthRules.visibility(1, dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, true) + 1e-6,
                 "Hidden, mobs see you from much closer: " + before + " -> " + after);
         helper.assertTrue(far.getTarget() == null, "A far hunter loses track of a hidden player");
         helper.assertTrue(near.getTarget() == p, "A hunter right next to you still has you");
+        near.discard();
+        far.discard();
         dev.primordia.neoforge.form.Stealth.resetForTest(p);
         helper.succeed();
     }
@@ -992,6 +996,8 @@ public final class CreatureGameTests {
         helper.assertTrue(Math.abs(ambush - 2 * dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER) < 1e-3,
                 "The first strike from hiding is an ambush, dealt " + ambush);
         helper.assertTrue(Math.abs(plain - 2) < 1e-3, "Only the first strike is an ambush, dealt " + plain);
+        first.discard();
+        second.discard();
         dev.primordia.neoforge.form.Stealth.resetForTest(p);
         helper.succeed();
     }
@@ -1333,7 +1339,7 @@ public final class CreatureGameTests {
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         double sword = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(4, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
-        int[] hits = new int[200];
+        int[] hits = new int[1000];
         java.util.Random rng = new java.util.Random(7);
         for (int i = 0; i < hits.length; i++) {
             var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();

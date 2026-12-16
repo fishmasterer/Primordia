@@ -999,21 +999,28 @@ public final class CoreTests {
 
     static void stealthRules() {
         var R = dev.primordia.core.companion.StealthRules.class;
-        double small = dev.primordia.core.companion.StealthRules.visibility(dev.primordia.core.companion.CombatRules.MIN_SCALE, 15, false);
-        double big = dev.primordia.core.companion.StealthRules.visibility(dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, false);
+        double small = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MIN_SCALE, 15, false);
+        double big = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, false);
         check("small bodies hide better than big ones", small < big && R != null);
-        check("the dark helps you hide", dev.primordia.core.companion.StealthRules.visibility(1, 3, false)
-                < dev.primordia.core.companion.StealthRules.visibility(1, 15, false));
-        check("creeping shows more than keeping still", dev.primordia.core.companion.StealthRules.visibility(1, 15, true)
-                > dev.primordia.core.companion.StealthRules.visibility(1, 15, false));
+        check("the dark helps you hide", dev.primordia.core.companion.StealthRules.visibility(2, 1, 3, false)
+                < dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
+        check("creeping shows more than keeping still", dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, true)
+                > dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
         boolean bounded = true;
-        for (double sc = 0.1; sc < 3; sc += 0.1) for (int l = 0; l <= 15; l++) for (boolean m : new boolean[]{false, true}) {
-            double v = dev.primordia.core.companion.StealthRules.visibility(sc, l, m);
-            bounded &= v >= 0.08 && v <= 0.5;
+        for (int lv = 0; lv <= 6; lv++) for (double sc = 0.1; sc < 3; sc += 0.1) for (int l = 0; l <= 15; l++) for (boolean m : new boolean[]{false, true}) {
+            double v = dev.primordia.core.companion.StealthRules.visibility(lv, sc, l, m);
+            bounded &= v >= 0.06 && v <= 0.6;
         }
-        check("visibility stays between 8% and 50%", bounded);
-        near("a zombie (35 range) spots a still, lit, normal-size hider at ~8.75 blocks",
-                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(1, 15, false)), 8.75);
+        check("visibility stays between 6% and 60%", bounded);
+        boolean levelsHelp = true;
+        for (int lv = 1; lv < 5; lv++) levelsHelp &= dev.primordia.core.companion.StealthRules.visibility(lv + 1, 1, 15, false)
+                < dev.primordia.core.companion.StealthRules.visibility(lv, 1, 15, false);
+        check("each stealth level lets you get closer (Spore's Sneak 1 to 5)", levelsHelp);
+        check("stealth level is capped at 5", dev.primordia.core.companion.StealthRules.level(8) == 5 && dev.primordia.core.companion.StealthRules.level(0) == 0);
+        near("a zombie (35 range) spots a still, lit, normal-size level 1 hider at 14 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(1, 1, 15, false)), 14);
+        near("...and a level 5 hider at 5.25 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(5, 1, 15, false)), 5.25);
         check("anything right next to you still notices", dev.primordia.core.companion.StealthRules.spotRange(16, 0.08) == 2.0);
 
         var S = dev.primordia.core.companion.StealthRules.Change.class;
