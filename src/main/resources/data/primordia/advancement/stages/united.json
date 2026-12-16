@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:species_banner"
+    },
+    "title": "The Tribe Stands",
+    "description": "Finish the Tribe stage",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "primordia:stages/founded"
+}

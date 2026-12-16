@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:totem"
+    },
+    "title": "A Tribe Is Born",
+    "description": "Found a tribe at a Totem",
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "primordia:stages/ready"
+}
