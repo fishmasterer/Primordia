@@ -119,6 +119,17 @@ public final class SeaLifeGameTests {
         done(helper, p);
     }
 
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void openWaterWithoutPlantsStillFeeds(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)));
+        for (int i = 0; i < 12; i++) dev.primordia.neoforge.tidepool.DriftFood.shed(p);
+        int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(10), m -> !m.isMeat()).size();
+        helper.assertTrue(bits >= FeedingSpots.OPEN_WATER_MIN, "Plankton keeps a few plant bits in reach: " + bits);
+        done(helper, p);
+    }
+
     // Its own batch: the spot is placed up to 20 blocks away, past this test's arena.
     @GameTest(template = "floor", batch = "sea_life_spot")
     public static void aFeedingSpotAppearsAndHoldsFood(GameTestHelper helper) {
@@ -132,7 +143,8 @@ public final class SeaLifeGameTests {
             Vec3 c = FeedingSpot.centre(p);
             helper.assertTrue(c != null, "A spot was placed");
             double d = c.distanceTo(p.position());
-            helper.assertTrue(d >= FeedingSpots.MIN_DISTANCE - 1.5 && d <= FeedingSpots.MAX_DISTANCE + 1.5, "A short swim away: " + d);
+            int step = TidePool.data(p).step();
+            helper.assertTrue(d >= FeedingSpots.minDistance(step) - 1.5 && d <= FeedingSpots.maxDistance(step) + 1.5, "A short swim away: " + d);
             int food = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, net.minecraft.world.phys.AABB.ofSize(c, 5, 5, 5)).size();
             helper.assertTrue(food >= 3, "Food gathers at the spot: " + food);
             done(helper, p);

@@ -71,6 +71,29 @@ public final class FeedingSpots {
         return null;
     }
 
+    /**
+     * Plant bits always kept around a Spawnling in open water, and the chance per shed of one more plankton bit
+     * once there are that many. The cell stage never leaves you without floating food; neither does the sea.
+     */
+    public static final int OPEN_WATER_MIN = 5;
+    public static final double PLANKTON_CHANCE = 0.35;
+
+    /** Chance this shed adds a plankton bit, with this many plant bits already around the Spawnling. */
+    public static double planktonChance(int plantBitsNearby) {
+        return plantBitsNearby < OPEN_WATER_MIN ? 1.0 : PLANKTON_CHANCE;
+    }
+
+    /** Hatchlings (below this step) get their feeding spot closer, between these distances, so the first meal is near. */
+    public static final int YOUNG_STEP = 2, YOUNG_MIN_DISTANCE = 6, YOUNG_MAX_DISTANCE = 12;
+
+    public static int minDistance(int step) {
+        return step < YOUNG_STEP ? YOUNG_MIN_DISTANCE : MIN_DISTANCE;
+    }
+
+    public static int maxDistance(int step) {
+        return step < YOUNG_STEP ? YOUNG_MAX_DISTANCE : MAX_DISTANCE;
+    }
+
     /** Plant bits a kelp bed sheds at once when the Spawnling's surroundings show this many food plants. */
     public static int bedShed(int plantsFound) {
         return Math.max(0, Math.min(BED_SHED_MAX, plantsFound));

@@ -41,8 +41,8 @@ public final class DriftFood {
 
     /** How often each Spawnling's surroundings shed food, how far, and how many bits may be around it at once. */
     static final int SHED_TICKS = 30, SHED_RANGE = 6, MAX_NEARBY = 10;
-    /** Chance per shed that open water without plants still gives a plankton bit. */
-    static final double PLANKTON_CHANCE = 0.3;
+    /** How far below the Spawnling shedding looks for food plants, so kelp on a deep seabed still feeds it. */
+    static final int SHED_BELOW = 6;
     /** Hunger from one bit. */
     static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
     /** Meat bits a fish, squid or micro-swimmer leaves when a Spawnling kills it near you. */
@@ -84,16 +84,22 @@ public final class DriftFood {
         BlockPos at = p.blockPosition();
         java.util.List<BlockPos> plants = new java.util.ArrayList<>();
         for (int i = 0; i < 10; i++) {
-            BlockPos b = at.offset(rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE, rng.nextInt(5) - 2, rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE);
+            BlockPos b = at.offset(rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE, rng.nextInt(SHED_BELOW + 3) - SHED_BELOW, rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE);
             if (level.getFluidState(b).is(FluidTags.WATER) && isFoodPlant(level.getBlockState(b))) plants.add(b);
         }
         int n = Math.min(FeedingSpots.bedShed(plants.size()), MAX_NEARBY - nearby);
         for (int i = 0; i < n; i++)
             spawn(level, Vec3.atCenterOf(plants.get(i)).add(rng.nextDouble() * 0.4 - 0.2, 0.2, rng.nextDouble() * 0.4 - 0.2), false);
         if (n > 0) return;
-        if (rng.nextDouble() < PLANKTON_CHANCE) {
-            BlockPos b = at.offset(rng.nextInt(7) - 3, rng.nextInt(3) - 1, rng.nextInt(7) - 3);
-            if (level.getFluidState(b).is(FluidTags.WATER)) spawn(level, Vec3.atCenterOf(b), false);
+        // Open water: plankton, and never too little of it. Like the cell stage's sea of floating plant bits, a
+        // Spawnling far above the seabed (a deep or wide ocean) always has a few bits within reach.
+        int plantBits = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4), m -> !m.isMeat()).size();
+        if (rng.nextDouble() >= FeedingSpots.planktonChance(plantBits)) return;
+        for (int i = 0; i < 4; i++) {
+            BlockPos b = at.offset(rng.nextInt(9) - 4, rng.nextInt(3) - 1, rng.nextInt(9) - 4);
+            if (!level.getFluidState(b).is(FluidTags.WATER)) continue;
+            spawn(level, Vec3.atCenterOf(b).add(rng.nextDouble() * 0.6 - 0.3, rng.nextDouble() * 0.6 - 0.3, rng.nextDouble() * 0.6 - 0.3), false);
+            return;
         }
     }
 

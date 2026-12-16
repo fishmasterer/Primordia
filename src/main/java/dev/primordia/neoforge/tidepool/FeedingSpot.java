@@ -118,7 +118,8 @@ public final class FeedingSpot {
         if (kind == null) return null;
         for (int i = 0; i < 12; i++) {
             double a = rng.nextDouble() * Math.PI * 2;
-            double d = FeedingSpots.MIN_DISTANCE + rng.nextDouble() * (FeedingSpots.MAX_DISTANCE - FeedingSpots.MIN_DISTANCE);
+            int step = TidePool.data(p).step();
+            double d = FeedingSpots.minDistance(step) + rng.nextDouble() * (FeedingSpots.maxDistance(step) - FeedingSpots.minDistance(step));
             BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
             if (!water(level, b) || !water(level, b.above()) || !water(level, b.north()) || !water(level, b.south())
                     || !water(level, b.east()) || !water(level, b.west())) continue;

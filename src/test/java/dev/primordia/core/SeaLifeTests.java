@@ -117,6 +117,9 @@ public final class SeaLifeTests {
         check("a thick kelp bed sheds more than one plant", FeedingSpots.bedShed(1) == 1 && FeedingSpots.bedShed(5) == FeedingSpots.BED_SHED_MAX && FeedingSpots.bedShed(0) == 0);
         check("a spot moves on when old, eaten out or left behind", FeedingSpots.spent(FeedingSpots.LIFE_TICKS, 0, 5)
                 && FeedingSpots.spent(0, FeedingSpots.FOOD_TOTAL, 5) && FeedingSpots.spent(0, 0, 100) && !FeedingSpots.spent(10, 3, 15));
+        check("open water always keeps a few plant bits in reach", FeedingSpots.planktonChance(0) == 1.0
+                && FeedingSpots.planktonChance(FeedingSpots.OPEN_WATER_MIN - 1) == 1.0 && FeedingSpots.planktonChance(FeedingSpots.OPEN_WATER_MIN) < 0.5);
+        check("a hatchling's first spot is close", FeedingSpots.maxDistance(0) < FeedingSpots.maxDistance(3) && FeedingSpots.minDistance(1) <= 6);
         check("a spot is worth more than the drift around you", FeedingSpots.FOOD_HELD * TidePoolRules.PLANT_GROWTH >= 20);
     }
 
