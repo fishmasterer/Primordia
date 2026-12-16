@@ -32,6 +32,7 @@ public final class TribeTests {
         chiefCopy();
         cardsAndFoodValue();
         foundingSteps();
+        combat();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -240,5 +241,24 @@ public final class TribeTests {
         check("14 latched: only the last rival is left " + lg, lg.size() == 1 && lg.get(0).text().startsWith("Win the rival"));
         var ready = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 3, 3);
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
+    }
+
+    static void combat() {
+        var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
+        check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
+        check("fully trained kin have 90%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) + 0.10) < 1e-9);
+        check("a skilled hunter with a spear hits 40% harder",
+                Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, true) - 0.40) < 1e-9);
+        check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, false) + 0.25) < 1e-9);
+        check("gatherers get no fighting bonus", dev.primordia.core.tribe.TribeCombatRules.attackDelta("gatherer", 1.5, true) == 0);
+        check("the shield gives guards armour only", dev.primordia.core.tribe.TribeCombatRules.armour("guard", true) == 4
+                && dev.primordia.core.tribe.TribeCombatRules.armour("guard", false) == 0 && dev.primordia.core.tribe.TribeCombatRules.armour("hunter", true) == 0);
+        Tribe t = fresh(0);
+        UUID guard = UUID.randomUUID(), comp = UUID.randomUUID(), older = UUID.randomUUID(), younger = UUID.randomUUID();
+        t = t.join(guard, TribeMember.Kind.KIN, 14).join(comp, TribeMember.Kind.COMPANION, 14).join(older, TribeMember.Kind.KIN, 14)
+                .join(younger, TribeMember.Kind.KIN, 14).withRole(guard, "guard").withRole(older, "gatherer").withRole(younger, "builder");
+        check("no Den, no healer", dev.primordia.core.tribe.TribeCombatRules.healer(t).isEmpty());
+        Tribe den = withDens(t, 1);
+        check("the healer is the oldest kin not fighting", dev.primordia.core.tribe.TribeCombatRules.healer(den).equals(Optional.of(older)));
     }
 }
