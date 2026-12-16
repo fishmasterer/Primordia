@@ -61,6 +61,16 @@ public final class JournalGuide {
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
                     "Press [key:team] to see your team or leave it.")),
+            new Page("growing", "Growing stronger", List.of(
+                    "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
+                    "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
+                    "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
+                    "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
+            new Page("apex", "The apex", List.of(
+                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a badlands lair.",
+                    "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
+                    "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
+                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem near your Nest and use it to found your tribe. Founding costs 300 DNA, so save some first.",
@@ -77,6 +87,24 @@ public final class JournalGuide {
                     "Other tribes live nearby. When yours reaches 8 members, more rivals come out.",
                     "Win each rival your own way: raid it, trade with it, or beat its trials.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
+            new Page("town", "Founding a town", List.of(
+                    "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
+                    "Place it on your tribe's land and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
+                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
+            new Page("goods", "Materials and wealth", List.of(
+                    "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
+                    "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
+                    "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
+                    "Materials and wealth pay for buildings and for ringing the bell to level up.")),
+            new Page("building", "Growing your town", List.of(
+                    "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
+                    "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
+                    "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
+                    "Levels, citizens, districts and landmarks turn a village into a town and then a city.")),
+            new Page("cities", "Rival cities", List.of(
+                    "Use your Atlas to see the rival cities around your town: 7 for a solo player, 2 more for each extra team member. Sneak-use it to survey for a resource node, and claim one with a Claim Post.",
+                    "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Kindred). Force: lay siege (Occupied).",
+                    "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: your creature and what to do next. Pack: your companions. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
 

@@ -982,17 +982,68 @@ public class JournalScreen extends Screen {
             y = drawWrapped(g, p.note(), x, y, w, T.text()) + 3;
         }
         var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).orElse(null);
+        int bottom = frame().bottom() - 8;
         if (def != null) {
-            String gives = gives(def);
-            if (!gives.isEmpty()) {
-                g.drawString(font, Tidepool.tr("journal.parts.gives"), x, y, T.head(), false);
-                y += 10;
-                y = drawWrapped(g, gives, x, y, w, T.text()) + 3;
+            // Stats as icon chips, as on the You page.
+            int cx = x;
+            String[] icons = {"health", "speed", "attack", "armour", "senses", "jump"};
+            var st = def.stats();
+            double[] v = {st.health(), st.speed() / 0.22 * 100, st.attack(), st.defence(), st.perception(), st.jump()};
+            String[] fmt = {"%+.0f", "%+.0f%%", "%+.1f", "%+.0f", "%+.0f", "%+.2f"};
+            boolean anyStat = false;
+            for (int i = 0; i < icons.length; i++) {
+                if (Math.abs(v[i]) < 1e-6) continue;
+                String text = String.format(java.util.Locale.ROOT, fmt[i], v[i]);
+                int cw = font.width(text) + 12;
+                if (cx + cw > x + w) { cx = x; y += 11; }
+                Tidepool.icon(g, icons[i], cx, y - 1);
+                g.drawString(font, text, cx + 10, y, v[i] < 0 ? BAD_INK : GOOD_INK, false);
+                cx += cw + 4;
+                anyStat = true;
             }
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.cost", def.cost(), def.complexity()), w), x, y, T.muted(), false);
-            y += 11;
+            if (anyStat) y += 12;
+            // Each ability with what it does, and the key it unlocks.
+            List<String> abilities = new ArrayList<>(def.abilities());
+            java.util.Collections.sort(abilities);
+            for (String a : abilities) {
+                if (y + 9 > bottom) break;
+                var ab = dev.primordia.core.companion.Abilities.REGISTRY.get(a).orElse(null);
+                String name = ab != null ? ab.name() : a.substring(a.indexOf(':') + 1).replace('_', ' ');
+                String text = name + ": " + (ab != null ? ab.description() : "");
+                for (var act : dev.primordia.core.companion.Abilities.active())
+                    if (act.requires.equals(a) && act.key < ABILITY_KEY.length)
+                        text += " " + Tidepool.tr("journal.parts.unlocks", act.displayName, ClientJournal.keyName(ABILITY_KEY[act.key]));
+                y = drawClipped(g, text, x, y, w, T.text(), bottom) + 1;
+            }
+            if (def.diet() != dev.primordia.core.progress.Diet.NONE && y + 9 <= bottom)
+                y = drawClipped(g, Tidepool.tr("journal.parts.diet." + def.diet().id()), x, y, w, T.text(), bottom) + 1;
+            if (!def.display().isNone() && y + 9 <= bottom) {
+                String d = def.display().type();
+                d = d.substring(d.indexOf(':') + 1);
+                y = drawClipped(g, Tidepool.tr("journal.parts.display", Tidepool.tr("journal.parts.display." + d), def.display().power()), x, y, w, T.text(), bottom) + 1;
+            }
+            if (y + 9 <= bottom) {
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.cost", def.cost(), def.complexity()), w), x, y + 2, T.muted(), false);
+                y += 13;
+            }
         }
-        if (p.found()) drawWrapped(g, Tidepool.tr("journal.parts.use"), x, y, w, T.muted());
+        if (p.found() && y + 9 <= bottom) {
+            var you = ClientForms.self().map(f -> f.genome).orElse(null);
+            boolean wearing = you != null && you.parts().stream().anyMatch(pp -> pp.partId().equals(p.id()));
+            drawClipped(g, Tidepool.tr(wearing ? "journal.parts.wearing" : "journal.parts.use"), x, y, w, T.muted(), bottom);
+        }
+    }
+
+    private static final String[] ABILITY_KEY = {"ability1", "ability2", "ability3", "ability4"};
+
+    /** Wrapped text that stops at {@code bottom}. */
+    private int drawClipped(GuiGraphics g, String text, int x, int y, int w, int colour, int bottom) {
+        for (FormattedCharSequence line : font.split(FormattedText.of(text), w)) {
+            if (y + 9 > bottom) break;
+            g.drawString(font, line, x, y, colour, false);
+            y += 10;
+        }
+        return y;
     }
 
     /** "Attack +1.0, Speed -5%. Bite. Diet: carnivore" from a part's numbers. */
