@@ -338,12 +338,23 @@ public final class Tribes {
 
     // ---- food -------------------------------------------------------------------------------------------------
 
-    /** Stores food points at a founded Totem; returns how many fit. */
     /** Food points the tribe's store still has room for. */
     public static int foodRoom(MinecraftServer server, UUID tribeId) {
         return TribeSavedData.get(server).get(tribeId).map(t -> t.foodCap() - t.food()).orElse(0);
     }
 
+    /** Removes up to {@code points} food from a tribe (rival raiders) and returns how much was taken. */
+    public static int takeFood(MinecraftServer server, UUID tribeId, int points) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId);
+        if (t.isEmpty()) return 0;
+        Tribe after = t.get().takeFood(points);
+        int taken = t.get().food() - after.food();
+        if (taken > 0) data.put(after);
+        return taken;
+    }
+
+    /** Stores food points at a founded Totem; returns how many fit. */
     public static int storeFood(MinecraftServer server, UUID tribeId, int points) {
         TribeSavedData data = TribeSavedData.get(server);
         Optional<Tribe> t = data.get(tribeId);
