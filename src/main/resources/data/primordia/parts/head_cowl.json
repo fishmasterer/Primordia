@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/head_cowl",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 30,
+ "reach": 0.3,
+ "stats": {
+  "defence": 1,
+  "perception": 1
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_forest"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

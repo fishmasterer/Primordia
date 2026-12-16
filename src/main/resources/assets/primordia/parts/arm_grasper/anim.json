@@ -4,43 +4,43 @@
   "animation.primordia.arm_grasper.grip": {
    "animation_length": 1.0,
    "bones": {
-    "grip_0": {
+    "grip_0_0": {
      "rotation": {
       "0.00": [
-       5,
+       0,
        0,
        0
       ],
       "1.00": [
-       85,
+       50,
        0,
        0
       ]
      }
     },
-    "grip_1": {
+    "grip_1_0": {
      "rotation": {
       "0.00": [
-       10,
+       0,
        0,
        0
       ],
       "1.00": [
-       85,
+       50,
        0,
        0
       ]
      }
     },
-    "grip_2": {
+    "grip_2_0": {
      "rotation": {
       "0.00": [
-       15,
+       0,
        0,
        0
       ],
       "1.00": [
-       85,
+       50,
        0,
        0
       ]

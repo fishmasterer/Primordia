@@ -53,7 +53,9 @@ public final class JournalCodecs {
             Codec.unboundedMap(Codec.STRING, SPECIES).optionalFieldOf("species", Map.of()).forGetter(Journal::species),
             PARTS.optionalFieldOf("parts", Map.of()).forGetter(Journal::parts),
             DNA.optionalFieldOf("dna_by_source", Map.of()).forGetter(Journal::dnaBySource),
-            Codec.BOOL.optionalFieldOf("book_given", false).forGetter(Journal::bookGiven)
+            Codec.BOOL.optionalFieldOf("book_given", false).forGetter(Journal::bookGiven),
+            Codec.STRING.listOf().<java.util.Set<String>>xmap(java.util.Set::copyOf, java.util.List::copyOf)
+                    .optionalFieldOf("seen", java.util.Set.of()).forGetter(Journal::seen)
     ).apply(i, Journal::new));
 
     /** The saved journal, with its save version (see {@link dev.primordia.neoforge.save.SaveFormats#JOURNAL}). */

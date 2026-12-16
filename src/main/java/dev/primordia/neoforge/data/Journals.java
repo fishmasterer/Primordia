@@ -4,6 +4,7 @@ import dev.primordia.core.journal.Journal;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.core.journal.PartFind;
 import dev.primordia.neoforge.Primordia;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
@@ -70,19 +71,85 @@ public final class Journals {
                 .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p))
                 .withGoal(goalPlace(p))
                 .withRoad(road(p))
-                .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p));
+                .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p))
+                .withCatalogue(catalogue(p));
+    }
+
+    /** Native designs by world seed, biome and index; each is generated once (they never change for a world). */
+    private static final java.util.Map<String, dev.primordia.core.genome.Genome> NATIVES = java.util.Collections.synchronizedMap(
+            new java.util.LinkedHashMap<>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(java.util.Map.Entry<String, dev.primordia.core.genome.Genome> e) {
+                    return size() > 600;
+                }
+            });
+
+    /** The species catalogue: the native species of every overworld biome you visited, and anything met or seen elsewhere. */
+    static List<JournalPages.CatalogueEntry> catalogue(ServerPlayer p) {
+        Journal j = get(p);
+        ServerLevel overworld = p.server.overworld();
+        var biomes = overworld.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        List<JournalPages.CatalogueEntry> natives = new java.util.ArrayList<>();
+        for (String biomeId : new java.util.TreeSet<>(Evolution.get(p).visitedBiomes())) {
+            var loc = net.minecraft.resources.ResourceLocation.tryParse(biomeId);
+            if (loc == null) continue;
+            var holder = biomes.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, loc));
+            if (holder.isEmpty() || !holder.get().is(net.minecraft.tags.BiomeTags.IS_OVERWORLD)) continue;
+            String pretty = loc.getPath().replace('_', ' ');
+            for (int i = 0; i < dev.primordia.neoforge.progress.WildSpawns.SPECIES_PER_BIOME; i++) {
+                int index = i;
+                var g = NATIVES.computeIfAbsent(overworld.getSeed() + "/" + biomeId + "/" + i,
+                        k -> dev.primordia.neoforge.progress.WildSpawns.designFor(overworld, biomeId, holder.get(), index));
+                natives.add(new JournalPages.CatalogueEntry(g.id().toString(), g.name(), pretty, JournalPages.Known.UNKNOWN, java.util.Optional.of(g)));
+            }
+        }
+        // Met or seen species that aren't native to a visited biome: wild player designs, or seen across a border.
+        java.util.Map<String, JournalPages.CatalogueEntry> elsewhere = new java.util.HashMap<>();
+        var registry = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server);
+        java.util.Set<String> known = new java.util.HashSet<>(j.species().keySet());
+        known.addAll(j.seen());
+        for (String id : known) {
+            var sp = registry.find(id);
+            var rec = j.species().get(id);
+            String name = rec != null ? rec.name() : sp.map(dev.primordia.core.species.Species::name).orElse("");
+            elsewhere.put(id, new JournalPages.CatalogueEntry(id, name, "", JournalPages.Known.UNKNOWN,
+                    sp.map(dev.primordia.core.species.Species::body)));
+        }
+        return JournalPages.catalogue(natives, elsewhere, j);
+    }
+
+    /** How near a wild creature must come to be "seen" in the catalogue. */
+    static final double SEE_RANGE = 20;
+
+    /** Every couple of seconds: species near you that you haven't met become "seen" (a silhouette in the catalogue). */
+    public static void spotTick(ServerPlayer p) {
+        Journal j = get(p);
+        java.util.Set<String> spotted = new java.util.HashSet<>();
+        for (var c : p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
+                p.getBoundingBox().inflate(SEE_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
+            String id = dev.primordia.neoforge.social.Social.species(c);
+            if (!id.isEmpty() && !j.hasMet(id) && !j.hasSeen(id)) spotted.add(id);
+        }
+        if (!spotted.isEmpty()) update(p, jj -> {
+            for (String id : spotted) jj = jj.see(id);
+            return jj;
+        });
     }
 
     /** Where the Goal Scent would lead now, for the You page's compass (only in the Creature stage, where the scent works). */
     static JournalPages.GoalPlace goalPlace(ServerPlayer p) {
+        String tracking = dev.primordia.neoforge.progress.GoalScent.tracked(p);
+        var tracked = dev.primordia.neoforge.progress.GoalScent.trackedTarget(p);
+        if (tracked != null) return new JournalPages.GoalPlace(true, tracked.pos().getX(), tracked.pos().getY(), tracked.pos().getZ(),
+                tracked.what(), "social", tracking);
         if (!dev.primordia.neoforge.progress.LoopGoals.inCreatureStage(p) || !dev.primordia.neoforge.form.Forms.isEvolved(p))
-            return JournalPages.GoalPlace.NONE;
+            return JournalPages.GoalPlace.NONE.withTracking(tracking);
         for (dev.primordia.core.progress.CreatureGoals.Goal g : dev.primordia.neoforge.progress.LoopGoals.goals(p)) {
             var t = dev.primordia.neoforge.progress.GoalScent.targetFor(p, g);
             if (t != null) return new JournalPages.GoalPlace(true, t.pos().getX(), t.pos().getY(), t.pos().getZ(), t.what(),
-                    JournalPages.GoalPlace.lessonFor(g.where().name()));
+                    JournalPages.GoalPlace.lessonFor(g.where().name()), tracking);
         }
-        return JournalPages.GoalPlace.NONE;
+        return JournalPages.GoalPlace.NONE.withTracking(tracking);
     }
 
     /** The road out of the player's current stage: Creature to Tribe, or Tribe to Civilization. */

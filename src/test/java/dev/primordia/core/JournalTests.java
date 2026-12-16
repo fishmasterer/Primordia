@@ -31,6 +31,7 @@ public final class JournalTests {
         stageRoadsLeadOut();
         goalPlaceSaysWhere();
         youPageKeysExist();
+        catalogueShowsOnlyWhatYouKnow();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -252,6 +253,30 @@ public final class JournalTests {
         for (String k : List.of("you.tab", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
             keys.add("journal." + k);
         for (String k : keys) check("lang has " + k, lang.contains("\"primordia.ui." + k + "\""));
+    }
+
+    static void catalogueShowsOnlyWhatYouKnow() {
+        Journal j = Journal.EMPTY.see("b").meet("a", "Plains grazer", 3);
+        check("seeing a met species changes nothing", j.see("a") == j);
+        check("seen", j.hasSeen("b") && !j.hasSeen("a"));
+        check("meeting clears seen", !j.meet("b", "Reed skitter", 4).hasSeen("b"));
+        var natives = List.of(
+                new JournalPages.CatalogueEntry("a", "Wild a", "plains", JournalPages.Known.UNKNOWN, java.util.Optional.empty()),
+                new JournalPages.CatalogueEntry("b", "Secret b", "swamp", JournalPages.Known.UNKNOWN, java.util.Optional.empty()),
+                new JournalPages.CatalogueEntry("c", "Secret c", "badlands", JournalPages.Known.UNKNOWN, java.util.Optional.empty()));
+        var elsewhere = Map.of("a", new JournalPages.CatalogueEntry("a", "dup", "", JournalPages.Known.UNKNOWN, java.util.Optional.empty()),
+                "d", new JournalPages.CatalogueEntry("d", "Player line", "", JournalPages.Known.UNKNOWN, java.util.Optional.empty()));
+        var cat = JournalPages.catalogue(natives, elsewhere, j);
+        check("no duplicates", cat.size() == 4);
+        check("met first, with the journal's name", cat.get(0).id().equals("a") && cat.get(0).known() == JournalPages.Known.MET
+                && cat.get(0).name().equals("Plains grazer") && cat.get(0).biome().equals("plains"));
+        check("seen next", cat.get(1).id().equals("b") && cat.get(1).known() == JournalPages.Known.SEEN);
+        var unknown = cat.stream().filter(e -> e.id().equals("c")).findFirst().orElseThrow();
+        check("unknown hides its name", unknown.known() == JournalPages.Known.UNKNOWN && unknown.name().isEmpty() && unknown.body().isEmpty());
+        check("unknown keeps its biome", unknown.biome().equals("badlands"));
+        check("species in the met list", new JournalPages.Snapshot(List.of(new JournalPages.SpeciesRow("a", "Plains grazer", 10,
+                Reputation.band(10), 1, 0, 3)), List.of(), List.of(), JournalPages.progress(Journal.EMPTY, 0, Map.of(), List.of(), Set.of()))
+                .met("a").isPresent());
     }
 
     static void near(String name, double actual, double expected) {

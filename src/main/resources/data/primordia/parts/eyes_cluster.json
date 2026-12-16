@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/eyes_cluster",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 40,
+ "reach": 0.12,
+ "stats": {
+  "perception": 5
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_jungle"
+ }
+}

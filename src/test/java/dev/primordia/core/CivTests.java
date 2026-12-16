@@ -6,6 +6,10 @@ import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.CitySize;
+
 import java.util.Map;
 
 /** Dependency-free checks for the Civilization stage's rules ({@code core.civ}). Run with {@code ./gradlew civTests}. */
@@ -27,6 +31,8 @@ public final class CivTests {
         atlasView();
         tradeRoute();
         tradeContracts();
+        guardRules();
+        siegeRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -528,5 +534,59 @@ public final class CivTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+    static void guardRules() {
+        check("a shield makes a warden, high post or not",
+                GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
+        check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
+                && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
+        check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
+        check("wardens are tough and slow, brawlers fast",
+                GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
+        check("the leash doubles on alarm", GuardRules.leash(false) == 12 && GuardRules.leash(true) == 24);
+        check("falling back moves one line in and stops at the bell",
+                GuardRules.fallBack(GuardRules.Line.WALL) == GuardRules.Line.GATE && GuardRules.fallBack(GuardRules.Line.BELL) == GuardRules.Line.BELL);
+        check("a guard falls back at 30% health", GuardRules.fallsBack(6, 20) && !GuardRules.fallsBack(7, 20) && !GuardRules.fallsBack(0, 0));
+        java.util.UUID a = java.util.UUID.randomUUID(), b = java.util.UUID.randomUUID(), c = java.util.UUID.randomUUID();
+        var foes = java.util.List.of(new GuardRules.Foe(a, GuardRules.Doing.FIGHTING, 2, false),
+                new GuardRules.Foe(b, GuardRules.Doing.WORKING_OBJECTIVE, 10, false),
+                new GuardRules.Foe(c, GuardRules.Doing.WORKING_OBJECTIVE, 1, true));
+        check("a guard takes whoever works the gate first, never a protected player",
+                GuardRules.pick(foes, Map.of()).get().id().equals(b));
+        check("no more than 3 guards on one attacker", GuardRules.pick(foes, Map.of(b, 3)).get().id().equals(a)
+                && GuardRules.pick(foes, Map.of(a, 3, b, 3)).isEmpty());
+        check("a walled garrison splits in thirds, the square keeping the rest",
+                GuardRules.split(7, true).equals(new GuardRules.Split(2, 2, 3)) && GuardRules.split(7, true).total() == 7);
+        check("no wall: the whole garrison holds the square", GuardRules.split(5, false).equals(new GuardRules.Split(0, 0, 5)));
+        check("one guard stands down per 25 loyalty, never more than there are",
+                GuardRules.standingDown(60, 6) == 2 && GuardRules.standingDown(500, 3) == 3 && GuardRules.standingDown(-30, 3) == 0);
+        check("the militia is half the garrison", GuardRules.militia(7) == 3);
+    }
+
+    static void siegeRules() {
+        check("a gate on foot: 2 min palisade, 4 min stone", SiegeRules.gateOnFoot(false) == 2400 && SiegeRules.gateOnFoot(true) == 4800);
+        check("a ram opens a gate four times faster", SiegeRules.gateWithRam(false) * 4 == SiegeRules.gateOnFoot(false)
+                && SiegeRules.gateWithRam(true) * 4 == SiegeRules.gateOnFoot(true));
+        double g = 0;
+        for (int i = 0; i < SiegeRules.gateWithRam(false); i++) g = SiegeRules.gateTick(g, false, false, true);
+        check("a ram fills a palisade gate in 30 s", g > 0.999);
+        check("an unworked gate keeps its progress", SiegeRules.gateTick(0.4, true, false, false) == 0.4);
+        check("the square takes 3/4/5 minutes by size", SiegeRules.hold(CitySize.VILLAGE) == 3600
+                && SiegeRules.hold(CitySize.TOWN) == 4800 && SiegeRules.hold(CitySize.CITY) == 6000);
+        double m = 0;
+        for (int i = 0; i < SiegeRules.hold(CitySize.TOWN); i++) m = SiegeRules.meterTick(m, CitySize.TOWN, true, false, false, false);
+        check("a clean hold fills the meter in time", m > 0.999);
+        check("a defender in the square pauses it", SiegeRules.meterTick(0.5, CitySize.TOWN, true, true, false, false) == 0.5);
+        check("an empty square drains at twice the rate",
+                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 2.0 / 4800)) < 1e-9);
+        check("a watching catapult stops the drain", SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, true) == 0.5);
+        check("a large body fills faster",
+                SiegeRules.meterTick(0, CitySize.CITY, true, false, true, false) > SiegeRules.meterTick(0, CitySize.CITY, true, false, false, false));
+        check("half the meter rallies the militia, a full one calls the captain",
+                SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
+                        && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
+        check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        check("the winner takes a fifth of the stockpile, nothing from a hermit",
+                SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
     }
 }

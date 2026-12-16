@@ -9,6 +9,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.EditHistory;
 import dev.primordia.core.genome.EditorGeometry;
 import dev.primordia.core.genome.Genome;
@@ -419,6 +420,9 @@ public class EditorScreen extends Screen {
 
     private static String degrees(double v) { return String.format(Locale.ROOT, "%+.0f\u00B0", v); }
 
+    /** Height of the body build rows (torso depth; head width and height) under Length and Thickness. */
+    private static final int BUILD_ROWS = 36;
+
     private void buildRightPanel() {
         int x = rightX, w = rightW, y = 20;
         EditBox name = new EditBox(font, x, y, w, 16, Component.literal(Tidepool.tr("editor.name")));
@@ -435,6 +439,17 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, y, w, 16, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
                 v -> draft = GenomeEdits.reshape(draft, draft.spineLength(), v)));
+        y += 18;
+        // The body build: how deep the torso is against its width, and the head's own width and height.
+        BodyBuild build = draft.build();
+        addRenderableWidget(new ValueSlider(x, y, w, 16, Tidepool.tr("editor.depth"), BodyBuild.MIN_DEPTH, BodyBuild.MAX_DEPTH,
+                build.depth(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withDepth(v))));
+        y += 18;
+        int halfB = (w - 4) / 2;
+        addRenderableWidget(new ValueSlider(x, y, halfB, 16, Tidepool.tr("editor.head_wide"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
+                build.headWide(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadWide(v))));
+        addRenderableWidget(new ValueSlider(x + halfB + 4, y, halfB, 16, Tidepool.tr("editor.head_tall"), BodyBuild.MIN_HEAD, BodyBuild.MAX_HEAD,
+                build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))));
         y += 20;
 
         int third = (w - 4) / 3;
@@ -554,7 +569,7 @@ public class EditorScreen extends Screen {
     }
 
     private void renderPaintSwatches(GuiGraphics g) {
-        int x = rightX, w = rightW, y = 20 + 20 + 18 + 20 + 17;
+        int x = rightX, w = rightW, y = 20 + 20 + 18 + BUILD_ROWS + 20 + 17;
         int third = (w - 4) / 3;
         int[] cols = {draft.paint().base(), draft.paint().accent(), draft.paint().detail()};
         for (int i = 0; i < 3; i++) {
@@ -567,7 +582,7 @@ public class EditorScreen extends Screen {
     private static final double[] STAT_MAX = {60, 0.5, 20, 15, 24, 1.2};
 
     private void renderStats(GuiGraphics g) {
-        int x = rightX, w = rightW, y = 20 + 20 + 18 + 20 + 26;
+        int x = rightX, w = rightW, y = 20 + 20 + 18 + BUILD_ROWS + 20 + 26;
         CreatureProfile before = StatCalculator.profile(original, PartDataLoader.INSTANCE);
         CreatureProfile now = StatCalculator.profile(draft, PartDataLoader.INSTANCE);
         double[] b = values(before.stats()), n = values(now.stats());

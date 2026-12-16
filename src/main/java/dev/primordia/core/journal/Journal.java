@@ -2,7 +2,9 @@ package dev.primordia.core.journal;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * A player's creature journal: species met, befriended and hunted, how each part was found and DNA earned by
@@ -13,24 +15,44 @@ import java.util.Map;
  * @param parts       how each found part was found, by part id (starter parts are not recorded)
  * @param dnaBySource lifetime DNA earned from each source
  * @param bookGiven   whether the player has been given the journal book on first hatch
+ * @param seen        species ids spotted nearby but not met yet (0.17.5): the catalogue shows their silhouette
  */
 public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
-                      boolean bookGiven) {
-    public static final Journal EMPTY = new Journal(Map.of(), Map.of(), Map.of(), false);
+                      boolean bookGiven, Set<String> seen) {
+    public static final Journal EMPTY = new Journal(Map.of(), Map.of(), Map.of(), false, Set.of());
 
     public Journal {
         species = Map.copyOf(species);
         parts = Map.copyOf(parts);
         dnaBySource = dnaBySource.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(dnaBySource));
+        seen = seen == null ? Set.of() : Set.copyOf(seen);
+    }
+
+    public Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource,
+                   boolean bookGiven) {
+        this(species, parts, dnaBySource, bookGiven, Set.of());
     }
 
     public Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> parts, Map<DnaSource, Integer> dnaBySource) {
-        this(species, parts, dnaBySource, false);
+        this(species, parts, dnaBySource, false, Set.of());
+    }
+
+    /** Whether a species has been spotted (and not met yet). */
+    public boolean hasSeen(String speciesId) {
+        return seen.contains(speciesId);
+    }
+
+    /** Records a species spotted nearby. A species already met or seen changes nothing. */
+    public Journal see(String speciesId) {
+        if (speciesId == null || speciesId.isEmpty() || species.containsKey(speciesId) || seen.contains(speciesId)) return this;
+        Set<String> s = new HashSet<>(seen);
+        s.add(speciesId);
+        return new Journal(species, parts, dnaBySource, bookGiven, s);
     }
 
     /** Marks the book as given. Returns this journal if it already was. */
     public Journal giveBook() {
-        return bookGiven ? this : new Journal(species, parts, dnaBySource, true);
+        return bookGiven ? this : new Journal(species, parts, dnaBySource, true, seen);
     }
 
     public boolean hasMet(String speciesId) {
@@ -42,7 +64,9 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (speciesId == null || speciesId.isEmpty() || species.containsKey(speciesId)) return this;
         Map<String, SpeciesRecord> m = new HashMap<>(species);
         m.put(speciesId, new SpeciesRecord(name, day, 0, 0));
-        return new Journal(m, parts, dnaBySource, bookGiven);
+        Set<String> s = new HashSet<>(seen);
+        s.remove(speciesId);
+        return new Journal(m, parts, dnaBySource, bookGiven, s);
     }
 
     public Journal befriend(String speciesId, String name, long day) {
@@ -51,7 +75,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         SpeciesRecord r = j.species.get(speciesId);
         Map<String, SpeciesRecord> m = new HashMap<>(j.species);
         m.put(speciesId, r.withBefriended(r.befriended() + 1));
-        return new Journal(m, parts, dnaBySource, bookGiven);
+        return new Journal(m, parts, dnaBySource, bookGiven, j.seen);
     }
 
     public Journal hunt(String speciesId, String name, long day) {
@@ -60,7 +84,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         SpeciesRecord r = j.species.get(speciesId);
         Map<String, SpeciesRecord> m = new HashMap<>(j.species);
         m.put(speciesId, r.withHunted(r.hunted() + 1));
-        return new Journal(m, parts, dnaBySource, bookGiven);
+        return new Journal(m, parts, dnaBySource, bookGiven, j.seen);
     }
 
     /** Settles a species' bond (Allied or Dominated). A species met before keeps its counts. */
@@ -69,7 +93,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (r == null) return this;
         Map<String, SpeciesRecord> m = new HashMap<>(species);
         m.put(speciesId, r.withBond(bond));
-        return new Journal(m, parts, dnaBySource, bookGiven);
+        return new Journal(m, parts, dnaBySource, bookGiven, seen);
     }
 
     /**
@@ -89,7 +113,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;
         Map<String, PartFind> m = new HashMap<>(parts);
         m.put(partId, how);
-        return new Journal(species, m, dnaBySource, bookGiven);
+        return new Journal(species, m, dnaBySource, bookGiven, seen);
     }
 
     public Journal earned(DnaSource source, int amount) {
@@ -97,7 +121,7 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         Map<DnaSource, Integer> m = new EnumMap<>(DnaSource.class);
         m.putAll(dnaBySource);
         m.merge(source, amount, Integer::sum);
-        return new Journal(species, parts, m, bookGiven);
+        return new Journal(species, parts, m, bookGiven, seen);
     }
 
     public Journal earned(String reason, int amount) {

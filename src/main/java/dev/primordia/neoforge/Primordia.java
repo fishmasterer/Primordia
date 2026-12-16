@@ -245,11 +245,13 @@ public final class Primordia {
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.civ.rival.RivalCities.register();
+        dev.primordia.neoforge.civ.influence.Influence.register();
         dev.primordia.neoforge.civ.TownGoodsMap.register(modBus);
         dev.primordia.neoforge.civ.TownBuildings.register(modBus);
         dev.primordia.neoforge.civ.ClaimPosts.register(modBus);
         dev.primordia.neoforge.civ.rival.RivalCityWorld.register(modBus);
         dev.primordia.neoforge.civ.rival.Atlas.register(modBus);
+        dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -339,6 +341,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.UseStyleAbilityPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenJournalPayload.TYPE, dev.primordia.neoforge.network.OpenJournalPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.OpenJournalPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.TrackSpeciesPayload.TYPE, dev.primordia.neoforge.network.TrackSpeciesPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TrackSpeciesPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receive(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,
@@ -471,8 +475,15 @@ public final class Primordia {
                     NestBlock.hatch(c.getSource().getPlayerOrException());
                     return 1;
                 }))
-                .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
-                        dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
+                // Debug: /primordia skip <tide_pool|creature|tribe|civilization> sets the stage up ready to play;
+                // /primordia skip ready_tribe only readies founding and hands over a Totem and Nest.
+                .then(Commands.literal("skip")
+                        .then(Commands.literal("ready_tribe").executes(c ->
+                                dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException())))
+                        .then(Commands.argument("stage", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(dev.primordia.neoforge.stage.StageSkip.TARGETS, b))
+                                .executes(c -> dev.primordia.neoforge.stage.StageSkip.run(c.getSource().getPlayerOrException(),
+                                        StringArgumentType.getString(c, "stage")))))
                 // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
                 .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();

@@ -8,7 +8,8 @@ import java.util.SplittableRandom;
 
 /**
  * A hand-made body plan for wild life, like the creature set a designer would author: the spine's profile and
- * how many legs and extras it carries. A biome's species each get a different plan and are then dressed in that
+ * how many legs and extras it carries. Bodies are a little longer since the part redesign, so heads read smaller
+ * against them. A biome's species each get a different plan and are then dressed in that
  * biome's parts and colours, so the few species living side by side read as different animals, not recolours.
  *
  * @param radii      body radius at evenly spaced points from tail (first) to head (last)
@@ -31,10 +32,10 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
                     1.9, 2.6, 3, 3, 0.3, 0.5, 0.8, 1.0),
             // Short, tall and upright on one pair of legs: a bird or small theropod.
             new BodyPlan("runner", new double[]{0.1, 0.26, 0.34, 0.2}, new double[]{-10, -25, 40, 70},
-                    0.8, 1.2, 1, 1, 0.1, 0.6, 1.0, 1.3),
+                    1.0, 1.4, 1, 1, 0.1, 0.6, 1.0, 1.3),
             // Deep barrel body on two pairs of legs: a cow or deer.
             new BodyPlan("grazer", new double[]{0.2, 0.42, 0.5, 0.4, 0.24}, new double[]{0, -5, 0, 5, 15},
-                    1.3, 1.8, 2, 2, 0.1, 0.5, 0.9, 1.15),
+                    1.6, 2.1, 2, 2, 0.1, 0.5, 0.9, 1.15),
             // Slim and straight: an eel or otter, happiest in the water.
             new BodyPlan("swimmer", new double[]{0.08, 0.18, 0.24, 0.24, 0.18}, new double[]{0, 0, 0, 0, 0},
                     1.7, 2.4, 1, 2, 0.9, 0.6, 0.8, 1.1),
@@ -43,7 +44,7 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
                     0.7, 1.0, 1, 2, 0.2, 0.4, 0.9, 1.2),
             // Broad and heavy, built for armour: a tortoise or ankylosaur.
             new BodyPlan("tank", new double[]{0.25, 0.55, 0.6, 0.48, 0.28}, new double[]{0, 0, -5, 0, 5},
-                    1.4, 1.9, 2, 3, 0.1, 0.9, 0.9, 1.1),
+                    1.6, 2.1, 2, 3, 0.1, 0.9, 0.9, 1.1),
             // Tiny and quick: a mouse or beetle.
             new BodyPlan("critter", new double[]{0.1, 0.18, 0.2, 0.15}, new double[]{0, 0, 5, 10},
                     0.6, 0.9, 2, 3, 0.2, 0.4, 0.6, 0.85),

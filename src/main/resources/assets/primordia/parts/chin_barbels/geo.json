@@ -1,0 +1,221 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.chin_barbels",
+    "texture_width": 32,
+    "texture_height": 16,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "barbel0_0",
+     "parent": "socket",
+     "pivot": [
+      -2,
+      0,
+      0
+     ],
+     "rotation": [
+      14,
+      0,
+      18
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        0.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        4,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "barbel0_1",
+     "parent": "barbel0_0",
+     "pivot": [
+      -2,
+      2.5,
+      0
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -2.5,
+        2.5,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        8,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "barbel1_0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      14,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        0.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        4,
+        1
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "barbel1_1",
+     "parent": "barbel1_0",
+     "pivot": [
+      0,
+      3.5,
+      0
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        3.5,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        12,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "barbel2_0",
+     "parent": "socket",
+     "pivot": [
+      2,
+      0,
+      0
+     ],
+     "rotation": [
+      14,
+      0,
+      -18
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.5,
+        0.0,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        16,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "barbel2_1",
+     "parent": "barbel2_0",
+     "pivot": [
+      2,
+      2.5,
+      0
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.5,
+        2.5,
+        -0.5
+       ],
+       "size": [
+        1,
+        3,
+        1
+       ],
+       "uv": [
+        20,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

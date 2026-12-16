@@ -310,6 +310,7 @@ public final class Goals {
         LoopGoals.tick(player);
         GoalScent.tick(player);
         HerdGrazing.tick(player);
+        dev.primordia.neoforge.data.Journals.spotTick(player);
     }
 
     /** Cleared between game tests. */

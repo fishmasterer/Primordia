@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/head_casque",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 3,
+ "cost": 25,
+ "reach": 0.3,
+ "stats": {
+  "defence": 1
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_birch_forest"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

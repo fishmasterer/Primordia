@@ -1,0 +1,24 @@
+{
+ "model": "primordia:parts/leg_talon",
+ "slot": "leg",
+ "socket": "side",
+ "complexity": 11,
+ "cost": 65,
+ "reach": 0.65,
+ "stats": {
+  "speed": 0.02,
+  "attack": 1,
+  "jump": 0.03
+ },
+ "abilities": [
+  "primordia:pounce"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_badlands"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

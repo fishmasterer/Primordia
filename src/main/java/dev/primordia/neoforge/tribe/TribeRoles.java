@@ -271,6 +271,8 @@ public final class TribeRoles {
             default -> Job.NONE;
         };
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
+        // A guard on one of its town's guard posts stays there (civilization guards).
+        if (want == Job.GUARD && dev.primordia.neoforge.civ.war.GuardPosts.townOfPost(c).isPresent()) return;
         c.work.set(c, want, totem);
         if (c.getServer() != null) dev.primordia.neoforge.work.WorkData.get(c.getServer()).board().release(c.getUUID());
     }

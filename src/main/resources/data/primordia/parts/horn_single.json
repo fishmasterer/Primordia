@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/horn_single",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 35,
+ "reach": 0.4,
+ "stats": {
+  "attack": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_desert"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

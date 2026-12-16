@@ -186,6 +186,13 @@ tasks.register('rivalTests', JavaExec) {
     mainClass = 'dev.primordia.core.RivalTests'
 }
 tasks.named('check') { dependsOn 'rivalTests' }
+tasks.register('influenceTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free Influence route tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.InfluenceTests'
+}
+tasks.named('check') { dependsOn 'influenceTests' }
 tasks.register('tribeWorkTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tribe role, skill and order tests.'
@@ -246,4 +253,14 @@ tasks.register('tribeLifePreview', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.TribeLifePreview'
     args = [project.findProperty('out') ?: "${buildDir}/tribe-life"]
+}
+
+// ./gradlew redesignPreview   (part sheets and sample creatures of the part redesign, rendered to build/redesign/renders)
+tasks.register('redesignPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders the redesigned parts and sample creatures to PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.RedesignPreview'
+    args = [project.findProperty('parts') ?: 'src/main/resources/assets/primordia/parts', project.findProperty('out') ?: "${buildDir}/redesign/renders",
+            project.findProperty('only') ?: '']
 }
