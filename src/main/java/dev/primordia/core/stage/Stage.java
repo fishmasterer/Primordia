@@ -19,7 +19,7 @@ public record Stage(String id, String title, String next, boolean playable, bool
 
     /** Every stage, in play order. Players who have not hatched yet are in {@link #NONE}, which is not listed. */
     public static final List<Stage> ALL = List.of(
-            new Stage(TIDE_POOL, "Tide Pool", CREATURE, false, true),
+            new Stage(TIDE_POOL, "Tide Pool", CREATURE, true, true),
             new Stage(CREATURE, "Creature", TRIBE, true, false),
             new Stage(TRIBE, "Tribe", CIVILIZATION, false, false),
             new Stage(CIVILIZATION, "Civilization", VOYAGE, false, false),

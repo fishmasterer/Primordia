@@ -65,6 +65,13 @@ public final class Hud {
         if (mc.player == null || mc.player.isSpectator()) return;
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+            // A Spawnling has no pack, abilities or goals yet: just the growth meter, DNA and diet.
+            TidePoolHud.render(g, font);
+            dna(g, font, mc, w, h);
+            diet(g, mc, w, h);
+            return;
+        }
         roster(g, font, mc);
         dna(g, font, mc, w, h);
         strip(g, font, mc, w, h);

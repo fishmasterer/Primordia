@@ -11,7 +11,11 @@ import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tidepool.DriftFood;
+import dev.primordia.neoforge.tidepool.DriftMorsel;
+import dev.primordia.neoforge.tidepool.MicroSwimmer;
 import dev.primordia.neoforge.tidepool.TidePool;
+import dev.primordia.core.tidepool.MicroSwimmers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -143,6 +147,211 @@ public final class TidePoolGameTests {
         helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
         helper.assertTrue(Forms.isEvolved(p) && Forms.get(p).stage().equals(Stage.CREATURE), "Hatched on land instead");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) > TidePoolRules.scale(5), "Land size again");
+        helper.succeed();
+    }
+
+    // ---- Drift Food (part 3) -----------------------------------------------------------------------------------
+
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 100)
+    public static void swimmingIntoDriftFoodEatsIt(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        DriftMorsel m = DriftFood.spawn(helper.getLevel(), p.position().add(0, 0.05, 0), false);
+        helper.runAfterDelay(2, () -> {
+            DriftFood.eatNearby(p); // what the Spawnling's tick does (mock players aren't ticked)
+            helper.assertFalse(m.isAlive(), "The bit was eaten");
+            helper.assertTrue(TidePool.data(p).growth() == TidePoolRules.PLANT_GROWTH, "Grew by a plant bit: " + TidePool.data(p).growth());
+            helper.assertTrue(TidePool.data(p).food().plant() == 1, "Logged a plant meal");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void growthStepsMakeYouBiggerAndUnlockParts(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        int dna = Evolution.get(p).dna();
+        double scale = p.getAttributeValue(Attributes.SCALE);
+        while (TidePool.data(p).step() < 1) DriftFood.eat(p, true);
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) > scale, "Bigger after step 1");
+        helper.assertTrue(p.getMaxHealth() == (float) TidePool.health(1), "More health after step 1");
+        helper.assertTrue(Evolution.get(p).unlockedParts().containsAll(SwimParts.newAt(1)), "Step-1 swim parts unlocked");
+        int meals = TidePool.data(p).food().meat();
+        int expected = dna + meals * TidePoolRules.MEAT_DNA + TidePoolRules.stepDna(1);
+        helper.assertTrue(Evolution.get(p).dna() == expected, "DNA " + Evolution.get(p).dna() + " vs " + expected);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void kelpShedsPlantBits(GameTestHelper helper) {
+        pool(helper);
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(2, 2, 2), Blocks.KELP);
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.SEAGRASS);
+        ServerPlayer p = spawnling(helper);
+        for (int i = 0; i < 20; i++) DriftFood.shed(p);
+        int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(12)).size();
+        helper.assertTrue(n > 0 && n <= 10, "Plant bits drift nearby, capped: " + n);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void hurtFishDropMeat(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var cod = helper.spawn(net.minecraft.world.entity.EntityType.COD, new BlockPos(3, 1, 3));
+        cod.hurt(helper.getLevel().damageSources().magic(), 1);
+        long meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, cod.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(meat >= 1, "A hurt cod sheds meat near a Spawnling: " + meat);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void aPlantMouthWontEatMeat(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var g = Forms.genome(p).orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.replaceAll(pl -> pl.partId().equals("primordia:mouth_basic")
+                ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_filter", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror()) : pl);
+        p.setData(Primordia.FORM, Forms.get(p).withBody(java.util.Optional.of(g.withParts(parts))));
+        helper.assertFalse(DriftFood.eat(p, true), "Filter mouth refuses meat");
+        helper.assertTrue(DriftFood.eat(p, false), "Filter mouth eats plants");
+        helper.succeed();
+    }
+
+    // ---- micro-swimmers and giants (part 4) -------------------------------------------------------------------
+
+    private static MicroSwimmer micro(GameTestHelper helper, MicroSwimmers.Kind kind) {
+        MicroSwimmer m = MicroSwimmer.create(helper.getLevel(), helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)), kind);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void microSwimmersAreTinyAndOnlyLiveNearSpawnlings(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer g = micro(helper, MicroSwimmers.Kind.GRAZER), h = micro(helper, MicroSwimmers.Kind.HUNTER);
+        g.checkDespawn();
+        helper.assertTrue(g.isAlive(), "Stays near a Spawnling");
+        helper.assertTrue(g.getBbHeight() < 0.3f && h.getBbHeight() < 0.5f && h.getBbHeight() > g.getBbHeight(),
+                "Tiny, hunters bigger: " + g.getBbHeight() + " / " + h.getBbHeight());
+        helper.assertFalse(g.shouldBeSaved(), "Never saved");
+        helper.assertTrue(g.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "Can't be befriended");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void landCreaturesIgnoreSpawnlingsAndMicroSwimmers(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer m = micro(helper, MicroSwimmers.Kind.GRAZER);
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 3, 5));
+        c.setTarget(p);
+        helper.assertTrue(c.getTarget() == null, "A land creature won't target a Spawnling");
+        c.setTarget(m);
+        helper.assertTrue(c.getTarget() == null, "A land creature won't target a micro-swimmer");
+        MicroSwimmer hunter = micro(helper, MicroSwimmers.Kind.HUNTER);
+        hunter.setTarget(p);
+        helper.assertTrue(hunter.getTarget() == p, "A hunter may target a small Spawnling");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void microSwimmersPayOnlySpawnlings(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        ServerPlayer big = player(helper);
+        NestBlock.hatch(big);
+        int bigDna = Evolution.get(big).dna(), smallDna = Evolution.get(small).dna();
+        MicroSwimmer a = micro(helper, MicroSwimmers.Kind.GRAZER);
+        a.hurt(big.damageSources().playerAttack(big), 100);
+        helper.assertTrue(!a.isAlive() && Evolution.get(big).dna() == bigDna, "A land player gets nothing for a micro-swimmer");
+        MicroSwimmer b = micro(helper, MicroSwimmers.Kind.GRAZER);
+        b.setHealth(1); // a Spawnling's bite is its own size, so finish a worn-down one
+        b.hurt(small.damageSources().playerAttack(small), 100);
+        helper.assertTrue(!b.isAlive(), "The Spawnling's bite killed it");
+        helper.assertTrue(Evolution.get(small).dna() == smallDna + MicroSwimmers.Kind.GRAZER.dna, "The Spawnling earns hunt DNA: "
+                + (Evolution.get(small).dna() - smallDna));
+        long meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, b.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(meat >= 3, "It left meat: " + meat);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void pufferfishStingHardAtSpawnlingSize(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var puffer = helper.spawn(net.minecraft.world.entity.EntityType.PUFFERFISH, new BlockPos(4, 1, 4));
+        helper.runAfterDelay(80, () -> {
+            float before = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(puffer), 2);
+            helper.assertTrue(before - p.getHealth() == 4, "A sting hurts double: " + (before - p.getHealth()));
+            helper.succeed();
+        });
+    }
+
+    /** In a batch of its own so no other test's Spawnling is near. */
+    @GameTest(template = "floor", batch = "tide_pool_alone")
+    public static void microSwimmersLeaveWithoutSpawnlings(GameTestHelper helper) {
+        pool(helper);
+        MicroSwimmer lonely = micro(helper, MicroSwimmers.Kind.GRAZER);
+        lonely.checkDespawn();
+        helper.assertFalse(lonely.isAlive(), "No Spawnling near: gone");
+        helper.succeed();
+    }
+
+    // ---- Swim Editor and crawling ashore (part 5) ---------------------------------------------------------------
+
+    private static dev.primordia.core.genome.Genome withPart(dev.primordia.core.genome.Genome g, String part, double seg, double angle, boolean mirror) {
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, seg, angle, dev.primordia.core.anim.Vec3.ZERO, 1.0, mirror));
+        return g.withParts(parts);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void swimEditorTakesOnlyGrownSwimParts(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        helper.assertTrue(TidePool.openSwimEditor(p), "Swim Editor opens in water");
+        var body = Forms.genome(p).orElseThrow();
+        var fins = withPart(body, "primordia:fin_side", 0.6, 90, true);
+        helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins).ok(), "Side fins wait for step 1");
+        while (TidePool.data(p).step() < 1) DriftFood.eat(p, false);
+        var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, fins);
+        helper.assertTrue(r.ok(), "Side fins at step 1: " + r.message());
+        helper.assertTrue(Stages.isSpawnling(p) && Forms.genome(p).orElseThrow().parts().stream().anyMatch(x -> x.partId().equals("primordia:fin_side")),
+                "Still a Spawnling, now with side fins");
+        Evolution.set(p, Evolution.get(p).unlock("primordia:leg_stout"));
+        var legs = withPart(Forms.genome(p).orElseThrow(), "primordia:leg_stout", 0.5, 90, true);
+        helper.assertFalse(dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, legs).ok(), "No land legs in the sea");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void crawlingAshoreMakesAFounderCreature(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var species = Forms.get(p).speciesId().orElseThrow();
+        helper.assertFalse(TidePool.crawlAshore(p), "Not before full size");
+        while (TidePool.data(p).step() < TidePoolRules.STEPS) DriftFood.eat(p, true);
+        int dna = Evolution.get(p).dna();
+        helper.assertTrue(TidePool.crawlAshore(p), "Crawls ashore at full size");
+        helper.assertFalse(Stages.isSpawnling(p), "No longer a Spawnling");
+        helper.assertTrue(Forms.get(p).stage().equals(Stage.CREATURE), "In the creature stage: " + Forms.get(p).stage());
+        helper.assertTrue(Stages.progress(p).finished(Stage.TIDE_POOL), "Tide Pool recorded as finished");
+        helper.assertTrue(Evolution.get(p).dna() == dna + TidePoolRules.CRAWL_OUT_DNA, "Crawl-out DNA");
+        var land = Forms.genome(p).orElseThrow();
+        helper.assertTrue(Forms.diet(p) == dev.primordia.core.progress.Diet.CARNIVORE, "A meat eater lands a carnivore: " + Forms.diet(p));
+        helper.assertTrue(land.parts().stream().anyMatch(x -> x.partId().equals("primordia:leg_stout")), "Grew legs");
+        helper.assertTrue(Forms.get(p).founderGenome().orElseThrow().equals(land), "The land body is the founder");
+        var record = dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).find(species).orElseThrow();
+        helper.assertTrue(record.founderBody().equals(land) && record.stage().equals(Stage.CREATURE), "Species record follows");
+        helper.assertTrue(Evolution.get(p).unlockedParts().contains("primordia:leg_stout"), "Its new parts are unlocked");
+        helper.assertTrue(Stages.allows(p, Feature.LAND_EDITOR) && Stages.allows(p, Feature.PACK), "Land systems open up");
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "At least full Spawnling size");
+        helper.assertTrue(p.getArmorValue() >= 0 && p.getMaxHealth() > TidePool.health(5) - 1, "Land stats apply");
         helper.succeed();
     }
 }

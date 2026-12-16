@@ -70,6 +70,7 @@ public final class TidePoolTests {
         crawlOutMouthFollowsDiet();
         speciesNeverMovesBackwards();
         crawlOutResetsTheFounder();
+        microSwimmersAreValidSwimBodies();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -245,6 +246,26 @@ public final class TidePoolTests {
         check("the land body is current", s.body().equals(land));
         check("the species is a creature now", s.stage().equals(Stage.CREATURE));
         check("unknown species changes nothing", !book.crawledOut(UUID.randomUUID(), land));
+    }
+
+    static void microSwimmersAreValidSwimBodies() {
+        java.util.Random rng = new java.util.Random(11);
+        boolean valid = true, swim = true;
+        int hunters = 0;
+        for (int i = 0; i < 400; i++) {
+            var kind = dev.primordia.core.tidepool.MicroSwimmers.roll(rng);
+            if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER) hunters++;
+            Genome g = dev.primordia.core.tidepool.MicroSwimmers.design(kind, rng);
+            valid &= valid(g);
+            swim &= SwimParts.allowed(g, 5);
+            if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER) valid &= Diet.of(g, PARTS) == Diet.CARNIVORE;
+            else valid &= Diet.of(g, PARTS).eatsPlants();
+        }
+        check("micro-swimmers are valid bodies with the right diet", valid);
+        check("micro-swimmers use only swim parts", swim);
+        check("about a third are hunters (" + hunters + ")", hunters > 80 && hunters < 160);
+        check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(3) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(4));
+        check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------
