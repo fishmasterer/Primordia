@@ -165,6 +165,8 @@ public final class TownRaids {
     }
 
     private static final Map<UUID, Raid> active = new HashMap<>();
+    /** Lets a game test call a raid on a world where hostile events are off. */
+    public static boolean forTestsSummon;
     private static final Set<UUID> ours = new HashSet<>();
 
     public static void register() {
@@ -229,6 +231,24 @@ public final class TownRaids {
             return;
         }
         start(server, t, city.get());
+    }
+
+    /**
+     * A Martial city calls a raid on a weaker town it dislikes (rivals-act-design.md): announced now for tomorrow's
+     * dusk, if no raid is announced already, the town is past its first days and its last raid was long enough ago.
+     */
+    public static boolean summon(MinecraftServer server, Town t, RivalCity c) {
+        if (!(enabled(server) || forTestsSummon) || active.containsKey(t.id()) || barred(server, c, t)) return false;
+        Plan p = Data.get(server).of(t.id());
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        if (p.raider != null || online + 1 < TownRaidRules.FIRST_DAY) return false;
+        if (p.lastRaidDay >= 0 && online + 1 - p.lastRaidDay < TownRaidRules.MIN_GAP) return false;
+        p.raider = c.id();
+        p.next = online + 1;
+        Data.get(server).setDirty();
+        Sieges.tell(server, t, Component.literal("A messenger from " + c.name() + ", a Martial city that sees " + t.name()
+                + " as weak: they will raid at dusk tomorrow. Man your posts.").withStyle(ChatFormatting.RED));
+        return true;
     }
 
     /** The city that likes the town least, if it dislikes it at all. Held cities and treaty-level friends never raid. */

@@ -278,6 +278,7 @@ public final class RivalCities {
             }
             mopUp(server, t);
         }
+        RivalActs.newDay(server);
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
