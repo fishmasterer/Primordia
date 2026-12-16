@@ -84,7 +84,7 @@ public final class WorkGameTests {
 
     @GameTest(template = "floor")
     public static void shippedBlueprintsLoad(GameTestHelper helper) {
-        for (String id : List.of("primordia:hut", "primordia:camp", "primordia:watchtower"))
+        for (String id : List.of("primordia:hut", "primordia:camp", "primordia:watchtower", "primordia:den", "primordia:larder", "primordia:watch_post", "primordia:rival_camp"))
             helper.assertTrue(Blueprints.get(id).isPresent(), "missing blueprint " + id);
         helper.assertTrue(Blueprints.get("primordia:hut").get().cost().getOrDefault("minecraft:oak_planks", 0) > 20, "hut needs planks");
         helper.assertTrue(Blueprints.REGISTRY.lastReport().problems().isEmpty(), "blueprint problems: " + Blueprints.REGISTRY.lastReport().problems());
@@ -101,6 +101,24 @@ public final class WorkGameTests {
         helper.assertBlockPresent(Blocks.CAMPFIRE, new BlockPos(3, 1, 3));
         helper.assertBlockPresent(Blocks.TORCH, new BlockPos(0, 2, 0));
         helper.assertBlockPresent(Blocks.OAK_FENCE, new BlockPos(6, 1, 6));
+        helper.succeed();
+    }
+
+    /** A rival camp is a cleared ground with huts, a fire and stores around the spot its Totem takes. Its own batch: at
+     *  9 by 9 it is wider than the arena. */
+    @GameTest(template = "floor", batch = "rival_camp_blueprint")
+    public static void rivalCampPlacesAround(GameTestHelper helper) {
+        clearArena(helper);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        int n = Building.placeAll(helper.getLevel(), Blueprints.get("primordia:rival_camp").get(), origin, 2);
+        helper.assertTrue(n > 60, "only " + n + " blocks placed");
+        helper.assertTrue(helper.getLevel().getBlockState(origin).isAir(), "The Totem's spot is left clear");
+        int fires = 0, hay = 0;
+        for (BlockPos q : BlockPos.betweenClosed(origin.offset(-4, -1, -4), origin.offset(4, 3, 4))) {
+            if (helper.getLevel().getBlockState(q).is(Blocks.CAMPFIRE)) fires++;
+            if (helper.getLevel().getBlockState(q).is(Blocks.HAY_BLOCK)) hay++;
+        }
+        helper.assertTrue(fires == 1 && hay >= 9, "A fire and thatched huts (the arena cuts one off): " + fires + " fires, " + hay + " hay");
         helper.succeed();
     }
 

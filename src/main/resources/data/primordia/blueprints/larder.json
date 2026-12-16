@@ -7,36 +7,37 @@
     "B": "minecraft:barrel[facing=up]",
     "H": "minecraft:hay_block[axis=y]",
     "S": "minecraft:oak_slab[type=bottom]",
+    "F": "minecraft:oak_fence",
     ".": "minecraft:air"
   },
   "layers": [
     [
-      "C...C",
-      "C.H.C",
+      "LC.CL",
       "CB..C",
-      "CBBBC",
-      "CCCCC"
+      "C...C",
+      "CBHBC",
+      "LCCCL"
     ],
     [
       "L...L",
-      "P...P",
-      "P...P",
-      "P...P",
+      "F...F",
+      "F...F",
+      "F...F",
       "LPPPL"
     ],
     [
-      "L...L",
-      ".....",
-      ".....",
-      ".....",
-      "LPPPL"
+      "SPPPS",
+      "S...S",
+      "S...S",
+      "S...S",
+      "SPPPS"
     ],
     [
-      "SSSSS",
-      "SSSSS",
-      "SSSSS",
-      "SSSSS",
-      "SSSSS"
+      " SSS ",
+      " SSS ",
+      " SSS ",
+      " SSS ",
+      " SSS "
     ]
   ]
 }
