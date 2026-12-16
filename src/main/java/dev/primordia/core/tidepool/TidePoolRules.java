@@ -23,7 +23,7 @@ public final class TidePoolRules {
     public static final int CRAWL_OUT_DNA = 60;
 
     /** Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). */
-    public static final int PLANT_GROWTH = 3, MEAT_GROWTH = 5;
+    public static final int PLANT_GROWTH = 3, MEAT_GROWTH = 4;
     /** DNA from one morsel. Meat pays more because it has to be hunted. */
     public static final int PLANT_DNA = 1, MEAT_DNA = 2;
 

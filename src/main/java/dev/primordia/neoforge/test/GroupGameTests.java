@@ -40,9 +40,11 @@ public final class GroupGameTests {
                 GroupRegistry.today(helper.getLevel().getServer()), false, new Random(5));
     }
 
-    private static List<CreatureEntity> shown(GameTestHelper helper) {
+    /** Shown members of this group only: tests in the same batch run side by side and show their own groups. */
+    private static List<CreatureEntity> shown(GameTestHelper helper, SimGroup g) {
         AABB box = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(16);
-        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, box, c -> c.isAlive() && GroupSim.memberOf(c).isPresent());
+        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, box,
+                c -> c.isAlive() && GroupSim.memberOf(c).map(m -> g.member(m).isPresent()).orElse(false));
     }
 
     @GameTest(template = "floor", batch = "groups")
@@ -81,11 +83,11 @@ public final class GroupGameTests {
         reg.put(g);
         GroupSim.show(helper.getLevel(), g);
         helper.runAfterDelay(2, () -> {
-            List<CreatureEntity> shown = shown(helper);
+            List<CreatureEntity> shown = shown(helper, g);
             helper.assertTrue(shown.size() == GroupSim.DISPLAY_CAP, "Only the display cap is shown: " + shown.size());
             helper.assertTrue(GroupSim.shownCount(g) == GroupSim.DISPLAY_CAP, "Tracked as shown");
             GroupSim.show(helper.getLevel(), reg.find(g.id()).orElseThrow());
-            helper.assertTrue(shown(helper).size() == GroupSim.DISPLAY_CAP, "Showing again adds no duplicates");
+            helper.assertTrue(shown(helper, g).size() == GroupSim.DISPLAY_CAP, "Showing again adds no duplicates");
             CreatureEntity victim = shown.get(0);
             UUID member = GroupSim.memberOf(victim).orElseThrow();
             victim.kill();
@@ -95,7 +97,7 @@ public final class GroupGameTests {
                 helper.assertTrue(after.population() == g.population() - 1, "Population drops by one");
                 GroupSim.hide(server, g.id());
                 helper.runAfterDelay(2, () -> {
-                    helper.assertTrue(shown(helper).isEmpty(), "Hiding removes the entities");
+                    helper.assertTrue(shown(helper, g).isEmpty(), "Hiding removes the entities");
                     helper.assertTrue(reg.find(g.id()).orElseThrow().population() == g.population() - 1,
                             "Hidden members stay in the record");
                     reg.remove(g.id());

@@ -65,6 +65,9 @@ public final class HudSync {
         List<HudStatePayload.Goal> goals = new ArrayList<>();
         for (var goal : dev.primordia.neoforge.progress.LoopGoals.goals(p))
             goals.add(new HudStatePayload.Goal(goal.text(), goal.have(), goal.need()));
-        return new HudStatePayload(members, CreatureEntity.packLimit(p), impressId, rapport, misses, goals);
+        List<HudStatePayload.Goal> today = new ArrayList<>();
+        for (var goal : dev.primordia.neoforge.progress.DailyInstincts.lines(p))
+            today.add(new HudStatePayload.Goal(goal.text(), goal.have(), goal.need()));
+        return new HudStatePayload(members, CreatureEntity.packLimit(p), impressId, rapport, misses, goals, today);
     }
 }

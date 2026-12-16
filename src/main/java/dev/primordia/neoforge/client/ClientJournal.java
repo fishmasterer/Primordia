@@ -20,15 +20,8 @@ public final class ClientJournal {
 
     private static JournalPages.Snapshot latest;
 
-    /** Shows the journal. Until the screen exists this only reports that the pages arrived. */
-    public static Consumer<JournalPages.Snapshot> opener = s -> {
-        var player = Minecraft.getInstance().player;
-        if (player != null) {
-            player.displayClientMessage(Component.literal("Journal: " + s.progress().speciesMet() + " species met, "
-                    + s.progress().partsFound() + "/" + s.progress().partsTotal() + " parts found, level " + s.progress().level()
-                    + ". The journal screen is coming in the next build."), true);
-        }
-    };
+    /** Shows the journal. */
+    public static Consumer<JournalPages.Snapshot> opener = JournalScreen::open;
 
     public static Optional<JournalPages.Snapshot> latest() {
         return Optional.ofNullable(latest);

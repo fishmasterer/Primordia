@@ -13,6 +13,14 @@ public final class PrimordiaClient {
     @SubscribeEvent
     public static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Primordia.CREATURE.get(), CreatureRenderer::new);
+        event.registerEntityRenderer(Primordia.MICRO_SWIMMER.get(), microRenderer());
+        event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
+    }
+
+    /** Micro-swimmers are creatures, so the creature renderer draws them. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static net.minecraft.client.renderer.entity.EntityRendererProvider<dev.primordia.neoforge.tidepool.MicroSwimmer> microRenderer() {
+        return ctx -> (net.minecraft.client.renderer.entity.EntityRenderer) new CreatureRenderer(ctx);
     }
 
     /** Hand-built part art (assets/<ns>/parts/<part>/) loads with resource packs and reloads with F3+T. */

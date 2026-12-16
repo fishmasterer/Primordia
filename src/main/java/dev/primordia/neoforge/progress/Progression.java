@@ -133,6 +133,7 @@ public final class Progression {
     private static void onDeath(LivingDeathEvent e) {
         LivingEntity victim = e.getEntity();
         if (victim.level().isClientSide || victim instanceof Player) return;
+        if (victim instanceof dev.primordia.neoforge.tidepool.MicroSwimmer) return; // Tide Pool life pays only Spawnlings (DriftFood)
         Entity killer = e.getSource().getEntity();
         boolean hostile = victim instanceof Enemy;
         // A wild creature that falls to you or your creature may leave a sample of one of its parts.
@@ -155,7 +156,8 @@ public final class Progression {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
             int dna = DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim));
             if (victim instanceof CreatureEntity wild && !wild.isTame()) dna = dev.primordia.neoforge.social.Social.killed(owner, wild, dna);
-            giveDna(owner, dna, creature.getName().getString() + " hunted");
+            giveDna(owner, dev.primordia.core.progress.Instincts.atNight(dna, DailyInstincts.night(owner)), creature.getName().getString() + " hunted");
+            hunted(owner);
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
             if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.WILD_DNA) && dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // the Tide Pool pays its own way
@@ -163,11 +165,20 @@ public final class Progression {
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {
                 // Wild creatures always count (they also change your standing with their species).
                 int dna = DnaRewards.kill(maxHealth, hostile, counts, recordKill(player, victim));
-                giveDna(player, dev.primordia.neoforge.social.Social.killed(player, wild, dna), "hunt");
+                giveDna(player, dev.primordia.core.progress.Instincts.atNight(dev.primordia.neoforge.social.Social.killed(player, wild, dna), DailyInstincts.night(player)), "hunt");
+                hunted(player);
             } else if (counts) {
-                giveDna(player, DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)), "hunt");
+                giveDna(player, dev.primordia.core.progress.Instincts.atNight(DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)),
+                        DailyInstincts.night(player)), "hunt");
+                hunted(player);
             }
         }
+    }
+
+    /** A hunt counts toward today's instincts (and the night one after dark). */
+    private static void hunted(ServerPlayer p) {
+        DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.HUNT);
+        if (DailyInstincts.night(p)) DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.NIGHT_HUNT);
     }
 
     static boolean hasCreatureNearby(ServerPlayer player) {
@@ -192,6 +203,7 @@ public final class Progression {
             if (d.visitedBiomes().contains(id)) return;
             Evolution.set(player, d.visit(id));
             giveDna(player, DnaRewards.NEW_BIOME, "discovered " + prettyBiome(key.location()));
+            DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.BIOME);
         });
     }
 
@@ -226,5 +238,6 @@ public final class Progression {
             giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
         }
         Goals.maybeLairMap(player, level, pos);
+        DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.FOSSIL);
     }
 }

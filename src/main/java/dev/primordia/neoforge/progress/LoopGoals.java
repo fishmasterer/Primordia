@@ -145,6 +145,16 @@ public final class LoopGoals {
         }
         Progression.giveDna(p, CreatureGoals.BOND_DNA, after.displayName.toLowerCase() + " the " + name);
         giveSpeciesPart(p, c);
+        int bonded = bondedCount(p);
+        String perk = dev.primordia.core.progress.Instincts.collectionPerk(bonded);
+        if (!perk.isEmpty()) p.sendSystemMessage(Component.literal(bonded + " species bonded! You gain " + perk + ".").withStyle(ChatFormatting.GOLD));
+    }
+
+    /** Species this player has Allied or Dominated. */
+    public static int bondedCount(ServerPlayer p) {
+        int n = 0;
+        for (SpeciesRecord r : Journals.get(p).species().values()) if (r.parsedBond() != Bond.NONE) n++;
+        return n;
     }
 
     /** One of the species' parts the player doesn't have yet, as a Genetic Sample. */

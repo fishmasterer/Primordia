@@ -16,11 +16,12 @@ import java.util.List;
  *
  * @param impressId entity id of the creature you are impressing, or -1
  */
-public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses, List<Goal> goals)
+public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses, List<Goal> goals,
+                              List<Goal> today)
         implements CustomPacketPayload {
     public static final Type<HudStatePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hud_state"));
 
-    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0, List.of());
+    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0, List.of(), List.of());
 
     /**
      * One pack member. {@code order} is an Order ordinal; {@code downedSeconds} is the revive time left;
@@ -59,14 +60,27 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
                 ByteBufCodecs.STRING_UTF8, Goal::text, ByteBufCodecs.VAR_INT, Goal::have, ByteBufCodecs.VAR_INT, Goal::need, Goal::new);
     }
 
-    public static final StreamCodec<ByteBuf, HudStatePayload> STREAM_CODEC = StreamCodec.composite(
-            Member.STREAM_CODEC.apply(ByteBufCodecs.list(16)), HudStatePayload::pack,
-            ByteBufCodecs.VAR_INT, HudStatePayload::packLimit,
-            ByteBufCodecs.INT, HudStatePayload::impressId,
-            ByteBufCodecs.VAR_INT, HudStatePayload::rapport,
-            ByteBufCodecs.VAR_INT, HudStatePayload::misses,
-            Goal.STREAM_CODEC.apply(ByteBufCodecs.list(8)), HudStatePayload::goals,
-            HudStatePayload::new);
+    private static final StreamCodec<ByteBuf, List<Member>> PACK = Member.STREAM_CODEC.apply(ByteBufCodecs.list(16));
+    private static final StreamCodec<ByteBuf, List<Goal>> GOALS = Goal.STREAM_CODEC.apply(ByteBufCodecs.list(8));
+
+    public static final StreamCodec<ByteBuf, HudStatePayload> STREAM_CODEC = new StreamCodec<>() {
+        @Override
+        public HudStatePayload decode(ByteBuf b) {
+            return new HudStatePayload(PACK.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.INT.decode(b),
+                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), GOALS.decode(b), GOALS.decode(b));
+        }
+
+        @Override
+        public void encode(ByteBuf b, HudStatePayload p) {
+            PACK.encode(b, p.pack);
+            ByteBufCodecs.VAR_INT.encode(b, p.packLimit);
+            ByteBufCodecs.INT.encode(b, p.impressId);
+            ByteBufCodecs.VAR_INT.encode(b, p.rapport);
+            ByteBufCodecs.VAR_INT.encode(b, p.misses);
+            GOALS.encode(b, p.goals);
+            GOALS.encode(b, p.today);
+        }
+    };
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

@@ -67,6 +67,13 @@ public final class Hud {
         if (mc.player == null || mc.player.isSpectator()) return;
         Font font = Tidepool.font();
         int w = g.guiWidth(), h = g.guiHeight();
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {
+            // A Spawnling has no pack, abilities or goals yet: just the growth meter, DNA and diet.
+            TidePoolHud.render(g, font);
+            dna(g, font, mc, w, h);
+            diet(g, mc, w, h);
+            return;
+        }
         roster(g, font, mc);
         dna(g, font, mc, w, h);
         strip(g, font, mc, w, h);
@@ -81,26 +88,33 @@ public final class Hud {
 
     /** Right edge, a third of the way down (clear of status effects): your next goals, with progress bars. */
     static void goals(GuiGraphics g, Font font, int w, int h) {
-        var goals = ClientState.hud.goals();
-        if (goals.isEmpty()) return;
-        int x = w - GOALS_W - 4, y = h / 3;
+        int y = goalPanel(g, font, w, Math.max(28, h / 4), Tidepool.tr("hud.goals"), ClientState.hud.goals(), false);
+        goalPanel(g, font, w, y + 3, Tidepool.tr("hud.today"), ClientState.hud.today(), true);
+    }
+
+    /** One tracker panel; returns its bottom edge. Instincts that are done turn green. */
+    static int goalPanel(GuiGraphics g, Font font, int w, int y, String title, java.util.List<HudStatePayload.Goal> goals, boolean instincts) {
+        if (goals.isEmpty()) return y;
+        int x = w - GOALS_W - 4;
         int rows = 0;
-        for (var goal : goals) rows += goal.need() > 0 ? 18 : 12;
+        for (var goal : goals) rows += goal.need() > 1 || !instincts && goal.need() > 0 ? 18 : 12;
         Tidepool.hudPanel(g, x, y, GOALS_W, rows + 17);
-        g.drawString(font, Tidepool.tr("hud.goals"), x + 6, y + 4, Tidepool.SAND, false);
+        g.drawString(font, title, x + 6, y + 4, Tidepool.SAND, false);
         int ty = y + 15;
         for (var goal : goals) {
+            boolean done = instincts && goal.have() >= goal.need();
             String text = Tidepool.fit(font, goal.text(), GOALS_W - 16);
-            g.fill(x + 6, ty + 3, x + 9, ty + 6, Tidepool.GILT);
-            g.drawString(font, text, x + 12, ty, Tidepool.TEXT, true);
-            if (goal.need() > 0) {
+            g.fill(x + 6, ty + 3, x + 9, ty + 6, done ? Tidepool.GOOD : Tidepool.GILT);
+            g.drawString(font, text, x + 12, ty, done ? Tidepool.GOOD : Tidepool.TEXT, true);
+            if (goal.need() > 1 || !instincts && goal.need() > 0) {
                 double frac = Math.min(1, goal.have() / (double) goal.need());
                 String n = goal.have() + "/" + goal.need();
-                Tidepool.bar(g, x + 12, ty + 11, GOALS_W - 24 - font.width(n), frac, Tidepool.DNA);
+                Tidepool.bar(g, x + 12, ty + 11, GOALS_W - 24 - font.width(n), frac, done ? Tidepool.GOOD : Tidepool.DNA);
                 g.drawString(font, n, x + GOALS_W - 6 - font.width(n), ty + 9, Tidepool.MUTED, false);
                 ty += 18;
             } else ty += 12;
         }
+        return y + rows + 17;
     }
 
     // ---- pack roster ---------------------------------------------------------------------------------------
