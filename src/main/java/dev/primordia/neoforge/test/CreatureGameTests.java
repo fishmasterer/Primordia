@@ -1227,6 +1227,69 @@ public final class CreatureGameTests {
         });
     }
 
+    // ---- creatures use their parts' moves (CreatureTactics) --------------------------------------------
+
+    /** A wild creature with {@code part}, standing at (3.5, y, 0.5), AI on, hunting a pig at z. */
+    private static CreatureEntity hunterWith(GameTestHelper helper, String part, double seg, double angle, boolean mirror, int pigZ) {
+        CreatureEntity c = withPart(helper, part, seg, angle, mirror);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        c.setNoAi(false);
+        c.setTarget(dummyAt(helper, pigZ));
+        return c;
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 120)
+    public static void wildSpitterSpitsAfterATell(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:mouth_spitter", 1.0, 0, false, 6);
+        boolean[] tell = new boolean[1];
+        helper.onEachTick(() -> {
+            if (c.isWindingUp()) tell[0] = true;
+            if (!helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, c.getBoundingBox().inflate(16)).isEmpty())
+                helper.assertTrue(tell[0], "Spat with no wind-up first");
+        });
+        helper.succeedWhen(() -> helper.assertTrue(
+                !helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class, c.getBoundingBox().inflate(16)).isEmpty(), "No spit yet"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 120)
+    public static void hurtCreatureRoars(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:spikes_back", 0.5, 0, false, 4);
+        c.setHealth(c.getMaxHealth() * 0.3f);
+        var pig = (net.minecraft.world.entity.LivingEntity) c.getTarget();
+        helper.succeedWhen(() -> helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "No roar yet"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 80)
+    public static void badlyHurtSprinterBolts(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_fast", 0.5, 90, true, 3);
+        c.setHealth(c.getMaxHealth() * 0.2f);
+        boolean[] dodged = new boolean[1];
+        helper.onEachTick(() -> { if (c.isDodging()) dodged[0] = true; });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(dodged[0], "No dash");
+            helper.assertTrue(c.getTarget() == null, "Still fighting after bolting");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 60)
+    public static void stealthyHunterFadesWhileStalking(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 120)
+    public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
+        clearArena(helper);
+        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(3, y, 0), net.minecraft.world.level.block.Blocks.STONE);
+        CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 0.5)));
+        c.setNoAi(false);
+        c.setTarget(dummyAt(helper, 12));
+        boolean[] glided = new boolean[1];
+        helper.onEachTick(() -> { if (c.isGliding()) glided[0] = true; });
+        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off"));
+    }
+
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
 
     private static CreatureEntity wildNear(GameTestHelper helper) {
