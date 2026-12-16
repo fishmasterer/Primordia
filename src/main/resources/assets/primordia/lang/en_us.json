@@ -264,5 +264,6 @@
  "primordia.ui.hud.full_grown": "Full grown: crawl ashore",
  "primordia.ui.hud.ate": "Plants %s · Meat %s",
  "entity.primordia.micro_swimmer": "Micro-swimmer",
- "primordia.ui.editor.title_swim": "Swim Editor"
+ "primordia.ui.editor.title_swim": "Swim Editor",
+ "block.primordia.herd_nest": "Wild Herd Nest"
 }

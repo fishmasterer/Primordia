@@ -118,9 +118,13 @@ public final class LoopGoals {
     /** This player's bond with the creature's species. */
     public static Bond bond(Player p, CreatureEntity c) {
         if (!(p instanceof ServerPlayer sp)) return Bond.NONE;
-        String species = Social.species(c);
-        if (species.isEmpty()) return Bond.NONE;
-        SpeciesRecord r = Journals.get(sp).species().get(species);
+        return bond(sp, Social.species(c));
+    }
+
+    /** The player's settled bond with a species, by species id. */
+    public static Bond bond(ServerPlayer p, String species) {
+        if (species == null || species.isEmpty()) return Bond.NONE;
+        SpeciesRecord r = Journals.get(p).species().get(species);
         return r == null ? Bond.NONE : r.parsedBond();
     }
 

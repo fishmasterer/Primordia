@@ -253,9 +253,37 @@ public class CreatureEntity extends TamableAnimal {
         return Math.min(byLevel, dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK));
     }
 
+    /** The wild herd nest this creature was raised at (null if none): it stays near it and defends it. */
+    @Nullable private BlockPos homeNest;
+
+    @Nullable public BlockPos homeNest() { return homeNest; }
+
+    /** Makes this wild creature a member of the herd at {@code nest}: it wanders no further than the home radius. */
+    public void setHomeNest(@Nullable BlockPos nest) {
+        homeNest = nest == null ? null : nest.immutable();
+        if (homeNest != null) restrictTo(homeNest, dev.primordia.core.wild.HerdNestRules.HOME_RADIUS);
+        else clearRestriction();
+    }
+
+    /** True if this wild herd member stands its ground against {@code p} because its nest is close and p is unwelcome there. */
+    public boolean defendsHomeAgainst(LivingEntity e) {
+        if (homeNest == null || isTame() || !(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return false;
+        if (!dev.primordia.core.wild.HerdNestRules.inTerritory(p.distanceToSqr(homeNest.getX() + 0.5, homeNest.getY(), homeNest.getZ() + 0.5))) return false;
+        return dev.primordia.neoforge.wild.HerdNests.welcome(p, dev.primordia.neoforge.social.Social.species(this))
+                == dev.primordia.core.wild.HerdNestRules.Welcome.DEFEND;
+    }
+
+    /** A befriended herd member leaves its nest behind and follows you. */
+    @Override
+    public void tame(Player player) {
+        super.tame(player);
+        if (homeNest != null) setHomeNest(null);
+    }
+
     /** How far this creature flees from a player, by that player's reputation with its species. */
     private boolean shouldFlee(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
+        if (defendsHomeAgainst(p)) return false; // no running from an intruder at the nest
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         return flee > 0 && distanceTo(p) < flee;
@@ -271,6 +299,7 @@ public class CreatureEntity extends TamableAnimal {
     private boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
         if (!isApex() && dominatedBy(p)) return false;
+        if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
         if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
@@ -299,6 +328,7 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -441,6 +471,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
     }
 
     @Override
@@ -451,6 +482,7 @@ public class CreatureEntity extends TamableAnimal {
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
+        if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
         work.load(tag, registryAccess());
         if (tag.getInt("DownedTicks") > 0) {
             downedTicks = tag.getInt("DownedTicks");
