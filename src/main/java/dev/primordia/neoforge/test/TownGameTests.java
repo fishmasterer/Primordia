@@ -88,6 +88,7 @@ public final class TownGameTests {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
         TownSavedData.get(server).remove(t.id());
+        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetTown(t.id());
     }
 
     @GameTest(template = "floor", batch = "town_found")
@@ -317,6 +318,68 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.core.civ.ClaimNodes.active(data.posts(tribe.id()), data.onlineDays(tribe.id())) == 0, "Unvisited for 5 online days, it fades");
         dev.primordia.neoforge.civ.ClaimPosts.removed(server, helper.getLevel(), at);
         helper.assertTrue(data.posts(tribe.id()).isEmpty(), "Breaking the post removes it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_rivals", timeoutTicks = 200)
+    public static void aNewTownGetsARingOfRivalCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+
+        java.util.List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        helper.assertTrue(ring.size() == 7, "7 cities for a solo town: " + ring.size());
+        int[] perBand = new int[3];
+        java.util.List<dev.primordia.core.civ.rival.RivalCity> cities = new java.util.ArrayList<>();
+        for (UUID id : ring) {
+            var c = data.get(id).orElseThrow();
+            cities.add(c);
+            var band = dev.primordia.core.civ.rival.RivalCityRules.bandAt(c.distanceTo(town.hall().x(), town.hall().z())).orElseThrow();
+            perBand[dev.primordia.core.civ.rival.RivalCityRules.BANDS.indexOf(band)]++;
+            // A city another town's ring made keeps its own level; a new one starts at its band's.
+            helper.assertTrue(c.level() >= c.ringLevel(), "A city never starts below its ring level");
+            helper.assertTrue(!c.placed() && !c.met() && c.wants().size() == 3, "Not built yet, not met, with a board");
+        }
+        helper.assertTrue(java.util.Arrays.equals(perBand, new int[]{3, 2, 2}), "3 near, 2 middle, 2 far: " + java.util.Arrays.toString(perBand));
+        for (var a : cities) for (var b : cities)
+            helper.assertTrue(a == b || Math.hypot(a.x() - b.x(), a.z() - b.z()) >= dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING, "Cities keep apart");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).equals(ring), "The ring is made once");
+
+        // Meeting: a member near a city meets it.
+        var near = cities.get(0);
+        Vec3 home = p.position();
+        p.moveTo(near.x() + 0.5, 80, near.z() + 0.5);
+        dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        p.moveTo(home);
+        helper.assertTrue(data.get(near.id()).orElseThrow().met() && data.existing(near.id(), town.id()).orElseThrow().met(), "Met");
+
+        // Another town holds the second city: loyalty can reach 100 but it won't join without war.
+        var held = cities.get(1);
+        UUID other = UUID.randomUUID();
+        data.put(dev.primordia.core.civ.rival.CityStanding.fresh(held.id(), other, 0).withLoyalty(100)
+                .withHeld(Optional.of(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, 0, true, true))));
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, held.id(), town.id(), 95, "test");
+        dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, held.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        helper.assertTrue(!data.existing(held.id(), town.id()).orElseThrow().holds(), "Held by another town, so it doesn't join");
+        data.forgetTown(other);
+
+        // A Feast past 100 wins the near city as Kindred, and it pays tribute each day.
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, near.id(), town.id(), 95, "test");
+        int got = dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, near.id(), town.id(), 20, dev.primordia.core.civ.rival.LoyaltySource.FEAST, false);
+        var s = data.existing(near.id(), town.id()).orElseThrow();
+        helper.assertTrue(got > 0 && s.holds() && s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.KINDRED, "Joined as Kindred");
+        long before = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        TownSavedData.get(server).tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        long expect = dev.primordia.core.civ.rival.RivalCityRules.tribute(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0)
+                .get(dev.primordia.core.sim.Resource.MATERIALS);
+        helper.assertTrue(after - before == expect, "Tribute paid: " + (after - before) + " of " + expect);
+
         cleanUp(helper, tribe);
         helper.succeed();
     }

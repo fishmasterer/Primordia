@@ -1,0 +1,289 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Rival cities (world-level), each town's standing with each city, and each town's Atlas (the cities in its ring).
+ * Version 1.
+ */
+public final class RivalCityData extends SavedData {
+    static final String NAME = "primordia_rival_cities";
+    public static final Factory<RivalCityData> FACTORY = new Factory<>(RivalCityData::new, RivalCityData::load, null);
+
+    private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
+    private final Map<String, CityStanding> standings = new LinkedHashMap<>();
+    private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
+    /** Server day a want was first filled, keyed "city|item". */
+    private final Map<String, Long> wantFilled = new HashMap<>();
+    /** The online day a town's mop-up countdown started, and the threshold fixed then. */
+    private final Map<UUID, long[]> mopUp = new HashMap<>();
+
+    public static RivalCityData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    static String key(UUID city, UUID town) {
+        return city + "|" + town;
+    }
+
+    public List<RivalCity> all() {
+        return List.copyOf(cities.values());
+    }
+
+    public Optional<RivalCity> get(UUID id) {
+        return Optional.ofNullable(cities.get(id));
+    }
+
+    public void put(RivalCity c) {
+        cities.put(c.id(), c);
+        setDirty();
+    }
+
+    /** The cities on a town's Atlas, in the order they joined it. */
+    public List<UUID> atlas(UUID town) {
+        return List.copyOf(atlas.getOrDefault(town, List.of()));
+    }
+
+    public void addToAtlas(UUID town, UUID city) {
+        List<UUID> l = atlas.computeIfAbsent(town, k -> new ArrayList<>());
+        if (!l.contains(city)) { l.add(city); setDirty(); }
+    }
+
+    public Map<UUID, List<UUID>> atlases() {
+        return Map.copyOf(atlas);
+    }
+
+    public CityStanding standing(UUID city, UUID town, long today) {
+        return standings.getOrDefault(key(city, town), CityStanding.fresh(city, town, today));
+    }
+
+    public Optional<CityStanding> existing(UUID city, UUID town) {
+        return Optional.ofNullable(standings.get(key(city, town)));
+    }
+
+    public void put(CityStanding s) {
+        standings.put(key(s.city(), s.town()), s);
+        setDirty();
+    }
+
+    /** Every town's standing with a city. */
+    public List<CityStanding> standingsOf(UUID city) {
+        List<CityStanding> out = new ArrayList<>();
+        for (CityStanding s : standings.values()) if (s.city().equals(city)) out.add(s);
+        return out;
+    }
+
+    public long wantFilled(UUID city, String item) {
+        return wantFilled.getOrDefault(city + "|" + item, -1L);
+    }
+
+    public void markWant(UUID city, String item, long day) {
+        wantFilled.put(city + "|" + item, day);
+        setDirty();
+    }
+
+    public Optional<long[]> mopUp(UUID town) {
+        return Optional.ofNullable(mopUp.get(town));
+    }
+
+    public void setMopUp(UUID town, long[] startAndThreshold) {
+        if (startAndThreshold == null) mopUp.remove(town); else mopUp.put(town, startAndThreshold);
+        setDirty();
+    }
+
+    /** A town is gone: its Atlas and standings go; the cities stay for others. */
+    public void forgetTown(UUID town) {
+        atlas.remove(town);
+        standings.values().removeIf(s -> s.town().equals(town));
+        mopUp.remove(town);
+        setDirty();
+    }
+
+    // ---- saving -----------------------------------------------------------------------------------------------
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag cs = new ListTag();
+        for (RivalCity c : cities.values()) cs.add(write(c));
+        tag.put("Cities", cs);
+        ListTag ss = new ListTag();
+        for (CityStanding s : standings.values()) ss.add(write(s));
+        tag.put("Standings", ss);
+        CompoundTag at = new CompoundTag();
+        atlas.forEach((town, list) -> {
+            ListTag l = new ListTag();
+            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
+            at.put(town.toString(), l);
+        });
+        tag.put("Atlas", at);
+        CompoundTag wf = new CompoundTag();
+        wantFilled.forEach(wf::putLong);
+        tag.put("WantFilled", wf);
+        CompoundTag mu = new CompoundTag();
+        mopUp.forEach((town, v) -> mu.putLongArray(town.toString(), v));
+        tag.put("MopUp", mu);
+        tag.putInt("Version", 1);
+        return tag;
+    }
+
+    static RivalCityData load(CompoundTag tag, HolderLookup.Provider registries) {
+        RivalCityData d = new RivalCityData();
+        for (Tag t : tag.getList("Cities", Tag.TAG_COMPOUND)) {
+            RivalCity c = readCity((CompoundTag) t);
+            if (c != null) d.cities.put(c.id(), c);
+        }
+        for (Tag t : tag.getList("Standings", Tag.TAG_COMPOUND)) {
+            CityStanding s = readStanding((CompoundTag) t);
+            if (s != null) d.standings.put(key(s.city(), s.town()), s);
+        }
+        CompoundTag at = tag.getCompound("Atlas");
+        for (String k : at.getAllKeys()) {
+            List<UUID> l = new ArrayList<>();
+            for (Tag t : at.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
+            d.atlas.put(UUID.fromString(k), l);
+        }
+        CompoundTag wf = tag.getCompound("WantFilled");
+        for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
+        CompoundTag mu = tag.getCompound("MopUp");
+        for (String k : mu.getAllKeys()) d.mopUp.put(UUID.fromString(k), mu.getLongArray(k));
+        return d;
+    }
+
+    static CompoundTag write(RivalCity c) {
+        CompoundTag t = new CompoundTag();
+        t.putUUID("Id", c.id());
+        t.putString("Name", c.name());
+        t.putUUID("Species", c.species());
+        t.putInt("Colour", c.colour());
+        t.putString("Trait", c.trait().name());
+        t.putString("Dim", c.dim());
+        t.putIntArray("Pos", new int[]{c.x(), c.y(), c.z()});
+        t.putInt("RingLevel", c.ringLevel());
+        t.putInt("Level", c.level());
+        t.putInt("Citizens", c.citizens());
+        ListTag b = new ListTag();
+        for (TownBuilding k : c.buildings()) b.add(StringTag.valueOf(k.id));
+        t.put("Buildings", b);
+        for (Resource r : Resource.values()) t.putLong("Stock" + r.name(), c.stock().amount(r));
+        t.putInt("GuardBonus", c.guardBonus());
+        t.putLong("GuardsDownUntil", c.guardsDownUntil());
+        t.putInt("GuardsDown", c.guardsDown());
+        t.putLong("LastDefeat", c.lastDefeatDay());
+        ListTag w = new ListTag();
+        for (String s : c.wants()) w.add(StringTag.valueOf(s));
+        t.put("Wants", w);
+        t.putString("Speciality", c.speciality());
+        t.putLong("WantsDay", c.wantsDay());
+        t.putLong("LastDay", c.lastDay());
+        t.putBoolean("Met", c.met());
+        return t;
+    }
+
+    static RivalCity readCity(CompoundTag t) {
+        if (!t.hasUUID("Id") || !t.hasUUID("Species")) return null;
+        int[] p = t.getIntArray("Pos");
+        if (p.length != 3) return null;
+        RivalTrait trait;
+        try { trait = RivalTrait.valueOf(t.getString("Trait")); } catch (IllegalArgumentException e) { trait = RivalTrait.BUILDER; }
+        List<TownBuilding> b = new ArrayList<>();
+        for (Tag x : t.getList("Buildings", Tag.TAG_STRING)) TownBuilding.byId(x.getAsString()).ifPresent(b::add);
+        Map<Resource, Long> s = new EnumMap<>(Resource.class);
+        for (Resource r : Resource.values()) s.put(r, t.getLong("Stock" + r.name()));
+        List<String> w = new ArrayList<>();
+        for (Tag x : t.getList("Wants", Tag.TAG_STRING)) w.add(x.getAsString());
+        return new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
+                p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
+                t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"));
+    }
+
+    static CompoundTag write(CityStanding s) {
+        CompoundTag t = new CompoundTag();
+        t.putUUID("City", s.city());
+        t.putUUID("Town", s.town());
+        t.putBoolean("Met", s.met());
+        t.putInt("Loyalty", s.loyalty());
+        s.held().ifPresent(h -> {
+            CompoundTag x = new CompoundTag();
+            x.putString("Kind", h.kind().name());
+            x.putLong("Since", h.since());
+            x.putBoolean("Seat", h.seat());
+            x.putBoolean("OwnWin", h.ownWin());
+            t.put("Held", x);
+        });
+        t.putLong("LastGain", s.lastGainDay());
+        t.putLong("LastVisit", s.lastVisitDay());
+        t.putLong("LastDecay", s.lastDecayDay());
+        t.putLong("NoVisitorsUntil", s.noVisitorsUntil());
+        t.putBoolean("Attacked", s.attacked());
+        t.putBoolean("Treaty", s.treaty());
+        t.putLong("CutSince", s.cutSince());
+        ListTag ev = new ListTag();
+        for (CityStanding.Event e : s.events()) {
+            CompoundTag x = new CompoundTag();
+            x.putLong("Day", e.day());
+            x.putInt("Amount", e.amount());
+            x.putString("What", e.what());
+            x.putBoolean("Relation", e.relation());
+            ev.add(x);
+        }
+        t.put("Events", ev);
+        CompoundTag pr = new CompoundTag();
+        s.progress().forEach((route, m) -> {
+            CompoundTag x = new CompoundTag();
+            m.forEach(x::putInt);
+            pr.put(route, x);
+        });
+        t.put("Progress", pr);
+        return t;
+    }
+
+    static CityStanding readStanding(CompoundTag t) {
+        if (!t.hasUUID("City") || !t.hasUUID("Town")) return null;
+        Optional<CityStanding.Held> held = Optional.empty();
+        if (t.contains("Held")) {
+            CompoundTag x = t.getCompound("Held");
+            try {
+                held = Optional.of(new CityStanding.Held(HeldKind.valueOf(x.getString("Kind")), x.getLong("Since"), x.getBoolean("Seat"), x.getBoolean("OwnWin")));
+            } catch (IllegalArgumentException ignored) {}
+        }
+        List<CityStanding.Event> ev = new ArrayList<>();
+        for (Tag e : t.getList("Events", Tag.TAG_COMPOUND)) {
+            CompoundTag x = (CompoundTag) e;
+            ev.add(new CityStanding.Event(x.getLong("Day"), x.getInt("Amount"), x.getString("What"), x.getBoolean("Relation")));
+        }
+        Map<String, Map<String, Integer>> pr = new HashMap<>();
+        CompoundTag p = t.getCompound("Progress");
+        for (String route : p.getAllKeys()) {
+            Map<String, Integer> m = new HashMap<>();
+            CompoundTag x = p.getCompound(route);
+            for (String k : x.getAllKeys()) m.put(k, x.getInt(k));
+            pr.put(route, m);
+        }
+        return new CityStanding(t.getUUID("City"), t.getUUID("Town"), t.getBoolean("Met"), t.getInt("Loyalty"), held,
+                t.getLong("LastGain"), t.getLong("LastVisit"), t.getLong("LastDecay"), t.getLong("NoVisitorsUntil"),
+                t.getBoolean("Attacked"), t.getBoolean("Treaty"), t.getLong("CutSince"), ev, pr);
+    }
+}

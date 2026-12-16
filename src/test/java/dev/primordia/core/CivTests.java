@@ -1,6 +1,8 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
@@ -20,6 +22,7 @@ public final class CivTests {
         townEffects();
         townStreets();
         claimNodes();
+        rivalCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -214,6 +217,129 @@ public final class CivTests {
         check("a path is upgraded, never downgraded", dev.primordia.core.civ.TownStreets.replaces("minecraft:dirt_path", 1)
                 && !dev.primordia.core.civ.TownStreets.replaces("minecraft:gravel", 0));
         check("a player's planks are left alone", !dev.primordia.core.civ.TownStreets.replaces("minecraft:oak_planks", 2));
+    }
+
+    static void rivalCities() {
+        check("7 cities solo, 2 more per extra member", RivalCityRules.count(1) == 7 && RivalCityRules.count(3) == 11);
+        check("solo quota is 3, 2, 2 by band", java.util.Arrays.equals(RivalCityRules.quota(7), new int[]{3, 2, 2}));
+        check("extra cities go to the outer band", java.util.Arrays.equals(RivalCityRules.quota(11), new int[]{3, 2, 6}));
+        check("bands by distance", RivalCityRules.bandAt(400).orElseThrow().level() == 1 && RivalCityRules.bandAt(700).orElseThrow().level() == 2
+                && RivalCityRules.bandAt(1000).orElseThrow().level() == 4 && RivalCityRules.bandAt(100).isEmpty() && RivalCityRules.bandAt(1300).isEmpty());
+        boolean inBand = true;
+        for (var b : RivalCityRules.BANDS) for (int k = 0; k < 20; k++) {
+            int[] c = RivalCityRules.candidate(42, b, k, 100, -50);
+            double d = Math.hypot(c[0] - 100, c[1] + 50);
+            inBand &= d >= b.from() - 1 && d <= b.to() + 1;
+        }
+        check("candidates fall in their band", inBand);
+        check("candidates are deterministic", java.util.Arrays.equals(RivalCityRules.candidate(9, RivalCityRules.BANDS.get(0), 3, 0, 0),
+                RivalCityRules.candidate(9, RivalCityRules.BANDS.get(0), 3, 0, 0)));
+        int[] first = {500, 0};
+        boolean near = true;
+        for (int n = 0; n < 16; n++) { int[] r = RivalCityRules.resite(first, n); near &= Math.hypot(r[0] - 500, r[1]) <= RivalCityRules.RESITE + 1; }
+        check("a resite stays near the first pick", near);
+        check("cities keep 256 apart, 192 from a Hall, 64 from a camp",
+                !RivalCityRules.spaced(0, 0, java.util.List.of(new int[]{200, 0}), java.util.List.of(), java.util.List.of())
+                        && RivalCityRules.spaced(0, 0, java.util.List.of(new int[]{260, 0}), java.util.List.of(new int[]{0, 200}), java.util.List.of(new int[]{70, 0}))
+                        && !RivalCityRules.spaced(0, 0, java.util.List.of(), java.util.List.of(new int[]{0, 150}), java.util.List.of())
+                        && !RivalCityRules.spaced(0, 0, java.util.List.of(), java.util.List.of(), java.util.List.of(new int[]{30, 30})));
+
+        check("a level 1 start is a village", city(1, RivalTrait.DEVOUT).size() == dev.primordia.core.civ.CitySize.VILLAGE);
+        check("a level 2 start is a town", city(2, RivalTrait.DEVOUT).size() == dev.primordia.core.civ.CitySize.TOWN);
+        check("a level 4 start is a city", city(4, RivalTrait.DEVOUT).size() == dev.primordia.core.civ.CitySize.CITY);
+        check("houses make room: 8 + 4 each", city(1, RivalTrait.DEVOUT).housing() == 16);
+        check("strength 2 + citizens/4 + buildings/3, guards 2 + strength/2", city(1, RivalTrait.DEVOUT).strength() == 6
+                && city(1, RivalTrait.DEVOUT).guards(0) == 5);
+        check("downed guards return on their day", city(1, RivalTrait.DEVOUT).withGuards(0, 10, 3, 5).guards(9) == 2
+                && city(1, RivalTrait.DEVOUT).withGuards(0, 10, 3, 5).guards(10) == 5);
+        check("the next building follows the build order", RivalCityRules.nextBuilding(java.util.List.of(TownBuilding.HOUSE)).orElseThrow() == TownBuilding.GRANARY
+                && RivalCityRules.nextBuilding(java.util.List.of()).orElseThrow() == TownBuilding.HOUSE);
+
+        RivalCity starving = city(1, RivalTrait.DEVOUT).withStock(Stockpile.EMPTY);
+        var hungry = RivalCityRules.day(starving, 1);
+        check("a city short of food is hungry and doesn't grow", hungry.action() == RivalCityRules.Action.HUNGRY && hungry.city().citizens() <= 12);
+        RivalCity beaten = city(1, RivalTrait.DEVOUT).withGuards(0, 0, 0, 5);
+        check("a city just beaten adds guards", RivalCityRules.day(beaten, 6).action() == RivalCityRules.Action.RECOVER
+                && RivalCityRules.day(beaten, 6).city().guardBonus() == RivalCityRules.RECOVERY_GUARDS);
+        check("an unmet city stays at most one level above its ring", RivalCityRules.levelCap(city(1, RivalTrait.DEVOUT)) == 2
+                && RivalCityRules.levelCap(city(1, RivalTrait.DEVOUT).metNow()) == dev.primordia.core.civ.TownLevel.MAX);
+        RivalCity capped = city(2, RivalTrait.DEVOUT);
+        check("no level cost at the cap", RivalCityRules.levelCost(capped.grown(3, 24, capped.buildings(), capped.stock())).isEmpty()
+                && RivalCityRules.levelCost(capped).isPresent());
+
+        java.util.Map<RivalTrait, RivalCity> after = new java.util.EnumMap<>(RivalTrait.class);
+        boolean sane = true;
+        for (RivalTrait tr : RivalTrait.values()) {
+            RivalCity c = city(1, tr);
+            for (int d = 1; d <= 100; d++) c = RivalCityRules.day(c, d).city();
+            after.put(tr, c);
+            sane &= c.level() <= 2 && c.citizens() <= c.housing() && c.citizens() >= 12 && c.amount(Resource.FOOD) >= 0;
+        }
+        check("100 days alone: every trait grows but an unmet village stays within its cap", sane);
+        check("100 days: cities build", after.values().stream().allMatch(c -> c.buildings().size() > 3));
+        RivalCity caught = RivalCityRules.catchUp(city(1, RivalTrait.DEVOUT).withLastDay(0), 500);
+        check("catch-up runs at most 30 days and lands on today", caught.lastDay() == 500);
+
+        check("Martial starts wary, Merchant warm", RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MARTIAL, false, false)) == -10
+                && RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MERCHANT, true, true)) == 10);
+        check("relation is clamped", RivalCityRules.relation(-95, RivalCityRules.standing(RivalTrait.MARTIAL, true, false)) == -100);
+        check("the meter drifts to 0", RivalCityRules.drift(5) == -1 && RivalCityRules.drift(-5) == 1 && RivalCityRules.drift(0) == 0);
+
+        check("Martial likes sieges, resists trade", RivalTrait.MARTIAL.multiplier(LoyaltySource.SIEGE, false) == 1.5
+                && RivalTrait.MARTIAL.multiplier(LoyaltySource.TRADE, false) == 0.5);
+        check("Builders resist a less renowned town's festivals", RivalTrait.BUILDER.multiplier(LoyaltySource.SONG, true) == 0.5
+                && RivalTrait.BUILDER.multiplier(LoyaltySource.SONG, false) == 1);
+        check("Hermits halve all but Feasts", RivalTrait.HERMIT.multiplier(LoyaltySource.FEAST, false) == 1.5
+                && RivalTrait.HERMIT.multiplier(LoyaltySource.TRADE, false) == 0.5 && RivalTrait.HERMIT.routeOpensAt() == 25);
+        check("losses are never scaled", RivalTrait.HERMIT.multiplier(LoyaltySource.PUSHBACK, false) == 1);
+
+        RivalCity m = city(1, RivalTrait.MERCHANT);
+        var s0 = CityStanding.fresh(m.id(), java.util.UUID.randomUUID(), 0);
+        var a = RivalCityRules.addLoyalty(s0, m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        check("a Merchant takes trade at 1.5", a.delta() == 30 && a.standing().loyalty() == 30 && a.standing().lastGainDay() == 1 && !a.joined());
+        var hostile = RivalCityRules.addLoyalty(s0.withLoyalty(45), m, 20, LoyaltySource.TRADE, false, -60, false, true, 1);
+        check("a hostile city caps loyalty at 50", hostile.standing().loyalty() == 50);
+        var join = RivalCityRules.addLoyalty(s0.withLoyalty(90), m, 20, LoyaltySource.TRADE, false, 0, false, true, 1);
+        check("at 100 a city joins as a Partner by trade", join.joined() && join.standing().held().orElseThrow().kind() == HeldKind.PARTNER
+                && join.standing().held().orElseThrow().seat());
+        var blocked = RivalCityRules.addLoyalty(s0.withLoyalty(90), m, 20, LoyaltySource.TRADE, false, 0, true, true, 1);
+        check("a city another town holds won't join you without war", !blocked.joined() && blocked.standing().held().isEmpty());
+        check("a siege makes it Occupied, a festival Kindred", RivalCityRules.kindFor(LoyaltySource.SIEGE) == HeldKind.OCCUPIED
+                && RivalCityRules.kindFor(LoyaltySource.FEAST) == HeldKind.KINDRED);
+        check("a loss never goes below 0", RivalCityRules.addLoyalty(s0.withLoyalty(5), m, -20, LoyaltySource.PUSHBACK, false, 0, false, true, 1).standing().loyalty() == 0);
+
+        var idle = s0.withLoyalty(40);
+        check("no decay in the first idle days", RivalCityRules.onlineDay(idle, 2, false, false).loyalty() == 40);
+        check("then 2 a day", RivalCityRules.onlineDay(idle, 3, false, false).loyalty() == 38);
+        check("an online day counts once", RivalCityRules.onlineDay(RivalCityRules.onlineDay(idle, 3, false, false), 3, false, false).loyalty() == 38);
+        var occ = s0.withLoyalty(27).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true)));
+        var rebelled = RivalCityRules.onlineDay(occ, 1, false, false);
+        check("an Occupied city below 25 rebels and stays at 25", rebelled.held().isEmpty() && rebelled.loyalty() == 25);
+        check("a visit keeps it", RivalCityRules.onlineDay(occ, 1, true, false).held().isPresent() && RivalCityRules.onlineDay(occ, 1, true, false).loyalty() == 31);
+        var partner = s0.withLoyalty(100).withHeld(java.util.Optional.of(new CityStanding.Held(HeldKind.PARTNER, 0, true, true)));
+        var p1 = RivalCityRules.onlineDay(partner, 1, false, false);
+        var p3 = RivalCityRules.onlineDay(RivalCityRules.onlineDay(p1, 2, false, false), 4, false, false);
+        check("a Partner loses 5 a day once its route is cut 3 days", p1.loyalty() == 100 && p3.loyalty() == 95);
+        check("a running route clears the cut", RivalCityRules.onlineDay(p1, 2, false, true).cutSince() == -1);
+
+        var t = RivalCityRules.tribute(HeldKind.PARTNER, 2, 10, 0);
+        check("a Partner pays 4/level materials, double wealth", t.get(Resource.MATERIALS) == 8 && t.get(Resource.WEALTH) == 8);
+        check("Kindred pays half", RivalCityRules.tribute(HeldKind.KINDRED, 2, 10, 0).get(Resource.MATERIALS) == 4);
+        check("Occupied wealth is halved its first 3 days", RivalCityRules.tribute(HeldKind.OCCUPIED, 2, 1, 0).get(Resource.WEALTH) == 2
+                && RivalCityRules.tribute(HeldKind.OCCUPIED, 2, 3, 0).get(Resource.WEALTH) == 4);
+        check("10% less per city over the cap", RivalCityRules.tribute(HeldKind.OCCUPIED, 5, 10, 2).get(Resource.MATERIALS) == 16);
+
+        var b1 = RivalCityRules.board(77, 3, java.util.List.of("minecraft:sand"));
+        check("a board is deterministic", b1.equals(RivalCityRules.board(77, 3, java.util.List.of("minecraft:sand"))));
+        check("three wants, never local; the speciality is local", b1.wants().size() == 3 && !b1.wants().contains("minecraft:sand")
+                && b1.speciality().equals("minecraft:sand"));
+        check("names and traits come from the seed", RivalCityRules.name(5).equals(RivalCityRules.name(5)) && RivalCityRules.trait(5) == RivalCityRules.trait(5));
+    }
+
+    private static RivalCity city(int level, RivalTrait trait) {
+        var s = RivalCityRules.start(level);
+        return new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, trait, "minecraft:overworld", 500, 64, 0,
+                level, level, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, java.util.List.of(), "", 0, 0, false);
     }
 
     static void claimNodes() {

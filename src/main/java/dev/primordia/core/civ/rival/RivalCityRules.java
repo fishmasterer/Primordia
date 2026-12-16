@@ -1,0 +1,392 @@
+package dev.primordia.core.civ.rival;
+
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownLevel;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+
+/**
+ * The numbers and pure rules behind rival cities (rival-cities foundation design, reviewed by Fable). All are starting
+ * values for the economy sim.
+ */
+public final class RivalCityRules {
+    private RivalCityRules() {}
+
+    // ---- generation -------------------------------------------------------------------------------------------
+
+    /** Cities on a town's Atlas: 7 solo, 2 more per extra member (13.4). */
+    public static int count(int players) {
+        return 7 + 2 * Math.max(0, players - 1);
+    }
+
+    /** A distance band of the ring, its share of the cities, and the level they start at. */
+    public record Band(int from, int to, int level, int share) {}
+
+    /** Nearer and weaker first: villages, then palisaded towns, then stone cities. Extra cities go to the outer band. */
+    public static final List<Band> BANDS = List.of(new Band(320, 560, 1, 3), new Band(560, 860, 2, 2), new Band(860, 1200, 4, 2));
+
+    /** How many of {@code count} cities belong in each band, in band order. */
+    public static int[] quota(int count) {
+        int[] q = new int[BANDS.size()];
+        int left = count;
+        for (int i = 0; i < BANDS.size() && left > 0; i++) {
+            q[i] = Math.min(left, BANDS.get(i).share());
+            left -= q[i];
+        }
+        q[q.length - 1] += left;
+        return q;
+    }
+
+    public static Optional<Band> bandAt(double distance) {
+        for (Band b : BANDS) if (distance >= b.from() && distance < b.to()) return Optional.of(b);
+        return Optional.empty();
+    }
+
+    /** Spacing (blocks): between cities, from a player's Town Hall, from a rival tribe camp. */
+    public static final int CITY_SPACING = 256, HALL_SPACING = 192, CAMP_SPACING = 64;
+    /** A rejected site is looked for again within this many blocks of the first pick. */
+    public static final int RESITE = 96;
+    /** A member this close meets the city. */
+    public static final int MEET_RANGE = 96;
+
+    private static final double GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+    /** The k-th candidate site in a band around a Hall, stepped by the golden angle so candidates never line up. */
+    public static int[] candidate(long seed, Band band, int k, int hx, int hz) {
+        Random r = new Random(seed * 31 + k * 0x9E3779B97F4A7C15L);
+        double a = (seed % 360) * Math.PI / 180 + k * GOLDEN;
+        double d = band.from() + r.nextDouble() * (band.to() - band.from());
+        return new int[]{(int) Math.round(hx + Math.cos(a) * d), (int) Math.round(hz + Math.sin(a) * d)};
+    }
+
+    /** A site within {@link #RESITE} of a first pick, the n-th try. */
+    public static int[] resite(int[] first, int n) {
+        double a = n * GOLDEN, d = RESITE * Math.sqrt((n % 8 + 1) / 8.0);
+        return new int[]{(int) Math.round(first[0] + Math.cos(a) * d), (int) Math.round(first[1] + Math.sin(a) * d)};
+    }
+
+    /** Whether a site keeps its distance from the given cities and Halls (same dimension assumed). */
+    public static boolean spaced(int x, int z, List<int[]> cities, List<int[]> halls, List<int[]> camps) {
+        for (int[] c : cities) if (sq(c, x, z) < (long) CITY_SPACING * CITY_SPACING) return false;
+        for (int[] h : halls) if (sq(h, x, z) < (long) HALL_SPACING * HALL_SPACING) return false;
+        for (int[] c : camps) if (sq(c, x, z) < (long) CAMP_SPACING * CAMP_SPACING) return false;
+        return true;
+    }
+
+    private static long sq(int[] p, int x, int z) {
+        long dx = p[0] - x, dz = p[1] - z;
+        return dx * dx + dz * dz;
+    }
+
+    // ---- starting state ---------------------------------------------------------------------------------------
+
+    /** Houses add room above this. */
+    public static final int BASE_HOUSING = 8;
+
+    /** A city's start at a level: its citizens and buildings, sized so its {@code CitySize} matches the band. */
+    public record Start(int citizens, List<TownBuilding> buildings, Stockpile stock) {}
+
+    public static Start start(int level) {
+        List<TownBuilding> b = new ArrayList<>();
+        int citizens;
+        if (level >= 4) {
+            for (int i = 0; i < 8; i++) b.add(TownBuilding.HOUSE);
+            b.addAll(List.of(TownBuilding.MARKET, TownBuilding.GRANARY, TownBuilding.BARRACKS, TownBuilding.WATCHTOWER,
+                    TownBuilding.TEMPLE, TownBuilding.WORKSHOP));
+            citizens = 40;
+        } else if (level >= 2) {
+            for (int i = 0; i < 4; i++) b.add(TownBuilding.HOUSE);
+            b.addAll(List.of(TownBuilding.MARKET, TownBuilding.GRANARY, TownBuilding.BARRACKS));
+            citizens = 24;
+        } else {
+            b.addAll(List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET));
+            citizens = 12;
+        }
+        Map<Resource, Long> s = new EnumMap<>(Resource.class);
+        s.put(Resource.FOOD, (long) citizens * FOOD_PER_CITIZEN * 3);
+        s.put(Resource.MATERIALS, 20L * level);
+        s.put(Resource.WEALTH, 5L * level);
+        return new Start(citizens, b, Stockpile.of(s, Stockpile.DEFAULT_CAP));
+    }
+
+    /** The order a city raises buildings after its start. */
+    public static final List<TownBuilding> BUILD_ORDER = List.of(TownBuilding.HOUSE, TownBuilding.GRANARY, TownBuilding.BARRACKS,
+            TownBuilding.HOUSE, TownBuilding.WATCHTOWER, TownBuilding.TEMPLE, TownBuilding.HOUSE, TownBuilding.WORKSHOP, TownBuilding.HOUSE);
+
+    /** The next building for a city with these buildings: the first in {@link #BUILD_ORDER} it has fewer of. */
+    public static Optional<TownBuilding> nextBuilding(List<TownBuilding> have) {
+        Map<TownBuilding, Integer> need = new EnumMap<>(TownBuilding.class);
+        for (TownBuilding b : BUILD_ORDER) {
+            need.merge(b, 1, Integer::sum);
+            long got = have.stream().filter(h -> h == b).count();
+            if (got < need.get(b)) return Optional.of(b);
+        }
+        return Optional.empty();
+    }
+
+    // ---- the day ----------------------------------------------------------------------------------------------
+
+    /** Food a citizen eats a day, as a tribe member does. */
+    public static final int FOOD_PER_CITIZEN = 6;
+    /** The item share of a level cost is paid as materials at this rate. */
+    public static final int ITEM_AS_MATERIALS = 4;
+    /** Days after a defeat a city counts as having lost recently (9.5). */
+    public static final int RECENT_DEFEAT = 3;
+    /** Guards it adds after a defeat. */
+    public static final int RECOVERY_GUARDS = 2;
+
+    /** Half of what an active player's Town Chest takes in: materials max(16, citizens), wealth citizens / 4, food upkeep + 10%. */
+    public static Map<Resource, Long> income(RivalCity c) {
+        Map<Resource, Long> m = new EnumMap<>(Resource.class);
+        m.put(Resource.MATERIALS, (long) Math.max(16, c.citizens()));
+        m.put(Resource.WEALTH, (long) (c.citizens() / 4));
+        m.put(Resource.FOOD, (long) Math.ceil(c.citizens() * FOOD_PER_CITIZEN * 1.1));
+        return m;
+    }
+
+    public static long upkeep(RivalCity c) {
+        return (long) c.citizens() * FOOD_PER_CITIZEN;
+    }
+
+    /** What a city did with its day. */
+    public enum Action { HUNGRY, RECOVER, BUILD, LEVEL_UP, GROW, IDLE }
+
+    public record Step(RivalCity city, Action action) {}
+
+    /** The highest level a city may reach now: one above its ring's level until someone has met it. */
+    public static int levelCap(RivalCity c) {
+        return c.met() ? TownLevel.MAX : Math.min(TownLevel.MAX, c.ringLevel() + 1);
+    }
+
+    /** Stockpile share of the next level, with the item share paid as materials. */
+    public static Optional<Map<Resource, Long>> levelCost(RivalCity c) {
+        if (c.level() >= levelCap(c)) return Optional.empty();
+        return TownLevel.next(c.level()).map(cost -> Map.of(
+                Resource.MATERIALS, (long) cost.materials() + (long) cost.itemCount() * ITEM_AS_MATERIALS,
+                Resource.WEALTH, (long) cost.wealth()));
+    }
+
+    /**
+     * One day (9.5), first that applies: hungry, recovering from a defeat, its trait (only Builder acts outward in
+     * this milestone; Martial raids, Merchant routes and Devout festivals come with the routes), then grow: build,
+     * ring the bell, or add a citizen. Income comes in first, and the city eats.
+     */
+    public static Step day(RivalCity c, long today) {
+        Stockpile s = c.stock();
+        for (var e : income(c).entrySet()) s = s.add(e.getKey(), e.getValue());
+        long food = s.amount(Resource.FOOD) - upkeep(c);
+        s = s.add(Resource.FOOD, -Math.min(s.amount(Resource.FOOD), upkeep(c)));
+        RivalCity fed = c.withStock(s).withLastDay(today);
+        if (food < 2 * upkeep(c)) {
+            int citizens = food < 0 ? Math.max(1, c.citizens() - 1) : c.citizens();
+            return new Step(fed.grown(c.level(), citizens, c.buildings(), fed.stock()), Action.HUNGRY);
+        }
+        if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RECENT_DEFEAT && c.guardBonus() < RECOVERY_GUARDS * 2)
+            return new Step(fed.withGuards(c.guardBonus() + RECOVERY_GUARDS, c.guardsDownUntil(), c.guardsDown(), c.lastDefeatDay()), Action.RECOVER);
+        Optional<Map<Resource, Long>> lvl = levelCost(fed);
+        if (lvl.isPresent() && fed.stock().has(lvl.get()) && c.trait() != RivalTrait.BUILDER)
+            return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
+        Optional<TownBuilding> next = nextBuilding(c.buildings());
+        if (next.isPresent()) {
+            Map<Resource, Long> cost = Map.of(Resource.MATERIALS, (long) next.get().materials, Resource.WEALTH, (long) next.get().wealth);
+            if (fed.stock().has(cost)) return new Step(fed.withBuilding(next.get(), fed.stock().take(cost).orElseThrow()), Action.BUILD);
+        }
+        if (lvl.isPresent() && fed.stock().has(lvl.get()))
+            return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
+        if (c.citizens() < fed.housing() && food >= 3 * upkeep(c))
+            return new Step(fed.grown(c.level(), c.citizens() + 1, c.buildings(), fed.stock()), Action.GROW);
+        return new Step(fed, Action.IDLE);
+    }
+
+    /** Days a city is caught up at most after the server was off (as {@code core.sim}). */
+    public static final int MAX_CATCH_UP_DAYS = dev.primordia.core.sim.Simulation.MAX_CATCH_UP_DAYS;
+
+    public static RivalCity catchUp(RivalCity c, long today) {
+        long behind = today - c.lastDay();
+        if (behind <= 0) return c;
+        int days = (int) Math.min(behind, MAX_CATCH_UP_DAYS);
+        RivalCity cur = c;
+        for (int i = days - 1; i >= 0; i--) cur = day(cur, today - i).city();
+        return cur.withLastDay(today);
+    }
+
+    // ---- relation -------------------------------------------------------------------------------------------
+
+    /** One line on the card: a reason and its amount. */
+    public record Modifier(String text, int amount) {}
+
+    public static final int CLAIM_NEAR = 128, CLAIM_NEAR_PENALTY = -10, SHARED_ENEMY = 15;
+    public static final int DELIVERY = 2, RAIDED = -40, BROKE_TREATY = -50;
+    /** At or below: hostile (raids, loyalty capped). At or above: a treaty is offered. */
+    public static final int HOSTILE = -50, TREATY = 50;
+    /** Loyalty can't pass this while the relation is hostile (9.5). */
+    public static final int HOSTILE_LOYALTY_CAP = 50;
+
+    /** The standing modifiers that apply now; they hold while their cause holds and never drift. */
+    public static List<Modifier> standing(RivalTrait trait, boolean claimNear, boolean sharedEnemy) {
+        List<Modifier> out = new ArrayList<>();
+        if (trait.relation != 0) out.add(new Modifier(trait.displayName, trait.relation));
+        if (claimNear) out.add(new Modifier("Your claim within " + CLAIM_NEAR + " blocks", CLAIM_NEAR_PENALTY));
+        if (sharedEnemy) out.add(new Modifier("A shared enemy", SHARED_ENEMY));
+        return out;
+    }
+
+    /** The relation shown: the ledger meter plus the standing modifiers, clamped. */
+    public static int relation(int meter, List<Modifier> standing) {
+        int r = meter;
+        for (Modifier m : standing) r += m.amount();
+        return Math.max(-100, Math.min(100, r));
+    }
+
+    /** One day's drift of the ledger meter toward 0. */
+    public static int drift(int meter) {
+        return meter > 0 ? -1 : meter < 0 ? 1 : 0;
+    }
+
+    // ---- loyalty ----------------------------------------------------------------------------------------------
+
+    public static final int JOIN = 100, FORCE_JOIN = 50, REBEL_BELOW = 25, REBEL_STAYS = 25;
+    /** No route gain for this many online days, and loyalty falls {@link #DECAY} a day (9.4). */
+    public static final int IDLE_DAYS = 3, DECAY = 2;
+    public static final int OCCUPIED_UPKEEP = -4, VISIT = 8, PARTNER_CUT_DAYS = 3, PARTNER_CUT = -5;
+
+    /** The result of a loyalty change: the new standing and whether the town now holds the city. */
+    public record Applied(CityStanding standing, int delta, boolean joined) {}
+
+    /**
+     * Applies a loyalty change from {@code source}: the trait multiplier on gains, the hostile cap, the log line, and
+     * a join at 100 unless another town already holds the city and the two aren't at war (Sky, 16 Dec 2026).
+     */
+    public static Applied addLoyalty(CityStanding s, RivalCity c, int amount, LoyaltySource source, boolean lessRenowned,
+                                     int relation, boolean heldByAnotherNotAtWar, boolean seatFree, long today) {
+        int scaled = amount > 0 ? (int) Math.round(amount * c.trait().multiplier(source, lessRenowned)) : amount;
+        int cap = relation <= HOSTILE ? HOSTILE_LOYALTY_CAP : 100;
+        int now = scaled > 0 ? Math.min(s.loyalty() + scaled, Math.max(cap, s.loyalty())) : Math.max(0, s.loyalty() + scaled);
+        CityStanding next = s.withLoyalty(now).logged(today, now - s.loyalty(), source.words, false);
+        if (scaled > 0 && source.gain) next = next.gainedOn(today);
+        boolean joined = false;
+        if (!s.holds() && now >= JOIN && !heldByAnotherNotAtWar) {
+            next = next.withHeld(Optional.of(new CityStanding.Held(kindFor(source), today, seatFree, true)));
+            joined = true;
+        }
+        return new Applied(next, now - s.loyalty(), joined);
+    }
+
+    /** The kind of city a route's win makes. */
+    public static HeldKind kindFor(LoyaltySource source) {
+        return switch (source) {
+            case TRADE, TRADE_BULK, FAIR -> HeldKind.PARTNER;
+            case SIEGE -> HeldKind.OCCUPIED;
+            default -> HeldKind.KINDRED;
+        };
+    }
+
+    /**
+     * A town's online day passing for one city: decay without route gains, and for a held city its upkeep and
+     * rebellion. {@code visited} is whether a member stood there that day; {@code routeRunning} whether a Partner's
+     * route delivered in the last {@link #PARTNER_CUT_DAYS} days.
+     */
+    public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning) {
+        if (onlineDay <= s.lastDecayDay()) return s;
+        CityStanding n = s.decayedTo(onlineDay);
+        if (s.held().isEmpty()) {
+            if (onlineDay - s.lastGainDay() >= IDLE_DAYS && s.loyalty() > 0)
+                n = n.withLoyalty(s.loyalty() - DECAY).logged(onlineDay, -Math.min(DECAY, s.loyalty()), LoyaltySource.DECAY.words, false);
+            return n;
+        }
+        CityStanding.Held h = s.held().get();
+        int delta = 0;
+        switch (h.kind()) {
+            case OCCUPIED -> delta += OCCUPIED_UPKEEP;
+            case PARTNER -> {
+                if (!routeRunning) {
+                    long since = s.cutSince() < 0 ? onlineDay : s.cutSince();
+                    n = n.withCutSince(since);
+                    if (onlineDay - since >= PARTNER_CUT_DAYS) delta += PARTNER_CUT;
+                } else n = n.withCutSince(-1);
+            }
+            default -> {}
+        }
+        if (visited) delta += VISIT;
+        if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta, delta > 0 ? "your visit" : "unrest", false);
+        if (n.loyalty() < REBEL_BELOW && h.kind() == HeldKind.OCCUPIED) {
+            n = n.withHeld(Optional.empty()).withLoyalty(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
+        }
+        return n;
+    }
+
+    // ---- tribute ----------------------------------------------------------------------------------------------
+
+    public static final int TRIBUTE_MATERIALS = 4, TRIBUTE_WEALTH = 2, UNREST_DAYS = 3;
+    /** Won cities past the team's cap pay this much less each (13.4). */
+    public static final double OVER_CAP = 0.10;
+
+    /** A held city's daily tribute, minted from its level (not taken from its stockpile), by how it was won. */
+    public static Map<Resource, Long> tribute(HeldKind kind, int level, long daysHeld, int overCap) {
+        double m = TRIBUTE_MATERIALS * level, w = TRIBUTE_WEALTH * level;
+        switch (kind) {
+            case PARTNER -> w *= 2;
+            case KINDRED -> { m /= 2; w /= 2; }
+            case OCCUPIED -> { if (daysHeld < UNREST_DAYS) { w /= 2; } }
+            default -> {}
+        }
+        double f = Math.max(0, 1 - OVER_CAP * Math.max(0, overCap));
+        Map<Resource, Long> out = new EnumMap<>(Resource.class);
+        out.put(Resource.MATERIALS, Math.round(m * f));
+        out.put(Resource.WEALTH, Math.round(w * f));
+        return out;
+    }
+
+    /** Won cities a team may hold before tribute falls: 7 solo, 2 more per extra member (13.4). */
+    public static int wonCap(int players) {
+        return count(players);
+    }
+
+    // ---- the market board -------------------------------------------------------------------------------------
+
+    /** Every board rotates on this many days (win-routes 2.1). */
+    public static final int WANTS_ROTATE = 3;
+
+    /** Goods a market can want or sell. A city never wants what its land gives ({@code local}). */
+    public static final List<String> GOODS = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:sand",
+            "minecraft:cobblestone", "minecraft:wheat", "minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:leather",
+            "minecraft:white_wool", "minecraft:glass", "minecraft:clay_ball", "minecraft:cod", "minecraft:sugar_cane",
+            "minecraft:pumpkin", "minecraft:honeycomb", "minecraft:redstone", "minecraft:coal", "minecraft:string");
+
+    /** Three wants and one speciality for a board rotation, from goods not local to it; deterministic per city and rotation. */
+    public static Board board(long seed, long rotation, List<String> local) {
+        List<String> pool = new ArrayList<>();
+        for (String g : GOODS) if (!local.contains(g)) pool.add(g);
+        Random r = new Random(seed ^ (rotation * 0x2545F4914F6CDD1DL));
+        java.util.Collections.shuffle(pool, r);
+        String spec = local.isEmpty() ? GOODS.get(r.nextInt(GOODS.size())) : local.get(r.nextInt(local.size()));
+        return new Board(List.copyOf(pool.subList(0, Math.min(3, pool.size()))), spec);
+    }
+
+    public record Board(List<String> wants, String speciality) {}
+
+    // ---- names ------------------------------------------------------------------------------------------------
+
+    private static final String[] FIRST = {"Ash", "Bram", "Cor", "Dun", "El", "Fen", "Gar", "Hol", "Ir", "Kel", "Lun",
+            "Mor", "Nes", "Or", "Pel", "Quar", "Ros", "Sil", "Tor", "Ul", "Ven", "Wyr", "Yar", "Zan"};
+    private static final String[] LAST = {"ford", "holm", "wick", "mere", "stead", "gate", "barrow", "crest", "dale",
+            "fell", "haven", "moor", "reach", "shaw", "thorpe", "vale", "watch", "wold"};
+
+    /** A place name from a seed. */
+    public static String name(long seed) {
+        Random r = new Random(seed ^ 0x5DEECE66DL);
+        return FIRST[r.nextInt(FIRST.length)] + LAST[r.nextInt(LAST.length)];
+    }
+
+    /** The trait a seed gives. */
+    public static RivalTrait trait(long seed) {
+        return RivalTrait.values()[(int) Math.floorMod(seed >>> 7, (long) RivalTrait.values().length)];
+    }
+}
