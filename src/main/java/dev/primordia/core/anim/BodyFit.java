@@ -30,7 +30,10 @@ public record BodyFit(double height, double width, double eyeHeight, double scal
     }
 
     public static BodyFit of(Genome g, CreatureRig rig) {
-        double raw = Math.max(0.2, rig.bodyHeight() + g.maxRadius());
+        // An upright torso can reach above the usual body height: the hitbox covers the top of the spine too.
+        double top = rig.bodyHeight() + g.maxRadius();
+        for (int i = 0; i <= 16; i++) top = Math.max(top, rig.spinePoint(i / 16.0).y() + rig.radiusAt(i / 16.0));
+        double raw = Math.max(0.2, top);
         double height = clamp(raw, MIN_HEIGHT, MAX_HEIGHT);
         double k = height / raw;
 

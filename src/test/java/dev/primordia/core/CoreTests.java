@@ -86,6 +86,7 @@ public final class CoreTests {
         validatorCatchesProblems();
         sizeLimit();
         gaitSelection();
+        uprightBipeds();
         trotPairsAreDiagonal();
         waveGaitSeparatesSides();
         footCycleIsContinuousAndDoesNotSlide();
@@ -230,6 +231,34 @@ public final class CoreTests {
         return GaitPlanner.plan(GaitPlanner.extractLegs(g, PARTS));
     }
 
+    /** A biped can bend its spine all the way upright, and its hips stay on its legs while it does. */
+    static void uprightBipeds() {
+        List<PartPlacement> legs = List.of(place("primordia:leg_fast", 0.4, 90, 1, true));
+        Genome flat = new Genome(1, UUID.randomUUID(), "Flat", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(1, 0.3, 0)), 1.4, legs, Paint.DEFAULT, 1, 0);
+        // Tail level behind the hips, torso straight up from them.
+        Genome upright = new Genome(1, UUID.randomUUID(), "Upright", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.35, 0.3, 0), new SpineSegment(0.45, 0.3, 120),
+                        new SpineSegment(1, 0.3, 120)), 1.1, legs, Paint.DEFAULT, 1, 0);
+        var flatRig = new CreatureRig(flat, PARTS);
+        var rig = new CreatureRig(upright, PARTS);
+        Vec3 chest = rig.spinePoint(0.6), head = rig.spinePoint(1);
+        double rise = head.y() - chest.y(), run = Math.abs(head.z() - chest.z());
+        check("full bend stands the torso upright (rise " + rise + ", run " + run + ")", rise > 0.4 && run < 0.05 * rise);
+        check("upright hips stay at standing height", Math.abs(rig.spinePoint(0.4).y() - rig.bodyHeight()) < 0.02);
+        check("straight spine keeps its old place", Math.abs(flatRig.spinePoint(0).z() + 0.7) < 1e-6
+                && Math.abs(flatRig.spinePoint(0.4).y() - flatRig.bodyHeight()) < 1e-6);
+        var pose = rig.pose(0.0, CreatureRig.FLAT);
+        check("upright feet reach the ground", pose.legs().stream().allMatch(l -> l.foot().y() < 0.05));
+        var fit = dev.primordia.core.anim.BodyFit.of(upright, PARTS);
+        var flatFit = dev.primordia.core.anim.BodyFit.of(flat, PARTS);
+        check("upright body stands taller than flat (" + fit.height() + " vs " + flatFit.height() + ")",
+                fit.height() > flatFit.height() + 0.4);
+        check("gentle bends stay gentle", Math.abs(CreatureRig.spineRise(flat)[1]) < 1e-9);
+        List<Violation> uv = GenomeValidator.validate(null, upright, PARTS, new PlayerContext(ALL_UNLOCKED, 10_000));
+        check("upright body passes the size check " + uv, uv.stream().noneMatch(v -> v.code().equals("too_big") || v.code().equals("bad_spine")));
+    }
+
     static void gaitSelection() {
         check("no legs -> crawl", planFor(genome(List.of(place("primordia:mouth_crusher", 1, 0, 1, false)))).gait() == Gait.CRAWL);
         check("one leg -> hop", planFor(genome(List.of(place("primordia:leg_stout", 0.5, 180, 1, false)))).gait() == Gait.HOP);
@@ -324,10 +353,10 @@ public final class CoreTests {
     // ---- rig ---------------------------------------------------------------------------------------------
 
     static void rigPlantsFeetAndKeepsBones() {
-        dev.primordia.core.anim.CreatureRig rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
         boolean feetOk = true, bonesOk = true, kneesUp = true;
         for (int i = 0; i < 50; i++) {
-            var pose = rig.pose(i / 50.0, dev.primordia.core.anim.CreatureRig.FLAT);
+            var pose = rig.pose(i / 50.0, CreatureRig.FLAT);
             check("pose has 4 legs", pose.legs().size() == 4);
             for (var leg : pose.legs()) {
                 double bone = 0.55 * leg.leg().reach();
@@ -341,7 +370,7 @@ public final class CoreTests {
         check("planted feet on the ground, swinging feet above it", feetOk);
         check("rig keeps bone lengths through the cycle", bonesOk);
         check("knees sit above feet", kneesUp);
-        var p = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        var p = rig.pose(0, CreatureRig.FLAT);
         check("head is in front of tail", p.spine().get(8).z() > p.spine().get(0).z());
         near("spine roughly keeps its length", p.spine().get(8).distanceTo(p.spine().get(0)), 1.6, 0.05);
     }
@@ -1256,7 +1285,7 @@ public final class CoreTests {
     }
 
     static void animatorMatchesOldBehaviour() {
-        var rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        var rig = new CreatureRig(gravelback(), PARTS);
         var a = new dev.primordia.core.anim.RigAnimator();
         for (int i = 0; i < 40; i++) a.tick(rig.plan(), 0.1, 0, 0, true, 0);
         var m = a.motion(1f);
@@ -1606,8 +1635,8 @@ public final class CoreTests {
     static void editorManipulation() {
         var G = dev.primordia.core.genome.EditorGeometry.class;
         Genome g = gravelback();
-        var rig = new dev.primordia.core.anim.CreatureRig(g, PARTS);
-        var pose = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        var rig = new CreatureRig(g, PARTS);
+        var pose = rig.pose(0, CreatureRig.FLAT);
         var boxes = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
         int body = pose.spine().size() - 1;
         // A ray straight down onto the middle of the back hits the body (or the spikes standing on it).
