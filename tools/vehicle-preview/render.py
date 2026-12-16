@@ -1,85 +1,288 @@
-"""Textured offline render of sample vehicles, the same way VehicleRenderer draws them: vanilla block textures
-tiled once per block, tinted by the design's paint. Run: python3 render2.py OUT_DIR pieces.txt TEXTURE_DIR"""
-import numpy as np, sys
-from PIL import Image, ImageDraw
-out, pieces, texdir = sys.argv[1], sys.argv[2], sys.argv[3]
-TEX = {'PAINT':'birch_planks','ACCENT':'birch_planks','CLOTH':'white_wool','BANNER':'white_wool','CREST':'white_wool','WOOD':'oak_planks',
-       'DARK_WOOD':'dark_oak_planks','IRON':'iron_block','DIAMOND':'diamond_block','COPPER':'copper_block','REDSTONE':'redstone_block','GLOW':'glowstone'}
-cache={}
-def tex(name, tint=None):
-    k=(name,tint)
-    if k not in cache:
-        a=np.array(Image.open(f'{texdir}/{name}.png').convert('RGB'))[:16].astype(float)
-        if tint is not None: a=a*np.array([(tint>>16)&255,(tint>>8)&255,tint&255])/255
-        cache[k]=a
-    return cache[k]
+"""Offline preview of vehicles, drawn the way VehicleRenderer draws them in game: VehicleMesh's boxes with the mod's
+vehicle textures (tiled once per block, or fit once per face), cut out by their alpha, tinted by the design's paints.
+
+  java ... dev.primordia.core.VehicleMeshExport > pieces.txt
+  python3 render.py OUT_DIR pieces.txt VEHICLE_TEXTURES VANILLA_TEXTURES
+
+VANILLA_TEXTURES holds grass_block_top, dirt_path_top and water_still from the Minecraft client jar, for the ground.
+Writes one PNG per sample, plus 00-all-vehicles.png and 00-parts.png contact sheets.
+"""
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+FIT = {'BANNER', 'CREST', 'GLOW', 'WHEEL', 'GEAR', 'CRATE'}
+DISC = {'WHEEL', 'GEAR'}
+TEXFILE = {r: r.lower() for r in ['PAINT', 'HULL', 'ACCENT', 'CLOTH', 'BANNER', 'CREST', 'WOOD', 'DARK_WOOD', 'IRON', 'PLATE',
+                                   'DIAMOND', 'COPPER', 'REDSTONE', 'WHEEL', 'GEAR', 'CRATE', 'ROPE', 'STONE', 'SACK']}
+TEXFILE['GLOW'] = 'lantern'
+
+_cache = {}
+VT = VANILLA = None
+
+
+def tex(name, tint=None, vanilla=False):
+    k = (name, tint, vanilla)
+    if k not in _cache:
+        a = np.array(Image.open(f'{VANILLA if vanilla else VT}/{name}.png').convert('RGBA'))
+        if vanilla:
+            a = a[:a.shape[1]]
+        a = a.astype(np.float32)
+        if tint is not None:
+            a[..., :3] *= np.array([(tint >> 16) & 255, (tint >> 8) & 255, tint & 255]) / 255
+        _cache[k] = a
+    return _cache[k]
+
+
 def load(path):
-    vs={};cur=None
+    vs = {}
+    cur = None
     for ln in open(path):
         if ln.startswith('#'):
-            _,n,p,a,dom=ln.split();cur=vs[n]={'paint':int(p,16),'accent':int(a,16),'sea':dom=='SEA','pieces':[]}
-        else:
-            v=ln.split();cur['pieces'].append(([float(x) for x in v[:6]],v[6],float(v[7])))
+            _, n, p, a, dom = ln.split()
+            cur = vs[n] = {'paint': int(p, 16), 'accent': int(a, 16), 'sea': dom == 'SEA', 'pieces': []}
+        elif ln.strip():
+            v = ln.split()
+            cur['pieces'].append(([float(x) for x in v[:6]], v[6], float(v[7]), float(v[8]), float(v[9])))
     return vs
-def tint(v,role):
-    if role in ('PAINT','BANNER'): return v['paint']
-    if role in ('ACCENT','CLOTH'): return v['accent']
-    if role=='CREST': return 0xFFFFFF^v['paint']
+
+
+def tint(v, role):
+    if role in ('PAINT', 'HULL', 'BANNER'):
+        return v['paint']
+    if role in ('ACCENT', 'CLOTH'):
+        return v['accent']
+    if role == 'CREST':
+        return 0xFFFFFF ^ v['paint']
     return None
-def render(v,yaw=215,pitch=-26,S=2,W=640,H=480,scale=88):
-    W*=S;H*=S;scale*=S
-    ya,pa=np.radians(yaw),np.radians(pitch)
-    R=np.array([[1,0,0],[0,np.cos(pa),-np.sin(pa)],[0,np.sin(pa),np.cos(pa)]])@np.array([[np.cos(ya),0,np.sin(ya)],[0,1,0],[-np.sin(ya),0,np.cos(ya)]])
-    light=np.array([0.4,0.9,-0.5]);light/=np.linalg.norm(light)
-    img=np.zeros((H,W,3));img[:]=[0.62,0.78,0.98]
-    zb=np.full((H,W),-1e9);cx,cy=W/2,H*0.62
-    def quad(P,UV,T,n,full=False,cull=True):
-        Q=(R@P.T).T
-        if cull and (R@n)[2]>0: return
-        pts=np.stack([cx+Q[:,0]*scale,cy-Q[:,1]*scale],1)
-        x0,x1=int(max(0,pts[:,0].min())),int(min(W-1,pts[:,0].max()+1));y0,y1=int(max(0,pts[:,1].min())),int(min(H-1,pts[:,1].max()+1))
-        if x0>=x1 or y0>=y1: return
-        X,Y=np.meshgrid(np.arange(x0,x1)+0.5,np.arange(y0,y1)+0.5)
-        k=1.0 if full else 0.5+0.5*max(0,float(np.dot(n,light)))
-        for tri in ((0,1,2),(0,2,3)):
-            t=list(tri);a,b,c=pts[t];z3=-Q[t,2];uv=UV[t]
-            d=(b[1]-c[1])*(a[0]-c[0])+(c[0]-b[0])*(a[1]-c[1])
-            if abs(d)<1e-9: continue
-            l1=((b[1]-c[1])*(X-c[0])+(c[0]-b[0])*(Y-c[1]))/d;l2=((c[1]-a[1])*(X-c[0])+(a[0]-c[0])*(Y-c[1]))/d;l3=1-l1-l2
-            m=(l1>=-1e-6)&(l2>=-1e-6)&(l3>=-1e-6)
-            z=l1*z3[0]+l2*z3[1]+l3*z3[2]
-            sub=zb[y0:y1,x0:x1];upd=m&(z>sub)
-            if not upd.any(): continue
-            sub[upd]=z[upd]
-            u=(l1*uv[0,0]+l2*uv[1,0]+l3*uv[2,0])[upd];w=(l1*uv[0,1]+l2*uv[1,1]+l3*uv[2,1])[upd]
-            px=(np.floor((u%1)*16).astype(int))%16;py=(np.floor((w%1)*16).astype(int))%16
-            img[y0:y1,x0:x1][upd]=np.clip(T[py,px]/255*k,0,1)
-    g=6.0
-    if v['sea']:
-        quad(np.array([[-g,0.25,-g],[g,0.25,-g],[g,0.25,g],[-g,0.25,g]]),np.array([[0,0],[12,0],[12,12],[0,12]],float),tex('water_still',0x3F76E4),np.array([0,1,0.]),cull=False)
-    else:
-        quad(np.array([[-g,0,-g],[g,0,-g],[g,0,g],[-g,0,g]]),np.array([[0,0],[12,0],[12,12],[0,12]],float),tex('grass_block_top',0x91BD59),np.array([0,1,0.]),cull=False)
-        quad(np.array([[-1.5,0.01,-g],[1.5,0.01,-g],[1.5,0.01,g],[-1.5,0.01,g]]),np.array([[0,0],[3,0],[3,12],[0,12]],float),tex('dirt_path_top'),np.array([0,1,0.]),cull=False)
-    for (x,y,z,hx,hy,hz),role,turn in v['pieces']:
-        c_,s_=np.cos(turn),np.sin(turn)
-        ax=[np.array([1,0,0.])*hx,np.array([0,c_,s_])*hy,np.array([0,-s_,c_])*hz];size=[2*hx,2*hy,2*hz]
-        T=tex(TEX[role],tint(v,role));C=np.array([x,y,z])
-        for axis in range(3):
-            for sign in (-1,1):
-                u,w=(axis+1)%3,(axis+2)%3
-                if sign<0: u,w=w,u
-                du,dw=ax[u],ax[w];c=C+sign*ax[axis]
-                P=np.array([c-du-dw,c+du-dw,c+du+dw,c-du+dw])
-                us,ws=max(size[u],1/16),max(size[w],1/16)
-                n=ax[axis]*sign/np.linalg.norm(ax[axis])
-                quad(P,np.array([[0,ws],[us,ws],[us,0],[0,0]]),T,n,full=role=='GLOW')
-    return Image.fromarray((img*255).astype(np.uint8)).resize((W//S,H//S),Image.LANCZOS)
-names={'cargo-wagon':'Cargo wagon: wheels, 2 crates, spring engine, awning','war-wagon-ram':'War wagon: ram, iron plating, engine, lantern',
- 'catapult':'Catapult cart','skiff':'Skiff: sail with crest, crate, figurehead','legged-walker':'Walker: legs, banner mast, diamond plating','barge':'Barge: sail, oars, crate, banner mast'}
-tiles=[]
-for k,v in load(pieces).items():
-    im=render(v);im.save(f'{out}/{k}.png')
-    d=ImageDraw.Draw(im);d.rectangle([0,0,640,26],fill=(30,22,14));d.text((10,7),names[k],fill=(240,230,210));tiles.append(im)
-sheet=Image.new('RGB',(1920,960))
-for i,t in enumerate(tiles): sheet.paste(t,((i%3)*640,(i//3)*480))
-sheet.save(f'{out}/00-all-vehicles.png')
+
+
+def axes(turn, roll, yaw=0.0):
+    """Box axes after a turn about x, a roll about z, then a yaw about y (VehicleRenderer.box)."""
+    c, s = np.cos(turn), np.sin(turn)
+    ax, ay, az = np.array([1, 0, 0.]), np.array([0, c, s]), np.array([0, -s, c])
+    cr, sr = np.cos(roll), np.sin(roll)
+    rz = np.array([[cr, -sr, 0], [sr, cr, 0], [0, 0, 1.]])
+    cy, sy = np.cos(yaw), np.sin(yaw)
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    m = ry @ rz
+    return m @ ax, m @ ay, m @ az
+
+
+# Per face axis: which box axes carry u and v (v runs down the texture).
+UVAX = {0: (2, 1), 1: (0, 2), 2: (0, 1)}
+
+
+def faces(piece):
+    (x, y, z, hx, hy, hz), role, turn, roll, yaw = piece
+    A = axes(turn, roll, yaw)
+    h = (hx, hy, hz)
+    C = np.array([x, y, z])
+    fit = role in FIT
+    for axis in range(3):
+        if role in DISC and axis != 0:
+            continue
+        ua, va = UVAX[axis]
+        for sign in (-1, 1):
+            c = C + sign * A[axis] * h[axis]
+            du, dv = A[ua] * h[ua], A[va] * h[va]
+            P = np.array([c - du + dv, c + du + dv, c + du - dv, c - du - dv])  # top-left, top-right, bottom-right, bottom-left
+            us, vs = (1.0, 1.0) if fit else (max(2 * h[ua], 1 / 16), max(2 * h[va], 1 / 16))
+            if axis == 1:
+                UV = np.array([[0, 0], [us, 0], [us, vs], [0, vs]])
+            else:
+                UV = np.array([[0, 0], [us, 0], [us, vs], [0, vs]])
+            yield P, UV, A[axis] * sign, fit
+
+
+class Canvas:
+    def __init__(self, W, H, yaw, pitch, scale, cx, cy, sky=((150, 196, 250), (210, 230, 252))):
+        self.W, self.H, self.scale, self.cx, self.cy = W, H, scale, cx, cy
+        ya, pa = np.radians(yaw), np.radians(pitch)
+        self.R = np.array([[1, 0, 0], [0, np.cos(pa), -np.sin(pa)], [0, np.sin(pa), np.cos(pa)]]) @ \
+            np.array([[np.cos(ya), 0, np.sin(ya)], [0, 1, 0], [-np.sin(ya), 0, np.cos(ya)]])
+        g = np.linspace(0, 1, H)[:, None, None]
+        top, bot = np.array(sky[0], np.float32) / 255, np.array(sky[1], np.float32) / 255
+        self.img = np.broadcast_to(top * (1 - g) + bot * g, (H, W, 3)).copy()
+        self.zb = np.full((H, W), -1e9, np.float32)
+        self.light = np.array([0.35, 0.9, 0.45])
+        self.light /= np.linalg.norm(self.light)
+
+    def project(self, P):
+        Q = (self.R @ P.T).T
+        return np.stack([self.cx + Q[:, 0] * self.scale, self.cy - Q[:, 1] * self.scale], 1), -Q[:, 2]
+
+    def quad(self, P, UV, T, n, fit=False, bright=False, cull=True, shadow=None):
+        if cull and (self.R @ n)[2] > 0 and not fit:
+            return
+        pts, depth = self.project(P)
+        W, H = self.W, self.H
+        x0, x1 = int(max(0, pts[:, 0].min())), int(min(W, pts[:, 0].max() + 2))
+        y0, y1 = int(max(0, pts[:, 1].min())), int(min(H, pts[:, 1].max() + 2))
+        if x0 >= x1 or y0 >= y1:
+            return
+        X, Y = np.meshgrid(np.arange(x0, x1) + 0.5, np.arange(y0, y1) + 0.5)
+        if bright:
+            k = 1.0
+        else:
+            nn = n / max(1e-9, np.linalg.norm(n))
+            k = 0.5 + 0.42 * max(0.0, float(np.dot(nn, self.light))) + 0.08 * abs(nn[1])
+            if (self.R @ n)[2] > 0:  # a cut-out face seen from behind: the far side, in shade
+                k *= 0.85
+        th, tw = T.shape[0], T.shape[1]
+        for tri in ((0, 1, 2), (0, 2, 3)):
+            t = list(tri)
+            a, b, c = pts[t]
+            z3 = depth[t]
+            uv = UV[t]
+            d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(d) < 1e-9:
+                continue
+            l1 = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / d
+            l2 = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / d
+            l3 = 1 - l1 - l2
+            m = (l1 >= -1e-6) & (l2 >= -1e-6) & (l3 >= -1e-6)
+            if not m.any():
+                continue
+            z = l1 * z3[0] + l2 * z3[1] + l3 * z3[2]
+            u = l1 * uv[0, 0] + l2 * uv[1, 0] + l3 * uv[2, 0]
+            w = l1 * uv[0, 1] + l2 * uv[1, 1] + l3 * uv[2, 1]
+            if fit:
+                px = np.clip((u * tw).astype(int), 0, tw - 1)
+                py = np.clip((w * th).astype(int), 0, th - 1)
+            else:
+                px = (np.floor((u % 1) * tw).astype(int)) % tw
+                py = (np.floor((w % 1) * th).astype(int)) % th
+            texel = T[py, px]
+            sub = self.zb[y0:y1, x0:x1]
+            if shadow is not None:
+                r = np.hypot(u - 0.5, w - 0.5) * 2
+                f = np.clip(1 - r, 0, 1) ** 0.7 * shadow
+                self.img[y0:y1, x0:x1][m] *= (1 - f[m])[:, None]
+                continue
+            upd = m & (z > sub) & (texel[..., 3] >= 128)
+            if not upd.any():
+                continue
+            sub[upd] = z[upd]
+            self.img[y0:y1, x0:x1][upd] = np.clip(texel[upd][:, :3] / 255 * k, 0, 1)
+
+    def ground(self, sea, g=7.0, road=True):
+        if sea:
+            T = tex('water_still', 0x3F76E4, vanilla=True)
+            self.quad(np.array([[-g, 0.16, g], [g, 0.16, g], [g, 0.16, -g], [-g, 0.16, -g]]), np.array([[0, 0], [14, 0], [14, 14], [0, 14]], float),
+                      T, np.array([0, 1, 0.]), cull=False)
+        else:
+            self.quad(np.array([[-g, 0, g], [g, 0, g], [g, 0, -g], [-g, 0, -g]]), np.array([[0, 0], [14, 0], [14, 14], [0, 14]], float),
+                      tex('grass_block_top', 0x91BD59, vanilla=True), np.array([0, 1, 0.]), cull=False)
+            if road:
+                self.quad(np.array([[-1.5, 0.002, g], [1.5, 0.002, g], [1.5, 0.002, -g], [-1.5, 0.002, -g]]),
+                          np.array([[0, 0], [3, 0], [3, 14], [0, 14]], float), tex('dirt_path_top', vanilla=True), np.array([0, 1, 0.]), cull=False)
+
+    def shadow(self, hw, hl, y=0.004, k=0.45):
+        self.quad(np.array([[-hw, y, hl], [hw, y, hl], [hw, y, -hl], [-hw, y, -hl]]), np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float),
+                  np.zeros((2, 2, 4), np.float32), np.array([0, 1, 0.]), fit=True, cull=False, shadow=k)
+
+    def draw(self, v):
+        for piece in v['pieces']:
+            role = piece[1]
+            T = tex(TEXFILE[role], tint(v, role))
+            for P, UV, n, fit in faces(piece):
+                self.quad(P, UV, T, n, fit=fit, bright=role == 'GLOW')
+
+    def image(self, S):
+        return Image.fromarray((self.img * 255).astype(np.uint8)).resize((self.W // S, self.H // S), Image.LANCZOS)
+
+
+def bounds(v):
+    pts = []
+    for (x, y, z, hx, hy, hz), role, turn, roll, yaw in v['pieces']:
+        A = axes(turn, roll, yaw)
+        for sx in (-1, 1):
+            for sy in (-1, 1):
+                for sz in (-1, 1):
+                    pts.append(np.array([x, y, z]) + sx * A[0] * hx + sy * A[1] * hy + sz * A[2] * hz)
+    return np.array(pts)
+
+
+def render(v, yaw=212, pitch=-24, W=640, H=480, S=2, ground=True, fill=0.78, sky=None):
+    """A vehicle framed to fill the picture, on grass or water."""
+    pts = bounds(v)
+    c = Canvas(W * S, H * S, yaw, pitch, 1, 0, 0, **({'sky': sky} if sky else {}))
+    P = (c.R @ pts.T).T
+    w, h = P[:, 0].max() - P[:, 0].min(), P[:, 1].max() - P[:, 1].min()
+    scale = min(W * S * fill / w, H * S * fill / h)
+    c.scale = scale
+    c.cx = W * S / 2 - (P[:, 0].max() + P[:, 0].min()) / 2 * scale
+    c.cy = H * S / 2 + (P[:, 1].max() + P[:, 1].min()) / 2 * scale
+    if ground:
+        c.ground(v['sea'])
+        ext = np.abs(pts[:, [0, 2]]).max(0)
+        c.shadow(min(ext[0], 1.6) + 0.25, min(ext[1], 2.6) + 0.25, y=0.164 if v['sea'] else 0.004, k=0.3 if v['sea'] else 0.42)
+    c.draw(v)
+    return c.image(S)
+
+
+def font(size):
+    for f in ('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'):
+        try:
+            return ImageFont.truetype(f, size)
+        except OSError:
+            pass
+    return ImageFont.load_default()
+
+
+def label(im, text, size=17):
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 0, im.width, size + 14], fill=(34, 26, 18))
+    d.text((12, 7), text, fill=(242, 232, 210), font=font(size))
+    return im
+
+
+SAMPLES = {
+    'cargo-wagon': 'Cargo wagon: wagon, wheels, 2 cargo crates, spring engine, awning',
+    'war-wagon-ram': 'War wagon: wagon, wheels, ram, iron plating, spring engine, lantern',
+    'catapult': 'Catapult cart: cart, wheels, catapult (cocked)',
+    'skiff': 'Skiff: skiff, sail, cargo crate, crest, figurehead',
+    'legged-walker': 'Walker: wagon, legs, banner mast, diamond plating, spring engine',
+    'barge': 'Trade barge: barge, sail, oars, cargo crate, banner mast',
+    'trade-cart': 'Trade cart: cart, wheels, cargo crate, figurehead',
+    'war-barge': 'War barge: barge, oars, banner mast, iron plating, spring engine',
+    'catapult-thrown': 'Catapult cart, just thrown',
+}
+PARTS = [
+    ('chassis-cart', 'Cart (chassis)'), ('chassis-wagon', 'Wagon (chassis)'), ('chassis-skiff', 'Skiff (chassis)'), ('chassis-barge', 'Barge (chassis)'),
+    ('part-wheels-cart', 'Wheels (cart pair)'), ('part-wheels-wagon', 'Wheels (wagon set)'), ('part-legs-wagon', 'Legs'), ('part-sail-skiff', 'Sail'),
+    ('part-oars-barge', 'Oars'), ('part-cargo_crate-cart', 'Cargo crate'), ('part-banner_mast-cart', 'Banner mast'), ('part-ram-wagon', 'Ram'),
+    ('part-catapult-cart', 'Catapult'), ('part-spring_engine-cart', 'Spring engine'), ('part-iron_plating-cart', 'Iron plating'),
+    ('part-diamond_plating-cart', 'Diamond plating'),
+]
+
+
+def main():
+    global VT, VANILLA
+    out, pieces, VT, VANILLA = sys.argv[1:5]
+    vs = load(pieces)
+    tiles = []
+    for k, text in SAMPLES.items():
+        im = render(vs[k])
+        im.save(f'{out}/{k}.png')
+        tiles.append(label(im.copy(), text))
+    sheet = Image.new('RGB', (1920, 480 * ((len(tiles) + 2) // 3)))
+    for i, t in enumerate(tiles):
+        sheet.paste(t, ((i % 3) * 640, (i // 3) * 480))
+    sheet.save(f'{out}/00-all-vehicles.png')
+
+    ptiles = []
+    for k, text in PARTS:
+        im = render(vs[k], W=420, H=340, ground=False, fill=0.72, sky=((58, 52, 46), (92, 80, 66)))
+        ptiles.append(label(im, text, 15))
+    cols = 4
+    ps = Image.new('RGB', (420 * cols, 340 * ((len(ptiles) + cols - 1) // cols)))
+    for i, t in enumerate(ptiles):
+        ps.paste(t, ((i % cols) * 420, (i // cols) * 340))
+    ps.save(f'{out}/00-parts.png')
+
+
+if __name__ == '__main__':
+    main()
