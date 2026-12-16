@@ -360,7 +360,7 @@ public final class Forms {
         if (e.getEntity() instanceof Player p && has(p, Abilities.GLIDE)) e.setDamageMultiplier(0);
     }
 
-    /** Bites from an evolved player hit harder; downed players can't be hurt except by /kill. */
+    /** Bites from an evolved player hit harder on an opening or from behind; downed players can't be hurt except by /kill. */
     private static void incomingDamage(LivingIncomingDamageEvent e) {
         if (e.getEntity() instanceof Player victim && isDowned(victim) && !e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             e.setCanceled(true);
@@ -370,8 +370,11 @@ public final class Forms {
             dev.primordia.neoforge.entity.PartHooks.onHurt(victim, abilities(victim), e.getSource());
         if (e.getSource().getDirectEntity() instanceof ServerPlayer attacker && e.getSource().getEntity() == attacker) {
             if (isDowned(attacker)) { e.setCanceled(true); return; }
-            if (!ActiveAbilities.lungeHitting && has(attacker, Abilities.BITE) && !dev.primordia.neoforge.stage.Stages.isSpawnling(attacker) && attacker.getRandom().nextDouble() < CompanionRules.BITE_CHANCE) {
-                e.setAmount((float) (e.getAmount() * CompanionRules.BITE_MULTIPLIER));
+            // Bite is skill, not luck (decided 16 Dec 2026): it lands on an open creature or from behind.
+            double bite = ActiveAbilities.lungeHitting || dev.primordia.neoforge.stage.Stages.isSpawnling(attacker) ? 1
+                    : CreatureEntity.biteMultiplier(attacker, has(attacker, Abilities.BITE), e.getEntity());
+            if (bite > 1) {
+                e.setAmount((float) (e.getAmount() * bite));
                 var v = e.getEntity();
                 dev.primordia.neoforge.voice.Voices.say(attacker, dev.primordia.core.voice.Voice.Utterance.BITE);
                 attacker.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 8, 0.25, 0.25, 0.25, 0.2);

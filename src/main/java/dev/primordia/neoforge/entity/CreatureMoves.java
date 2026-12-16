@@ -32,10 +32,9 @@ import java.util.Map;
 final class CreatureMoves {
     private final CreatureEntity c;
     private final Map<Move, Long> lastUsed = new EnumMap<>(Move.class);
-    /** A move waiting out its wind-up tell, and the ticks left. */
-    private Move pending = Move.NONE;
-    private int tell;
     private long lungeUntil, dodgeUntil, ambushUntil;
+    /** The lunge in flight is a wild creature's move: it ends spent. */
+    private boolean lungeRecovers;
     private boolean stalking;
     /** Where a glide is heading (null when not gliding). */
     private Vec3 glideTo;
@@ -50,16 +49,8 @@ final class CreatureMoves {
         glideTick();
         stealthTick(t, now);
         if (lungeUntil > now) { lungeTick(t, now); return; }
-        if (pending != Move.NONE) {
-            c.getNavigation().stop();
-            if (t != null) c.getLookControl().setLookAt(t, 30, 30);
-            if (--tell > 0) return;
-            c.setWindingUp(false);
-            Move m = pending;
-            pending = Move.NONE;
-            if (t != null) run(m, t, now);
-            return;
-        }
+        if (lungeRecovers) endLunge();
+        if (c.combat().busy()) return; // a move's tell, strike or recovery is running
         if (c.tickCount % 5 != 0) return;
         if (t == null) {
             followGlide(now);
@@ -69,10 +60,12 @@ final class CreatureMoves {
         if (m == Move.NONE) return;
         lastUsed.put(CreatureTactics.cooldownGroup(m), now);
         if (CreatureTactics.needsTell(m, c.isTame())) {
-            pending = m;
-            tell = CombatRules.WINDUP_TICKS;
-            c.setWindingUp(true);
-            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.GROWL);
+            // Tell first, then the move; a lunge reports its own end when it lands, the rest are over at once.
+            c.combat().tell(CreatureTactics.kind(m), () -> {
+                LivingEntity target = c.getTarget();
+                if (target != null && target.isAlive() && c.canAttack(target)) run(m, target, c.level().getGameTime());
+                if (m != Move.LUNGE || lungeUntil <= c.level().getGameTime()) c.combat().strikeDone();
+            });
         } else {
             run(m, t, now);
         }
@@ -165,6 +158,12 @@ final class CreatureMoves {
         Vec3 flat = t.position().subtract(c.position()).multiply(1, 0, 1);
         if (flat.lengthSqr() < 1e-4) return;
         flat = flat.normalize();
+        if (!c.isTame()) {
+            // A wild lunge leaps along its locked aim, so a late sidestep makes it miss.
+            double yaw = Math.toRadians(c.combat().lockedYaw());
+            flat = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw));
+            lungeRecovers = true;
+        }
         double speed = CombatRules.lungeSpeed(c.getScale() * c.getAgeScale());
         c.setDeltaMovement(flat.x * speed, 0.3, flat.z * speed);
         c.hurtMarked = true;
@@ -173,13 +172,13 @@ final class CreatureMoves {
     }
 
     private void lungeTick(LivingEntity t, long now) {
-        if (t == null) { lungeUntil = 0; return; }
+        if (t == null) { endLunge(); return; }
         double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.8;
         if (c.distanceTo(t) > reach) {
-            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) lungeUntil = 0; // landed short
+            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) endLunge(); // landed short
             return;
         }
-        lungeUntil = 0;
+        endLunge();
         float damage = (float) (c.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE);
         c.setDeltaMovement(c.getDeltaMovement().multiply(0.2, 0.5, 0.2));
         if (!t.hurt(c.damageSources().mobAttack(c), damage)) return;
@@ -189,6 +188,15 @@ final class CreatureMoves {
         c.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
+    }
+
+    /** The lunge is over, hit or miss: a wild lunger lands spent. */
+    private void endLunge() {
+        lungeUntil = 0;
+        if (lungeRecovers) {
+            lungeRecovers = false;
+            c.combat().strikeDone();
+        }
     }
 
     boolean isLunging() { return lungeUntil > c.level().getGameTime(); }

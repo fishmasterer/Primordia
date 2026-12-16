@@ -14,17 +14,34 @@ package dev.primordia.core.anim;
  *   <li>shake: Minecraft wolves shaking water off after a swim</li>
  *   <li>health: Minecraft wolves carrying their tail lower the more hurt they are</li>
  *   <li>happy: Minecraft wolves wagging near their owner</li>
+ *   <li>windup and spent: Mowzie's Mobs' readable wind-ups and the Wroughtnaut's open, exhausted recovery after a
+ *       swing; the pose depends on the move ({@link dev.primordia.core.companion.MoveRules.Pose})</li>
  * </ul>
  *
- * @param npc whether the body thinks for itself (creatures): only they get self-driven idles such as grazing, so a
- *            player's own head never moves without them
+ * @param npc     whether the body thinks for itself (creatures): only they get self-driven idles such as grazing, so a
+ *                player's own head never moves without them
+ * @param windup  how far into a move's tell the body is (0..1, peaks just before the strike)
+ * @param pose    which tell pose {@code windup} shows
+ * @param spent   the recovery after a move: head down, panting (0..1)
+ * @param stunned dazed after charging into a wall (0..1), on top of spent
  */
 public record Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
-                   double happy, boolean npc) {
+                   double happy, boolean npc, double windup, dev.primordia.core.companion.MoveRules.Pose pose, double spent,
+                   double stunned) {
     public static final Life NONE = new Life(0, 0, 0, 0, 0, 0, 1, 0, false);
+
+    public Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
+                double happy, boolean npc) {
+        this(hurt, eat, work, celebrate, rest, shake, health, happy, npc, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0);
+    }
 
     /** How busy the body is with anything that should hold idle fidgets back. */
     public double busy() {
-        return Math.min(1, eat + work + celebrate + rest + hurt);
+        return Math.min(1, eat + work + celebrate + rest + hurt + windup + spent);
+    }
+
+    /** The tell's blend for one pose (0 for the others). */
+    public double windup(dev.primordia.core.companion.MoveRules.Pose p) {
+        return pose == p ? windup : 0;
     }
 }
