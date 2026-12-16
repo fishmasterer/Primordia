@@ -60,6 +60,9 @@ public final class TidePool {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) syncProgress(p);
         });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) Mates.forget(p);
+        });
         DriftFood.register();
     }
 
@@ -297,6 +300,7 @@ public final class TidePool {
 
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p) || p.isSpectator() || p.getAbilities().invulnerable) return;
+        Mates.tick(p);
         SpawnlingData d = data(p);
         boolean wet = p.isInWaterOrBubble();
         if (wet) {

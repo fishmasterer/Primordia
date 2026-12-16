@@ -267,7 +267,7 @@ public final class Primordia {
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("8");
+        var r = e.registrar("9");
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.UseDisplayPayload.TYPE, dev.primordia.neoforge.network.UseDisplayPayload.STREAM_CODEC,
@@ -304,6 +304,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.CallMatePayload::handle);
         r.playToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.TYPE, dev.primordia.neoforge.network.OpenSwimEditorPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.OpenSwimEditorPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HatchChoicePayload.TYPE, dev.primordia.neoforge.network.HatchChoicePayload.STREAM_CODEC,

@@ -32,5 +32,8 @@ public final class TidePoolHud {
         };
         Tidepool.icon(g, diet, X + 6, Y + 26);
         g.drawString(font, Tidepool.tr("hud.ate", s.plant(), s.meat()), X + 18, Y + 27, Tidepool.TEXT, true);
+        // Enough DNA to evolve: point at the mate call.
+        if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA)
+            g.drawString(font, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), X + 6, Y + H + 3, Tidepool.SAND, true);
     }
 }

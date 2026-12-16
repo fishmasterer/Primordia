@@ -56,30 +56,52 @@ public final class MicroSwimmers {
         return rng.nextDouble() < HUNTER_SHARE ? Kind.HUNTER : Kind.GRAZER;
     }
 
-    private static final Paint[] GRAZER_PAINT = {
-            new Paint(0x7FC8B0, 0xE8F4C0, 0x2A4A40, "belly"), new Paint(0xC8B060, 0xF4E8B0, 0x4A3A20, "spots"),
-            new Paint(0x8FA8D8, 0xD8E8F8, 0x283850, "stripes")};
-    private static final Paint[] HUNTER_PAINT = {
-            new Paint(0x7A3040, 0xE07050, 0x200C10, "stripes"), new Paint(0x3A4A3A, 0xB0C060, 0x101810, "spots")};
+    /** Grazer silhouettes: radii from tail to head, then spine length. Round and soft. */
+    static final List<double[]> GRAZER_SHAPES = List.of(
+            new double[]{0.11, 0.18, 0.14, 0.7},           // minnow
+            new double[]{0.12, 0.24, 0.2, 0.5},            // puffball
+            new double[]{0.07, 0.12, 0.13, 0.11, 1.0},     // ribbon
+            new double[]{0.1, 0.22, 0.24, 0.12, 0.6});     // disc
+    /** Hunter silhouettes: long, or all head. */
+    static final List<double[]> HUNTER_SHAPES = List.of(
+            new double[]{0.14, 0.24, 0.19, 1.0},           // dart
+            new double[]{0.08, 0.14, 0.17, 0.2, 1.3},      // eel with a big jaw
+            new double[]{0.1, 0.2, 0.3, 0.85});            // all head
 
-    /** A design of this kind. Valid by the editor's rules, made only of swim parts. */
+    /**
+     * A design of this kind. Valid by the editor's rules, made only of swim parts. Each one is its own little
+     * creature: a silhouette for its kind, its own proportions, part sizes and bright sea colours, the way
+     * cell-stage games fill a pool with many small species instead of one copied fish. Grazers are round and
+     * pastel; hunters are long or big-jawed, in warm or murky colours, so danger reads at a glance.
+     */
     public static Genome design(Kind kind, RandomGenerator rng) {
-        List<PartPlacement> parts = new ArrayList<>();
-        parts.add(new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.4, false));
-        if (kind == Kind.GRAZER) {
-            parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:mouth_filter" : "primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 1.0, false));
-            parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:eyes_basic" : "primordia:eyes_stalk", 0.9, 40, Vec3.ZERO, 1.0, true));
-            if (rng.nextBoolean()) parts.add(new PartPlacement("primordia:fin_side", 0.6, 90, Vec3.ZERO, 0.8, true));
-        } else {
-            parts.add(new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.1, false));
-            parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:eyes_compound" : "primordia:eyes_basic", 0.88, 35, Vec3.ZERO, 1.0, true));
-            parts.add(new PartPlacement("primordia:fin_dorsal", 0.5, 0, Vec3.ZERO, 1.0, false));
-            if (rng.nextBoolean()) parts.add(new PartPlacement("primordia:spikes_back", 0.3, 0, Vec3.ZERO, 0.8, false));
+        boolean hunter = kind == Kind.HUNTER;
+        List<double[]> shapes = hunter ? HUNTER_SHAPES : GRAZER_SHAPES;
+        double[] shape = shapes.get(rng.nextInt(shapes.size()));
+        int n = shape.length - 1;
+        List<SpineSegment> segs = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            double r = Math.round(shape[i] * (0.85 + rng.nextDouble() * 0.3) * 1000) / 1000.0;
+            segs.add(new SpineSegment((double) i / (n - 1), r, 0));
         }
-        Paint[] paints = kind == Kind.GRAZER ? GRAZER_PAINT : HUNTER_PAINT;
-        double r = kind == Kind.GRAZER ? 0.18 : 0.24;
+        double length = shape[n] * (0.9 + rng.nextDouble() * 0.2);
+        List<PartPlacement> parts = new ArrayList<>();
+        parts.add(new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.75 + rng.nextDouble() * 0.6, false));
+        double eyeSeg = 0.8 + rng.nextDouble() * 0.12, eyeAngle = 25 + rng.nextDouble() * 35, eyeScale = 0.8 + rng.nextDouble() * 0.5;
+        if (!hunter) {
+            parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:mouth_filter" : "primordia:mouth_basic", 1.0, 0, Vec3.ZERO, 0.85 + rng.nextDouble() * 0.3, false));
+            parts.add(new PartPlacement(rng.nextInt(3) == 0 ? "primordia:eyes_stalk" : "primordia:eyes_basic", eyeSeg, eyeAngle, Vec3.ZERO, eyeScale, true));
+            if (rng.nextBoolean()) parts.add(new PartPlacement("primordia:fin_side", 0.45 + rng.nextDouble() * 0.2, 90, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.5, true));
+            if (rng.nextInt(3) == 0) parts.add(new PartPlacement("primordia:fin_dorsal", 0.4 + rng.nextDouble() * 0.2, 0, Vec3.ZERO, 0.6 + rng.nextDouble() * 0.4, false));
+        } else {
+            parts.add(new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false));
+            parts.add(new PartPlacement(rng.nextBoolean() ? "primordia:eyes_compound" : "primordia:eyes_basic", eyeSeg, eyeAngle, Vec3.ZERO, eyeScale, true));
+            parts.add(new PartPlacement("primordia:fin_dorsal", 0.4 + rng.nextDouble() * 0.2, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.5, false));
+            int extra = rng.nextInt(3);
+            if (extra == 1) parts.add(new PartPlacement("primordia:spikes_back", 0.3, 0, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, false));
+            if (extra == 2) parts.add(new PartPlacement("primordia:fin_side", 0.55, 90, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.3, true));
+        }
         return new Genome(Genome.CURRENT_FORMAT, new UUID(rng.nextLong(), rng.nextLong()), kind.name, new UUID(0, 0),
-                List.of(new SpineSegment(0, r * 0.6, 0), new SpineSegment(0.55, r, 0), new SpineSegment(1, r * 0.8, 0)),
-                kind == Kind.GRAZER ? 0.7 : 1.0, parts, paints[rng.nextInt(paints.length)], 1, 0);
+                segs, length, parts, SwimParts.seaPaint(rng, hunter), 1, 0);
     }
 }

@@ -105,6 +105,63 @@ public final class Voice {
         return MOUTHS.getOrDefault(mouthId, CRITTER);
     }
 
+    // ---- sea voices (Tide Pool) -------------------------------------------------------------------------
+
+    /*
+     * Tiny sea bodies get their own voices. The land voices above are made for dog- to bear-sized creatures; at
+     * Spawnling size every one of them hit the top pitch, so a fox or wolf mouth came out as the same puppy yip.
+     * Cell-stage games give their small swimmers squeaks, bubbles and clicks instead, so these come from
+     * Minecraft's own water life: axolotls, tadpoles, squid, pufferfish, dolphins and bubbles.
+     */
+    /** A small, plain mouth: chirpy squeaks. */
+    public static final Timbre SQUEAKER = new Timbre("squeaker", "minecraft:entity.axolotl.idle_water", "minecraft:entity.dolphin.ambient_water",
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.puffer_fish.blow_out", "minecraft:entity.tadpole.hurt", "minecraft:entity.tadpole.death", 1.0f, 0.9f);
+    /** A filter mouth: bubbly burbles. */
+    public static final Timbre BURBLER = new Timbre("burbler", "minecraft:block.bubble_column.bubble_pop", "minecraft:entity.glow_squid.ambient",
+            "minecraft:entity.squid.squirt", "minecraft:entity.squid.squirt", "minecraft:entity.squid.hurt", "minecraft:entity.squid.death", 1.1f, 0.8f);
+    /** Fangs: croaks and snaps. */
+    public static final Timbre SNAPPER = new Timbre("snapper", "minecraft:entity.frog.ambient", "minecraft:entity.dolphin.play",
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.axolotl.attack", "minecraft:entity.puffer_fish.hurt", "minecraft:entity.puffer_fish.death", 1.0f, 0.8f);
+
+    public static final List<Timbre> SEA_TIMBRES = List.of(SQUEAKER, BURBLER, SNAPPER);
+
+    private static final Map<String, Timbre> SEA_MOUTHS = Map.of(
+            "primordia:mouth_basic", SQUEAKER,
+            "primordia:mouth_filter", BURBLER,
+            "primordia:mouth_fangs", SNAPPER);
+
+    /** Sea pitch at the smallest and largest Tide Pool sizes, in blocks tall. */
+    public static final float SEA_PITCH_SMALL = 1.65f, SEA_PITCH_BIG = 1.1f;
+    public static final double SEA_SMALL = 0.16, SEA_BIG = 0.5;
+    /** How far one individual's voice sits from its size's pitch, either way. */
+    public static final float INDIVIDUAL = 0.12f;
+
+    /**
+     * The voice of a tiny sea body (a Spawnling or a micro-swimmer), {@code height} blocks tall. The front mouth
+     * picks a sea timbre. Pitch falls as it grows, spread over the whole Tide Pool range instead of all hitting
+     * the ceiling, and each body has its own fixed offset from its id, so two of the same size still differ.
+     */
+    public static Profile sea(Genome g, PartLookup parts, double height) {
+        List<PartPlacement> mouths = new ArrayList<>();
+        for (PartPlacement p : g.parts()) {
+            if (parts.get(p.partId()).map(PartDefinition::slot).map(s -> s.kind() == PartSlot.Kind.MOUTH).orElse(false)) mouths.add(p);
+        }
+        mouths.sort((a, b) -> Double.compare(b.seg(), a.seg()));
+        Timbre first = mouths.isEmpty() ? CHITTER : SEA_MOUTHS.getOrDefault(mouths.get(0).partId(), SQUEAKER);
+        Optional<Timbre> second = mouths.stream().map(p -> SEA_MOUTHS.getOrDefault(p.partId(), SQUEAKER)).filter(t -> t != first).findFirst();
+        double t = Math.max(0, Math.min(1, (height - SEA_SMALL) / (SEA_BIG - SEA_SMALL)));
+        float pitch = (float) (SEA_PITCH_SMALL + (SEA_PITCH_BIG - SEA_PITCH_SMALL) * t);
+        return new Profile(first, second, clamp(pitch * individual(g.id()), MIN_PITCH, 1.85f));
+    }
+
+    /** A fixed pitch factor from an id, between 1 - INDIVIDUAL and 1 + INDIVIDUAL. */
+    public static float individual(java.util.UUID id) {
+        long h = id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 17);
+        h ^= h >>> 33; h *= 0xff51afd7ed558ccdL; h ^= h >>> 33;
+        double u = (h >>> 11) * 0x1.0p-53;
+        return (float) (1 - INDIVIDUAL + 2 * INDIVIDUAL * u);
+    }
+
     // ---- profile ---------------------------------------------------------------------------------------
 
     /**
@@ -194,6 +251,7 @@ public final class Voice {
     public static List<String> allSounds() {
         List<String> out = new ArrayList<>();
         for (Timbre t : TIMBRES) out.addAll(t.sounds());
+        for (Timbre t : SEA_TIMBRES) out.addAll(t.sounds());
         out.addAll(List.of(DANCE_SOUND, FLARE_SOUND, GLOW_SOUND, SNIFF_SOUND));
         return out.stream().distinct().toList();
     }

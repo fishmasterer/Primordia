@@ -72,6 +72,7 @@ public final class TidePoolTests {
         speciesNeverMovesBackwards();
         crawlOutResetsTheFounder();
         microSwimmersAreValidSwimBodies();
+        spawnlingsLookAndSoundTheirOwn();
         newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
@@ -272,6 +273,41 @@ public final class TidePoolTests {
         check("about a third are hunters (" + hunters + ")", hunters > 80 && hunters < 160);
         check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(3) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(4));
         check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
+    }
+
+    static void spawnlingsLookAndSoundTheirOwn() {
+        Set<String> shapes = new HashSet<>(), paints = new HashSet<>();
+        boolean valid = true, stepZero = true;
+        java.util.Random r = new java.util.Random(5);
+        for (int i = 0; i < 200; i++) {
+            Genome g = SwimParts.starter(new UUID(r.nextLong(), r.nextLong()), "S");
+            shapes.add(g.segments().size() + ":" + Math.round(g.maxRadius() * 50));
+            paints.add(Integer.toHexString(g.paint().base()));
+            valid &= valid(g);
+            stepZero &= SwimParts.allowed(g, 0);
+        }
+        check("starter Spawnlings are valid step 0 bodies", valid && stepZero);
+        check("starter Spawnlings come in many shapes (" + shapes.size() + ") and colours (" + paints.size() + ")", shapes.size() >= 6 && paints.size() > 150);
+        UUID me = UUID.randomUUID();
+        Genome a = SwimParts.starter(me, "A"), b = SwimParts.starter(me, "A");
+        check("the same player always hatches looking the same", a.segments().equals(b.segments()) && a.paint().equals(b.paint()) && a.parts().equals(b.parts()));
+
+        Set<String> swimmerLooks = new HashSet<>();
+        for (int i = 0; i < 100; i++) {
+            Genome g = dev.primordia.core.tidepool.MicroSwimmers.design(dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER, r);
+            swimmerLooks.add(g.segments().size() + ":" + Integer.toHexString(g.paint().base()));
+        }
+        check("micro-swimmers don't repeat a look (" + swimmerLooks.size() + " of 100)", swimmerLooks.size() > 90);
+
+        var v = dev.primordia.core.voice.Voice.sea(a, PARTS, 0.18);
+        check("a Spawnling squeaks, not a land voice", v.timbre() == dev.primordia.core.voice.Voice.SQUEAKER);
+        Genome fangs = a.withParts(List.of(new PartPlacement("primordia:mouth_fangs", 1.0, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false)));
+        check("fangs snap, they don't sound like a wolf", dev.primordia.core.voice.Voice.sea(fangs, PARTS, 0.3).timbre() == dev.primordia.core.voice.Voice.SNAPPER);
+        Set<Integer> pitches = new HashSet<>();
+        for (int i = 0; i < 50; i++) pitches.add(Math.round(dev.primordia.core.voice.Voice.sea(SwimParts.starter(UUID.randomUUID(), "S"), PARTS, 0.18).pitch() * 100));
+        check("Spawnlings of one size don't share a pitch (" + pitches.size() + " pitches)", pitches.size() > 15);
+        check("a grown Spawnling sounds lower than a hatchling",
+                dev.primordia.core.voice.Voice.sea(a, PARTS, 0.5).pitch() < dev.primordia.core.voice.Voice.sea(a, PARTS, 0.18).pitch());
     }
 
     // ---- helpers ---------------------------------------------------------------------------------------------

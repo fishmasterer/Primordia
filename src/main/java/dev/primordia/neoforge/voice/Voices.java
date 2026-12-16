@@ -41,6 +41,9 @@ public final class Voices {
     /** The voice of a player's creature body or a creature, at its current size. */
     public static Voice.Profile profile(LivingEntity e) {
         var genome = e instanceof Player p ? Forms.genome(p) : e instanceof CreatureEntity c ? c.genome() : Optional.<dev.primordia.core.genome.Genome>empty();
+        boolean sea = e instanceof Player p ? dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
+                : e instanceof dev.primordia.neoforge.tidepool.MicroSwimmer;
+        if (sea && genome.isPresent()) return Voice.sea(genome.get(), PartDataLoader.INSTANCE, e.getBbHeight());
         return genome.map(g -> Voice.of(g, PartDataLoader.INSTANCE, e.getScale())).orElseGet(() -> Voice.plain(e.getScale()));
     }
 

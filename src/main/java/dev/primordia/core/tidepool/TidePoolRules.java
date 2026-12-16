@@ -31,6 +31,20 @@ public final class TidePoolRules {
     public static final int DRY_TICKS = 200;
     public static final float DRY_DAMAGE = 1.0f;
 
+    /**
+     * Evolving takes a mate, as in the cell stage of the original game: with this much DNA a Spawnling can call
+     * one. It appears a short swim away ({@link #MATE_MIN} to {@link #MATE_MAX} blocks) and waits; swimming
+     * within {@link #MATE_MEET} blocks of it (or of a teammate's Spawnling) opens the Swim Editor for one save.
+     */
+    public static final int MATE_CALL_DNA = 20;
+    public static final int MATE_MIN = 6, MATE_MAX = 10;
+    public static final double MATE_MEET = 1.6;
+
+    /** Whether a Spawnling with this much DNA, and no mate already waiting or met, can call one. */
+    public static boolean canCallMate(int dna, boolean waiting, boolean met) {
+        return !waiting && !met && dna >= MATE_CALL_DNA;
+    }
+
     /** How far from a Nest the water for a sea start may be, in blocks. */
     public static final int SEA_START_RANGE = 12;
     /** How many water blocks a sea start needs around the start point, so it is a pool and not a puddle. */

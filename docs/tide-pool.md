@@ -66,3 +66,19 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
   gear bonuses, creature goals or land DNA.
 - `StageRules.canHurt`: Spawnlings and land players (and what they own) never damage each other.
 - A species record never moves back a stage, and a late-joining Spawnling never replaces a shared species' body.
+
+## Looks, voices and the mate call (0.15.2)
+
+- **Every Spawnling hatches as its own creature.** The starter body is seeded from the player: one of five shapes
+  (tadpole, blob, eel, big head, dart), its own proportions, part sizes and bright sea colours. It still uses only
+  the step 0 parts, so nobody starts stronger. The same player always hatches looking like themselves.
+- **Micro-swimmers are many small species, not one copied fish.** Grazers are round and pastel (minnow, puffball,
+  ribbon, disc); hunters are long or all jaw, in warm or murky colours, so danger reads at a glance.
+- **Sea voices.** Land voices were built for big bodies; at Spawnling size they all hit the top pitch, so fox and wolf
+  mouths came out as the same puppy yip. Tiny sea bodies now use water-life sounds by mouth (basic: axolotl and
+  tadpole squeaks; filter: bubbles and squid; fangs: frog croaks and pufferfish), pitch falls as they grow, and each
+  body has its own fixed pitch offset.
+- **Evolving takes a mate**, as in the original cell stage. With 20 DNA, press the call key (V) in water: a mate in
+  your partner colours appears 6 to 10 blocks away, glowing and calling, and waits. It can't be hurt or hunted.
+  Swim up to it (or to a teammate's Spawnling) and the Swim Editor opens; the next save hatches your new body from
+  an egg. B still opens the editor to look around, but saving needs a mate.

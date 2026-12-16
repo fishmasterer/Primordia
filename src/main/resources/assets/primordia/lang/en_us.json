@@ -283,6 +283,7 @@
  "item.primordia.drift_meat": "Drift Food (meat)",
  "entity.primordia.drift_morsel": "Drift Food",
  "primordia.ui.hud.growth": "Growth %s/%s",
+ "primordia.ui.hud.call_mate": "Press %s to call a mate",
  "primordia.ui.hud.full_grown": "Full grown: crawl ashore",
  "primordia.ui.hud.ate": "Plants %s · Meat %s",
  "entity.primordia.spit": "Spit",
