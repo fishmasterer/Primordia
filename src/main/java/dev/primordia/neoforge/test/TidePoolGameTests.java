@@ -302,6 +302,32 @@ public final class TidePoolGameTests {
         });
     }
 
+    /** 0.15.5: a drowned neither targets nor hurts a Spawnling in the water; a beached Spawnling can be hurt. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void hostilesLeaveSwimmingSpawnlingsAlone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var drowned = helper.spawn(net.minecraft.world.entity.EntityType.DROWNED, new BlockPos(4, 1, 4));
+        helper.runAfterDelay(80, () -> {
+            helper.assertTrue(TidePool.inWater(p), "Spawnling is in the water");
+            drowned.setTarget(p);
+            helper.assertTrue(drowned.getTarget() != p, "A drowned won't target a swimming Spawnling");
+            float before = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(drowned), 2);
+            helper.assertTrue(p.getHealth() == before, "A drowned can't hurt a swimming Spawnling");
+            p.teleportTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)).x, helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)).y,
+                    helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 0.5)).z);
+            helper.runAfterDelay(2, () -> {
+                helper.assertTrue(!TidePool.inWater(p), "Spawnling is beached");
+                float dry = p.getHealth();
+                p.invulnerableTime = 0;
+                p.hurt(p.damageSources().mobAttack(drowned), 2);
+                helper.assertTrue(p.getHealth() < dry, "A beached Spawnling can be hurt");
+                helper.succeed();
+            });
+        });
+    }
+
     /** In a batch of its own so no other test's Spawnling is near. */
     @GameTest(template = "floor", batch = "tide_pool_alone")
     public static void microSwimmersLeaveWithoutSpawnlings(GameTestHelper helper) {
