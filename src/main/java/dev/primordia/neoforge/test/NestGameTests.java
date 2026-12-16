@@ -74,6 +74,14 @@ public final class NestGameTests {
         helper.assertTrue(hasScent, "The player carries a Migration Scent");
         Migrations.check(p);
         helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "The same level doesn't give a second scent");
+        // 0.17.5: a lost scent (say, dropped on death) comes back while the migration is on, and doesn't glow.
+        p.getInventory().clearContent();
+        Migrations.check(p);
+        net.minecraft.world.item.ItemStack back = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (Migrations.isScent(p.getInventory().getItem(i))) back = p.getInventory().getItem(i);
+        helper.assertTrue(!back.isEmpty() && !back.hasFoil(), "A lost scent comes back, without a glint");
+        helper.assertTrue(back.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getX() == np.siteX(), "Still leads to the same site");
+        helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "Restoring doesn't restart the migration");
         // Saves and loads.
         var tag = NestProgress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, np).getOrThrow();
         helper.assertTrue(NestProgress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().equals(np), "Progress round-trips");

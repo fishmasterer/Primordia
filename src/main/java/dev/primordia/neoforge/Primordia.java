@@ -118,6 +118,9 @@ public final class Primordia {
     public static final DeferredItem<dev.primordia.neoforge.progress.JournalItem> JOURNAL_ITEM = ITEMS.registerItem("journal",
             dev.primordia.neoforge.progress.JournalItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
+    public static final DeferredItem<dev.primordia.neoforge.progress.GoalScentItem> GOAL_SCENT = ITEMS.registerItem("goal_scent",
+            dev.primordia.neoforge.progress.GoalScentItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
     public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
             BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
@@ -306,6 +309,7 @@ public final class Primordia {
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(BONE_WHISTLE.get());
             e.accept(JOURNAL_ITEM.get());
+            e.accept(GOAL_SCENT.get());
             e.accept(SPECIES_CARD.get());
             e.accept(KINSHIP_CHARM.get());
         }
