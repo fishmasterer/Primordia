@@ -76,10 +76,12 @@ public final class HutStakePreview {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
-        // Gold markers: the outline of the hut's floor on each suggested spot, and a post at its anchor.
+        // Gold markers: one flat frame around the hut's floor on each suggested spot, and a post at its anchor.
         for (BlockPos spot : spots) {
+            AABB floor = null;
             for (BlockPos p : TribeHuts.footprint(spotBp, spot, spotTurns))
-                if (p.getY() == spot.getY()) LevelRenderer.renderLineBox(pose, lines, new AABB(p).setMaxY(p.getY() + 0.08), 1.0f, 0.82f, 0.25f, 0.7f);
+                if (p.getY() == spot.getY()) floor = floor == null ? new AABB(p) : floor.minmax(new AABB(p));
+            if (floor != null) LevelRenderer.renderLineBox(pose, lines, floor.setMaxY(spot.getY() + 0.06), 1.0f, 0.82f, 0.25f, 0.9f);
             LevelRenderer.renderLineBox(pose, lines, new AABB(spot).deflate(0.35, 0, 0.35).setMaxY(spot.getY() + 1.6), 1.0f, 0.82f, 0.25f, 0.95f);
         }
         for (BlockPos p : cells) {
