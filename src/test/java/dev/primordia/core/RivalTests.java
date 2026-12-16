@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.RivalRules.Trial;
@@ -33,12 +34,21 @@ public final class RivalTests {
         sameDnaEveryRoute();
         boardAndGoal();
         safety();
+        raidsAndTrialRules();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
+    /** A seed whose hidden trait leaves gifts alone, so goodwill numbers below are the plain ones. */
+    static long plainSeed() {
+        for (long s = 0; ; s++) {
+            var h = RivalPersonality.of(Diet.HERBIVORE, s).hidden();
+            if (h == RivalPersonality.Trait.GREEDY) return s;
+        }
+    }
+
     static RivalTribe rival(Diet diet) {
-        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", 42, UUID.randomUUID(), diet, 0x88aa44,
+        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", plainSeed(), UUID.randomUUID(), diet, 0x88aa44,
                 new Tribe.Totem("minecraft:overworld", 200, 64, 0), 6);
     }
 
@@ -67,8 +77,26 @@ public final class RivalTests {
     }
 
     static void mood() {
-        check("first rival starts hostile", RivalRules.mood(RivalTribe.startMeter(0)) == Mood.HOSTILE);
-        check("second starts wary", RivalRules.mood(RivalTribe.startMeter(1)) == Mood.WARY);
+        Set<Mood> starts = new HashSet<>();
+        Set<RivalPersonality.Trait> hidden = new HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            starts.add(RivalRules.mood(RivalPersonality.of(Diet.OMNIVORE, seed).startMeter(seed)));
+            hidden.add(RivalPersonality.of(Diet.OMNIVORE, seed).hidden());
+        }
+        check("starting moods are rolled, all three seen", starts.size() == 3);
+        check("every hidden trait turns up", hidden.size() == 4);
+        check("fixed trait comes from diet", RivalPersonality.of(Diet.CARNIVORE, 1).fixed() == RivalPersonality.Trait.PROUD
+                && RivalPersonality.of(Diet.HERBIVORE, 1).fixed() == RivalPersonality.Trait.CAUTIOUS);
+        check("same seed, same personality", RivalPersonality.of(Diet.NONE, 9).equals(RivalPersonality.of(Diet.NONE, 9)));
+        var warlike = new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.WARLIKE);
+        check("warlike raids twice as often and starts colder", warlike.raidChanceScale() == 2.0
+                && warlike.startMeter(5) < new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.GREEDY).startMeter(5));
+        check("forgiving halves attack stings", new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.FORGIVING).attack(-24) == -12);
+        check("stubborn halves gifts, curious adds", new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.STUBBORN).giftGoodwill() == 5
+                && new RivalPersonality(RivalPersonality.Trait.CURIOUS, RivalPersonality.Trait.GREEDY).giftGoodwill() == 15);
+        RivalTribe fresh = rival(Diet.HERBIVORE);
+        check("hidden trait unknown until dealt with", RivalView.of(fresh, 0).hidden().isEmpty()
+                && RivalView.of(fresh.gift().rival(), 0).hidden().isPresent());
         check("friendly from 10", RivalRules.mood(10) == Mood.FRIENDLY && RivalRules.mood(9) == Mood.WARY);
         check("only hostile rivals raid", RivalRules.raids(-60) && !RivalRules.raids(-20) && !RivalRules.raids(30));
     }
@@ -196,6 +224,29 @@ public final class RivalTests {
         check("a passing creature-stage player is left alone", !RivalRules.mayTarget(false, false, false));
         check("unless they strike first", RivalRules.mayTarget(false, false, true));
         check("the rival's tribe is fair game", RivalRules.mayTarget(false, true, false));
+    }
+
+    static void raidsAndTrialRules() {
+        check("raids need the chief near and online", dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(true, false, 50, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 200, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(false, true, 50, 10, 5));
+        check("never two nights running", !dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 9)
+                && dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 8));
+        check("10% a night", dev.primordia.core.tribe.RivalRaidRules.rolls(0.05) && !dev.primordia.core.tribe.RivalRaidRules.rolls(0.2));
+        check("raiders take 15%", dev.primordia.core.tribe.RivalRaidRules.foodTaken(200) == 30 && dev.primordia.core.tribe.RivalRaidRules.foodTaken(0) == 0);
+        RivalTribe placed = rival(Diet.CARNIVORE);
+        RivalTribe unplaced = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "u", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem("d", 0, RivalTribe.UNPLACED, 0), 6);
+        var pick = dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed, unplaced), r -> -80);
+        check("only a placed hostile rival raids", pick.orElseThrow() == placed);
+        check("no raid from wary rivals", dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed), r -> -20).isEmpty());
+        check("bluff passes after 20 s", RivalRules.bluff(400, false, 3) == RivalRules.Bluff.PASSED && RivalRules.bluff(100, false, 3) == RivalRules.Bluff.GOING);
+        check("striking fails the bluff", RivalRules.bluff(399, true, 3) == RivalRules.Bluff.STRUCK);
+        check("backing off fails the bluff", RivalRules.bluff(10, false, 30) == RivalRules.Bluff.BACKED_OFF);
+        check("favourite food suits the diet", RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("berries") || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("melon")
+                || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("carrot"));
+        check("carnivores favour meat", RivalRules.favouriteFood(Diet.CARNIVORE, 3).startsWith("minecraft:cooked_"));
     }
 
     static void check(String name, boolean ok) {
