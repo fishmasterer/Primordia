@@ -1,14 +1,16 @@
 package dev.primordia.core.breeding;
 
 /**
- * Timings and limits for eggs, hatching and growing up. Ticks are game ticks (20 a second).
+ * Timings and limits for eggs, hatching and growing up. Ticks are game ticks (20 a second). The numbers follow
+ * Minecraft's own sniffer (egg: 20 minutes, 10 on moss; baby: 20 minutes to grow), ARK (twins 10%, triplets 2%;
+ * eggs need the right warmth) and Spore (babies have half health and don't fight back).
  */
 public final class BreedingRules {
     private BreedingRules() {}
 
-    /** An egg left on its own hatches after five minutes. */
-    public static final int INCUBATION_TICKS = 6000;
-    /** A warm egg (next to a Nest, campfire, fire, lava or magma) hatches twice as fast. */
+    /** An egg left on its own hatches after twenty minutes, like a sniffer egg. */
+    public static final int INCUBATION_TICKS = 24000;
+    /** A warm egg (on moss, or next to a Nest, campfire, fire, lava or magma) hatches twice as fast. */
     public static final int WARM_RATE = 2;
     /** A hatchling takes twenty minutes to grow up, like a vanilla baby animal. */
     public static final int GROWTH_TICKS = 24000;
@@ -16,6 +18,18 @@ public final class BreedingRules {
     public static final double FEED_GROWTH_SHARE = 0.1;
     /** Parents rest this long before they can lay again (vanilla's breeding cooldown). */
     public static final int PARENT_COOLDOWN_TICKS = 6000;
+    /** ARK: a 10% chance of twins and 2% of triplets. */
+    public static final double TWINS = 0.10, TRIPLETS = 0.02;
+    /** Spore: babies have half an adult's health. */
+    public static final double HATCHLING_HEALTH = 0.5;
+
+    /** How many eggs one mating lays, from a roll in [0, 1). */
+    public static int clutch(double roll) {
+        if (roll < TRIPLETS) return 3;
+        if (roll < TRIPLETS + TWINS) return 2;
+        return 1;
+    }
+
     /** A hatchling starts at this share of its grown size. */
     public static final double HATCHLING_SIZE = 0.4;
 

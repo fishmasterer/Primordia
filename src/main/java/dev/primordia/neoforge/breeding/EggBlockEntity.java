@@ -91,8 +91,9 @@ public class EggBlockEntity extends BlockEntity {
         if (egg.progress >= BreedingRules.INCUBATION_TICKS) egg.hatch(server, pos);
     }
 
-    /** Next to a Nest, a lit campfire, fire, lava or magma. */
+    /** On moss (like a sniffer egg), or next to a Nest, a lit campfire, fire, lava or magma. */
     public static boolean isWarm(Level level, BlockPos pos) {
+        if (level.getBlockState(pos.below()).is(Blocks.MOSS_BLOCK)) return true;
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-WARM_RANGE, -1, -WARM_RANGE), pos.offset(WARM_RANGE, 1, WARM_RANGE))) {
             BlockState s = level.getBlockState(p);
             if (s.is(Primordia.NEST.get()) || s.is(BlockTags.FIRE) || s.is(Blocks.LAVA) || s.is(Blocks.MAGMA_BLOCK)
@@ -129,7 +130,7 @@ public class EggBlockEntity extends BlockEntity {
 
         if (owner != null) {
             for (PartPlacement p : d.genome().parts()) Progression.unlockPart(owner, p.partId());
-            owner.sendSystemMessage(Component.literal("A " + d.genome().name() + " hatchling has hatched! Feed it to help it grow.")
+            owner.sendSystemMessage(Component.literal("A " + d.genome().name() + " hatchling has hatched! It is fragile until it grows up; feed it to speed that up.")
                     .withStyle(ChatFormatting.GREEN));
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {

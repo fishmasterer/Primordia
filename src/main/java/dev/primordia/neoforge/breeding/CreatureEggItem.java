@@ -44,7 +44,7 @@ public class CreatureEggItem extends Item {
             level.playSound(null, pos, SoundEvents.SNIFFER_EGG_PLOP, SoundSource.BLOCKS, 1.0f, 1.0f);
             if (ctx.getPlayer() != null) {
                 ctx.getPlayer().displayClientMessage(Component.literal("The egg will hatch in about "
-                        + BreedingRules.INCUBATION_TICKS / 1200 + " minutes, faster next to a Nest or a fire."), true);
+                        + BreedingRules.INCUBATION_TICKS / 1200 + " minutes, or half that on moss or next to a Nest or fire."), true);
             }
             stack.consume(1, ctx.getPlayer());
         }
@@ -65,7 +65,7 @@ public class CreatureEggItem extends Item {
             return;
         }
         if (!data.parents().isEmpty()) lines.add(Component.literal("Laid by " + data.parents()).withStyle(ChatFormatting.GRAY));
-        for (String n : data.notes()) lines.add(Component.literal("Hatches with " + n).withStyle(ChatFormatting.LIGHT_PURPLE));
-        lines.add(Component.literal("Place it to incubate. Warm it by a Nest or fire.").withStyle(ChatFormatting.DARK_GRAY));
+        for (String n : data.notes()) lines.add(Component.literal("Mutation: " + n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.literal("Place it to incubate. Moss, a Nest or fire keeps it warm.").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

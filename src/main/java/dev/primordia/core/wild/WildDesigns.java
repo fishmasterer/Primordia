@@ -99,6 +99,11 @@ public final class WildDesigns {
     private static final String[] PATTERNS = {"solid", "belly", "spots", "gradient"};
 
     /** Earthy, natural colours: a muted base, a lighter accent and a dark detail. */
+    /** A random natural paint, for colour mutations in breeding. */
+    public static Paint randomPaint(RandomGenerator rng) {
+        return paint(rng);
+    }
+
     static Paint paint(RandomGenerator rng) {
         float hue = rng.nextFloat();
         int base = hsb(hue, 0.35f + rng.nextFloat() * 0.3f, 0.35f + rng.nextFloat() * 0.3f);

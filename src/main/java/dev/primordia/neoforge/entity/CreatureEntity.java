@@ -89,6 +89,9 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Long> GENOME_KEY =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.LONG);
 
+    /** How grown a hatchling is (0 to 1), synced so clients draw it at the right size. */
+    private static final EntityDataAccessor<Float> GROWTH =
+            SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DOWNED =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -148,6 +151,7 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
+        builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
@@ -287,7 +291,10 @@ public class CreatureEntity extends TamableAnimal {
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore() || dominatedBy(e), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
+        // Hatchlings keep away from monsters (Spore: babies flee danger and don't fight back).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
+        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
@@ -384,7 +391,8 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         Stats s = p.stats();
-        setBase(Attributes.MAX_HEALTH, isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER);
+        setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
+                * (isBaby() ? dev.primordia.core.breeding.BreedingRules.HATCHLING_HEALTH : 1.0));
         setBase(Attributes.MOVEMENT_SPEED, s.speed());
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
@@ -416,6 +424,7 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
+        if (GROWTH.equals(key)) refreshDimensions();
     }
 
     private static Optional<Genome> decode(Tag tag) {
@@ -870,7 +879,7 @@ public class CreatureEntity extends TamableAnimal {
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
-        return net.minecraft.world.entity.EntityDimensions.scalable(width, height);
+        return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
     }
 
     // ---- TamableAnimal -----------------------------------------------------------------------------------
@@ -897,6 +906,10 @@ public class CreatureEntity extends TamableAnimal {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
+        if (!level().isClientSide && tickCount % 20 == 0) {
+            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge());
+            if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
+        }
     }
 
     /**
@@ -937,8 +950,12 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(client);
         }
 
-        if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA; no breeding in v1
+        if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA and breeds
+        if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.breeding.Breeding.court(this, sp, stack)) {
+            return InteractionResult.SUCCESS;
+        }
         if (!client && player instanceof ServerPlayer sp) {
+            if (isBaby()) setAge(dev.primordia.core.breeding.BreedingRules.fedAge(getAge())); // feeding speeds growing up
             heal(food.nutrition());
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
@@ -1025,6 +1042,43 @@ public class CreatureEntity extends TamableAnimal {
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
-        return null; // no breeding in v1
+        return null; // creatures lay eggs instead; see spawnChildFromBreeding
+    }
+
+    // ---- breeding and growing up ---------------------------------------------------------------------------
+
+    @Override
+    public boolean canMate(net.minecraft.world.entity.animal.Animal other) {
+        return other instanceof CreatureEntity c && dev.primordia.neoforge.breeding.Breeding.canMate(this, c);
+    }
+
+    /** Mating lays eggs rather than a live baby. */
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, net.minecraft.world.entity.animal.Animal partner) {
+        if (partner instanceof CreatureEntity c) dev.primordia.neoforge.breeding.Breeding.layEggs(level, this, c);
+    }
+
+    /** 0 = just hatched, 1 = grown. */
+    public float growth() {
+        return entityData.get(GROWTH);
+    }
+
+    /** Hatchlings start small and grow evenly (vanilla babies are a fixed half size). */
+    @Override
+    public float getAgeScale() {
+        return (float) dev.primordia.core.breeding.BreedingRules.sizeAt(growth());
+    }
+
+    /** Growing up restores full health and the right to fight. */
+    @Override
+    protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if (!level().isClientSide && genome != null) {
+            entityData.set(GROWTH, isBaby() ? 0f : 1f);
+            applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+            if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
+                owner.sendSystemMessage(Component.literal(getName().getString() + " has grown up.").withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+        }
     }
 }
