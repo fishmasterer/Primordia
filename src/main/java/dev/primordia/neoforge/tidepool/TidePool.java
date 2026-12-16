@@ -481,6 +481,12 @@ public final class TidePool {
             }
             if (e.getSource().getDirectEntity() == sp) e.setAmount(bite(data(sp).step()));
         }
+        // 0.15.5: a vanilla hostile can't hurt a Spawnling in the water (it ignores it as a target too).
+        if (e.getEntity() instanceof Player victim0 && isSpawnling(victim0) && inWater(victim0)
+                && attacker instanceof net.minecraft.world.entity.monster.Enemy && !(attacker instanceof CreatureEntity)) {
+            e.setCanceled(true);
+            return;
+        }
         // Ocean dangers built for full-size players are deadly at a tenth of the size.
         if (e.getEntity() instanceof Player victim && isSpawnling(victim) && (attacker instanceof net.minecraft.world.entity.animal.Pufferfish
                 || attacker instanceof net.minecraft.world.entity.monster.Drowned || attacker instanceof net.minecraft.world.entity.monster.Guardian))
@@ -515,6 +521,11 @@ public final class TidePool {
     /** Land creatures (wild or tamed) leave Spawnlings alone: a Spawnling is far too small to notice. */
     private static void changeTarget(LivingChangeTargetEvent e) {
         LivingEntity target = e.getNewAboutToBeSetTarget();
+        // Vanilla hostiles (drowned and the like) don't hunt a Spawnling in the water; a beached one is fair game.
+        if (target instanceof Player sp && isSpawnling(sp) && inWater(sp) && e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
+            e.setCanceled(true);
+            return;
+        }
         if (target instanceof Player p && isSpawnling(p) && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c))
             e.setCanceled(true);
         // ...and leave micro-swimmers alone: they are Spawnling food, not theirs.
