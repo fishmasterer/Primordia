@@ -95,17 +95,24 @@ public final class TribeHuts {
     public static final DeferredItem<HutStakeItem> HUT_STAKE = ITEMS.registerItem("hut_stake", HutStakeItem::new,
             new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
-    /** The role tools, visual only: drawn on members, never given to players (design list, "Tribal tools and items"). */
+    /**
+     * The role tools members carry (design list, "Tribal tools and items"). Members draw them; they have no use of
+     * their own, and sit in the creative Tools tab so they can be looked at and held.
+     */
+    static final List<DeferredItem<net.minecraft.world.item.Item>> TOOLS = new ArrayList<>();
+
     static {
         for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack"))
-            ITEMS.registerSimpleItem(tool, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+            TOOLS.add(ITEMS.registerSimpleItem(tool, new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     }
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(HUT_STAKE.get());
+            if (e.getTabKey() != net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) return;
+            e.accept(HUT_STAKE.get());
+            TOOLS.forEach(t -> e.accept(t.get()));
         });
         WorldClock.every(40, TribeHuts::checkDone);
     }
