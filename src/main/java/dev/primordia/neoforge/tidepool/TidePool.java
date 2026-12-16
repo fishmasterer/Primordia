@@ -451,11 +451,24 @@ public final class TidePool {
 
     // ---- sharing the world with bigger players ------------------------------------------------------------------
 
-    /** The stage of the player behind an entity: the player itself, or the owner of a tamed creature. Null for anything else. */
+    /**
+     * The stage of the player behind an entity: the player itself, the owner of a tamed creature, or for a member of a
+     * group (a tribe, a settlement, a rival tribe) its chief, who is always a land player. Null for anything else.
+     */
     static String stageBehind(Entity e) {
         if (e instanceof Player pl) return Forms.get(pl).stage();
         if (e instanceof CreatureEntity c && c.isTame() && c.getOwner() instanceof Player owner) return Forms.get(owner).stage();
+        if (e instanceof CreatureEntity c && c.groupOwner().isPresent()) return Stage.TRIBE;
         return null;
+    }
+
+    /**
+     * Whether a group member (a tribe guard, hunter or raider) is going after the Tide Pool's small life: a Spawnling or
+     * a micro-swimmer. They never may, so a tribe can live by a pool without emptying it.
+     */
+    public static boolean protectedFromGroups(Entity attacker, Entity victim) {
+        if (!(attacker instanceof CreatureEntity a) || a.groupOwner().isEmpty()) return false;
+        return victim instanceof Player p && isSpawnling(p) || victim instanceof CreatureEntity c && isMicroSwimmer(c);
     }
 
     /**
@@ -466,7 +479,7 @@ public final class TidePool {
         Entity attacker = e.getSource().getEntity();
         if (attacker == null || attacker == e.getEntity()) return;
         String a = stageBehind(attacker), v = stageBehind(e.getEntity());
-        if (a != null && v != null && !StageRules.canHurt(a, v)) {
+        if (a != null && v != null && !StageRules.canHurt(a, v) || protectedFromGroups(attacker, e.getEntity())) {
             e.setCanceled(true);
             return;
         }
