@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Members tabs. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
-    private static final Theme T = Theme.CAMP;
+    private static final Theme T = Theme.TOTEM;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
     private static final int TAB_W = 58, ROW_H = 18;
