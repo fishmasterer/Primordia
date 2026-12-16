@@ -311,20 +311,59 @@ public final class WildDesigns {
         return "aeiouy".indexOf(Character.toLowerCase(c)) >= 0;
     }
 
-    private static final String[] PATTERNS = {"solid", "belly", "spots", "gradient"};
+    /**
+     * Natural hide colours, {hue 0..1, saturation, brightness}: tawny, dun, umber, rust, sand, olive, moss, slate,
+     * charcoal, storm blue, clay, ash, pine and plum grey. Wild species and breeding pick from these instead of a free
+     * hue, which is what made them read as toys. Player-picked colours stay free.
+     */
+    static final float[][] HIDES = {
+            {0.097f, 0.45f, 0.60f}, {0.083f, 0.30f, 0.50f}, {0.061f, 0.50f, 0.40f}, {0.039f, 0.58f, 0.50f},
+            {0.117f, 0.32f, 0.70f}, {0.21f, 0.38f, 0.42f}, {0.28f, 0.36f, 0.40f}, {0.60f, 0.20f, 0.44f},
+            {0.69f, 0.14f, 0.30f}, {0.57f, 0.32f, 0.46f}, {0.022f, 0.45f, 0.48f}, {0.11f, 0.12f, 0.56f},
+            {0.42f, 0.30f, 0.36f}, {0.83f, 0.16f, 0.38f}};
+    /** The one loud colour a species may carry, on small markings only: rust orange, ochre, teal, crimson, sky. */
+    static final float[][] SIGNALS = {{0.05f, 0.75f, 0.82f}, {0.125f, 0.70f, 0.86f}, {0.49f, 0.55f, 0.70f}, {0.985f, 0.62f, 0.70f},
+            {0.56f, 0.5f, 0.85f}};
+    /** Markings for a dark detail colour: large ones are fine. */
+    static final String[] PATTERNS = {"solid", "stripes", "spots", "saddle", "mottled", "banded_tail", "ridge", "belly", "gradient"};
+    /** Markings for a signal colour: small ones only, so it covers under a tenth of the creature. */
+    static final String[] SIGNAL_PATTERNS = {"ridge", "banded_tail", "spots", "glow_spots"};
 
-    /** Earthy, natural colours: a muted base, a lighter accent and a dark detail. */
     /** A random natural paint, for colour mutations in breeding. */
     public static Paint randomPaint(RandomGenerator rng) {
         return paint(rng);
     }
 
+    /**
+     * A natural paint: a hide colour with a little jitter, a belly that is a paler, greyer cousin of it (never a
+     * second hue), and a detail that is a dark shade of the hide for 7 species in 10 and one signal colour for the
+     * rest. Takes exactly seven floats and one int from the generator, as the old free-hue paint did, so every
+     * species keeps the body it had.
+     */
     static Paint paint(RandomGenerator rng) {
-        float hue = rng.nextFloat();
-        int base = hsb(hue, 0.35f + rng.nextFloat() * 0.3f, 0.35f + rng.nextFloat() * 0.3f);
-        int accent = hsb((hue + 0.08f + rng.nextFloat() * 0.1f) % 1f, 0.3f + rng.nextFloat() * 0.4f, 0.7f + rng.nextFloat() * 0.25f);
-        int detail = hsb(hue, 0.3f, 0.12f + rng.nextFloat() * 0.1f);
-        return new Paint(base, accent, detail, PATTERNS[rng.nextInt(PATTERNS.length)]);
+        float pick = rng.nextFloat(), dh = rng.nextFloat(), ds = rng.nextFloat(), db = rng.nextFloat();
+        float signalRoll = rng.nextFloat(), signalPick = rng.nextFloat(), dark = rng.nextFloat();
+        int patternRoll = rng.nextInt(4);
+        float[] hide = HIDES[Math.min(HIDES.length - 1, (int) (pick * HIDES.length))];
+        float hue = (hide[0] + (dh - 0.5f) * 0.03f + 1f) % 1f;
+        float s = hide[1] * (0.85f + ds * 0.3f), v = hide[2] * (0.88f + db * 0.24f);
+        int base = hsb(hue, s, v);
+        // Pulled toward cream: warm hides keep their hue, cool ones only lean a little toward it.
+        float ah = hue + (0.11f - hue) * (hue < 0.5f ? 0.5f : 0.15f);
+        int accent = hsb(ah, s * 0.5f, Math.min(0.9f, v + 0.26f));
+        boolean signal = signalRoll < 0.3f;
+        int detail;
+        String[] patterns;
+        if (signal) {
+            float[] sig = SIGNALS[Math.min(SIGNALS.length - 1, (int) (signalPick * SIGNALS.length))];
+            detail = hsb(sig[0], sig[1], sig[2]);
+            patterns = SIGNAL_PATTERNS;
+        } else {
+            detail = hsb(hue, 0.35f, 0.14f + dark * 0.08f);
+            patterns = PATTERNS;
+        }
+        int which = (patternRoll + (int) (signalPick * 997)) % patterns.length;
+        return new Paint(base, accent, detail, patterns[which]);
     }
 
     static int hsb(float h, float s, float b) {
