@@ -1,0 +1,71 @@
+package dev.primordia.neoforge.breeding;
+
+import dev.primordia.core.breeding.BreedingRules;
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.List;
+
+/**
+ * A creature egg. Set it down on a block and it incubates; warm it next to a Nest or a fire to hatch it faster.
+ * Whoever sets it down raises the hatchling, so eggs can be traded.
+ */
+public class CreatureEggItem extends Item {
+    public CreatureEggItem(Properties props) {
+        super(props);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext ctx) {
+        ItemStack stack = ctx.getItemInHand();
+        EggData data = stack.get(Primordia.EGG_DATA.get());
+        if (data == null) return InteractionResult.FAIL;
+        BlockPlaceContext place = new BlockPlaceContext(ctx);
+        if (!place.canPlace()) return InteractionResult.FAIL;
+        BlockPos pos = place.getClickedPos();
+        Level level = ctx.getLevel();
+        BlockState state = Primordia.CREATURE_EGG.get().defaultBlockState();
+        if (!state.canSurvive(level, pos)) return InteractionResult.FAIL;
+        if (!level.isClientSide) {
+            level.setBlock(pos, state, 3);
+            if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, ctx.getPlayer());
+            level.playSound(null, pos, SoundEvents.SNIFFER_EGG_PLOP, SoundSource.BLOCKS, 1.0f, 1.0f);
+            if (ctx.getPlayer() != null) {
+                ctx.getPlayer().displayClientMessage(Component.literal("The egg will hatch in about "
+                        + BreedingRules.INCUBATION_TICKS / 1200 + " minutes, faster next to a Nest or a fire."), true);
+            }
+            stack.consume(1, ctx.getPlayer());
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        EggData data = stack.get(Primordia.EGG_DATA.get());
+        return data == null ? super.getName(stack) : Component.literal(data.genome().name() + " Egg");
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        EggData data = stack.get(Primordia.EGG_DATA.get());
+        if (data == null) {
+            lines.add(Component.literal("Empty shell").withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        if (!data.parents().isEmpty()) lines.add(Component.literal("Laid by " + data.parents()).withStyle(ChatFormatting.GRAY));
+        for (String n : data.notes()) lines.add(Component.literal("Hatches with " + n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Component.literal("Place it to incubate. Warm it by a Nest or fire.").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

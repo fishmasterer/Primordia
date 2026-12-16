@@ -1,0 +1,48 @@
+package dev.primordia.core.breeding;
+
+/**
+ * Timings and limits for eggs, hatching and growing up. Ticks are game ticks (20 a second).
+ */
+public final class BreedingRules {
+    private BreedingRules() {}
+
+    /** An egg left on its own hatches after five minutes. */
+    public static final int INCUBATION_TICKS = 6000;
+    /** A warm egg (next to a Nest, campfire, fire, lava or magma) hatches twice as fast. */
+    public static final int WARM_RATE = 2;
+    /** A hatchling takes twenty minutes to grow up, like a vanilla baby animal. */
+    public static final int GROWTH_TICKS = 24000;
+    /** Feeding a hatchling takes this share off the time it has left to grow. */
+    public static final double FEED_GROWTH_SHARE = 0.1;
+    /** Parents rest this long before they can lay again (vanilla's breeding cooldown). */
+    public static final int PARENT_COOLDOWN_TICKS = 6000;
+    /** A hatchling starts at this share of its grown size. */
+    public static final double HATCHLING_SIZE = 0.4;
+
+    /** Incubation progress per tick: warm eggs count double. */
+    public static int incubationStep(boolean warm) {
+        return warm ? WARM_RATE : 1;
+    }
+
+    /**
+     * How grown a creature is, 0 (just hatched) to 1 (adult), from its vanilla age: negative while young,
+     * counting up to 0. Adults have age 0 or a positive breeding cooldown.
+     */
+    public static double growth(int age) {
+        if (age >= 0) return 1.0;
+        return Math.max(0.0, 1.0 + (double) age / GROWTH_TICKS);
+    }
+
+    /** Body size multiplier for a given growth: the hatchling size rising evenly to 1. */
+    public static double sizeAt(double growth) {
+        double g = Math.max(0, Math.min(1, growth));
+        return HATCHLING_SIZE + (1 - HATCHLING_SIZE) * g;
+    }
+
+    /** The age after one feeding: a tenth of the remaining time is taken off, at least one second. */
+    public static int fedAge(int age) {
+        if (age >= 0) return age;
+        int off = Math.max(20, (int) Math.round(-age * FEED_GROWTH_SHARE));
+        return Math.min(0, age + off);
+    }
+}
