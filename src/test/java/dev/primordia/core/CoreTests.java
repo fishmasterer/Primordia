@@ -895,6 +895,32 @@ public final class CoreTests {
         Genome b = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         check("same seed gives the same design", a.parts().equals(b.parts()) && a.name().equals(b.name()));
         check("plain biomes still give valid creatures", dev.primordia.core.wild.WildDesigns.valid(a, lookup));
+        boolean plansDiffer = true, shapesDiffer = true, allPlansValid = true;
+        for (long world = 0; world < 50; world++) {
+            for (String biome : List.of("minecraft:plains", "minecraft:forest", "minecraft:badlands")) {
+                Set<Integer> plans = new java.util.HashSet<>();
+                Set<List<SpineSegment>> bodies = new java.util.HashSet<>();
+                for (int i = 0; i < 3; i++) {
+                    int plan = dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i);
+                    plans.add(plan);
+                    // Neighbouring seeds, as WildSpawns uses: they used to give every species one body length.
+                    // A plan sets the spine profile, so bodies differ in shape as well as size.
+                    Genome s = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(world * 31 + i), plan, common, List.of(), lookup);
+                    bodies.add(s.segments());
+                    allPlansValid &= dev.primordia.core.wild.WildDesigns.valid(s, lookup);
+                }
+                plansDiffer &= plans.size() == 3;
+                shapesDiffer &= bodies.size() == 3;
+            }
+        }
+        check("a biome's three species each get a different body plan", plansDiffer);
+        check("a biome's three species have different body shapes", shapesDiffer);
+        check("every body plan gives valid creatures", allPlansValid);
+        Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
+        java.util.Random legacy = new java.util.Random(7);
+        legacy.nextDouble();
+        legacy.nextDouble();
+        check("species keep their id from before body plans", old.id().equals(new UUID(legacy.nextLong(), legacy.nextLong())));
     }
 
     static void companionRules() {

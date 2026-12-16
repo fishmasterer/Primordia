@@ -41,7 +41,8 @@ public final class WildSpawns {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
-        return WildDesigns.generate(new Random(seed), common, nativeParts(biome), PartDataLoader.INSTANCE);
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index), common, nativeParts(biome),
+                PartDataLoader.INSTANCE);
     }
 
     /** The fossil parts native to a biome. */
