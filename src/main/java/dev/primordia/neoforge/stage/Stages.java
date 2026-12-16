@@ -3,6 +3,7 @@ package dev.primordia.neoforge.stage;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageFlow;
+import dev.primordia.core.stage.StageRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -48,7 +49,40 @@ public final class Stages {
      * allowed nothing, so this also replaces "is the player hatched" checks.
      */
     public static boolean allows(net.minecraft.world.entity.player.Player p, dev.primordia.core.stage.StageRules.Feature f) {
-        return Forms.isEvolved(p) && dev.primordia.core.stage.StageRules.allows(Forms.get(p).stage(), f);
+        return Forms.isEvolved(p) && dev.primordia.core.stage.StageRules.allows(holdings(p), f);
+    }
+
+    /**
+     * What the player holds ({@link StageRules.Holdings}): furthest stage, body kind, tribe, and whether they finished
+     * the creature stage. On the client, where finished stages aren't known, the stage they are in stands for both.
+     */
+    public static StageRules.Holdings holdings(net.minecraft.world.entity.player.Player p) {
+        String stage = Forms.get(p).stage();
+        if (!(p instanceof ServerPlayer sp)) return StageRules.Holdings.of(stage);
+        var done = progress(sp).completed();
+        return new StageRules.Holdings(StageFlow.furthest(stage, done), StageRules.isSpawnling(stage), leadsTribe(sp),
+                done.contains(Stage.CREATURE) || Stage.order(StageFlow.furthest(stage, done)) > Stage.order(Stage.CREATURE));
+    }
+
+    /** Whether the player leads a tribe now. No tribes exist until the Totem ships, so nobody does yet. */
+    public static boolean leadsTribe(ServerPlayer p) {
+        return false;
+    }
+
+    /** Whether the player has finished their stage and may do the act that starts the next ("Ready to found a tribe"). */
+    public static boolean readyToEnter(ServerPlayer p) {
+        return StageFlow.readyToEnter(current(p), progress(p).completed());
+    }
+
+    /**
+     * The act that starts an ACT stage (placing a Totem starts Tribe). Moves the player only if they may enter it
+     * ({@link StageFlow#enter}); returns whether they did.
+     */
+    public static boolean enter(ServerPlayer p, String target) {
+        StageFlow.Result r = StageFlow.enter(current(p), progress(p).completed(), target);
+        if (!r.advanced()) return false;
+        apply(p, r);
+        return true;
     }
 
     /** Whether the player is a Spawnling in the Tide Pool. */

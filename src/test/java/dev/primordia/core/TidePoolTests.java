@@ -81,7 +81,7 @@ public final class TidePoolTests {
     }
 
     static void stageRulesKeepSpawnlingsOutOfLandSystems() {
-        for (Feature f : List.of(Feature.RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK,
+        for (Feature f : List.of(Feature.NEST_RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK,
                 Feature.LAND_EDITOR, Feature.GEAR_BONUS, Feature.CREATURE_GOALS, Feature.WILD_DNA)) {
             check("tide pool blocks " + f, !StageRules.allows(Stage.TIDE_POOL, f));
             check("creature allows " + f, StageRules.allows(Stage.CREATURE, f));

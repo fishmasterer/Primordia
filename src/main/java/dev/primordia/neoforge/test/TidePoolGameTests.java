@@ -94,7 +94,7 @@ public final class TidePoolGameTests {
     public static void spawnlingsSkipLandSystems(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
-        for (Feature f : new Feature[]{Feature.RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK, Feature.LAND_EDITOR})
+        for (Feature f : new Feature[]{Feature.NEST_RAIDS, Feature.MIGRATION, Feature.ACTIVE_ABILITIES, Feature.SOCIAL, Feature.PACK, Feature.LAND_EDITOR})
             helper.assertFalse(Stages.allows(p, f), "Spawnling has no " + f);
         helper.assertFalse(ActiveAbilities.use(p, 0), "No ability keys");
         helper.assertFalse(Primordia.openSelfEditor(p), "No land editor");
@@ -133,6 +133,27 @@ public final class TidePoolGameTests {
             helper.assertTrue(big.getHealth() == bigBefore, "A Spawnling can't hurt a creature");
             boolean hurt = small.hurt(small.damageSources().magic(), 2);
             helper.assertTrue(hurt && small.getHealth() < before, "The world can still hurt a Spawnling: " + small.getHealth() + "/" + before);
+            helper.succeed();
+        });
+    }
+
+    /** A tribe member (any group-owned creature) counts as its chief: it can't hurt or target a Spawnling. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void tribeMembersLeaveSpawnlingsAlone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        dev.primordia.neoforge.entity.CreatureEntity guard = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        guard.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        guard.setNoAi(true);
+        dev.primordia.neoforge.ownership.Ownership.assign(guard, dev.primordia.core.ownership.Owner.settlement(java.util.UUID.randomUUID()));
+        helper.runAfterDelay(80, () -> {
+            helper.assertFalse(guard.canAttack(small), "A tribe member never targets a Spawnling");
+            float before = small.getHealth();
+            small.hurt(guard.damageSources().mobAttack(guard), 4);
+            helper.assertTrue(small.getHealth() == before, "A tribe member can't hurt a Spawnling");
+            float guardBefore = guard.getHealth();
+            guard.hurt(small.damageSources().playerAttack(small), 2);
+            helper.assertTrue(guard.getHealth() == guardBefore, "A Spawnling can't hurt a tribe member");
             helper.succeed();
         });
     }
