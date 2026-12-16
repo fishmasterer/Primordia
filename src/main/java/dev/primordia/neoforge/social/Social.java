@@ -135,6 +135,8 @@ public final class Social {
 
     /** Called when an Impress encounter succeeds. */
     public static void impressed(ServerPlayer p, CreatureEntity c) {
+        // Once per creature and player (0.18): a creature left wild by a full pack can't be impressed again for DNA.
+        if (!c.markImpressedBy(p.getUUID())) return;
         firstMeeting(p, c);
         long[] count = counter(p, species(c));
         Progression.giveDna(p, dev.primordia.core.progress.Instincts.atNight(SocialRules.impressDna(c.getMaxHealth(), (int) count[1]),

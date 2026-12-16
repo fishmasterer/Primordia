@@ -89,6 +89,16 @@ public final class ImpressEncounter {
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE))) {
                 if (!Social.inStance(p) || p.isSpectator() || p.distanceTo(c) > SocialRules.RANGE) continue;
                 if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) continue;
+                if (c.wasImpressedBy(p.getUUID())) {
+                    // Already won over (its pack was full then): it joins once there is room, and pays nothing again.
+                    if (CreatureEntity.hasRoomFor(p)) {
+                        c.befriendBy(p);
+                        return;
+                    }
+                    if (c.tickCount % 100 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                            c.getName().getString() + " already likes you. Make room in your pack or a Nest to take it in."), true);
+                    continue;
+                }
                 if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) continue;
                 if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
                     if (c.tickCount % 100 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal(

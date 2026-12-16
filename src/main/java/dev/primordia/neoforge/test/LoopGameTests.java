@@ -219,14 +219,43 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /**
+     * 0.18 exploit fix: with a full pack and no Nest room an impressed creature stays wild, and impressing it again
+     * paid DNA (and bond progress) every time. Now each creature pays a player once.
+     */
+    @GameTest(template = "floor", batch = "loop")
+    public static void sameCreatureImpressesPayOnce(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = creature(helper);
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        CreatureEntity c = wild(helper, g, 2);
+        Social.impressed(p, c);
+        int after = Evolution.get(p).lifetimeDna();
+        helper.assertTrue(after > 0, "The first Impress pays");
+        for (int i = 0; i < 5; i++) Social.impressed(p, c);
+        helper.assertTrue(Evolution.get(p).lifetimeDna() == after, "Impressing the same creature again pays nothing, got "
+                + (Evolution.get(p).lifetimeDna() - after));
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(c)).befriended() == 1,
+                "Repeat impresses don't count toward the bond");
+        helper.assertTrue(c.wasImpressedBy(p.getUUID()), "The creature remembers who impressed it");
+        // It remembers across a save.
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        c.addAdditionalSaveData(tag);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 3));
+        copy.readAdditionalSaveData(tag);
+        helper.assertTrue(copy.wasImpressedBy(p.getUUID()), "The memory is saved");
+        helper.succeed();
+    }
+
     /** Befriending three of a species allies it: DNA, one of its parts, and at least Allied standing. */
     @GameTest(template = "floor", batch = "loop")
     public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
         LoopGoals.reset();
         ServerPlayer p = creature(helper);
         Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        // Three different creatures of the species: each creature pays its Impress once (0.18).
         CreatureEntity c = wild(helper, g, 2);
-        for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, c);
+        for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, wild(helper, g, 3 + i));
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.NONE, "Not allied before the third befriend");
         int before = Evolution.get(p).lifetimeDna();
         Social.impressed(p, c);
