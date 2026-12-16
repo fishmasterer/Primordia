@@ -115,7 +115,7 @@ public final class LoopGameTests {
         });
     }
 
-    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold hay, a stick or an egg. */
+    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold a stick or seeds. */
     @GameTest(template = "floor", batch = "loop")
     public static void recipesUnlockInTheRecipeBook(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -126,6 +126,27 @@ public final class LoopGameTests {
             helper.assertTrue(adv != null, "No recipe-book unlock for " + id);
             helper.assertTrue(adv.value().rewards().recipes().contains(id), "Unlock doesn't grant " + id);
         }
+        helper.succeed();
+    }
+
+    /** 0.17.2: a new player gets the journal and the Nest recipe on joining, and the goal line says what to do. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void newPlayersAreToldToCraftANest(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.progress.Onboarding.welcome(p);
+        helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.JOURNAL_ITEM.get())), "Journal given on joining");
+        dev.primordia.neoforge.progress.Onboarding.welcome(p);
+        int books = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Primordia.JOURNAL_ITEM.get())) books += p.getInventory().getItem(i).getCount();
+        helper.assertTrue(books == 1, "Only one journal across joins: " + books);
+        helper.assertTrue(p.getRecipeBook().contains(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest")), "Nest recipe known");
+        var goals = LoopGoals.goals(p);
+        helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Craft a Nest"), "Craft goal: " + goals);
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(Primordia.NEST_ITEM.get()));
+        helper.assertTrue(LoopGoals.goals(p).get(0).text().startsWith("Place your Nest"), "Place goal: " + LoopGoals.goals(p));
+        var recipe = helper.getLevel().getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest"));
+        helper.assertTrue(recipe.isPresent() && recipe.get().value().getIngredients().stream()
+                .anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS))), "Nest takes seeds");
         helper.succeed();
     }
 

@@ -28,7 +28,7 @@ public final class JournalGuide {
 
     public static final List<Page> PAGES = List.of(
             new Page("nest", "The Nest", List.of(
-                    "Craft a Nest from an egg, sticks and a hay block, and place it. Right-click it to hatch as your creature.",
+                    "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Sneak and right-click to check on it, or to call a waiting creature out to join your pack.")),
             new Page("editor", "Evolving", List.of(

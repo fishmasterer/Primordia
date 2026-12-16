@@ -62,6 +62,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         Giants.register();
+        Onboarding.register();
     }
 
     // ---- DNA ---------------------------------------------------------------------------------------------
