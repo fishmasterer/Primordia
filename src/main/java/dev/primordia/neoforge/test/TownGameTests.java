@@ -910,4 +910,71 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    /** Rivals act on their own: a Martial city calls a raid on a weaker town and raids a held city; a Merchant trades; a Devout festival pulls. */
+    @GameTest(template = "floor", batch = "rival_acts", timeoutTicks = 200)
+    public static void rivalsActOnTheirOwn(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        var T = dev.primordia.core.civ.rival.RivalTrait.class;
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        helper.assertTrue(atlas.size() >= 4, "A ring of at least 4: " + atlas.size());
+        BlockPos h = helper.absolutePos(HALL);
+        var stock = dev.primordia.core.sim.Stockpile.EMPTY.add(W, 100);
+        java.util.function.BiFunction<Integer, dev.primordia.core.civ.rival.RivalTrait, dev.primordia.core.civ.rival.RivalCity> place = (i, trait) -> {
+            var c = withTrait(data.get(atlas.get(i)).orElseThrow(), trait);
+            c = c.grown(c.level(), trait == dev.primordia.core.civ.rival.RivalTrait.MARTIAL ? 80 : 12, c.buildings(), stock);
+            int[][] at = {{150, 0}, {200, 100}, {300, 100}, {200, 180}};
+            c = c.at(h.getX() + at[i][0], h.getY(), h.getZ() + at[i][1]);
+            data.put(c);
+            return c;
+        };
+        var martial = place.apply(0, dev.primordia.core.civ.rival.RivalTrait.MARTIAL);
+        var held = place.apply(1, dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        var merchant = place.apply(2, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
+        var devout = place.apply(3, dev.primordia.core.civ.rival.RivalTrait.DEVOUT);
+        for (UUID id : atlas) data.standing(id, town.id(), 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, held.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, martial.id(), town.id(), -30, "test");
+        while (towns.onlineDays(town.id()) < 3) towns.tickOnlineDay(town.id());
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+
+        // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+        boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
+        helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
+                + " relation " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, martial, town) + " placed " + martial.placed()
+                + " strength " + martial.strength() + " town " + tribe.population());
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(town.id()).announced().filter(martial.id()::equals).isPresent(),
+                "It calls a raid on the weaker town");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today + 1), "Not again for 3 days");
+        // Its raid on your held city, with no guards there: a fifth of the stock and 10 loyalty.
+        dev.primordia.neoforge.civ.rival.RivalActs.raidCity(server, martial, held);
+        helper.assertTrue(data.get(held.id()).orElseThrow().amount(W) == 80, "A fifth of the held city's stock goes");
+        helper.assertTrue(data.get(martial.id()).orElseThrow().amount(W) == 120, "to the raider");
+        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == 50, "and 10 loyalty: "
+                + data.existing(held.id(), town.id()).orElseThrow().loyalty());
+
+        // Merchant: a route to the nearest free city that isn't a Hermit; its first want is filled today.
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, merchant, today);
+        var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
+        helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
+        var pc = data.get(partner.get()).orElseThrow();
+        helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
+        helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
+
+        // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
+        int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
+        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

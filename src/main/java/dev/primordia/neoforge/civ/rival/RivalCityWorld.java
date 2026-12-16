@@ -576,6 +576,7 @@ public final class RivalCityWorld {
         hide(server, city);
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
+        RivalActs.Data.get(server).forget(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {
