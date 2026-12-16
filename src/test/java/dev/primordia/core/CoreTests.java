@@ -109,6 +109,7 @@ public final class CoreTests {
         dnaRewardsAreBalanced();
         dnaPerHourMeetsTargets();
         studyLadderAndInstincts();
+        everyUiKeyIsInTheLangFile();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -1053,6 +1054,41 @@ public final class CoreTests {
         var swap = dev.primordia.core.progress.Instincts.reroll(today, today.get(0), 7, 42, 3, dev.primordia.core.progress.Diet.OMNIVORE, false, false);
         check("a reroll gives a kind not already on today's list", swap != null && !today.contains(swap) && !swap.tribe);
         check("an instinct pays real DNA (20+)", dev.primordia.core.progress.Instincts.INSTINCT_DNA >= 20);
+    }
+
+    /**
+     * Every UI text key named in full in the code is in en_us.json (0.18.1: the study ladder's keys were missing and
+     * the Species page showed raw keys). Scans {@code Tidepool.tr("...")} and {@code Component.translatable("primordia...")}
+     * literals, skipping prefixes that end in a dot, plus the keys built from each study rung.
+     */
+    static void everyUiKeyIsInTheLangFile() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        java.util.Set<String> keys = new java.util.TreeSet<>();
+        var tr = java.util.regex.Pattern.compile("Tidepool\\.tr\\(\"([a-z0-9_.]+)\"");
+        var translatable = java.util.regex.Pattern.compile("Component\\.translatable\\(\"(primordia\\.[a-z0-9_.]+)\"");
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                String src = java.nio.file.Files.readString(f);
+                var m = tr.matcher(src);
+                while (m.find()) if (!m.group(1).endsWith(".")) keys.add("primordia.ui." + m.group(1));
+                m = translatable.matcher(src);
+                while (m.find()) if (!m.group(1).endsWith(".")) keys.add(m.group(1));
+            }
+        } catch (java.io.IOException e) {
+            check("sources readable", false);
+            return;
+        }
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values())
+            keys.add("primordia.ui.journal.species.study." + r.name().toLowerCase(java.util.Locale.ROOT));
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String k : keys) if (!lang.contains("\"" + k + "\"")) missing.add(k);
+        check("every UI key in the code is in en_us.json (" + keys.size() + " checked, missing " + missing + ")", missing.isEmpty() && keys.size() > 100);
     }
 
     static int jsonInt(String json, String key) {
