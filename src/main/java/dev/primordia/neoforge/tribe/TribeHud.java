@@ -50,7 +50,10 @@ public final class TribeHud {
         for (TribeMember m : t.members())
             if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.distanceToSqr(p) <= (double) RANGE * RANGE) near.add(c);
         boolean atTotem = p.blockPosition().distSqr(Tribes.totemPos(t)) <= (double) RANGE * RANGE;
-        if (near.isEmpty() && !atTotem) return TribeHudPayload.NONE;
+        boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(t.id()).isPresent();
+        boolean onTownLand = town && dev.primordia.neoforge.claim.Claims.ownerAt(p.server, level.dimension(), p.blockPosition())
+                .filter(new Claimant(Claimant.SETTLEMENT, t.id())::equals).isPresent();
+        if (near.isEmpty() && !atTotem && !onTownLand) return TribeHudPayload.NONE;
         near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
         List<TribeHudPayload.Member> strip = new ArrayList<>();
         for (CreatureEntity c : near.subList(0, Math.min(TribeHudPayload.STRIP, near.size())))
@@ -60,7 +63,15 @@ public final class TribeHud {
         String raidLine = !raid.incoming() ? "" : "Raid! The " + raid.rival() + " come from the " + compass(raid.bearing())
                 + (raid.secondsLeft() > 0 ? " in " + raid.secondsLeft() + "s" : "");
         return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers()), t.food(), t.foodCap(), t.starving(), strip,
-                TribeRoles.order(p.server, t.id()).id(), raidLine);
+                TribeRoles.order(p.server, t.id()).id(), raidLine, town ? goods(p, t) : List.of());
+    }
+
+    /** A town's materials and wealth with today's Town Chest intake (food is already in the header). */
+    static List<TribeHudPayload.Good> goods(ServerPlayer p, Tribe t) {
+        List<TribeHudPayload.Good> out = new ArrayList<>();
+        for (var g : dev.primordia.neoforge.civ.Towns.goods(p.server, t.id()))
+            if (!g.id().equals(dev.primordia.core.sim.Resource.FOOD.id())) out.add(new TribeHudPayload.Good(g.id(), g.amount(), g.today(), g.cap()));
+        return out;
     }
 
     /** The nearest tribe whose Totem is within range and that the player may live in (a teammate's). */
