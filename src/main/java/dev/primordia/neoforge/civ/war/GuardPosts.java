@@ -192,8 +192,8 @@ public final class GuardPosts {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         String no = null;
         if (t.isEmpty()) no = "Guard posts belong to a town. Found or join one first.";
-        else if (!Claims.ownerAt(p.server, p.level().dimension(), pos).filter(new Claimant(Claimant.SETTLEMENT, t.get().id())::equals).isPresent())
-            no = "A guard post must stand on your town's land.";
+        else if (!postLand(p.server, t.get(), Claims.ownerAt(p.server, p.level().dimension(), pos)))
+            no = "A guard post must stand on your town's land, or in a city it holds by force.";
         else if (Data.get(p.server).of(t.get().id()).size() >= cap(p.server, t.get()))
             no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ".";
         if (no != null) {
@@ -203,6 +203,29 @@ public final class GuardPosts {
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
         p.sendSystemMessage(Component.literal("Guard post set. Hang a shield on it for a Warden, a bow for a Watcher (on a wall or tower), or leave it bare for a Brawler.")
                 .withStyle(ChatFormatting.YELLOW));
+    }
+
+    /** Land a town may post guards on: its own, and an Occupied city it holds (win-routes 4.6). */
+    static boolean postLand(MinecraftServer server, Town t, Optional<Claimant> owner) {
+        if (owner.isEmpty()) return false;
+        if (owner.get().equals(new Claimant(Claimant.SETTLEMENT, t.id()))) return true;
+        if (!owner.get().kind().equals(Claimant.CITY)) return false;
+        return dev.primordia.neoforge.civ.rival.RivalCityData.get(server).existing(owner.get().id(), t.id())
+                .flatMap(dev.primordia.core.civ.rival.CityStanding::held)
+                .map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false);
+    }
+
+    /** How many of a town's posts on {@code land} have a guard: posts are manned in order, one guard each. */
+    public static int manned(MinecraftServer server, Town t, Claimant land) {
+        int guards = TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
+        List<Post> posts = Data.get(server).of(t.id());
+        int n = 0;
+        for (int i = 0; i < Math.min(guards, posts.size()); i++) {
+            Post p = posts.get(i);
+            var dim = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(p.dim()));
+            if (Claims.ownerAt(server, dim, p.pos()).filter(land::equals).isPresent()) n++;
+        }
+        return n;
     }
 
     static void removed(MinecraftServer server, Level level, BlockPos pos) {

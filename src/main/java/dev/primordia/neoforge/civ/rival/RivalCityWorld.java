@@ -97,7 +97,16 @@ public final class RivalCityWorld {
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
-        Claims.addKind(Claimant.CITY, (player, owner) -> null,
+        // The town that holds a city by force may work its land (guard posts, repairs); nobody else may.
+        Claims.addKind(Claimant.CITY, (player, owner) -> {
+            MinecraftServer server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return null;
+            return RivalCities.townOf(server, player)
+                    .flatMap(t -> RivalCityData.get(server).existing(owner.id(), t.id()))
+                    .flatMap(CityStanding::held)
+                    .filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED)
+                    .map(h -> dev.primordia.core.claim.Relation.MEMBER).orElse(null);
+        },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {

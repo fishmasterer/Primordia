@@ -267,7 +267,9 @@ public final class RivalCities {
                 driftRelation(server, c.get(), t);
                 boolean visited = s.lastVisitDay() >= online;
                 boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
-                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route);
+                boolean guarded = s.held().map(h -> h.kind() == HeldKind.OCCUPIED).orElse(false)
+                        && dev.primordia.neoforge.civ.war.GuardPosts.manned(server, t, RivalCityWorld.claimant(id)) >= RivalCityRules.GUARDS_TO_HOLD;
+                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, guarded);
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
