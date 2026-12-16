@@ -29,15 +29,19 @@ public record RivalView(String name, int colour, Mood mood, Optional<Route> rout
     }
 
     /**
-     * The whole board for a tribe: one view per rival, the won count against the total, and the most members the
-     * tribe has had, for the goal line.
+     * The whole board for a tribe: one view per rival, the won count against the total and against the wins the town
+     * needs ({@link RivalsConfig#winsNeeded}), and the most members the tribe has had, for the goal line.
      */
-    public record Board(List<RivalView> rivals, int won, int total, int peak) {
-        /** Every rival out and all of them won. */
-        public boolean rivalsWon() { return total > 0 && won >= total; }
+    public record Board(List<RivalView> rivals, int won, int total, int needed, int peak) {
+        public Board(List<RivalView> rivals, int won, int total, int peak) {
+            this(rivals, won, total, total, peak);
+        }
+
+        /** Enough rivals won for the town (all of them under the old rule). */
+        public boolean rivalsWon() { return needed > 0 && won >= needed; }
 
         /**
-         * "Ready to found a town": every rival won and the tribe has reached {@link TribeRules#TOWN_MEMBERS} members at
+         * "Ready to found a town": enough rivals won and the tribe has reached {@link TribeRules#TOWN_MEMBERS} members at
          * least once (the 14 latches, so losing a member afterwards does not undo it).
          */
         public boolean readyForTown() { return rivalsWon() && peak >= TribeRules.TOWN_MEMBERS; }
@@ -55,7 +59,7 @@ public record RivalView(String name, int colour, Mood mood, Optional<Route> rout
             out.add(of(r, i < meters.size() ? meters.get(i) : 0));
             if (r.won()) won++;
         }
-        return new Board(List.copyOf(out), won, config.count(), peak);
+        return new Board(List.copyOf(out), won, config.count(), config.winsNeeded(), peak);
     }
 
     /** How each rival was won, for Civilization's starting style (Spore set the next archetype this way). */

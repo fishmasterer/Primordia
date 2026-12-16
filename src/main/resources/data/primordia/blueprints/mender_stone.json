@@ -1,0 +1,43 @@
+{
+  "name": "Mender's Hut",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "S": "minecraft:oak_slab[type=bottom]",
+    ".": "minecraft:air",
+    "N": "primordia:tribe_pennant",
+    "C": "minecraft:cobblestone",
+    "W": "minecraft:white_wool",
+    "T": "minecraft:torch",
+    "K": "minecraft:cobblestone_slab[type=bottom]"
+  },
+  "layers": [
+    [
+      "CC.CC",
+      "C...C",
+      "C...C",
+      "CW.WC",
+      "CCCCC"
+    ],
+    [
+      "C...C",
+      "C...C",
+      "C...C",
+      "C...C",
+      "CCCCC"
+    ],
+    [
+      "KKKKK",
+      "KCCCK",
+      "KCCCK",
+      "KCCCK",
+      "KKKKK"
+    ],
+    [
+      "N   T",
+      "     ",
+      "     ",
+      "     ",
+      "     "
+    ]
+  ]
+}

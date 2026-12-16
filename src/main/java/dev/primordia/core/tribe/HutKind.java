@@ -6,7 +6,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The three huts (Tribe spec, "Huts"; design list section 3). Each is a blueprint in
+ * The tribe's huts (Tribe spec, "Huts"; design list section 3). The Mender's Hut and the Drum Circle came with the
+ * density check (gap 3): Spore has 9 tools against our 3 hut kinds. Neither is needed to found a town; each helps
+ * one way of playing (keeping kin alive, winning rivals by the chief's trials). Each is a blueprint in
  * {@code data/primordia/blueprints/<id>.json}, planned with a Hut Stake and raised block by block by builders.
  *
  * <p>Like Spore's tool huts, each hut also stocks the tools of some roles: a member whose role has its tool stocked
@@ -21,7 +23,9 @@ import java.util.Optional;
 public enum HutKind {
     DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
     LARDER("larder", "Larder", 1, 40, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
-    WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early");
+    WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
+    MENDER("mender", "Mender's Hut", 1, 40, List.of(), "Your healer heals twice as much"),
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 30, List.of(), "A failed chief's trial can be tried again at once");
 
     private final String id, title, effect;
     private final int limit, food;
@@ -61,6 +65,10 @@ public enum HutKind {
                     new Style("primordia:larder_racks", "Drying racks"));
             case WATCH_POST -> List.of(new Style("primordia:watch_post", "Crow's nest"), new Style("primordia:watch_post_stilts", "Stilts"),
                     new Style("primordia:watch_post_stone", "Stone tower"));
+            case MENDER -> List.of(new Style("primordia:mender", "Wool lodge"), new Style("primordia:mender_moss", "Moss hollow"),
+                    new Style("primordia:mender_stone", "Stone hut"));
+            case DRUM_CIRCLE -> List.of(new Style("primordia:drum_circle", "Fire ring"), new Style("primordia:drum_circle_stones", "Standing stones"),
+                    new Style("primordia:drum_circle_logs", "Log seats"));
         };
     }
 

@@ -181,9 +181,12 @@ public final class RivalTrials {
         running.remove(r.rival);
         removeAlpha(server, r);
         ServerPlayer p = server.getPlayerList().getPlayer(r.player);
+        boolean drums = !passed && RivalSavedData.get(server).get(r.rival).map(x -> Rivals.drums(server, x)).orElse(false);
         if (passed) Rivals.trialPassed(server, r.rival);
         else Rivals.trialFailed(server, r.rival);
-        if (p != null) p.sendSystemMessage(Component.literal(line + (passed ? " " + passedLine(server, r.rival) : " Try again tomorrow."))
+        String after = passed ? " " + passedLine(server, r.rival)
+                : drums ? " Your Drum Circle keeps the chief's attention: try again now." : " Try again tomorrow.";
+        if (p != null) p.sendSystemMessage(Component.literal(line + after)
                 .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }
 

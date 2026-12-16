@@ -44,15 +44,18 @@ Where the ideas come from:
 
 ## 3. Huts (03, 05, 06)
 
-The three templates are vanilla blocks only, with tag swaps as in the spec. The scripts count the blocks:
+The templates are vanilla blocks only, with tag swaps as in the spec. The scripts count the blocks:
 
 | Hut | Template blocks | Suggested cost (**Spec change**) |
 | --- | --- | --- |
 | Den 5x5x4 | 12 log, 33 planks, 16 slab, 9 hay (70 blocks) | 12 logs, 41 planks, 9 hay, 60 food (spec: 40 planks, 4 hay) |
 | Larder 5x5x4, open front | 8 log, 12 planks, 25 slab, 13 cobble, 4 barrel | 8 logs, 25 planks, 13 cobble, 4 barrels, 40 food |
 | Watch Post 3x3x7 | 24 log, 8 planks, 7 slab, 3 fence, 4 ladder, 2 torch (48) | Same as the spec: 24 logs, 16 planks, 4 ladders, 2 torches |
+| Mender's Hut 5x5x4 (Dec 2026) | Wool lodge, moss hollow or stone hut, with wool bedding | 40 food. The healer heals twice as much. Optional |
+| Drum Circle 5x5x2 (Dec 2026) | Note-block drums topped with hide, round a campfire | 30 food. A failed chief's trial can be tried again at once. Optional |
 
 - Costs are counted in planks. Builders cut slabs (2 per plank) and fences (1 per plank) from them, so the Stores never need crafted parts.
+- Five hut kinds since the density check; the Huts tab shows three cards at a time and pages with arrows.
 - Doorways face the Totem. Rotate the template with the Hut Stake.
 - **Hut Stake preview (06):** a green see-through outline over clear ground, red over player blocks, and the claim edge drawn as a dashed teal line. The action bar says "Hut Stake: Den. Sneak-use to turn, use to confirm."
 

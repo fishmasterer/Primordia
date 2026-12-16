@@ -58,12 +58,13 @@ public final class TribeCombat {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !(level.getEntity(healerId.get()) instanceof CreatureEntity healer) || !healer.isAlive()) return 0;
         int healed = 0;
+        float amount = TribeCombatRules.healAmount(TribeRoles.work(server, t).built(dev.primordia.core.tribe.HutKind.MENDER) > 0);
         double r2 = TribeCombatRules.HEAL_RANGE * TribeCombatRules.HEAL_RANGE;
         for (TribeMember m : t.members()) {
             UUID id = m.id();
             if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned() || c.getHealth() >= c.getMaxHealth()) continue;
             if (c.distanceToSqr(healer) > r2) continue;
-            c.heal(TribeCombatRules.HEAL_AMOUNT);
+            c.heal(amount);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
             healed++;
         }

@@ -57,8 +57,23 @@ public final class RivalTests {
     static void schedule() {
         check("no rival before founding", RivalRules.due(C, 0) == 0);
         check("one rival at founding", RivalRules.due(C, 1) == 1 && RivalRules.due(C, 7) == 1);
-        check("all three at 8 members", RivalRules.due(C, 8) == 3 && RivalRules.due(C, 12) == 3);
-        check("sizes 6, 8, 10", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10);
+        check("all five at 8 members", RivalRules.due(C, 8) == 5 && RivalRules.due(C, 12) == 5);
+        check("sizes 6, 8, 10, 7, 12", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10
+                && RivalRules.size(C, 3) == 7 && RivalRules.size(C, 4) == 12);
+        // Density check gap 3: five rivals as in Spore, but the town still needs three wins, so Tribe takes no longer.
+        check("five rivals, three to win", C.count() == 5 && C.winsNeeded() == 3);
+        check("an old pack without wins_needed must win them all", new RivalsConfig(4, List.of(5), 8, 10, 20).winsNeeded() == 4);
+        check("wins needed never passes the count", new RivalsConfig(2, List.of(5), 8, 10, 20, 9).winsNeeded() == 2);
+        RivalView.Board b = new RivalView.Board(List.of(), 3, 5, 3, 14);
+        check("three of five won is enough for the town", b.rivalsWon() && b.readyForTown());
+        check("two of five isn't", !new RivalView.Board(List.of(), 2, 5, 3, 14).rivalsWon());
+        check("the old board needs every rival", !new RivalView.Board(List.of(), 2, 3, 14).rivalsWon() && new RivalView.Board(List.of(), 3, 3, 14).rivalsWon());
+        java.util.Set<Integer> sectors = new java.util.HashSet<>();
+        for (int i = 0; i < 5; i++) {
+            var spot = RivalRules.campSpot(C, i, 0, 0, new java.util.Random(1));
+            sectors.add((int) Math.floor((Math.atan2(spot.z(), spot.x()) + Math.PI) / (Math.PI * 2 / 5)) % 5);
+        }
+        check("five camps spread round the Totem (" + sectors.size() + " sectors)", sectors.size() >= 4);
         check("a short size list repeats its last", RivalRules.size(new RivalsConfig(4, List.of(5), 8, 10, 20), 3) == 5);
         check("bad config is cleaned", new RivalsConfig(-1, null, 0, 50, 10).maxDistance() == 50);
     }
@@ -209,17 +224,26 @@ public final class RivalTests {
         var b = RivalView.board(rivals, List.of(-20), C, 14);
         RivalView v = b.rivals().get(0);
         check("view shows the trade route at 2 of 6", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 6 && v.mood() == Mood.WARY);
-        check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 3);
+        check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 3);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
         for (int d = 0; d < 3; d++) tr = tr.trialPassed(d, 0).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
         var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 13);
-        check("all three won but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
+        check("three won (of five) but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
         var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 14);
-        check("all three won and 14 reached: ready to found a town", done.readyForTown() && done.won() == 3);
+        check("three of five won and 14 reached: ready to found a town", done.readyForTown() && done.won() == 3);
         var rec = RivalView.routesRecord(List.of(a, tr, td));
+        // Density check gap 3: the Drum Circle lets a failed trial be retried at once.
+        RivalTribe drum = rival(Diet.OMNIVORE);
+        drum = drum.trialFailed(5, 0, true).rival();
+        check("with drums a failed trial keeps the half day open", drum.trialOpen(5, 0));
+        drum = drum.trialFailed(5, 0, false).rival();
+        check("without drums it uses the half day", !drum.trialOpen(5, 0));
+        check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
+        check("five hut kinds, the two new ones optional extras", dev.primordia.core.tribe.HutKind.values().length == 5
+                && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
         check("bearing north is 0", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 0, -10)) < 0.01);

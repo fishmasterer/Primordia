@@ -298,7 +298,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(store.count("minecraft:oak_slab") == 5, "Planks beside the Totem pay for slabs, far from the site");
         helper.assertTrue(store.take("minecraft:oak_slab", 2) == 2 && chest.getItem(0).getCount() == 3, "and are taken");
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.size() == 3 && cards.get(0).need().getOrDefault("minecraft:oak_planks", 0) > 0, "Cards show what each hut needs");
+        helper.assertTrue(cards.size() == dev.primordia.core.tribe.HutKind.values().length && cards.get(0).need().getOrDefault("minecraft:oak_planks", 0) > 0, "Cards show what each hut needs");
 
         targets(helper, t, Roles.GUARD, 1);
         TribeRoles.recheck(server, t);
@@ -339,6 +339,13 @@ public final class TribeWorkGameTests {
         kin.get(1).setHealth(1);
         int healed = TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
         helper.assertTrue(healed >= 1 && kin.get(1).getHealth() > 1, "The healer heals a hurt member nearby: " + kin.get(1).getHealth());
+        float once = kin.get(1).getHealth() - 1;
+        // A finished Mender's Hut doubles it (density check gap 3).
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(den).withHut(new dev.primordia.core.tribe.HutPlan(
+                dev.primordia.core.tribe.HutKind.MENDER, java.util.UUID.randomUUID(), true)));
+        kin.get(1).setHealth(1);
+        TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(Math.abs((kin.get(1).getHealth() - 1) - 2 * once) < 1e-3, "A Mender's Hut doubles the heal: " + (kin.get(1).getHealth() - 1) + " vs " + once);
         cleanUp(helper, den);
         helper.succeed();
     }

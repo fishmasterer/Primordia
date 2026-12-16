@@ -1,0 +1,30 @@
+{
+  "name": "Drum Circle",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "F": "minecraft:oak_fence",
+    "S": "minecraft:oak_slab[type=bottom]",
+    ".": "minecraft:air",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant",
+    "B": "minecraft:note_block",
+    "H": "minecraft:brown_wool",
+    "C": "minecraft:campfire"
+  },
+  "layers": [
+    [
+      "N SBS",
+      "S...S",
+      "B.C.B",
+      "S...S",
+      " SBS "
+    ],
+    [
+      "  H  ",
+      "     ",
+      "H   H",
+      "     ",
+      "  H  "
+    ]
+  ]
+}
