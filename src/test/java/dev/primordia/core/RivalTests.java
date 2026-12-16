@@ -1,0 +1,200 @@
+package dev.primordia.core;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalRules.Mood;
+import dev.primordia.core.tribe.RivalRules.Trial;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.RivalTribe.Route;
+import dev.primordia.core.tribe.RivalView;
+import dev.primordia.core.tribe.RivalsConfig;
+import dev.primordia.core.tribe.Tribe;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
+import java.util.UUID;
+
+/** Dependency-free checks for rival tribes and their three win routes. Run with {@code ./gradlew rivalTests}. */
+public final class RivalTests {
+    private static int passed, failed;
+    private static final RivalsConfig C = RivalsConfig.DEFAULT;
+
+    public static void main(String[] args) {
+        schedule();
+        placement();
+        mood();
+        raidRoute();
+        tradeRoute();
+        trialsRoute();
+        giftsAndRegrowth();
+        sameDnaEveryRoute();
+        boardAndGoal();
+        safety();
+        System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static RivalTribe rival(Diet diet) {
+        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", 42, diet, 0x88aa44,
+                new Tribe.Totem("minecraft:overworld", 200, 64, 0), 6);
+    }
+
+    static void schedule() {
+        check("no rival before founding", RivalRules.due(C, 0) == 0);
+        check("one rival at founding", RivalRules.due(C, 1) == 1 && RivalRules.due(C, 7) == 1);
+        check("all three at 8 members", RivalRules.due(C, 8) == 3 && RivalRules.due(C, 12) == 3);
+        check("sizes 6, 8, 10", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10);
+        check("a short size list repeats its last", RivalRules.size(new RivalsConfig(4, List.of(5), 8, 10, 20), 3) == 5);
+        check("bad config is cleaned", new RivalsConfig(-1, null, 0, 50, 10).maxDistance() == 50);
+    }
+
+    static void placement() {
+        Random rng = new Random(7);
+        boolean allIn = true;
+        for (int i = 0; i < 200; i++) {
+            var s = RivalRules.campSpot(C, i % 3, 1000, -500, rng);
+            allIn &= RivalRules.inRing(C, 1000, -500, s.x(), s.z());
+        }
+        check("camps land 150 to 400 blocks away", allIn);
+        check("a spot at 100 is too close", !RivalRules.inRing(C, 0, 0, 100, 0));
+        boolean sized = true;
+        for (int i = 0; i < 100; i++) { int n = RivalRules.raidSize(10, rng); sized &= n >= 4 && n <= 6; }
+        check("raids of 4 to 6", sized);
+        check("raid never bigger than the rival", RivalRules.raidSize(3, rng) == 3);
+    }
+
+    static void mood() {
+        check("first rival starts hostile", RivalRules.mood(RivalTribe.startMeter(0)) == Mood.HOSTILE);
+        check("second starts wary", RivalRules.mood(RivalTribe.startMeter(1)) == Mood.WARY);
+        check("friendly from 10", RivalRules.mood(10) == Mood.FRIENDLY && RivalRules.mood(9) == Mood.WARY);
+        check("only hostile rivals raid", RivalRules.raids(-60) && !RivalRules.raids(-20) && !RivalRules.raids(30));
+    }
+
+    static void raidRoute() {
+        RivalTribe r = rival(Diet.CARNIVORE);
+        var g = r.guardDefeated();
+        check("a guard down lowers members and the relation", g.rival().members() == 5 && g.meterDelta() < 0);
+        var c = g.rival().chiefDefeated(1000);
+        check("chief down alone doesn't win", !c.won() && !c.rival().chiefHome(1000));
+        RivalTribe back = c.rival().tick(1000 + RivalRules.CHIEF_RETURN_TICKS);
+        check("chief returns while the Totem stands", back.chiefHome(1000 + RivalRules.CHIEF_RETURN_TICKS) && back.chiefDownUntil() == 0);
+        var t = back.totemBroken(5000);
+        check("Totem broken with the chief home doesn't win", !t.won() && !t.rival().totemStanding());
+        var w = t.rival().chiefDefeated(6000);
+        check("Totem gone and chief down wins by raid", w.won() && w.rival().wonBy().orElseThrow() == Route.RAID && w.dna() == 150);
+        check("chief doesn't return without a Totem", !w.rival().tick(999_999).chiefHome(999_999));
+        check("survivors join up to the room", w.rival().survivorsJoining(3) == 3 && w.rival().survivorsJoining(99) == 5);
+        check("a won rival ignores more blows", w.rival().guardDefeated().rival() == w.rival());
+        var order = rival(Diet.CARNIVORE).chiefDefeated(10).rival().totemBroken(20);
+        check("chief first, then Totem, also wins", order.won());
+        var steal = rival(Diet.HERBIVORE).stealFood();
+        check("stealing takes from their store", steal.taken() == RivalRules.STEAL_FOOD && steal.rival().food() == RivalRules.REGROW_FOOD - RivalRules.STEAL_FOOD);
+    }
+
+    static void tradeRoute() {
+        check("trade needs a Larder and a Trader", RivalTribe.canTrade(1, 1) && !RivalTribe.canTrade(0, 2) && !RivalTribe.canTrade(1, 0));
+        RivalTribe r = rival(Diet.OMNIVORE);
+        var d = r.deliver(1);
+        check("a delivery counts and raises the relation", d.rival().trade().deliveries() == 1 && d.meterDelta() > 0);
+        check("a second delivery the same day doesn't count", d.rival().deliver(1).rival() == d.rival());
+        check("a delivered day isn't missed", d.rival().tradeDayEnd(1).rival() == d.rival());
+        var m1 = d.rival().tradeDayEnd(2);
+        check("one missed day only counts", m1.rival().trade().deliveries() == 1 && m1.meterDelta() == 0);
+        var m2 = m1.rival().tradeDayEnd(3);
+        check("two missed days lose a delivery", m2.rival().trade().deliveries() == 0 && m2.meterDelta() < 0);
+        check("an unstarted route never misses", r.tradeDayEnd(5).rival() == r);
+        RivalTribe x = r;
+        RivalTribe.Outcome last = null;
+        for (int day = 0; day < RivalRules.ALLY_DELIVERIES; day++) { last = x.deliver(day); x = last.rival(); }
+        check("allied at 10 deliveries", last.won() && x.wonBy().orElseThrow() == Route.TRADE);
+        check("a won route adds 15 food a day", x.routeFoodPerDay() == 15 && r.routeFoodPerDay() == 0);
+        Set<RivalRules.Ask> seen = new HashSet<>();
+        for (int day = 0; day < 6; day++) seen.add(r.askToday(day));
+        check("asks rotate daily", seen.size() > 2);
+        boolean herbOk = true;
+        for (int day = 0; day < 20; day++) herbOk &= rival(Diet.HERBIVORE).askToday(day) != RivalRules.Ask.MEAT;
+        check("herbivores never ask for meat", herbOk);
+    }
+
+    static void trialsRoute() {
+        RivalTribe r = rival(Diet.CARNIVORE);
+        var p = r.trialPassed(1, 0);
+        check("a trial passes and raises the relation", p.rival().trials().passed() == 1 && p.meterDelta() > 0);
+        check("one trial a day", !p.rival().trialOpen(1, 0) && p.rival().trialPassed(1, 0).rival() == p.rival());
+        var f = p.rival().trialFailed(2, 0);
+        check("a failed trial uses up the day", !f.rival().trialOpen(2, 0) && f.rival().trials().passed() == 1);
+        var w = f.rival().trialPassed(3, 0).rival().trialPassed(4, 0);
+        check("three passed trials win", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
+        var down = r.chiefDefeated(100).rival();
+        check("no trial while the chief is down", !down.trialOpen(9, 200));
+        boolean noFood = true;
+        for (int day = 0; day < 30; day++) noFood &= rival(Diet.NONE).trialToday(day) != Trial.FAVOURITE_FOOD;
+        check("a mouthless rival never asks for food", noFood);
+        Set<Trial> kinds = new HashSet<>();
+        for (int day = 0; day < 12; day++) kinds.add(r.trialToday(day));
+        check("trials vary", kinds.size() == 3);
+    }
+
+    static void giftsAndRegrowth() {
+        RivalTribe r = rival(Diet.HERBIVORE);
+        var g = r.gift().rival().gift();
+        check("gifts bank goodwill", g.rival().goodwill() == 20 && g.meterDelta() > 0);
+        check("goodwill is capped", r.gift().rival().gift().rival().gift().rival().gift().rival().gift().rival().goodwill() == RivalRules.GOODWILL_MAX);
+        check("goodwill fades each dusk", g.rival().dusk().goodwill() == 15 && RivalRules.fade(1) == 0);
+        var two = g.rival().guardDefeated();
+        check("goodwill helps a raid once", two.rival().members() == 4 && two.rival().goodwill() == 0);
+        var retry = g.rival().trialFailed(1, 0);
+        check("goodwill buys a trial retry", retry.rival().trialOpen(1, 0) && retry.rival().goodwill() == 0);
+        var slip = g.rival().deliver(1).rival().tradeDayEnd(2).rival().tradeDayEnd(3);
+        check("goodwill forgives a slipped trade", slip.rival().trade().deliveries() == 1 && slip.rival().goodwill() == 0);
+        RivalTribe hurt = r.guardDefeated().rival().guardDefeated().rival();
+        check("regrows one member from food at dusk", hurt.dusk().members() == 5 && hurt.dusk().food() == 0);
+        check("no regrowth without food", hurt.stealFood().rival().dusk().members() == 4);
+        check("never above starting size", r.gather(500).dusk().members() == 6);
+    }
+
+    static void sameDnaEveryRoute() {
+        int raid = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).dna();
+        RivalTribe t = rival(Diet.OMNIVORE);
+        int trade = 0;
+        for (int d = 0; d < 10; d++) { var o = t.deliver(d); t = o.rival(); trade = o.dna(); }
+        RivalTribe c = rival(Diet.OMNIVORE);
+        int trials = 0;
+        for (int d = 0; d < 3; d++) { var o = c.trialPassed(d, 0); c = o.rival(); trials = o.dna(); }
+        check("every route pays 150 DNA", raid == 150 && trade == 150 && trials == 150);
+    }
+
+    static void boardAndGoal() {
+        List<RivalTribe> rivals = new ArrayList<>();
+        rivals.add(rival(Diet.OMNIVORE).deliver(1).rival().deliver(2).rival());
+        var b = RivalView.board(rivals, List.of(-20), C);
+        RivalView v = b.rivals().get(0);
+        check("view shows the trade route at 2 of 10", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 10 && v.mood() == Mood.WARY);
+        check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 3);
+        RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
+        RivalTribe tr = rival(Diet.OMNIVORE);
+        for (int d = 0; d < 3; d++) tr = tr.trialPassed(d, 0).rival();
+        RivalTribe td = rival(Diet.OMNIVORE);
+        for (int d = 0; d < 10; d++) td = td.deliver(d).rival();
+        var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C);
+        check("all three won: ready to found a town", done.readyForTown() && done.won() == 3);
+        var rec = RivalView.routesRecord(List.of(a, tr, td));
+        check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
+        check("an untouched rival has no route", RivalView.of(rival(Diet.HERBIVORE), 0).route().isEmpty());
+    }
+
+    static void safety() {
+        check("Spawnlings are never targets", !RivalRules.mayTarget(true, true, true));
+        check("a passing creature-stage player is left alone", !RivalRules.mayTarget(false, false, false));
+        check("unless they strike first", RivalRules.mayTarget(false, false, true));
+        check("the rival's tribe is fair game", RivalRules.mayTarget(false, true, false));
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else { failed++; System.out.println("FAIL: " + name); }
+    }
+}
