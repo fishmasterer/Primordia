@@ -338,6 +338,33 @@ def main():
             put(a, x, y, c)
     save(a, 'gear')
 
+    # Shield: round, boards painted in the body colour, an iron rim and a boss (fit, cut out round, 16 px).
+    a = img()
+    for y in range(16):
+        for x in range(16):
+            dx, dy = x - 7.5, y - 7.5
+            r = math.hypot(dx, dy)
+            if r > 7.8:
+                continue
+            if r > 6.6:
+                c = grey(110 if dy > 0 else 150)
+            elif r < 1.8:
+                c = grey(170)
+            else:
+                c = grey(236 if (x // 4) % 2 else 212)
+                if x % 4 == 0:
+                    c = grey(176)
+            put(a, x, y, c)
+    save(a, 'shield')
+
+    # Gold: polished, for the bell.
+    a = img()
+    for y in range(16):
+        for x in range(16):
+            k = 1.0 + 0.18 * math.sin((x + y) * 0.6) + rng.uniform(-0.04, 0.04)
+            put(a, x, y, shade((236, 186, 60), k))
+    save(a, 'gold')
+
     # Lantern: iron frame round warm glass (fit; drawn full bright).
     a = img()
     for y in range(16):

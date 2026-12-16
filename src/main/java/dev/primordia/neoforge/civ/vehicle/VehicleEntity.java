@@ -364,7 +364,20 @@ public class VehicleEntity extends LivingEntity {
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
-        return super.hurt(source, amount);
+        return super.hurt(source, (float) (amount * armour(source)));
+    }
+
+    /**
+     * The share of a hit that gets through the plating on the side it comes from (VehicleRules.damageFactor): front
+     * plating turns blows from ahead, side plating arrows from the walls. Hits with no position get no help.
+     */
+    public double armour(DamageSource source) {
+        var from = source.getSourcePosition();
+        if (from == null) return 1.0;
+        double dx = from.x - getX(), dz = from.z - getZ();
+        if (dx * dx + dz * dz < 1e-6) return 1.0;
+        double towards = Math.toDegrees(Math.atan2(-dx, dz));
+        return dev.primordia.core.civ.vehicle.VehicleRules.damageFactor(design, towards - getYRot());
     }
 
     @Override
