@@ -1,0 +1,51 @@
+package dev.primordia.core.tribe;
+
+import dev.primordia.core.tribe.RivalRules.Mood;
+import dev.primordia.core.tribe.RivalTribe.Route;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * What the Totem screens and HUD show for one rival: plain values only, so the client needs no rival logic.
+ *
+ * @param route    the route won by, or the one furthest along (empty if none started)
+ * @param progress progress on {@code route}, out of {@code target}
+ */
+public record RivalView(String name, int colour, Mood mood, Optional<Route> route, int progress, int target,
+                        boolean won, int members) {
+
+    public static RivalView of(RivalTribe r, int meter) {
+        Optional<Route> route = r.leading();
+        int p = route.map(r::progress).orElse(0), t = route.map(RivalTribe::target).orElse(0);
+        return new RivalView(r.name(), r.colour(), RivalRules.mood(meter), route, p, t, r.won(), r.members());
+    }
+
+    /** The whole board for a tribe: one view per rival, plus the won count against the total for the goal line. */
+    public record Board(List<RivalView> rivals, int won, int total) {
+        /** Every rival out and all of them won: "Ready to found a town". */
+        public boolean readyForTown() { return total > 0 && won >= total; }
+    }
+
+    /** Builds the board. {@code meters} gives the ledger meter for each rival, in the same order. */
+    public static Board board(List<RivalTribe> rivals, List<Integer> meters, RivalsConfig config) {
+        List<RivalView> out = new ArrayList<>(rivals.size());
+        int won = 0;
+        for (int i = 0; i < rivals.size(); i++) {
+            RivalTribe r = rivals.get(i);
+            out.add(of(r, i < meters.size() ? meters.get(i) : 0));
+            if (r.won()) won++;
+        }
+        return new Board(List.copyOf(out), won, config.count());
+    }
+
+    /** How each rival was won, for Civilization's starting style (Spore set the next archetype this way). */
+    public static Map<Route, Integer> routesRecord(List<RivalTribe> rivals) {
+        Map<Route, Integer> m = new EnumMap<>(Route.class);
+        for (RivalTribe r : rivals) r.wonBy().ifPresent(route -> m.merge(route, 1, Integer::sum));
+        return m;
+    }
+}

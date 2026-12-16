@@ -154,6 +154,12 @@ public final class Primordia {
             BLOCK_ENTITIES.register("totem", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.tribe.TotemBlockEntity::new, TOTEM.get()).build(null));
 
+    /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
+    public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
+            () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 6.0f).sound(SoundType.WOOD)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
@@ -208,6 +214,7 @@ public final class Primordia {
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.tribe.Tribes.register();
+        dev.primordia.neoforge.tribe.Rivals.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
