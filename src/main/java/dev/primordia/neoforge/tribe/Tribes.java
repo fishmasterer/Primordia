@@ -234,6 +234,7 @@ public final class Tribes {
         totem.setTribe(id);
         TotemBlock.carve(level, pos);
         Stages.enter(p, Stage.TRIBE);
+        members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
         level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 1.0f, 0.7f);
         p.sendSystemMessage(Component.literal("You founded the " + tribeName + ". Your first kin will hatch at the Totem soon.")
@@ -311,7 +312,13 @@ public final class Tribes {
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         level.playSound(null, at, SoundEvents.TURTLE_EGG_HATCH, SoundSource.NEUTRAL, 1.0f, 1.0f);
+        c.celebrate();
         return c;
+    }
+
+    /** Runs {@code f} on every member loaded in {@code level}, for animations. */
+    static void members(ServerLevel level, Tribe t, java.util.function.Consumer<CreatureEntity> f) {
+        for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) f.accept(c);
     }
 
     // ---- dusk -------------------------------------------------------------------------------------------------
@@ -326,6 +333,7 @@ public final class Tribes {
             TribeCards.check(server, t);
             Tribe.Dusk d = t.dusk();
             data.put(d.tribe());
+            if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (d.left().isPresent()) {
                 ServerLevel level = levelOf(server, t);

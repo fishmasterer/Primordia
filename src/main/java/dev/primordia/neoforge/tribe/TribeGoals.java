@@ -221,6 +221,7 @@ public final class TribeGoals {
         public void stop() {
             target = null;
             c.getNavigation().stop();
+            c.setActivity(dev.primordia.core.anim.Activity.NONE);
         }
 
         @Override
@@ -257,9 +258,11 @@ public final class TribeGoals {
             if (dist(c, target) > 2.0) {
                 walkTo(c, target, 1.0);
                 work = 0;
+                c.setActivity(dev.primordia.core.anim.Activity.NONE);
                 return;
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
+            c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS, skill)) return;
             work = 0;

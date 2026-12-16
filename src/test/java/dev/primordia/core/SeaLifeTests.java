@@ -31,6 +31,7 @@ public final class SeaLifeTests {
         rollsFollowTheStep();
         feedingSpotsReward();
         floraIsStableAndVaried();
+        plantEatersCanDefendThemselves();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -154,6 +155,23 @@ public final class SeaLifeTests {
         check("tufts sit on their own block and only vents are bare", inBlock);
         check("tufts are Spawnling-sized", sized);
         check("a few vents bubble (" + vents + " of " + total + ")", vents > total / 100 && vents < total / 15);
+    }
+
+    static void plantEatersCanDefendThemselves() {
+        Genome plain = SwimParts.starter(UUID.randomUUID(), "S");
+        List<PartPlacement> parts = new java.util.ArrayList<>(plain.parts());
+        parts.add(new PartPlacement("primordia:spikes_back", 0.4, 0, Vec3.ZERO, 1.0, false));
+        Genome spiky = plain.withParts(parts);
+        parts.add(new PartPlacement("primordia:detail_quills", 0.6, 0, Vec3.ZERO, 1.0, false));
+        Genome quilled = plain.withParts(parts);
+        check("a plain body has no thorns or poison", dev.primordia.core.tidepool.SwimDefence.thorns(plain) == 0 && dev.primordia.core.tidepool.SwimDefence.poison(plain) == 0);
+        check("back spikes prick biters", dev.primordia.core.tidepool.SwimDefence.thorns(spiky) > 0);
+        check("quills poison hunters close by", dev.primordia.core.tidepool.SwimDefence.poison(quilled) > 0);
+        check("cover hides you unless a hunter is right there", !dev.primordia.core.tidepool.SwimDefence.seen(true, 3) && dev.primordia.core.tidepool.SwimDefence.seen(true, 1)
+                && dev.primordia.core.tidepool.SwimDefence.seen(false, 9));
+        check("blooms are guarded, but not for hatchlings or at full size", dev.primordia.core.tidepool.SwimDefence.bloomGuard(0) == null
+                && dev.primordia.core.tidepool.SwimDefence.bloomGuard(2) == Kind.HUNTER && dev.primordia.core.tidepool.SwimDefence.bloomGuard(4) == Kind.LURKJAW
+                && dev.primordia.core.tidepool.SwimDefence.bloomGuard(TidePoolRules.STEPS) == null);
     }
 
     static void check(String name, boolean ok) {

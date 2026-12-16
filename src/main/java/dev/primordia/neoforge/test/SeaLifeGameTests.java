@@ -35,6 +35,12 @@ public final class SeaLifeGameTests {
         helper.setBlock(NEST, Primordia.NEST.get());
     }
 
+    /** Clears a big pool again: water left past the arena would flood the arenas of later tests. */
+    private static void drain(GameTestHelper helper, int size) {
+        for (int x = 0; x <= size + 1; x++) for (int y = 1; y < 4; y++) for (int z = 0; z <= size + 1; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+    }
+
     private static ServerPlayer spawnling(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -129,13 +135,70 @@ public final class SeaLifeGameTests {
 
     @GameTest(template = "floor", batch = "sea_life")
     public static void openWaterWithoutPlantsStillFeeds(GameTestHelper helper) {
-        pool(helper, 5);
+        pool(helper, 9);
         ServerPlayer p = spawnling(helper);
-        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)));
-        for (int i = 0; i < 12; i++) dev.primordia.neoforge.tidepool.DriftFood.shed(p);
+        p.moveTo(helper.absoluteVec(new Vec3(5.5, 1.5, 5.5)));
+        for (int i = 0; i < 20; i++) dev.primordia.neoforge.tidepool.DriftFood.shed(p);
         int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(10), m -> !m.isMeat()).size();
         helper.assertTrue(bits >= FeedingSpots.OPEN_WATER_MIN, "Plankton keeps a few plant bits in reach: " + bits);
+        drain(helper, 9);
         done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void backSpikesPrickABiter(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        var body = dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(body.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:spikes_back", 0.4, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withBody(java.util.Optional.of(body.withParts(parts))));
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
+        // (A fresh mock player is spawn-protected, so the bite itself is skipped: what follows a bite is tested.)
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, needle);
+        helper.assertTrue(needle.getHealth() < needle.getMaxHealth(), "Pricked: " + needle.getHealth());
+        helper.assertTrue(needle.isWary() && needle.getTarget() == null, "Backs off");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void kelpHidesASpawnling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.KELP);
+        p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.2, 1.5)));
+        helper.assertTrue(dev.primordia.neoforge.tidepool.SeaDefence.inCover(p), "In the kelp");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(4.5, 1.5, 4.5));
+        needle.setNoAi(true);
+        needle.setTarget(p);
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(needle.getTarget() == null, "Lost sight of the hidden Spawnling");
+            done(helper, p);
+        });
+    }
+
+    // Its own batch: the guard and spot reach past this test's arena.
+    @GameTest(template = "floor", batch = "sea_life_guard")
+    public static void aBloomIsGuarded(GameTestHelper helper) {
+        int size = 44;
+        pool(helper, size);
+        ServerPlayer p = spawnling(helper);
+        grow(p, 2);
+        p.moveTo(helper.absoluteVec(new Vec3(size / 2.0, 1.5, size / 2.0)));
+        Vec3 c = null;
+        for (int i = 0; i < 40 && (c == null || FeedingSpot.kind(p) != dev.primordia.core.tidepool.FeedingSpots.Kind.BLOOM); i++) {
+            FeedingSpot.clear(p);
+            FeedingSpot.tick(p);
+            c = FeedingSpot.centre(p);
+        }
+        helper.assertTrue(c != null && FeedingSpot.kind(p) == dev.primordia.core.tidepool.FeedingSpots.Kind.BLOOM, "A bloom was placed");
+        Vec3 at = c;
+        int guards = helper.getLevel().getEntitiesOfClass(MicroSwimmer.class, net.minecraft.world.phys.AABB.ofSize(at, 8, 8, 8), m -> m.kind() == Kind.HUNTER).size();
+        helper.assertTrue(guards >= 1, "A Needlemaw guards the bloom");
+        helper.getLevel().getEntitiesOfClass(MicroSwimmer.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(size + 8)).forEach(MicroSwimmer::discard);
+            drain(helper, size);
+            done(helper, p);
     }
 
     // Its own batch: the spot is placed up to 20 blocks away, past this test's arena.
@@ -155,6 +218,8 @@ public final class SeaLifeGameTests {
             helper.assertTrue(d >= FeedingSpots.minDistance(step) - 1.5 && d <= FeedingSpots.maxDistance(step) + 1.5, "A short swim away: " + d);
             int food = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, net.minecraft.world.phys.AABB.ofSize(c, 5, 5, 5)).size();
             helper.assertTrue(food >= 3, "Food gathers at the spot: " + food);
+            helper.getLevel().getEntitiesOfClass(MicroSwimmer.class, new net.minecraft.world.phys.AABB(helper.absolutePos(BlockPos.ZERO)).inflate(size + 8)).forEach(MicroSwimmer::discard);
+            drain(helper, size);
             done(helper, p);
         }
     }

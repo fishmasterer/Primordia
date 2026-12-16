@@ -163,6 +163,9 @@ public class MicroSwimmer extends CreatureEntity {
         else if (++dryTicks > 100 && dryTicks % 20 == 0) hurt(damageSources().dryOut(), 1);
         Kind k = kind();
         if (tickCount % 20 == 0 && k.grazes()) nibble();
+        // A Spawnling that slips into cover is lost unless this one is right on it.
+        if (tickCount % 20 == 5 && getTarget() instanceof Player tp && !dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(tp), distanceTo(tp)))
+            setTarget(null);
         if (!isInWater()) return;
         if (k.role == MicroSwimmers.Role.DRIFTER) {
             // A bell pulses upward now and then and sinks slowly in between; it stings whatever brushes it.
@@ -223,8 +226,22 @@ public class MicroSwimmer extends CreatureEntity {
         // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
         // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
-                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step())
+                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step()) && !isWary()
+                        && dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(p), distanceTo(p))
                         : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
+    }
+
+    /** Ticks this one leaves Spawnlings alone after being pricked or poisoned. */
+    private int waryUntil;
+
+    /** Pricked or poisoned by a Spawnling: it lets go and leaves Spawnlings alone for {@link dev.primordia.core.tidepool.SwimDefence#WARY_TICKS}. */
+    public void wary() {
+        waryUntil = tickCount + dev.primordia.core.tidepool.SwimDefence.WARY_TICKS;
+        if (getTarget() instanceof Player) setTarget(null);
+    }
+
+    public boolean isWary() {
+        return tickCount < waryUntil;
     }
 
     /** Ticks a fed hunter leaves other micro-swimmers alone. */

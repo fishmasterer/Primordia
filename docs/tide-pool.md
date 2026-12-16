@@ -62,6 +62,13 @@ and hunters follow them. A hatchling's (steps 0 and 1) spot is closer, 6 to 12 b
 drops one bit per food plant found, up to 3, looking as far as 6 blocks below you so a deep seabed still feeds you.
 In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
 
+**Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
+whatever bites you (1.5 damage per pair, at most 4) and the biter leaves Spawnlings alone for 10 seconds, like
+Spore's defensive cell parts. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
+and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless
+they are within 1.5 blocks, as small cells shelter by viruses in agar.io. Each plankton bloom from step 1 on comes
+with a guard that keeps within 4 blocks of it: a Needlemaw at steps 1 to 3, a Lurkjaw on the bottom at step 4.
+
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
 Plankton specks drift around your eyes, and motes glow in dark water.
