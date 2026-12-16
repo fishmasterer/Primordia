@@ -11,6 +11,7 @@ import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleSkills;
+import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeOrder;
@@ -64,6 +65,7 @@ public final class TribeRoles {
         ContentPipeline.register(ContentType.of("tribe/roles", WEIGHTS_CODEC, WEIGHTS));
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
+        TribeCombat.register();
     }
 
     /** The loaded weights by role id (the file's path), falling back to {@link RoleSkills#DEFAULTS}. */
@@ -243,7 +245,11 @@ public final class TribeRoles {
             applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK && !TribeGoals.follows(loaded.get(m.id())) ? role : Roles.IDLE,
                     Tribes.totemPos(t));
             loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
+            // Hunters and guards fight with their skill, the spear and the shield (Spore's weapon huts).
+            TribeCombat.apply(loaded.get(m.id()), role, m.skills().getOrDefault(role, 1.0), w.hasTool(role));
         }
+        // With a Den, the healer carries the healer staff instead of its role's tool (Spore's healer hut).
+        TribeCombatRules.healer(updated).map(loaded::get).ifPresent(c -> c.setTribeTool(TribeCombatRules.HEALER_TOOL));
         if (updated != t) TribeSavedData.get(server).put(updated);
     }
 
