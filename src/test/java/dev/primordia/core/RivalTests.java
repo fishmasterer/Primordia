@@ -38,7 +38,7 @@ public final class RivalTests {
     }
 
     static RivalTribe rival(Diet diet) {
-        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", 42, diet, 0x88aa44,
+        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", 42, UUID.randomUUID(), diet, 0x88aa44,
                 new Tribe.Totem("minecraft:overworld", 200, 64, 0), 6);
     }
 
@@ -87,6 +87,9 @@ public final class RivalTests {
         check("Totem gone and chief down wins by raid", w.won() && w.rival().wonBy().orElseThrow() == Route.RAID && w.dna() == 150);
         check("chief doesn't return without a Totem", !w.rival().tick(999_999).chiefHome(999_999));
         check("survivors join up to the room", w.rival().survivorsJoining(3) == 3 && w.rival().survivorsJoining(99) == 5);
+        RivalTribe un = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "x", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem("d", 5, RivalTribe.UNPLACED, 5), 8);
+        check("a camp is unplaced until built", !un.placed() && un.placedAt(70).placed() && un.placedAt(70).camp().y() == 70);
         check("a won rival ignores more blows", w.rival().guardDefeated().rival() == w.rival());
         var order = rival(Diet.CARNIVORE).chiefDefeated(10).rival().totemBroken(20);
         check("chief first, then Totem, also wins", order.won());
@@ -183,6 +186,8 @@ public final class RivalTests {
         check("all three won: ready to found a town", done.readyForTown() && done.won() == 3);
         var rec = RivalView.routesRecord(List.of(a, tr, td));
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
+        check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
+        check("bearing north is 0", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 0, -10)) < 0.01);
         check("an untouched rival has no route", RivalView.of(rival(Diet.HERBIVORE), 0).route().isEmpty());
     }
 

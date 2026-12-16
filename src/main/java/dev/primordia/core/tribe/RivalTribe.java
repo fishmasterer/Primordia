@@ -17,14 +17,15 @@ import java.util.UUID;
  *
  * @param tribe       the player's tribe this rival belongs to
  * @param index       0, 1 or 2: which wave it came in
- * @param seed        design and rotation seed (its body comes from the wild part pool with this seed)
+ * @param seed        rotation seed for the daily asks and trials
+ * @param species     the wild species it is made of (the founder genome's id), for the ledger and member bodies
  * @param colour      species colour for screens, 0xRRGGBB
  * @param members     living members, the chief not counted
  * @param size        starting size; regrowth never goes above it
  * @param chiefDownUntil game time the defeated chief returns (0 while the chief stands)
  * @param goodwill    banked gift goodwill, fades daily
  */
-public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed, Diet diet, int colour,
+public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet, int colour,
                          Tribe.Totem camp, int members, int size, int food, boolean totemStanding, long chiefDownUntil,
                          int goodwill, Raid raid, Trade trade, Trials trials, Optional<Route> wonBy) {
     public enum Route { RAID, TRADE, TRIALS }
@@ -62,13 +63,25 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /** A new rival at full size with a little food, its Totem up and its chief home. */
-    public static RivalTribe appear(UUID id, UUID tribe, int index, String name, long seed, Diet diet, int colour,
-                                    Tribe.Totem camp, int size) {
-        return new RivalTribe(id, tribe, index, name, seed, diet, colour, camp, size, size, RivalRules.REGROW_FOOD,
+    public static RivalTribe appear(UUID id, UUID tribe, int index, String name, long seed, UUID species, Diet diet,
+                                    int colour, Tribe.Totem camp, int size) {
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, size, size, RivalRules.REGROW_FOOD,
                 true, 0, 0, Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty());
     }
 
     public boolean won() { return wonBy.isPresent(); }
+
+    /** Camps are chosen before their chunk is loaded; {@link #UNPLACED} marks one whose blocks aren't built yet. */
+    public static final int UNPLACED = Integer.MIN_VALUE;
+
+    public boolean placed() { return camp.y() != UNPLACED; }
+
+    /** The camp built at height {@code y}. */
+    public RivalTribe placedAt(int y) {
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
+                new Tribe.Totem(camp.dim(), camp.x(), y, camp.z()), members, size, food, totemStanding, chiefDownUntil,
+                goodwill, raid, trade, trials, wonBy);
+    }
 
     public boolean chiefHome(long now) { return chiefDownUntil == 0 || (totemStanding && now >= chiefDownUntil); }
 
@@ -266,6 +279,6 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     private RivalTribe with(int m, int f, boolean totem, long chiefDown, int gw, Raid ra, Trade tr, Trials tri, Optional<Route> won) {
-        return new RivalTribe(id, tribe, index, name, seed, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won);
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, m, size, f, totem, chiefDown, gw, ra, tr, tri, won);
     }
 }
