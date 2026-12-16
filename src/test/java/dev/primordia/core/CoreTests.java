@@ -107,6 +107,7 @@ public final class CoreTests {
         dnaPerHourMeetsTargets();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
+        playerDesignsLiveWild();
         companionRules();
         bodyRules();
         animatorMatchesOldBehaviour();
@@ -921,6 +922,69 @@ public final class CoreTests {
         legacy.nextDouble();
         legacy.nextDouble();
         check("species keep their id from before body plans", old.id().equals(new UUID(legacy.nextLong(), legacy.nextLong())));
+    }
+
+    static void playerDesignsLiveWild() {
+        var starter = dev.primordia.core.progress.UnlockRule.STARTER;
+        var loot = new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.LOOT, "minecraft:chests/desert_pyramid", 0.1);
+        PartDefinition leg = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, starter);
+        PartDefinition mouth = new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
+                dev.primordia.core.progress.Diet.OMNIVORE, starter);
+        PartDefinition rare = new PartDefinition("primordia:spikes_rare", PartSlot.DETAIL, 6, 40, new Stats(0, 0, 2, 0, 0, 0), Set.of(), 0.2,
+                dev.primordia.core.progress.Diet.NONE, loot);
+        PartDefinition rareLeg = new PartDefinition("primordia:leg_rare", PartSlot.LEG, 8, 40, new Stats(2, 0.02, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, loot);
+        Map<String, PartDefinition> all = new java.util.HashMap<>();
+        for (PartDefinition d : List.of(leg, mouth, rare, rareLeg)) all.put(d.id(), d);
+        PartLookup lookup = PartLookup.of(all);
+        java.util.function.Function<List<PartDefinition>, Genome> body = parts -> {
+            Genome g = new Genome(Genome.CURRENT_FORMAT, java.util.UUID.randomUUID(), "Body", java.util.UUID.randomUUID(),
+                    List.of(new dev.primordia.core.genome.SpineSegment(0, 0.2, 0), new dev.primordia.core.genome.SpineSegment(0.5, 0.35, 0),
+                            new dev.primordia.core.genome.SpineSegment(1, 0.2, 0)), 1.2, List.of(),
+                    new dev.primordia.core.genome.Paint(0x806040, 0xc0a080, 0x202020, "solid"), 1, 0);
+            for (PartDefinition d : parts) g = dev.primordia.core.genome.GenomeEdits.addPart(g, d);
+            return g;
+        };
+        var P = dev.primordia.core.wild.PlayerDesigns.class;
+        java.util.UUID bob = java.util.UUID.randomUUID();
+        var land = dev.primordia.core.species.Species.founded(bob, body.apply(List.of(leg, leg, mouth, rare)), "Bobwalker", dev.primordia.core.stage.Stage.CREATURE);
+        var swimmer = dev.primordia.core.species.Species.founded(java.util.UUID.randomUUID(), body.apply(List.of(leg, leg, mouth)), "Pooler",
+                dev.primordia.core.stage.Stage.TIDE_POOL);
+        var rareOnly = dev.primordia.core.species.Species.founded(java.util.UUID.randomUUID(), body.apply(List.of(rareLeg, rareLeg, mouth)), "Rarelegs",
+                dev.primordia.core.stage.Stage.CREATURE);
+        var wildOne = dev.primordia.core.species.Species.wild(body.apply(List.of(leg, mouth)), "Murkin");
+
+        var cousin = dev.primordia.core.wild.PlayerDesigns.wildBody(land, lookup);
+        check("a land species can live wild", cousin.isPresent() && P != null);
+        check("its wild cousin drops loot-only parts", cousin.get().parts().stream().noneMatch(p -> p.partId().equals(rare.id()))
+                && cousin.get().parts().size() == land.body().parts().size() - 1);
+        check("its wild cousin is its own wild line, credited to the designer", !cousin.get().id().equals(land.id())
+                && cousin.get().id().equals(dev.primordia.core.wild.PlayerDesigns.wildId(land.id())) && cousin.get().author().equals(bob)
+                && cousin.get().name().equals("Bobwalker"));
+        check("tide pool species never spawn on land", dev.primordia.core.wild.PlayerDesigns.wildBody(swimmer, lookup).isEmpty());
+        check("a design that can't stand without rare parts doesn't spawn", dev.primordia.core.wild.PlayerDesigns.wildBody(rareOnly, lookup).isEmpty());
+        check("wild species aren't player designs", dev.primordia.core.wild.PlayerDesigns.wildBody(wildOne, lookup).isEmpty());
+
+        List<dev.primordia.core.species.Species> world = List.of(land, swimmer, rareOnly, wildOne);
+        int hits = 0;
+        boolean onlyLand = true, stable = true;
+        for (long seed = 0; seed < 2000; seed++) {
+            var a = dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.25, world, lookup);
+            var b = dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.25, world, lookup);
+            stable &= a.map(Genome::id).equals(b.map(Genome::id));
+            if (a.isPresent()) {
+                hits++;
+                onlyLand &= a.get().id().equals(dev.primordia.core.wild.PlayerDesigns.wildId(land.id()));
+            }
+        }
+        check("about a quarter of herds are player designs (" + hits + " of 2000)", hits > 400 && hits < 600);
+        check("only eligible designs are picked, the same for every herd member", onlyLand && stable);
+        check("0 turns player designs off", dev.primordia.core.wild.PlayerDesigns.pick(1, 0, world, lookup).isEmpty());
+        int maxed = 0;
+        for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
+        check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
+        check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
     }
 
     static void companionRules() {
