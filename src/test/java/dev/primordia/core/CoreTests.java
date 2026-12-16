@@ -1644,6 +1644,13 @@ public final class CoreTests {
         check("a species mostly hunted shows the dominate route: " + r, r.stream().anyMatch(x -> x.text().equals("Dominate the Skitter") && x.have() == 3 && x.need() == 5));
         var late = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, true, false);
         check("after level 3 the apex lair is the goal", dev.primordia.core.progress.CreatureGoals.goals(late).stream().anyMatch(x -> x.text().contains("apex")));
+        var noMap = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, false, false);
+        check("without the lair map the scent leads to a fossil", dev.primordia.core.progress.CreatureGoals.goals(noMap).stream()
+                .anyMatch(x -> x.text().contains("lair map") && x.where() == dev.primordia.core.progress.CreatureGoals.Where.FOSSIL));
+        check("with the lair map the scent leads to the lair", dev.primordia.core.progress.CreatureGoals.goals(late).stream()
+                .anyMatch(x -> x.where() == dev.primordia.core.progress.CreatureGoals.Where.LAIR));
+        check("the species goal names its species for the scent", r.stream().anyMatch(x -> x.where() == dev.primordia.core.progress.CreatureGoals.Where.SPECIES && x.subject().equals("Skitter")));
+        check("level 3 promises the lair map outright", dev.primordia.core.progress.CreatureGoals.perks(dev.primordia.core.progress.StageGoals.LAIR_MAP_LEVEL).contains("Your next fossil holds the apex lair map"));
         var done = new dev.primordia.core.progress.CreatureGoals.Snapshot(dev.primordia.core.progress.DnaRewards.MAX_LEVEL, 6000, 0, 0, true, 3, 3, null, 2, true, true, false);
         var I = dev.primordia.core.progress.Instincts.class;
         var day1 = dev.primordia.core.progress.Instincts.pick(7, 42, 1);

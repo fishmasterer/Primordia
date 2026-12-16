@@ -150,6 +150,29 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /** 0.17.2: a creature gets one Goal Scent, which spins with no place to go and turns to a target once it has one. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void goalScentIsGivenOnceAndPoints(GameTestHelper helper) {
+        ServerPlayer p = creature(helper);
+        dev.primordia.neoforge.progress.GoalScent.tick(p);
+        dev.primordia.neoforge.progress.GoalScent.tick(p);
+        int scents = 0;
+        net.minecraft.world.item.ItemStack scent = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var s = p.getInventory().getItem(i);
+            if (dev.primordia.neoforge.progress.GoalScent.is(s)) { scents++; scent = s; }
+        }
+        helper.assertTrue(scents == 1, "One Goal Scent: " + scents);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), new dev.primordia.neoforge.progress.GoalScent.Target(at, "a buried fossil"));
+        var tracker = scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
+        helper.assertTrue(tracker != null && tracker.target().isPresent() && tracker.target().get().pos().equals(at), "Points at the target");
+        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LORE).lines().get(0).getString().equals("Leads to: a buried fossil"), "Lore names it");
+        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), null);
+        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().isEmpty(), "Spins with no target");
+        helper.succeed();
+    }
+
     /** 0.15.2: an unhatched (human) player earns no DNA and doesn't use up a biome's discovery bonus. */
     @GameTest(template = "floor", batch = "loop")
     public static void humansEarnNoDna(GameTestHelper helper) {

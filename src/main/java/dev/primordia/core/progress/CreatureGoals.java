@@ -52,7 +52,7 @@ public final class CreatureGoals {
         // Level 5's cap and ability come with the growth steps before it, so it only adds the pack slot.
         if (level < DnaRewards.MAX_LEVEL && complexityCap(level) > complexityCap(level - 1)) out.add("Complexity cap " + complexityCap(level));
         if (DnaRewards.packSlots(level) > DnaRewards.packSlots(level - 1)) out.add("Pack of " + DnaRewards.packSlots(level));
-        if (level == StageGoals.LAIR_MAP_LEVEL) out.add("Fossils can hold the apex lair map");
+        if (level == StageGoals.LAIR_MAP_LEVEL) out.add("Your next fossil holds the apex lair map");
         if (level == DnaRewards.MAX_LEVEL - 1) out.add("Three growth steps to level " + DnaRewards.MAX_LEVEL);
         return out;
     }
@@ -98,8 +98,22 @@ public final class CreatureGoals {
 
     // ---- the goal tracker -----------------------------------------------------------------------------------
 
-    /** One line on the tracker; {@code need} 0 means no progress bar. */
-    public record Goal(String text, int have, int need) {}
+    /**
+     * One line on the tracker; {@code need} 0 means no progress bar. {@code where} says what place the Goal Scent
+     * compass should lead to for it, with {@code subject} naming the species for {@link Where#SPECIES}.
+     */
+    public record Goal(String text, int have, int need, Where where, String subject) {
+        public Goal(String text, int have, int need) {
+            this(text, have, need, Where.NONE, "");
+        }
+
+        public Goal(String text, Where where) {
+            this(text, 0, 0, where, "");
+        }
+    }
+
+    /** What a goal's place is, for the Goal Scent (0.17.2). NONE goals have no place and the scent skips them. */
+    public enum Where { NONE, NEST, SPECIES, NEW_SPECIES, ALPHA, FOSSIL, LAIR }
 
     /** The nearest species to a milestone, or null if none is under way. */
     public record SpeciesStep(String name, int befriended, int hunted) {}
@@ -123,7 +137,7 @@ public final class CreatureGoals {
         }
         if (!s.hasNest()) out.add(new Goal("Place a Nest to call home", 0, 0));
         if (s.affordableParts() > 0) {
-            out.add(new Goal("Evolve at Nest: " + s.affordableParts() + " ready", 0, 0));
+            out.add(new Goal("Evolve at Nest: " + s.affordableParts() + " ready", Where.NEST));
         }
         DnaRewards.Milestone m = DnaRewards.nextMilestone(s.lifetimeDna());
         if (m != null) {
@@ -133,16 +147,16 @@ public final class CreatureGoals {
         if (s.nearest() != null) {
             SpeciesStep n = s.nearest();
             if (n.hunted() > n.befriended() * DOMINATE_AT / (double) ALLY_AT)
-                out.add(new Goal("Dominate the " + n.name(), n.hunted(), DOMINATE_AT));
-            else out.add(new Goal("Ally the " + n.name(), n.befriended(), ALLY_AT));
+                out.add(new Goal("Dominate the " + n.name(), n.hunted(), DOMINATE_AT, Where.SPECIES, n.name()));
+            else out.add(new Goal("Ally the " + n.name(), n.befriended(), ALLY_AT, Where.SPECIES, n.name()));
         } else if (s.speciesMet() == 0 || s.speciesBonded() == s.speciesMet()) {
-            out.add(new Goal(s.speciesMet() == 0 ? "Meet a wild species" : "Find a species you haven't met", 0, 0));
+            out.add(new Goal(s.speciesMet() == 0 ? "Meet a wild species" : "Find a species you haven't met", Where.NEW_SPECIES));
         }
         if (s.level() < StageGoals.LAIR_MAP_LEVEL) {
-            if (s.alphasDealt() == 0) out.add(new Goal("Befriend or defeat a herd alpha", 0, 0));
-            out.add(new Goal("Dig fossils for DNA and parts", 0, 0));
+            if (s.alphasDealt() == 0) out.add(new Goal("Befriend or defeat a herd alpha", Where.ALPHA));
+            out.add(new Goal("Dig fossils for DNA and parts", Where.FOSSIL));
         } else if (!s.apexDealt()) {
-            out.add(new Goal(s.hasLairMap() ? "Face the apex at its lair" : "Dig fossils for the apex lair map", 0, 0));
+            out.add(s.hasLairMap() ? new Goal("Face the apex at its lair", Where.LAIR) : new Goal("Dig a fossil for the apex lair map", Where.FOSSIL));
         }
         return out.size() > SHOWN ? List.copyOf(out.subList(0, SHOWN)) : out;
     }
