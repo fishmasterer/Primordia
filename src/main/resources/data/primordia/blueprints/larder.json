@@ -8,7 +8,9 @@
     "H": "minecraft:hay_block[axis=y]",
     "S": "minecraft:oak_slab[type=bottom]",
     "F": "minecraft:oak_fence",
-    ".": "minecraft:air"
+    ".": "minecraft:air",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant"
   },
   "layers": [
     [
@@ -23,17 +25,17 @@
       "F...F",
       "F...F",
       "F...F",
-      "LPPPL"
+      "LDDDL"
     ],
     [
-      "SPPPS",
+      "SDDDS",
       "S...S",
       "S...S",
       "S...S",
-      "SPPPS"
+      "SDDDS"
     ],
     [
-      " SSS ",
+      "NSSS ",
       " SSS ",
       " SSS ",
       " SSS ",

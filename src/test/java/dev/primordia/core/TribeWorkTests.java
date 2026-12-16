@@ -34,6 +34,20 @@ public final class TribeWorkTests {
         if (failed > 0) System.exit(1);
     }
 
+    static void hutPaintAndStyles() {
+        check("hut paint is paid with oak planks", HutRules.paidWith("primordia:painted_planks").equals("minecraft:oak_planks")
+                && HutRules.substitute("primordia:tribe_pennant").equals("minecraft:oak_planks"));
+        check("wooden stairs are cut from planks", "minecraft:spruce_planks".equals(HutRules.substitute("minecraft:spruce_stairs"))
+                && HutRules.substitute("minecraft:stone_stairs") == null);
+        java.util.Map<String, Integer> need = new java.util.TreeMap<>(java.util.Map.of("primordia:painted_planks", 10, "minecraft:oak_planks", 4));
+        check("a material list counts paint as planks", HutRules.paidWith(need).equals(java.util.Map.of("minecraft:oak_planks", 14)));
+        check("and the stores' shortfall says planks", HutRules.missing(need, java.util.Map.of("minecraft:oak_planks", 9)).equals(java.util.Map.of("minecraft:oak_planks", 5)));
+        for (HutKind k : HutKind.values()) {
+            check(k.title() + " has three styles", k.styles().size() == 3 && k.style(0).blueprint().equals(k.blueprint()));
+            check(k.title() + ": out-of-range styles fall back to the first", k.style(7).equals(k.style(0)) && k.style(-1).equals(k.style(0)));
+        }
+    }
+
     static Genome slowArmless() {
         return CoreTests.genome(List.of(CoreTests.place("primordia:leg_stout", 0.5, 90, 1.0, true)));
     }
@@ -128,6 +142,7 @@ public final class TribeWorkTests {
     }
 
     static void huts() {
+        hutPaintAndStyles();
         List<HutPlan> none = List.of();
         check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, 60).isEmpty());
         check("not without the food", HutRules.planRefusal(none, HutKind.DEN, 59).get() == HutRules.Refusal.NO_FOOD);

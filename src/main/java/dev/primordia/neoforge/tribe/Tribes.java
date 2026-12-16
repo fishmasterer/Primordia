@@ -65,6 +65,7 @@ public final class Tribes {
     public static void register() {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
         TribeHud.register();
+        TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && e.getEntity().level() instanceof ServerLevel level) memberGone(level.getServer(), c.getUUID());
@@ -493,10 +494,19 @@ public final class Tribes {
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count()));
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
         for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
+        {
+            List<dev.primordia.neoforge.network.TotemTabsPayload.Style> styles = new ArrayList<>();
+            for (TribeHuts.StyleCard st : h.styles()) {
+                List<dev.primordia.neoforge.network.TotemTabsPayload.Mat> mats = new ArrayList<>();
+                for (var e : st.need().entrySet())
+                    mats.add(new dev.primordia.neoforge.network.TotemTabsPayload.Mat(e.getKey(), st.have().getOrDefault(e.getKey(), 0), e.getValue()));
+                styles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Style(st.name(), items(st.missing()), mats));
+            }
             huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(),
-                    items(h.missing()), h.refusal().orElse("")));
+                    items(h.missing()), h.refusal().orElse(""), styles));
+        }
         String building = TribeHuts.progress(server, t.id()).map(h -> h.hut().replace('_', ' ') + ": " + h.placed() + "/" + h.total()
-                + " blocks, " + h.builders() + " building" + (h.waitingFor().isEmpty() ? "" : ", waiting for " + h.waitingFor())).orElse("");
+                + " blocks, " + h.builders() + " building" + (h.waitingFor().isEmpty() ? "" : ", waiting for " + itemName(h.waitingFor()))).orElse("");
         var board = Rivals.board(server, t.id());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Rival> rivals = new ArrayList<>();
         List<dev.primordia.core.tribe.RivalTribe> camps = Rivals.of(server, t.id()); // the board's order
@@ -514,6 +524,11 @@ public final class Tribes {
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
+    /** "minecraft:oak_planks" → "oak planks". */
+    static String itemName(String id) {
+        return id.substring(id.indexOf(':') + 1).replace('_', ' ');
+    }
+
     static String items(Map<String, Integer> m) {
         StringBuilder b = new StringBuilder();
         m.forEach((id, n) -> {
@@ -573,7 +588,13 @@ public final class Tribes {
                 catch (NumberFormatException ignored) {}
             });
             case dev.primordia.neoforge.network.TotemActionPayload.PLAN_HUT -> {
-                totem.tribe().ifPresent(id -> TribeHuts.plan(p, id, text));
+                // "den#1": the hut and the style picked on its card.
+                int hash = text.indexOf('#');
+                int style = 0;
+                if (hash >= 0) try { style = Integer.parseInt(text.substring(hash + 1)); } catch (NumberFormatException ignored) {}
+                String hut = hash >= 0 ? text.substring(0, hash) : text;
+                int chosen = style;
+                totem.tribe().ifPresent(id -> TribeHuts.plan(p, id, hut, chosen));
                 p.closeContainer(); // the Hut Stake is in hand: go and place it
                 return;
             }

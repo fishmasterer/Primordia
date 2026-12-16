@@ -1,0 +1,64 @@
+{
+  "name": "Watch Post",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "A": "minecraft:ladder[facing=north]",
+    "S": "minecraft:spruce_slab[type=bottom]",
+    "D": "primordia:painted_planks",
+    "F": "minecraft:spruce_fence",
+    "T": "minecraft:torch",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "L...L",
+      "..A..",
+      "..L..",
+      ".....",
+      "L...L"
+    ],
+    [
+      "L...L",
+      "..A..",
+      "..L..",
+      ".....",
+      "L...L"
+    ],
+    [
+      "L...L",
+      "..A..",
+      "..L..",
+      ".....",
+      "L...L"
+    ],
+    [
+      "L...L",
+      "..A..",
+      "..L..",
+      ".....",
+      "L...L"
+    ],
+    [
+      "SSSSS",
+      "SSASS",
+      "SDDDS",
+      "SSSSS",
+      "SSSSS"
+    ],
+    [
+      "FFFFF",
+      "F...F",
+      "F...F",
+      "F...F",
+      "FFFFF"
+    ],
+    [
+      "N...T",
+      ".....",
+      ".....",
+      ".....",
+      "T...N"
+    ]
+  ]
+}

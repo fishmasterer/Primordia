@@ -36,7 +36,13 @@ public final class PrimordiaClient {
      */
     @SubscribeEvent
     public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
-        event.register((state, level, pos, tint) -> tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93, Primordia.TOTEM.get());
+        // A tribe's Totem wears its species' colours (accent on the paint, base on the bands); an unfounded one the old teal.
+        event.register((state, level, pos, tint) -> pos == null ? (tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93)
+                : ClientTribes.totemAt(pos).map(l -> 0xFF000000 | (tint == 1 ? l.accent() : l.base()))
+                        .orElse(tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93), Primordia.TOTEM.get());
+        // Hut paint takes the colours of the tribe whose land it stands in, live.
+        event.register((state, level, pos, tint) -> ClientTribes.paint(pos, tint),
+                dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get(), dev.primordia.neoforge.tribe.TribePaint.PENNANT.get());
     }
 
     /** Eggs take their colours from the hatchling: shell = body colour, spots = accent. */
@@ -47,6 +53,8 @@ public final class PrimordiaClient {
             if (d == null) return 0xFFF0E6D2;
             return 0xFF000000 | (layer == 0 ? d.shell() : d.spots());
         }, Primordia.CREATURE_EGG_ITEM.get());
+        event.register((stack, layer) -> 0xFF000000 | ClientTribes.HIDE,
+                dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get());
     }
 
     @SubscribeEvent

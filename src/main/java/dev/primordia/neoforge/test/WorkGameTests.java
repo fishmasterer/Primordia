@@ -84,8 +84,14 @@ public final class WorkGameTests {
 
     @GameTest(template = "floor")
     public static void shippedBlueprintsLoad(GameTestHelper helper) {
-        for (String id : List.of("primordia:hut", "primordia:camp", "primordia:watchtower", "primordia:den", "primordia:larder", "primordia:watch_post", "primordia:rival_camp"))
+        for (String id : List.of("primordia:hut", "primordia:camp", "primordia:watchtower", "primordia:den", "primordia:larder", "primordia:watch_post", "primordia:rival_camp",
+                "primordia:den_lodge", "primordia:den_dome", "primordia:larder_cellar", "primordia:larder_racks",
+                "primordia:watch_post_stilts", "primordia:watch_post_stone"))
+        {
             helper.assertTrue(Blueprints.get(id).isPresent(), "missing blueprint " + id);
+            for (var c : Blueprints.get(id).get().cells())
+                helper.assertTrue(Building.stateOf(c.block()).isPresent(), id + ": unknown block " + c.block());
+        }
         helper.assertTrue(Blueprints.get("primordia:hut").get().cost().getOrDefault("minecraft:oak_planks", 0) > 20, "hut needs planks");
         helper.assertTrue(Blueprints.REGISTRY.lastReport().problems().isEmpty(), "blueprint problems: " + Blueprints.REGISTRY.lastReport().problems());
         helper.succeed();

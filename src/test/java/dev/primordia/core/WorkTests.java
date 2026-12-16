@@ -102,6 +102,37 @@ public final class WorkTests {
         Set<String> spots = new HashSet<>();
         for (var c : hut().buildOrder(2)) spots.add(c.x() + "," + c.y() + "," + c.z());
         check("no two cells land together", spots.size() == hut().cells().size());
+        mirroring();
+        sharing();
+    }
+
+    static void mirroring() {
+        Blueprint.Placement p = new Blueprint.Placement(2, 0, -1, "minecraft:spruce_stairs[facing=east,shape=inner_left]");
+        Blueprint.Placement m = Blueprint.orient(p, Blueprint.MIRROR);
+        check("a flip moves x to -x", m.x() == -2 && m.z() == -1);
+        check("a flip swaps east and west, left and right", m.block().equals("minecraft:spruce_stairs[facing=west,shape=inner_right]"));
+        check("a flip keeps north", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:ladder[facing=north]"), Blueprint.MIRROR).block().equals("minecraft:ladder[facing=north]"));
+        check("door hinges flip", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:oak_door[hinge=left]"), Blueprint.MIRROR).block().equals("minecraft:oak_door[hinge=right]"));
+        check("fence sides flip", Blueprint.orient(new Blueprint.Placement(0, 0, 0, "minecraft:oak_fence[east=true]"), Blueprint.MIRROR).block().equals("minecraft:oak_fence[west=true]"));
+        check("two flips return", Blueprint.orient(Blueprint.orient(p, Blueprint.MIRROR), Blueprint.MIRROR).equals(p));
+        check("orientation 1 is one turn", Blueprint.orient(p, 1).equals(Blueprint.turn(p, 1)));
+        check("flipped and turned: flip first", Blueprint.orient(p, 1 | Blueprint.MIRROR).equals(Blueprint.turn(Blueprint.orient(p, Blueprint.MIRROR), 1)));
+        check("eight orientations", Blueprint.orientation(9) == 1 && Blueprint.mirrored(5) && !Blueprint.mirrored(3) && Blueprint.quarterTurns(7) == 3);
+        Set<String> spots = new HashSet<>();
+        for (var c : hut().buildOrder(Blueprint.MIRROR | 3)) spots.add(c.x() + "," + c.y() + "," + c.z());
+        check("a flipped hut keeps every cell", spots.size() == hut().cells().size());
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.player(UUID.randomUUID()), "primordia:hut", "minecraft:overworld", 0, 64, 0, 6, false);
+        check("orders keep the flip", o.turns() == 6);
+    }
+
+    static void sharing() {
+        List<Blueprint.Placement> steps = hut().buildOrder(0);
+        WorkOrder o = order(Owner.player(UUID.randomUUID()), 0);
+        int first = o.next(steps, p -> false).orElseThrow();
+        int second = o.next(steps, p -> false, i -> i == first).orElseThrow();
+        check("a second builder takes another step", second != first && second > first);
+        check("with nothing taken it is the first step", o.next(steps, p -> false, i -> false).orElseThrow() == first);
+        check("when everything near is taken it doubles up", o.next(steps, p -> false, i -> true).orElseThrow() == first);
     }
 
     static WorkOrder order(Owner owner, int x) {

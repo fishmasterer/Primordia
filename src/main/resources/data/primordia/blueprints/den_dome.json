@@ -1,0 +1,47 @@
+{
+  "name": "Den",
+  "palette": {
+    "C": "minecraft:cobblestone",
+    "D": "primordia:painted_planks",
+    "H": "minecraft:hay_block[axis=y]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      " C.C ",
+      "C...C",
+      "C...C",
+      "C...C",
+      " CCC "
+    ],
+    [
+      " D.D ",
+      "D...D",
+      "D...D",
+      "D...D",
+      " DDD "
+    ],
+    [
+      " HHH ",
+      "H...H",
+      "H...H",
+      "H...H",
+      " HHH "
+    ],
+    [
+      "     ",
+      " HHH ",
+      " HHH ",
+      " HHH ",
+      "     "
+    ],
+    [
+      "     ",
+      "     ",
+      "  N  ",
+      "     ",
+      "     "
+    ]
+  ]
+}

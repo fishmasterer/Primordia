@@ -1,0 +1,59 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.genome.Paint;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.network.TribeViewPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * Keeps each player's client up to date on the tribes around them ({@link TribeViewPayload}): Totems and colours for
+ * the hut paint tint, and the player's own tribe's hut sites for the ghost that stays up while builders work. The
+ * colours are the chief's copy of the species ({@code ChiefCopy}), so a repaint at a Nest reaches every hut within
+ * two seconds. Only changes are sent.
+ */
+public final class TribeView {
+    private TribeView() {}
+
+    private static final Map<UUID, TribeViewPayload> last = new ConcurrentHashMap<>();
+    /** Plain tanned hide, for a tribe with no colours. Matches the client's default. */
+    static final int HIDE = 0xC9A27A, HIDE_ACCENT = 0x8A5A3B;
+
+    public static void register() {
+        WorldClock.everyPlayer(40, TribeView::sync);
+    }
+
+    static void sync(ServerPlayer p) {
+        TribeViewPayload now = build(p);
+        if (now.equals(last.get(p.getUUID()))) return;
+        last.put(p.getUUID(), now);
+        if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
+    }
+
+    public static TribeViewPayload build(ServerPlayer p) {
+        String dim = p.level().dimension().location().toString();
+        List<TribeViewPayload.Look> looks = new ArrayList<>();
+        for (Tribe t : TribeSavedData.get(p.server).all()) {
+            if (!t.totem().dim().equals(dim) || looks.size() >= TribeViewPayload.MAX) continue;
+            // A tribe without a body copy (a test, or a save mid-upgrade) wears plain hide.
+            Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
+            looks.add(new TribeViewPayload.Look(t.id(), Tribes.totemPos(t), (t.claimRadius() + 1) * 16,
+                    paint == null ? HIDE : paint.base(), paint == null ? HIDE_ACCENT : paint.accent()));
+        }
+        List<TribeViewPayload.Site> sites = new ArrayList<>();
+        Optional<Tribe> own = Tribes.ledBy(p);
+        if (own.isEmpty()) own = TribeHud.nearestLivedIn(p);
+        if (own.isPresent() && own.get().totem().dim().equals(dim))
+            for (TribeHuts.Site s : TribeHuts.sites(p.server, own.get()))
+                sites.add(new TribeViewPayload.Site(s.blueprint(), s.origin(), s.turns(), s.placed(), s.total(), s.waitingFor()));
+        return new TribeViewPayload(looks, sites);
+    }
+}

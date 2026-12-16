@@ -1,0 +1,63 @@
+{
+  "name": "Den",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air",
+    "E": "minecraft:spruce_stairs[facing=east]",
+    "W": "minecraft:spruce_stairs[facing=west]",
+    "S": "minecraft:spruce_slab[type=bottom]"
+  },
+  "layers": [
+    [
+      "LD.DL",
+      "D...D",
+      "D...D",
+      "D...D",
+      "LDDDL"
+    ],
+    [
+      "LD.DL",
+      "D...D",
+      "D...D",
+      "D...D",
+      "LDDDL"
+    ],
+    [
+      "LDDDL",
+      "D...D",
+      "D...D",
+      "D...D",
+      "LDDDL"
+    ],
+    [
+      "EDDDW",
+      "E...W",
+      "E...W",
+      "E...W",
+      "EDDDW"
+    ],
+    [
+      " EDW ",
+      " E.W ",
+      " E.W ",
+      " E.W ",
+      " EDW "
+    ],
+    [
+      "  S  ",
+      "  S  ",
+      "  S  ",
+      "  S  ",
+      "  S  "
+    ],
+    [
+      "  N  ",
+      "     ",
+      "     ",
+      "     ",
+      "     "
+    ]
+  ]
+}

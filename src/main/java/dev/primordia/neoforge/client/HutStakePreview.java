@@ -2,7 +2,6 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.work.Blueprint;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.tribe.HutStakeItem;
@@ -29,6 +28,11 @@ import java.util.Optional;
  * The Hut Stake's and Building Plans' ghost outline (design list 06): while one is held, every block of the hut is outlined where
  * the player looks, green over clear ground and red where something built is in the way. The claim check happens on
  * the server when the stake goes down. Placeholder look until the design thread's art lands: plain line boxes.
+ *
+ * <p>Holding a Hut Stake also shows gold markers on good spots around the Totem ({@link TribeHuts#suggestions});
+ * aiming near one snaps the ghost onto it, as the server snaps the stake. After staking, the ghost stays up over the
+ * site, showing the blocks still to place and a "placed / total" label, until the hut is done. A builder stopped for
+ * a material shows that item over its head.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class HutStakePreview {
@@ -42,15 +46,22 @@ public final class HutStakePreview {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) return;
+        renderSites(e, mc);
+        renderWaiting(e, mc);
         ItemStack held = mc.player.getMainHandItem();
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         List<BlockPos> cells;
+        List<BlockPos> spots = List.of();
+        Blueprint spotBp = null;
+        int spotTurns = 0;
         if (held.getItem() instanceof HutStakeItem) {
             TribeHuts.Stake s = held.get(TribeHuts.STAKE.get());
-            Optional<HutKind> k = s == null ? Optional.empty() : s.kind();
-            Optional<Blueprint> bp = k.flatMap(TribeHuts::blueprint);
+            Optional<Blueprint> bp = s == null ? Optional.empty() : s.blueprint();
             if (bp.isEmpty()) return;
-            cells = TribeHuts.footprint(bp.get(), HutStakeItem.origin(hit.getBlockPos(), hit.getDirection(), mc.level), s.turns());
+            spots = suggestions(mc, s, bp.get());
+            spotBp = bp.get();
+            spotTurns = s.turns();
+            cells = TribeHuts.footprint(bp.get(), HutStakeItem.origin(hit.getBlockPos(), hit.getDirection(), mc.level, spots), s.turns());
         } else if (held.getItem() instanceof dev.primordia.neoforge.work.BuildingPlansItem) {
             // Building Plans get the same ghost (0.16.0 playtest: they showed only corner sparkles after placing).
             Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(dev.primordia.neoforge.work.BuildingPlansItem.blueprintOf(held));
@@ -65,6 +76,12 @@ public final class HutStakePreview {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
+        // Gold markers: the outline of the hut's floor on each suggested spot, and a post at its anchor.
+        for (BlockPos spot : spots) {
+            for (BlockPos p : TribeHuts.footprint(spotBp, spot, spotTurns))
+                if (p.getY() == spot.getY()) LevelRenderer.renderLineBox(pose, lines, new AABB(p).setMaxY(p.getY() + 0.08), 1.0f, 0.82f, 0.25f, 0.7f);
+            LevelRenderer.renderLineBox(pose, lines, new AABB(spot).deflate(0.35, 0, 0.35).setMaxY(spot.getY() + 1.6), 1.0f, 0.82f, 0.25f, 0.95f);
+        }
         for (BlockPos p : cells) {
             boolean clear = TribeHuts.clearable(mc.level.getBlockState(p));
             // A blocked cell's box sits just outside the block in the way, so the block doesn't hide it.
@@ -73,5 +90,111 @@ public final class HutStakePreview {
         }
         pose.popPose();
         buffers.endBatch(RenderType.lines());
+    }
+
+    // ---- suggested spots (cached: they only change when the ground or the stake does) ------------------------------
+
+    private static TribeHuts.Stake spotsFor;
+    private static long spotsAt = -100;
+    private static List<BlockPos> spotsCache = List.of();
+
+    private static List<BlockPos> suggestions(Minecraft mc, TribeHuts.Stake s, Blueprint bp) {
+        long now = mc.level.getGameTime();
+        if (s.equals(spotsFor) && now - spotsAt < 20) return spotsCache;
+        spotsFor = s;
+        spotsAt = now;
+        var tribe = ClientTribes.tribe(s.tribe());
+        if (tribe.isEmpty()) return spotsCache = List.of();
+        List<BlockPos> taken = new java.util.ArrayList<>();
+        for (var site : ClientTribes.view().sites()) taken.add(site.origin());
+        return spotsCache = TribeHuts.suggestions(mc.level, tribe.get().totem(), bp, s.turns(), taken);
+    }
+
+    // ---- hut sites: the ghost stays up while builders work -------------------------------------------------------
+
+    /** Sites farther than this aren't drawn. */
+    private static final double SITE_RANGE = 64;
+
+    private static void renderSites(RenderLevelStageEvent e, Minecraft mc) {
+        var sites = ClientTribes.view().sites();
+        if (sites.isEmpty()) return;
+        PoseStack pose = e.getPoseStack();
+        Vec3 cam = e.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        for (var site : sites) {
+            if (site.origin().distToCenterSqr(cam) > SITE_RANGE * SITE_RANGE) continue;
+            Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint());
+            if (bp.isEmpty()) continue;
+            VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+            pose.pushPose();
+            pose.translate(-cam.x, -cam.y, -cam.z);
+            int top = site.origin().getY();
+            for (Blueprint.Placement p : dev.primordia.neoforge.work.Building.steps(bp.get(), site.turns())) {
+                if (p.isAir()) continue;
+                BlockPos at = site.origin().offset(p.x(), p.y(), p.z());
+                top = Math.max(top, at.getY());
+                Optional<net.minecraft.world.level.block.state.BlockState> want = dev.primordia.neoforge.work.Building.stateOf(p.block());
+                if (want.isEmpty() || mc.level.getBlockState(at).is(want.get().getBlock())) continue;
+                LevelRenderer.renderLineBox(pose, lines, new AABB(at).deflate(0.08), 0.45f, 0.8f, 1.0f, 0.45f);
+            }
+            pose.popPose();
+            buffers.endBatch(RenderType.lines());
+            String title = bp.get().name() + "  " + site.placed() + " / " + site.total();
+            Vec3 at = Vec3.atBottomCenterOf(site.origin()).add(0, top - site.origin().getY() + 2.2, 0);
+            label(e, mc, at, title, 0xFFFFFFFF);
+            if (!site.waitingFor().isEmpty())
+                label(e, mc, at.add(0, -0.3, 0), "Needs " + itemName(site.waitingFor()) + " at the Totem", 0xFFFF8060);
+        }
+    }
+
+    // ---- a builder stopped for a material shows the item over its head ---------------------------------------------
+
+    private static void renderWaiting(RenderLevelStageEvent e, Minecraft mc) {
+        PoseStack pose = e.getPoseStack();
+        Vec3 cam = e.getCamera().getPosition();
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        boolean any = false;
+        for (net.minecraft.world.entity.Entity ent : mc.level.entitiesForRendering()) {
+            if (!(ent instanceof dev.primordia.neoforge.entity.CreatureEntity c) || c.waitingFor().isEmpty()) continue;
+            if (c.distanceToSqr(cam) > 32 * 32) continue;
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(c.waitingFor()));
+            if (item == net.minecraft.world.item.Items.AIR) continue;
+            Vec3 at = c.getPosition(pt).add(0, c.getBbHeight() + 0.7 + Math.sin((c.tickCount + pt) / 8.0) * 0.06, 0);
+            pose.pushPose();
+            pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+            pose.mulPose(e.getCamera().rotation());
+            pose.scale(0.5f, 0.5f, 0.5f);
+            mc.getItemRenderer().renderStatic(new ItemStack(item), net.minecraft.world.item.ItemDisplayContext.FIXED, 0xF000F0,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, pose, buffers, mc.level, c.getId());
+            pose.popPose();
+            label(e, mc, at.add(0, 0.38, 0), "!", 0xFFFF6040);
+            any = true;
+        }
+        if (any) buffers.endBatch();
+    }
+
+    // ---- floating text ---------------------------------------------------------------------------------------------
+
+    private static void label(RenderLevelStageEvent e, Minecraft mc, Vec3 at, String text, int colour) {
+        Vec3 cam = e.getCamera().getPosition();
+        PoseStack pose = e.getPoseStack();
+        pose.pushPose();
+        pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        pose.mulPose(e.getCamera().rotation());
+        pose.scale(0.025f, -0.025f, 0.025f);
+        var font = mc.font;
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        float x = -font.width(text) / 2f;
+        font.drawInBatch(text, x, 0, colour, false, pose.last().pose(), buffers, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH,
+                0x55000000, 0xF000F0);
+        pose.popPose();
+        buffers.endBatch();
+    }
+
+    /** "minecraft:oak_planks" → "Oak Planks", in the player's language. */
+    private static String itemName(String id) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(id));
+        return item == net.minecraft.world.item.Items.AIR ? id : net.minecraft.network.chat.Component.translatable(item.getDescriptionId()).getString();
     }
 }

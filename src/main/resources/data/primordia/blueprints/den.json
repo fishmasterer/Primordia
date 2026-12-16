@@ -6,22 +6,24 @@
     "R": "minecraft:spruce_slab[type=top]",
     "H": "minecraft:hay_block[axis=y]",
     "F": "minecraft:spruce_fence",
-    ".": "minecraft:air"
+    ".": "minecraft:air",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant"
   },
   "layers": [
     [
-      " P.P ",
+      " D.D ",
       "L...L",
-      "P...P",
+      "D...D",
       "L...L",
-      " PPP "
+      " DDD "
     ],
     [
-      " P.P ",
+      " D.D ",
       "L...L",
-      "P....",
+      "D....",
       "L...L",
-      " PPP "
+      " DDD "
     ],
     [
       " RRR ",
@@ -48,6 +50,13 @@
       "     ",
       "     ",
       "  F  ",
+      "     ",
+      "     "
+    ],
+    [
+      "     ",
+      "     ",
+      "  N  ",
       "     ",
       "     "
     ]

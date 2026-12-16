@@ -1,0 +1,42 @@
+{
+  "name": "Larder",
+  "palette": {
+    "C": "minecraft:cobblestone",
+    "D": "primordia:painted_planks",
+    "B": "minecraft:barrel[facing=up]",
+    "H": "minecraft:hay_block[axis=y]",
+    "S": "minecraft:cobblestone_slab[type=bottom]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "CC.CC",
+      "CB.BC",
+      "C...C",
+      "CBHBC",
+      "CCCCC"
+    ],
+    [
+      "CD.DC",
+      "D...D",
+      "D...D",
+      "D...D",
+      "CDDDC"
+    ],
+    [
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS"
+    ],
+    [
+      "N    ",
+      "     ",
+      "     ",
+      "     ",
+      "    N"
+    ]
+  ]
+}
