@@ -55,6 +55,23 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             body.encode(b, r.body());
         });
         buf.writeUtf(s.lean());
+        JournalPages.GoalPlace g = s.goal();
+        buf.writeBoolean(g.known());
+        buf.writeVarInt(g.x());
+        buf.writeVarInt(g.y());
+        buf.writeVarInt(g.z());
+        buf.writeUtf(g.what());
+        buf.writeUtf(g.lesson());
+        JournalPages.StageRoad r = s.road();
+        buf.writeUtf(r.stage());
+        buf.writeUtf(r.next());
+        buf.writeUtf(r.tribe());
+        buf.writeVarInt(r.members());
+        buf.writeCollection(r.steps(), (b, st) -> {
+            b.writeUtf(st.key());
+            b.writeVarInt(st.have());
+            b.writeVarInt(st.need());
+        });
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -72,7 +89,13 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
         var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
-        return new JournalPages.Snapshot(species, parts, dna, p, lineage, buf.readUtf());
+        String lean = buf.readUtf();
+        var goal = new JournalPages.GoalPlace(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf());
+        String stageId = buf.readUtf(), next = buf.readUtf(), tribe = buf.readUtf();
+        int members = buf.readVarInt();
+        var steps = buf.readList(b -> new JournalPages.RoadStep(b.readUtf(), b.readVarInt(), b.readVarInt()));
+        return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps));
     }
 
     @Override

@@ -67,7 +67,38 @@ public final class Journals {
     public static JournalPages.Snapshot snapshot(ServerPlayer p) {
         EvolutionData d = Evolution.get(p);
         return JournalPages.snapshot(get(p), d.lifetimeDna(), dev.primordia.neoforge.faction.Relations.speciesStandings(p), PartDataLoader.INSTANCE.all().values(), d.unlockedParts())
-                .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p));
+                .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p))
+                .withGoal(goalPlace(p))
+                .withRoad(road(p));
+    }
+
+    /** Where the Goal Scent would lead now, for the You page's compass (only in the Creature stage, where the scent works). */
+    static JournalPages.GoalPlace goalPlace(ServerPlayer p) {
+        if (!dev.primordia.neoforge.progress.LoopGoals.inCreatureStage(p) || !dev.primordia.neoforge.form.Forms.isEvolved(p))
+            return JournalPages.GoalPlace.NONE;
+        for (dev.primordia.core.progress.CreatureGoals.Goal g : dev.primordia.neoforge.progress.LoopGoals.goals(p)) {
+            var t = dev.primordia.neoforge.progress.GoalScent.targetFor(p, g);
+            if (t != null) return new JournalPages.GoalPlace(true, t.pos().getX(), t.pos().getY(), t.pos().getZ(), t.what(),
+                    JournalPages.GoalPlace.lessonFor(g.where().name()));
+        }
+        return JournalPages.GoalPlace.NONE;
+    }
+
+    /** The road out of the player's current stage: Creature to Tribe, or Tribe to Civilization. */
+    static JournalPages.StageRoad road(ServerPlayer p) {
+        String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        if (dev.primordia.core.stage.Stage.CREATURE.equals(stage)) {
+            EvolutionData d = Evolution.get(p);
+            return JournalPages.StageRoad.creature(d.level(), dev.primordia.core.progress.DnaRewards.MAX_LEVEL, d.goals().apexDealt());
+        }
+        if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
+            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            if (tribe.isEmpty()) return JournalPages.StageRoad.NONE;
+            var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id());
+            return JournalPages.StageRoad.tribe(tribe.get().name(), tribe.get().population(), board.won(), board.total(),
+                    tribe.get().peak(), dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS);
+        }
+        return JournalPages.StageRoad.NONE;
     }
 
     /** Sends the journal's pages to the player and asks their client to open it. */
