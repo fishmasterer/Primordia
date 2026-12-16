@@ -64,6 +64,7 @@ public final class Tribes {
 
     public static void register() {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
+        WorldClock.every(HATCH_CHECK, Tribes::milestones);
         TribeHud.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
@@ -286,6 +287,68 @@ public final class Tribes {
         return tribe;
     }
 
+    // ---- population milestones --------------------------------------------------------------------------------
+
+    /**
+     * Pays the online chief for member milestones their tribe has reached (8 and 14; spec, "DNA in the tribe stage"),
+     * once per chief. Reaching 14 also checks the town goal, since it may be the last piece after the rivals.
+     */
+    static void milestones(MinecraftServer server) {
+        TribeSavedData data = TribeSavedData.get(server);
+        for (Tribe t : data.all()) {
+            var due = TribeRules.milestonesDue(data.milestonePaid(t.chief()), t.peak());
+            boolean town = false;
+            if (!due.isEmpty()) {
+                ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+                if (chief == null) continue; // paid when they are back
+                for (TribeRules.Milestone m : due) {
+                    data.payMilestone(t.chief(), m.members());
+                    dev.primordia.neoforge.progress.Progression.giveDna(chief, m.dna(), "your tribe reached " + m.members() + " members");
+                    town |= m.members() >= TribeRules.TOWN_MEMBERS;
+                }
+            }
+            if (town || t.reachedTownSize()) announceTown(server, t);
+        }
+    }
+
+    /** Player data key: tribes whose chief has been told they are ready to found a town. */
+    static final String TOWN_TOLD = "primordia_town_told";
+
+    /** Tells the chief, once per tribe, that the town goal is met, and awards the tribe's card. */
+    static void announceTown(MinecraftServer server, Tribe t) {
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return;
+        var told = chief.getPersistentData().getCompound(TOWN_TOLD);
+        if (told.getBoolean(t.id().toString())) return;
+        var board = Rivals.board(server, t.id());
+        if (!board.readyForTown()) {
+            // Reached 14 first: say what is left, once.
+            if (!told.getBoolean(t.id() + "/size")) {
+                told.putBoolean(t.id() + "/size", true);
+                chief.getPersistentData().put(TOWN_TOLD, told);
+                chief.sendSystemMessage(Component.literal("Your tribe has reached " + TribeRules.TOWN_MEMBERS + " members. Win "
+                        + (board.total() - board.won()) + " more rival tribe" + (board.total() - board.won() == 1 ? "" : "s")
+                        + " to be ready to found a town.").withStyle(ChatFormatting.GOLD));
+            }
+            return;
+        }
+        told.putBoolean(t.id().toString(), true);
+        chief.getPersistentData().put(TOWN_TOLD, told);
+        TribeCards.check(server, t);
+        // The gate is met: the tribe stage is complete, so StageFlow marks Civilization as ready to enter
+        // (Stages.readyToEnter), the same way finishing the creature stage readies the Totem.
+        boolean completed = false;
+        if (dev.primordia.core.stage.Stage.TRIBE.equals(dev.primordia.neoforge.stage.Stages.current(chief)))
+            completed = dev.primordia.neoforge.stage.Stages.completeCurrent(chief).finished();
+        if (!completed)
+            chief.sendSystemMessage(Component.literal("Ready to found a town.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+    }
+
+    /** Whether this chief's tribe has met the town gate: every rival won and 14 members reached at least once. */
+    public static boolean readyForTown(MinecraftServer server, UUID chief) {
+        return TribeSavedData.get(server).ledBy(chief).map(t -> Rivals.board(server, t.id()).readyForTown()).orElse(false);
+    }
+
     // ---- kin --------------------------------------------------------------------------------------------------
 
     static void hatchDue(MinecraftServer server) {
@@ -405,6 +468,27 @@ public final class Tribes {
     /** Food points the tribe's store still has room for. */
     public static int foodRoom(MinecraftServer server, UUID tribeId) {
         return TribeSavedData.get(server).get(tribeId).map(t -> t.foodCap() - t.food()).orElse(0);
+    }
+
+    /**
+     * Food put on or into the Totem by a player or a hopper: stored as {@link #storeFood}, but no more than today's
+     * intake room ({@link TribeRules#dailyIntakeCap}). Returns what was stored.
+     */
+    public static int feedTotem(MinecraftServer server, UUID tribeId, int points) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId);
+        if (t.isEmpty()) return 0;
+        long today = WorldClock.day(server);
+        if (data.intakeRoom(t.get(), today) < points) return 0;
+        int stored = storeFood(server, tribeId, points);
+        data.noteIntake(tribeId, today, stored);
+        return stored;
+    }
+
+    /** Hand and hopper food the Totem can still take today. */
+    public static int intakeRoom(MinecraftServer server, UUID tribeId) {
+        TribeSavedData data = TribeSavedData.get(server);
+        return data.get(tribeId).map(t -> data.intakeRoom(t, WorldClock.day(server))).orElse(0);
     }
 
     /** Removes up to {@code points} food from a tribe (rival raiders) and returns how much was taken. */

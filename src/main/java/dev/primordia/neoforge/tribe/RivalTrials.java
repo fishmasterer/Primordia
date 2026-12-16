@@ -112,7 +112,7 @@ public final class RivalTrials {
      */
     static boolean offer(ServerPlayer p, RivalTribe r, ItemStack held) {
         MinecraftServer server = p.server;
-        long day = WorldClock.day(server), now = server.overworld().getGameTime();
+        long day = Rivals.trialPeriod(server), now = server.overworld().getGameTime();
         Trial today = r.trialToday(day);
         if (running.containsKey(r.id())) {
             p.displayClientMessage(Component.literal("The trial is under way."), true);

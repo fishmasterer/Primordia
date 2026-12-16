@@ -6,6 +6,7 @@ import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.data.GenomeCodecs;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -35,6 +36,10 @@ public final class TribeSavedData extends SavedData {
     public static final Factory<TribeSavedData> FACTORY = new Factory<>(TribeSavedData::new, TribeSavedData::load, null);
 
     private final Map<UUID, Tribe> tribes = new LinkedHashMap<>();
+    /** Per chief: the largest member milestone already paid ({@link TribeRules#milestonesDue}), so re-founding can't farm it. */
+    private final Map<UUID, Integer> milestonesPaid = new LinkedHashMap<>();
+    /** Per tribe: the day and food points taken in by hand or hopper that day ({@link TribeRules#dailyIntakeCap}). */
+    private final Map<UUID, long[]> intake = new LinkedHashMap<>();
 
     public static TribeSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -58,8 +63,35 @@ public final class TribeSavedData extends SavedData {
         return List.copyOf(tribes.values());
     }
 
+    /** Saves a tribe. Its peak never goes down, even if the caller built the record afresh. */
     public void put(Tribe t) {
+        Tribe old = tribes.get(t.id());
+        if (old != null) t = t.withPeak(old.peak());
         tribes.put(t.id(), t);
+        setDirty();
+    }
+
+    public int milestonePaid(UUID chief) {
+        return milestonesPaid.getOrDefault(chief, 0);
+    }
+
+    public void payMilestone(UUID chief, int members) {
+        if (members <= milestonePaid(chief)) return;
+        milestonesPaid.put(chief, members);
+        setDirty();
+    }
+
+    /** Hand and hopper food room left today for this tribe. */
+    public int intakeRoom(Tribe t, long today) {
+        long[] i = intake.getOrDefault(t.id(), new long[]{-1, 0});
+        return TribeRules.intakeRoom(t.population(), today, i[0], (int) i[1]);
+    }
+
+    public void noteIntake(UUID tribe, long today, int points) {
+        if (points <= 0) return;
+        long[] i = intake.get(tribe);
+        if (i == null || i[0] != today) intake.put(tribe, new long[]{today, points});
+        else i[1] += points;
         setDirty();
     }
 
@@ -74,6 +106,12 @@ public final class TribeSavedData extends SavedData {
         ListTag list = new ListTag();
         for (Tribe t : tribes.values()) list.add(write(t));
         tag.put("Tribes", list);
+        CompoundTag paid = new CompoundTag();
+        milestonesPaid.forEach((k, v) -> paid.putInt(k.toString(), v));
+        tag.put("MilestonesPaid", paid);
+        CompoundTag in = new CompoundTag();
+        intake.forEach((k, v) -> in.putLongArray(k.toString(), v));
+        tag.put("Intake", in);
         tag.putInt("Version", 1);
         return tag;
     }
@@ -83,6 +121,23 @@ public final class TribeSavedData extends SavedData {
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
             Tribe tribe = read((CompoundTag) t);
             if (tribe != null) d.tribes.put(tribe.id(), tribe);
+        }
+        CompoundTag in = tag.getCompound("Intake");
+        for (String k : in.getAllKeys()) {
+            long[] v = in.getLongArray(k);
+            try {
+                if (v.length == 2) d.intake.put(UUID.fromString(k), v);
+            } catch (IllegalArgumentException ignored) {
+                // a hand-edited key: skip it
+            }
+        }
+        CompoundTag paid = tag.getCompound("MilestonesPaid");
+        for (String k : paid.getAllKeys()) {
+            try {
+                d.milestonesPaid.put(UUID.fromString(k), paid.getInt(k));
+            } catch (IllegalArgumentException ignored) {
+                // a hand-edited key: skip it
+            }
         }
         return d;
     }
@@ -122,6 +177,7 @@ public final class TribeSavedData extends SavedData {
         c.putInt("StarvingDays", t.starvingDays());
         c.putLong("FoundedDay", t.foundedDay());
         c.putLong("JoinCounter", t.joinCounter());
+        c.putInt("Peak", t.peak());
         return c;
     }
 
@@ -150,7 +206,7 @@ public final class TribeSavedData extends SavedData {
         return new Tribe(c.getUUID("Id"), c.getUUID("Chief"), c.getString("Name"), new Tribe.Totem(c.getString("Dim"), pos[0], pos[1], pos[2]),
                 new ChiefCopy(body, diet, abilities, style), c.getInt("Food"), members, c.getInt("Dens"), c.getInt("Larders"),
                 c.getInt("FinishedHuts"), c.getInt("FreeHatched"), c.getLong("NextFreeHatch"), c.getInt("StarvingDays"),
-                c.getLong("FoundedDay"), c.getLong("JoinCounter"));
+                c.getLong("FoundedDay"), c.getLong("JoinCounter"), c.getInt("Peak"));
     }
 
 }

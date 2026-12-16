@@ -19,7 +19,7 @@ import java.util.Optional;
  * @param effect   one line for the Huts tab
  */
 public enum HutKind {
-    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+3 members, kin hatch here"),
+    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
     LARDER("larder", "Larder", 1, 40, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
     WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early");
 

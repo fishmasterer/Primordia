@@ -67,16 +67,46 @@ public final class FoundingGoals {
     /** Days of upkeep the tracker asks the store to hold before it stops nagging. */
     public static final int FOOD_DAYS = 2;
 
-    /** What the tracker needs to know about a chief's tribe. */
-    public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {}
+    /**
+     * What the tracker needs to know about a chief's tribe.
+     *
+     * @param cap         its population cap now
+     * @param dens        finished Dens
+     * @param peak        the most members it has had ({@link dev.primordia.core.tribe.Tribe#peak})
+     * @param rivalsWon   rival tribes won so far, of {@code rivalsTotal}
+     */
+    public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
+                             int cap, int dens, int peak, int rivalsWon, int rivalsTotal) {
+        /** A new tribe's state: no Dens, no rivals yet. */
+        public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {
+            this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, TribeRules.BASE_POPULATION, 0, population, 0, 0);
+        }
+    }
 
+    /**
+     * The tribe's goals, most urgent first: food troubles, the first kin, then the way to "Ready to found a town":
+     * grow to 8 (which brings the other rivals), win every rival, and reach 14 members, building Dens for the room.
+     */
     public static List<Goal> tribeGoals(TribeState t) {
         List<Goal> out = new ArrayList<>();
         if (t.starving()) out.add(new Goal("Feed the Totem: hungry kin will leave", 0, 0));
         if (t.freeHatchesLeft()) out.add(new Goal("Your first kin are hatching", t.kin(), TribeRules.FREE_KIN));
         int want = Math.max(1, t.upkeepPerDay() * FOOD_DAYS);
         if (!t.starving() && t.food() < want) out.add(new Goal("Stock the Totem with food", t.food(), want));
-        if (t.population() < RIVALS_AT) out.add(new Goal("Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
+        boolean sized = t.peak() >= TribeRules.TOWN_MEMBERS;
+        boolean rivalsDone = t.rivalsTotal() > 0 && t.rivalsWon() >= t.rivalsTotal();
+        if (sized && rivalsDone) {
+            out.add(new Goal("Ready to found a town", 0, 0));
+            return cap(out);
+        }
+        int target = t.population() < RIVALS_AT ? RIVALS_AT : TribeRules.TOWN_MEMBERS;
+        if (!sized && t.population() >= t.cap() && t.cap() < target && t.dens() < TribeRules.MAX_DENS)
+            out.add(new Goal("Build a Den: room for " + TribeRules.POPULATION_PER_DEN + " more", t.dens(), TribeRules.MAX_DENS));
+        if (t.population() < RIVALS_AT && !sized) out.add(new Goal("Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
+        if (t.rivalsTotal() > 0 && !rivalsDone)
+            out.add(new Goal("Win the rival tribes: raid, trade or trials", t.rivalsWon(), t.rivalsTotal()));
+        if (t.population() >= RIVALS_AT && !sized)
+            out.add(new Goal("Grow the tribe to " + TribeRules.TOWN_MEMBERS, t.population(), TribeRules.TOWN_MEMBERS));
         return cap(out);
     }
 

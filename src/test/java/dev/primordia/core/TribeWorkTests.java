@@ -185,7 +185,7 @@ public final class TribeWorkTests {
 
         var t = TribeTests.fresh(100);
         var den = t.withHutFinished(HutKind.DEN);
-        check("a Den raises the cap and counts for the claim", den.cap(12) == 9 && den.finishedHuts() == 1 && den.larders() == 0);
+        check("a Den raises the cap and counts for the claim", den.cap(14) == 10 && den.finishedHuts() == 1 && den.larders() == 0);
         check("a Larder raises the food cap", t.withHutFinished(HutKind.LARDER).foodCap() == 600);
         check("food is spent, never below 0", t.spendFood(60).food() == 40 && t.spendFood(999).food() == 0);
     }

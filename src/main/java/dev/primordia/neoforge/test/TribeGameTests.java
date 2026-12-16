@@ -267,6 +267,33 @@ public final class TribeGameTests {
         });
     }
 
+    /** A food farm can't feed a tribe on its own: the Totem takes a day's upkeep per member, the rest waits in its store. */
+    @GameTest(template = "floor", batch = "tribe_intake", timeoutTicks = 200)
+    public static void totemTakesADailyIntakeOfFarmFood(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        // The record alone: this test is about the Totem's store, not founding's land checks.
+        BlockPos at = helper.absolutePos(TOTEM);
+        Tribe tribe = Tribe.found(java.util.UUID.randomUUID(), p.getUUID(), "Intake Tribe",
+                new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(),
+                        dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0);
+        TribeSavedData.get(p.server).put(tribe);
+        t.setTribe(tribe.id());
+        int cap = TribeRules.dailyIntakeCap(tribe.population());
+        t.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 64));
+        helper.runAfterDelay(100, () -> {
+            Tribe now = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+            int taken = now.food() - tribe.food();
+            helper.assertTrue(taken <= cap && taken > cap - 6, "The Totem took one day's intake (" + cap + "): " + taken);
+            helper.assertTrue(t.getItem(0).getCount() == 64 - taken / 6, "The rest of the bread waits in the store: " + t.getItem(0).getCount());
+            helper.assertTrue(Tribes.intakeRoom(p.server, tribe.id()) < 6, "No room left today");
+            helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 10) == 10, "Members' gathering is not capped");
+            cleanUp(helper, now);
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "tribe_disband", timeoutTicks = 100)
     public static void disbandingLeavesARuinAndAllowsANewTribe(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);

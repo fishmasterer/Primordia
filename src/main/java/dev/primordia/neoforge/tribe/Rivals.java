@@ -12,6 +12,7 @@ import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.RivalView;
 import dev.primordia.core.tribe.RivalsConfig;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -100,7 +101,8 @@ public final class Rivals {
         List<RivalTribe> rivals = of(server, tribe);
         List<Integer> meters = new ArrayList<>();
         for (RivalTribe r : rivals) meters.add(meter(server, r));
-        return RivalView.board(rivals, meters, config);
+        int peak = TribeSavedData.get(server).get(tribe).map(Tribe::peak).orElse(0);
+        return RivalView.board(rivals, meters, config, peak);
     }
 
     public static int meter(MinecraftServer server, RivalTribe r) {
@@ -133,7 +135,7 @@ public final class Rivals {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS)) return;
         RivalSavedData data = RivalSavedData.get(server);
         long now = server.overworld().getGameTime();
-        boolean tradeHour = WorldClock.dayTime(server) % 24000 >= RivalRules.TRADER_LEAVES;
+        boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day
         for (Tribe t : TribeSavedData.get(server).all()) {
             appear(server, t);
             handCompasses(server, t);
@@ -298,51 +300,56 @@ public final class Rivals {
 
     // ---- the routes -------------------------------------------------------------------------------------------
 
-    /** Today's ask arrived (a Trader's run or the chief's own hands). Returns whether it counted as today's delivery. */
+    /**
+     * The rival's ask arrived (a Trader's run or the chief's own hands). Returns whether it counted: at most one
+     * every {@link RivalRules#DELIVERY_GAP_TICKS}.
+     */
     public static boolean deliver(MinecraftServer server, UUID rival) {
         Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
-        RivalTribe.Outcome o = r.deliver(WorldClock.day(server));
+        RivalTribe.Outcome o = r.deliver(WorldClock.day(server), WorldClock.now(server));
         apply(server, r, o, "Your traders became allies of the " + r.name() + ".");
         return o.rival() != r;
     }
 
     /**
-     * The day's Trader runs: with a Larder, each Trader carries {@link RivalRules#DELIVERY_FOOD} food from the store to
-     * one rival that hasn't had today's delivery, the route furthest along first. Hostile rivals are skipped.
+     * Trader runs: with a Larder, each Trader carries {@link RivalRules#DELIVERY_FOOD} food from the store to one
+     * rival whose next delivery can count (one every 5 minutes), the route furthest along first. Hostile rivals are
+     * skipped.
      */
     public static void traderRuns(MinecraftServer server, Tribe t) {
         int traders = 0;
         for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER)) traders++;
         if (!RivalTribe.canTrade(t.larders(), traders)) return;
-        long day = WorldClock.day(server);
+        long day = WorldClock.day(server), now = WorldClock.now(server);
         List<RivalTribe> open = new ArrayList<>();
         for (RivalTribe r : of(server, t.id()))
-            if (!r.won() && r.trade().lastDay() != day && !RivalRules.raids(meter(server, r))) open.add(r);
+            if (!r.won() && r.trade().ready(now) && !RivalRules.raids(meter(server, r))) open.add(r);
         open.sort(java.util.Comparator.comparingInt((RivalTribe r) -> -r.trade().deliveries()));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         for (int i = 0; i < Math.min(traders, open.size()); i++) {
             RivalTribe r = open.get(i);
             int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
             if (have < RivalRules.DELIVERY_FOOD) {
-                if (chief != null) chief.sendSystemMessage(Component.literal("Your Traders need " + RivalRules.DELIVERY_FOOD
+                if (chief != null && WorldClock.tryCooldown(server, "trader_food", t.id(), RivalRules.DELIVERY_GAP_TICKS))
+                    chief.sendSystemMessage(Component.literal("Your Traders need " + RivalRules.DELIVERY_FOOD
                         + " food in the store to visit the " + r.name() + ".").withStyle(ChatFormatting.GRAY));
                 return;
             }
             Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
             if (deliver(server, r.id()) && chief != null) {
-                RivalTribe now = RivalSavedData.get(server).get(r.id()).orElse(r);
-                if (!now.won()) chief.sendSystemMessage(Component.literal("Your Trader brought " + r.askToday(day).name().toLowerCase()
-                        + " to the " + r.name() + " (" + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + ").")
+                RivalTribe after = RivalSavedData.get(server).get(r.id()).orElse(r);
+                if (!after.won()) chief.sendSystemMessage(Component.literal("Your Trader brought " + r.askToday(day).name().toLowerCase()
+                        + " to the " + r.name() + " (" + after.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + ").")
                         .withStyle(ChatFormatting.GRAY));
             }
         }
     }
 
     /**
-     * Whether {@code stack} is what the rival asks for today, so the chief can carry the day's delivery by hand (once a
-     * day, the same count as a Trader's run). Spore's tribal stage wins friends with gifts; here the right gift is trade.
+     * Whether {@code stack} is what the rival asks for today, so the chief can carry a delivery by hand (the same
+     * count and 5-minute gap as a Trader's run). Spore's tribal stage wins friends with gifts; here the right gift is trade.
      */
     public static boolean isAsk(RivalRules.Ask ask, ItemStack stack) {
         if (stack.isEmpty()) return false;
@@ -361,15 +368,26 @@ public final class Rivals {
         };
     }
 
+    /** The half day the chief's trials count in: one trial per period ({@link RivalRules#trialPeriod}). */
+    public static long trialPeriod(MinecraftServer server) {
+        return RivalRules.trialPeriod(WorldClock.dayTime(server));
+    }
+
+    /** Real minutes, rounded up, until the next trial period opens. */
+    static long minutesToNextTrial(MinecraftServer server) {
+        long left = RivalRules.TRIAL_PERIOD_TICKS - Math.floorMod(WorldClock.dayTime(server), RivalRules.TRIAL_PERIOD_TICKS);
+        return Math.max(1, (left + 1199) / 1200);
+    }
+
     public static void trialPassed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
-                r.trialPassed(WorldClock.day(server), server.overworld().getGameTime()),
+                r.trialPassed(trialPeriod(server), server.overworld().getGameTime()),
                 "The chief of the " + r.name() + " respects you. They will follow your lead."));
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r ->
-                apply(server, r, r.trialFailed(WorldClock.day(server), server.overworld().getGameTime()), ""));
+                apply(server, r, r.trialFailed(trialPeriod(server), server.overworld().getGameTime()), ""));
     }
 
     public static void guardDefeated(MinecraftServer server, UUID rival) {
@@ -431,13 +449,19 @@ public final class Rivals {
         }
         if (RivalTrials.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
-        if (isAsk(r.askToday(today), held) && r.trade().lastDay() != today) {
+        long tick = WorldClock.now(p.server);
+        if (isAsk(r.askToday(today), held) && !r.trade().ready(tick)) {
+            long mins = Math.max(1, (r.trade().waitTicks(tick) + 1199) / 1200);
+            p.displayClientMessage(Component.literal("The " + r.name() + " has just traded. Come back in " + mins + " min."), true);
+            return true;
+        }
+        if (isAsk(r.askToday(today), held)) {
             held.shrink(1);
             deliver(p.server, r.id());
             level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
             if (!now.won()) p.displayClientMessage(Component.literal("The " + r.name() + " takes today's trade ("
-                    + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back tomorrow."), true);
+                    + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back in 5 min."), true);
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
@@ -486,8 +510,8 @@ public final class Rivals {
             p.displayClientMessage(Component.literal("You stole " + kept + " food from the " + r.name() + "."), true);
             return true;
         }
-        long day = WorldClock.day(p.server);
-        RivalRules.Trial trial = r.trialToday(day);
+        long day = WorldClock.day(p.server), period = trialPeriod(p.server);
+        RivalRules.Trial trial = r.trialToday(period);
         String trialWords = switch (trial) {
             case FAVOURITE_FOOD -> "bring " + RivalTrials.favouriteFood(r).getDescription().getString();
             case DEFEAT_ALPHA -> "defeat an alpha (use the Totem with an empty hand)";
@@ -498,7 +522,7 @@ public final class Rivals {
                 + (r.hiddenKnown() ? ", " + pers.hidden().label : "") + "): "
                 + RivalRules.mood(meter(p.server, r)).name().toLowerCase() + ". Today they ask for "
                 + r.askToday(day).name().toLowerCase() + "; trial: "
-                + (r.trialOpen(day, p.server.overworld().getGameTime()) ? trialWords : "come back tomorrow") + "."), true);
+                + (r.trialOpen(period, p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server) + " min") + "."), true);
         return true;
     }
 
@@ -529,8 +553,10 @@ public final class Rivals {
         RivalView.Board b = board(server, tribe.get().id());
         chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.total() + ".")
                 .withStyle(ChatFormatting.GRAY));
-        if (b.readyForTown())
-            chief.sendSystemMessage(Component.literal("Ready to found a town.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
+        else if (b.rivalsWon())
+            chief.sendSystemMessage(Component.literal("Every rival is won. Grow the tribe to " + TribeRules.TOWN_MEMBERS
+                    + " members to be ready to found a town.").withStyle(ChatFormatting.GOLD));
     }
 
     /**

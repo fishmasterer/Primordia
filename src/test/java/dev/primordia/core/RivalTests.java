@@ -128,19 +128,20 @@ public final class RivalTests {
     static void tradeRoute() {
         check("trade needs a Larder and a Trader", RivalTribe.canTrade(1, 1) && !RivalTribe.canTrade(0, 2) && !RivalTribe.canTrade(1, 0));
         RivalTribe r = rival(Diet.OMNIVORE);
-        var d = r.deliver(1);
+        var d = r.deliver(1, 1000);
         check("a delivery counts and raises the relation", d.rival().trade().deliveries() == 1 && d.meterDelta() > 0);
-        check("a second delivery the same day doesn't count", d.rival().deliver(1).rival() == d.rival());
+        check("a second delivery within 5 minutes doesn't count", d.rival().deliver(1, 1000 + RivalRules.DELIVERY_GAP_TICKS - 1).rival() == d.rival());
+        check("one 5 minutes later does", d.rival().deliver(1, 1000 + RivalRules.DELIVERY_GAP_TICKS).rival().trade().deliveries() == 2);
+        check("the gap shows how long is left", d.rival().trade().waitTicks(1000 + 100) == RivalRules.DELIVERY_GAP_TICKS - 100);
         check("a delivered day isn't missed", d.rival().tradeDayEnd(1).rival() == d.rival());
         var m1 = d.rival().tradeDayEnd(2);
-        check("one missed day only counts", m1.rival().trade().deliveries() == 1 && m1.meterDelta() == 0);
-        var m2 = m1.rival().tradeDayEnd(3);
-        check("two missed days lose a delivery", m2.rival().trade().deliveries() == 0 && m2.meterDelta() < 0);
+        check("a full missed day lowers the relation but keeps deliveries", m1.rival().trade().deliveries() == 1 && m1.meterDelta() < 0);
         check("an unstarted route never misses", r.tradeDayEnd(5).rival() == r);
         RivalTribe x = r;
         RivalTribe.Outcome last = null;
-        for (int day = 0; day < RivalRules.ALLY_DELIVERIES; day++) { last = x.deliver(day); x = last.rival(); }
-        check("allied at 10 deliveries", last.won() && x.wonBy().orElseThrow() == Route.TRADE);
+        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) { last = x.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); x = last.rival(); }
+        check("allied at 6 deliveries", RivalRules.ALLY_DELIVERIES == 6 && last.won() && x.wonBy().orElseThrow() == Route.TRADE);
+        check("six deliveries take about 30 minutes", (RivalRules.ALLY_DELIVERIES - 1) * RivalRules.DELIVERY_GAP_TICKS <= 30 * 60 * 20);
         check("a won route adds 15 food a day", x.routeFoodPerDay() == 15 && r.routeFoodPerDay() == 0);
         Set<RivalRules.Ask> seen = new HashSet<>();
         for (int day = 0; day < 6; day++) seen.add(r.askToday(day));
@@ -154,7 +155,9 @@ public final class RivalTests {
         RivalTribe r = rival(Diet.CARNIVORE);
         var p = r.trialPassed(1, 0);
         check("a trial passes and raises the relation", p.rival().trials().passed() == 1 && p.meterDelta() > 0);
-        check("one trial a day", !p.rival().trialOpen(1, 0) && p.rival().trialPassed(1, 0).rival() == p.rival());
+        check("one trial per half day", RivalRules.trialPeriod(11_999) == 0 && RivalRules.trialPeriod(12_000) == 1
+                && RivalRules.trialPeriod(24_000) == 2);
+        check("one trial a period", !p.rival().trialOpen(1, 0) && p.rival().trialPassed(1, 0).rival() == p.rival());
         var f = p.rival().trialFailed(2, 0);
         check("a failed trial uses up the day", !f.rival().trialOpen(2, 0) && f.rival().trials().passed() == 1);
         var w = f.rival().trialPassed(3, 0).rival().trialPassed(4, 0);
@@ -179,8 +182,8 @@ public final class RivalTests {
         check("goodwill helps a raid once", two.rival().members() == 4 && two.rival().goodwill() == 0);
         var retry = g.rival().trialFailed(1, 0);
         check("goodwill buys a trial retry", retry.rival().trialOpen(1, 0) && retry.rival().goodwill() == 0);
-        var slip = g.rival().deliver(1).rival().tradeDayEnd(2).rival().tradeDayEnd(3);
-        check("goodwill forgives a slipped trade", slip.rival().trade().deliveries() == 1 && slip.rival().goodwill() == 0);
+        var slip = g.rival().deliver(1, 0).rival().tradeDayEnd(2);
+        check("goodwill forgives a slipped trade", slip.rival().trade().deliveries() == 1 && slip.meterDelta() == 0 && slip.rival().goodwill() == 0);
         RivalTribe hurt = r.guardDefeated().rival().guardDefeated().rival();
         check("regrows one member from food at dusk", hurt.dusk().members() == 5 && hurt.dusk().food() == 0);
         check("no regrowth without food", hurt.stealFood().rival().dusk().members() == 4);
@@ -191,7 +194,7 @@ public final class RivalTests {
         int raid = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).dna();
         RivalTribe t = rival(Diet.OMNIVORE);
         int trade = 0;
-        for (int d = 0; d < 10; d++) { var o = t.deliver(d); t = o.rival(); trade = o.dna(); }
+        for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) { var o = t.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS); t = o.rival(); trade = o.dna(); }
         RivalTribe c = rival(Diet.OMNIVORE);
         int trials = 0;
         for (int d = 0; d < 3; d++) { var o = c.trialPassed(d, 0); c = o.rival(); trials = o.dna(); }
@@ -200,18 +203,20 @@ public final class RivalTests {
 
     static void boardAndGoal() {
         List<RivalTribe> rivals = new ArrayList<>();
-        rivals.add(rival(Diet.OMNIVORE).deliver(1).rival().deliver(2).rival());
-        var b = RivalView.board(rivals, List.of(-20), C);
+        rivals.add(rival(Diet.OMNIVORE).deliver(1, 0).rival().deliver(2, RivalRules.DELIVERY_GAP_TICKS).rival());
+        var b = RivalView.board(rivals, List.of(-20), C, 14);
         RivalView v = b.rivals().get(0);
-        check("view shows the trade route at 2 of 10", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 10 && v.mood() == Mood.WARY);
+        check("view shows the trade route at 2 of 6", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 6 && v.mood() == Mood.WARY);
         check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 3);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
         for (int d = 0; d < 3; d++) tr = tr.trialPassed(d, 0).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
-        for (int d = 0; d < 10; d++) td = td.deliver(d).rival();
-        var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C);
-        check("all three won: ready to found a town", done.readyForTown() && done.won() == 3);
+        for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
+        var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 13);
+        check("all three won but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
+        var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 14);
+        check("all three won and 14 reached: ready to found a town", done.readyForTown() && done.won() == 3);
         var rec = RivalView.routesRecord(List.of(a, tr, td));
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);

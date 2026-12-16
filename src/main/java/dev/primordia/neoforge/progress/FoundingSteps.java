@@ -125,9 +125,11 @@ public final class FoundingSteps {
         Optional<Tribe> led = Tribes.ledBy(p);
         if (led.isEmpty()) return List.of();
         Tribe t = led.get();
+        var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());
         return FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
                 TribeRules.UPKEEP_PER_MEMBER * t.population(), t.starving(),
-                t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers())));
+                t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers()),
+                t.cap(Tribes.maxMembers()), t.dens(), t.peak(), board.won(), board.total()));
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {

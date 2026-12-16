@@ -5,6 +5,7 @@
     "P": "minecraft:oak_planks",
     "R": "minecraft:spruce_slab[type=top]",
     "H": "minecraft:hay_block[axis=y]",
+    "S": "minecraft:spruce_slab[type=bottom]",
     "F": "minecraft:spruce_fence",
     ".": "minecraft:air",
     "D": "primordia:painted_planks",
@@ -34,9 +35,9 @@
     ],
     [
       "     ",
-      " HHH ",
-      " HHH ",
-      " HHH ",
+      " SSS ",
+      " SHS ",
+      " SSS ",
       "     "
     ],
     [
