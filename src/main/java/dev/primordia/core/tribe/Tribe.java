@@ -149,6 +149,13 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
 
     // ---- the rest ---------------------------------------------------------------------------------------------
 
+    /** Removes up to {@code points} food (a raid, a theft), never below 0. */
+    public Tribe takeFood(int points) {
+        int left = Math.max(0, food - Math.max(0, points));
+        return new Tribe(id, chief, name, totem, copy, left, members, dens, larders, finishedHuts, freeHatched,
+                nextFreeHatch, starvingDays, foundedDay, joinCounter);
+    }
+
     public Tribe withCopy(ChiefCopy c) {
         return new Tribe(id, chief, name, totem, c, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
                 starvingDays, foundedDay, joinCounter);

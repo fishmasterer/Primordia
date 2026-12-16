@@ -50,6 +50,7 @@ public final class TribeTests {
         var s = t.storeFood(100);
         check("store stops at the cap", s.tribe().food() == 300 && s.accepted() == 50);
         check("founding food is capped too", fresh(999).food() == 300);
+        check("taking food stops at 0", t.takeFood(100).food() == 150 && t.takeFood(999).food() == 0 && t.takeFood(-5).food() == 250);
         check("hearthbound hatches cheaper", TribeRules.hatchFood(true) == 32 && TribeRules.hatchFood(false) == 40);
     }
 
