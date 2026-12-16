@@ -1,0 +1,122 @@
+package dev.primordia.core.journal;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The How-to tab's short scenes (0.17.5), after Create's Ponder: each guide page gets 3 or 4 steps that play on a
+ * strip of ground in the journal, with your own creature, a wild one or your kin, the items involved, and the key or
+ * display to use, plus one caption per step. The page's paragraphs stay one click away ("Read").
+ *
+ * <p>Pure data: the screen places each {@link Prop} at its {@link Spot} and slides an actor that moves between steps.
+ * Captions may hold {@code [key:name]} tokens, resolved like the guide's.
+ */
+public final class JournalScenes {
+    private JournalScenes() {}
+
+    /** Where a prop stands in the scene: on the ground at the left, middle or right, or floating above one. */
+    public enum Spot { LEFT, MID, RIGHT, ABOVE_LEFT, ABOVE_MID, ABOVE_RIGHT }
+
+    /**
+     * What a prop is. YOU, WILD and KIN are creatures (yours, a wild one, your kin, who share your body). ITEM is an
+     * item or block id ("primordia:nest"). GLYPH is a Tidepool sprite ("display_dance"). KEY is a key token
+     * ("stance"). BAR is a rapport-style bar filled to {@code id} (0 to 1).
+     */
+    public enum Kind { YOU, WILD, KIN, ITEM, GLYPH, KEY, BAR }
+
+    public record Prop(Kind kind, String id, Spot spot) {}
+
+    public record Step(String caption, String sub, List<Prop> props) {
+        public Step {
+            props = List.copyOf(props);
+        }
+    }
+
+    public record Scene(String page, List<Step> steps) {
+        public Scene {
+            steps = List.copyOf(steps);
+        }
+    }
+
+    private static Prop you(Spot s) { return new Prop(Kind.YOU, "", s); }
+    private static Prop wild(Spot s) { return new Prop(Kind.WILD, "", s); }
+    private static Prop kin(Spot s) { return new Prop(Kind.KIN, "", s); }
+    private static Prop item(String id, Spot s) { return new Prop(Kind.ITEM, id, s); }
+    private static Prop glyph(String id, Spot s) { return new Prop(Kind.GLYPH, id, s); }
+    private static Prop key(String id, Spot s) { return new Prop(Kind.KEY, id, s); }
+    private static Prop bar(double fill, Spot s) { return new Prop(Kind.BAR, String.valueOf(fill), s); }
+
+    private static Step step(String caption, String sub, Prop... props) { return new Step(caption, sub, List.of(props)); }
+
+    public static final List<Scene> SCENES = List.of(
+            new Scene("nest", List.of(
+                    step("Break grass for seeds.", "You need 2 seeds and 2 sticks.", item("minecraft:short_grass", Spot.MID), item("minecraft:wheat_seeds", Spot.ABOVE_MID)),
+                    step("Craft a Nest and place it.", "2 sticks and 2 seeds make one.", item("minecraft:stick", Spot.LEFT), item("minecraft:wheat_seeds", Spot.MID), item("primordia:nest", Spot.RIGHT)),
+                    step("Right-click it to hatch.", "You come out as your creature.", item("primordia:nest", Spot.MID), you(Spot.LEFT)),
+                    step("It is your home.", "You respawn here. Feed its store with food.", item("primordia:nest", Spot.MID), you(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("editor", List.of(
+                    step("Earn DNA.", "Hunt, eat right, explore, dig fossils, befriend.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT)),
+                    step("Right-click your Nest.", "The editor opens.", you(Spot.LEFT), item("primordia:nest", Spot.MID)),
+                    step("Add and paint parts, then save.", "Each new part costs DNA.", you(Spot.MID), glyph("nest_evolve", Spot.ABOVE_MID)),
+                    step("Find locked parts.", "Fossils and samples. The Parts tab says where.", item("primordia:fossil", Spot.LEFT), item("primordia:genetic_sample", Spot.RIGHT), you(Spot.MID)))),
+            new Scene("diet", List.of(
+                    step("Your mouth sets your diet.", "Plants, meat, or both for omnivores.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), item("minecraft:beef", Spot.RIGHT)),
+                    step("Eat the right food.", "It fills you up and pays DNA.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.MID), glyph("gem_dna", Spot.ABOVE_LEFT)),
+                    step("Herbivores can graze.", "Sneak close to a plant-eating herd.", you(Spot.LEFT), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
+                    step("Stay a while.", "The herd takes you in as a friend.", you(Spot.MID), wild(Spot.RIGHT), bar(0.8, Spot.ABOVE_RIGHT)))),
+            new Scene("abilities", List.of(
+                    step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
+                    step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
+                    step("[key:ability2] roars.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
+                    step("Check your abilities.", "Press [key:status] for stats and cooldowns.", you(Spot.MID), key("status", Spot.ABOVE_MID)))),
+            new Scene("social", List.of(
+                    step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
+                    step("It shows what it wants.", "Answer with that display, or its favourite food.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
+                    step("Good answers fill rapport.", "Fill it to befriend. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
+            new Scene("pack", List.of(
+                    step("Friends follow you.", "2 at first, up to 5 as you level.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),
+                    step("Give orders with a Bone Whistle.", "Follow, stay, hunt or gather.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("A full pack waits at the Nest.", "Sneak and right-click the Nest to call one out.", item("primordia:nest", Spot.MID), wild(Spot.RIGHT), you(Spot.LEFT)),
+                    step("Revive a downed packmate.", "Feed it within 30 seconds.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:apple", Spot.ABOVE_MID)))),
+            new Scene("team", List.of(
+                    step("Craft a Kinship Charm.", "A bone, string and a gold nugget.", item("minecraft:bone", Spot.LEFT), item("minecraft:string", Spot.MID), item("primordia:kinship_charm", Spot.RIGHT)),
+                    step("Use it on another player.", "They use theirs on you to accept.", you(Spot.LEFT), item("primordia:kinship_charm", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Share a Nest and a pack.", "Press [key:team] to see your team.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("team", Spot.ABOVE_MID)))),
+            new Scene("tribe", List.of(
+                    step("Gather for a Totem.", "3 stripped logs, 2 bone blocks, 2 feathers.", item("minecraft:stripped_oak_log", Spot.LEFT), item("minecraft:bone_block", Spot.MID), item("minecraft:feather", Spot.RIGHT)),
+                    step("Add a Species Card and craft it.", "Paper and an ink sac make the card.", item("primordia:species_card", Spot.LEFT), item("primordia:totem", Spot.RIGHT)),
+                    step("Place it near your Nest and use it.", "Founding costs 300 DNA.", item("primordia:nest", Spot.LEFT), item("primordia:totem", Spot.MID), you(Spot.RIGHT)),
+                    step("Your first kin hatch.", "4 of them, free, with your body.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
+            new Scene("kin", List.of(
+                    step("Feed the Totem.", "Everyone eats each day. Hungry kin leave.", item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Set roles on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
+                    step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
+            new Scene("huts", List.of(
+                    step("Plan a hut at the Totem.", "You get a Hut Stake.", item("primordia:totem", Spot.LEFT), item("primordia:hut_stake", Spot.RIGHT)),
+                    step("Stake it on your land.", "It takes some food to start.", you(Spot.LEFT), item("primordia:hut_stake", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID)),
+                    step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
+                    step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("rivals", List.of(
+                    step("Rival tribes live nearby.", "More come out at 8 members.", kin(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Win each your own way.", "Raid it, trade with it, or beat its trials.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:emerald", Spot.ABOVE_MID)),
+                    step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
+            new Scene("journal", List.of(
+                    step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
+                    step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
+                    step("Species: everyone you met.", "Track one to follow its herd.", wild(Spot.MID), glyph("rapport", Spot.ABOVE_MID)))));
+
+    public static Optional<Scene> forPage(String pageId) {
+        for (Scene s : SCENES) if (s.page().equals(pageId)) return Optional.of(s);
+        return Optional.empty();
+    }
+
+    /** Every item id the scenes use, for the tests. */
+    public static List<String> itemIds() {
+        List<String> out = new ArrayList<>();
+        for (Scene s : SCENES) for (Step st : s.steps()) for (Prop p : st.props()) if (p.kind() == Kind.ITEM) out.add(p.id());
+        return out;
+    }
+}

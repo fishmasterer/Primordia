@@ -113,6 +113,15 @@ public final class JournalGameTests {
     }
 
     @GameTest(template = "floor", batch = "journal")
+    public static void howToScenesUseRealItems(GameTestHelper helper) {
+        for (String id : dev.primordia.core.journal.JournalScenes.itemIds()) {
+            var rl = net.minecraft.resources.ResourceLocation.parse(id);
+            helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.ITEM.containsKey(rl), "Scene item exists: " + id);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "journal")
     public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         // Since 0.17.2 joining unhatched already gives it (Onboarding), so hatching later doesn't give a second.

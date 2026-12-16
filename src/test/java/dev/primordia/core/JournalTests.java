@@ -32,6 +32,7 @@ public final class JournalTests {
         goalPlaceSaysWhere();
         youPageKeysExist();
         catalogueShowsOnlyWhatYouKnow();
+        everyLessonHasAScene();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -277,6 +278,43 @@ public final class JournalTests {
         check("species in the met list", new JournalPages.Snapshot(List.of(new JournalPages.SpeciesRow("a", "Plains grazer", 10,
                 Reputation.band(10), 1, 0, 3)), List.of(), List.of(), JournalPages.progress(Journal.EMPTY, 0, Map.of(), List.of(), Set.of()))
                 .met("a").isPresent());
+    }
+
+    static void everyLessonHasAScene() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        var scenes = dev.primordia.core.journal.JournalScenes.SCENES;
+        for (var page : dev.primordia.core.journal.JournalGuide.PAGES)
+            check("page " + page.id() + " has a scene", dev.primordia.core.journal.JournalScenes.forPage(page.id()).isPresent());
+        check("tribe lessons are in the guide", List.of("tribe", "kin", "huts", "rivals").stream().allMatch(id ->
+                dev.primordia.core.journal.JournalGuide.PAGES.stream().anyMatch(p -> p.id().equals(id))));
+        java.util.Set<String> keys = new java.util.HashSet<>(dev.primordia.core.journal.JournalGuide.KEYS);
+        keys.add("sneak");
+        for (var sc : scenes) {
+            check("scene " + sc.page() + " has 3 or 4 steps", sc.steps().size() >= 3 && sc.steps().size() <= 4);
+            for (int i = 0; i < sc.steps().size(); i++) {
+                var st = sc.steps().get(i);
+                check("scene " + sc.page() + "." + i + " has props", !st.props().isEmpty());
+                for (String part : List.of("caption", "sub")) {
+                    String text = part.equals("caption") ? st.caption() : st.sub();
+                    String entry = "\"primordia.ui.journal.scene." + sc.page() + "." + i + "." + part + "\": \"" + text.replace("\"", "\\\"") + "\"";
+                    check("lang matches scene " + sc.page() + "." + i + "." + part, lang.contains(entry));
+                    for (String k : dev.primordia.core.journal.JournalGuide.keysIn(text)) check("scene key " + k, keys.contains(k));
+                }
+                for (var p : st.props()) {
+                    if (p.kind() == dev.primordia.core.journal.JournalScenes.Kind.KEY) check("scene key prop " + p.id(), keys.contains(p.id()));
+                    if (p.kind() == dev.primordia.core.journal.JournalScenes.Kind.GLYPH) check("glyph sprite " + p.id(), java.nio.file.Files.exists(
+                            java.nio.file.Path.of("src/main/resources/assets/primordia/textures/gui/sprites/tidepool/" + p.id() + ".png")));
+                    if (p.kind() == dev.primordia.core.journal.JournalScenes.Kind.BAR) check("bar fill " + p.id(), Double.parseDouble(p.id()) <= 1);
+                }
+            }
+        }
+        for (String k : List.of("read", "watch", "replay")) check("lang has scene." + k, lang.contains("\"primordia.ui.journal.scene." + k + "\""));
     }
 
     static void near(String name, double actual, double expected) {
