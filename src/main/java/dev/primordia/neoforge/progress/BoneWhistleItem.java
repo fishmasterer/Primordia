@@ -63,6 +63,19 @@ public class BoneWhistleItem extends Item {
         // The client can't tell a tribe member's owner (that check is server-only), and a PASS there falls through to
         // use(), which ordered everyone in range (0.16.0 playtest). Clicking any creature is about that creature.
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && !c.isDowned()) {
+            // A tribe member: pick it to follow you, or let it go back to its role (Spore's tribal stage selection).
+            var tribe = dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c)
+                    .filter(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t));
+            if (tribe.isPresent()) {
+                boolean now = dev.primordia.neoforge.tribe.TribeGoals.toggleFollow(sp, c);
+                sp.displayClientMessage(Component.literal(c.getName().getString() + (now ? ": follows you" : ": back to work"))
+                        .withStyle(ChatFormatting.GOLD), true);
+                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS,
+                        0.8f, now ? 1.2f : 0.8f);
+                return InteractionResult.CONSUME;
+            }
+        }
         if (!c.isOwnedBy(player) || c.isDowned()) return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
             // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
@@ -97,7 +110,8 @@ public class BoneWhistleItem extends Item {
         lines.add(Component.literal("Follow → Stay → Hunt").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Work → Rally → Defend").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("Work → Rally → Defend (Rally: the whole tribe follows you)").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("Right-click a tribe member: it follows you (again: back to work)").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Builder → Gatherer → Guard → none").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

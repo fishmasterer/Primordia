@@ -7,8 +7,17 @@ import java.util.UUID;
  *
  * @param order the work order's id ({@code dev.primordia.core.work.WorkOrder})
  */
-public record HutPlan(HutKind kind, UUID order, boolean done) {
+public record HutPlan(HutKind kind, UUID order, boolean done, boolean repairing) {
+    public HutPlan(HutKind kind, UUID order, boolean done) {
+        this(kind, order, done, false);
+    }
+
     public HutPlan finished() {
-        return new HutPlan(kind, order, true);
+        return new HutPlan(kind, order, true, false);
+    }
+
+    /** Badly damaged: its bonuses stop until the builders put it back ({@code repairing} skips the first-build DNA). */
+    public HutPlan damaged() {
+        return new HutPlan(kind, order, false, true);
     }
 }

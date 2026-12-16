@@ -78,7 +78,7 @@ public final class Primordia {
                     .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10).build("spit"));
 
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
-            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS).noOcclusion()));
+            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f, 1200.0f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -157,7 +157,7 @@ public final class Primordia {
     /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
     public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
             () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
-                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 6.0f).sound(SoundType.WOOD)
+                    .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 1200.0f).sound(SoundType.WOOD)
                     .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
 
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,

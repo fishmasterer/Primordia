@@ -71,6 +71,22 @@ public class NestBlockEntity extends BlockEntity {
         return added;
     }
 
+    /** Food points one dropped bread carries: bread's own 5 hunger. */
+    public static final int POINTS_PER_BREAD = 5;
+
+    /** The Nest is gone: its stored food drops as bread, one per {@link #POINTS_PER_BREAD} points, rounded up. */
+    public void dropFood() {
+        if (level == null || level.isClientSide || food <= 0) return;
+        int bread = (food + POINTS_PER_BREAD - 1) / POINTS_PER_BREAD;
+        food = 0;
+        while (bread > 0) {
+            int n = Math.min(64, bread);
+            bread -= n;
+            net.minecraft.world.Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, n));
+        }
+    }
+
     /** Takes up to {@code points} food from the store (a raid); returns how much was taken. */
     public int takeFood(int points) {
         int taken = Math.max(0, Math.min(points, food));

@@ -177,6 +177,13 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
                 larders + (k == HutKind.LARDER ? 1 : 0), finishedHuts + 1, freeHatched, nextFreeHatch, starvingDays, foundedDay, joinCounter);
     }
 
+    /** A finished hut was wrecked: its bonus (den room, larder store, claim count) stops until it is repaired. */
+    public Tribe withHutLost(HutKind k) {
+        return new Tribe(id, chief, name, totem, copy, food, members, Math.max(0, dens - (k == HutKind.DEN ? 1 : 0)),
+                Math.max(0, larders - (k == HutKind.LARDER ? 1 : 0)), Math.max(0, finishedHuts - 1), freeHatched, nextFreeHatch,
+                starvingDays, foundedDay, joinCounter);
+    }
+
     /** The tribe after paying food (never below 0). */
     public Tribe spendFood(int points) {
         return with(Math.max(0, food - points), members, freeHatched, nextFreeHatch, starvingDays);

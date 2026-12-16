@@ -130,11 +130,14 @@ public final class Rivals {
     // ---- appearing and camps ----------------------------------------------------------------------------------
 
     static void check(MinecraftServer server) {
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS)) return;
         RivalSavedData data = RivalSavedData.get(server);
         long now = server.overworld().getGameTime();
+        boolean tradeHour = WorldClock.dayTime(server) % 24000 >= RivalRules.TRADER_LEAVES;
         for (Tribe t : TribeSavedData.get(server).all()) {
             appear(server, t);
             handCompasses(server, t);
+            if (tradeHour) traderRuns(server, t);
         }
         for (RivalTribe r : data.all()) {
             RivalTribe next = r.tick(now);
@@ -186,9 +189,86 @@ public final class Rivals {
      */
     static final String CAMP_BLUEPRINT = "primordia:rival_camp";
 
+    /** A camp site: fit to build on, unfit (sea, river, someone's build, another camp), or not loaded enough to tell. */
+    public enum Site { GOOD, BAD, UNKNOWN }
+
+    /** The camp's half-width (the blueprint is 9 by 9) and how close two camps may be. */
+    static final int CAMP_HALF = 4, CAMP_SPACING = 24;
+
+    static boolean wetBiome(Holder<Biome> b) {
+        return b.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || b.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN)
+                || b.is(net.minecraft.tags.BiomeTags.IS_RIVER);
+    }
+
+    /** Blocks that mean someone built here: no camp is stamped over them. */
+    public static boolean built(ServerLevel level, BlockPos pos) {
+        if (level.getBlockEntity(pos) != null) return true;
+        var s = level.getBlockState(pos);
+        return s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOOL)
+                || s.is(net.minecraft.tags.BlockTags.DOORS) || s.is(net.minecraft.tags.BlockTags.FENCES)
+                || s.is(net.minecraft.tags.BlockTags.WALLS) || s.is(net.minecraft.tags.BlockTags.SLABS)
+                || s.is(net.minecraft.tags.BlockTags.STAIRS) || s.is(net.minecraft.tags.BlockTags.RAILS)
+                || s.is(net.minecraft.tags.BlockTags.CROPS) || s.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)
+                || s.is(Blocks.FARMLAND) || s.is(Blocks.COBBLESTONE) || s.is(Blocks.BRICKS) || s.is(Blocks.TORCH)
+                || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.DIRT_PATH);
+    }
+
+    public static Site site(MinecraftServer server, ServerLevel level, RivalTribe r, int x, int z) {
+        if (wetBiome(level.getBiome(new BlockPos(x, 64, z)))) return Site.BAD;
+        for (RivalTribe o : RivalSavedData.get(server).all())
+            if (!o.id().equals(r.id()) && o.camp().dim().equals(r.camp().dim())
+                    && Math.abs(o.camp().x() - x) < CAMP_SPACING && Math.abs(o.camp().z() - z) < CAMP_SPACING) return Site.BAD;
+        if (Tribes.reservedBy(server, dev.primordia.core.claim.ChunkRef.ofBlock(r.camp().dim(), x, z))
+                .filter(c -> !c.id().equals(r.id())).isPresent()) return Site.BAD;
+        for (int dx = -CAMP_HALF; dx <= CAMP_HALF; dx += 2 * CAMP_HALF)
+            for (int dz = -CAMP_HALF; dz <= CAMP_HALF; dz += 2 * CAMP_HALF)
+                if (!level.hasChunkAt(new BlockPos(x + dx, 0, z + dz))) return Site.UNKNOWN;
+        int wet = 0;
+        for (int dx = -CAMP_HALF; dx <= CAMP_HALF; dx++)
+            for (int dz = -CAMP_HALF; dz <= CAMP_HALF; dz++) {
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x + dx, z + dz);
+                BlockPos ground = new BlockPos(x + dx, y - 1, z + dz);
+                if (!level.getFluidState(ground).isEmpty()) wet++;
+                for (int dy = -1; dy <= 5; dy++) if (built(level, ground.above(dy))) return Site.BAD;
+            }
+        return wet > 8 ? Site.BAD : Site.GOOD;
+    }
+
+    /**
+     * Another spot for an unfit camp: the same distance from the tribe's Totem, stepped round the ring. A loaded fitting
+     * spot wins; otherwise the first not yet loaded that isn't sea, to be checked when someone comes near.
+     */
+    static Optional<int[]> betterSite(MinecraftServer server, ServerLevel level, RivalTribe r) {
+        Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe());
+        if (t.isEmpty()) return Optional.empty();
+        double cx = t.get().totem().x(), cz = t.get().totem().z();
+        double d = Math.hypot(r.camp().x() - cx, r.camp().z() - cz), a0 = Math.atan2(r.camp().z() - cz, r.camp().x() - cx);
+        int[] unknown = null;
+        for (int k = 1; k <= 12; k++)
+            for (int sign = -1; sign <= 1; sign += 2) {
+                double a = a0 + sign * k * Math.PI / 18;
+                int x = (int) Math.round(cx + Math.cos(a) * d), z = (int) Math.round(cz + Math.sin(a) * d);
+                Site s = site(server, level, r, x, z);
+                if (s == Site.GOOD) return Optional.of(new int[]{x, z});
+                if (s == Site.UNKNOWN && unknown == null) unknown = new int[]{x, z};
+            }
+        return Optional.ofNullable(unknown);
+    }
+
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
         ServerLevel level = levelOf(server, r.camp().dim());
         if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
+        Site here = site(server, level, r, r.camp().x(), r.camp().z());
+        if (here == Site.UNKNOWN) return r;
+        if (here == Site.BAD) {
+            // MineColonies and Minecraft's own villages only build on fitting ground: try spots round the same ring.
+            Optional<int[]> better = betterSite(server, level, r);
+            if (better.isEmpty()) return r; // nowhere fits yet; look again later
+            int[] xz = better.get();
+            RivalTribe moved = r.movedTo(xz[0], xz[1]);
+            return level.hasChunkAt(new BlockPos(xz[0], 0, xz[1])) && site(server, level, moved, xz[0], xz[1]) == Site.GOOD
+                    ? buildCamp(server, moved) : moved;
+        }
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, r.camp().x(), r.camp().z());
         BlockPos at = new BlockPos(r.camp().x(), y, r.camp().z());
         var camp = dev.primordia.neoforge.work.Blueprints.get(CAMP_BLUEPRINT);
@@ -218,10 +298,67 @@ public final class Rivals {
 
     // ---- the routes -------------------------------------------------------------------------------------------
 
-    /** A Trader brought today's ask. Hook for the Trader role. */
-    public static void deliver(MinecraftServer server, UUID rival) {
-        RivalSavedData.get(server).get(rival).ifPresent(r ->
-                apply(server, r, r.deliver(WorldClock.day(server)), "Your traders became allies of the " + r.name() + "."));
+    /** Today's ask arrived (a Trader's run or the chief's own hands). Returns whether it counted as today's delivery. */
+    public static boolean deliver(MinecraftServer server, UUID rival) {
+        Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
+        if (found.isEmpty()) return false;
+        RivalTribe r = found.get();
+        RivalTribe.Outcome o = r.deliver(WorldClock.day(server));
+        apply(server, r, o, "Your traders became allies of the " + r.name() + ".");
+        return o.rival() != r;
+    }
+
+    /**
+     * The day's Trader runs: with a Larder, each Trader carries {@link RivalRules#DELIVERY_FOOD} food from the store to
+     * one rival that hasn't had today's delivery, the route furthest along first. Hostile rivals are skipped.
+     */
+    public static void traderRuns(MinecraftServer server, Tribe t) {
+        int traders = 0;
+        for (var m : t.members()) if (m.role().equals(dev.primordia.core.sim.Roles.TRADER)) traders++;
+        if (!RivalTribe.canTrade(t.larders(), traders)) return;
+        long day = WorldClock.day(server);
+        List<RivalTribe> open = new ArrayList<>();
+        for (RivalTribe r : of(server, t.id()))
+            if (!r.won() && r.trade().lastDay() != day && !RivalRules.raids(meter(server, r))) open.add(r);
+        open.sort(java.util.Comparator.comparingInt((RivalTribe r) -> -r.trade().deliveries()));
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        for (int i = 0; i < Math.min(traders, open.size()); i++) {
+            RivalTribe r = open.get(i);
+            int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
+            if (have < RivalRules.DELIVERY_FOOD) {
+                if (chief != null) chief.sendSystemMessage(Component.literal("Your Traders need " + RivalRules.DELIVERY_FOOD
+                        + " food in the store to visit the " + r.name() + ".").withStyle(ChatFormatting.GRAY));
+                return;
+            }
+            Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
+            if (deliver(server, r.id()) && chief != null) {
+                RivalTribe now = RivalSavedData.get(server).get(r.id()).orElse(r);
+                if (!now.won()) chief.sendSystemMessage(Component.literal("Your Trader brought " + r.askToday(day).name().toLowerCase()
+                        + " to the " + r.name() + " (" + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + ").")
+                        .withStyle(ChatFormatting.GRAY));
+            }
+        }
+    }
+
+    /**
+     * Whether {@code stack} is what the rival asks for today, so the chief can carry the day's delivery by hand (once a
+     * day, the same count as a Trader's run). Spore's tribal stage wins friends with gifts; here the right gift is trade.
+     */
+    public static boolean isAsk(RivalRules.Ask ask, ItemStack stack) {
+        if (stack.isEmpty()) return false;
+        String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return switch (ask) {
+            case MEAT -> stack.is(net.minecraft.tags.ItemTags.MEAT);
+            case FISH -> stack.is(net.minecraft.tags.ItemTags.FISHES);
+            case BERRIES -> id.equals("sweet_berries") || id.equals("glow_berries");
+            case CROPS -> stack.is(net.minecraft.world.item.Items.WHEAT) || stack.is(net.minecraft.world.item.Items.CARROT)
+                    || stack.is(net.minecraft.world.item.Items.POTATO) || stack.is(net.minecraft.world.item.Items.BEETROOT)
+                    || stack.is(net.minecraft.world.item.Items.MELON_SLICE) || stack.is(net.minecraft.world.item.Items.BREAD);
+            case WOOD -> stack.is(net.minecraft.tags.ItemTags.LOGS) || stack.is(net.minecraft.tags.ItemTags.PLANKS);
+            case STONE -> stack.is(net.minecraft.tags.ItemTags.STONE_TOOL_MATERIALS) || stack.is(net.minecraft.world.item.Items.STONE);
+            case WOOL -> stack.is(net.minecraft.tags.ItemTags.WOOL);
+            case BONES -> stack.is(net.minecraft.world.item.Items.BONE) || stack.is(net.minecraft.world.item.Items.BONE_MEAL);
+        };
     }
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
@@ -293,6 +430,16 @@ public final class Rivals {
             return true;
         }
         if (RivalTrials.offer(p, r, held)) return true;
+        long today = WorldClock.day(p.server);
+        if (isAsk(r.askToday(today), held) && r.trade().lastDay() != today) {
+            held.shrink(1);
+            deliver(p.server, r.id());
+            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
+            if (!now.won()) p.displayClientMessage(Component.literal("The " + r.name() + " takes today's trade ("
+                    + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back tomorrow."), true);
+            return true;
+        }
         FoodProperties food = held.get(DataComponents.FOOD);
         if (food != null) {
             held.shrink(1);

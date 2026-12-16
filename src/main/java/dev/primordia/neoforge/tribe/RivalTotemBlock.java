@@ -37,9 +37,14 @@ public final class RivalTotemBlock extends Block {
         return player instanceof ServerPlayer sp && Rivals.use(sp, pos, ItemStack.EMPTY) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 
+    /**
+     * However the Totem goes (a player's blow, a command, any mod), the rival's record sees it fall, so the raid route
+     * never sticks with a Totem that is gone (0.16.4). Explosions can't break it: the block is blast-proof, so a stray
+     * creeper or an outsider's TNT can't win a rival for anyone.
+     */
     @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (level instanceof ServerLevel sl && player instanceof ServerPlayer sp) Rivals.totemBroken(sl, pos, sp);
-        return super.playerWillDestroy(level, pos, state, player);
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        if (!state.is(newState.getBlock()) && level instanceof ServerLevel sl) Rivals.totemBroken(sl, pos, null);
+        super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

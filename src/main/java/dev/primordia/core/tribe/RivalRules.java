@@ -29,6 +29,13 @@ public final class RivalRules {
     public static final int ALLY_DELIVERIES = 10, MISSED_DAYS_TO_SLIP = 2;
     /** Food points a day a won trade route adds to the tribe. */
     public static final int ROUTE_FOOD_PER_DAY = 15;
+    /**
+     * Food points a Trader takes from the tribe's store for one day's delivery. Traders set out once the day is
+     * {@link #TRADER_LEAVES} ticks old, one rival each, and never to a hostile one (Civilization's trade caravans: a
+     * route costs goods, and you can't trade with someone you're at war with).
+     */
+    public static final int DELIVERY_FOOD = 10;
+    public static final long TRADER_LEAVES = 6000;
     /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES }
 

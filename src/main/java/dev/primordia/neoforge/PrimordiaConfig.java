@@ -16,6 +16,9 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
+    public static final ModConfigSpec.BooleanValue RAIDS;
+    public static final ModConfigSpec.BooleanValue RIVALS;
+    public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -35,7 +38,33 @@ public final class PrimordiaConfig {
                 .define("roamingGiants", true);
         NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
                 "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
+        RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
+                .define("raids", true);
+        RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
+        LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
+                .define("landClaims", true);
         SPEC = b.build();
+    }
+
+    /**
+     * Whether hostile events (raids, giants) may happen in this world: not on Peaceful, and not with the vanilla
+     * {@code doMobSpawning} rule off, so the mod follows the same switches as Minecraft's own monsters and pillager raids.
+     */
+    public static boolean hostileAllowed(net.minecraft.server.MinecraftServer server) {
+        return server.getWorldData().getDifficulty() != net.minecraft.world.Difficulty.PEACEFUL
+                && server.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+    }
+
+    /**
+     * Raid size for the world's difficulty, as Minecraft's pillager raids send fewer waves on Easy and more on Hard:
+     * one fewer raider on Easy, one more on Hard, never under one.
+     */
+    public static int raidSizeFor(net.minecraft.server.MinecraftServer server, int normal) {
+        return Math.max(1, switch (server.getWorldData().getDifficulty()) {
+            case EASY -> normal - 1;
+            case HARD -> normal + 1;
+            default -> normal;
+        });
     }
 
     /** Reads a value, falling back to its default before the config is loaded (e.g. very early, or in tests). */

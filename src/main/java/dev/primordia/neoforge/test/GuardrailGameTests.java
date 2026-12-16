@@ -1,0 +1,166 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.TribeGoals;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** 0.16.4: the three rival routes all finish, and the guardrails from the review (Totem, Nest, downed logout, follow). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class GuardrailGameTests {
+    private GuardrailGameTests() {}
+
+    /** A tribe with a Larder, one Trader and {@code food} in store. */
+    private static Tribe tradingTribe(GameTestHelper helper, int food) {
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        Tribe t = Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Trade Tribe",
+                new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, 0, 0);
+        List<TribeMember> list = List.of(new TribeMember(UUID.randomUUID(), TribeMember.Kind.KIN, Roles.TRADER, 0));
+        t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), food, list, 1, 1, 1, t.freeHatched(),
+                t.nextFreeHatch(), 0, t.foundedDay(), 1);
+        TribeSavedData.get(helper.getLevel().getServer()).put(t);
+        return t;
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void traderCarriesOneDeliveryADay(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tradingTribe(helper, 50);
+        RivalTribe r = Rivals.appear(server, t).get(0);
+        Rivals.traderRuns(server, t);
+        RivalTribe after = RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(after.trade().deliveries() == 1, "one delivery, had " + after.trade().deliveries());
+        int food = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.assertTrue(food == 50 - RivalRules.DELIVERY_FOOD, "the run cost food, store " + food);
+        Rivals.traderRuns(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one a day");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food, "no second charge");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void noTraderNoFoodNoRun(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tradingTribe(helper, RivalRules.DELIVERY_FOOD - 1);
+        RivalTribe r = Rivals.appear(server, t).get(0);
+        Rivals.traderRuns(server, t);
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 0, "an empty store sends nobody");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void handCarriedAskCountsOnceADay(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        helper.assertTrue(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.BEEF)), "beef is meat");
+        helper.assertTrue(Rivals.isAsk(RivalRules.Ask.WOOD, new ItemStack(Items.OAK_LOG)), "a log is wood");
+        helper.assertFalse(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.WHEAT)), "wheat isn't meat");
+        RivalTribe r = Rivals.appear(server, tradingTribe(helper, 0)).get(0);
+        helper.assertTrue(Rivals.deliver(server, r.id()), "first delivery today counts");
+        helper.assertFalse(Rivals.deliver(server, r.id()), "a second one today doesn't");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void tenDeliveriesWinTheTradeRoute(GameTestHelper helper) {
+        RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
+                new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
+        RivalTribe.Outcome o = null;
+        for (int day = 1; day <= RivalRules.ALLY_DELIVERIES; day++) { o = r.deliver(day); r = o.rival(); }
+        helper.assertTrue(r.wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "trade route won");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void anyRemovalOfTheRivalTotemCounts(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tradingTribe(helper, 0);
+        BlockPos camp = new BlockPos(3, 1, 3), abs = helper.absolutePos(camp);
+        RivalTribe r = Rivals.appear(server, t).get(0);
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
+                new Tribe.Totem(t.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), r.members(), r.size(), r.food(),
+                true, 0, 0, null, null, null, null);
+        RivalSavedData.get(server).put(r);
+        helper.setBlock(camp, Primordia.RIVAL_TOTEM.get());
+        helper.assertTrue(Primordia.RIVAL_TOTEM.get().getExplosionResistance() >= 1200, "blast-proof");
+        helper.setBlock(camp, Blocks.AIR); // as /setblock or another mod would
+        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().totemStanding(), "the record sees it fall");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void campsAvoidBuilds(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos p = helper.absolutePos(new BlockPos(2, 1, 2));
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.OAK_PLANKS);
+        helper.assertTrue(Rivals.built(level, p), "planks are a build");
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.CHEST);
+        helper.assertTrue(Rivals.built(level, p), "a chest is a build");
+        helper.setBlock(new BlockPos(2, 1, 2), Blocks.GRASS_BLOCK);
+        helper.assertFalse(Rivals.built(level, p), "grass is ground");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void brokenNestDropsItselfAndItsFood(GameTestHelper helper) {
+        BlockPos rel = new BlockPos(2, 1, 2);
+        helper.setBlock(rel, Primordia.NEST.get());
+        var nest = (NestBlockEntity) helper.getBlockEntity(rel);
+        nest.addFood(12);
+        helper.getLevel().destroyBlock(helper.absolutePos(rel), true);
+        var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(rel)).inflate(2));
+        int bread = drops.stream().filter(e -> e.getItem().is(Items.BREAD)).mapToInt(e -> e.getItem().getCount()).sum();
+        boolean nestItem = drops.stream().anyMatch(e -> e.getItem().is(Primordia.NEST_ITEM.get()));
+        helper.assertTrue(bread == 3, "12 food spills as 3 bread, saw " + bread);
+        helper.assertTrue(nestItem, "the Nest drops itself");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void loggingOutWhileDownedIsADeath(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        Forms.knockDownForTest(p);
+        Forms.loggedOutForTest(p);
+        helper.assertFalse(Forms.isDowned(p), "no longer downed");
+        Forms.loggedInForTest(p);
+        helper.assertTrue(p.isDeadOrDying(), "comes back dead");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void pickingAMemberTogglesFollowing(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        helper.assertTrue(TribeGoals.toggleFollow(p, c) && TribeGoals.follows(c), "picked: follows");
+        helper.assertFalse(TribeGoals.toggleFollow(p, c) || TribeGoals.follows(c), "picked again: back to work");
+        helper.succeed();
+    }
+}
