@@ -59,6 +59,7 @@ public final class DriftFood {
         NeoForge.EVENT_BUS.addListener(DriftFood::hurt);
         NeoForge.EVENT_BUS.addListener(DriftFood::died);
         FeedingSpot.register();
+        SeaDefence.register();
     }
 
     private static void tick(PlayerTickEvent.Post e) {
@@ -68,6 +69,7 @@ public final class DriftFood {
         if (p.tickCount % FeedingSpot.TICKS == 0) FeedingSpot.tick(p);
         if (p.tickCount % POPULATE_TICKS == 0) MicroSwimmer.populate(p);
         if (p.tickCount % 20 == 0) TidePool.giantsSnap(p);
+        if (p.tickCount % 20 == 10) SeaDefence.poison(p);
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------
@@ -99,7 +101,7 @@ public final class DriftFood {
         // Spawnling far above the seabed (a deep or wide ocean) always has a few bits within reach.
         int plantBits = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4), m -> !m.isMeat()).size();
         if (rng.nextDouble() >= FeedingSpots.planktonChance(plantBits)) return;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 8; i++) {
             BlockPos b = at.offset(rng.nextInt(9) - 4, rng.nextInt(3) - 1, rng.nextInt(9) - 4);
             if (!level.getFluidState(b).is(FluidTags.WATER)) continue;
             spawn(level, Vec3.atCenterOf(b).add(rng.nextDouble() * 0.6 - 0.3, rng.nextDouble() * 0.6 - 0.3, rng.nextDouble() * 0.6 - 0.3), false);
