@@ -48,7 +48,7 @@ public final class ClientJournal {
             case "ability1" -> PlayerFormClient.ABILITY[0];
             case "ability2" -> PlayerFormClient.ABILITY[1];
             case "ability3" -> PlayerFormClient.ABILITY[2];
-            case "display4" -> PlayerFormClient.GLOW;
+            case "ability4", "display4" -> PlayerFormClient.GLOW;
             default -> null;
         };
         return k == null ? token : k.getTranslatedKeyMessage().getString();

@@ -834,7 +834,64 @@ def arm_grasper():
     return p.build(32)
 
 
-ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, eyes_compound, eyes_glow, eyes_stalk,
+def mouth_spitter():
+    """A spitter: a short, round snout ending in a pursed tube of a spout with a dark bore, over a small jaw and a
+    swollen, spotted spit sac under the throat. Bite: the sac squeezes up as the spout kicks; idle: a slow swallow."""
+    p = Part("mouth_spitter")
+    p.bone("jaw", pivot=(0, 0, 1))
+    p.bone("spout", pivot=(0, 1.5, -5))
+    p.bone("sac", parent="jaw", pivot=(0, -2, 0))
+
+    def snout(face, x, y, fw, fh):
+        if face == "up":
+            if y == fh - 1:
+                return grey(HI)
+            if y == 1 and x in (1, fw - 2):
+                return grey(DEEP)  # nostrils
+        if face == "north":
+            return grey(LIGHT if y == 0 else MID)
+        if face == "down":
+            return fix(MOUTH)
+        return None
+
+    def spout(face, x, y, fw, fh):
+        if face == "north":
+            if 0 < x < fw - 1 and 0 < y < fh - 1:
+                return fix(MOUTH_DEEP)  # the bore
+            return grey(HI if y == 0 else LIGHT, DETAIL)  # the pursed rim
+        if face in ("up", "east", "west"):
+            return grey(LIGHT if (x + y) % 3 else MID, DETAIL)  # ringed lips
+        if face == "down":
+            return grey(SHADOW, DETAIL)
+        return None
+
+    def jaw(face, x, y, fw, fh):
+        if face == "up":
+            return fix(MOUTH_DEEP if y < 2 else MOUTH)
+        if face in ("north", "east", "west"):
+            return grey(MID if y == 0 else SHADOW, ACCENT)
+        return None
+
+    def sac(face, x, y, fw, fh):
+        # A swollen throat sac with pale spots.
+        if (x * 3 + y * 5) % 7 == 0:
+            return grey(HI, DETAIL)
+        if face == "down":
+            return grey(SHADOW, ACCENT)
+        return grey(MID if y == 0 else SHADOW, ACCENT)
+
+    p.box("socket", [-3.5, 0, -5], [7, 3, 6], shade(BASE, override=snout))
+    p.box("spout", [-1.5, 0, -8], [3, 3, 3], shade(DETAIL, override=spout))
+    p.box("jaw", [-3, -2, -4], [6, 2, 5], shade(ACCENT, override=jaw))
+    p.box("sac", [-2.5, -5, -3], [5, 3, 4], shade(ACCENT, override=sac))
+    p.clip("bite", 1.0, {"spout": [(0, deg(0)), (0.25, deg(8)), (0.4, deg(-14)), (0.6, deg(0)), (1, deg(0))],
+                         "sac": [(0, deg(0)), (0.25, deg(-12)), (0.4, deg(10)), (0.6, deg(0)), (1, deg(0))],
+                         "jaw": [(0, deg(0)), (0.3, deg(-8)), (0.5, deg(0)), (1, deg(0))]})
+    p.clip("idle", 2.0, {"sac": [(0, deg(0)), (0.6, deg(-8)), (1.0, deg(-8)), (1.6, deg(0)), (2.0, deg(0))]})
+    return p.build(32)
+
+
+ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, eyes_compound, eyes_glow, eyes_stalk,
        detail_horns, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
 
 if __name__ == "__main__":

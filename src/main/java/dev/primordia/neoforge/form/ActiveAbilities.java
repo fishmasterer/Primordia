@@ -34,7 +34,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server side of the ability keys: Lunge (Z), Roar (X) and Dash (C). Numbers live in {@link CombatRules}.
+ * Server side of the ability keys: Lunge (Z), Roar (X), Dash (C) and Spit (G). Numbers live in {@link CombatRules}.
  * Each use plays a vanilla sound and particles, and big moments shake the screen of the players involved.
  */
 public final class ActiveAbilities {
@@ -51,6 +51,7 @@ public final class ActiveAbilities {
         effect(ActiveAbility.LUNGE.effect, ActiveAbilities::lunge);
         effect(ActiveAbility.ROAR.effect, (p, now) -> roar(p));
         effect(ActiveAbility.DASH.effect, ActiveAbilities::dash);
+        effect(ActiveAbility.SPIT.effect, (p, now) -> spit(p));
     }
 
     /** Adds a coded effect that ability files can name. Call during mod construction, before data loads. */
@@ -233,6 +234,15 @@ public final class ActiveAbilities {
         ServerLevel level = p.serverLevel();
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.6f);
         level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
+    }
+
+    // ---- Spit ----------------------------------------------------------------------------------------------
+
+    private static void spit(ServerPlayer p) {
+        float damage = (float) CombatRules.spitDamage(p.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        SpitGlob.launch(p, damage, CombatRules.spitSpeed(p.getScale()));
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.PLAYERS, 1.0f,
+                (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));
     }
 
     // ---- events --------------------------------------------------------------------------------------------

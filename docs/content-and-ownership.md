@@ -42,7 +42,7 @@ rule is about shape or movement.
 
 Leave out `active` for a passive ability (something parts grant). An active one needs a passive in `requires`,
 one of the coded effects (`primordia:lunge`, `primordia:roar`, `primordia:dash`; code can add more with
-`ActiveAbilities.effect`), and a free key 0 to 2. A file named like a built-in (`data/primordia/abilities/roar.json`)
+`ActiveAbilities.effect`), and a free key 0 to 3 (3 is taken by the built-in Spit). A file named like a built-in (`data/primordia/abilities/roar.json`)
 retunes it. Part files naming an unknown ability still load, with a warning.
 
 ## Shared ownership

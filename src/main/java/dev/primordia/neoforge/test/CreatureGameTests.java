@@ -1017,6 +1017,72 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- Spit (ranged) --------------------------------------------------------------------------------------
+
+    private static void aim(ServerPlayer p, net.minecraft.world.phys.Vec3 at) {
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at);
+    }
+
+    @GameTest(template = "floor")
+    public static void spitNeedsAGlandAndHasACooldown(GameTestHelper helper) {
+        ServerPlayer plain = fighter(helper);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(plain, 3), "No spit without a spitter mouth");
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "A spitter mouth allows spit");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit is on cooldown");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.SPIT)
+                == dev.primordia.core.companion.ActiveAbility.SPIT.cooldownTicks, "Spitting costs the full cooldown");
+        helper.assertFalse(helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class,
+                p.getBoundingBox().inflate(4)).isEmpty(), "A glob is in the air");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void spitHitsAPigAtRangeAndSlowsIt(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        var pig = helper.spawn(EntityType.PIG, new net.minecraft.world.phys.Vec3(3.5, 1, 6.5));
+        pig.setNoAi(true);
+        float before = pig.getHealth();
+        aim(p, pig.position().add(0, pig.getBbHeight() * 0.5, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.getHealth() < before, "The pig six blocks off is hit");
+            helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE - 1e-3,
+                    "Spit hits for at least its minimum");
+            helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                    && pig.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "Spit poisons and slows what it hits");
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void spitFliesPastYourOwnPack(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        CreatureEntity pet = starterFor(helper, p);
+        pet.setNoAi(true);
+        pet.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        float before = pet.getHealth();
+        aim(p, pet.position().add(0, pet.getBbHeight() * 0.5, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(pet.getHealth() == before, "Your own pack is never spat on");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void spitLightsATargetBlock(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        BlockPos target = new BlockPos(3, 2, 6);
+        helper.setBlock(target, net.minecraft.world.level.block.Blocks.TARGET);
+        aim(p, helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(target)));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(target)
+                .getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) > 0, "A spat-on target block gives a signal"));
+    }
+
     // ---- 0.12.0 no-frustration: readable wind-ups --------------------------------------------------------
     // Mock players count as creative and can't be hurt, so a still pig stands in for the target.
 

@@ -64,6 +64,7 @@ public final class LookPreview {
             Map.entry("primordia:mouth_beak", mouth("mouth_beak", Diet.HERBIVORE, 0.3)),
             Map.entry("primordia:mouth_filter", mouth("mouth_filter", Diet.HERBIVORE, 0.25)),
             Map.entry("primordia:mouth_tusks", mouth("mouth_tusks", Diet.OMNIVORE, 0.35)),
+            Map.entry("primordia:mouth_spitter", mouth("mouth_spitter", Diet.OMNIVORE, 0.35)),
             Map.entry("primordia:eyes_compound", simple("eyes_compound", PartSlot.EYES, 0.15)),
             Map.entry("primordia:eyes_glow", simple("eyes_glow", PartSlot.EYES, 0.12)),
             Map.entry("primordia:eyes_stalk", simple("eyes_stalk", PartSlot.EYES, 0.25)),
@@ -91,7 +92,7 @@ public final class LookPreview {
     static final List<String> ART_IDS = List.of("eyes_basic", "mouth_basic", "leg_stout", "mouth_grazer", "spikes_back",
             "leg_fast", "leg_jumper", "leg_armored", "leg_strider", "leg_paddle", "wing_membrane", "wing_feather", "wing_stub",
             "fin_dorsal", "fin_side", "fin_tail", "detail_tail_club",
-            "mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "eyes_compound", "eyes_glow", "eyes_stalk",
+            "mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter", "eyes_compound", "eyes_glow", "eyes_stalk",
             "detail_horns", "detail_frill", "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper");
 
     public static ArtLookup classpathArt() {
@@ -156,7 +157,7 @@ public final class LookPreview {
         return new Genome(Genome.CURRENT_FORMAT, new UUID(id.hashCode(), 2), id, new UUID(3, 4), s.segments(), s.spineLength(), parts, paint, 1, 0);
     }
 
-    static final List<String> HEAD_PARTS = List.of("mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks",
+    static final List<String> HEAD_PARTS = List.of("mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter",
             "eyes_compound", "eyes_glow", "eyes_stalk", "detail_horns", "detail_frill",
             "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper");
 

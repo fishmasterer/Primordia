@@ -5,7 +5,7 @@ import java.util.Set;
 
 /**
  * An ability you trigger yourself with a key while playing as your creature. Each needs a part that grants a
- * passive ability, and has a cooldown. The three built-ins are below; the live set (possibly retuned or extended
+ * passive ability, and has a cooldown. The four built-ins are below; the live set (possibly retuned or extended
  * by a datapack) is in {@link Abilities#REGISTRY}, so look abilities up with {@link #slot} or {@link #byId}.
  */
 public final class ActiveAbility {
@@ -15,6 +15,8 @@ public final class ActiveAbility {
     public static final ActiveAbility ROAR = new ActiveAbility("primordia:roar", "Roar", Abilities.INTIMIDATE, "primordia:roar", 300, 1);
     /** A quick burst forward that also dodges hits for a moment. Needs sprinting legs. */
     public static final ActiveAbility DASH = new ActiveAbility("primordia:dash", "Dash", Abilities.SPRINT, "primordia:dash", 120, 2);
+    /** Spit a venom glob that poisons and slows what it hits. Needs a spitting mouth. 4 s recharge, as in Spore. */
+    public static final ActiveAbility SPIT = new ActiveAbility("primordia:spit", "Spit", Abilities.SPIT_GLAND, "primordia:spit", 80, 3);
 
     public final String id;
     public final String displayName;
@@ -23,7 +25,7 @@ public final class ActiveAbility {
     /** Which coded behaviour runs: one of {@link Abilities#effects()}. */
     public final String effect;
     public final int cooldownTicks;
-    /** Key slot: 0, 1 or 2. */
+    /** Key slot: 0 to {@link Abilities#KEYS} - 1. */
     public final int key;
 
     public ActiveAbility(String id, String displayName, String requires, String effect, int cooldownTicks, int key) {
@@ -50,7 +52,7 @@ public final class ActiveAbility {
     /** The key slot, kept under its old enum name for callers that index arrays by it. */
     public int ordinal() { return key; }
 
-    /** Key slot 0, 1, 2 → the live ability on that key. */
+    /** Key slot → the live ability on that key. */
     public static Optional<ActiveAbility> slot(int i) {
         for (ActiveAbility a : Abilities.active()) if (a.key == i) return Optional.of(a);
         return Optional.empty();
