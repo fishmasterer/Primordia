@@ -110,7 +110,9 @@ public final class Voice {
             "primordia:mouth_crusher", BRUTE,
             "primordia:mouth_tusks", TUSKER,
             "primordia:mouth_grazer", GRAZER,
-            "primordia:mouth_filter", DRIFTER);
+            "primordia:mouth_filter", DRIFTER,
+            "primordia:mouth_mandibles", CHITTER,
+            "primordia:mouth_proboscis", DRIFTER);
 
     /** The timbre a mouth part gives. Mouths from add-ons sound like the basic mouth. */
     public static Timbre timbre(String mouthId) {

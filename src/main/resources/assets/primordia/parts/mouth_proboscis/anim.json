@@ -1,0 +1,78 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.mouth_proboscis.idle": {
+   "animation_length": 2.4,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.50": [
+       8,
+       0,
+       0
+      ],
+      "0.90": [
+       -6,
+       0,
+       0
+      ],
+      "1.30": [
+       4,
+       0,
+       0
+      ],
+      "1.70": [
+       0,
+       0,
+       0
+      ],
+      "2.40": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.mouth_proboscis.bite": {
+   "animation_length": 1.0,
+   "bones": {
+    "jaw": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.30": [
+       18,
+       0,
+       0
+      ],
+      "0.45": [
+       -10,
+       0,
+       0
+      ],
+      "0.60": [
+       0,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

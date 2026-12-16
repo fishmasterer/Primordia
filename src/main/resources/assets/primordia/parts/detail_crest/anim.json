@@ -1,0 +1,39 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.detail_crest.flare": {
+   "animation_length": 1.0,
+   "bones": {
+    "crest": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.15": [
+       -30,
+       0,
+       0
+      ],
+      "0.20": [
+       -26,
+       0,
+       0
+      ],
+      "0.65": [
+       -26,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  }
+ }
+}

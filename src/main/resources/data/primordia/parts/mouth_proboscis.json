@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/mouth_proboscis",
+ "slot": "mouth",
+ "socket": "spine_end",
+ "complexity": 6,
+ "cost": 40,
+ "reach": 0.35,
+ "stats": {
+  "health": 2,
+  "perception": 2
+ },
+ "diet": "herbivore",
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_floral"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 2
+ }
+}
