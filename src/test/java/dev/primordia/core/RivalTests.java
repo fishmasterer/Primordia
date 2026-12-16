@@ -33,6 +33,7 @@ public final class RivalTests {
         sameDnaEveryRoute();
         boardAndGoal();
         safety();
+        raidsAndTrialRules();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -196,6 +197,29 @@ public final class RivalTests {
         check("a passing creature-stage player is left alone", !RivalRules.mayTarget(false, false, false));
         check("unless they strike first", RivalRules.mayTarget(false, false, true));
         check("the rival's tribe is fair game", RivalRules.mayTarget(false, true, false));
+    }
+
+    static void raidsAndTrialRules() {
+        check("raids need the chief near and online", dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(true, false, 50, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 200, 10, 5)
+                && !dev.primordia.core.tribe.RivalRaidRules.eligible(false, true, 50, 10, 5));
+        check("never two nights running", !dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 9)
+                && dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 8));
+        check("10% a night", dev.primordia.core.tribe.RivalRaidRules.rolls(0.05) && !dev.primordia.core.tribe.RivalRaidRules.rolls(0.2));
+        check("raiders take 15%", dev.primordia.core.tribe.RivalRaidRules.foodTaken(200) == 30 && dev.primordia.core.tribe.RivalRaidRules.foodTaken(0) == 0);
+        RivalTribe placed = rival(Diet.CARNIVORE);
+        RivalTribe unplaced = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "u", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem("d", 0, RivalTribe.UNPLACED, 0), 6);
+        var pick = dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed, unplaced), r -> -80);
+        check("only a placed hostile rival raids", pick.orElseThrow() == placed);
+        check("no raid from wary rivals", dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed), r -> -20).isEmpty());
+        check("bluff passes after 20 s", RivalRules.bluff(400, false, 3) == RivalRules.Bluff.PASSED && RivalRules.bluff(100, false, 3) == RivalRules.Bluff.GOING);
+        check("striking fails the bluff", RivalRules.bluff(399, true, 3) == RivalRules.Bluff.STRUCK);
+        check("backing off fails the bluff", RivalRules.bluff(10, false, 30) == RivalRules.Bluff.BACKED_OFF);
+        check("favourite food suits the diet", RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("berries") || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("melon")
+                || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("carrot"));
+        check("carnivores favour meat", RivalRules.favouriteFood(Diet.CARNIVORE, 3).startsWith("minecraft:cooked_"));
     }
 
     static void check(String name, boolean ok) {
