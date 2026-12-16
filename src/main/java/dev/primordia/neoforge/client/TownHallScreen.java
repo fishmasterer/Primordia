@@ -29,6 +29,9 @@ public class TownHallScreen extends Screen {
 
     private OpenTownHallPayload hall;
     private EditBox name;
+    /** Showing the ledger of held cities instead of the town (research 13.1). */
+    private boolean ledger;
+    private static final int ROW_H = 20, ROWS = 7;
 
     public TownHallScreen(OpenTownHallPayload hall) {
         super(Component.literal("Town Hall"));
@@ -72,6 +75,19 @@ public class TownHallScreen extends Screen {
             found.active = hall.refusal().isEmpty();
             return;
         }
+        if (!hall.held().isEmpty())
+            addRenderableWidget(TidepoolButton.of(ledger ? Tidepool.tr("town.ledger_back") : Tidepool.tr("town.ledger", hall.held().size()),
+                    b -> { ledger = !ledger; rebuildWidgets(); }, f.x() + 12, f.bottom() - 30, 80).theme(T));
+        if (ledger) {
+            int w = f.w() - 24, top = f.y() + 24;
+            for (int i = 0; i < Math.min(ROWS, hall.held().size()); i++) {
+                var h = hall.held().get(i);
+                if (h.focus().isEmpty()) continue;
+                addRenderableWidget(TidepoolButton.of(h.focus(), b -> send(TownHallActionPayload.FOCUS, h.id()),
+                        f.x() + 12 + w - 6 - 56, top + 16 + i * ROW_H, 56).theme(T));
+            }
+            return;
+        }
         int half = (f.w() - 24 - 8) / 2;
         if (!hall.checks().isEmpty()) {
             var ring = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.ring")), b -> send(TownHallActionPayload.RING, ""))
@@ -103,7 +119,8 @@ public class TownHallScreen extends Screen {
         Tidepool.Rect f = frame();
         T.panel(g, f);
         T.titlePlate(g, font, hall.founded() ? hall.name() : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
-        if (hall.founded()) renderTown(g, f);
+        if (hall.founded() && ledger) renderLedger(g, f);
+        else if (hall.founded()) renderTown(g, f);
         else renderFounding(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
     }
@@ -213,5 +230,25 @@ public class TownHallScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, hall.city(), w - 4), x + 2, gy + gh + 4, T.text(), false);
         String style = Tidepool.tr("town.style_line", hall.style(), hall.perk());
         g.drawString(font, Tidepool.fit(font, style, w - 310), x + 2, f.bottom() - 24, T.text(), false);
+    }
+
+    /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */
+    private void renderLedger(GuiGraphics g, Tidepool.Rect f) {
+        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, h = f.h() - 24 - 36;
+        T.card(g, x, top, w, h);
+        T.heading(g, font, Tidepool.tr("town.ledger_title"), x + 6, top + 4, w - 12);
+        int textW = w - 12 - 60;
+        for (int i = 0; i < Math.min(ROWS, hall.held().size()); i++) {
+            var c = hall.held().get(i);
+            int y = top + 16 + i * ROW_H;
+            String head = c.name() + " · " + c.kind() + " · " + c.size() + " " + c.level() + " · " + Tidepool.tr("town.ledger_loyalty", c.loyalty());
+            g.drawString(font, Tidepool.fit(font, head, textW), x + 6, y, T.head(), false);
+            String sub = Tidepool.tr("town.ledger_stock", c.materials(), c.wealth())
+                    + (c.focus().isEmpty() ? "" : " · " + Tidepool.tr("town.ledger_focus"));
+            boolean bad = !c.note().isEmpty();
+            g.drawString(font, Tidepool.fit(font, bad ? c.note() : sub, textW), x + 6, y + 10, bad ? BAD : T.cardText(), false);
+        }
+        if (hall.held().size() > ROWS)
+            g.drawString(font, Tidepool.tr("town.ledger_more", hall.held().size() - ROWS), x + 6, top + h - 12, T.cardMuted(), false);
     }
 }
