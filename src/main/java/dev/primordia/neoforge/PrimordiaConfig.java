@@ -19,6 +19,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RAIDS;
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
+    public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
 
     static {
@@ -44,6 +45,9 @@ public final class PrimordiaConfig {
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids at the Call Horn and call for help.")
                 .define("rivalAlliances", true);
+        RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
+                "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
+                .define("rivalCityBuilds", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         SPEC = b.build();

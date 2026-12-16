@@ -12,15 +12,23 @@ import java.util.Optional;
  * improves: kin training (three tiers) and role mastery (two ranks per role). Modelled on Palworld's Pal
  * Condensation: spend a surplus for a few percent of health and attack, and a point of work suitability.
  * About 1,300 DNA in all for a typical chief who trains kin fully and masters three roles.
+ *
+ * <p>Citizen training (0.20): once the tribe has founded a town, two more kin tiers and a third mastery rank open, so
+ * DNA keeps a use in the Civilization stage instead of piling up (Fable's 0.19 review, issue 4). About 3,150 DNA more
+ * for everything. DNA is never turned into town wealth: the town's goods stay the town's own economy.
  */
 public final class TribeUpgrades {
     private TribeUpgrades() {}
 
     /** DNA for each kin training tier, and the health and attack it adds to every kin. */
-    public static final int[] KIN_TRAINING_DNA = {150, 250, 400};
-    public static final double[] KIN_TRAINING_BONUS = {0.05, 0.10, 0.15};
+    public static final int[] KIN_TRAINING_DNA = {150, 250, 400, 650, 1000};
+    public static final double[] KIN_TRAINING_BONUS = {0.05, 0.10, 0.15, 0.20, 0.25};
+    /** Kin tiers open in the Tribe stage; the rest need a founded town (citizen training). */
+    public static final int TRIBE_KIN_TIERS = 3;
     /** DNA for each role mastery rank, and the role skill each rank adds to every member in that role. */
-    public static final int[] MASTERY_DNA = {60, 120};
+    public static final int[] MASTERY_DNA = {60, 120, 300};
+    /** Mastery ranks open in the Tribe stage; the last needs a founded town. */
+    public static final int TRIBE_MASTERY_RANKS = 2;
     public static final double MASTERY_SKILL = 0.1;
     /** Role skill from the Creature mark (Lineage): Hunters' hunters and Adaptive builders work better. */
     public static final double MARK_SKILL = 0.2;
@@ -49,6 +57,17 @@ public final class TribeUpgrades {
             return r >= MASTERY_DNA.length ? -1 : MASTERY_DNA[r];
         }
 
+        /** Whether the next kin tier is citizen training, which needs a founded town. */
+        public boolean kinNeedsTown() {
+            return kinTier >= TRIBE_KIN_TIERS && kinTier < KIN_TRAINING_DNA.length;
+        }
+
+        /** Whether the next mastery rank in {@code role} needs a founded town. */
+        public boolean masteryNeedsTown(String role) {
+            int r = rank(role);
+            return r >= TRIBE_MASTERY_RANKS && r < MASTERY_DNA.length;
+        }
+
         public State trainKin() {
             return new State(kinTier + 1, mastery);
         }
@@ -59,26 +78,39 @@ public final class TribeUpgrades {
             return new State(kinTier, m);
         }
 
-        /** Health and attack added to kin, as a share (0.15 at tier 3). */
+        /** Health and attack added to kin, as a share (0.15 at tier 3, 0.25 at tier 5). */
         public double kinBonus() {
             return kinTier == 0 ? 0 : KIN_TRAINING_BONUS[kinTier - 1];
         }
     }
 
     /** Why a purchase can't go ahead now, if it can't. */
-    public enum Refusal { TOP, NO_DNA, NOT_A_ROLE }
+    public enum Refusal { TOP, NO_DNA, NOT_A_ROLE, NEEDS_TOWN }
 
-    public static Optional<Refusal> kinRefusal(State s, int dna) {
+    public static Optional<Refusal> kinRefusal(State s, int dna, boolean town) {
         int cost = s.nextKinDna();
         if (cost < 0) return Optional.of(Refusal.TOP);
+        if (s.kinNeedsTown() && !town) return Optional.of(Refusal.NEEDS_TOWN);
         return dna < cost ? Optional.of(Refusal.NO_DNA) : Optional.empty();
     }
 
-    public static Optional<Refusal> masteryRefusal(State s, String role, int dna) {
+    public static Optional<Refusal> masteryRefusal(State s, String role, int dna, boolean town) {
         if (!RoleSkills.ROLES.contains(role)) return Optional.of(Refusal.NOT_A_ROLE);
         int cost = s.nextMasteryDna(role);
         if (cost < 0) return Optional.of(Refusal.TOP);
+        if (s.masteryNeedsTown(role) && !town) return Optional.of(Refusal.NEEDS_TOWN);
         return dna < cost ? Optional.of(Refusal.NO_DNA) : Optional.empty();
+    }
+
+    /** What the Totem shows as the next price: the cost, -1 at the top, {@link #NEEDS_TOWN} while a town is missing. */
+    public static final int NEEDS_TOWN = -2;
+
+    public static int shownKinDna(State s, boolean town) {
+        return s.kinNeedsTown() && !town ? NEEDS_TOWN : s.nextKinDna();
+    }
+
+    public static int shownMasteryDna(State s, String role, boolean town) {
+        return s.masteryNeedsTown(role) && !town ? NEEDS_TOWN : s.nextMasteryDna(role);
     }
 
     /** Extra role skill for every member in {@code role}: mastery ranks plus the chief's Creature mark. */
@@ -96,11 +128,24 @@ public final class TribeUpgrades {
         return skills;
     }
 
-    /** DNA to buy everything: all kin tiers and every role's two ranks. */
+    /** DNA to buy everything, tribe and town tiers together. */
     public static int total() {
+        return tribeTotal() + townTotal();
+    }
+
+    /** DNA to buy everything open in the Tribe stage: three kin tiers and every role's first two ranks. */
+    public static int tribeTotal() {
         int t = 0;
-        for (int c : KIN_TRAINING_DNA) t += c;
-        for (int c : MASTERY_DNA) t += c * RoleSkills.ROLES.size();
+        for (int i = 0; i < TRIBE_KIN_TIERS; i++) t += KIN_TRAINING_DNA[i];
+        for (int i = 0; i < TRIBE_MASTERY_RANKS; i++) t += MASTERY_DNA[i] * RoleSkills.ROLES.size();
+        return t;
+    }
+
+    /** DNA for citizen training, which opens once the tribe has founded a town. */
+    public static int townTotal() {
+        int t = 0;
+        for (int i = TRIBE_KIN_TIERS; i < KIN_TRAINING_DNA.length; i++) t += KIN_TRAINING_DNA[i];
+        for (int i = TRIBE_MASTERY_RANKS; i < MASTERY_DNA.length; i++) t += MASTERY_DNA[i] * RoleSkills.ROLES.size();
         return t;
     }
 }

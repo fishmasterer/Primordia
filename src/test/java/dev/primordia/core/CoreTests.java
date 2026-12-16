@@ -1870,19 +1870,34 @@ public final class CoreTests {
     static void tribeUpgrades() {
         var U = dev.primordia.core.tribe.TribeUpgrades.class;
         var s = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
-        check("kin training costs 150, 250, 400", U != null && s.nextKinDna() == 150 && s.trainKin().nextKinDna() == 250
-                && s.trainKin().trainKin().trainKin().nextKinDna() == -1);
-        check("kin training tops out at +15%", Math.abs(s.trainKin().trainKin().trainKin().kinBonus() - 0.15) < 1e-9 && s.kinBonus() == 0);
-        check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
-        check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999).isPresent());
+        var three = s.trainKin().trainKin().trainKin();
+        check("kin training costs 150, 250, 400 in the tribe", U != null && s.nextKinDna() == 150 && s.trainKin().nextKinDna() == 250
+                && three.nextKinDna() == 650 && three.kinNeedsTown() && !s.kinNeedsTown());
+        check("tribe kin training tops out at +15%", Math.abs(three.kinBonus() - 0.15) < 1e-9 && s.kinBonus() == 0);
+        check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
+        check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999, true).isPresent());
         var m = s.master("hunter").master("hunter");
-        check("two mastery ranks, then the top", m.rank("hunter") == 2 && m.nextMasteryDna("hunter") == -1 && m.nextMasteryDna("guard") == 60);
+        check("two mastery ranks in the tribe", m.rank("hunter") == 2 && m.masteryNeedsTown("hunter") && m.nextMasteryDna("guard") == 60
+                && dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(m, "hunter", 9999, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NEEDS_TOWN);
+        // Citizen training: a founded town opens two more kin tiers and a third mastery rank, so DNA keeps a use.
+        check("citizen training needs a town", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(three, 9999, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NEEDS_TOWN
+                && dev.primordia.core.tribe.TribeUpgrades.kinRefusal(three, 9999, true).isEmpty()
+                && dev.primordia.core.tribe.TribeUpgrades.shownKinDna(three, false) == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN
+                && dev.primordia.core.tribe.TribeUpgrades.shownKinDna(three, true) == 650);
+        var five = three.trainKin().trainKin();
+        check("town kin training tops out at +25%, equal to your own body", Math.abs(five.kinBonus() - 0.25) < 1e-9 && five.nextKinDna() == -1
+                && !five.kinNeedsTown() && Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(five)) < 1e-9);
+        var m3 = m.master("hunter");
+        check("third mastery rank, then the top", m3.rank("hunter") == 3 && m3.nextMasteryDna("hunter") == -1
+                && dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(m3, "hunter", 9999, true).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.TOP);
         var skills = new java.util.HashMap<>(java.util.Map.of("hunter", 1.0, "builder", 1.45, "guard", 1.0));
         dev.primordia.core.tribe.TribeUpgrades.apply(skills, m.master("builder"), java.util.Optional.of(dev.primordia.core.lineage.LineageRules.Mark.HUNTER));
         check("mastery and the Hunter mark add skill, capped at 1.5: " + skills, Math.abs(skills.get("hunter") - 1.4) < 1e-9
                 && skills.get("builder") == 1.5 && skills.get("guard") == 1.0);
-        int all = dev.primordia.core.tribe.TribeUpgrades.total();
-        check("everything costs about 1,700 DNA (" + all + "); a typical chief spends about 1,300", all >= 1500 && all <= 1800);
+        int tribe = dev.primordia.core.tribe.TribeUpgrades.tribeTotal(), town = dev.primordia.core.tribe.TribeUpgrades.townTotal();
+        check("the tribe tiers cost about 1,700 DNA (" + tribe + "); a typical chief spends about 1,300", tribe >= 1500 && tribe <= 1800);
+        check("citizen training is a lasting Civilization sink of about 3,000 DNA (" + town + ")", town >= 2500 && town <= 3500
+                && dev.primordia.core.tribe.TribeUpgrades.total() == tribe + town);
     }
 
     static void creatureLoop() {

@@ -195,6 +195,32 @@ public final class NestGameTests {
         helper.succeed();
     }
 
+    /** A companion parked on Stay in an unloaded chunk still takes its pack slot; one left at the Nest does not. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void parkedCompanionsStillFillThePack(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server).roster();
+        var owner = dev.primordia.core.ownership.Owner.player(p.getUUID());
+        CompoundTag stay = new CompoundTag();
+        stay.putString("Order", dev.primordia.core.companion.Order.STAY.id());
+        CompoundTag home = new CompoundTag();
+        home.putString("Order", dev.primordia.core.companion.Order.NEST.id());
+        var parked = java.util.UUID.randomUUID();
+        var resident = java.util.UUID.randomUUID();
+        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(parked, owner, "Parked", "minecraft:overworld",
+                5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, stay));
+        roster.put(new dev.primordia.core.ownership.Roster.Entry<>(resident, owner, "Home", "minecraft:overworld",
+                5000, 64, 5000, dev.primordia.core.ownership.Roster.State.UNLOADED, 0, home));
+        try {
+            packMember(helper, p);
+            helper.assertTrue(CreatureEntity.packSize(p) == 2, "One here plus one parked far away: " + CreatureEntity.packSize(p));
+        } finally {
+            roster.remove(parked);
+            roster.remove(resident);
+        }
+        helper.succeed();
+    }
+
     /** A resident only rejoins a pack with room; without a Nest the cycle skips the Nest order. */
     @GameTest(template = "floor", batch = "nest")
     public static void nestResidentsNeedRoom(GameTestHelper helper) {
