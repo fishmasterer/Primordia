@@ -434,7 +434,10 @@ public class CreatureEntity extends TamableAnimal {
         this.genome = g;
         this.rig = null; // rebuilt lazily on the client
         String title = rank().title;
-        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? g.name() : title + " " + g.name()));
+        // Micro-swimmers are named by their design, like wild species (a mate keeps its Spawnling's name).
+        String name = this instanceof dev.primordia.neoforge.tidepool.MicroSwimmer m && !m.isMate()
+                ? dev.primordia.core.tidepool.SwimNames.of(g) : g.name();
+        setCustomName(net.minecraft.network.chat.Component.literal(title.isEmpty() ? name : title + " " + name));
         if (!level().isClientSide) applyStats(StatCalculator.profile(g, PartDataLoader.INSTANCE));
         refreshDimensions();
     }

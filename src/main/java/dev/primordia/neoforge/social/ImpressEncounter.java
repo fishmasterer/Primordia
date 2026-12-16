@@ -31,7 +31,7 @@ public final class ImpressEncounter {
     private Taste.Wish wish;
     private long wishEnds;
     private boolean answered, foodGiven;
-    private int misses;
+    private int misses, foodGifts;
     private final Map<UUID, Long> snubbedUntil = new HashMap<>();
 
     public boolean active() { return player != null; }
@@ -105,8 +105,21 @@ public final class ImpressEncounter {
         if (p == null || !Social.inStance(p) || p.distanceTo(c) > SocialRules.RANGE * 1.5) { end(c); return; }
         c.getNavigation().stop();
         c.getLookControl().setLookAt(p);
+        if (c.tickCount % 20 == 0) {
+            if (p.isSprinting()) { // rushing at it spooks it
+                rapport += SocialRules.SPRINT_SPOOK;
+                misses++;
+                if (failed(c, p, now)) return;
+                sync(c, taste(c));
+            } else if (p.isShiftKeyDown()) { // the calm way: it warms to you while you keep still
+                rapport += (int) Math.max(1, Math.round(SocialRules.CALM_PER_SECOND * c.rank().impressGain));
+                if (c.tickCount % 60 == 0) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
+                if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, p); return; }
+                sync(c, taste(c));
+            }
+        }
         if (now >= wishEnds) {
-            if (!answered) {
+            if (!answered && !p.isShiftKeyDown()) {
                 rapport += SocialRules.NO_ANSWER;
                 misses++;
                 if (failed(c, p, now)) return;
@@ -120,7 +133,10 @@ public final class ImpressEncounter {
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
         misses = 0;
+        foodGifts = 0;
         foodGiven = false;
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal(
+                "Copy its display, offer its favourite food, or crouch calmly to win it over."), true);
         c.setTarget(null);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
         nextWish(c, now);
@@ -163,15 +179,17 @@ public final class ImpressEncounter {
         sync(c, taste);
     }
 
-    /** Its favourite food, given while it wishes for food. Returns true if the food was taken. */
+    /** Its favourite food, given at any point in the encounter (twice at most). Returns true if the food was taken. */
     public boolean giveFood(CreatureEntity c, ServerPlayer p, ItemStack stack) {
-        if (!includes(p) || wish == null || !wish.isFood() || answered) return false;
+        if (!includes(p) || wish == null || foodGifts >= SocialRules.MAX_FOOD_GIFTS) return false;
         Taste taste = taste(c);
         if (!BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(taste.food())) return false;
         stack.consume(1, p);
-        rapport += SocialRules.FOOD_ANSWER;
+        boolean asked = wish.isFood() && !answered;
+        rapport += asked ? SocialRules.FOOD_WISHED : SocialRules.FOOD_ANSWER;
+        foodGifts++;
         foodGiven = true;
-        answered = true;
+        if (asked) answered = true;
         misses = 0;
         c.playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
         if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return true; }
@@ -180,7 +198,8 @@ public final class ImpressEncounter {
     }
 
     private boolean failed(CreatureEntity c, ServerPlayer p, long now) {
-        if (rapport > 0 && misses < SocialRules.MAX_MISSES) return false;
+        // 0.15.3: only a negative meter or three misses end it; a neutral start at 0 no longer fails on its first slip.
+        if (rapport >= 0 && misses < SocialRules.MAX_MISSES) return false;
         snubbedUntil.put(p.getUUID(), now + SocialRules.SNUB_TICKS);
         if (player != null) snubbedUntil.put(player, now + SocialRules.SNUB_TICKS); // a teammate's slip bores it of the starter too
         p.displayClientMessage(net.minecraft.network.chat.Component.literal(c.getName().getString() + " wasn't impressed and walks away."), true);

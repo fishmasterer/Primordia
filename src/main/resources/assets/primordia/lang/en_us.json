@@ -154,6 +154,7 @@
  "primordia.ui.angle.left": "left",
  "primordia.ui.angle.upper_left": "upper left",
  "primordia.ui.hud.pack": "PACK",
+ "primordia.sample.hatch_first": "Hatch first: only a creature can use a Genetic Sample.",
  "primordia.ui.hud.free": "Free slot",
  "primordia.ui.hud.goals": "NEXT GOAL",
  "primordia.ui.hud.instinct_done": "INSTINCT DONE",
