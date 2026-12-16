@@ -393,6 +393,25 @@ public final class TidePoolGameTests {
         });
     }
 
+    /** New players can't be hurt for their first 3 seconds, so the check waits that out. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void monstersLeaveSpawnlingsInWaterAlone(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var drowned = helper.spawn(net.minecraft.world.entity.EntityType.DROWNED, new BlockPos(3, 1, 3));
+        drowned.setTarget(p);
+        helper.assertTrue(drowned.getTarget() == null, "A drowned won't target a Spawnling in water");
+        helper.runAfterDelay(80, () -> {
+            float before = p.getHealth();
+            p.hurt(p.damageSources().mobAttack(drowned), 3);
+            helper.assertTrue(p.getHealth() == before, "A drowned can't hurt it in water");
+            p.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+            p.hurt(p.damageSources().mobAttack(drowned), 3);
+            helper.assertTrue(p.getHealth() < before, "Beached, it can");
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "tide_pool")
     public static void callingAMateLetsYouEvolveOnce(GameTestHelper helper) {
         pool(helper);

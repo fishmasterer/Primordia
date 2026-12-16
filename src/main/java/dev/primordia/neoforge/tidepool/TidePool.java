@@ -587,6 +587,12 @@ public final class TidePool {
             // The bite cap holds for anything it throws or shoots too, so bows and tridents can't farm the sea.
             e.setAmount(Math.min(e.getAmount(), bite(data(sp).step())));
         }
+        // ...and a monster that already had it in its sights (or a stray trident) does nothing while it is in water.
+        if (e.getEntity() instanceof Player sv && isSpawnling(sv) && waterHere(sv) && attacker instanceof net.minecraft.world.entity.monster.Enemy
+                && !(attacker instanceof CreatureEntity)) {
+            e.setCanceled(true);
+            return;
+        }
         // Ocean dangers built for full-size players are deadly at a tenth of the size.
         if (e.getEntity() instanceof Player victim && isSpawnling(victim) && (attacker instanceof net.minecraft.world.entity.animal.Pufferfish
                 || attacker instanceof net.minecraft.world.entity.monster.Drowned || attacker instanceof net.minecraft.world.entity.monster.Guardian))
@@ -621,6 +627,12 @@ public final class TidePool {
     /** Land creatures (wild or tamed) leave Spawnlings alone: a Spawnling is far too small to notice. */
     private static void changeTarget(LivingChangeTargetEvent e) {
         LivingEntity target = e.getNewAboutToBeSetTarget();
+        // Vanilla monsters (drowned, guardians, zombies...) don't hunt Spawnlings in the water either: as in the
+        // cell stage, the threats in the pool are the pool's own life. Beached, a Spawnling is fair game.
+        if (target instanceof Player sp && isSpawnling(sp) && waterHere(sp) && e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) {
+            e.setCanceled(true);
+            return;
+        }
         if (target instanceof Player p && isSpawnling(p) && waterHere(p) && e.getEntity() instanceof CreatureEntity c && !isMicroSwimmer(c))
             e.setCanceled(true);
         // ...and leave micro-swimmers alone: they are Spawnling food, not theirs.
