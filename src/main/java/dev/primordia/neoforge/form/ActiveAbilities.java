@@ -181,7 +181,7 @@ public final class ActiveAbilities {
         target.knockback(kb, Mth.sin(yaw), -Mth.cos(yaw));
         ServerLevel level = p.serverLevel();
         level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 0.9f);
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.EVOKER_FANGS_ATTACK, SoundSource.PLAYERS, 0.7f, 1.3f);
+        dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.BITE);
         level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
         Net.send(p, CombatFeedbackPayload.shake(CombatRules.lungeShake(p.getScale())));
     }

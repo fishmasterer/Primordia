@@ -36,6 +36,66 @@ public final class Voices {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer().overworld().getGameTime()));
+        NeoForge.EVENT_BUS.addListener(Voices::onSoundAtEntity);
+        NeoForge.EVENT_BUS.addListener(Voices::onSoundAtPosition);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) -> {
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && creature(p) && e.getNewDamage() > 0 && p.isAlive())
+                say(p, Utterance.HURT);
+        });
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, (net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (!e.isCanceled() && e.getEntity() instanceof net.minecraft.server.level.ServerPlayer p && creature(p)) say(p, Utterance.DEATH);
+        });
+    }
+
+    // ---- a player's creature body: its own hurt and death sounds, and footsteps from its feet ------------
+
+    /** The human hurt and death sounds a creature body replaces with its own voice. */
+    private static final java.util.Set<String> HUMAN_VOICE = java.util.Set.of("entity.player.hurt", "entity.player.death",
+            "entity.player.hurt_drown", "entity.player.hurt_on_fire", "entity.player.hurt_freeze", "entity.player.hurt_sweet_berry_bush");
+
+    private static boolean creature(Player p) {
+        return Forms.isEvolved(p) && Forms.genome(p).isPresent();
+    }
+
+    /** The local player's own sounds, on their client. */
+    private static void onSoundAtEntity(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtEntity e) {
+        if (e.getEntity() instanceof Player p) adjust(e, p);
+    }
+
+    /** Sounds a player makes, as the server sends them to everyone else (they carry a position, not the player). */
+    private static void onSoundAtPosition(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition e) {
+        if (e.getSource() != SoundSource.PLAYERS) return;
+        var pos = e.getPosition();
+        for (Player p : e.getLevel().players()) {
+            if (p.distanceToSqr(pos) < 1e-6) { adjust(e, p); return; }
+        }
+    }
+
+    private static void adjust(net.neoforged.neoforge.event.PlayLevelSoundEvent e, Player p) {
+        if (e.getSound() == null || !creature(p)) return;
+        String path = e.getSound().value().getLocation().getPath();
+        if (HUMAN_VOICE.contains(path)) { e.setCanceled(true); return; } // the server plays the creature's own (see register)
+        if (path.endsWith(".step")) {
+            Voice.Footfall f = footfall(p);
+            e.setNewPitch(e.getNewPitch() * f.pitch());
+            e.setNewVolume(e.getNewVolume() * f.volume());
+        }
+    }
+
+    /** How this body's feet change its steps. */
+    public static Voice.Footfall footfall(LivingEntity e) {
+        var genome = e instanceof Player p ? Forms.genome(p) : e instanceof CreatureEntity c ? c.genome() : Optional.<dev.primordia.core.genome.Genome>empty();
+        return genome.map(g -> Voice.footfall(g, PartDataLoader.INSTANCE, e.getScale())).orElse(Voice.Footfall.PLAIN);
+    }
+
+    /** A creature's footstep on a block: the block's own step sound, shaped by its feet; many legs skitter. */
+    public static void footstep(LivingEntity e, SoundEvent step, float volume, float pitch) {
+        Voice.Footfall f = footfall(e);
+        String id = BuiltInRegistries.SOUND_EVENT.getKey(step).toString();
+        List<Layer> layers = new ArrayList<>();
+        layers.add(new Layer(id, volume * f.volume(), Math.max(0.5f, Math.min(2f, pitch * f.pitch())), 0));
+        if (f.skitter()) layers.add(new Layer(id, volume * f.volume() * 0.5f, Math.max(0.5f, Math.min(2f, pitch * f.pitch() * 1.2f)), 2));
+        play(e, layers);
     }
 
     /** The voice of a player's creature body or a creature, at its current size. */

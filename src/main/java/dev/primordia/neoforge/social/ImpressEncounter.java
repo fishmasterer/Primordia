@@ -173,7 +173,7 @@ public final class ImpressEncounter {
         foodGiven = true;
         answered = true;
         misses = 0;
-        c.playSound(SoundEvents.GENERIC_EAT, 1.0f, 1.0f);
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
         if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return true; }
         sync(c, taste);
         return true;
