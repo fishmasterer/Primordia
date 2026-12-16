@@ -116,8 +116,8 @@ public final class GenomeEdits {
 
     // ---- vertebrae: the spine's control points ----------------------------------------------------------
 
-    /** Most a vertebra can bend the spine, in degrees (the rig turns the spine by a quarter of this). */
-    public static final double MAX_PITCH = 120;
+    /** Most a vertebra can bend the spine, in degrees: a quarter turn per degree up to 120, then on to straight up (see CreatureRig.heading). */
+    public static final double MAX_PITCH = 200;
     /** Closest two vertebrae may sit, as a fraction of the spine. */
     public static final double MIN_GAP = 0.06;
     public static final int MAX_VERTEBRAE = 8;

@@ -238,8 +238,8 @@ public final class CoreTests {
                 List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(1, 0.3, 0)), 1.4, legs, Paint.DEFAULT, 1, 0);
         // Tail level behind the hips, torso straight up from them.
         Genome upright = new Genome(1, UUID.randomUUID(), "Upright", UUID.randomUUID(),
-                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.35, 0.3, 0), new SpineSegment(0.45, 0.3, 120),
-                        new SpineSegment(1, 0.3, 120)), 1.1, legs, Paint.DEFAULT, 1, 0);
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.35, 0.3, 0), new SpineSegment(0.45, 0.3, 200),
+                        new SpineSegment(1, 0.3, 200)), 1.1, legs, Paint.DEFAULT, 1, 0);
         var flatRig = new CreatureRig(flat, PARTS);
         var rig = new CreatureRig(upright, PARTS);
         Vec3 chest = rig.spinePoint(0.6), head = rig.spinePoint(1);
@@ -254,6 +254,19 @@ public final class CoreTests {
         var flatFit = dev.primordia.core.anim.BodyFit.of(flat, PARTS);
         check("upright body stands taller than flat (" + fit.height() + " vs " + flatFit.height() + ")",
                 fit.height() > flatFit.height() + 0.4);
+        // Bodies bent within the old range (up to 120, a 30 degree lean) keep exactly their old shape.
+        boolean oldRange = true;
+        for (double b = -120; b <= 120; b += 5) oldRange &= Math.abs(CreatureRig.heading(b) - 0.25 * b) < 1e-9;
+        check("bends up to 120 lean a quarter as far, as before", oldRange);
+        check("bends past 120 lean further, up to straight up", CreatureRig.heading(160) > 31 && CreatureRig.heading(160) < 89
+                && Math.abs(CreatureRig.heading(200) - 90) < 1e-9 && Math.abs(CreatureRig.heading(-200) + 90) < 1e-9);
+        Genome slight = new Genome(1, UUID.randomUUID(), "Slight", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.45, 0.3, 100), new SpineSegment(1, 0.3, 120)),
+                1.1, legs, Paint.DEFAULT, 1, 0);
+        var slightRig = new CreatureRig(slight, PARTS);
+        Vec3 sc = slightRig.spinePoint(0.6), sh = slightRig.spinePoint(1);
+        double lean = Math.toDegrees(Math.atan2(sh.y() - sc.y(), sh.z() - sc.z()));
+        check("a slightly upright body still leans only slightly (" + lean + " deg)", lean > 20 && lean < 31);
         check("gentle bends stay gentle", Math.abs(CreatureRig.spineRise(flat)[1]) < 1e-9);
         List<Violation> uv = GenomeValidator.validate(null, upright, PARTS, new PlayerContext(ALL_UNLOCKED, 10_000));
         check("upright body passes the size check " + uv, uv.stream().noneMatch(v -> v.code().equals("too_big") || v.code().equals("bad_spine")));

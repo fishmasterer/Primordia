@@ -98,19 +98,22 @@ public final class CreatureRig {
         return new Vec3(0, y, z);
     }
 
-    /** Bends up to this many degrees stay gentle: the spine turns a quarter of the bend. */
-    static final double GENTLE_BEND = 75;
+    /**
+     * Bends up to this many degrees stay gentle: the spine turns a quarter of the bend, exactly as it always has, so
+     * bodies bent within the old range (up to 30 degrees of lean) keep their shape.
+     */
+    public static final double GENTLE_BEND = 120;
 
     /**
-     * Which way the spine heads, in degrees above horizontal, for a vertebra bend. Small bends are gentle (a quarter
-     * of the bend) so ordinary bodies keep a soft curve; past {@link #GENTLE_BEND} the spine turns faster, reaching
-     * straight up (or down) at the editor's largest bend, so a body can stand fully upright on two legs.
+     * Which way the spine heads, in degrees above horizontal, for a vertebra bend. Up to {@link #GENTLE_BEND} the
+     * spine turns a quarter of the bend; past it the spine turns faster, reaching straight up (or down) at the
+     * editor's largest bend, so a body can stand fully upright on two legs.
      */
-    static double heading(double bendDeg) {
-        double a = Math.min(Math.abs(bendDeg), dev.primordia.core.genome.GenomeEdits.MAX_PITCH);
+    public static double heading(double bendDeg) {
+        double max = dev.primordia.core.genome.GenomeEdits.MAX_PITCH;
+        double a = Math.min(Math.abs(bendDeg), max);
         double gentle = 0.25 * GENTLE_BEND;
-        double h = a <= GENTLE_BEND ? 0.25 * a
-                : gentle + (a - GENTLE_BEND) * (90 - gentle) / (dev.primordia.core.genome.GenomeEdits.MAX_PITCH - GENTLE_BEND);
+        double h = a <= GENTLE_BEND ? 0.25 * a : gentle + (a - GENTLE_BEND) * (90 - gentle) / (max - GENTLE_BEND);
         return Math.copySign(h, bendDeg);
     }
 

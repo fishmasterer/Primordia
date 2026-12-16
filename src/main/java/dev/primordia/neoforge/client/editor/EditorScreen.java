@@ -370,7 +370,7 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(end ? x : x2, y + 18, half, 16, "Thickness", GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS, v.radius(),
                 r -> String.format(Locale.ROOT, "%.2f", r), r -> draft = GenomeEdits.sizeVertebra(draft, idx, r)));
         addRenderableWidget(new ValueSlider(x, y + 36, half, 16, "Bend", -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
-                a -> Math.abs(a) < 2 ? "straight" : (a > 0 ? "up " : "down ") + String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4) + "\u00B0",
+                a -> Math.abs(a) < 2 ? "straight" : (a > 0 ? "up " : "down ") + String.format(Locale.ROOT, "%.0f", Math.abs(dev.primordia.core.anim.CreatureRig.heading(a))) + "\u00B0",
                 a -> draft = GenomeEdits.bendVertebra(draft, idx, a)));
         Button add = Button.builder(Component.literal("Add one"), b -> {
                     // Halfway to the next one toward the head (or the tail, from the head end).
