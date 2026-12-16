@@ -84,6 +84,16 @@ public final class JournalScenes {
                     step("Craft a Kinship Charm.", "A bone, string and a gold nugget.", item("minecraft:bone", Spot.LEFT), item("minecraft:string", Spot.MID), item("primordia:kinship_charm", Spot.RIGHT)),
                     step("Use it on another player.", "They use theirs on you to accept.", you(Spot.LEFT), item("primordia:kinship_charm", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Share a Nest and a pack.", "Press [key:team] to see your team.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("team", Spot.ABOVE_MID)))),
+            new Scene("growing", List.of(
+                    step("Earn DNA to level up.", "Levels at 500, 1,350, 2,950 and 4,950.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID), bar(0.6, Spot.RIGHT)),
+                    step("Go for firsts.", "Meet, impress, defeat, bond, beat the alpha.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
+                    step("Beat a herd's alpha.", "It carries a part from its biome.", you(Spot.LEFT), wild(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)),
+                    step("Sniff your Goal Scent.", "It points roughly to your next goal.", you(Spot.LEFT), item("primordia:goal_scent", Spot.ABOVE_LEFT), glyph("nest_home", Spot.RIGHT)))),
+            new Scene("apex", List.of(
+                    step("Reach level 5.", "Then find the badlands apex.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Dig fossils for the lair map.", "From level 3. The Goal Scent helps too.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("minecraft:map", Spot.ABOVE_MID)),
+                    step("Fight it, or calm it.", "Calming needs an Ally from its biome.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
+                    step("300 DNA and two parts.", "Then the Tribe stage opens.", you(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)))),
             new Scene("tribe", List.of(
                     step("Gather for a Totem.", "3 stripped logs, 2 bone blocks, 2 feathers.", item("minecraft:stripped_oak_log", Spot.LEFT), item("minecraft:bone_block", Spot.MID), item("minecraft:feather", Spot.RIGHT)),
                     step("Add a Species Card and craft it.", "Paper and an ink sac make the card.", item("primordia:species_card", Spot.LEFT), item("primordia:totem", Spot.RIGHT)),
@@ -103,6 +113,23 @@ public final class JournalScenes {
                     step("Win each your own way.", "Raid it, trade with it, or beat its trials.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:emerald", Spot.ABOVE_MID)),
                     step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),
+            new Scene("town", List.of(
+                    step("Win every rival, reach 14.", "Then craft a Town Hall.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
+                    step("Place it on your land.", "Iron, a bell and a banner.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),
+                    step("Kin become citizens.", "Your land grows to 7x7 chunks.", kin(Spot.LEFT), item("primordia:town_hall", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("goods", List.of(
+                    step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
+                    step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
+                    step("Emeralds, gold, diamonds.", "They turn into wealth.", item("minecraft:emerald", Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), item("minecraft:diamond", Spot.RIGHT)),
+                    step("A little each day.", "2 materials a citizen. The rest waits.", item("primordia:town_chest", Spot.MID), bar(0.7, Spot.ABOVE_MID)))),
+            new Scene("building", List.of(
+                    step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
+                    step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
+                    step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
+            new Scene("cities", List.of(
+                    step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Trade, influence or force.", "Partner, Kindred or Occupied.", item("minecraft:emerald", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
+                    step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),
