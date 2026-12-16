@@ -32,8 +32,17 @@ public final class TidePoolHud {
         };
         Tidepool.icon(g, diet, X + 6, Y + 26);
         g.drawString(font, Tidepool.tr("hud.ate", s.plant(), s.meat()), X + 18, Y + 27, Tidepool.TEXT, true);
+        // Moisture: a droplet bar under the meter, shown only once it starts to drain; red when low.
+        int below = Y + H + 3;
+        if (s.moisture() < TidePoolRules.MOISTURE_MAX) {
+            double f = (double) s.moisture() / TidePoolRules.MOISTURE_MAX;
+            Tidepool.hudPanel(g, X, below, W, 14);
+            g.drawString(font, Tidepool.tr("hud.moisture"), X + 6, below + 3, Tidepool.TEXT, false);
+            Tidepool.bar(g, X + 52, below + 4, W - 58, f, s.moisture() < TidePoolRules.MOISTURE_LOW ? Tidepool.BAD : 0xFF5AB4E0);
+            below += 17;
+        }
         // Enough DNA to evolve: point at the mate call.
         if (ClientState.dna() >= TidePoolRules.MATE_CALL_DNA)
-            g.drawString(font, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), X + 6, Y + H + 3, Tidepool.SAND, true);
+            g.drawString(font, Tidepool.tr("hud.call_mate", PlayerFormClient.STANCE.getTranslatedKeyMessage().getString()), X + 6, below, Tidepool.SAND, true);
     }
 }

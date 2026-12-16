@@ -73,6 +73,7 @@ public final class TidePoolTests {
         crawlOutResetsTheFounder();
         microSwimmersAreValidSwimBodies();
         spawnlingsLookAndSoundTheirOwn();
+        moistureCantBeGamed();
         newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
@@ -273,6 +274,21 @@ public final class TidePoolTests {
         check("about a third are hunters (" + hunters + ")", hunters > 80 && hunters < 160);
         check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(3) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(4));
         check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
+    }
+
+    static void moistureCantBeGamed() {
+        int full = TidePoolRules.MOISTURE_MAX;
+        check("deep water refills moisture", TidePoolRules.moisture(100, true, true, false) == 100 + TidePoolRules.MOISTURE_REFILL);
+        check("a puddle or a bucket splash only holds it", TidePoolRules.moisture(100, false, true, false) == 100);
+        check("rain pauses drying, it doesn't stop the meter for good", TidePoolRules.moisture(100, false, false, true) == 100
+                && TidePoolRules.moisture(100, false, false, false) == 99);
+        check("moisture stays between 0 and full", TidePoolRules.moisture(0, false, false, false) == 0 && TidePoolRules.moisture(full, true, true, false) == full);
+        int m = full, ticks = 0;
+        while (m > 0) { m = TidePoolRules.moisture(m, false, false, false); ticks++; }
+        check("30 seconds on land before washing back (" + ticks + " ticks)", ticks == 600);
+        int g = TidePoolRules.growthFor(2) + 5;
+        check("death costs some growth but never a step", TidePoolRules.afterDeath(g) == TidePoolRules.growthFor(2)
+                && TidePoolRules.afterDeath(TidePoolRules.growthFor(2) + 50) == TidePoolRules.growthFor(2) + 50 - TidePoolRules.DEATH_GROWTH_LOSS);
     }
 
     static void spawnlingsLookAndSoundTheirOwn() {

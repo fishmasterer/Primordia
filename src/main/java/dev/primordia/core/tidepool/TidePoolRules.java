@@ -45,6 +45,38 @@ public final class TidePoolRules {
         return !waiting && !met && dna >= MATE_CALL_DNA;
     }
 
+    // ---- moisture ----------------------------------------------------------------------------------------
+    /*
+     * A Spawnling out of water dries out on a moisture meter, the way Minecraft's dolphins and axolotls and
+     * Maneater's shark work, instead of taking damage. A damage race could be out-healed (Peaceful, food), paused
+     * (rain) or reset (a splash from a bucket), and a teammate could revive a dried-out Spawnling forever. The
+     * meter drains on land, pauses in rain or shallow water, and refills only in real water (a pool, not a
+     * puddle). At zero the Spawnling is washed back to its pool: no damage, no death, like Spore never letting the
+     * cell stage reach land.
+     */
+    /** Full moisture, in ticks on dry land: 30 seconds. */
+    public static final int MOISTURE_MAX = 600;
+    /** Refill per tick in real water: empty to full in 6 seconds. */
+    public static final int MOISTURE_REFILL = 5;
+    /** Water blocks needed around a Spawnling for the water to refill it (a pool, not a puddle or a bucket splash). */
+    public static final int DEEP_WATER = 12;
+    /** Below this the HUD warns, and the Spawnling is told to head back. */
+    public static final int MOISTURE_LOW = 200;
+
+    /** One tick of moisture: refills in deep water, holds in shallow water or rain, drains otherwise. */
+    public static int moisture(int m, boolean deepWater, boolean shallowWater, boolean rain) {
+        if (deepWater) return Math.min(MOISTURE_MAX, m + MOISTURE_REFILL);
+        if (shallowWater || rain) return m;
+        return Math.max(0, m - 1);
+    }
+
+    /** Growth lost when a Spawnling dies: a small cost, never below the start of its current step. */
+    public static final int DEATH_GROWTH_LOSS = 20;
+
+    public static int afterDeath(int growth) {
+        return Math.max(growthFor(step(growth)), growth - DEATH_GROWTH_LOSS);
+    }
+
     /** How far from a Nest the water for a sea start may be, in blocks. */
     public static final int SEA_START_RANGE = 12;
     /** How many water blocks a sea start needs around the start point, so it is a pool and not a puddle. */

@@ -342,6 +342,58 @@ public final class TidePoolGameTests {
     }
 
     @GameTest(template = "floor", batch = "tide_pool")
+    public static void dryingOutWashesYouBackWithoutDying(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+        helper.assertTrue(TidePool.beached(p), "On land a Spawnling is beached: " + p.blockPosition() + " " + helper.getLevel().getFluidState(p.blockPosition()) + " creative=" + p.isCreative() + " spawnling=" + Stages.isSpawnling(p) + " eye=" + p.getEyePosition());
+        helper.assertFalse(TidePool.data(p).moisture() < dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX, "Starts full");
+        float hp = p.getHealth();
+        TidePool.set(p, TidePool.data(p).withMoisture(0));
+        TidePool.washBack(p);
+        helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "Washed back into the pool at " + p.blockPosition());
+        helper.assertTrue(TidePool.data(p).moisture() == dev.primordia.core.tidepool.TidePoolRules.MOISTURE_MAX, "Moisture refilled");
+        helper.assertTrue(p.isAlive() && p.getHealth() == hp && Stages.isSpawnling(p), "No damage, no death, still a Spawnling");
+        helper.assertFalse(TidePool.beached(p), "In water it isn't beached");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void aBlockedPoolSpotFindsTheWaterAgain(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        BlockPos saved = TidePool.data(p).pool().orElseThrow().pos();
+        helper.getLevel().setBlockAndUpdate(saved, Blocks.STONE.defaultBlockState());
+        p.moveTo(helper.absoluteVec(new Vec3(6.5, 1, 6.5)));
+        TidePool.afterRespawn(p);
+        helper.assertTrue(Stages.isSpawnling(p), "Still a Spawnling with all its growth");
+        helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "Back in the water at " + p.blockPosition());
+        helper.assertFalse(TidePool.data(p).pool().orElseThrow().pos().equals(saved), "The pool moved to water nearby");
+        helper.succeed();
+    }
+
+    /** New players can't be hurt for their first 3 seconds, so the check waits that out. */
+    @GameTest(template = "floor", batch = "tide_pool", timeoutTicks = 200)
+    public static void aBeachedSpawnlingIsFairGame(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer small = spawnling(helper);
+        ServerPlayer owner = player(helper);
+        NestBlock.hatch(owner);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 3, 0));
+        pet.tame(owner);
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner.getUUID()));
+        helper.runAfterDelay(80, () -> {
+            float before = small.getHealth();
+            small.hurt(small.damageSources().mobAttack(pet), 2);
+            helper.assertTrue(small.getHealth() == before, "In the water a pet can't hurt a Spawnling");
+            small.moveTo(helper.absoluteVec(new Vec3(6.5, 3, 6.5)));
+            small.hurt(small.damageSources().mobAttack(pet), 2);
+            helper.assertTrue(small.getHealth() < before, "Beached, a pet can hurt a Spawnling");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
     public static void callingAMateLetsYouEvolveOnce(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);

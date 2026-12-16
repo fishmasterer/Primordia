@@ -82,3 +82,18 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
   your partner colours appears 6 to 10 blocks away, glowing and calling, and waits. It can't be hurt or hunted.
   Swim up to it (or to a teammate's Spawnling) and the Swim Editor opens; the next save hatches your new body from
   an egg. B still opens the editor to look around, but saving needs a mate.
+
+## Water guardrails (0.15.2, from the Fable review)
+
+- **Moisture meter, not drying damage.** Out of water a Spawnling's moisture drains over 30 seconds (boats and
+  mounts too). Rain and shallow water (a puddle, a stream, a bucket splash) only pause it; it refills only in real
+  water (12 or more water blocks around). At zero the Spawnling is washed back to its pool: no damage, no death.
+  That closes the rain, Peaceful, food, puddle and teammate-revive escapes. Moisture is saved, so logging out
+  doesn't refill it. The HUD shows a Moisture bar once it starts draining, red when low.
+- **Beached means helpless.** On land a Spawnling loses its protection from land players and pets, and can't use
+  items, eat, open blocks, interact with entities or break blocks.
+- **Crawling ashore takes a choice.** A full-grown Spawnling crawls out only by holding sneak for 2 seconds on solid
+  land in its pool's world: not in a boat or on a mount, not on a lily pad or ice.
+- **Lost pool spot:** if the saved pool block isn't water at respawn, it looks for water within 6 blocks first.
+- **The bite cap covers arrows and tridents** a Spawnling shoots or throws.
+- **Small ones:** returning from the End puts a Spawnling back in its pool; dying costs 20 growth (never a step).
