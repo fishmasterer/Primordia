@@ -602,10 +602,6 @@ public class CreatureEntity extends TamableAnimal {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
             if (--downedTicks <= 0) {
-                if (bond.trySelfRevive(level().getGameTime())) { // Devoted: it gets back up for you, once a day
-                    Bonds.selfRevive(this);
-                    return;
-                }
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -761,8 +757,12 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide && isTame() && !isDowned()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
+            if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
+                Bonds.heldOn(this);
+                return;
+            }
             entityData.set(DOWNED, true);
-            downedTicks = (int) (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20 * bond.reviveMultiplier());
+            downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
             getNavigation().stop();
             if (getOwner() instanceof ServerPlayer owner) {
@@ -837,14 +837,6 @@ public class CreatureEntity extends TamableAnimal {
         getNavigation().stop();
         fallDistance = 0;
         teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
-    }
-
-    /** Gets up from downed at revive health (no message). */
-    void standUp() {
-        entityData.set(DOWNED, false);
-        downedTicks = 0;
-        setHealth((float) (getMaxHealth() * CompanionRules.REVIVE_HEALTH));
-        level().broadcastEntityEvent(this, (byte) 7);
     }
 
     private void revive(Player by) {

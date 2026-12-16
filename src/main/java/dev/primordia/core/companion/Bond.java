@@ -8,9 +8,15 @@ import java.util.Locale;
 import java.util.Random;
 
 /**
- * How close a pack member is to its owner (0.13.0), after ARK's imprinting: grooming, its favourite food, care
- * requests ("wants") and time spent together raise it, and a closer bond makes it stronger and more loyal. No
- * Minecraft imports: the entity stores one of these and calls it with the game time.
+ * How close a pack member is to its owner (0.13.0). Sources, so the design follows games that tested it:
+ * <ul>
+ *   <li>ARK imprinting (ark.wiki.gg/wiki/Imprinting): care requests of three kinds (cuddle, walk, a food), no
+ *       penalty for a missed one, no decay, and up to +20% stats scaling evenly with the bond.</li>
+ *   <li>Pokémon affection (bulbapedia.bulbagarden.net/wiki/Affection): petting and preferred food raise it,
+ *       limited by enjoyment (our groom cooldown), and a close partner may survive a lethal hit at 1 HP
+ *       (10%, 15%, 25% by level).</li>
+ * </ul>
+ * No Minecraft imports: the entity stores one of these and calls it with the game time.
  */
 public final class Bond {
     public static final int MAX = 100;
@@ -20,9 +26,8 @@ public final class Bond {
     public static final long GROOM_COOLDOWN_TICKS = 6000; // 5 minutes
     /** Food: any meal it eats, and more for its favourite. */
     public static final int FOOD_GAIN = 1, FAVOURITE_GAIN = 3;
-    /** A kill it makes with its owner nearby, at most once per cooldown. */
-    public static final int KILL_GAIN = 1;
-    public static final long KILL_COOLDOWN_TICKS = 600;
+    /** A WALK want is answered by travelling this far (straight line) from where it was asked, like ARK's walk. */
+    public static final double WALK_DISTANCE = 20;
     /** Time near its owner: this much every interval. */
     public static final int TOGETHER_GAIN = 1;
     public static final long TOGETHER_INTERVAL_TICKS = 6000;
@@ -32,11 +37,9 @@ public final class Bond {
     public static final long WANT_MIN_GAP_TICKS = 18000, WANT_MAX_GAP_TICKS = 30000, WANT_WINDOW_TICKS = 6000;
     /** The most health and attack a full bond adds (ARK's imprint gives 30%; ours is smaller). */
     public static final double MAX_STAT_BONUS = 0.20;
-    /** Revive window multiplier from Trusted up. */
-    public static final double TRUSTED_REVIVE_MULTIPLIER = 1.5;
-    /** A Devoted companion gets back up by itself once per in-game day. */
-    public static final long SELF_REVIVE_COOLDOWN_TICKS = 24000;
-    /** Pouch slots: one row, two rows from Loyal. */
+    /** Chance to hold on at 1 HP instead of going down, by tier (Pokémon affection: 10%, 15%, 25%). */
+    public static final double[] HOLD_ON_CHANCE = {0, 0, 0.10, 0.15, 0.25};
+    /** Pouch slots (every ARK tame has its own inventory). */
     public static final int POUCH_SLOTS = 18;
 
     public enum Tier {
@@ -62,7 +65,7 @@ public final class Bond {
 
     /** A care request. */
     public enum Want {
-        GROOM("wants grooming"), FAVOURITE("is craving %s"), HUNT("wants to hunt with you");
+        GROOM("wants grooming"), FAVOURITE("is craving %s"), WALK("wants to go for a walk with you (20 blocks)");
 
         private final String text;
 
@@ -79,7 +82,8 @@ public final class Bond {
     }
 
     private int value;
-    private long lastGroom = Long.MIN_VALUE / 2, lastKill = Long.MIN_VALUE / 2, lastSelfRevive = Long.MIN_VALUE / 2;
+    private long lastGroom = Long.MIN_VALUE / 2;
+    private double walkX, walkZ;
     private long togetherTicks;
     private Want want;
     private long wantUntil, nextWant = -1;
@@ -106,9 +110,7 @@ public final class Bond {
     /** Health and attack multiplier bonus: grows evenly with the bond, like ARK's imprint. */
     public double statBonus() { return MAX_STAT_BONUS * value / MAX; }
 
-    public double reviveMultiplier() { return tier().ordinal() >= Tier.TRUSTED.ordinal() ? TRUSTED_REVIVE_MULTIPLIER : 1.0; }
-
-    public int pouchSlots() { return tier().ordinal() >= Tier.LOYAL.ordinal() ? POUCH_SLOTS : POUCH_SLOTS / 2; }
+    public double holdOnChance() { return HOLD_ON_CHANCE[tier().ordinal()]; }
 
     // ---- events -----------------------------------------------------------------------------------------
 
@@ -130,12 +132,12 @@ public final class Bond {
         return gain((fav ? FAVOURITE_GAIN : FOOD_GAIN) + (fav ? answer(Want.FAVOURITE, now) : 0));
     }
 
-    /** A kill with its owner close. Returns the bond gained. Also answers a HUNT want. */
-    public int killedWithOwner(long now) {
-        int w = answer(Want.HUNT, now);
-        if (w == 0 && now - lastKill < KILL_COOLDOWN_TICKS) return 0;
-        lastKill = now;
-        return gain(KILL_GAIN + w);
+    /** Where it is now; answers a WALK want once it is far enough from where it asked. Returns the bond gained. */
+    public int walkedTo(double x, double z, long now) {
+        if (want != Want.WALK) return 0;
+        double dx = x - walkX, dz = z - walkZ;
+        if (dx * dx + dz * dz < WALK_DISTANCE * WALK_DISTANCE) return 0;
+        return gain(answer(Want.WALK, now));
     }
 
     /** One tick-batch of time; {@code near} means its owner is close. Returns the bond gained. */
@@ -154,27 +156,25 @@ public final class Bond {
      * Expires an unanswered want and, when it is time and the owner is near, starts a new one. Returns the new
      * want, or null when nothing started. A creature without a favourite never craves food.
      */
-    public Want updateWant(long now, boolean near, Random random) {
+    public Want updateWant(long now, boolean near, Random random) { return updateWant(now, near, random, 0, 0); }
+
+    /** As above; {@code x, z} is where it stands, the start of a walk. */
+    public Want updateWant(long now, boolean near, Random random, double x, double z) {
         if (want != null && now > wantUntil) want = null;
         if (nextWant < 0) nextWant = now + gap(random);
         if (want != null || !near || now < nextWant || value >= MAX) return null;
-        List<Want> options = new ArrayList<>(List.of(Want.GROOM, Want.HUNT));
+        List<Want> options = new ArrayList<>(List.of(Want.GROOM, Want.WALK));
         if (!favourite.isEmpty()) options.add(Want.FAVOURITE);
         want = options.get(random.nextInt(options.size()));
         wantUntil = now + WANT_WINDOW_TICKS;
+        walkX = x;
+        walkZ = z;
         nextWant = now + gap(random);
         return want;
     }
 
     /** Ticks left to answer the current want (0 when none). */
     public long wantTicksLeft(long now) { return want == null ? 0 : Math.max(0, wantUntil - now); }
-
-    /** A Devoted companion may get up on its own; this uses the day's chance. */
-    public boolean trySelfRevive(long now) {
-        if (tier() != Tier.DEVOTED || now - lastSelfRevive < SELF_REVIVE_COOLDOWN_TICKS) return false;
-        lastSelfRevive = now;
-        return true;
-    }
 
     private int answer(Want w, long now) {
         if (want != w || now > wantUntil) return 0;
@@ -211,20 +211,20 @@ public final class Bond {
 
     // ---- saving -----------------------------------------------------------------------------------------
 
-    /** Plain fields for the entity's NBT: value, lastGroom, lastKill, lastSelfRevive, togetherTicks, wantUntil, nextWant. */
+    /** Plain fields for the entity's NBT: value, lastGroom, togetherTicks, wantUntil, nextWant, walkX, walkZ. */
     public long[] saveTimes() {
-        return new long[] {value, lastGroom, lastKill, lastSelfRevive, togetherTicks, wantUntil, nextWant};
+        return new long[] {value, lastGroom, togetherTicks, wantUntil, nextWant, Double.doubleToLongBits(walkX), Double.doubleToLongBits(walkZ)};
     }
 
     public void load(long[] t, String wantId, String favourite) {
         if (t.length >= 7) {
             value = (int) Math.max(0, Math.min(MAX, t[0]));
             lastGroom = t[1];
-            lastKill = t[2];
-            lastSelfRevive = t[3];
-            togetherTicks = t[4];
-            wantUntil = t[5];
-            nextWant = t[6];
+            togetherTicks = t[2];
+            wantUntil = t[3];
+            nextWant = t[4];
+            walkX = Double.longBitsToDouble(t[5]);
+            walkZ = Double.longBitsToDouble(t[6]);
         }
         want = Want.parse(wantId == null ? "" : wantId);
         setFavourite(favourite);

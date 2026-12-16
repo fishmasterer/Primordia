@@ -6,7 +6,6 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -15,29 +14,20 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 
 /**
- * The bond between a player and each pack member (0.13.0), inspired by ARK's imprinting: grooming, favourite
- * food, care requests and hunting together raise it; a higher bond means more health and attack, a longer revive
- * window, a bigger pouch and, at Devoted, getting back up alone once a day. The numbers live in {@link Bond}.
+ * The bond between a player and each pack member (0.13.0), from ARK's imprinting and Pokémon's affection:
+ * grooming, favourite food, care requests and time together raise it; a higher bond means more health and attack
+ * and a chance to hold on at 1 HP instead of going down. The numbers and sources live in {@link Bond}.
  */
 public final class Bonds {
     private Bonds() {}
 
-    /** How close the owner must be for time together, wants and shared hunts. */
+    /** How close the owner must be for time together and wants. */
     public static final double NEAR = 16;
-
-    public static void register() {
-        NeoForge.EVENT_BUS.addListener(Bonds::onDeath);
-    }
 
     // ---- interactions -----------------------------------------------------------------------------------
 
@@ -68,9 +58,8 @@ public final class Bonds {
     }
 
     public static void openPouch(CreatureEntity c, ServerPlayer p) {
-        int rows = c.bond.pouchSlots() / 9;
-        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(rows == 2 ? MenuType.GENERIC_9x2 : MenuType.GENERIC_9x1,
-                id, inv, c.pouch, rows), Component.literal(c.getName().getString() + "'s pouch")));
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x2, id, inv, c.pouch, 2),
+                Component.literal(c.getName().getString() + "'s pouch")));
         c.playSound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.6f, 1.0f);
     }
 
@@ -78,12 +67,12 @@ public final class Bonds {
         Containers.dropContents(c.level(), c, c.pouch);
     }
 
-    /** A Devoted companion's daily second wind. */
-    static void selfRevive(CreatureEntity c) {
-        c.standUp();
+    /** It took a lethal hit and held on at 1 HP for you. */
+    static void heldOn(CreatureEntity c) {
         c.playSound(SoundEvents.PLAYER_LEVELUP, 0.6f, 1.4f);
-        if (c.getOwner() instanceof ServerPlayer o) o.sendSystemMessage(Component.literal(c.getName().getString()
-                + " got back up on its own. Its devotion carries it once a day.").withStyle(ChatFormatting.LIGHT_PURPLE));
+        if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 4, 0.3, 0.2, 0.3, 0);
+        if (c.getOwner() instanceof ServerPlayer o) o.displayClientMessage(Component.literal(c.getName().getString()
+                + " toughed it out so you wouldn't worry!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 
     // ---- over time ----------------------------------------------------------------------------------------
@@ -106,7 +95,10 @@ public final class Bonds {
         Bond.Tier tier = c.bond.tier();
         c.bond.passTime(now, ticks, near);
         if (c.bond.value() != before) changed(c, owner, tier);
-        Bond.Want started = c.bond.updateWant(now, near, new java.util.Random(c.getRandom().nextLong()));
+        Bond.Want wanted = c.bond.want();
+        int walked = c.bond.walkedTo(c.getX(), c.getZ(), now);
+        if (walked > 0 && owner != null) after(c, owner, walked, c.getName().getString() + " loved the walk", wanted == Bond.Want.WALK);
+        Bond.Want started = c.bond.updateWant(now, near, new java.util.Random(c.getRandom().nextLong()), c.getX(), c.getZ());
         if (started != null && owner != null) {
             owner.sendSystemMessage(Component.literal(c.getName().getString() + " " + started.describe(itemName(c.bond.favourite()))
                     + ". Answer within " + Bond.WANT_WINDOW_TICKS / 1200 + " minutes for a bigger bond.").withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -114,24 +106,6 @@ public final class Bonds {
         }
         if (c.bond.want() != null && c.tickCount % 60 < ticks && c.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.NOTE, c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(), 1, 0, 0, 0, 0.5);
-        }
-    }
-
-    /** Any kill by the owner or one of their creatures counts as a shared hunt for every pack member close to the owner. */
-    private static void onDeath(LivingDeathEvent e) {
-        LivingEntity victim = e.getEntity();
-        if (victim.level().isClientSide || victim instanceof Player) return;
-        Entity killer = e.getSource().getEntity();
-        ServerPlayer owner = killer instanceof ServerPlayer sp ? sp
-                : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
-        if (owner == null || (victim instanceof CreatureEntity vc && vc.isTame())) return;
-        long now = victim.level().getGameTime();
-        for (CreatureEntity c : owner.serverLevel().getEntitiesOfClass(CreatureEntity.class, owner.getBoundingBox().inflate(NEAR),
-                c -> c.isAlive() && !c.isDowned() && c.isTame() && c.isOwnedBy(owner))) {
-            Bond.Want want = c.bond.want();
-            int gained = c.bond.killedWithOwner(now);
-            if (gained > 0 && want == Bond.Want.HUNT && c.bond.want() == null) after(c, owner, gained, c.getName().getString() + " enjoyed the hunt", true);
-            else if (gained > 0) changed(c, owner, Bond.Tier.of(c.bond.value() - gained));
         }
     }
 
@@ -159,9 +133,9 @@ public final class Bonds {
         return switch (t) {
             case WARY -> "";
             case FAMILIAR -> "It grows stronger as your bond grows.";
-            case TRUSTED -> "It holds on longer when downed.";
-            case LOYAL -> "Its pouch has a second row.";
-            case DEVOTED -> "Once a day it gets back up by itself instead of dying.";
+            case TRUSTED -> "It may now tough out a deadly hit at 1 HP (10%).";
+            case LOYAL -> "It toughs out deadly hits more often (15%).";
+            case DEVOTED -> "Full strength (+20%) and it toughs out deadly hits 25% of the time.";
         };
     }
 

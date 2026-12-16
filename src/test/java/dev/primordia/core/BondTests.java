@@ -14,8 +14,8 @@ public final class BondTests {
         groomingHasACooldown();
         favouriteFoodCountsMore();
         wantsComeAnswerAndExpire();
-        timeTogetherAndHunts();
-        devotedSelfRevivesOncePerDay();
+        timeTogether();
+        walksNeedDistance();
         savesRoundTrip();
         System.out.println("Bond tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -27,13 +27,15 @@ public final class BondTests {
         check("69 is trusted", Bond.Tier.of(69) == Bond.Tier.TRUSTED);
         check("100 is devoted", Bond.Tier.of(100) == Bond.Tier.DEVOTED);
         Bond b = new Bond();
-        check("no bonus at 0", b.statBonus() == 0 && b.reviveMultiplier() == 1 && b.pouchSlots() == 9);
+        check("no bonus at 0", b.statBonus() == 0 && b.holdOnChance() == 0);
         check("tier crossing reported", b.add(45));
-        check("trusted revives longer", b.reviveMultiplier() > 1);
+        check("trusted holds on 10%", b.holdOnChance() == 0.10);
         b.add(30);
-        check("loyal pouch has two rows", b.pouchSlots() == 18);
+        check("loyal holds on 15%", b.holdOnChance() == 0.15);
         b.add(500);
         check("clamped to max", b.value() == Bond.MAX && Math.abs(b.statBonus() - Bond.MAX_STAT_BONUS) < 1e-9);
+        check("devoted holds on 25%", b.holdOnChance() == 0.25);
+        check("half bond, half bonus (ARK)", halfBonus());
         check("no gain past max", !b.add(5) && b.value() == Bond.MAX);
     }
 
@@ -70,7 +72,7 @@ public final class BondTests {
         int gained = switch (w) {
             case GROOM -> b.groom(t + 10);
             case FAVOURITE -> b.fed("minecraft:apple", t + 10);
-            case HUNT -> b.killedWithOwner(t + 10);
+            case WALK -> b.walkedTo(Bond.WALK_DISTANCE, 0, t + 10);
         };
         check("answered want pays extra (" + w + ")", gained >= Bond.WANT_GAIN && b.want() == null);
 
@@ -94,25 +96,31 @@ public final class BondTests {
         return false;
     }
 
-    static void timeTogetherAndHunts() {
+    static boolean halfBonus() {
+        Bond b = new Bond();
+        b.add(50);
+        return Math.abs(b.statBonus() - Bond.MAX_STAT_BONUS / 2) < 1e-9;
+    }
+
+    static void walksNeedDistance() {
+        Random r = new Random(11);
+        for (int i = 0; i < 100; i++) {
+            Bond b = new Bond();
+            b.updateWant(0, true, r, 5, 5);
+            if (b.updateWant(Bond.WANT_MAX_GAP_TICKS, true, r, 5, 5) != Bond.Want.WALK) continue;
+            check("short walk not enough", b.walkedTo(15, 5, Bond.WANT_MAX_GAP_TICKS + 1) == 0 && b.want() == Bond.Want.WALK);
+            check("20 blocks answers it", b.walkedTo(5, 26, Bond.WANT_MAX_GAP_TICKS + 2) == Bond.WANT_GAIN && b.want() == null);
+            return;
+        }
+        check("a walk want should come up", false);
+    }
+
+    static void timeTogether() {
         Bond b = new Bond();
         check("away gives nothing", b.passTime(0, Bond.TOGETHER_INTERVAL_TICKS * 3, false) == 0);
         int g = 0;
         for (long t = 0; t < Bond.TOGETHER_INTERVAL_TICKS * 2; t += 20) g += b.passTime(t, 20, true);
         check("two intervals together", g == 2 * Bond.TOGETHER_GAIN);
-        check("first kill", b.killedWithOwner(100) == Bond.KILL_GAIN);
-        check("kill cooldown", b.killedWithOwner(101) == 0);
-        check("after cooldown", b.killedWithOwner(100 + Bond.KILL_COOLDOWN_TICKS) == Bond.KILL_GAIN);
-    }
-
-    static void devotedSelfRevivesOncePerDay() {
-        Bond b = new Bond();
-        b.add(99);
-        check("loyal can't", !b.trySelfRevive(0));
-        b.add(1);
-        check("devoted can", b.trySelfRevive(0));
-        check("not twice a day", !b.trySelfRevive(Bond.SELF_REVIVE_COOLDOWN_TICKS - 1));
-        check("next day", b.trySelfRevive(Bond.SELF_REVIVE_COOLDOWN_TICKS));
     }
 
     static void savesRoundTrip() {

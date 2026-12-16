@@ -1435,19 +1435,23 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", timeoutTicks = 1400)
-    public static void devotedCompanionGetsUpOnceADay(GameTestHelper helper) {
+    @GameTest(template = "floor")
+    public static void devotedCompanionHoldsOnOrGoesDown(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
-        CreatureEntity c = starterFor(helper, owner);
-        c.bond.add(dev.primordia.core.companion.Bond.MAX);
-        c.hurt(c.damageSources().generic(), 1000);
-        helper.assertTrue(c.isDowned(), "Setup: it should be downed");
-        int secs = c.downedSecondsLeft();
-        int base = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS);
-        helper.assertTrue(secs > base, "A trusted companion should hold on longer: " + secs + " vs " + base);
-        helper.runAfterDelay(secs * 20 + 5, () -> {
-            helper.assertTrue(c.isAlive() && !c.isDowned(), "A Devoted companion should get back up by itself");
-            helper.succeed();
-        });
+        int held = 0;
+        for (int i = 0; i < 40; i++) {
+            CreatureEntity c = starterFor(helper, owner);
+            c.bond.add(dev.primordia.core.companion.Bond.MAX);
+            c.hurt(c.damageSources().generic(), 1000);
+            helper.assertTrue(c.isAlive(), "A companion never dies outright");
+            if (!c.isDowned()) {
+                helper.assertTrue(c.getHealth() == 1, "Holding on leaves it at 1 HP, has " + c.getHealth());
+                held++;
+            }
+            c.discard();
+        }
+        // 25% of 40: expect about 10; 0 or 40 would mean the chance isn't wired.
+        helper.assertTrue(held > 0 && held < 40, "Devoted should sometimes hold on, held " + held + "/40");
+        helper.succeed();
     }
 }
