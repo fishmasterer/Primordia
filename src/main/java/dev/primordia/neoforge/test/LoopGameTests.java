@@ -246,11 +246,12 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
-    /** The tracker shows nothing before hatching and a level goal once you are a creature. */
+    /** Before hatching the tracker only says to craft a Nest (0.17.2); once you are a creature it shows a level goal. */
     @GameTest(template = "floor", batch = "loop")
     public static void trackerFollowsTheStage(GameTestHelper helper) {
         ServerPlayer p = player(helper);
-        helper.assertTrue(LoopGoals.goals(p).isEmpty(), "No creature goals before hatching");
+        var before = LoopGoals.goals(p);
+        helper.assertTrue(before.size() == 1 && before.get(0).text().startsWith("Craft a Nest"), "Only the Nest goal before hatching: " + before);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         var goals = LoopGoals.goals(p);
         helper.assertTrue(!goals.isEmpty() && goals.size() <= CreatureGoals.SHOWN, "A hatched creature has goals: " + goals);
