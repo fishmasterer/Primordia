@@ -1,0 +1,19 @@
+{
+  "display": {
+    "icon": {
+      "id": "primordia:nest"
+    },
+    "title": "Primordia",
+    "description": "Your kind's story, stage by stage",
+    "frame": "task",
+    "show_toast": false,
+    "announce_to_chat": false,
+    "hidden": false,
+    "background": "minecraft:textures/block/mud_bricks.png"
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

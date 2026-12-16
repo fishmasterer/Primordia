@@ -27,6 +27,7 @@ public final class Stages {
     private Stages() {}
 
     public static void register() {
+        Transitions.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) {
                 recordSpecies(p);
@@ -82,6 +83,7 @@ public final class Stages {
         StageFlow.Result r = StageFlow.enter(current(p), progress(p).completed(), target);
         if (!r.advanced()) return false;
         apply(p, r);
+        Transitions.entered(p, target);
         return true;
     }
 

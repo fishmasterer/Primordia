@@ -143,6 +143,12 @@ public final class TribeGameTests {
         Optional<Tribe> founded = Tribes.found(p, t, "Test Tribe");
         helper.assertTrue(founded.isPresent(), "Founded");
         Tribe tribe = founded.get();
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.stage.Transitions.READY), "Finishing the creature stage gives its advancement");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.stage.Transitions.FOUNDED)
+                && dev.primordia.neoforge.stage.Transitions.ringRunning(), "Founding gives its advancement and runs the claim ring");
+        dev.primordia.neoforge.stage.Transitions.tribeDone(p);
+        helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> s.is(dev.primordia.neoforge.goods.Goods.SPECIES_BANNER_ITEM.get())),
+                "Finishing the tribe stage leaves a banner keepsake");
         helper.assertTrue(Evolution.get(p).dna() == dna - TribeRules.FOUNDING_DNA, "300 DNA taken");
         helper.assertTrue(Stages.current(p).equals(Stage.TRIBE) && Tribes.leadsTribe(p), "Now a chief in the tribe stage");
         helper.assertFalse(Stages.allows(p, StageRules.Feature.NEST_RAIDS), "Tribe raids replace Nest raids");
