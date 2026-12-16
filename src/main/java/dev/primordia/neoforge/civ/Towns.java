@@ -66,6 +66,7 @@ public final class Towns {
     private Towns() {}
 
     static final ResourceLocation RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall");
+    static final ResourceLocation CHEST_RECIPE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_chest");
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Towns::onStageCompleted);
@@ -99,6 +100,7 @@ public final class Towns {
 
     static void unlockRecipe(ServerPlayer p) {
         p.server.getRecipeManager().byKey(RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
+        if (ledBy(p).isPresent()) p.server.getRecipeManager().byKey(CHEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
     }
 
     // ---- the checks -------------------------------------------------------------------------------------------
@@ -202,14 +204,34 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0);
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
-                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), List.of(), town.foundedDay());
+                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), List.of(), town.foundedDay(), goods(p.server, town.id()));
         }
         Net.send(p, msg);
+    }
+
+    /**
+     * The town's goods for the screen: food (the tribe's store and its daily intake), then materials and wealth (the
+     * ledger and the Town Chests' daily intake).
+     */
+    public static List<OpenTownHallPayload.Good> goods(MinecraftServer server, UUID town) {
+        long today = WorldClock.day(server);
+        List<OpenTownHallPayload.Good> out = new ArrayList<>();
+        Optional<Tribe> tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town);
+        int citizens = tribe.map(Tribe::population).orElse(0);
+        int foodCap = dev.primordia.core.tribe.TribeRules.dailyIntakeCap(citizens);
+        int foodRoom = dev.primordia.neoforge.tribe.Tribes.intakeRoom(server, town);
+        out.add(new OpenTownHallPayload.Good(dev.primordia.core.sim.Resource.FOOD.id(), tribe.map(Tribe::food).orElse(0),
+                Math.max(0, foodCap - foodRoom), foodCap));
+        dev.primordia.core.civ.TownGoods.Ledger ledger = TownSavedData.get(server).ledger(town);
+        for (dev.primordia.core.sim.Resource r : List.of(dev.primordia.core.sim.Resource.MATERIALS, dev.primordia.core.sim.Resource.WEALTH))
+            out.add(new OpenTownHallPayload.Good(r.id(), ledger.amount(r), ledger.takenToday(r, today),
+                    dev.primordia.core.civ.TownGoods.dailyCap(r, citizens)));
+        return out;
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -280,6 +302,11 @@ public final class Towns {
                 + "). The town's land grew by " + grown + " chunks.").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal("The Totem and huts stay and keep working. A bell and beds count as a village, so pillager raids can find your town.")
                 .withStyle(ChatFormatting.GRAY));
+        // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
+        net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
+        if (!p.getInventory().add(chest)) p.drop(chest, false);
+        p.sendSystemMessage(Component.literal("Here is a Town Chest. Place it on your town's land: wood, stone, ores and emeralds put in it become the town's materials and wealth, and food feeds your citizens.")
+                .withStyle(ChatFormatting.YELLOW));
         return Optional.of(town);
     }
 

@@ -1,0 +1,101 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What a Town Chest does with its items. Food goes into the tribe's food store at its hunger value and counts toward
+ * the tribe's daily food intake, exactly as on the Totem, so a town has one food value. Items in the
+ * {@code primordia:town_goods} data map become materials or wealth in the town's ledger, up to
+ * {@link TownGoods#dailyCap}. Everything else, and whatever is over today's cap, stays in the chest.
+ *
+ * <p>Every Town Chest on a town's land feeds the same ledger and shares the same cap, so a second chest is a
+ * convenience, never a way round the cap.
+ */
+public final class TownChests {
+    private TownChests() {}
+
+    /** Ticks between sweeps. */
+    static final int SWEEP = 20;
+
+    /** The town whose land this block is on, if any. */
+    public static Optional<Town> townAt(MinecraftServer server, Level level, BlockPos pos) {
+        return Claims.ownerAt(server, level.dimension(), pos)
+                .filter(c -> Claimant.SETTLEMENT.equals(c.kind()))
+                .flatMap(c -> TownSavedData.get(server).get(c.id()));
+    }
+
+    /** A town's citizens: the members of the tribe it grew from. */
+    public static int citizens(MinecraftServer server, UUID town) {
+        return TribeSavedData.get(server).get(town).map(Tribe::population).orElse(0);
+    }
+
+    /** How much more of {@code good} the town's chests may take in today. */
+    public static int room(MinecraftServer server, UUID town, Resource good) {
+        return TownSavedData.get(server).ledger(town).room(good, citizens(server, town), WorldClock.day(server));
+    }
+
+    /** Converts what it can of the chest's items. Returns whether anything changed. */
+    static boolean sweep(ServerLevel level, TownChestBlockEntity chest) {
+        MinecraftServer server = level.getServer();
+        Optional<Town> town = townAt(server, level, chest.getBlockPos());
+        if (town.isEmpty()) return false;
+        UUID id = town.get().id();
+        TownSavedData data = TownSavedData.get(server);
+        long today = WorldClock.day(server);
+        int citizens = citizens(server, id);
+        TownGoods.Ledger ledger = data.ledger(id), before = ledger;
+        boolean changed = false;
+        for (ItemStack stack : chest.slots()) {
+            if (stack.isEmpty()) continue;
+            Optional<TownGoods.Value> value = TownGoodsMap.of(stack);
+            if (value.isPresent()) {
+                Resource good = value.get().good();
+                TownGoods.Converted c = TownGoods.convert(value.get(), stack.getCount(), ledger.room(good, citizens, today));
+                if (c.itemsUsed() == 0) continue;
+                stack.shrink(c.itemsUsed());
+                ledger = ledger.takeIn(good, c.added(), today);
+                changed = true;
+                continue;
+            }
+            int food = Tribes.foodValue(stack);
+            if (food <= 0) continue;
+            // As on the Totem: counts toward the tribe's daily food intake and its store's cap.
+            while (!stack.isEmpty() && Tribes.foodRoom(server, id) >= food && Tribes.feedTotem(server, id, food) > 0) {
+                stack.shrink(1);
+                changed = true;
+            }
+        }
+        if (ledger != before) data.putLedger(id, ledger);
+        return changed;
+    }
+
+    /** On town land only those who may live in the town open its chests; off it, anyone may. */
+    static boolean mayOpen(ServerPlayer p, TownChestBlockEntity chest) {
+        if (chest.getLevel() == null) return false;
+        Optional<Town> town = townAt(p.server, chest.getLevel(), chest.getBlockPos());
+        return town.isEmpty() || Towns.friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()));
+    }
+
+    static void refuse(ServerPlayer p) {
+        p.sendSystemMessage(Component.literal("This Town Chest belongs to another town.").withStyle(ChatFormatting.GRAY));
+    }
+}

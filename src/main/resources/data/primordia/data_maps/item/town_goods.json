@@ -1,0 +1,17 @@
+{
+  "values": {
+    "#minecraft:logs": { "good": "materials", "amount": 4 },
+    "#minecraft:planks": { "good": "materials", "amount": 1 },
+    "#minecraft:stone_bricks": { "good": "materials", "amount": 1 },
+    "#minecraft:stone_crafting_materials": { "good": "materials", "amount": 1 },
+    "minecraft:stone": { "good": "materials", "amount": 1 },
+    "minecraft:sandstone": { "good": "materials", "amount": 1 },
+    "minecraft:bricks": { "good": "materials", "amount": 2 },
+    "minecraft:clay_ball": { "good": "materials", "amount": 1, "per": 2 },
+    "minecraft:copper_ingot": { "good": "materials", "amount": 2 },
+    "minecraft:iron_ingot": { "good": "materials", "amount": 4 },
+    "minecraft:emerald": { "good": "wealth", "amount": 1, "per": 4 },
+    "minecraft:gold_ingot": { "good": "wealth", "amount": 1, "per": 2 },
+    "minecraft:diamond": { "good": "wealth", "amount": 2 }
+  }
+}

@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.civ;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownGoods;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.TownStyle;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -10,18 +13,25 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Every player town in the world ({@code primordia_towns}), keyed by town id (the id of the tribe it grew from). */
+/**
+ * Every player town in the world ({@code primordia_towns}), keyed by town id (the id of the tribe it grew from), and
+ * each town's goods ledger (materials, wealth and today's Town Chest intake, {@link TownGoods.Ledger}).
+ *
+ * <p>Version 2 added the ledgers; a version 1 file reads with every ledger empty.
+ */
 public final class TownSavedData extends SavedData {
     public static final String NAME = "primordia_towns";
     public static final Factory<TownSavedData> FACTORY = new Factory<>(TownSavedData::new, TownSavedData::load, null);
 
     private final Map<UUID, Town> towns = new LinkedHashMap<>();
+    private final Map<UUID, TownGoods.Ledger> ledgers = new LinkedHashMap<>();
 
     public static TownSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -46,7 +56,18 @@ public final class TownSavedData extends SavedData {
     }
 
     public void remove(UUID id) {
-        if (towns.remove(id) != null) setDirty();
+        boolean gone = towns.remove(id) != null;
+        if (ledgers.remove(id) != null || gone) setDirty();
+    }
+
+    /** The town's goods ledger (empty for a town that has none yet). */
+    public TownGoods.Ledger ledger(UUID town) {
+        return ledgers.getOrDefault(town, TownGoods.Ledger.EMPTY);
+    }
+
+    public void putLedger(UUID town, TownGoods.Ledger ledger) {
+        ledgers.put(town, ledger);
+        setDirty();
     }
 
     @Override
@@ -54,7 +75,10 @@ public final class TownSavedData extends SavedData {
         ListTag list = new ListTag();
         for (Town t : towns.values()) list.add(write(t));
         tag.put("Towns", list);
-        tag.putInt("Version", 1);
+        ListTag books = new ListTag();
+        ledgers.forEach((id, l) -> books.add(writeLedger(id, l)));
+        tag.put("Ledgers", books);
+        tag.putInt("Version", 2);
         return tag;
     }
 
@@ -63,6 +87,10 @@ public final class TownSavedData extends SavedData {
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
             Town town = read((CompoundTag) t);
             if (town != null) d.towns.put(town.id(), town);
+        }
+        for (Tag t : tag.getList("Ledgers", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            if (c.hasUUID("Town")) d.ledgers.put(c.getUUID("Town"), readLedger(c));
         }
         return d;
     }
@@ -86,5 +114,26 @@ public final class TownSavedData extends SavedData {
         if (pos.length != 3) return null;
         return new Town(c.getUUID("Id"), c.getUUID("Leader"), c.getString("Name"), new Town.Hall(c.getString("Dim"), pos[0], pos[1], pos[2]),
                 TownStyle.parse(c.getString("Style")), c.getInt("CitizensAtFounding"), c.getLong("FoundedDay"));
+    }
+
+    public static CompoundTag writeLedger(UUID town, TownGoods.Ledger l) {
+        CompoundTag c = new CompoundTag();
+        c.putUUID("Town", town);
+        c.putLong("Materials", l.amount(Resource.MATERIALS));
+        c.putLong("Wealth", l.amount(Resource.WEALTH));
+        c.putLong("Cap", l.goods().cap());
+        c.putLong("Day", l.day());
+        c.putInt("MaterialsToday", l.materialsToday());
+        c.putInt("WealthToday", l.wealthToday());
+        return c;
+    }
+
+    public static TownGoods.Ledger readLedger(CompoundTag c) {
+        Map<Resource, Long> amounts = new EnumMap<>(Resource.class);
+        amounts.put(Resource.MATERIALS, c.getLong("Materials"));
+        amounts.put(Resource.WEALTH, c.getLong("Wealth"));
+        long cap = c.contains("Cap") ? c.getLong("Cap") : Stockpile.DEFAULT_CAP;
+        return new TownGoods.Ledger(Stockpile.of(amounts, cap), c.contains("Day") ? c.getLong("Day") : -1,
+                c.getInt("MaterialsToday"), c.getInt("WealthToday"));
     }
 }

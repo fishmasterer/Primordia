@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "minecraft:chest" },
+    { "item": "minecraft:copper_ingot" }
+  ],
+  "result": { "id": "primordia:town_chest", "count": 1 }
+}

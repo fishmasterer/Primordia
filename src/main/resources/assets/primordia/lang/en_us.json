@@ -415,5 +415,12 @@
   "primordia.ui.town.citizens_title": "Citizens and land",
   "primordia.ui.town.citizens": "Citizens: %s",
   "primordia.ui.town.land": "Land: %1$sx%1$s chunks around the Totem",
-  "primordia.ui.town.next": "Citizens keep working as the tribe did. The Town Chest, buildings and the Atlas come next."
+  "primordia.ui.town.next": "Fill a Town Chest on town land to grow the stockpile. Over-cap items wait for tomorrow. Buildings and the Atlas come next.",
+  "primordia.ui.town.goods": "Stockpile and today's Town Chest intake",
+  "primordia.ui.town.good.food": "Food %s",
+  "primordia.ui.town.good.materials": "Materials %s",
+  "primordia.ui.town.good.wealth": "Wealth %s",
+  "primordia.ui.town.today": "Today %s of %s",
+  "block.primordia.town_chest": "Town Chest",
+  "container.primordia.town_chest": "Town Chest"
 }

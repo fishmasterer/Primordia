@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "primordia:block/town_chest" },
+    "facing=east": { "model": "primordia:block/town_chest", "y": 90 },
+    "facing=south": { "model": "primordia:block/town_chest", "y": 180 },
+    "facing=west": { "model": "primordia:block/town_chest", "y": 270 }
+  }
+}

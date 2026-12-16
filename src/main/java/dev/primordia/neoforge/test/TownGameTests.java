@@ -133,4 +133,40 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_chest", timeoutTicks = 200)
+    public static void townChestTurnsItemsIntoGoodsUpToTheDailyCap(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Tribe grown = tribe;
+        for (int i = 0; i < 6; i++) grown = grown.join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS);
+        TribeSavedData.get(p.server).put(grown);
+        int citizens = grown.population();
+        Stages.completeCurrent(p);
+        helper.assertTrue(Towns.found(p, hall(helper, p), "Chestwick").isPresent(), "Founded");
+        helper.assertTrue(p.getInventory().countItem(Primordia.TOWN_CHEST_ITEM.get()) == 1, "A Town Chest comes with the Hall");
+
+        BlockPos at = new BlockPos(3, 1, 5);
+        helper.setBlock(at, Primordia.TOWN_CHEST.get().defaultBlockState());
+        var chest = (dev.primordia.neoforge.civ.TownChestBlockEntity) helper.getBlockEntity(at);
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 10));
+        chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 20));
+        chest.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 5));
+        int matCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.MATERIALS, citizens);
+        int wealthCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.WEALTH, citizens);
+
+        helper.runAfterDelay(45, () -> {
+            var ledger = TownSavedData.get(p.server).ledger(tribe.id());
+            long mats = ledger.amount(dev.primordia.core.sim.Resource.MATERIALS), wealth = ledger.amount(dev.primordia.core.sim.Resource.WEALTH);
+            helper.assertTrue(matCap == 2 * citizens && mats == (matCap / 4) * 4, "Logs became materials up to the cap " + matCap + ": " + mats);
+            helper.assertTrue(chest.getItem(0).getCount() == 10 - matCap / 4, "Over-cap logs wait in the chest: " + chest.getItem(0).getCount());
+            helper.assertTrue(wealth == wealthCap, "Emeralds became wealth up to the cap " + wealthCap + ": " + wealth);
+            helper.assertTrue(chest.getItem(1).getCount() == 20 - 4 * wealthCap, "4 emeralds per wealth: " + chest.getItem(1).getCount());
+            helper.assertTrue(chest.getItem(2).getCount() == 5, "Dirt is worth nothing and stays");
+            var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
+            helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
+            cleanUp(helper, tribe);
+            helper.succeed();
+        });
+    }
 }
