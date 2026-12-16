@@ -1599,6 +1599,43 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor", batch = "goal")
+    public static void calmingTheApexPaysThePeacefulPath(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        String species = dev.primordia.neoforge.social.Social.species(apex);
+        int standing = dev.primordia.neoforge.faction.Relations.standing(p, species);
+        int acts = Evolution.get(p).socialActs();
+        apex.befriendBy(p);
+        helper.assertTrue(Evolution.get(p).goals().apexDealt() && Evolution.get(p).goals().apexCalmed(), "Calming counts and is remembered");
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == standing + dev.primordia.core.progress.StageGoals.APEX_CALM_STANDING,
+                "The apex's line trusts you more: " + dev.primordia.neoforge.faction.Relations.standing(p, species));
+        helper.assertTrue(Evolution.get(p).socialActs() == acts + dev.primordia.core.progress.StageGoals.APEX_CALM_ACTS, "Calming leans Kindred");
+        helper.assertTrue(apex.guards(p) && !apex.isTame(), "The apex guards you but stays wild");
+        helper.assertFalse(apex.attacksOnSight(p), "A calmed apex never turns on you");
+        // A second calm (another apex) gives no more standing.
+        int after = dev.primordia.neoforge.faction.Relations.standing(p, species);
+        dev.primordia.neoforge.progress.Goals.apexCalmed(p, apex);
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == after, "The peaceful extras are once per player");
+        // It goes for whatever hurts you.
+        // (Game tests run on Peaceful, where mobs can't hurt players, so the hit is set directly.)
+        var attacker = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 1, 3));
+        p.setLastHurtByMob(attacker);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(apex.getTarget() == attacker, "The calmed apex defends you: target " + apex.getTarget());
+            // Saved and loaded, it still knows you.
+            var tag = new net.minecraft.nbt.CompoundTag();
+            apex.addAdditionalSaveData(tag);
+            CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+            copy.readAdditionalSaveData(tag);
+            helper.assertTrue(copy.guards(p), "Guarding survives a save");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "goal")
     public static void everyApexDesignLoads(GameTestHelper helper) {
         for (var lair : dev.primordia.neoforge.progress.ApexDesigns.Lair.values()) {
             var g = dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), lair.design);

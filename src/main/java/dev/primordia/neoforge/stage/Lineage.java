@@ -48,7 +48,8 @@ public final class Lineage {
                     record(p, Stage.TIDE_POOL, Mark.LANDBORN, "Hatched on land", Optional.empty());
                 StageGoals.Style s = d.goals().parsedStyle() != StageGoals.Style.NONE ? d.goals().parsedStyle()
                         : StageGoals.style(d.socialActs(), d.predatorActs());
-                record(p, Stage.CREATURE, LineageRules.creature(s), LineageRules.creatureDetail(d.socialActs(), d.predatorActs()));
+                String detail = LineageRules.creatureDetail(d.socialActs(), d.predatorActs());
+                record(p, Stage.CREATURE, LineageRules.creature(s), d.goals().apexCalmed() ? detail + ", calmed the apex" : detail);
             }
             case Stage.TRIBE -> dev.primordia.neoforge.tribe.TribeCards.of(p.server, p.getUUID()).active()
                     .flatMap(c -> LineageRules.tribe(c.name()))
