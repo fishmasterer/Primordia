@@ -35,6 +35,8 @@ public final class CreatureRig {
     private final Genome genome;
     private final GaitPlanner.GaitPlan plan;
     private final double bodyHeight;
+    /** Shift from the raw spine (tail pinned at body height) so the hips sit at body height and the body is centred. */
+    private final double anchorY, anchorZ;
 
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
@@ -44,6 +46,17 @@ public final class CreatureRig {
         // Legs hang from the belly (HIP_DROP below the spine), so the body stands that much higher.
         double meanHipDrop = plan.legs().stream().mapToDouble(l -> HIP_DROP * radiusAt(l.leg().seg())).average().orElse(0);
         this.bodyHeight = plan.legs().isEmpty() ? genome.maxRadius() : STAND_FRACTION * meanReach + meanHipDrop;
+        // bodyHeight is how high the spine stands where the legs join it. A spine bent up behind the hips (say an
+        // upright torso) would otherwise lift the hips off the legs, so pin the legs' mean spine point there instead.
+        double legY = plan.legs().stream().mapToDouble(l -> spinePoint(genome, bodyHeight, l.leg().seg()).y()).average().orElse(bodyHeight);
+        this.anchorY = bodyHeight - legY;
+        double zLo = Double.MAX_VALUE, zHi = -Double.MAX_VALUE;
+        for (int i = 0; i <= 16; i++) {
+            double z = spinePoint(genome, bodyHeight, i / 16.0).z();
+            zLo = Math.min(zLo, z);
+            zHi = Math.max(zHi, z);
+        }
+        this.anchorZ = -(zLo + zHi) / 2; // a straight spine is already centred; an upright one is pulled back over the origin
     }
 
     public GaitPlanner.GaitPlan plan() { return plan; }
@@ -52,7 +65,7 @@ public final class CreatureRig {
 
     /** Spine point at s in [0, 1] (0 = tail). Pitch bends are applied cumulatively from tail to head. */
     public Vec3 spinePoint(double s) {
-        return spinePoint(genome, bodyHeight, s);
+        return spinePoint(genome, bodyHeight, s).add(new Vec3(0, anchorY, anchorZ));
     }
 
     /** Lowest and highest point of the rest spine relative to its tail, in blocks: how much bends add to height. */
@@ -78,11 +91,27 @@ public final class CreatureRig {
             double t0 = (double) i / steps;
             if (t0 >= target) break;
             double frac = Math.min(1.0 / steps, target - t0) * steps;
-            double pitch = Math.toRadians(pitchAt(segs, t0) * 0.25); // gentle: pitch is a bend, not a heading
+            double pitch = Math.toRadians(heading(pitchAt(segs, t0)));
             z += Math.cos(pitch) * ds * frac;
             y += Math.sin(pitch) * ds * frac;
         }
         return new Vec3(0, y, z);
+    }
+
+    /** Bends up to this many degrees stay gentle: the spine turns a quarter of the bend. */
+    static final double GENTLE_BEND = 75;
+
+    /**
+     * Which way the spine heads, in degrees above horizontal, for a vertebra bend. Small bends are gentle (a quarter
+     * of the bend) so ordinary bodies keep a soft curve; past {@link #GENTLE_BEND} the spine turns faster, reaching
+     * straight up (or down) at the editor's largest bend, so a body can stand fully upright on two legs.
+     */
+    static double heading(double bendDeg) {
+        double a = Math.min(Math.abs(bendDeg), dev.primordia.core.genome.GenomeEdits.MAX_PITCH);
+        double gentle = 0.25 * GENTLE_BEND;
+        double h = a <= GENTLE_BEND ? 0.25 * a
+                : gentle + (a - GENTLE_BEND) * (90 - gentle) / (dev.primordia.core.genome.GenomeEdits.MAX_PITCH - GENTLE_BEND);
+        return Math.copySign(h, bendDeg);
     }
 
     public double radiusAt(double s) {
