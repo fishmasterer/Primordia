@@ -103,7 +103,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = rig.pose(motion, ground);
-            posed = new MeshLod.Posed(p, BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed)));
+            List<OrientedBox> built = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
+            posed = new MeshLod.Posed(p, tier == MeshLod.Tier.FULL ? built : MeshLod.withoutSmall(built));
             if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
         }
         CreatureRig.Pose pose = posed.pose();

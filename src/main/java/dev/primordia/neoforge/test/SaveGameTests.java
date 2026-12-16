@@ -171,7 +171,7 @@ public final class SaveGameTests {
         // 0.11 raid species file: {Species: {<id>: {Name, Genome}}}
         Genome wild = GenomeEdits.withName(form.founderGenome().orElseThrow(), "Wolfish");
         wild = new Genome(wild.format(), UUID.randomUUID(), wild.name(), wild.author(), wild.segments(), wild.spineLength(),
-                wild.parts(), wild.paint(), wild.generation(), wild.dnaSpent());
+                wild.parts(), wild.paint(), wild.generation(), wild.dnaSpent(), wild.build());
         CompoundTag legacy = new CompoundTag(), all = new CompoundTag(), e = new CompoundTag();
         e.putString("Name", "Wolfish");
         e.put("Genome", GenomeCodecs.GENOME.encodeStart(NbtOps.INSTANCE, wild).getOrThrow());

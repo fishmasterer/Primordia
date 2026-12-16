@@ -1,0 +1,18 @@
+{
+ "model": "primordia:parts/eyes_slit",
+ "slot": "eyes",
+ "socket": "surface",
+ "complexity": 3,
+ "cost": 24,
+ "reach": 0.1,
+ "stats": {
+  "perception": 3
+ },
+ "abilities": [
+  "primordia:night_eyes"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_spooky"
+ }
+}

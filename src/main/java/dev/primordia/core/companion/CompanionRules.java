@@ -9,8 +9,8 @@ public final class CompanionRules {
 
     // ---- abilities --------------------------------------------------------------------------------------
 
-    /** primordia:bite: chance for a hit to be a bite that deals extra damage. */
-    public static final double BITE_CHANCE = 0.3, BITE_MULTIPLIER = 1.5;
+    /** primordia:bite: extra damage on a hit into an opening or from behind (see {@link MoveRules#biteMultiplier}). */
+    public static final double BITE_MULTIPLIER = 1.5;
     /** primordia:sprint: speed multiplier while chasing a target. */
     public static final double SPRINT_MULTIPLIER = 1.35;
     /** primordia:swim: speed multiplier in water (it can also breathe there). */

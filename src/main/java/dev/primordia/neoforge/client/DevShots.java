@@ -29,7 +29,7 @@ public final class DevShots {
     private DevShots() {}
 
     static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
-    /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip tribe}, with the HUD showing. */
+    /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip ready_tribe}, with the HUD showing. */
     static final boolean CRAWL = "crawl".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
     static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
@@ -244,7 +244,7 @@ public final class DevShots {
                 dev.primordia.neoforge.tidepool.TidePool.crawlAshore(sp);
             });
             case 300 -> shot(mc, "crawl-2-land-hud-after-crawling-ashore");
-            case 310 -> c.sendCommand("primordia skip tribe");
+            case 310 -> c.sendCommand("primordia skip ready_tribe");
             case 360 -> shot(mc, "crawl-3-after-skip-tribe");
             case 370 -> mc.stop();
             default -> { }

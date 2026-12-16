@@ -125,6 +125,43 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    /** /primordia skip civilization: an unhatched player ends with a tribe and a town founded beside them. */
+    @GameTest(template = "floor", batch = "skip_civ", timeoutTicks = 200)
+    public static void skipToCivilizationFoundsTribeAndTown(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, 1, 4.5)));
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.CIVILIZATION) == 1, "Skip runs");
+        var server = helper.getLevel().getServer();
+        Tribe t = TribeSavedData.get(server).ledBy(p.getUUID()).orElseThrow();
+        helper.assertTrue(Stages.current(p).equals(Stage.CIVILIZATION), "In the civilization stage: " + Stages.current(p));
+        helper.assertTrue(dev.primordia.neoforge.civ.Towns.ledBy(p).isPresent(), "Leads a town");
+        helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.TRIBE) == 0, "No skipping backwards");
+        Claims.releaseAll(server, new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()));
+        dev.primordia.neoforge.tribe.Rivals.forget(server, t.id());
+        TribeSavedData.get(server).remove(t.id());
+        dev.primordia.neoforge.civ.TownSavedData.get(server).remove(t.id());
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        for (java.util.UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
+        rivals.forgetTown(t.id());
+        helper.succeed();
+    }
+
+    /** /primordia skip tide_pool digs a pool if there is none and makes a Spawnling; skip creature then crawls it ashore. */
+    @GameTest(template = "floor", batch = "skip_pool", timeoutTicks = 200)
+    public static void skipToTidePoolThenCreature(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1, 2.5)));
+        helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.TIDE_POOL) == 1, "Tide pool skip runs");
+        helper.assertTrue(Stages.isSpawnling(p), "A Spawnling");
+        helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.CREATURE) == 1, "Creature skip runs");
+        helper.assertTrue(Stages.current(p).equals(Stage.CREATURE) && !Stages.isSpawnling(p), "A creature: " + Stages.current(p));
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_found", timeoutTicks = 200)
     public static void foundingATribe(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);

@@ -101,6 +101,7 @@ public final class CoreTests {
         idleBreathesOnlyWhenStill();
         lifeLayer();
         creatureTactics();
+        moveRules();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -109,6 +110,7 @@ public final class CoreTests {
         dnaRewardsAreBalanced();
         dnaPerHourMeetsTargets();
         studyLadderAndInstincts();
+        everyUiKeyIsInTheLangFile();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -526,6 +528,99 @@ public final class CoreTests {
         check("shakes off water after a swim", w.life(1).shake() > 0.1);
     }
 
+    // ---- deeper combat, step 1: tell, strike, recovery ----------------------------------------------------
+
+    static void moveRules() {
+        var M = dev.primordia.core.companion.MoveRules.class;
+        var W = dev.primordia.core.companion.MoveRules.Weight.values();
+        boolean rising = true;
+        for (int i = 1; i < W.length; i++) rising &= W[i].tell > W[i - 1].tell && W[i].recovery > W[i - 1].recovery;
+        check("a heavier move always has a longer tell and a longer opening", rising && M != null);
+        check("a light tell is the old 0.4 s wind-up", dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell
+                == dev.primordia.core.companion.CombatRules.WINDUP_TICKS);
+        check("every tell outlasts the aim lock, so the target always sees it before it locks",
+                java.util.Arrays.stream(W).allMatch(w -> w.tell > dev.primordia.core.companion.MoveRules.AIM_LOCK_TICKS));
+        check("aim locks only in the last ticks", !dev.primordia.core.companion.MoveRules.aimLocked(8)
+                && dev.primordia.core.companion.MoveRules.aimLocked(4) && dev.primordia.core.companion.MoveRules.aimLocked(1));
+        check("only spent or stunned is open", dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.RECOVERY)
+                && dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.STUNNED)
+                && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.TELL)
+                && !dev.primordia.core.companion.MoveRules.open(dev.primordia.core.companion.MoveRules.Phase.NONE));
+        check("the wall stun is the longest opening", dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS
+                > dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.recovery);
+
+        // Shapes. Yaw 0 faces +z.
+        check("snap cone: straight ahead is hit", dev.primordia.core.companion.MoveRules.inCone(0, 0, 2, 60, 0.3, 0.5));
+        check("snap cone: a step to the side misses", !dev.primordia.core.companion.MoveRules.inCone(0, 2, 1, 60, 0.3, 0.5));
+        check("snap cone: behind misses", !dev.primordia.core.companion.MoveRules.inCone(0, 0, -2, 60, 0.3, 0.5));
+        check("snap cone: a big target's edge still counts", dev.primordia.core.companion.MoveRules.inCone(0, 1.4, 2, 60, 0.8, 0.5));
+        check("snap cone: standing inside the attacker is always hit", dev.primordia.core.companion.MoveRules.inCone(0, 0.3, -0.2, 60, 0.3, 0.5));
+        check("snap cone follows facing", dev.primordia.core.companion.MoveRules.inCone(90, -2, 0, 60, 0.3, 0.5)
+                && !dev.primordia.core.companion.MoveRules.inCone(90, 2, 0, 60, 0.3, 0.5));
+        check("line: ahead within its width", dev.primordia.core.companion.MoveRules.onLine(0, 0.5, 6, 12, 1)
+                && !dev.primordia.core.companion.MoveRules.onLine(0, 2, 6, 12, 1)
+                && !dev.primordia.core.companion.MoveRules.onLine(0, 0, -1, 12, 1)
+                && !dev.primordia.core.companion.MoveRules.onLine(0, 0, 13, 12, 1));
+        check("yaw toward +z is 0, toward -x is 90", Math.abs(dev.primordia.core.companion.MoveRules.yawToward(0, 1)) < 1e-9
+                && Math.abs(dev.primordia.core.companion.MoveRules.yawToward(-1, 0) - 90) < 1e-9);
+        check("turning goes the short way round and is capped", Math.abs(dev.primordia.core.companion.MoveRules.turnToward(170, -170, 30) - 190) < 1e-9
+                && Math.abs(dev.primordia.core.companion.MoveRules.turnToward(0, 90, 30) - 30) < 1e-9);
+
+        // Zones.
+        var Z = dev.primordia.core.companion.MoveRules.Zone.class;
+        check("zones: front, side, rear", dev.primordia.core.companion.MoveRules.zone(0, 0, 2) == dev.primordia.core.companion.MoveRules.Zone.FRONT
+                && dev.primordia.core.companion.MoveRules.zone(0, 2, 0) == dev.primordia.core.companion.MoveRules.Zone.SIDE
+                && dev.primordia.core.companion.MoveRules.zone(0, 0, -2) == dev.primordia.core.companion.MoveRules.Zone.REAR && Z != null);
+        check("the rear zone matches the tail club's 'behind'", dev.primordia.core.companion.MoveRules.zone(30, 1.5, -2)
+                == dev.primordia.core.companion.MoveRules.Zone.REAR) ;
+
+        // Skill-based bite.
+        var front = dev.primordia.core.companion.MoveRules.Zone.FRONT;
+        var rear = dev.primordia.core.companion.MoveRules.Zone.REAR;
+        check("bite: nothing on a plain hit from the front", dev.primordia.core.companion.MoveRules.biteMultiplier(true, false, front) == 1);
+        check("bite: 1.5x into an opening", dev.primordia.core.companion.MoveRules.biteMultiplier(true, true, front) == 1.5);
+        check("bite: 1.5x from behind", dev.primordia.core.companion.MoveRules.biteMultiplier(true, false, rear) == 1.5);
+        check("no bite parts, no bonus", dev.primordia.core.companion.MoveRules.biteMultiplier(false, true, rear) == 1);
+
+        // Moves come from parts (through their abilities).
+        var none = dev.primordia.core.companion.MoveRules.movesFor(java.util.Set.of());
+        check("every body can snap", none.equals(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP)));
+        var fangs = dev.primordia.core.companion.MoveRules.movesFor(java.util.Set.of(dev.primordia.core.companion.Abilities.BITE));
+        check("bite parts lunge", fangs.contains(dev.primordia.core.companion.MoveRules.Kind.LUNGE));
+        var jumper = dev.primordia.core.companion.MoveRules.movesFor(java.util.Set.of(dev.primordia.core.companion.Abilities.BITE,
+                dev.primordia.core.companion.Abilities.POUNCE));
+        check("jumper legs pounce instead of lunging", jumper.contains(dev.primordia.core.companion.MoveRules.Kind.POUNCE)
+                && !jumper.contains(dev.primordia.core.companion.MoveRules.Kind.LUNGE));
+        check("the charge is the heaviest move", dev.primordia.core.companion.MoveRules.Kind.CHARGE.weight
+                == dev.primordia.core.companion.MoveRules.Weight.SIGNATURE);
+        check("the charge runs about 11 blocks", Math.abs(dev.primordia.core.companion.MoveRules.CHARGE_RUN_SPEED
+                * dev.primordia.core.progress.StageGoals.CHARGE_TICKS - 11) < 1.01);
+
+        // Poses: the tell and the recovery move the body.
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        CreatureRig.Motion still = new CreatureRig.Motion(0, 0.3, 0, 0);
+        CreatureRig.Pose base = rig.pose(still, CreatureRig.FLAT);
+        var crouch = new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 1, dev.primordia.core.companion.MoveRules.Pose.CROUCH, 0, 0);
+        check("a pounce tell crouches", rig.pose(still.withLife(crouch), CreatureRig.FLAT).bodyHeight() < base.bodyHeight() - 0.1 * rig.bodyHeight());
+        var rearBack = new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 1, dev.primordia.core.companion.MoveRules.Pose.REAR_BACK, 0, 0);
+        CreatureRig.Pose reared = rig.pose(still.withLife(rearBack), CreatureRig.FLAT);
+        check("a bite tell rears back", reared.spine().get(4).z() < base.spine().get(4).z() - 0.01
+                && reared.spine().get(8).y() > base.spine().get(8).y());
+        var spent = new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 1, 0);
+        check("a spent body sags", rig.pose(still.withLife(spent), CreatureRig.FLAT).bodyHeight() < base.bodyHeight());
+        var a = new dev.primordia.core.anim.RigAnimator();
+        var plan = rig.plan();
+        var stand = dev.primordia.core.anim.RigAnimator.Move.walking(0, 0, 0, true, 0);
+        for (int i = 0; i < 8; i++) a.tick(plan, 1, stand, new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE,
+                false, false, 1, false, false, true, new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,
+                dev.primordia.core.companion.MoveRules.Phase.TELL, i / 8.0)));
+        check("the animator builds the tell", a.life(1).windup() > 0.8 && a.life(1).pose() == dev.primordia.core.companion.MoveRules.Pose.REAR_BACK);
+        for (int i = 0; i < 6; i++) a.tick(plan, 1, stand, new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE,
+                false, false, 1, false, false, true, new dev.primordia.core.anim.RigAnimator.Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,
+                dev.primordia.core.companion.MoveRules.Phase.RECOVERY, i / 8.0)));
+        check("then drops it and goes spent", a.life(1).windup() < 0.1 && a.life(1).spent() > 0.9);
+    }
+
     // ---- mesh --------------------------------------------------------------------------------------------
 
     static Genome decorated() {
@@ -935,7 +1030,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 2,550 DNA (" + total + ")", total >= 2400 && total <= 2700); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts
+        check("all parts together cost about 3,250 DNA (" + total + ")", total >= 3100 && total <= 3400); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1053,6 +1148,41 @@ public final class CoreTests {
         var swap = dev.primordia.core.progress.Instincts.reroll(today, today.get(0), 7, 42, 3, dev.primordia.core.progress.Diet.OMNIVORE, false, false);
         check("a reroll gives a kind not already on today's list", swap != null && !today.contains(swap) && !swap.tribe);
         check("an instinct pays real DNA (20+)", dev.primordia.core.progress.Instincts.INSTINCT_DNA >= 20);
+    }
+
+    /**
+     * Every UI text key named in full in the code is in en_us.json (0.18.1: the study ladder's keys were missing and
+     * the Species page showed raw keys). Scans {@code Tidepool.tr("...")} and {@code Component.translatable("primordia...")}
+     * literals, skipping prefixes that end in a dot, plus the keys built from each study rung.
+     */
+    static void everyUiKeyIsInTheLangFile() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        java.util.Set<String> keys = new java.util.TreeSet<>();
+        var tr = java.util.regex.Pattern.compile("Tidepool\\.tr\\(\"([a-z0-9_.]+)\"");
+        var translatable = java.util.regex.Pattern.compile("Component\\.translatable\\(\"(primordia\\.[a-z0-9_.]+)\"");
+        try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
+            for (var f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
+                String src = java.nio.file.Files.readString(f);
+                var m = tr.matcher(src);
+                while (m.find()) if (!m.group(1).endsWith(".")) keys.add("primordia.ui." + m.group(1));
+                m = translatable.matcher(src);
+                while (m.find()) if (!m.group(1).endsWith(".")) keys.add(m.group(1));
+            }
+        } catch (java.io.IOException e) {
+            check("sources readable", false);
+            return;
+        }
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values())
+            keys.add("primordia.ui.journal.species.study." + r.name().toLowerCase(java.util.Locale.ROOT));
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String k : keys) if (!lang.contains("\"" + k + "\"")) missing.add(k);
+        check("every UI key in the code is in en_us.json (" + keys.size() + " checked, missing " + missing + ")", missing.isEmpty() && keys.size() > 100);
     }
 
     static int jsonInt(String json, String key) {
@@ -1931,6 +2061,9 @@ public final class CoreTests {
         // Apex fight: a level-4 player in diamond (sword 7, body bonus 1.25) with a pack of three hitting 5 a second.
         double diamond = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5);
         check("apex fight in diamond with a pack takes 60 to 120 s (" + (int) diamond + ")", diamond >= 60 && diamond <= 120 && G != null);
+        double punished = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 3, 5, 0.3);
+        check("landing a third of hits in its openings still takes 45 s or more (" + (int) punished + ")", punished >= 45);
+        check("apex health is down to 450 now that openings exist", dev.primordia.core.progress.StageGoals.APEX_HEALTH == 450);
         double alone = dev.primordia.core.progress.StageGoals.apexFightSeconds(7 + 1.25, 0.625, 0, 0);
         check("alone it is a much longer fight (" + (int) alone + " s)", alone > 1.5 * diamond);
         double charge = dev.primordia.core.progress.StageGoals.APEX_ATTACK * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE;

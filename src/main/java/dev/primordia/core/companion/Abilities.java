@@ -45,7 +45,7 @@ public final class Abilities {
             ActiveAbility.LUNGE.effect, ActiveAbility.ROAR.effect, ActiveAbility.DASH.effect, ActiveAbility.SPIT.effect));
 
     public static final ContentRegistry<AbilityDef> REGISTRY = new ContentRegistry<AbilityDef>("abilities")
-            .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Melee hits sometimes bite for extra damage."))
+            .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Bites hit harder on an opening or from behind."))
             .builtin(SPRINT, AbilityDef.passive(SPRINT, "Sprint", "Faster while sprinting or chasing."))
             .builtin(GLIDE, AbilityDef.passive(GLIDE, "Glide", "Fall slowly and take no fall damage."))
             .builtin(SWIM, AbilityDef.passive(SWIM, "Swim", "Fast in water and never drowns."))

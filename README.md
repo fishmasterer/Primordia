@@ -105,7 +105,7 @@ python3 tools/preview_mesh.py mesh.csv docs/creatures.gif
 - [x] Editor shows the creature's diet and, on locked parts, where to find them.
 
 **M4: abilities, orders, wild creatures (0.4.0-m4, passes game tests, not yet checked in-game)**
-- [x] Abilities work: bite (30% chance of a 1.5x hit), sprint (faster while chasing), glide (slow fall, no fall
+- [x] Abilities work: bite (1.5x on a hit into an opening or from behind), sprint (faster while chasing), glide (slow fall, no fall
       damage), swim (faster in water, never drowns), intimidate (weakens and slows hostile mobs nearby).
 - [x] Bone Whistle (bone + stick + string): right-click to switch all your creatures within 24 blocks between
       follow, stay and hunt; right-click one creature to order just that one.

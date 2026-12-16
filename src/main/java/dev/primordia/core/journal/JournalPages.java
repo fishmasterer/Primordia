@@ -63,7 +63,8 @@ public final class JournalPages {
 
     /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
-                           List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests) {
+                           List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
+                           List<CatalogueEntry> catalogue) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -72,36 +73,89 @@ public final class JournalPages {
             if (goal == null) goal = GoalPlace.NONE;
             if (road == null) road = StageRoad.NONE;
             nests = nests == null ? List.of() : List.copyOf(nests);
+            catalogue = catalogue == null ? List.of() : List.copyOf(catalogue);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
-            this(species, parts, dna, progress, List.of(), "", GoalPlace.NONE, StageRoad.NONE, List.of());
+            this(species, parts, dna, progress, List.of(), "", GoalPlace.NONE, StageRoad.NONE, List.of(), List.of());
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                         List<LineageRow> lineage, String lean) {
-            this(species, parts, dna, progress, lineage, lean, GoalPlace.NONE, StageRoad.NONE, List.of());
+            this(species, parts, dna, progress, lineage, lean, GoalPlace.NONE, StageRoad.NONE, List.of(), List.of());
         }
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue);
         }
+
+        /** The same pages with the species catalogue. */
+        public Snapshot withCatalogue(List<CatalogueEntry> entries) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries);
+        }
+
+        /** The met-species row for a catalogue entry, if the player has met it. */
+        public java.util.Optional<SpeciesRow> met(String speciesId) {
+            for (SpeciesRow r : species) if (r.id().equals(speciesId)) return java.util.Optional.of(r);
+            return java.util.Optional.empty();
+        }
+    }
+
+    /** How much the player knows of a species in the catalogue. */
+    public enum Known { UNKNOWN, SEEN, MET }
+
+    /**
+     * One species in the catalogue (0.17.5): every native species of the biomes you have visited, plus any species
+     * you have met or seen elsewhere. Unknown species carry no name or body (the page shows "?" and the biome);
+     * seen ones carry the body for a silhouette; met ones the body for the live model.
+     *
+     * @param biome the biome's readable name ("dark forest"), or empty when not from a visited biome
+     */
+    public record CatalogueEntry(String id, String name, String biome, Known known,
+                                 java.util.Optional<dev.primordia.core.genome.Genome> body) {
+        public CatalogueEntry {
+            if (name == null) name = "";
+            if (biome == null) biome = "";
+            if (body == null) body = java.util.Optional.empty();
+        }
+    }
+
+    /**
+     * Builds the catalogue in a stable order: met first, then seen, then unknown; within each, by biome then name.
+     * Unknown entries lose their name and body here so the client never learns more than the player has.
+     */
+    public static List<CatalogueEntry> catalogue(List<CatalogueEntry> natives, Map<String, CatalogueEntry> elsewhere,
+                                                 Journal journal) {
+        java.util.LinkedHashMap<String, CatalogueEntry> all = new java.util.LinkedHashMap<>();
+        for (CatalogueEntry e : natives) all.putIfAbsent(e.id(), e);
+        for (var e : elsewhere.entrySet()) all.putIfAbsent(e.getKey(), e.getValue());
+        List<CatalogueEntry> out = new ArrayList<>();
+        for (CatalogueEntry e : all.values()) {
+            Known k = journal.hasMet(e.id()) ? Known.MET : journal.hasSeen(e.id()) ? Known.SEEN : Known.UNKNOWN;
+            String name = k == Known.MET && journal.species().get(e.id()) != null && !journal.species().get(e.id()).name().isEmpty()
+                    ? journal.species().get(e.id()).name() : e.name();
+            out.add(k == Known.UNKNOWN ? new CatalogueEntry(e.id(), "", e.biome(), k, java.util.Optional.empty())
+                    : new CatalogueEntry(e.id(), name, e.biome(), k, e.body()));
+        }
+        out.sort(Comparator.comparing((CatalogueEntry e) -> -e.known().ordinal()).thenComparing(CatalogueEntry::biome)
+                .thenComparing(CatalogueEntry::name));
+        return out;
     }
 
     /**
@@ -146,15 +200,25 @@ public final class JournalPages {
 
     /**
      * Where the current goal is, as the Goal Scent sees it: block coordinates in the player's dimension, what is
-     * there ("the Reed skitter"), and the guide page that teaches it ("social"), or empty. {@link #NONE} when the
-     * goal has no place that can be found now.
+     * there ("the Reed skitter"), the guide page that teaches it ("social") or empty, and the species id the player
+     * tracks from the catalogue (empty for none). {@link #NONE} when the goal has no place that can be found now.
      */
-    public record GoalPlace(boolean known, int x, int y, int z, String what, String lesson) {
-        public static final GoalPlace NONE = new GoalPlace(false, 0, 0, 0, "", "");
+    public record GoalPlace(boolean known, int x, int y, int z, String what, String lesson, String tracking) {
+        public static final GoalPlace NONE = new GoalPlace(false, 0, 0, 0, "", "", "");
 
         public GoalPlace {
             if (what == null) what = "";
             if (lesson == null) lesson = "";
+            if (tracking == null) tracking = "";
+        }
+
+        public GoalPlace(boolean known, int x, int y, int z, String what, String lesson) {
+            this(known, x, y, z, what, lesson, "");
+        }
+
+        /** The same place, noting the species the player chose to track (empty for none). */
+        public GoalPlace withTracking(String speciesId) {
+            return new GoalPlace(known, x, y, z, what, lesson, speciesId);
         }
 
         /** The guide page for a kind of goal place ({@code CreatureGoals.Where} name), or empty. */

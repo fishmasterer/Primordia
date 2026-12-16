@@ -1220,6 +1220,106 @@ public final class CreatureGameTests {
         });
     }
 
+    // ---- deeper combat, step 1: tell, strike, recovery -------------------------------------------------
+
+    @GameTest(template = "floor", batch = "windup", timeoutTicks = 200)
+    public static void lateSidestepDodgesASnap(GameTestHelper helper) {
+        CreatureEntity c = carnivoreNear(helper);
+        var target = dummyAt(helper, 4);
+        c.setTarget(target);
+        float full = target.getHealth();
+        int[] toldAt = {-1};
+        boolean[] spent = new boolean[1];
+        net.minecraft.world.phys.Vec3 hold = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 5.5));
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (c.isWindingUp() && toldAt[0] < 0) toldAt[0] = (int) now;
+            if (toldAt[0] >= 0) { c.teleportTo(hold.x, hold.y, hold.z); c.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }
+            // A step to the side once its aim has locked: still within reach, but out of the bite's cone.
+            if (toldAt[0] >= 0 && now == toldAt[0] + 5) {
+                target.teleportTo(target.getX() + 1.6, target.getY(), target.getZ());
+                helper.assertTrue(c.inStrikeReach(target, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE),
+                        "The sidestep should stay in reach, so only the cone makes it miss");
+            }
+            if (c.combatPhase() == dev.primordia.core.companion.MoveRules.Phase.RECOVERY) spent[0] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(toldAt[0] >= 0, "Never wound up");
+            helper.assertTrue(helper.getTick() >= toldAt[0] + 12, "Waiting for the strike");
+            helper.assertTrue(target.getHealth() == full, "The snap turned to follow a sidestep after its aim locked");
+            helper.assertTrue(spent[0], "No recovery after the strike");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "windup", timeoutTicks = 200)
+    public static void spentCreatureTakesExtraDamage(GameTestHelper helper) {
+        CreatureEntity c = carnivoreNear(helper);
+        var pig = dummyAt(helper, 4);
+        var source = helper.getLevel().damageSources().mobAttack(pig);
+        float[] idle = {-1}, open = {-1};
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (idle[0] < 0) {
+                float before = c.getHealth();
+                c.hurt(source, 4);
+                idle[0] = before - c.getHealth();
+                c.setTarget(pig);
+            } else if (open[0] < 0 && now > 25 && c.isOpen()) {
+                float before = c.getHealth();
+                c.hurt(source, 4);
+                open[0] = before - c.getHealth();
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(idle[0] > 0, "The plain hit did nothing");
+            helper.assertTrue(open[0] >= 0, "Never caught it spent");
+            helper.assertTrue(open[0] >= idle[0] * 1.35, "A hit in the opening did " + open[0] + " against " + idle[0]);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "apexcharge", timeoutTicks = 400)
+    public static void apexChargeIsToldAndAWallStunsIt(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 0));
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        apex.setNoAi(true); // no chasing into melee range while the charge recharges
+        apex.setYRot(0);
+        apex.setYBodyRot(0);
+        var pig = dummyAt(helper, 6);
+        apex.setTarget(pig);
+        float full = pig.getHealth();
+        int[] toldAt = {-1};
+        boolean[] stunned = new boolean[1];
+        helper.onEachTick(() -> {
+            long now = helper.getTick();
+            if (apex.isWindingUp() && toldAt[0] < 0) {
+                toldAt[0] = (int) now;
+                helper.assertTrue(apex.combatKind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE, "The apex's tell isn't its charge");
+                apex.setNoAi(false); // a mob without AI can't move at all; from here on the charge owns its body
+            }
+            // After the aim locks the pig steps well aside and a wall goes up where it stood.
+            if (toldAt[0] >= 0 && now == toldAt[0] + dev.primordia.core.companion.MoveRules.Weight.SIGNATURE.tell - 2) {
+                // Somewhere to stand outside the arena: floor under it, air around it.
+                helper.setBlock(new BlockPos(-5, 0, 6), net.minecraft.world.level.block.Blocks.STONE);
+                for (int y = 1; y <= 2; y++) helper.setBlock(new BlockPos(-5, y, 6), net.minecraft.world.level.block.Blocks.AIR);
+                var aside = helper.absoluteVec(new net.minecraft.world.phys.Vec3(-4.5, 1, 6.5)); // test space: the arena may be rotated
+                pig.teleportTo(aside.x, aside.y, aside.z);
+                for (int x = -2; x <= 8; x++) for (int y = 1; y <= 5; y++) helper.setBlock(new BlockPos(x, y, 6), net.minecraft.world.level.block.Blocks.STONE);
+            }
+            if (toldAt[0] >= 0 && now < toldAt[0] + 8) helper.assertTrue(pig.getHealth() == full, "Charged with no tell");
+            if (apex.combatPhase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED) {
+                stunned[0] = true;
+                helper.assertTrue(apex.isOpen(), "A stunned apex isn't open");
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(toldAt[0] >= 0, "Never wound up a charge");
+            helper.assertTrue(stunned[0], "Ran into the wall without being stunned");
+            helper.assertTrue(pig.getHealth() == full, "The charge hit the pig that stepped aside");
+        });
+    }
+
     // ---- 0.12.0 one hook per part ---------------------------------------------------------------------
 
     private static CreatureEntity withPart(GameTestHelper helper, String part, double seg, double angle, boolean mirror) {

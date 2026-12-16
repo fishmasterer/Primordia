@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
@@ -87,6 +88,13 @@ public final class GenomeCodecs {
             Codec.INT.optionalFieldOf("dnaSpent", 0).forGetter(Evolution::dnaSpent)
     ).apply(i, Evolution::new));
 
+    /** Every field optional, so older saves load with the default build. */
+    public static final Codec<BodyBuild> BODY_BUILD = RecordCodecBuilder.create(i -> i.group(
+            Codec.DOUBLE.optionalFieldOf("depth", 1.0).forGetter(BodyBuild::depth),
+            Codec.DOUBLE.optionalFieldOf("head_wide", 1.0).forGetter(BodyBuild::headWide),
+            Codec.DOUBLE.optionalFieldOf("head_tall", 1.0).forGetter(BodyBuild::headTall)
+    ).apply(i, BodyBuild::new));
+
     public static final Codec<Genome> GENOME = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.fieldOf("format").forGetter(Genome::format),
             UUIDUtil.STRING_CODEC.fieldOf("id").forGetter(Genome::id),
@@ -95,9 +103,10 @@ public final class GenomeCodecs {
             SPINE.fieldOf("spine").forGetter(g -> new Spine(g.segments(), g.spineLength())),
             PART_PLACEMENT.listOf().fieldOf("parts").forGetter(Genome::parts),
             PAINT.optionalFieldOf("paint", Paint.DEFAULT).forGetter(Genome::paint),
-            EVOLUTION.optionalFieldOf("evolution", new Evolution(1, 0)).forGetter(g -> new Evolution(g.generation(), g.dnaSpent()))
-    ).apply(i, (format, id, name, author, spine, parts, paint, evo) ->
-            new Genome(format, id, name, author, spine.segments(), spine.length(), parts, paint, evo.generation(), evo.dnaSpent())));
+            EVOLUTION.optionalFieldOf("evolution", new Evolution(1, 0)).forGetter(g -> new Evolution(g.generation(), g.dnaSpent())),
+            BODY_BUILD.optionalFieldOf("build", BodyBuild.DEFAULT).forGetter(Genome::build)
+    ).apply(i, (format, id, name, author, spine, parts, paint, evo, build) ->
+            new Genome(format, id, name, author, spine.segments(), spine.length(), parts, paint, evo.generation(), evo.dnaSpent(), build)));
 
     // ---- part definitions (data/<namespace>/parts/*.json) -----------------------------------------------
 

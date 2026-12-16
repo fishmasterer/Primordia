@@ -305,7 +305,7 @@ public final class LoopGameTests {
         helper.assertTrue(GenomeValidator.validate(null, big, PartDataLoader.INSTANCE, tight).stream()
                 .anyMatch(v -> v.code().equals("over_level_cap")), "A new body over your cap is refused");
         Genome repainted = new Genome(big.format(), big.id(), "Renamed", big.author(), big.segments(), big.spineLength(),
-                big.parts(), big.paint(), big.generation(), big.dnaSpent());
+                big.parts(), big.paint(), big.generation(), big.dnaSpent(), big.build());
         helper.assertTrue(GenomeValidator.validate(big, repainted, PartDataLoader.INSTANCE, tight).isEmpty(),
                 "Editing a body already over the cap without adding complexity is fine");
         helper.succeed();

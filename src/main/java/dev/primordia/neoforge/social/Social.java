@@ -74,6 +74,8 @@ public final class Social {
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
         if (d == Display.CALL) packAnswers(p);
+        dev.primordia.neoforge.civ.influence.Visitors.greet(p, d);
+        dev.primordia.neoforge.civ.influence.Festivals.answer(p, d, power);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
                 c -> c.impress().includes(p))) {
             c.impress().answer(c, p, d, power);

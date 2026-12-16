@@ -86,7 +86,32 @@ public final class LookPreview {
             Map.entry("primordia:detail_antennae", simple("detail_antennae", PartSlot.DETAIL, 0.3)),
             Map.entry("primordia:detail_sail", simple("detail_sail", PartSlot.DETAIL, 0.4)),
             Map.entry("primordia:arm_scythe", simple("arm_scythe", PartSlot.ARM, 0.5)),
-            loco("detail_tail_spikes", PartSlot.DETAIL, 0.5), loco("leg_insect", PartSlot.LEG, 0.6)));
+            loco("detail_tail_spikes", PartSlot.DETAIL, 0.5), loco("leg_insect", PartSlot.LEG, 0.6),
+            // Part redesign (tools/art/redesign).
+            loco("leg_talon", PartSlot.LEG, 0.65), Map.entry("primordia:horns_ram", simple("horns_ram", PartSlot.DETAIL, 0.4)),
+            Map.entry("primordia:horn_single", simple("horn_single", PartSlot.DETAIL, 0.4)),
+            Map.entry("primordia:ear_plates", simple("ear_plates", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:antennae", simple("antennae", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:brow_ridges", simple("brow_ridges", PartSlot.DETAIL, 0.15)),
+            Map.entry("primordia:cheek_spines", simple("cheek_spines", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:chin_barbels", simple("chin_barbels", PartSlot.DETAIL, 0.25)),
+            Map.entry("primordia:back_ridge", simple("back_ridge", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:shoulder_spurs", simple("shoulder_spurs", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:tail_fins", simple("tail_fins", PartSlot.DETAIL, 0.4)),
+            Map.entry("primordia:tail_blade", simple("tail_blade", PartSlot.DETAIL, 0.5)),
+            Map.entry("primordia:eyes_slit", simple("eyes_slit", PartSlot.EYES, 0.1)),
+            Map.entry("primordia:eyes_cluster", simple("eyes_cluster", PartSlot.EYES, 0.12)),
+            Map.entry("primordia:eyes_turret", simple("eyes_turret", PartSlot.EYES, 0.15)),
+            Map.entry("primordia:head_cowl", simple("head_cowl", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:head_dome", simple("head_dome", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:head_jowls", simple("head_jowls", PartSlot.DETAIL, 0.25)),
+            Map.entry("primordia:head_casque", simple("head_casque", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:torso_keel", simple("torso_keel", PartSlot.BODY, 0.3)),
+            Map.entry("primordia:torso_hump", simple("torso_hump", PartSlot.BODY, 0.3)),
+            Map.entry("primordia:torso_shell", simple("torso_shell", PartSlot.BODY, 0.4)),
+            Map.entry("primordia:torso_segments", simple("torso_segments", PartSlot.BODY, 0.3)),
+            Map.entry("primordia:torso_ruff", simple("torso_ruff", PartSlot.BODY, 0.35)),
+            Map.entry("primordia:torso_belly", simple("torso_belly", PartSlot.BODY, 0.2))));
 
     static Map.Entry<String, PartDefinition> loco(String id, PartSlot slot, double reach) {
         return Map.entry("primordia:" + id, new PartDefinition("primordia:" + id, slot, 10, 50, new Stats(0, 0, 0, 0, 0, 0), Set.of(), reach));
@@ -108,7 +133,10 @@ public final class LookPreview {
             "detail_horns", "detail_frill", "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper",
             "ears_pointed", "ears_round", "ears_long",
             "mouth_mandibles", "mouth_proboscis", "detail_antlers", "detail_crest", "detail_antennae", "detail_sail",
-            "detail_tail_spikes", "arm_scythe", "leg_insect");
+            "detail_tail_spikes", "arm_scythe", "leg_insect",
+            "leg_talon", "horns_ram", "horn_single", "ear_plates", "antennae", "brow_ridges", "cheek_spines", "chin_barbels",
+            "back_ridge", "shoulder_spurs", "tail_fins", "tail_blade", "eyes_slit", "eyes_cluster", "eyes_turret", "head_cowl",
+            "head_dome", "head_jowls", "head_casque", "torso_keel", "torso_hump", "torso_shell", "torso_segments", "torso_ruff", "torso_belly");
 
     public static ArtLookup classpathArt() {
         Map<String, PartArt> map = new HashMap<>();

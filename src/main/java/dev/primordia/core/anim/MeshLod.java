@@ -14,6 +14,9 @@ import java.util.function.Function;
  *       poses and one idle pose, built once, and a creature borrows the one nearest its step phase.</li>
  * </ul>
  *
+ * Past {@link Tier#FULL}, the smallest pieces (toes, teeth, spike tips, under 2.5 px across) are left out too:
+ * redesigned creatures carry 100 to 150 boxes, and those pieces are under a screen pixel that far away.
+ *
  * Distances grow with the creature's scale, so a big apex keeps its detail as far as it looks big.
  */
 public final class MeshLod {
@@ -48,6 +51,17 @@ public final class MeshLod {
         return new CreatureRig.Motion((double) frame / WALK_FRAMES, 0, 0, 1);
     }
 
+    /** Boxes whose largest half-extent is under this many pixels are dropped past {@link Tier#FULL}. */
+    public static final double SMALL_HALF_PX = 1.25;
+
+    /** The boxes worth drawing past {@link Tier#FULL}: everything but the smallest pieces. */
+    public static List<OrientedBox> withoutSmall(List<OrientedBox> boxes) {
+        double limit = SMALL_HALF_PX / 16.0;
+        List<OrientedBox> out = new java.util.ArrayList<>(boxes.size());
+        for (OrientedBox b : boxes) if (Math.max(b.hx(), Math.max(b.hy(), b.hz())) >= limit) out.add(b);
+        return out;
+    }
+
     /** A pose and the boxes built from it. */
     public record Posed(CreatureRig.Pose pose, List<OrientedBox> boxes) {}
 
@@ -66,7 +80,7 @@ public final class MeshLod {
             Posed f = frames[k];
             if (f == null) {
                 Posed b = build.apply(keyframeMotion(k));
-                frames[k] = f = new Posed(b.pose(), List.copyOf(b.boxes()));
+                frames[k] = f = new Posed(b.pose(), List.copyOf(withoutSmall(b.boxes())));
             }
             return f;
         }

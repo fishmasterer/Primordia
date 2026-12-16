@@ -92,6 +92,7 @@ public final class TownGameTests {
         // Test towns' rings go too, so no test city is ever laid over the test grid.
         for (UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
         rivals.forgetTown(t.id());
+        dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
     }
 
     @GameTest(template = "floor", batch = "town_found")
@@ -422,6 +423,170 @@ public final class TownGameTests {
         var after = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
         helper.assertTrue(after.nodes().size() == 1 && after.nodes().get(0).kind().equals("Farmland"), "Surveyed nodes are marked: " + after.nodes());
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
+    public static void aTradeRouteCarriesCratesByGrade(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        // A known board and a neutral trait, so the numbers are the rules' own.
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(new dev.primordia.core.civ.rival.RivalCity(city.id(), city.name(), city.species(), city.colour(), dev.primordia.core.civ.rival.RivalTrait.BUILDER,
+                city.dim(), city.x(), city.y(), city.z(), city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(),
+                0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met()));
+        var towns = TownSavedData.get(server);
+        boolean mercantile = town.style() == dev.primordia.core.civ.TownStyle.MERCANTILE;
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "No route, no delivery");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - (mercantile ? 0 : 5), "For 5 wealth, free if Mercantile");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "Once");
+
+        var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
+        helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
+        int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
+        for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
+
+        // A ride on road raises the grade; a crew from the Market carries the next day's crates.
+        dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 95, 0);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town) == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "A road now");
+        towns.tickOnlineDay(town.id());
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 20));
+        int before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        int made = dev.primordia.neoforge.civ.rival.TradeRoutes.crews(server, town);
+        int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        helper.assertTrue(made == 2, "Two crates on a road: " + made);
+        helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
+        // Builders like bulk materials: sand (wanted, bulk) 6 x 1.5 = 9, cobblestone (bulk) 3 x 1.5 = 5.
+        helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_trade_deals", timeoutTicks = 200)
+    public static void tradeContractsLeadToABuyout(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(city);
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 200));
+        dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId);
+        dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 0, 100); // a rail: 3 a day
+
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, cityId, town.id(), 30, "test");
+        dev.primordia.neoforge.civ.rival.TradeDeals.dayPass(server, town);
+        var c1 = dev.primordia.neoforge.civ.rival.TradeDeals.current(server, cityId, town.id()).orElseThrow();
+        helper.assertTrue(c1.tier() == 1 && c1.item().equals("minecraft:wheat") && c1.need() == 48, "At 25: a bulk order of wheat");
+        for (int k = 0; k < 3; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.done(server, cityId, town.id(), 1)
+                && dev.primordia.neoforge.civ.rival.TradeDeals.current(server, cityId, town.id()).isEmpty(), "Three crates keep it");
+
+        // Tiers 2 and 3 kept the same way; then the buyout.
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, cityId, town.id(), "trade", dev.primordia.core.civ.rival.TradeContracts.DONE, 7);
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, cityId, town.id(), "trade", dev.primordia.core.civ.rival.TradeContracts.ON_TIME, 3);
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, cityId, town.id(), 80, "test");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeDeals.buyout(p, city, town), "Not at this relation");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, cityId, town.id(), 70, "test");
+        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+        long price = dev.primordia.core.civ.rival.TradeContracts.price(city.level(), 3);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.buyout(p, city, town), "Signed");
+        var s = data.existing(cityId, town.id()).orElseThrow();
+        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.PARTNER).orElse(false), "It joins as a Partner");
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - price, "For its price, less 30%");
+
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+    /** Guard posts need a Barracks; the token on a post sets its guard's kit; a downed guard gets up once. */
+    @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
+    public static void guardPostsHoldKittedGuards(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var towns = TownSavedData.get(server);
+        var posts = dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(5, 1, 1));
+        helper.setBlock(new BlockPos(5, 1, 1), dev.primordia.neoforge.civ.war.GuardPosts.GUARD_POST.get().defaultBlockState());
+
+        dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
+        helper.assertTrue(posts.of(town.id()).isEmpty(), "No Barracks, no guard posts");
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.BARRACKS, plot, UUID.randomUUID(), true));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.cap(server, town) == 4, "A Barracks gives 4 posts");
+        dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
+        helper.assertTrue(posts.of(town.id()).size() == 1, "With a Barracks the post counts");
+
+        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "A shield makes a Warden");
+        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.BOW));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER, "A bow at ground level makes a Brawler");
+        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
+
+        // A tribe guard takes the post and its kit.
+        dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        java.util.List<dev.primordia.core.tribe.TribeMember> members = new java.util.ArrayList<>(now.members());
+        members.add(new dev.primordia.core.tribe.TribeMember(c.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GUARD, members.size() + 1));
+        now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
+        TribeSavedData.get(server).put(now);
+        var health = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        double before = health.getValue();
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.work.job() == dev.primordia.core.work.Job.GUARD && c.work.post().filter(at::equals).isPresent(), "The guard holds the post");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "as a Warden");
+        helper.assertTrue(Math.abs(health.getValue() - before * 1.5) < 1e-6, "with half again its health: " + health.getValue() + " of " + before);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.leash(c) == 3, "A Warden keeps to its doorway");
+
+        // The first fall of the night downs it; it gets up once, at half health.
+        c.hurt(level.damageSources().generic(), Float.MAX_VALUE);
+        helper.assertTrue(c.isAlive() && c.isDowned(), "A posted guard goes down instead of dying");
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.waitingToGetUp(c.getUUID()), "and waits to get up");
+        dev.primordia.neoforge.civ.war.GuardPosts.getUpNow(c.getUUID());
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsTick(server);
+        helper.assertTrue(!c.isDowned() && Math.abs(c.getHealth() - c.getMaxHealth() * 0.5) < 1, "Up again at half health: " + c.getHealth());
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.goesDown(c), "Only once a night");
+
+        // The bell sounds the alarm.
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.alarmed(server, town.id()), "No alarm yet");
+        dev.primordia.neoforge.civ.war.GuardPosts.soundAlarm(server, town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.alarmed(server, town.id()), "The bell rings the alarm");
+
+        // Breaking the post frees its place.
+        level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+        helper.assertTrue(posts.of(town.id()).isEmpty(), "A broken post is forgotten");
+        c.discard();
         cleanUp(helper, tribe);
         helper.succeed();
     }

@@ -38,10 +38,29 @@ public final class RigAnimator {
      * @param happy       content: near its owner, being fed
      * @param mayRest     a still body may lie down on its own after a while (creatures at night)
      * @param npc         the body thinks for itself (creatures, not players)
+     * @param combat      the move it is making, if any
      */
     public record Cues(int hurtTime, Activity activity, boolean eating, boolean celebrating, double health, boolean happy,
-                       boolean mayRest, boolean npc) {
+                       boolean mayRest, boolean npc, Combat combat) {
         public static final Cues NONE = new Cues(0, Activity.NONE, false, false, 1, false, false, false);
+
+        public Cues(int hurtTime, Activity activity, boolean eating, boolean celebrating, double health, boolean happy,
+                    boolean mayRest, boolean npc) {
+            this(hurtTime, activity, eating, celebrating, health, happy, mayRest, npc, Combat.NONE);
+        }
+    }
+
+    /**
+     * A move in progress, for the attack poses.
+     *
+     * @param kind     the move
+     * @param phase    tell, strike, recovery or stunned
+     * @param progress how far through the phase (0..1)
+     */
+    public record Combat(dev.primordia.core.companion.MoveRules.Kind kind, dev.primordia.core.companion.MoveRules.Phase phase,
+                         double progress) {
+        public static final Combat NONE = new Combat(dev.primordia.core.companion.MoveRules.Kind.SNAP,
+                dev.primordia.core.companion.MoveRules.Phase.NONE, 0);
     }
 
     /** A creature that stands still this many ticks with rest allowed lies down. */
@@ -65,7 +84,8 @@ public final class RigAnimator {
     private int ticks, airTicks;
     private double lastAirDy;
     private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
-            happy, prevHappy;
+            happy, prevHappy, windup, prevWindup, spent, prevSpent, stunned, prevStunned;
+    private dev.primordia.core.companion.MoveRules.Pose pose = dev.primordia.core.companion.MoveRules.Pose.NONE;
     private int stillTicks, shakeTicks, wetTicks;
     private boolean npc;
     /** Visual-only offset that eases the body up after Minecraft's instant step-up onto stairs and slabs. */
@@ -169,8 +189,24 @@ public final class RigAnimator {
         prevHappy = happy;
         happy += ((c.happy() ? 1 : 0) - happy) * 0.05;
 
+        // Moves: the tell builds up to the strike (eased, so it reads as a coil), snaps out on the strike; spent and
+        // stunned ease in fast and out slowly as the body gets its breath back.
+        Combat cb = c.combat() == null ? Combat.NONE : c.combat();
+        var ph = cb.phase();
+        if (ph == dev.primordia.core.companion.MoveRules.Phase.TELL) pose = cb.kind().pose;
+        double windTarget = ph == dev.primordia.core.companion.MoveRules.Phase.TELL ? smooth(0.35 + 0.65 * cb.progress()) : 0;
+        prevWindup = windup;
+        windup += (windTarget - windup) * (windTarget > windup ? 0.5 : 0.7);
+        boolean open = dev.primordia.core.companion.MoveRules.open(ph);
+        prevSpent = spent;
+        spent += ((open ? 1 : 0) - spent) * (open ? 0.5 : 0.15);
+        boolean dazed = ph == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
+        prevStunned = stunned;
+        stunned += ((dazed ? 1 : 0) - stunned) * (dazed ? 0.5 : 0.15);
+
         // Lie down after standing still a while (or when told to); any movement or hit gets the body up at once.
-        boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating();
+        boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating()
+                && ph == dev.primordia.core.companion.MoveRules.Phase.NONE;
         stillTicks = still ? stillTicks + 1 : 0;
         boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > REST_AFTER);
         prevRest = rest;
@@ -191,7 +227,8 @@ public final class RigAnimator {
     public Life life(float pt) {
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
-                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc);
+                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc,
+                lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned));
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */

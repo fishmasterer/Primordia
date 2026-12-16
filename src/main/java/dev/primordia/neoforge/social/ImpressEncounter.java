@@ -82,7 +82,8 @@ public final class ImpressEncounter {
 
     /** Server tick from the creature: start, run and end encounters. */
     public void tick(CreatureEntity c) {
-        if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()) { end(c); return; }
+        if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
+                || dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c)) { end(c); return; }
         long now = level.getGameTime();
         if (!active()) {
             if (c.tickCount % 10 != 0) return;

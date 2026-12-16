@@ -6,6 +6,10 @@ import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.CitySize;
+
 import java.util.Map;
 
 /** Dependency-free checks for the Civilization stage's rules ({@code core.civ}). Run with {@code ./gradlew civTests}. */
@@ -25,6 +29,10 @@ public final class CivTests {
         rivalCities();
         rivalCityLayout();
         atlasView();
+        tradeRoute();
+        tradeContracts();
+        guardRules();
+        siegeRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -411,7 +419,76 @@ public final class CivTests {
                 && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
         check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
                 && card.contains("  +12 a Feast"));
-        check("a line per route, without bookkeeping keys", card.contains("Trade: deliveries 2") && card.contains("Force: not started"));
+        check("a line per route", card.contains("Trade: no route yet (sneak-use its market keeper to open one)") && card.contains("Force: not started"));
+    }
+
+    static void tradeRoute() {
+        var T = TradeRoute.Grade.TRAIL;
+        check("a trail carries 1 a day, a road 2, a rail 3", T.perDay == 1 && TradeRoute.Grade.ROAD.perDay == 2 && TradeRoute.Grade.RAIL.perDay == 3);
+        check("opening needs relation above -25 and 5 wealth", TradeRoute.openRefusal(false, -30, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 4, false).orElseThrow() == TradeRoute.Refusal.WEALTH
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 5, false).isEmpty());
+        check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 0, true).isEmpty());
+        check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
+        check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
+        var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
+        check("a wanted crate counts double", TradeRoute.worth("minecraft:wheat", wants, "", 0).loyalty() == 6
+                && TradeRoute.worth("minecraft:string", wants, "", 0).loyalty() == 3);
+        check("the third in a row counts half", TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 1).loyalty() == 6
+                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).loyalty() == 3
+                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).full());
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", wants, "", 0).source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", wants, "", 0).source() == LoyaltySource.TRADE);
+        check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
+        check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
+        check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
+                && TradeRoute.graded(100, 80, 0).orElseThrow() == T);
+        check("on rails makes a rail; rails count as road too", TradeRoute.graded(100, 0, 90).orElseThrow() == TradeRoute.Grade.RAIL
+                && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
+        // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
+        // (6 a crate x 2 a day, less 3rd-in-a-row halving if one good is used): fast enough to feel, slow enough to plan.
+        int loyalty = 0, days = 0;
+        String last = ""; int streak = 0;
+        while (loyalty < 100 && days < 60) {
+            days++;
+            for (int k = 0; k < 2; k++) {
+                String item = wants.get((days * 2 + k) % 3);
+                loyalty += TradeRoute.worth(item, wants, last, streak).loyalty();
+                streak = item.equals(last) ? streak + 1 : 1;
+                last = item;
+            }
+        }
+        check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
+    }
+
+    static void tradeContracts() {
+        check("no contract below 25", TradeContracts.due(24, 0, false, 5, 0).isEmpty());
+        check("tier 1 at 25, then 2 at 50, then 3 at 75", TradeContracts.due(30, 0, false, 5, 0).orElseThrow() == 1
+                && TradeContracts.due(60, TradeContracts.bit(1), false, 5, 0).orElseThrow() == 2
+                && TradeContracts.due(80, TradeContracts.bit(1) | TradeContracts.bit(2), false, 5, 0).orElseThrow() == 3);
+        check("the lowest tier not kept comes first", TradeContracts.due(80, TradeContracts.bit(2), false, 5, 0).orElseThrow() == 1);
+        check("one at a time, and a missed one waits", TradeContracts.due(80, 0, true, 5, 0).isEmpty() && TradeContracts.due(80, 0, false, 5, 7).isEmpty());
+        var wants = java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather");
+        var c1 = TradeContracts.offer(1, wants, TradeRoute.Grade.TRAIL, RivalTrait.DEVOUT, 10);
+        check("tier 1: 48 of its first want in 3 days", c1.kind() == TradeContracts.Kind.BULK && c1.item().equals("minecraft:wheat")
+                && c1.need() == 48 && c1.due() == 13);
+        check("48 is three trail days: doable, but not idle", c1.need() == 3 * TradeRoute.CRATE);
+        var c2 = TradeContracts.offer(2, wants, TradeRoute.Grade.TRAIL, RivalTrait.DEVOUT, 10);
+        check("tier 2: raise the road a grade", c2.kind() == TradeContracts.Kind.GRADE && c2.need() == 1 && !c2.met());
+        check("on a rail already, a great order instead", TradeContracts.offer(2, wants, TradeRoute.Grade.RAIL, RivalTrait.DEVOUT, 10).kind() == TradeContracts.Kind.BIG_BULK);
+        check("tier 3: food, materials for Builders and Martial cities",
+                TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.DEVOUT, 10).item().equals("FOOD")
+                        && TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.BUILDER, 10).item().equals("MATERIALS"));
+        check("late after its day", !c1.late(13) && c1.late(14));
+        check("the buyout: 20 wealth a level, 10% off per contract on time", TradeContracts.price(3, 0) == 60 && TradeContracts.price(3, 3) == 42);
+        check("the buyout needs the third contract, +50 and 75", TradeContracts.buyoutRefusal(false, 60, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.NOT_OFFERED
+                && TradeContracts.buyoutRefusal(true, 40, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.RELATION
+                && TradeContracts.buyoutRefusal(true, 60, 70, 99, 40, false).orElseThrow() == TradeContracts.Refusal.LOYALTY
+                && TradeContracts.buyoutRefusal(true, 60, 80, 30, 40, false).orElseThrow() == TradeContracts.Refusal.WEALTH
+                && TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, false).isEmpty());
+        check("never a city another town holds", TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, true).orElseThrow() == TradeContracts.Refusal.HELD);
+        check("the card line names the job, the time left and the reward",
+                TradeContracts.describe(c1, 11, s -> s.equals("minecraft:wheat") ? "Wheat" : s).equals("A bulk order: 0/48 Wheat, 2 days left. Reward: Trading post: your crews bring back its speciality"));
     }
 
     private static RivalCity city(int level, RivalTrait trait) {
@@ -457,5 +534,59 @@ public final class CivTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+    static void guardRules() {
+        check("a shield makes a warden, high post or not",
+                GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
+        check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
+                && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
+        check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
+        check("wardens are tough and slow, brawlers fast",
+                GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
+        check("the leash doubles on alarm", GuardRules.leash(false) == 12 && GuardRules.leash(true) == 24);
+        check("falling back moves one line in and stops at the bell",
+                GuardRules.fallBack(GuardRules.Line.WALL) == GuardRules.Line.GATE && GuardRules.fallBack(GuardRules.Line.BELL) == GuardRules.Line.BELL);
+        check("a guard falls back at 30% health", GuardRules.fallsBack(6, 20) && !GuardRules.fallsBack(7, 20) && !GuardRules.fallsBack(0, 0));
+        java.util.UUID a = java.util.UUID.randomUUID(), b = java.util.UUID.randomUUID(), c = java.util.UUID.randomUUID();
+        var foes = java.util.List.of(new GuardRules.Foe(a, GuardRules.Doing.FIGHTING, 2, false),
+                new GuardRules.Foe(b, GuardRules.Doing.WORKING_OBJECTIVE, 10, false),
+                new GuardRules.Foe(c, GuardRules.Doing.WORKING_OBJECTIVE, 1, true));
+        check("a guard takes whoever works the gate first, never a protected player",
+                GuardRules.pick(foes, Map.of()).get().id().equals(b));
+        check("no more than 3 guards on one attacker", GuardRules.pick(foes, Map.of(b, 3)).get().id().equals(a)
+                && GuardRules.pick(foes, Map.of(a, 3, b, 3)).isEmpty());
+        check("a walled garrison splits in thirds, the square keeping the rest",
+                GuardRules.split(7, true).equals(new GuardRules.Split(2, 2, 3)) && GuardRules.split(7, true).total() == 7);
+        check("no wall: the whole garrison holds the square", GuardRules.split(5, false).equals(new GuardRules.Split(0, 0, 5)));
+        check("one guard stands down per 25 loyalty, never more than there are",
+                GuardRules.standingDown(60, 6) == 2 && GuardRules.standingDown(500, 3) == 3 && GuardRules.standingDown(-30, 3) == 0);
+        check("the militia is half the garrison", GuardRules.militia(7) == 3);
+    }
+
+    static void siegeRules() {
+        check("a gate on foot: 2 min palisade, 4 min stone", SiegeRules.gateOnFoot(false) == 2400 && SiegeRules.gateOnFoot(true) == 4800);
+        check("a ram opens a gate four times faster", SiegeRules.gateWithRam(false) * 4 == SiegeRules.gateOnFoot(false)
+                && SiegeRules.gateWithRam(true) * 4 == SiegeRules.gateOnFoot(true));
+        double g = 0;
+        for (int i = 0; i < SiegeRules.gateWithRam(false); i++) g = SiegeRules.gateTick(g, false, false, true);
+        check("a ram fills a palisade gate in 30 s", g > 0.999);
+        check("an unworked gate keeps its progress", SiegeRules.gateTick(0.4, true, false, false) == 0.4);
+        check("the square takes 3/4/5 minutes by size", SiegeRules.hold(CitySize.VILLAGE) == 3600
+                && SiegeRules.hold(CitySize.TOWN) == 4800 && SiegeRules.hold(CitySize.CITY) == 6000);
+        double m = 0;
+        for (int i = 0; i < SiegeRules.hold(CitySize.TOWN); i++) m = SiegeRules.meterTick(m, CitySize.TOWN, true, false, false, false);
+        check("a clean hold fills the meter in time", m > 0.999);
+        check("a defender in the square pauses it", SiegeRules.meterTick(0.5, CitySize.TOWN, true, true, false, false) == 0.5);
+        check("an empty square drains at twice the rate",
+                Math.abs(SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, false) - (0.5 - 2.0 / 4800)) < 1e-9);
+        check("a watching catapult stops the drain", SiegeRules.meterTick(0.5, CitySize.TOWN, false, false, false, true) == 0.5);
+        check("a large body fills faster",
+                SiegeRules.meterTick(0, CitySize.CITY, true, false, true, false) > SiegeRules.meterTick(0, CitySize.CITY, true, false, false, false));
+        check("half the meter rallies the militia, a full one calls the captain",
+                SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
+                        && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
+        check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        check("the winner takes a fifth of the stockpile, nothing from a hermit",
+                SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
     }
 }
