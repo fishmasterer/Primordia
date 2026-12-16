@@ -87,9 +87,21 @@ public final class AtlasView {
         for (String route : ROUTES) {
             Map<String, Integer> p = s.progress().getOrDefault(route, Map.of());
             if (route.equals(TradeRoute.ROUTE)) out.add(tradeLine(p));
+            else if (route.equals(FORCE)) out.add(forceLine(p));
             else out.add(cap(route) + ": " + (p.isEmpty() ? "not started" : summary(p)));
         }
         return out;
+    }
+
+    /** The Force route's progress keys: a siege declared, the meter kept from a failed night (percent). */
+    public static final String FORCE = "force", SIEGE = "siege", KEPT = "kept";
+
+    /** The Force line: a siege under way, or how to declare one. */
+    public static String forceLine(Map<String, Integer> p) {
+        if (p.getOrDefault(SIEGE, 0) <= 0)
+            return "Force: no siege (plant a War Banner by day within 64 blocks of its gate; it opens at dusk)";
+        int kept = p.getOrDefault(KEPT, 0);
+        return "Force: a siege is declared, it opens at dusk" + (kept > 0 ? " (" + kept + "% of the meter kept)" : "");
     }
 
     /** The Trade line: the route's grade and deliveries, or how to open one. */

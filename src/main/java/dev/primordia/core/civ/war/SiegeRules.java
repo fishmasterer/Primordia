@@ -31,9 +31,14 @@ public final class SiegeRules {
      * fall back (walls and gates never break, but nor does progress on them).
      */
     public static double gateTick(double meter, boolean stone, boolean attackersAtGate, boolean ram) {
+        return gateTick(meter, stone, attackersAtGate, ram, 1);
+    }
+
+    /** {@link #gateTick} over {@code ticks} ticks at once. */
+    public static double gateTick(double meter, boolean stone, boolean attackersAtGate, boolean ram, int ticks) {
         if (!attackersAtGate && !ram) return meter;
-        int ticks = ram ? gateWithRam(stone) : gateOnFoot(stone);
-        return Math.min(1, meter + 1.0 / ticks);
+        int full = ram ? gateWithRam(stone) : gateOnFoot(stone);
+        return Math.min(1, meter + (double) ticks / full);
     }
 
     // ---- the square -------------------------------------------------------------------------------------------------
@@ -56,7 +61,13 @@ public final class SiegeRules {
      */
     public static double meterTick(double meter, CitySize size, boolean attackerInSquare, boolean defenderInSquare,
                                    boolean largeBody, boolean catapultWatching) {
-        double rate = 1.0 / hold(size);
+        return meterTick(meter, size, attackerInSquare, defenderInSquare, largeBody, catapultWatching, 1);
+    }
+
+    /** {@link #meterTick} over {@code ticks} ticks at once. */
+    public static double meterTick(double meter, CitySize size, boolean attackerInSquare, boolean defenderInSquare,
+                                   boolean largeBody, boolean catapultWatching, int ticks) {
+        double rate = (double) ticks / hold(size);
         if (attackerInSquare && !defenderInSquare) return Math.min(1, meter + rate * (largeBody ? LARGE_BODY : 1));
         if (attackerInSquare) return meter;
         if (catapultWatching) return meter;
@@ -100,4 +111,66 @@ public final class SiegeRules {
     public static final int NO_VISITORS_DAYS = 3;
     /** Loyalty an Occupied city joins at (4.6). */
     public static final int OCCUPIED_JOINS_AT = 50;
+
+    /** An attacker at least this tall counts as a large body (section 9.2). */
+    public static final double LARGE_HEIGHT = 2.5;
+
+    /** Online days an Occupied city works at half output (4.6). */
+    public static final int UNREST_DAYS = 3;
+
+    /** Attackers this close to a gate's outer face work it; this close to its inner face, they hold the winch. */
+    public static final double AT_GATE = 4, AT_WINCH = 3, AT_BELL = 2.5;
+
+    /** The stages of a siege. */
+    public enum Phase {
+        /** The banner stands; the siege opens at dusk. */
+        DECLARED,
+        /** Night: breach the gate and hold the square. */
+        OPEN,
+        /** The meter is full: the chief stands by the bell with two honour guards. */
+        CAPTAIN,
+        /** The chief has yielded: hold the bell rope. */
+        BELL
+    }
+
+    /** The four gates, one on each avenue. */
+    public enum Gate {
+        NORTH(0, -1), SOUTH(0, 1), WEST(-1, 0), EAST(1, 0);
+
+        public final int dx, dz;
+
+        Gate(int dx, int dz) {
+            this.dx = dx;
+            this.dz = dz;
+        }
+
+        /** The gate a wall-ring cell of radius {@code ring} belongs to (gates are never on a corner). */
+        public static Gate of(int dx, int dz, int ring) {
+            if (dz == -ring) return NORTH;
+            if (dz == ring) return SOUTH;
+            return dx < 0 ? WEST : EAST;
+        }
+
+        /** The middle of the gateway, {@code out} blocks outside the ring (negative: inside). */
+        public int[] face(int ring, int out) {
+            return new int[]{dx * (ring + out), dz * (ring + out)};
+        }
+    }
+
+    /** Why a town may not declare on a city now, or empty. */
+    public static java.util.Optional<String> declareRefusal(boolean inTown, boolean byDay, double fromGate, boolean holdsIt,
+                                                            boolean heldByAnotherNotAtWar, boolean alreadyBesieged) {
+        if (!inTown) return java.util.Optional.of("Only a town can declare a siege. Found or join one first.");
+        if (holdsIt) return java.util.Optional.of("This city is already yours.");
+        if (heldByAnotherNotAtWar) return java.util.Optional.of("Another town holds this city. Be at war with that town first.");
+        if (alreadyBesieged) return java.util.Optional.of("This city is already under siege.");
+        if (!byDay) return java.util.Optional.of("Plant a War Banner by day. The siege opens at the next dusk.");
+        if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the city's gate.");
+        return java.util.Optional.empty();
+    }
+
+    /** The guards that fight: the garrison less one per 25 loyalty the town has there (4.5). */
+    public static int defending(int garrison, int loyalty) {
+        return Math.max(0, garrison - GuardRules.standingDown(loyalty, garrison));
+    }
 }

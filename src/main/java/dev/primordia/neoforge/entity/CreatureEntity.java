@@ -1205,7 +1205,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this)) && !isDowned()
+        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP

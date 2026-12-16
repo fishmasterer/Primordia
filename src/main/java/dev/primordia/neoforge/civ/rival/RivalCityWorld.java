@@ -103,9 +103,11 @@ public final class RivalCityWorld {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
-        // City folk aren't fought yet: Force brings guards and the rules for that.
+        // City folk can't be fought, except a besieged city's defenders by its besiegers at night (Force).
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
-            if (cityOf(e.getEntity()).isPresent() && e.getSource().getEntity() != null) e.setCanceled(true);
+            if (cityOf(e.getEntity()).isPresent() && e.getSource().getEntity() != null
+                    && !dev.primordia.neoforge.civ.war.Sieges.fightable(e.getEntity().getServer(), e.getEntity(), e.getSource().getEntity()))
+                e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
@@ -394,7 +396,7 @@ public final class RivalCityWorld {
     }
 
     @Nullable
-    static CreatureEntity spawn(ServerLevel level, RivalCity c, String role, BlockPos at) {
+    public static CreatureEntity spawn(ServerLevel level, RivalCity c, String role, BlockPos at) {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(c.species()).map(s -> s.body());
         if (body.isEmpty() || !level.isLoaded(at)) return null;
         CreatureEntity e = Primordia.CREATURE.get().create(level);
