@@ -8,10 +8,10 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 
 | Rule | Value |
 | --- | --- |
-| Growth | 5 steps, 40 / 60 / 90 / 130 / 180 growth (500 in all) |
+| Growth | 5 steps, 60 / 90 / 135 / 195 / 270 growth (750 in all), about 15 to 20 minutes |
 | Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall; full size is the smallest land body |
-| Food | Plant morsel: 3 growth, 1 DNA. Meat morsel: 5 growth, 2 DNA |
-| DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out. A run pays about 400, like 45 minutes on land |
+| Food | Plant or meat morsel: 4 growth, no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
+| DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
 | Swim parts | Step 0: tail fin, basic mouth, basic eyes. 1: side fins, filter mouth. 2: fangs, stalk eyes. 3: back spikes, dorsal fin. 4: compound eyes, quills |
 | Drying out | 10 seconds out of water, then 1 damage a second |
@@ -33,6 +33,38 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   the usual DNA cost.
 - **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
   ability strip and goals.
+
+## The life of the sea
+
+The pool fills up as a Spawnling grows, so the extra length brings something new instead of only more food
+(cell-stage research, points 1, 2 and 4). Code: `core/tidepool/MicroSwimmers`, `FeedingSpots`, `SeaFlora`;
+`neoforge/tidepool/MicroSwimmer`, `FeedingSpot`; `client/SeaLifeClient`.
+
+| From step | Kind | What it does |
+| --- | --- | --- |
+| 0 | Glimmerfry (prey) | Schools of 1 to 4, races you for plant bits, flees you. 2 meat |
+| 0 | Needlemaw (hunter) | Chases Spawnlings below step 4, then flees them. 2 meat |
+| 1 | Stingbell (drifter) | Pulses slowly, never chases, stings anything touching it (half a heart). 1 meat |
+| 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
+| 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
+| 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
+
+Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
+seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.
+
+Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step.
+
+**Feeding spots.** Each Spawnling has one spot 10 to 20 blocks away: a glowing plankton **bloom** (plant bits) or
+a sinking **carcass** (meat), picked by what its mouth eats (omnivores get a carcass a third of the time). It keeps
+8 bits around itself, gives 30 in all (a carcass 12), and moves on after 90 seconds or when left 48 blocks behind. Its glow shows
+from 12 blocks plus the eyes: basic +6, stalk +10, compound +14, a second pair a little more. Grazers gather there,
+and hunters follow them. A hatchling's (steps 0 and 1) spot is closer, 6 to 12 blocks. Kelp beds count too: a shed
+drops one bit per food plant found, up to 3, looking as far as 6 blocks below you so a deep seabed still feeds you.
+In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
+
+**Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
+and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
+Plankton specks drift around your eyes, and motes glow in dark water.
 
 ## Crawling out
 

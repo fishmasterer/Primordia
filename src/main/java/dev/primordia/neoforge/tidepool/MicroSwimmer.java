@@ -33,11 +33,13 @@ import java.util.List;
 
 /**
  * A micro-swimmer: wild Tide Pool life built from swim parts and drawn like any creature, but tiny and living only in
- * water. Grazers eat Drift Food; hunters chase small Spawnlings and grazers. They exist only around Spawnlings (see
+ * water. Each {@link Kind} behaves by its {@link MicroSwimmers.Role}: prey eat Drift Food and flee, hunters chase small
+ * Spawnlings and prey, Stingbells drift and sting what touches them, Lurkjaws wait on the bottom and lunge, and the
+ * Gulper hunts everything while everything small flees it. They exist only around Spawnlings (see
  * {@link #populate}), are never saved, can't be befriended, and pay nothing to anyone but Spawnlings.
  */
 public class MicroSwimmer extends CreatureEntity {
-    private static final EntityDataAccessor<Boolean> HUNTER = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.INT);
     private int dryTicks;
     /** For a mate ({@link Mates}): the Spawnling it waits for. Null for ordinary micro-swimmers. */
     private java.util.UUID mateOf;
@@ -50,7 +52,7 @@ public class MicroSwimmer extends CreatureEntity {
 
     public static MicroSwimmer create(ServerLevel level, Vec3 pos, Kind kind) {
         MicroSwimmer m = new MicroSwimmer(Primordia.MICRO_SWIMMER.get(), level);
-        m.entityData.set(HUNTER, kind == Kind.HUNTER);
+        m.entityData.set(KIND, kind.ordinal());
         m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
         m.setGenome(MicroSwimmers.design(kind, new java.util.Random(level.random.nextLong())));
         return m;
@@ -80,11 +82,12 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
-        b.define(HUNTER, false);
+        b.define(KIND, Kind.GRAZER.ordinal());
     }
 
     public Kind kind() {
-        return entityData.get(HUNTER) ? Kind.HUNTER : Kind.GRAZER;
+        int i = entityData.get(KIND);
+        return i >= 0 && i < Kind.values().length ? Kind.values()[i] : Kind.GRAZER;
     }
 
     @Override
@@ -100,9 +103,26 @@ public class MicroSwimmer extends CreatureEntity {
         var atk = getAttribute(Attributes.ATTACK_DAMAGE);
         if (atk != null) atk.setBaseValue(k.attack);
         var speed = getAttribute(Attributes.MOVEMENT_SPEED);
-        if (speed != null) speed.setBaseValue(k == Kind.HUNTER ? 0.9 : 0.7);
+        if (speed != null) speed.setBaseValue(speed(k));
+        // A Lurkjaw only notices what passes close; everything else looks around the usual distance.
+        var follow = getAttribute(Attributes.FOLLOW_RANGE);
+        if (follow != null) follow.setBaseValue(k.role == MicroSwimmers.Role.AMBUSH ? LURK_RANGE : 16);
         setHealth(getMaxHealth());
         refreshDimensions();
+    }
+
+    /** How far a Lurkjaw notices prey, in blocks, and how much faster it lunges than it swims. */
+    static final double LURK_RANGE = 3.5, LUNGE = 2.4;
+
+    static double speed(Kind k) {
+        return switch (k) {
+            case GRAZER -> 0.7;
+            case HUNTER -> 0.9;
+            case STINGBELL -> 0.25;
+            case SHELLMITE -> 0.35;
+            case LURKJAW -> 0.4;
+            case GULPER -> 0.75;
+        };
     }
 
     // ---- moving in water ---------------------------------------------------------------------------------
@@ -141,7 +161,32 @@ public class MicroSwimmer extends CreatureEntity {
         // Like a fish, it flops and dries out on land.
         if (isInWater()) dryTicks = 0;
         else if (++dryTicks > 100 && dryTicks % 20 == 0) hurt(damageSources().dryOut(), 1);
-        if (tickCount % 20 == 0 && kind() == Kind.GRAZER) nibble();
+        Kind k = kind();
+        if (tickCount % 20 == 0 && k.grazes()) nibble();
+        if (!isInWater()) return;
+        if (k.role == MicroSwimmers.Role.DRIFTER) {
+            // A bell pulses upward now and then and sinks slowly in between; it stings whatever brushes it.
+            if (tickCount % 10 == 0) sting();
+            if (tickCount % 40 == 39) setDeltaMovement(getDeltaMovement().add(0, 0.03, 0));
+            else setDeltaMovement(getDeltaMovement().add(0, -0.0015, 0));
+        } else if ((k.role == MicroSwimmers.Role.AMBUSH || k == Kind.SHELLMITE) && getTarget() == null) {
+            // Bottom dwellers settle onto the seabed when they have nothing to chase.
+            setDeltaMovement(getDeltaMovement().add(0, -0.004, 0));
+        }
+    }
+
+    /** A Stingbell stings a Spawnling or another micro-swimmer touching it (never another bell or a mate). */
+    private void sting() {
+        var box = getBoundingBox().inflate(0.08);
+        for (Player p : level().getEntitiesOfClass(Player.class, box, TidePool::isSpawnling)) {
+            p.hurt(damageSources().mobAttack(this), kind().attack);
+            return;
+        }
+        for (MicroSwimmer m : level().getEntitiesOfClass(MicroSwimmer.class, box, m -> m != this && !m.isMate() && m.kind().role != MicroSwimmers.Role.DRIFTER
+                && m.kind() != Kind.GULPER)) {
+            m.hurt(damageSources().mobAttack(this), kind().attack);
+            return;
+        }
     }
 
     /** Grazers eat Drift Food they touch, so a Spawnling has to get there first. */
@@ -155,26 +200,121 @@ public class MicroSwimmer extends CreatureEntity {
 
     @Override
     protected void registerGoals() {
+        // Goals are fixed at construction, before the kind is known, so each one checks the kind as it runs.
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 3.0f, 1.0, 1.3,
-                e -> kind() == Kind.GRAZER && TidePool.isSpawnling((Player) e)));
-        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true));
+                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.data(p).step())));
+        goalSelector.addGoal(1, new AvoidEntityGoal<>(this, MicroSwimmer.class, 5.0f, 1.1, 1.4,
+                e -> e instanceof MicroSwimmer m && m.kind() == Kind.GULPER && kind() != Kind.GULPER && kind().role != MicroSwimmers.Role.DRIFTER));
+        goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true) {
+            @Override
+            public boolean canUse() {
+                return chaser() && super.canUse();
+            }
+
+        });
+        goalSelector.addGoal(2, new LungeGoal(this));
         goalSelector.addGoal(3, new SeekDriftGoal(this));
-        goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 20));
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                e -> kind() == Kind.HUNTER && e instanceof Player p && TidePool.isSpawnling(p)
-                        && MicroSwimmers.hunts(TidePool.data(p).step())));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, MicroSwimmer.class, 20, true, false,
-                e -> kind() == Kind.HUNTER && e instanceof MicroSwimmer m && m.kind() == Kind.GRAZER && !m.isMate()));
+        goalSelector.addGoal(4, new RandomSwimmingGoal(this, 1.0, 20) {
+            @Override
+            public boolean canUse() {
+                return kind().role != MicroSwimmers.Role.AMBUSH && super.canUse();
+            }
+        });
+        // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
+        // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
+                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step())
+                        : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
+    }
+
+    /** Ticks a fed hunter leaves other micro-swimmers alone. */
+    static final int FED_TICKS = 600;
+    private int fedUntil;
+
+    /** This hunter just ate: it stops hunting fish for {@link #FED_TICKS}. */
+    public void fed() {
+        fedUntil = tickCount + FED_TICKS;
+        if (getTarget() instanceof MicroSwimmer) setTarget(null);
+    }
+
+    public boolean isFed() {
+        return tickCount < fedUntil;
+    }
+
+    /** Whether this kind attacks at all (hunters, ambushers and the apex). */
+    boolean chaser() {
+        var r = kind().role;
+        return r == MicroSwimmers.Role.HUNTER || r == MicroSwimmers.Role.APEX;
+    }
+
+    /** What this kind eats among the other micro-swimmers. */
+    boolean preys(Kind other) {
+        return switch (kind()) {
+            case HUNTER -> other == Kind.GRAZER;
+            case LURKJAW -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE;
+            case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL;
+            default -> false;
+        };
     }
 
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         // Hunters stop chasing a Spawnling once it has outgrown them.
-        if (target instanceof Player p && !MicroSwimmers.hunts(TidePool.data(p).step())) {
+        if (target instanceof Player p && !kind().chases(TidePool.data(p).step())) {
             setTarget(null);
             return false;
         }
         return super.doHurtTarget(target);
+    }
+
+    /**
+     * A Lurkjaw's strike: it lies still until its target comes within {@link #LURK_RANGE}, then darts at it much
+     * faster than it can cruise, bites, and settles again. Gives a chance to see it (and swim off) before it moves.
+     */
+    static final class LungeGoal extends Goal {
+        private final MicroSwimmer m;
+        private int ticks;
+
+        LungeGoal(MicroSwimmer m) {
+            this.m = m;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            var t = m.getTarget();
+            return m.kind().role == MicroSwimmers.Role.AMBUSH && t != null && t.isAlive() && m.distanceTo(t) < LURK_RANGE;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            var t = m.getTarget();
+            return ticks < 30 && t != null && t.isAlive();
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+        }
+
+        @Override
+        public void tick() {
+            var t = m.getTarget();
+            if (t == null) return;
+            ticks++;
+            m.getLookControl().setLookAt(t);
+            Vec3 to = t.position().add(0, t.getBbHeight() / 2, 0).subtract(m.position()).normalize();
+            m.setDeltaMovement(to.scale(0.12 * LUNGE));
+            if (m.distanceToSqr(t) < Math.pow(m.getBbWidth() + t.getBbWidth() / 2 + 0.15, 2)) {
+                m.doHurtTarget(t);
+                ticks = 30;
+            }
+        }
+
+        @Override
+        public void stop() {
+            m.setTarget(null);
+        }
     }
 
     /** Swim towards the nearest plant bit within 8 blocks (grazers only). */
@@ -189,7 +329,7 @@ public class MicroSwimmer extends CreatureEntity {
 
         @Override
         public boolean canUse() {
-            if (m.kind() != Kind.GRAZER || m.getRandom().nextInt(10) != 0) return false;
+            if (!m.kind().grazes() || m.getRandom().nextInt(10) != 0) return false;
             List<DriftMorsel> near = m.level().getEntitiesOfClass(DriftMorsel.class, m.getBoundingBox().inflate(8), d -> !d.isMeat());
             goal = near.stream().min(java.util.Comparator.comparingDouble(m::distanceToSqr)).orElse(null);
             return goal != null;
@@ -242,30 +382,62 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("hunter", entityData.get(HUNTER));
+        tag.putString("kind", kind().name());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
-        entityData.set(HUNTER, tag.getBoolean("hunter"));
+        entityData.set(KIND, (tag.contains("kind") ? MicroSwimmers.kindNamed(tag.getString("kind")) : tag.getBoolean("hunter") ? Kind.HUNTER : Kind.GRAZER).ordinal());
         super.readAdditionalSaveData(tag);
     }
 
     // ---- spawning around Spawnlings ------------------------------------------------------------------------------
 
-    /** Keeps {@link MicroSwimmers#MAX_NEARBY} micro-swimmers around a Spawnling, spawning new ones out of its sight. */
+    /**
+     * Keeps the water around a Spawnling alive: up to {@link MicroSwimmers#maxNearby} micro-swimmers of the kinds its
+     * growth step has met, spawned out of its sight. Glimmerfry come in schools, bottom dwellers on the seabed, at
+     * most one Gulper at a time, and a share of everything turns up by the Spawnling's feeding spot, where the food is.
+     */
     public static void populate(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        int near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24)).size();
-        if (near >= MicroSwimmers.MAX_NEARBY) return;
+        int step = TidePool.data(p).step();
+        List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate());
+        if (near.size() >= MicroSwimmers.maxNearby(step)) return;
         var rng = p.getRandom();
+        var jr = new java.util.Random(rng.nextLong());
+        Kind kind = MicroSwimmers.roll(step, jr);
+        if (kind == Kind.GULPER && level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(48), m -> m.kind() == Kind.GULPER).size() >= MicroSwimmers.MAX_APEX)
+            kind = Kind.GRAZER;
+        Vec3 spot = FeedingSpot.centre(p);
         for (int i = 0; i < 8; i++) {
-            double a = rng.nextDouble() * Math.PI * 2;
-            int d = MicroSwimmers.SPAWN_MIN + rng.nextInt(MicroSwimmers.SPAWN_MAX - MicroSwimmers.SPAWN_MIN + 1);
-            BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
-            if (!level.getFluidState(b).is(net.minecraft.tags.FluidTags.WATER) || !level.getFluidState(b.above()).is(net.minecraft.tags.FluidTags.WATER)) continue;
-            level.addFreshEntity(create(level, Vec3.atCenterOf(b), MicroSwimmers.roll(new java.util.Random(rng.nextLong()))));
+            BlockPos b;
+            if (spot != null && kind.grazes() && rng.nextInt(2) == 0) {
+                b = BlockPos.containing(spot.x + rng.nextInt(7) - 3, spot.y + rng.nextInt(3) - 1, spot.z + rng.nextInt(7) - 3);
+            } else {
+                double a = rng.nextDouble() * Math.PI * 2;
+                int d = MicroSwimmers.SPAWN_MIN + rng.nextInt(MicroSwimmers.SPAWN_MAX - MicroSwimmers.SPAWN_MIN + 1);
+                b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
+            }
+            if (!water(level, b) || !water(level, b.above())) continue;
+            if (kind == Kind.SHELLMITE || kind == Kind.LURKJAW) {
+                // Bottom dwellers start on the seabed.
+                int down = 0;
+                while (down < 8 && water(level, b.below())) {
+                    b = b.below();
+                    down++;
+                }
+            }
+            if (kind == Kind.GULPER && p.position().distanceTo(Vec3.atCenterOf(b)) < MicroSwimmers.SPAWN_MAX) continue;
+            int group = Math.min(MicroSwimmers.groupSize(kind, jr), MicroSwimmers.maxNearby(step) - near.size());
+            for (int g = 0; g < group; g++) {
+                Vec3 at = Vec3.atCenterOf(b).add(rng.nextDouble() * 0.8 - 0.4, rng.nextDouble() * 0.4 - 0.2, rng.nextDouble() * 0.8 - 0.4);
+                level.addFreshEntity(create(level, at, kind));
+            }
             return;
         }
+    }
+
+    private static boolean water(ServerLevel level, BlockPos b) {
+        return level.getFluidState(b).is(net.minecraft.tags.FluidTags.WATER);
     }
 }

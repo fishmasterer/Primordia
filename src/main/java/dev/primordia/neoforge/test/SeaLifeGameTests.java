@@ -1,0 +1,161 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.tidepool.FeedingSpots;
+import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.MicroSwimmers.Kind;
+import dev.primordia.core.tidepool.TidePoolRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.tidepool.DriftMorsel;
+import dev.primordia.neoforge.tidepool.FeedingSpot;
+import dev.primordia.neoforge.tidepool.MicroSwimmer;
+import dev.primordia.neoforge.tidepool.TidePool;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The life of the sea in a real world: the kinds by growth step, the Stingbell's sting, the Gulper, feeding spots. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class SeaLifeGameTests {
+    private SeaLifeGameTests() {}
+
+    private static final BlockPos NEST = new BlockPos(0, 1, 0);
+
+    /** Water from (1,1,1) to (size,2,size) with a Nest at the corner. */
+    private static void pool(GameTestHelper helper, int size) {
+        for (int x = 0; x <= size + 1; x++) for (int y = 1; y < 4; y++) for (int z = 0; z <= size + 1; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (int x = 1; x <= size; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= size; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.WATER);
+        helper.setBlock(NEST, Primordia.NEST.get());
+    }
+
+    private static ServerPlayer spawnling(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(0.5, 2, 0.5)));
+        helper.assertTrue(TidePool.startInSea(p, helper.absolutePos(NEST)), "Sea start by a pool");
+        return p;
+    }
+
+    /** Takes the mock Spawnling out of the world, so it doesn't keep other batches' micro-swimmers alive. */
+    private static void done(GameTestHelper helper, ServerPlayer p) {
+        helper.getLevel().getServer().getPlayerList().remove(p);
+        helper.succeed();
+    }
+
+    private static void grow(ServerPlayer p, int step) {
+        TidePool.set(p, TidePool.data(p).withGrowth(TidePoolRules.growthFor(step)));
+    }
+
+    private static MicroSwimmer micro(GameTestHelper helper, Kind kind, Vec3 at) {
+        MicroSwimmer m = MicroSwimmer.create(helper.getLevel(), helper.absoluteVec(at), kind);
+        helper.getLevel().addFreshEntity(m);
+        return m;
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void everyKindHasItsSizeAndStats(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        for (Kind k : Kind.values()) {
+            MicroSwimmer m = micro(helper, k, new Vec3(3.5, 1.5, 3.5));
+            helper.assertTrue(m.kind() == k, "Kind kept: " + m.kind() + " for " + k);
+            helper.assertTrue(Math.abs(m.getBbHeight() - k.height) < k.height * 0.5, k + " is about its size: " + m.getBbHeight());
+            helper.assertTrue(m.getMaxHealth() == k.health, k + " health " + m.getMaxHealth());
+            var tag = new net.minecraft.nbt.CompoundTag();
+            m.addAdditionalSaveData(tag);
+            helper.assertTrue(MicroSwimmers.kindNamed(tag.getString("kind")) == k, "Saves its kind");
+            m.discard();
+        }
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void theGulperHuntsEvenAFullGrownSpawnling(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        grow(p, TidePoolRules.STEPS);
+        MicroSwimmer gulper = micro(helper, Kind.GULPER, new Vec3(3.5, 1.5, 3.5));
+        helper.assertTrue(gulper.getBbHeight() > p.getBbHeight(), "Bigger than a full-grown Spawnling: " + gulper.getBbHeight() + " vs " + p.getBbHeight());
+        gulper.setTarget(p);
+        helper.assertTrue(gulper.getTarget() == p, "May target a full-grown Spawnling");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
+        float hp = p.getHealth();
+        needle.doHurtTarget(p);
+        helper.assertTrue(p.getHealth() == hp, "A Needlemaw can't bite a grown Spawnling");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aStingbellStingsWhatTouchesIt(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer bell = micro(helper, Kind.STINGBELL, new Vec3(3.5, 1.5, 3.5));
+        MicroSwimmer fry = micro(helper, Kind.GRAZER, new Vec3(3.5, 1.5, 3.5));
+        fry.setNoAi(true);
+        // Keep the fry inside the bell, wherever its pulse takes it.
+        helper.onEachTick(() -> fry.moveTo(bell.getX(), bell.getY() + 0.05, bell.getZ()));
+        helper.runAfterDelay(25, () -> {
+            helper.assertTrue(fry.getHealth() < fry.getMaxHealth(), "Stung: " + fry.getHealth() + " of " + fry.getMaxHealth());
+            helper.assertTrue(bell.getTarget() == null, "A bell never chases");
+            done(helper, p);
+        });
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void shellmitesLeaveLotsOfMeat(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 1.5, 3.5));
+        mite.setHealth(0.5f);
+        mite.hurt(p.damageSources().playerAttack(p), 1);
+        helper.assertTrue(!mite.isAlive(), "The Spawnling's bite killed it");
+        int meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, mite.getBoundingBox().inflate(2), DriftMorsel::isMeat).size();
+        helper.assertTrue(meat == Kind.SHELLMITE.meat, "Meat bits: " + meat);
+        // A kill no Spawnling made leaves a single scrap.
+        MicroSwimmer other = micro(helper, Kind.SHELLMITE, new Vec3(2.5, 1.5, 4.5));
+        int before = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
+        other.kill();
+        int after = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
+        helper.assertTrue(after - before == 1, "Scavenged scrap: " + (after - before));
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void openWaterWithoutPlantsStillFeeds(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1.5, 3.5)));
+        for (int i = 0; i < 12; i++) dev.primordia.neoforge.tidepool.DriftFood.shed(p);
+        int bits = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(10), m -> !m.isMeat()).size();
+        helper.assertTrue(bits >= FeedingSpots.OPEN_WATER_MIN, "Plankton keeps a few plant bits in reach: " + bits);
+        done(helper, p);
+    }
+
+    // Its own batch: the spot is placed up to 20 blocks away, past this test's arena.
+    @GameTest(template = "floor", batch = "sea_life_spot")
+    public static void aFeedingSpotAppearsAndHoldsFood(GameTestHelper helper) {
+        int size = 44;
+        pool(helper, size);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(size / 2.0, 1.5, size / 2.0)));
+        FeedingSpot.clear(p);
+        for (int i = 0; i < 20; i++) FeedingSpot.tick(p);
+        {
+            Vec3 c = FeedingSpot.centre(p);
+            helper.assertTrue(c != null, "A spot was placed");
+            double d = c.distanceTo(p.position());
+            int step = TidePool.data(p).step();
+            helper.assertTrue(d >= FeedingSpots.minDistance(step) - 1.5 && d <= FeedingSpots.maxDistance(step) + 1.5, "A short swim away: " + d);
+            int food = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, net.minecraft.world.phys.AABB.ofSize(c, 5, 5, 5)).size();
+            helper.assertTrue(food >= 3, "Food gathers at the spot: " + food);
+            done(helper, p);
+        }
+    }
+}

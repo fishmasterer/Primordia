@@ -111,12 +111,12 @@ public final class TidePoolTests {
     static void growthRunsThroughFiveSteps() {
         check("five steps", TidePoolRules.STEPS == 5);
         check("starts at step 0", TidePoolRules.step(0) == 0);
-        check("full growth is 500", TidePoolRules.fullGrowth() == 500);
-        check("40 reaches step 1", TidePoolRules.step(39) == 0 && TidePoolRules.step(40) == 1);
-        check("full at 500", !TidePoolRules.fullSize(499) && TidePoolRules.fullSize(500) && TidePoolRules.step(9999) == 5);
-        check("progress half way", Math.abs(TidePoolRules.stepProgress(20) - 0.5) < 1e-9);
-        check("progress full", TidePoolRules.stepProgress(600) == 1);
-        int[] reached = TidePoolRules.stepsReached(30, 200);
+        check("full growth is 750", TidePoolRules.fullGrowth() == 750);
+        check("60 reaches step 1", TidePoolRules.step(59) == 0 && TidePoolRules.step(60) == 1);
+        check("full at 750", !TidePoolRules.fullSize(749) && TidePoolRules.fullSize(750) && TidePoolRules.step(9999) == 5);
+        check("progress half way", Math.abs(TidePoolRules.stepProgress(30) - 0.5) < 1e-9);
+        check("progress full", TidePoolRules.stepProgress(900) == 1);
+        int[] reached = TidePoolRules.stepsReached(30, 300);
         check("a big meal reaches steps 1 to 3", reached.length == 3 && reached[0] == 1 && reached[2] == 3);
         check("no step reached", TidePoolRules.stepsReached(41, 42).length == 0);
         int prev = -1;
@@ -125,8 +125,8 @@ public final class TidePoolTests {
         check("steps get longer", rising);
         // About 160 morsels at a third meat, eaten at 3 a minute, is 30 to 60 minutes (0.14.1: meat no longer
         // races ahead, so mixed eating takes the intended time).
-        int growth = 107 * TidePoolRules.PLANT_GROWTH + 53 * TidePoolRules.MEAT_GROWTH;
-        check("160 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
+        int growth = 127 * TidePoolRules.PLANT_GROWTH + 63 * TidePoolRules.MEAT_GROWTH;
+        check("190 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
     }
 
     static void sizeStartsTinyAndEndsWhereLandBodiesStart() {
@@ -141,7 +141,7 @@ public final class TidePoolTests {
 
     static void dnaMatchesALandStart() {
         int dna = TidePoolRules.expectedDna(93, 47);
-        check("a run pays 300 to 525 DNA like 45 minutes on land (" + dna + ")", dna >= 300 && dna <= 525);
+        check("a run pays steps and crawling out, not food (" + dna + ")", dna == 210 && TidePoolRules.expectedDna(0, 0) == dna);
         check("each step pays more", TidePoolRules.stepDna(1) < TidePoolRules.stepDna(5));
         check("no DNA for step 0 or 6", TidePoolRules.stepDna(0) == 0 && TidePoolRules.stepDna(6) == 0);
     }
