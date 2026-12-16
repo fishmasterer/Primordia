@@ -167,6 +167,29 @@ public final class TribeGoals {
         return 0;
     }
 
+    /** Foraging spots each tribe used lately: tribe → block → game time. Not saved; a restart just frees them. */
+    static final Map<UUID, Map<Long, Long>> USED = new HashMap<>();
+
+    static boolean rested(Tribe t, BlockPos p, long now) {
+        Map<Long, Long> used = USED.get(t.id());
+        if (used == null) return true;
+        used.values().removeIf(at -> now - at > TribeWorkRules.SPOT_REST_TICKS);
+        return !used.containsKey(p.asLong());
+    }
+
+    /**
+     * Food a gatherer gets foraging here when nothing is ripe: fishing at a water source open to the sky above it,
+     * roots and seeds at grass or ferns. Nothing is broken or changed.
+     */
+    static int forageValue(ServerLevel level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        if (s.getFluidState().is(net.minecraft.tags.FluidTags.WATER) && s.getFluidState().isSource()
+                && level.getBlockState(p.above()).isAir()) return TribeWorkRules.FISH_FOOD;
+        Block b = s.getBlock();
+        if (b == Blocks.SHORT_GRASS || b == Blocks.TALL_GRASS || b == Blocks.FERN || b == Blocks.LARGE_FERN) return TribeWorkRules.FORAGE_FOOD;
+        return 0;
+    }
+
     /** Harvests and replants: crops go back to age 0, bushes and vines keep growing, stem fruit is taken. */
     static void harvest(ServerLevel level, BlockPos pos, BlockState s, CreatureEntity by) {
         Block b = s.getBlock();
@@ -214,6 +237,9 @@ public final class TribeGoals {
             return target != null;
         }
 
+        /** Whether the target is a foraging spot (open water or grass) rather than a ripe crop. */
+        private boolean foraging;
+
         @Override
         public boolean canContinueToUse() {
             return doing(c, Roles.GATHERER) && (target != null || carried(c) > 0);
@@ -232,14 +258,22 @@ public final class TribeGoals {
         BlockPos find() {
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty()) return null;
+            foraging = false;
             ServerLevel level = (ServerLevel) c.level();
             BlockPos totem = Tribes.totemPos(t.get());
             // Near the member first (cheap), then anywhere within reach of the Totem.
             Optional<BlockPos> near = BlockPos.findClosestMatch(c.blockPosition(), 12, 4,
                     p -> p.closerThan(totem, TribeWorkRules.WORK_RANGE) && harvestValue(level, p, level.getBlockState(p)) > 0);
             if (near.isPresent()) return near.get().immutable();
-            return BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
-                    p -> harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable).orElse(null);
+            Optional<BlockPos> ripe = BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
+                    p -> harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable);
+            foraging = ripe.isEmpty();
+            if (ripe.isPresent()) return ripe.get();
+            // Nothing ripe: fish or forage near the Totem rather than stand about.
+            long now = level.getGameTime();
+            return BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
+                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && forageValue(level, p) > 0 && rested(t.get(), p, now))
+                    .map(BlockPos::immutable).orElse(null);
         }
 
         @Override
@@ -252,12 +286,12 @@ public final class TribeGoals {
             }
             ServerLevel level = (ServerLevel) c.level();
             BlockState s = level.getBlockState(target);
-            int value = harvestValue(level, target, s);
+            int value = foraging ? forageValue(level, target) : harvestValue(level, target, s);
             if (value == 0) {
                 target = find();
                 return;
             }
-            if (dist(c, target) > 2.0) {
+            if (dist(c, target) > (foraging ? 2.5 : 2.0)) {
                 walkTo(c, target, 1.0);
                 work = 0;
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);
@@ -266,8 +300,17 @@ public final class TribeGoals {
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             c.setActivity(dev.primordia.core.anim.Activity.WORK); // the chop-and-peck at the crop
             double skill = TribeRoles.skill(c, Roles.GATHERER);
-            if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS, skill)) return;
+            int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
+            if (++work < TribeWorkRules.ticksFor(base, skill)) return;
             work = 0;
+            if (foraging) {
+                USED.computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
+                level.playSound(null, target, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
+                        ? SoundEvents.FISHING_BOBBER_SPLASH : SoundEvents.GRASS_BREAK, SoundSource.NEUTRAL, 0.6f, 1.0f);
+                carry(c, Math.max(1, (int) Math.round(value * skill)));
+                target = carried(c) >= TribeWorkRules.CARRY_FOOD ? target : find();
+                return;
+            }
             harvest(level, target, s, c);
             c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             carry(c, Math.max(1, (int) Math.round(value * skill * gatherShare(t.get().copy().diet()))));

@@ -23,6 +23,14 @@ public final class TribeWorkRules {
     /** Ticks between two harvests for a skill-1.0 gatherer; divided by skill. */
     public static final int HARVEST_TICKS = 40;
 
+    /**
+     * When nothing is ripe, gatherers forage instead of idling (0.19.0 playtest: "members just dance around the Totem"):
+     * fishing at open water like Spore's fishers, else roots and seeds from grass. Slower and leaner than a farm, so
+     * farming still pays. A spot rests a while after use so foragers spread out. Invented, test at checkpoint.
+     */
+    public static final int FISH_FOOD = 3, FORAGE_FOOD = 1, FORAGE_RANGE = 24, FORAGE_SLOWDOWN = 2;
+    public static final long SPOT_REST_TICKS = 1200;
+
     /** Ticks between two actions at this skill (0.5 to 1.5): a skill of 1.5 works three times as fast as 0.5. */
     public static int ticksFor(int base, double skill) {
         return Math.max(1, (int) Math.round(base / Math.max(0.5, skill)));

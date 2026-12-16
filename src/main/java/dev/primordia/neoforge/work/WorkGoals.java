@@ -297,6 +297,14 @@ public final class WorkGoals {
             }
             if (item == null || !item.isAlive()) {
                 item = null;
+                // No chest near the post: don't hoard what can't be stored (0.19.0 playtest: a gatherer picked up ink
+                // sacs and did nothing with them). Anything carried is set down at the post.
+                if ((c.tickCount + c.getId()) % 10 == 0 && Building.containers(level, post, JobRules.DEPOSIT_RADIUS).isEmpty()) {
+                    idle++;
+                    if (carried > 0) deposit(level, post);
+                    else if (distTo(c, post) > 4) walkTo(c, post, 2);
+                    return;
+                }
                 if ((c.tickCount + c.getId()) % 10 == 0) {
                     List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, new AABB(post).inflate(radius),
                             e -> e.isAlive() && !e.hasPickUpDelay() && e.blockPosition().closerThan(post, radius));
@@ -340,7 +348,14 @@ public final class WorkGoals {
         private void deposit(ServerLevel level, BlockPos post) {
             List<Container> chests = Building.containers(level, post, JobRules.DEPOSIT_RADIUS);
             if (chests.isEmpty()) {
-                if (distTo(c, post) > 3) walkTo(c, post, 2);
+                if (distTo(c, post) > 3) {
+                    walkTo(c, post, 2);
+                    return;
+                }
+                // Nowhere to store it: set the load down at the post rather than carry it forever.
+                for (ItemStack st : c.work.carried) net.minecraft.world.Containers.dropItemStack(level, c.getX(), c.getY() + 0.5, c.getZ(), st);
+                c.work.carried.clear();
+                idle = 0;
                 return;
             }
             BlockPos at = ((BlockEntity) chests.get(0)).getBlockPos();
