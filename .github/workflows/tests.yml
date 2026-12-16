@@ -1,0 +1,61 @@
+name: Tests
+
+# Runs on every pull request and every push to main:
+#   1. ./gradlew build             compiles the mod and runs every plain-Java test suite wired into `check`
+#                                  (core, journal, nest, civ, ... including the missing-lang-key check in CoreTests).
+#   2. ./gradlew runGameTestServer starts a headless NeoForge server and runs all in-game (GameTest) tests.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# A newer push to the same PR cancels the run still going for the older one.
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Caches the Gradle wrapper, dependencies and the decompiled/patched Minecraft that ModDevGradle sets up,
+      # so later runs skip the slow first-time setup. Only main writes the cache; PRs read it.
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Build and run plain tests (includes lang-key check)
+        run: ./gradlew build --console=plain
+
+      # A few in-game tests are flaky on a clean tree (seen: wingedHunterGlidesOffALedge and two civ tests). If the suite fails,
+      # it runs once more; the job only passes if the second attempt passes, and the first attempt's failures
+      # are shown as a warning so flaky tests stay visible instead of hidden.
+      - name: In-game tests (headless GameTest server)
+        shell: bash  # runs with -eo pipefail, so a failing Gradle run is not masked by tee
+        run: |
+          if ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest-1.log; then exit 0; fi
+          failed=$(grep -E '^\[.*\]:\s+- ' gametest-1.log | sed 's/.*- //' | tr '\n' ' ')
+          echo "::warning title=Game tests failed on first attempt::${failed:-see gametest-1.log} Re-running once."
+          ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest-2.log
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: test-logs
+          path: |
+            gametest-*.log
+            run/logs/
+          if-no-files-found: ignore
