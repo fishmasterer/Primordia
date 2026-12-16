@@ -152,7 +152,7 @@ public final class Towns {
     /** One chat line naming the rule that failed. */
     public static Component refusal(TownFounding.Refusal r) {
         String text = switch (r) {
-            case GATE -> "Your tribe isn't ready to found a town: win all three rival tribes and reach 14 members.";
+            case GATE -> "Not ready yet: win all three rival tribes and reach 14 members.";
             case NO_TRIBE -> "A town grows from a tribe. Only a tribe's chief can found one.";
             case HAS_TOWN -> "Your tribe is a town already.";
             case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
@@ -216,7 +216,7 @@ public final class Towns {
     static List<OpenTownHallPayload.Check> checklist(ServerPlayer p, TownHallBlockEntity hall, Optional<Tribe> tribe) {
         List<OpenTownHallPayload.Check> out = new ArrayList<>();
         out.add(new OpenTownHallPayload.Check("Lead a tribe", tribe.isPresent()));
-        out.add(new OpenTownHallPayload.Check("Tribe stage finished", readyToFound(p)));
+        out.add(new OpenTownHallPayload.Check("Tribe stage done", readyToFound(p)));
         boolean onLand = tribe.isPresent() && hall.getLevel() != null && Claims.ownerAt(p.server, hall.getLevel().dimension(), hall.getBlockPos())
                 .filter(new Claimant(Claimant.SETTLEMENT, tribe.get().id())::equals).isPresent();
         out.add(new OpenTownHallPayload.Check("Hall on tribe land", onLand));

@@ -22,6 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class TownHallScreen extends Screen {
     private static final Theme T = Theme.CAMP;
     private static final int W = 400, H = 226;
+    /** Green and red dark enough to read on the camp's tan cards (Tidepool's are made for dark panels). */
+    private static final int GOOD = 0xFF3E8E4E, BAD = 0xFFB03A3A;
 
     private OpenTownHallPayload hall;
     private EditBox name;
@@ -96,60 +98,58 @@ public class TownHallScreen extends Screen {
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void lines(GuiGraphics g, String text, int x, int y, int w, int colour) {
-        for (String line : text.split("\n")) {
-            g.drawString(font, Tidepool.fit(font, line, w), x, y, colour, false);
-            y += 11;
-        }
+    /** Draws {@code text} wrapped to {@code w}, one line per "\n" paragraph, and returns the y under it. */
+    private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour) {
+        for (String para : text.split("\n"))
+            for (var line : font.split(Component.literal(para), w)) {
+                g.drawString(font, line, x, y, colour, false);
+                y += 10;
+            }
+        return y;
     }
 
     private void renderFounding(GuiGraphics g, Tidepool.Rect f) {
-        int colW = (f.w() - 16) / 3, top = f.y() + 24, colH = f.h() - 24 - 36;
+        int colW = (f.w() - 16) / 3, top = f.y() + 24, colH = f.h() - 24 - 36, tw = colW - 16;
         int x0 = f.x() + 8, x1 = x0 + colW, x2 = x1 + colW;
 
         // Left: the style from tribe play.
         T.card(g, x0 + 2, top, colW - 4, colH);
-        T.heading(g, font, Tidepool.tr("town.style"), x0 + 8, top + 4, colW - 16);
+        T.heading(g, font, Tidepool.tr("town.style"), x0 + 8, top + 4, tw);
         g.drawString(font, hall.style(), x0 + 8, top + 18, T.head(), false);
-        lines(g, Tidepool.fit(font, hall.perk(), colW - 16), x0 + 8, top + 30, colW - 16, Tidepool.GOOD);
-        lines(g, Tidepool.tr("town.style_note"), x0 + 8, top + 46, colW - 16, T.cardMuted());
+        int y = wrap(g, hall.perk(), x0 + 8, top + 30, tw, GOOD);
+        wrap(g, Tidepool.tr("town.style_note"), x0 + 8, y + 6, tw, T.cardMuted());
 
         // Middle: what comes with you and what changes.
         T.card(g, x1 + 2, top, colW - 4, colH);
-        int y = top + 4;
-        T.heading(g, font, Tidepool.tr("town.comes_with"), x1 + 8, y, colW - 16);
+        y = top + 4;
+        T.heading(g, font, Tidepool.tr("town.comes_with"), x1 + 8, y, tw);
         y += 14;
-        for (String line : new String[]{Tidepool.tr("town.with_citizens", hall.citizens()), Tidepool.tr("town.with_roles"),
-                Tidepool.tr("town.with_huts", hall.huts())}) {
-            g.drawString(font, Tidepool.fit(font, line, colW - 16), x1 + 8, y, T.cardText(), false);
-            y += 11;
-        }
-        y += 6;
-        T.heading(g, font, Tidepool.tr("town.changes"), x1 + 8, y, colW - 16);
+        y = wrap(g, Tidepool.tr("town.with_citizens", hall.citizens()), x1 + 8, y, tw, T.cardText());
+        y = wrap(g, Tidepool.tr("town.with_roles"), x1 + 8, y, tw, T.cardText());
+        y = wrap(g, Tidepool.tr("town.with_huts", hall.huts()), x1 + 8, y, tw, T.cardText());
+        y += 5;
+        T.heading(g, font, Tidepool.tr("town.changes"), x1 + 8, y, tw);
         y += 14;
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.with_land", hall.claimFrom(), hall.claimTo()), colW - 16), x1 + 8, y, T.cardText(), false);
-        y += 11;
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.with_stage"), colW - 16), x1 + 8, y, T.cardText(), false);
-        y += 11;
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.raids"), colW - 16), x1 + 8, y, Tidepool.BAD, false);
+        y = wrap(g, Tidepool.tr("town.with_land", hall.claimFrom(), hall.claimTo()), x1 + 8, y, tw, T.cardText());
+        y = wrap(g, Tidepool.tr("town.with_stage"), x1 + 8, y, tw, T.cardText());
+        wrap(g, Tidepool.tr("town.raids"), x1 + 8, y, tw, BAD);
 
         // Right: the checklist and the name.
         T.card(g, x2 + 2, top, colW - 4, colH);
         y = top + 4;
-        T.heading(g, font, Tidepool.tr("town.ready"), x2 + 8, y, colW - 16);
+        T.heading(g, font, Tidepool.tr("town.ready"), x2 + 8, y, tw);
         y += 14;
         for (var c : hall.checks()) {
-            g.drawString(font, Tidepool.fit(font, c.label(), colW - 46), x2 + 8, y, T.cardText(), false);
             String mark = Tidepool.tr(c.met() ? "town.yes" : "town.no");
-            g.drawString(font, mark, x2 + colW - 8 - font.width(mark), y, c.met() ? Tidepool.GOOD : Tidepool.BAD, false);
+            g.drawString(font, Tidepool.fit(font, c.label(), tw - font.width(mark) - 4), x2 + 8, y, T.cardText(), false);
+            g.drawString(font, mark, x2 + colW - 8 - font.width(mark), y, c.met() ? GOOD : BAD, false);
             y += 11;
         }
         g.drawString(font, Tidepool.tr("town.name"), x2 + 8, top + 104, T.cardText(), false); // the name box sits under this line
 
         int fy = f.bottom() - 26;
-        g.drawString(font, Tidepool.tr("town.cost"), f.x() + 14, fy, T.text(), false);
-        if (!hall.refusal().isEmpty())
-            g.drawString(font, Tidepool.fit(font, hall.refusal(), f.w() - 220), f.x() + 14, fy + 10, Tidepool.BAD, false);
+        if (hall.refusal().isEmpty()) g.drawString(font, Tidepool.tr("town.cost"), f.x() + 14, fy + 4, T.text(), false);
+        else wrap(g, hall.refusal(), f.x() + 14, fy - 1, f.w() - 220, BAD);
     }
 
     private void renderTown(GuiGraphics g, Tidepool.Rect f) {
@@ -157,14 +157,14 @@ public class TownHallScreen extends Screen {
         T.card(g, x, top, half, 96);
         T.heading(g, font, Tidepool.tr("town.style"), x + 6, top + 4, half - 12);
         g.drawString(font, hall.style(), x + 6, top + 18, T.head(), false);
-        g.drawString(font, Tidepool.fit(font, hall.perk(), half - 12), x + 6, top + 30, Tidepool.GOOD, false);
+        wrap(g, hall.perk(), x + 6, top + 30, half - 12, GOOD);
         g.drawString(font, Tidepool.tr("town.founded_day", hall.foundedDay() + 1), x + 6, top + 50, T.cardText(), false);
 
         int rx = x + half + 8;
         T.card(g, rx, top, half, 96);
         T.heading(g, font, Tidepool.tr("town.citizens_title"), rx + 6, top + 4, half - 12);
         g.drawString(font, Tidepool.tr("town.citizens", hall.citizens()), rx + 6, top + 20, T.cardText(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.land", hall.claimTo()), half - 12), rx + 6, top + 32, T.cardText(), false);
-        lines(g, Tidepool.tr("town.next"), x, top + 104, w, T.muted());
+        wrap(g, Tidepool.tr("town.land", hall.claimTo()), rx + 6, top + 32, half - 12, T.cardText());
+        wrap(g, Tidepool.tr("town.next"), x, top + 104, w, T.muted());
     }
 }
