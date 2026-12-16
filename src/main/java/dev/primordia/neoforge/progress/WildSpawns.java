@@ -41,9 +41,6 @@ public final class WildSpawns {
         return designFor(level, biomeId, biome, Math.floorMod(seed, SPECIES_PER_BIOME));
     }
 
-    /** Players near a spawn whose own designs it skips: the vanilla despawn range. */
-    public static final double OWNER_RANGE = 128;
-
     /**
      * Whether a herd is a player's design ({@link PlayerDesigns}). Only on the server thread: chunk generation
      * spawns run on worker threads, where the species registry isn't safe to read, so those herds stay native.
@@ -53,12 +50,8 @@ public final class WildSpawns {
         if (server == null || !server.isSameThread()) return java.util.Optional.empty();
         double chance = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.WILD_PLAYER_DESIGNS);
         if (chance <= 0) return java.util.Optional.empty();
-        java.util.Set<java.util.UUID> near = new java.util.HashSet<>();
-        for (var p : level.players()) {
-            if (p.blockPosition().closerThan(pos, OWNER_RANGE)) near.add(p.getUUID());
-        }
         SpeciesRegistry registry = SpeciesRegistry.get(server);
-        var design = PlayerDesigns.pick(seed, chance, registry.all(), near, PartDataLoader.INSTANCE);
+        var design = PlayerDesigns.pick(seed, chance, registry.all(), PartDataLoader.INSTANCE);
         design.ifPresent(g -> registry.ensureWild(g, g.name())); // so the journal and reputation can name the wild line
         return design;
     }

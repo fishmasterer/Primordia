@@ -15,19 +15,19 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Random;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Players' designs living wild, the Spore way: once a player's species reaches land, some natural herds anywhere
- * on the server are its wild cousins, wearing that species' current body.
- *
- * <p>The rules, so every server reads them the same:
+ * Players' designs living wild: once a player's species reaches land, some natural herds anywhere on the server
+ * are its wild cousins, wearing that species' current body. This follows how the original game filled each
+ * player's world with player-made creatures, with Primordia's own limits:
  * <ul>
- *   <li>Only species at the creature stage or later. A Tide Pool species is still a swimmer, and an unhatched
- *       player has no design, so neither turns up on land.</li>
- *   <li>Never next to its own players: a herd is never a design owned by a player near where it spawns, so you
- *       meet other players' creatures, not copies of yourself.</li>
+ *   <li>Only species at the creature stage or later. In the original, player-made creations never appear in the
+ *       cell stage; here a Tide Pool species is still a swimmer, and an unhatched player has no design.</li>
+ *   <li>Your own designs can turn up too, as in the original, where your own creations appear in your world and
+ *       the more you make, the more often you meet them.</li>
+ *   <li>The built-in wild species never go away (the original's hand-made creatures can't be turned off either), so
+ *       the share of player herds is capped at {@link #MAX_CHANCE}.</li>
  *   <li>Wild cousins carry only parts wild life carries anyway (starter and fossil parts). Loot-only and
  *       command-only parts are left off, because befriending a wild creature teaches every part it has. A design
  *       that can't stand without them doesn't spawn.</li>
@@ -40,6 +40,8 @@ public final class PlayerDesigns {
 
     /** Default share of natural herds that are players' designs, when any are eligible. */
     public static final double DEFAULT_CHANCE = 0.25;
+    /** Highest share allowed, so built-in wild species always remain. */
+    public static final double MAX_CHANCE = 0.75;
 
     /** The wild line's species id for a player species: stable, so reputation with it survives the player's edits. */
     public static UUID wildId(UUID playerSpecies) {
@@ -82,19 +84,14 @@ public final class PlayerDesigns {
      * @param herdSeed     the spawn group's seed
      * @param chance       share of herds that are players' designs (0 turns this off)
      * @param all          every species in the world
-     * @param playersNear  players near the spawn; their own species are skipped
      */
-    public static Optional<Genome> pick(long herdSeed, double chance, Collection<Species> all, Set<UUID> playersNear,
-                                        PartLookup lookup) {
+    public static Optional<Genome> pick(long herdSeed, double chance, Collection<Species> all, PartLookup lookup) {
+        chance = Math.min(chance, MAX_CHANCE);
         if (chance <= 0) return Optional.empty();
         Random rng = new Random(herdSeed ^ 0x5DEECE66DL * 0x9E3779B97F4A7C15L);
         if (rng.nextDouble() >= chance) return Optional.empty();
         List<Genome> candidates = new ArrayList<>();
-        all.stream().sorted(Comparator.comparing(Species::id)).forEach(s -> {
-            if (s.owners().stream().anyMatch(playersNear::contains)) return;
-            if (s.founder().filter(playersNear::contains).isPresent()) return;
-            wildBody(s, lookup).ifPresent(candidates::add);
-        });
+        all.stream().sorted(Comparator.comparing(Species::id)).forEach(s -> wildBody(s, lookup).ifPresent(candidates::add));
         if (candidates.isEmpty()) return Optional.empty();
         return Optional.of(candidates.get(rng.nextInt(candidates.size())));
     }
