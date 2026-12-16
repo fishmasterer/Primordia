@@ -1271,6 +1271,35 @@ public final class CreatureGameTests {
         });
     }
 
+    /** 0.15.3: crouching calmly near a creature wins it over with no displays at all. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void crouchingCalmlyBefriends(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        helper.onEachTick(() -> p.setShiftKeyDown(true));
+        helper.succeedWhen(() -> helper.assertTrue(wild.isOwnedBy(p),
+                "Not won over by calm yet: active=" + wild.impress().active() + " rapport=" + wild.impress().rapport()));
+    }
+
+    /** 0.15.3: its favourite food counts at any point in the encounter, twice at most. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 400)
+    public static void favouriteFoodCountsAnyTime(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        helper.succeedWhen(() -> {
+            var enc = wild.impress();
+            helper.assertTrue(enc.active() && enc.wish().isPresent(), "No encounter yet");
+            int before = enc.rapport();
+            ItemStack food = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food())), 3);
+            helper.assertTrue(enc.giveFood(wild, p, food), "First gift taken");
+            boolean second = wild.isOwnedBy(p) || enc.giveFood(wild, p, food);
+            helper.assertTrue(second, "Second gift taken");
+            helper.assertTrue(wild.isOwnedBy(p) || !enc.giveFood(wild, p, food), "A third gift is refused");
+            helper.assertTrue(wild.isOwnedBy(p) || enc.rapport() >= before + 2 * dev.primordia.core.social.SocialRules.FOOD_ANSWER, "Food raised rapport");
+        });
+    }
+
     @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
     public static void teammateDisplaysCountAndCreatureJoinsTheStarter(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);

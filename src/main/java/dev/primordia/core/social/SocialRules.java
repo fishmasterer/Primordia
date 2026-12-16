@@ -17,15 +17,26 @@ public final class SocialRules {
 
     public static final int MAX_POWER = 6;
     public static final int RAPPORT_GOAL = 100;
-    public static final int WRONG = -10, DISLIKED = -20, NO_ANSWER = -5, FOOD_ANSWER = 15;
+    // 0.15.3, lighter Impress (Sky found it too hard): like Spore's social mini-game, three copied displays win a
+    // creature at equal power (two it likes), a slip costs little, and an unanswered wish is just a miss.
+    public static final int WRONG = -5, DISLIKED = -10, NO_ANSWER = 0;
+    /** Its favourite food, offered at any point in the encounter (more when it is asking for food), twice at most. */
+    public static final int FOOD_ANSWER = 25, FOOD_WISHED = 40, MAX_FOOD_GIFTS = 2;
+    /**
+     * The calm way, after Minecraft's ocelot trust and ARK's passive taming: crouch near it in social stance and it
+     * warms to you a little every second, ignoring its wishes; sprinting at it spooks it.
+     */
+    public static final int CALM_PER_SECOND = 3, SPRINT_SPOOK = -10;
+    /** Base rapport for a copied display. */
+    public static final int MATCH = 34;
     public static final int MAX_MISSES = 3;
     /** A wish lasts this long; a display key then rests this long. */
-    public static final int WISH_TICKS = 80, DISPLAY_COOLDOWN_TICKS = 40;
+    public static final int WISH_TICKS = 120, DISPLAY_COOLDOWN_TICKS = 40;
     public static final double FOOD_WISH_CHANCE = 0.1, LIKED_WISH_CHANCE = 0.7;
     /** Players in social stance this close start an encounter. */
     public static final double RANGE = 8;
-    /** After walking away unimpressed, a creature ignores that player for one in-game day. */
-    public static final int SNUB_TICKS = 24000;
+    /** After walking away unimpressed, a creature ignores that player for a quarter of an in-game day. */
+    public static final int SNUB_TICKS = 6000;
     /** Alphas are harder to impress. */
     public static final double ALPHA_GAIN = 0.75;
     /** A befriend is worth this many kills of the same creature (it takes about that much longer). */
@@ -54,9 +65,9 @@ public final class SocialRules {
         return Math.max(1, Math.min(MAX_POWER, powers.values().stream().mapToInt(Integer::intValue).sum()));
     }
 
-    /** How well your display lands: 1.0 at equal power, 0.1 per point of difference, between 0.5 and 1.5. */
+    /** How well your display lands: 1.0 at equal power, 0.1 per point of difference, between 0.75 and 1.5. */
     public static double quality(int yourPower, int theirPower) {
-        return Math.max(0.5, Math.min(1.5, 1.0 + 0.1 * (yourPower - theirPower)));
+        return Math.max(0.75, Math.min(1.5, 1.0 + 0.1 * (yourPower - theirPower)));
     }
 
     /** Rapport for a correct display. */
@@ -66,7 +77,7 @@ public final class SocialRules {
 
     /** Rapport for a correct display, scaled by the creature's rank (alphas 0.75, apexes 0.5). */
     public static int match(double quality, boolean liked, double rankGain) {
-        return (int) Math.round(25 * quality * (liked ? 1.5 : 1.0) * rankGain);
+        return (int) Math.round(MATCH * quality * (liked ? 1.5 : 1.0) * rankGain);
     }
 
     /** Rapport for a wrong display. */
