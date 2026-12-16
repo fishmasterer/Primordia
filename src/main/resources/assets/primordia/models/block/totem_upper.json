@@ -1,74 +1,177 @@
 {
- "parent": "minecraft:block/block",
- "textures": {
-  "particle": "minecraft:block/stripped_oak_log",
-  "post": "minecraft:block/stripped_oak_log",
-  "post_top": "minecraft:block/stripped_oak_log_top",
-  "foot": "minecraft:block/dark_oak_log",
-  "band": "minecraft:block/brown_wool",
-  "bark": "minecraft:block/oak_log",
-  "bone": "minecraft:block/bone_block_side",
-  "feather": "minecraft:block/white_wool",
-  "ochre": "minecraft:block/orange_terracotta"
- },
- "elements": [
-  {
-   "from": [
-    3,
-    0,
-    3
-   ],
-   "to": [
-    13,
-    14,
-    13
-   ],
-   "faces": {
-    "north": {
-     "texture": "#post"
-    },
-    "south": {
-     "texture": "#post"
-    },
-    "east": {
-     "texture": "#post"
-    },
-    "west": {
-     "texture": "#post"
-    }
-   }
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "post": "primordia:block/totem_side",
+    "post_top": "primordia:block/totem_top",
+    "foot": "primordia:block/totem_foot",
+    "bark": "primordia:block/totem_bark",
+    "band": "primordia:block/totem_band",
+    "tusk": "primordia:block/totem_tusk"
   },
-  {
-   "from": [
-    3,
-    14,
-    3
-   ],
-   "to": [
-    13,
-    16,
-    13
-   ],
-   "faces": {
-    "north": {
-     "texture": "#bark"
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        13,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post",
+          "uv": [
+            2,
+            3,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#post",
+          "uv": [
+            2,
+            3,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#post",
+          "uv": [
+            2,
+            3,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#post",
+          "uv": [
+            2,
+            3,
+            14,
+            16
+          ]
+        }
+      },
+      "__comment": "Post"
     },
-    "south": {
-     "texture": "#bark"
+    {
+      "from": [
+        1.5,
+        13,
+        1.5
+      ],
+      "to": [
+        14.5,
+        15,
+        14.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            13,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            13,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            13,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            13,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#bark",
+          "uv": [
+            1,
+            1,
+            14,
+            14
+          ]
+        }
+      },
+      "__comment": "Bark crown, still uncut"
     },
-    "east": {
-     "texture": "#bark"
-    },
-    "west": {
-     "texture": "#bark"
-    },
-    "up": {
-     "texture": "#bark"
-    },
-    "down": {
-     "texture": "#bark"
+    {
+      "from": [
+        7,
+        7,
+        1.5
+      ],
+      "to": [
+        9,
+        9,
+        2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#bark",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        }
+      },
+      "__comment": "Knot"
     }
-   }
-  }
- ]
+  ]
 }

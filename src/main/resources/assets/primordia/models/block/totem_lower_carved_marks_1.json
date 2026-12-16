@@ -1,0 +1,501 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "post": "primordia:block/totem_side",
+    "post_top": "primordia:block/totem_top",
+    "foot": "primordia:block/totem_foot",
+    "bark": "primordia:block/totem_bark",
+    "band": "primordia:block/totem_band",
+    "tusk": "primordia:block/totem_tusk",
+    "marks": "primordia:block/totem_marks_1"
+  },
+  "elements": [
+    {
+      "from": [
+        1,
+        0,
+        1
+      ],
+      "to": [
+        15,
+        2,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            14,
+            15,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ],
+          "cullface": "down"
+        }
+      },
+      "__comment": "Plinth"
+    },
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        16,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            16
+          ]
+        }
+      },
+      "__comment": "Post"
+    },
+    {
+      "from": [
+        1.8,
+        6,
+        1.8
+      ],
+      "to": [
+        14.2,
+        9,
+        14.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#band",
+          "uv": [
+            2,
+            7,
+            14,
+            10
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#band",
+          "uv": [
+            2,
+            7,
+            14,
+            10
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#band",
+          "uv": [
+            2,
+            7,
+            14,
+            10
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#band",
+          "uv": [
+            2,
+            7,
+            14,
+            10
+          ],
+          "tintindex": 0
+        }
+      },
+      "__comment": "Woven band (tribe paint)"
+    },
+    {
+      "from": [
+        1.9,
+        2,
+        1.9
+      ],
+      "to": [
+        14.1,
+        6,
+        14.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#marks",
+          "uv": [
+            2,
+            10,
+            14,
+            14
+          ]
+        },
+        "south": {
+          "texture": "#marks",
+          "uv": [
+            2,
+            10,
+            14,
+            14
+          ]
+        },
+        "east": {
+          "texture": "#marks",
+          "uv": [
+            2,
+            10,
+            14,
+            14
+          ]
+        },
+        "west": {
+          "texture": "#marks",
+          "uv": [
+            2,
+            10,
+            14,
+            14
+          ]
+        }
+      },
+      "__comment": "Milestone rings"
+    },
+    {
+      "from": [
+        0.5,
+        11,
+        7
+      ],
+      "to": [
+        2,
+        13,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#tusk",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      },
+      "__comment": "Tusk root"
+    },
+    {
+      "from": [
+        -0.5,
+        13,
+        7.5
+      ],
+      "to": [
+        1,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      },
+      "__comment": "Tusk tip"
+    },
+    {
+      "from": [
+        14,
+        11,
+        7
+      ],
+      "to": [
+        15.5,
+        13,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "south": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "east": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "west": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "up": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ]
+        },
+        "down": {
+          "texture": "#tusk",
+          "uv": [
+            2,
+            2,
+            4,
+            4
+          ]
+        }
+      },
+      "__comment": "Tusk root"
+    },
+    {
+      "from": [
+        15,
+        13,
+        7.5
+      ],
+      "to": [
+        16.5,
+        16,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "south": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "east": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "west": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            3
+          ]
+        },
+        "up": {
+          "texture": "#tusk",
+          "uv": [
+            0,
+            0,
+            1,
+            1
+          ]
+        }
+      },
+      "__comment": "Tusk tip"
+    }
+  ]
+}
