@@ -7,7 +7,6 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.progress.LoopGoals;
-import dev.primordia.neoforge.progress.Progression;
 import dev.primordia.neoforge.progress.WildSpawns;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -26,25 +25,22 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 /**
  * A wild herd's nest. Its species is fixed by the biome and the spot (one of the biome's few species, the same
  * design every wild member of that species has), worked out the first time the nest ticks. While a player is
- * near it raises members up to the herd size, welcomes players who find it, and sets its herd on intruders the
- * species distrusts.
+ * near it raises members up to the herd size, heals players its species welcomes, marks itself on the maps of
+ * players who find it, and sets its herd on intruders the species distrusts.
  */
 public class HerdNestBlockEntity extends BlockEntity {
     private String species = "", speciesName = "", biome = "";
     private int index = -1;
     private long lastRaised = Long.MIN_VALUE / 2;
     private final Set<UUID> discovered = new HashSet<>();
-    private final Map<UUID, Long> tributes = new HashMap<>();
     @Nullable private Genome design;
 
     public HerdNestBlockEntity(BlockPos pos, BlockState state) {
@@ -55,13 +51,6 @@ public class HerdNestBlockEntity extends BlockEntity {
     public String species() { return species; }
 
     public String speciesName() { return speciesName.isEmpty() ? "wild" : speciesName; }
-
-    long lastTribute(UUID player) { return tributes.getOrDefault(player, -1L); }
-
-    void setLastTribute(UUID player, long now) {
-        tributes.put(player, now);
-        setChanged();
-    }
 
     /** Works out the species from the biome and the spot, once. */
     public void resolve(ServerLevel level) {
@@ -89,7 +78,8 @@ public class HerdNestBlockEntity extends BlockEntity {
         resolve(level);
         List<CreatureEntity> members = HerdNests.members(level, worldPosition);
         long now = WorldClock.now(level.getServer());
-        if (HerdNestRules.shouldRaise(members.size(), lastRaised, now)) {
+        boolean emptied = near.stream().allMatch(p -> LoopGoals.bond(p, species) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED);
+        if (HerdNestRules.shouldRaise(members.size(), lastRaised, now, emptied)) {
             CreatureEntity c = raise(level);
             if (c != null) {
                 members = new java.util.ArrayList<>(members);
@@ -98,6 +88,7 @@ public class HerdNestBlockEntity extends BlockEntity {
         }
         for (ServerPlayer p : near) {
             discover(p);
+            HerdNests.rest(p, this, level);
             defend(level, p, members);
         }
     }
@@ -127,13 +118,13 @@ public class HerdNestBlockEntity extends BlockEntity {
         return null;
     }
 
-    /** First visit by a hatched creature: a little DNA and word of how the herd sees you. */
+    /** First visit by a hatched creature: word of how the herd sees you, and a mark on the maps you carry. */
     void discover(ServerPlayer p) {
         if (discovered.contains(p.getUUID()) || !LoopGoals.inCreatureStage(p)
                 || p.distanceToSqr(worldPosition.getCenter()) > HerdNestRules.DISCOVER_RANGE * HerdNestRules.DISCOVER_RANGE) return;
         discovered.add(p.getUUID());
         setChanged();
-        Progression.giveDna(p, HerdNestRules.DISCOVER_DNA, "discovered a " + speciesName() + " nest");
+        HerdNests.markMaps(p, this);
         Welcome w = HerdNests.welcome(p, species);
         p.sendSystemMessage(Component.literal("You found a " + speciesName() + " herd's nest. ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(HerdNestRules.describe(w)).withStyle(ChatFormatting.GRAY)));
@@ -168,9 +159,6 @@ public class HerdNestBlockEntity extends BlockEntity {
         ListTag found = new ListTag();
         for (UUID u : discovered) found.add(StringTag.valueOf(u.toString()));
         tag.put("Discovered", found);
-        CompoundTag t = new CompoundTag();
-        tributes.forEach((u, when) -> t.putLong(u.toString(), when));
-        tag.put("Tributes", t);
     }
 
     @Override
@@ -184,11 +172,6 @@ public class HerdNestBlockEntity extends BlockEntity {
         discovered.clear();
         for (Tag t : tag.getList("Discovered", Tag.TAG_STRING)) {
             try { discovered.add(UUID.fromString(t.getAsString())); } catch (IllegalArgumentException ignored) {}
-        }
-        tributes.clear();
-        CompoundTag t = tag.getCompound("Tributes");
-        for (String k : t.getAllKeys()) {
-            try { tributes.put(UUID.fromString(k), t.getLong(k)); } catch (IllegalArgumentException ignored) {}
         }
     }
 }

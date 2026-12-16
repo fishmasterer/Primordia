@@ -5,8 +5,11 @@ import dev.primordia.core.social.Reputation;
 
 /**
  * Wild herd nests: each wild species has home nests scattered over the map. The herd raises its members there,
- * stays close to it, and greets you by how it sees you: an Allied species lets you rest and heal at its nest, a
- * Dominated one gives up a tribute from its stash, a Wary or Hostile one defends it, and anyone else is watched.
+ * stays close to it, and greets you by how it sees you. Follows the project's Spore mechanics catalogue: in Spore
+ * you heal near the nest of a species you allied or drove extinct, nest-mates attack enemies brought to their
+ * nest, an extinct nest empties, and discovered nests are marked by relationship. So Allied and Dominated species
+ * let you heal at their nest (and a Dominated herd raises no more), Wary and Hostile ones defend it, the rest
+ * watch, and a nest you find is marked on the maps you carry.
  * Pure numbers, so the core tests can check them.
  */
 public final class HerdNestRules {
@@ -14,10 +17,8 @@ public final class HerdNestRules {
 
     /** How a herd treats a player at its nest. */
     public enum Welcome {
-        /** Allied (milestone) or a Friendly/Allied standing: rest and heal here. */
+        /** Allied or Dominated (milestone) or a Friendly/Allied standing: you and your pack heal near the nest. */
         REST,
-        /** Dominated: the herd backs off and leaves you its stash every few days. */
-        TRIBUTE,
         /** Neutral: the herd watches you but lets you pass. */
         WATCH,
         /** Wary or Hostile: the herd attacks anyone who comes into its territory, herbivores included. */
@@ -36,27 +37,18 @@ public final class HerdNestRules {
     public static final int HERD_SIZE = 4;
     /** Ticks between two new members while the herd is short: one Minecraft hour. */
     public static final int RAISE_TICKS = 1000;
-    /** DNA for finding a species' nest for the first time. */
-    public static final int DISCOVER_DNA = 15;
-    /** Resting: regeneration and how often you may rest (half a day). */
-    public static final int REST_SECONDS = 12, REST_COOLDOWN_TICKS = 12000;
-    /** Tribute from a Dominated herd, at most every three days per nest. */
-    public static final int TRIBUTE_DNA = 25, TRIBUTE_FOOD = 4;
-    public static final long TRIBUTE_COOLDOWN_TICKS = 3 * 24000L;
-    /** Standing lost for wrecking a herd's nest. */
+    /** You and your pack heal while this close to a nest that welcomes you, once not hurt for {@link #CALM_TICKS}. */
+    public static final double REST_RANGE = 6;
+    public static final int CALM_TICKS = 100;
+    /** Standing lost for wrecking a herd's nest (like eating a species' egg in Spore). */
     public static final int WRECK_PENALTY = -25;
-    /** A migration that ends this close to an Allied herd's nest pays this much more (percent). */
-    public static final int ALLIED_NEIGHBOUR_RANGE = 64, ALLIED_NEIGHBOUR_BONUS_PERCENT = 50;
-    /** Placing a Nest this close to the nest of a species that is Wary of you earns a warning. */
-    public static final int HOSTILE_NEIGHBOUR_RANGE = 48;
 
     /**
      * How a herd welcomes a player. A settled bond wins over the standing meter, because it is the milestone the
      * player worked for; without one, the meter's band decides.
      */
     public static Welcome welcome(Bond bond, Reputation.Band band) {
-        if (bond == Bond.ALLIED) return Welcome.REST;
-        if (bond == Bond.DOMINATED) return Welcome.TRIBUTE;
+        if (bond != Bond.NONE) return Welcome.REST; // allied, or hunted into submission: its nest is safe for you
         return switch (band) {
             case ALLIED, FRIENDLY -> Welcome.REST;
             case NEUTRAL -> Welcome.WATCH;
@@ -73,14 +65,18 @@ public final class HerdNestRules {
         return (int) Math.floorMod(h, (long) Math.max(1, speciesPerBiome));
     }
 
-    /** True if the nest should raise another member now: short-handed and the last one came long enough ago. */
-    public static boolean shouldRaise(int members, long lastRaised, long now) {
-        return members < HERD_SIZE && now - lastRaised >= RAISE_TICKS;
+    /**
+     * True if the nest should raise another member now: short-handed, the last one came long enough ago, and the
+     * herd hasn't been driven out. A herd whose species every nearby player has Dominated is "emptied", like an
+     * extinct nest in Spore: it raises no more, but its nest still heals those players.
+     */
+    public static boolean shouldRaise(int members, long lastRaised, long now, boolean emptied) {
+        return !emptied && members < HERD_SIZE && now - lastRaised >= RAISE_TICKS;
     }
 
-    /** True if a Dominated herd's stash is ready for this player again. */
-    public static boolean tributeReady(long lastTribute, long now) {
-        return lastTribute < 0 || now - lastTribute >= TRIBUTE_COOLDOWN_TICKS;
+    /** True if a player (or pack creature) last hurt {@code ticksSinceHurt} ago may heal at a welcoming nest. */
+    public static boolean canRest(int ticksSinceHurt) {
+        return ticksSinceHurt >= CALM_TICKS;
     }
 
     /** True if a player at squared distance {@code distSq} is inside the defended territory. */
@@ -88,16 +84,10 @@ public final class HerdNestRules {
         return distSq <= TERRITORY * TERRITORY;
     }
 
-    /** A migration's DNA with the Allied-neighbour bonus, if the new Nest has one. */
-    public static int migrationDna(int base, boolean alliedNeighbour) {
-        return alliedNeighbour ? base + base * ALLIED_NEIGHBOUR_BONUS_PERCENT / 100 : base;
-    }
-
     /** One line for the nest's status message. */
     public static String describe(Welcome w) {
         return switch (w) {
-            case REST -> "They welcome you: rest here to heal yourself and your pack.";
-            case TRIBUTE -> "They fear you and leave their nest's stash to you.";
+            case REST -> "Their nest is safe for you: stay close to it to heal yourself and your pack.";
             case WATCH -> "They watch you warily. Befriend three of them to be welcome here.";
             case DEFEND -> "They will defend their nest. Keep your distance or win them over.";
         };
