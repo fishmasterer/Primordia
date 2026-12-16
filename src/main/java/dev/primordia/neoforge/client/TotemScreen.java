@@ -33,6 +33,29 @@ public class TotemScreen extends Screen {
     private EditBox name;
     /** The style picked on each hut card, by hut id; kept while the game runs. */
     private static final java.util.Map<String, Integer> STYLE = new java.util.HashMap<>();
+    /** Hut cards shown at once; more kinds page with the arrows under the cards (five kinds since the density check). */
+    private static final int HUTS_PER_PAGE = 3;
+    private static int hutPage;
+
+    /** Rival cards shown at once on the Rivals tab; five rivals since the density check, so they page. */
+    private static final int RIVALS_PER_PAGE = 2;
+    private static int rivalPage;
+
+    /** The rival cards on the current page. */
+    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Rival> shownRivals() {
+        var all = tabs.rivals();
+        int pages = Math.max(1, (all.size() + RIVALS_PER_PAGE - 1) / RIVALS_PER_PAGE);
+        rivalPage = Math.floorMod(rivalPage, pages);
+        return all.subList(rivalPage * RIVALS_PER_PAGE, Math.min(all.size(), rivalPage * RIVALS_PER_PAGE + RIVALS_PER_PAGE));
+    }
+
+    /** The hut cards on the current page. */
+    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> shownHuts() {
+        var all = tabs.huts();
+        int pages = Math.max(1, (all.size() + HUTS_PER_PAGE - 1) / HUTS_PER_PAGE);
+        hutPage = Math.floorMod(hutPage, pages);
+        return all.subList(hutPage * HUTS_PER_PAGE, Math.min(all.size(), hutPage * HUTS_PER_PAGE + HUTS_PER_PAGE));
+    }
 
     private static int styleOf(dev.primordia.neoforge.network.TotemTabsPayload.Hut h) {
         int n = Math.max(1, h.styles().size());
@@ -141,10 +164,20 @@ public class TotemScreen extends Screen {
                 k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
             }
         }
+        if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
+            int py = f.y() + 22 + TAB_H + 6 + 130, x = f.x() + 12;
+            addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { hutPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
+            addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { hutPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
+        }
+        if (tab == 4 && totem.founded() && tabs.rivals().size() > RIVALS_PER_PAGE) {
+            int py = f.bottom() - 28, x = f.right() - 12 - 74;
+            addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { rivalPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
+            addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { rivalPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
+        }
         if (tab == 3 && totem.chief()) {
-            int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
-            for (int i = 0; i < tabs.huts().size(); i++) {
-                var h = tabs.huts().get(i);
+            int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+            for (int i = 0; i < shownHuts().size(); i++) {
+                var h = shownHuts().get(i);
                 var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")),
                                 b -> send(TotemActionPayload.PLAN_HUT, h.hut() + "#" + styleOf(h)))
                         .bounds(x + i * (cw + 6) + 6, top + 104, cw - 12, Tidepool.BUTTON_H).theme(T).primary().build());
@@ -316,9 +349,9 @@ public class TotemScreen extends Screen {
     }
 
     private void renderHuts(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
-        for (int i = 0; i < tabs.huts().size(); i++) {
-            var h = tabs.huts().get(i);
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+        for (int i = 0; i < shownHuts().size(); i++) {
+            var h = shownHuts().get(i);
             int cx = x + i * (cw + 6);
             T.card(g, cx, top, cw, 126);
             T.heading(g, font, h.title(), cx + 6, top + 4, cw - 12);
@@ -345,6 +378,9 @@ public class TotemScreen extends Screen {
             }
             if (!h.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, h.refusal(), cw - 12), cx + 6, top + 94, Tidepool.BAD, false);
         }
+        if (tabs.huts().size() > HUTS_PER_PAGE)
+            Tidepool.centred(g, font, Tidepool.tr("tribe.hut_page", hutPage + 1, (tabs.huts().size() + HUTS_PER_PAGE - 1) / HUTS_PER_PAGE),
+                    x + 37, top + 132, T.text(), false);
         String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
         g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
     }
@@ -357,12 +393,12 @@ public class TotemScreen extends Screen {
      * beside the card (Sky: "show a preview of how the actual building will look like first"). It turns slowly.
      */
     private void hutPreview(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
         if (my < top || my > top + 62) return;
-        for (int i = 0; i < tabs.huts().size(); i++) {
+        for (int i = 0; i < shownHuts().size(); i++) {
             int cx = x + i * (cw + 6);
             if (mx < cx || mx > cx + cw) continue;
-            var h = tabs.huts().get(i);
+            var h = shownHuts().get(i);
             var kind = java.util.Arrays.stream(dev.primordia.core.tribe.HutKind.values()).filter(k -> k.id().equals(h.hut())).findFirst();
             if (kind.isEmpty()) return;
             var bp = dev.primordia.neoforge.work.Blueprints.get(kind.get().style(styleOf(h)).blueprint());
@@ -380,12 +416,12 @@ public class TotemScreen extends Screen {
 
     /** Hovering a hut card's food and stores lines lists every material of the picked style: in stores / needed. */
     private void hutTooltip(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
         if (my < top + 62 || my > top + 100) return;
-        for (int i = 0; i < tabs.huts().size(); i++) {
+        for (int i = 0; i < shownHuts().size(); i++) {
             int cx = x + i * (cw + 6);
             if (mx < cx || mx > cx + cw) continue;
-            var h = tabs.huts().get(i);
+            var h = shownHuts().get(i);
             if (h.styles().isEmpty()) return;
             var st = h.styles().get(styleOf(h));
             java.util.List<Component> lines = new java.util.ArrayList<>();
@@ -408,7 +444,7 @@ public class TotemScreen extends Screen {
         int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
         if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
         int y = top;
-        for (var r : tabs.rivals()) {
+        for (var r : shownRivals()) {
             T.card(g, x, y, w, 52);
             g.fill(x + 6, y + 6, x + 12, y + 12, 0xFF000000 | r.colour());
             g.drawString(font, Tidepool.fit(font, r.name(), 150), x + 16, y + 5, T.cardText(), false);
@@ -434,5 +470,8 @@ public class TotemScreen extends Screen {
             hy += 10;
         }
         g.drawString(font, Tidepool.tr("tribe.rivals_won", tabs.won(), tabs.total()), x, f.bottom() - 26, T.text(), false);
+        if (tabs.rivals().size() > RIVALS_PER_PAGE)
+            Tidepool.centred(g, font, Tidepool.tr("tribe.hut_page", rivalPage + 1, (tabs.rivals().size() + RIVALS_PER_PAGE - 1) / RIVALS_PER_PAGE),
+                    f.right() - 12 - 37, f.bottom() - 26, T.text(), false);
     }
 }

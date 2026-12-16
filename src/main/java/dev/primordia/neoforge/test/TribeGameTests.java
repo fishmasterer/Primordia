@@ -393,7 +393,7 @@ public final class TribeGameTests {
         var tabs = Tribes.tabs(p, tribe);
         helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");
         helper.assertTrue(tabs.roles().size() == dev.primordia.core.tribe.RoleSkills.ROLES.size(), "One row per role: " + tabs.roles());
-        helper.assertTrue(tabs.huts().size() == 3 && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")), "Den, Larder, Watch Post: " + tabs.huts());
+        helper.assertTrue(tabs.huts().size() == 5 && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")) && tabs.huts().stream().anyMatch(h -> h.hut().equals("drum_circle")), "Den, Larder, Watch Post, Mender's Hut, Drum Circle: " + tabs.huts());
         String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
         Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
         helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().anyMatch(r -> r.role().equals(role) && r.target() == 2), "The + button sets the target");

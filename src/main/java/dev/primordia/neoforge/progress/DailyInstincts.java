@@ -195,7 +195,8 @@ public final class DailyInstincts {
         List<String> locked = new ArrayList<>();
         for (PartDefinition d : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule.Type ty = d.unlock().type();
-            if ((ty == UnlockRule.Type.FOSSIL || ty == UnlockRule.Type.LOOT) && !unlocked.contains(d.id())) locked.add(d.id());
+            if ((ty == UnlockRule.Type.FOSSIL || ty == UnlockRule.Type.LOOT || ty == UnlockRule.Type.REFINE) && !unlocked.contains(d.id())
+                    && dev.primordia.core.part.PartTiers.onFind(dev.primordia.core.part.PartTiers.baseOf(d.id()), unlocked, PartDataLoader.INSTANCE).filter(d.id()::equals).isPresent()) locked.add(d.id());
         }
         locked.sort(null);
         if (locked.isEmpty()) {

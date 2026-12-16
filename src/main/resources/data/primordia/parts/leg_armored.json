@@ -3,7 +3,7 @@
  "slot": "leg",
  "socket": "side",
  "complexity": 6,
- "cost": 40,
+ "cost": 40, "tiers": 3,
  "reach": 0.6,
  "stats": {
   "health": 4,

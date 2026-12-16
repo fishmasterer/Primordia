@@ -232,7 +232,16 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** A failed trial uses up the half day, unless banked goodwill buys a retry. */
     public Outcome trialFailed(long day, long now) {
+        return trialFailed(day, now, false);
+    }
+
+    /**
+     * {@link #trialFailed(long, long)}; with {@code drums} (the player tribe has a Drum Circle) the half day isn't used
+     * up and no goodwill is spent, so the chief can try again at once.
+     */
+    public Outcome trialFailed(long day, long now, boolean drums) {
         if (!trialOpen(day, now)) return new Outcome(this, 0, 0);
+        if (drums) return new Outcome(this, 0, 0);
         if (goodwill >= RivalRules.GOODWILL_HELP)
             return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill - RivalRules.GOODWILL_HELP,
                     raid, trade, trials, wonBy), 0, 0);

@@ -1,2 +1,2 @@
-{ "model": "primordia:parts/eyes_basic", "slot": "eyes", "socket": "surface", "complexity": 2, "cost": 5, "reach": 0.1,
+{ "model": "primordia:parts/eyes_basic", "slot": "eyes", "socket": "surface", "complexity": 2, "cost": 5, "tiers": 3, "reach": 0.1,
   "stats": { "perception": 2 }, "unlock": { "type": "starter" } }

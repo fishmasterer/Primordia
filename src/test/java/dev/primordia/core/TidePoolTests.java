@@ -48,6 +48,8 @@ public final class TidePoolTests {
         part(m, "eyes_compound", PartSlot.EYES, 6, Diet.NONE, 0.1);
         part(m, "spikes_back", PartSlot.DETAIL, 6, Diet.NONE, 0.4);
         part(m, "detail_quills", PartSlot.DETAIL, 6, Diet.NONE, 0.3);
+        part(m, "snout_barb", PartSlot.DETAIL, 5, Diet.NONE, 0.3);
+        part(m, "fin_jet", PartSlot.FIN, 7, Diet.NONE, 0.35);
         part(m, "leg_paddle", PartSlot.LEG, 10, Diet.NONE, 0.5);
         part(m, "leg_stout", PartSlot.LEG, 8, Diet.NONE, 0.6);
         PARTS = PartLookup.of(m);
@@ -67,6 +69,7 @@ public final class TidePoolTests {
         foodMixSetsTheDiet();
         swimPartsUnlockByStep();
         starterIsAValidSwimBody();
+        swimPartsAreFoundOnSwimmers();
         crawlOutMakesAValidLandBody();
         crawlOutMouthFollowsDiet();
         speciesNeverMovesBackwards();
@@ -161,23 +164,63 @@ public final class TidePoolTests {
     static void swimPartsUnlockByStep() {
         check("hatchling has three parts", SwimParts.unlockedAt(0).size() == 3);
         check("side fins at step 1", SwimParts.newAt(1).contains("primordia:fin_side"));
-        check("fangs by step 2", SwimParts.unlockedAt(2).contains("primordia:mouth_fangs") && !SwimParts.unlockedAt(1).contains("primordia:mouth_fangs"));
+        check("fangs are found, not grown", !SwimParts.unlockedAt(4).contains("primordia:mouth_fangs") && SwimParts.isSwimPart("primordia:mouth_fangs"));
         check("everything by step 4", SwimParts.unlockedAt(4).size() == SwimParts.UNLOCK_STEP.size());
         check("wings are not swim parts", !SwimParts.isSwimPart("primordia:wing_membrane"));
         for (String id : SwimParts.UNLOCK_STEP.keySet()) check("swim part exists: " + id, PARTS.get(id).isPresent());
+        for (String id : SwimParts.FOUND_ON.keySet()) check("found swim part exists: " + id, PARTS.get(id).isPresent());
+    }
+
+    /** Density check gap 2: parts found on the swimmers that wear them, plus an attack part and a speed part. */
+    static void swimPartsAreFoundOnSwimmers() {
+        check("five found parts, the rest grown", SwimParts.FOUND_ON.size() == 5 && SwimParts.UNLOCK_STEP.size() == 8);
+        check("spikes from a Shellmite, quills from a Stingbell", SwimParts.FOUND_ON.get("primordia:spikes_back") == dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE
+                && SwimParts.FOUND_ON.get("primordia:detail_quills") == dev.primordia.core.tidepool.MicroSwimmers.Kind.STINGBELL);
+        java.util.Random rng = new java.util.Random(9);
+        boolean wear = true;
+        for (var e : SwimParts.FOUND_ON.entrySet())
+            for (int i = 0; i < 30; i++)
+                wear &= dev.primordia.core.tidepool.MicroSwimmers.design(e.getValue(), rng).parts().stream().anyMatch(p -> p.partId().equals(e.getKey()));
+        check("every kind always wears the part it leaves", wear);
+        Genome mite = dev.primordia.core.tidepool.MicroSwimmers.design(dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE, rng);
+        check("a lucky kill leaves the part", SwimParts.dropFrom(mite, Set.of(), 0.1, 0.5).equals(java.util.Optional.of("primordia:spikes_back")));
+        check("an unlucky kill leaves nothing", SwimParts.dropFrom(mite, Set.of(), SwimParts.FIND_CHANCE, 0.5).isEmpty());
+        check("a part you have isn't left again", SwimParts.dropFrom(mite, Set.of("primordia:spikes_back"), 0.0, 0.5).isEmpty());
+        Genome lurk = dev.primordia.core.tidepool.MicroSwimmers.design(dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW, rng);
+        java.util.Set<String> lurkDrops = new java.util.HashSet<>();
+        for (double pick = 0; pick < 1; pick += 0.1) SwimParts.dropFrom(lurk, Set.of(), 0, pick).ifPresent(lurkDrops::add);
+        check("a Lurkjaw can leave its barb, fangs or spikes " + lurkDrops, lurkDrops.contains(SwimParts.BARB) && lurkDrops.size() == 3);
+        // The attack part adds bite and the speed part adds swim speed, both capped.
+        Genome g = SwimParts.starter(UUID.randomUUID(), "S");
+        var vz = dev.primordia.core.anim.Vec3.ZERO;
+        Genome armed = g.withParts(new java.util.ArrayList<>(g.parts()) {{
+            add(new PartPlacement(SwimParts.BARB, 0.95, 0, vz, 1, false));
+            add(new PartPlacement(SwimParts.JET, 0.2, 0, vz, 1, false));
+        }});
+        check("no barb, no extra bite; no jet, no extra speed", SwimParts.barbBite(g) == 0 && SwimParts.jetSpeed(g) == 0);
+        check("a barb adds bite", SwimParts.barbBite(armed) == SwimParts.BARB_BITE);
+        check("a jet adds swim speed", SwimParts.jetSpeed(armed) == SwimParts.JET_SPEED);
+        Genome stacked = armed;
+        for (int i = 0; i < 4; i++) stacked = stacked.withParts(new java.util.ArrayList<>(stacked.parts()) {{
+            add(new PartPlacement(SwimParts.BARB, 0.9, 0, vz, 1, false));
+            add(new PartPlacement(SwimParts.JET, 0.25, 0, vz, 1, false));
+        }});
+        check("barbs and jets are capped", SwimParts.barbBite(stacked) == SwimParts.BARB_MAX && SwimParts.jetSpeed(stacked) == SwimParts.JET_MAX);
+        check("barb and jet are usable once found", SwimParts.usable(SwimParts.BARB, 0, Set.of(SwimParts.BARB)) && !SwimParts.usable(SwimParts.JET, 4, Set.of()));
+        check("found parts and grown parts don't overlap", SwimParts.FOUND_ON.keySet().stream().noneMatch(SwimParts.UNLOCK_STEP::containsKey));
     }
 
     static void starterIsAValidSwimBody() {
         Genome g = SwimParts.starter(UUID.randomUUID(), "Spawnling");
-        check("starter uses step-0 parts", SwimParts.allowed(g, 0));
+        check("starter uses step-0 parts", SwimParts.allowed(g, 0, Set.of()));
         check("starter is valid", valid(g));
         check("starter can move", StatCalculator.profile(g, PARTS).canMove());
         Genome fangs = g.withParts(List.of(new PartPlacement("primordia:mouth_fangs", 1, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
                 new PartPlacement("primordia:fin_tail", 0, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
-        check("fangs not allowed at step 1", !SwimParts.allowed(fangs, 1));
-        check("fangs allowed at step 2", SwimParts.allowed(fangs, 2));
+        check("fangs not allowed until found", !SwimParts.allowed(fangs, 4, Set.of()));
+        check("fangs allowed once found, at any step", SwimParts.allowed(fangs, 0, Set.of("primordia:mouth_fangs")));
         Genome legs = g.withParts(List.of(new PartPlacement("primordia:leg_stout", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 1, true)));
-        check("land legs never allowed in the swim editor", !SwimParts.allowed(legs, 5));
+        check("land legs never allowed in the swim editor", !SwimParts.allowed(legs, 5, Set.of("primordia:leg_stout")));
     }
 
     static void crawlOutMakesAValidLandBody() {
@@ -267,7 +310,7 @@ public final class TidePoolTests {
             if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER) hunters++;
             Genome g = dev.primordia.core.tidepool.MicroSwimmers.design(kind, rng);
             valid &= valid(g);
-            swim &= SwimParts.allowed(g, 5);
+            swim &= SwimParts.allowed(g, 5, SwimParts.FOUND_ON.keySet());
             if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER) valid &= Diet.of(g, PARTS) == Diet.CARNIVORE;
             else valid &= Diet.of(g, PARTS).eatsPlants();
         }
@@ -308,7 +351,7 @@ public final class TidePoolTests {
             shapes.add(g.segments().size() + ":" + Math.round(g.maxRadius() * 50));
             paints.add(Integer.toHexString(g.paint().base()));
             valid &= valid(g);
-            stepZero &= SwimParts.allowed(g, 0);
+            stepZero &= SwimParts.allowed(g, 0, Set.of());
         }
         check("starter Spawnlings are valid step 0 bodies", valid && stepZero);
         check("starter Spawnlings come in many shapes (" + shapes.size() + ") and colours (" + paints.size() + ")", shapes.size() >= 6 && paints.size() > 150);
@@ -351,7 +394,7 @@ public final class TidePoolTests {
     static boolean valid(Genome g) {
         Set<String> all = new HashSet<>();
         for (String n : List.of("fin_tail", "fin_side", "fin_dorsal", "mouth_basic", "mouth_filter", "mouth_fangs", "mouth_grazer",
-                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "leg_paddle", "leg_stout"))
+                "eyes_basic", "eyes_stalk", "eyes_compound", "spikes_back", "detail_quills", "snout_barb", "fin_jet", "leg_paddle", "leg_stout"))
             all.add("primordia:" + n);
         var v = GenomeValidator.validate(g, g, PARTS, new GenomeValidator.PlayerContext(all, 0));
         if (!v.isEmpty()) System.out.println("  invalid: " + v);

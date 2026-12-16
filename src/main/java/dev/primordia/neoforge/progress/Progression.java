@@ -129,21 +129,27 @@ public final class Progression {
     public static boolean unlockPart(ServerPlayer player, String partId, dev.primordia.core.journal.PartFind how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return false; // parts are a creature's, not a human's
         EvolutionData d = Evolution.get(player);
-        if (d.unlockedParts().contains(partId)) return false;
-        Evolution.set(player, d.unlock(partId));
-        dev.primordia.neoforge.data.Journals.foundPart(player, partId, how);
-        player.sendSystemMessage(Component.literal("New part unlocked: ").withStyle(ChatFormatting.GREEN)
-                .append(Component.literal(prettyPart(partId)).withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal(". Open the editor at your Nest to use it.").withStyle(ChatFormatting.GRAY)));
+        // Finding a part you own refines it to its next tier (PartTiers), so repeat finds still pay.
+        String found = dev.primordia.core.part.PartTiers.onFind(partId, d.unlockedParts(), PartDataLoader.INSTANCE).orElse(null);
+        if (found == null) return false;
+        boolean refined = !found.equals(partId);
+        Evolution.set(player, d.unlock(found));
+        dev.primordia.neoforge.data.Journals.foundPart(player, found, refined ? dev.primordia.core.journal.PartFind.REFINED : how);
+        player.sendSystemMessage(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked",
+                        Component.literal(prettyPart(found)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN)
+                .append(Component.translatable("primordia.part.unlocked.where").withStyle(ChatFormatting.GRAY)));
         player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
         return true;
     }
 
     /** "primordia:mouth_crusher" → "Mouth crusher". */
     public static String prettyPart(String id) {
-        String s = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+        String base = dev.primordia.core.part.PartTiers.baseOf(id);
+        String s = base.contains(":") ? base.substring(base.indexOf(':') + 1) : base;
         s = s.replace('_', ' ');
-        return s.isEmpty() ? id : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+        if (s.isEmpty()) return id;
+        int tier = dev.primordia.core.part.PartTiers.tierOf(id);
+        return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (tier > 1 ? " " + dev.primordia.core.part.PartTiers.numeral(tier) : "");
     }
 
     private static void onDeath(LivingDeathEvent e) {
@@ -233,14 +239,14 @@ public final class Progression {
 
     // ---- fossils ----------------------------------------------------------------------------------------
 
-    /** Parts this player hasn't unlocked whose fossil biome tag contains the biome at {@code pos}. */
+    /** Parts this player hasn't unlocked (or can still refine to a higher tier) whose fossil biome tag contains the biome at {@code pos}. */
     public static List<String> fossilCandidates(ServerPlayer player, ServerLevel level, BlockPos pos) {
         var biome = level.getBiome(pos);
         var unlocked = Evolution.get(player).unlockedParts();
         List<String> out = new ArrayList<>();
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             UnlockRule r = def.unlock();
-            if (r.type() != UnlockRule.Type.FOSSIL || unlocked.contains(def.id())) continue;
+            if (r.type() != UnlockRule.Type.FOSSIL || !dev.primordia.core.part.PartTiers.worthFinding(def.id(), unlocked, PartDataLoader.INSTANCE)) continue;
             ResourceLocation tag = ResourceLocation.tryParse(r.where());
             if (tag != null && biome.is(TagKey.<Biome>create(Registries.BIOME, tag))) out.add(def.id());
         }

@@ -460,7 +460,13 @@ public final class Rivals {
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r ->
-                apply(server, r, r.trialFailed(trialPeriod(server), server.overworld().getGameTime()), ""));
+                apply(server, r, r.trialFailed(trialPeriod(server), server.overworld().getGameTime(), drums(server, r)), ""));
+    }
+
+    /** Whether the rival's player tribe has a finished Drum Circle, so a failed trial can be retried at once. */
+    static boolean drums(MinecraftServer server, RivalTribe r) {
+        return TribeSavedData.get(server).get(r.tribe())
+                .map(t -> TribeRoles.work(server, t).built(dev.primordia.core.tribe.HutKind.DRUM_CIRCLE) > 0).orElse(false);
     }
 
     public static void guardDefeated(MinecraftServer server, UUID rival) {
@@ -642,11 +648,12 @@ public final class Rivals {
         }
         if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
-        chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.total() + ".")
+        chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.needed() + " needed"
+                        + (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."))
                 .withStyle(ChatFormatting.GRAY));
         if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
         else if (b.rivalsWon())
-            chief.sendSystemMessage(Component.literal("Every rival is won. Grow the tribe to " + TribeRules.TOWN_MEMBERS
+            chief.sendSystemMessage(Component.literal("Enough rivals are won. Grow the tribe to " + TribeRules.TOWN_MEMBERS
                     + " members to be ready to found a town.").withStyle(ChatFormatting.GOLD));
     }
 
@@ -751,6 +758,7 @@ public final class Rivals {
         return new RivalsConfig(o.has("count") ? o.get("count").getAsInt() : d.count(), sizes,
                 o.has("release_population") ? o.get("release_population").getAsInt() : d.releasePopulation(),
                 dist.has("min") ? dist.get("min").getAsInt() : d.minDistance(),
-                dist.has("max") ? dist.get("max").getAsInt() : d.maxDistance());
+                dist.has("max") ? dist.get("max").getAsInt() : d.maxDistance(),
+                o.has("wins_needed") ? o.get("wins_needed").getAsInt() : o.has("count") ? 0 : d.winsNeeded());
     }
 }

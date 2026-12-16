@@ -307,7 +307,7 @@ public final class TidePool {
     private static final Holder<Attribute>[] ATTRS = new Holder[]{Attributes.MAX_HEALTH, Attributes.SCALE, Attributes.ARMOR,
             Attributes.ARMOR_TOUGHNESS, Attributes.WATER_MOVEMENT_EFFICIENCY, Attributes.MOVEMENT_SPEED,
             Attributes.ENTITY_INTERACTION_RANGE, Attributes.BLOCK_INTERACTION_RANGE, Attributes.OXYGEN_BONUS};
-    private static final String[] NAMES = {"health", "scale", "armor", "toughness", "swim", "land_slow", "reach", "block_reach", "oxygen"};
+    private static final String[] NAMES = {"health", "scale", "armor", "toughness", "swim", "land_slow", "reach", "block_reach", "oxygen", "jet"};
 
     /** Health in half-hearts at each growth step: 3 hearts at hatching, 8 at full size. */
     public static double health(int step) {
@@ -332,6 +332,9 @@ public final class TidePool {
         modifier(p, Attributes.ARMOR_TOUGHNESS, "toughness", -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         modifier(p, Attributes.WATER_MOVEMENT_EFFICIENCY, "swim", 1.0, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.OXYGEN_BONUS, "oxygen", 1024, AttributeModifier.Operation.ADD_VALUE);
+        // Jet fins (found on Glimmerfry) are the one swim part that makes you faster.
+        modifier(p, Attributes.MOVEMENT_SPEED, "jet", Forms.genome(p).map(dev.primordia.core.tidepool.SwimParts::jetSpeed).orElse(0.0),
+                AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         modifier(p, Attributes.ENTITY_INTERACTION_RANGE, "reach", -1.5, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.BLOCK_INTERACTION_RANGE, "block_reach", -2.5, AttributeModifier.Operation.ADD_VALUE);
         if (p.getHealth() > p.getMaxHealth()) p.setHealth(p.getMaxHealth());
@@ -690,7 +693,9 @@ public final class TidePool {
                 return;
             }
             // The bite cap holds for anything it throws or shoots too, so bows and tridents can't farm the sea.
-            e.setAmount(Math.min(e.getAmount(), bite(data(sp).step())));
+            // A snout barb (found on Lurkjaws) adds to the bite on top of the cap.
+            float barb = Forms.genome(sp).map(dev.primordia.core.tidepool.SwimParts::barbBite).orElse(0f);
+            e.setAmount(Math.min(e.getAmount(), bite(data(sp).step())) + barb);
         }
         // ...and a monster that already had it in its sights (or a stray trident) does nothing while it is in water.
         if (e.getEntity() instanceof Player sv && isSpawnling(sv) && waterHere(sv) && attacker instanceof net.minecraft.world.entity.monster.Enemy

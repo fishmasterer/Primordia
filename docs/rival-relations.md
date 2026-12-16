@@ -17,6 +17,8 @@ is that every choice about one rival costs or earns something with another, and 
 ### Data
 - Each pair of one tribe's rivals has a meter in the existing `RelationLedger`, between `Side.tribe(rivalA.id)`
   and `Side.tribe(rivalB.id)`. No new storage.
+- Since Dec 2026 the built-in `rivals.json` settles 5 rivals (6, 8, 10, 7 and 12 members) but a town needs only
+  `wins_needed: 3` of them. The extra two are a choice, not more work. Packs without `wins_needed` still need every rival.
 - Set when the later rival of the pair appears (`Rivals`, where `startMeter` is applied today). With three rivals
   there are three pairs. Deal the values **-60 (feud), -20 (wary), +30 (friends)** over the three pairs, shuffled
   by the player tribe's seed, so every world has exactly one feud and one friendship. With fewer or more rivals

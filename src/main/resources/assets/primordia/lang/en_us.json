@@ -74,7 +74,7 @@
   "primordia.ui.tribe.how.raid": "Raid: break their Totem and beat their chief.",
   "primordia.ui.tribe.how.trade": "Trade: 10 days of their ask, by a Trader (needs a Larder) or by hand.",
   "primordia.ui.tribe.how.trials": "Trials: use their Totem to see the chief's trial. Pass 3.",
-  "primordia.ui.tribe.rivals_won": "Rivals won: %s of %s. Win them all to found a town.",
+  "primordia.ui.tribe.rivals_won": "Rivals won: %s of %s needed for a town.",
   "primordia.ui.tribe.disband": "Disband",
   "primordia.ui.tribe.disband_confirm": "Really disband?",
   "primordia.ui.tribe.card": "%s: %s",
@@ -530,7 +530,7 @@
  "primordia.ui.journal.road.ready.civilization": "Ready to found a town: place a Town Hall",
  "primordia.ui.journal.road.creature.level": "Reach evolution level %s",
  "primordia.ui.journal.road.creature.apex": "Befriend or defeat the badlands apex",
- "primordia.ui.journal.road.tribe.rivals": "Win over every rival tribe",
+ "primordia.ui.journal.road.tribe.rivals": "Win over three rival tribes",
  "primordia.ui.journal.road.tribe.members": "Grow your tribe to %s members",
  "primordia.ui.journal.today": "Today's instincts",
  "primordia.ui.journal.guide.footer": "Press %s to close",
@@ -794,5 +794,13 @@
   "item.primordia.atlas": "Atlas",
   "item.primordia.atlas.tip": "Use: your town's map of rival cities, posts and nodes. Sneak-use: survey here for a node.",
   "item.primordia.claim_post.tip": "Place on a resource node near ore, farmland, a river or a coast. Town leaders only.",
-  "container.primordia.town_chest": "Town Chest"
+  "container.primordia.town_chest": "Town Chest",
+  "primordia.part.unlocked": "New part unlocked: %s",
+  "primordia.part.refined": "Part refined to a better tier: %s",
+  "primordia.part.unlocked.where": ". Open the editor at your Nest to use it.",
+  "primordia.ui.part.tier.2": "%s II",
+  "primordia.ui.part.tier.3": "%s III",
+  "primordia.ui.status.ability.level": "%s, level %s of %s",
+  "primordia.tidepool.found_part": "You took a %s from the %s. Use it in the Swim Editor.",
+  "primordia.ui.tribe.hut_page": "%s/%s"
 }

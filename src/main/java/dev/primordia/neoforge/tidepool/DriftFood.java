@@ -134,12 +134,30 @@ public final class DriftFood {
                 && !TidePoolRules.fullSize(TidePool.data(p).growth()))
         {
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
+            findPart(p, m);
             // Hunting together pays: teammates' Spawnlings close by get an assist share.
             for (ServerPlayer o : p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TidePoolRules.HUNT_SHARE_RANGE),
                     o -> o != p && TidePool.isSpawnling(o) && !TidePoolRules.fullSize(TidePool.data(o).growth())
                             && dev.primordia.neoforge.team.Teams.allied(p, o)))
                 Progression.giveDna(o, TidePoolRules.huntAssist(m.kind().dna), TidePool.DNA_HUNT);
         }
+    }
+
+    /**
+     * A micro-swimmer you kill may leave one of the found swim parts it wears (SwimParts.FOUND_ON): spikes from a
+     * Shellmite, quills from a Stingbell, a jet fin from a Glimmerfry, and so on.
+     */
+    static void findPart(ServerPlayer p, MicroSwimmer m) {
+        var body = m.genome().orElse(null);
+        if (body == null) return;
+        EvolutionData d = Evolution.get(p);
+        var part = SwimParts.dropFrom(body, d.unlockedParts(), p.getRandom().nextDouble(), p.getRandom().nextDouble());
+        if (part.isEmpty()) return;
+        Evolution.set(p, d.unlock(part.get()));
+        dev.primordia.neoforge.data.Journals.foundPart(p, part.get(), dev.primordia.core.journal.PartFind.SWIMMER);
+        p.sendSystemMessage(Component.translatable("primordia.tidepool.found_part",
+                Component.literal(Progression.prettyPart(part.get())).withStyle(ChatFormatting.YELLOW), m.kind().name).withStyle(ChatFormatting.AQUA));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.8f);
     }
 
     private static boolean bleeds(LivingEntity v) {

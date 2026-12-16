@@ -115,12 +115,12 @@ public final class RivalRules {
         return s.isEmpty() ? 6 : s.get(Math.min(Math.max(0, index), s.size() - 1));
     }
 
-    /** Where to look for rival {@code index}'s camp: a ring around the Totem, the rivals spread a third of a turn apart. */
+    /** Where to look for rival {@code index}'s camp: a ring around the Totem, the rivals spread evenly round it. */
     public record Spot(int x, int z) {}
 
     public static Spot campSpot(RivalsConfig c, int index, int totemX, int totemZ, RandomGenerator rng) {
         double base = rng.nextDouble() * Math.PI * 2;
-        double angle = base + index * (Math.PI * 2 / 3) + (rng.nextDouble() - 0.5) * 0.6;
+        double angle = base + index * (Math.PI * 2 / Math.max(3, c.count())) + (rng.nextDouble() - 0.5) * 0.6;
         int span = Math.max(0, c.maxDistance() - c.minDistance());
         int d = c.minDistance() + (span == 0 ? 0 : rng.nextInt(span + 1));
         return new Spot(totemX + (int) Math.round(Math.cos(angle) * d), totemZ + (int) Math.round(Math.sin(angle) * d));

@@ -19,6 +19,8 @@ public record UnlockRule(Type type, String where, double chance) {
         FOSSIL,
         /** A Genetic Sample found in matching chests. */
         LOOT,
+        /** A higher tier of a part: found by finding the tier below it again ({@code where} is that part's id). */
+        REFINE,
         /** Only by command or datapack function. */
         NONE;
 
@@ -44,8 +46,17 @@ public record UnlockRule(Type type, String where, double chance) {
             case STARTER -> "Starter part";
             case FOSSIL -> "Dig up fossils in " + prettyTag(where);
             case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
+            case REFINE -> "Find " + prettyPart(where) + " again";
             case NONE -> "Can't be found in the world";
         };
+    }
+
+    /** "primordia:arm_claw_t2" → "arm claw II". */
+    static String prettyPart(String id) {
+        String base = dev.primordia.core.part.PartTiers.baseOf(id);
+        String s = base.contains(":") ? base.substring(base.indexOf(':') + 1) : base;
+        int tier = dev.primordia.core.part.PartTiers.tierOf(id);
+        return s.replace('_', ' ') + (tier > 1 ? " " + dev.primordia.core.part.PartTiers.numeral(tier) : "");
     }
 
     /** "minecraft:is_badlands" → "badlands", "minecraft:chests/desert_pyramid" → "desert pyramid". */

@@ -8,6 +8,10 @@ public enum PartFind {
     STARTER("Starter part"),
     FOSSIL("Dug from a fossil"),
     SAMPLE("From a Genetic Sample"),
+    /** Taken from a Tide Pool swimmer that wore it. */
+    SWIMMER("Taken from a swimmer"),
+    /** A repeat find that raised a part to its next tier. */
+    REFINED("Refined by finding it again"),
     OTHER("Given");
 
     public final String displayName;

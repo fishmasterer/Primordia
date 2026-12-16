@@ -36,6 +36,12 @@ public final class Goals {
 
     // ---- alphas --------------------------------------------------------------------------------------------
 
+    /** True if {@code id} is new to the player and is the next tier of its line (always true for untiered parts). */
+    static boolean nextFind(String id, java.util.Collection<String> have) {
+        return !have.contains(id) && dev.primordia.core.part.PartTiers.onFind(dev.primordia.core.part.PartTiers.baseOf(id), have,
+                PartDataLoader.INSTANCE).filter(id::equals).isPresent();
+    }
+
     /** Parts this player doesn't have, from {@code preferred} first, then from every non-starter part. */
     static List<String> missingParts(ServerPlayer player, List<String> preferred, int count, net.minecraft.util.RandomSource random) {
         var have = Evolution.get(player).unlockedParts();
@@ -45,7 +51,7 @@ public final class Goals {
         if (out.size() < count) {
             List<String> rest = new ArrayList<>();
             PartDataLoader.INSTANCE.all().forEach((id, def) -> {
-                if (def.unlock().type() != UnlockRule.Type.STARTER && !have.contains(id) && !out.contains(id)) rest.add(id);
+                if (def.unlock().type() != UnlockRule.Type.STARTER && !out.contains(id) && nextFind(id, have)) rest.add(id);
             });
             Collections.sort(rest);
             Collections.shuffle(rest, new java.util.Random(random.nextLong()));

@@ -3,7 +3,7 @@
  "slot": "mouth",
  "socket": "spine_end",
  "complexity": 14,
- "cost": 100,
+ "cost": 100, "tiers": 3,
  "reach": 0.3,
  "stats": {
   "attack": 4,
