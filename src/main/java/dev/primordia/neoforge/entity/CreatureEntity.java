@@ -208,8 +208,7 @@ public class CreatureEntity extends TamableAnimal {
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
-    /** Giant state that doesn't need saving: the stomp's cooldown and wind-up, and the way it is heading. */
-    public int giantStompCooldown = dev.primordia.core.progress.GiantRules.STOMP_COOLDOWN_TICKS, giantStompWindup;
+    /** The way a roaming giant is heading (not saved). */
     public float giantHeading = Float.NaN;
 
     /** Makes this wild creature an alpha or apex: bigger and tougher, named for it, at full health. */
@@ -274,13 +273,13 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     /** Meat-eaters attack players whose reputation with their species is low. */
-    private boolean attacksOnSight(LivingEntity e) {
+    public boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
         if (!isApex() && dominatedBy(p)) return false;
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
-        if (isGiant()) { // a giant tramples any stranger who comes close; only friends of its species walk alongside
-            range = band == dev.primordia.core.social.Reputation.Band.ALLIED ? 0 : dev.primordia.core.progress.GiantRules.TERRITORY;
+        if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
+            return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
@@ -296,6 +295,9 @@ public class CreatureEntity extends TamableAnimal {
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore() || dominatedBy(e), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
+        // Wild creatures run from a roaming giant (pack creatures stand by you).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
+                e -> e instanceof CreatureEntity c && c.isGiant() && !isGiant() && !isTame()));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
@@ -499,17 +501,13 @@ public class CreatureEntity extends TamableAnimal {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
             }
-            if (isGiant() && !isTame()) {
-                if (tickCount % 10 == 0) apexBarTick();
-                dev.primordia.neoforge.progress.Giants.tick(this);
-            }
+            if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
     }
 
     private void apexBarTick() {
         if (apexBar == null) {
-            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(),
-                    isGiant() ? net.minecraft.world.BossEvent.BossBarColor.PURPLE : net.minecraft.world.BossEvent.BossBarColor.RED,
+            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(), net.minecraft.world.BossEvent.BossBarColor.RED,
                     net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         }
         apexBar.setProgress(getHealth() / getMaxHealth());

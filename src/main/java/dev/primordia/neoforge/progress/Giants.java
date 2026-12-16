@@ -11,8 +11,6 @@ import dev.primordia.neoforge.network.CombatFeedbackPayload;
 import dev.primordia.neoforge.network.Net;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +18,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.item.ItemStack;
@@ -36,10 +33,11 @@ import java.util.EnumSet;
 import java.util.List;
 
 /**
- * Roaming giants (see {@link GiantRules}): now and then a giant of a local species wanders in near a player. It
- * roams for a few days, tramples plants and leaves in its way, rears up and slams the ground when something comes
- * close, and leaves DNA, a part sample and bones when felled. Kindred players can calm one for a while with
- * Lullaby Call, and players Allied with its species may walk beside it.
+ * Roaming giants (see {@link GiantRules}), after the original's epic creatures: now and then a giant of a local
+ * species wanders in near a player. There is no message or icon; you feel it coming through heavy footfalls, a
+ * tremor within 24 blocks and wild creatures running from it. It roams for a few days, pushes through leaves like a
+ * ravager, hits hard, and leaves DNA, a part sample and bones when felled. It never notices a sneaking player, and
+ * players Allied with its species may walk beside it.
  */
 public final class Giants {
     private Giants() {}
@@ -116,7 +114,6 @@ public final class Giants {
             CreatureEntity giant = spawnAt(level, pos);
             if (giant == null) return null;
             dev.primordia.neoforge.clock.WorldClock.tryCooldown(player.server, SIGHTING_COOLDOWN, player.getUUID(), GiantRules.PLAYER_COOLDOWN_TICKS);
-            announce(level, giant);
             return giant;
         }
         return null;
@@ -146,24 +143,11 @@ public final class Giants {
         return giant;
     }
 
-    /** "The ground trembles. A Giant Mossback roams to the north-east." for players within earshot. */
-    static void announce(ServerLevel level, CreatureEntity giant) {
-        double range = GiantRules.SPAWN_MAX * 1.5;
-        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(giant) <= range * range)) {
-            String way = GiantRules.direction(giant.getX() - p.getX(), giant.getZ() - p.getZ());
-            p.sendSystemMessage(Component.literal("The ground trembles. A " + giant.getName().getString() + " roams to the " + way + ".")
-                    .withStyle(ChatFormatting.DARK_PURPLE));
-            p.playNotifySound(SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 0.7f, 0.45f);
-            Net.send(p, CombatFeedbackPayload.shake(0.35));
-        }
-    }
-
     // ---- roaming and fighting ------------------------------------------------------------------------------
 
     /** Every server tick for each giant. */
     public static void tick(CreatureEntity giant) {
         if (!(giant.level() instanceof ServerLevel level)) return;
-        stompTick(giant, level);
         if (giant.tickCount % GiantRules.STEP_TICKS == 0 && giant.getDeltaMovement().horizontalDistanceSqr() > 4e-4) step(giant, level);
         if (giant.tickCount % 10 == 0) trample(giant, level);
         if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
@@ -171,69 +155,17 @@ public final class Giants {
 
     /** A heavy footstep, felt by players nearby. */
     static void step(CreatureEntity giant, ServerLevel level) {
-        level.playSound(null, giant.blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 2.0f, 0.5f);
+        // Volume 3 carries about 48 blocks: you hear it coming before you see it.
+        level.playSound(null, giant.blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 3.0f, 0.45f);
         for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(giant) <= GiantRules.TREMOR_RANGE * GiantRules.TREMOR_RANGE)) {
             double s = GiantRules.shake(GiantRules.STEP_SHAKE, p.distanceTo(giant), GiantRules.TREMOR_RANGE);
             if (s > 0.02) Net.send(p, CombatFeedbackPayload.shake(s));
         }
     }
 
-    /** Rears up when its target comes close, then slams the ground and throws everything around it. */
-    static void stompTick(CreatureEntity giant, ServerLevel level) {
-        if (giant.giantStompWindup > 0) {
-            giant.getNavigation().stop();
-            if (--giant.giantStompWindup == 0) {
-                giant.setWindingUp(false);
-                slam(giant, level);
-            }
-            return;
-        }
-        if (giant.giantStompCooldown > 0) { giant.giantStompCooldown--; return; }
-        LivingEntity t = giant.getTarget();
-        if (t == null || !t.isAlive() || giant.isCalm()) return;
-        if (giant.distanceTo(t) > giant.getBbWidth() / 2 + GiantRules.STOMP_TRIGGER) return;
-        giant.giantStompCooldown = GiantRules.STOMP_COOLDOWN_TICKS;
-        giant.giantStompWindup = GiantRules.STOMP_WINDUP_TICKS;
-        giant.setWindingUp(true);
-        giant.setDeltaMovement(giant.getDeltaMovement().add(0, 0.35, 0));
-        giant.hurtMarked = true;
-        giant.playSound(SoundEvents.RAVAGER_ROAR, 2.0f, 0.55f);
-    }
-
-    /** The slam: hurts and lifts everything in reach except other giants, with dust and a strong shake. */
-    static void slam(CreatureEntity giant, ServerLevel level) {
-        double r = GiantRules.STOMP_RADIUS + giant.getBbWidth() / 2;
-        float dmg = (float) (giant.getAttributeValue(Attributes.ATTACK_DAMAGE) * GiantRules.STOMP_DAMAGE);
-        AABB area = giant.getBoundingBox().inflate(GiantRules.STOMP_RADIUS, 1.5, GiantRules.STOMP_RADIUS);
-        for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, area, e -> e != giant && e.isAlive()
-                && !(e instanceof CreatureEntity c && c.isGiant()) && !e.isSpectator()
-                && !(e instanceof ServerPlayer sp && sp.isCreative()))) {
-            double d = e.distanceTo(giant);
-            if (d > r) continue;
-            if (!e.onGround() && e.getY() > giant.getY() + 1.5) continue; // jumped clear
-            e.hurt(giant.damageSources().mobAttack(giant), dmg);
-            Vec3 away = e.position().subtract(giant.position()).multiply(1, 0, 1);
-            away = away.lengthSqr() < 1e-6 ? new Vec3(1, 0, 0) : away.normalize();
-            double resist = 1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
-            e.setDeltaMovement(e.getDeltaMovement().add(away.x * GiantRules.STOMP_PUSH * resist, GiantRules.STOMP_LIFT * resist, away.z * GiantRules.STOMP_PUSH * resist));
-            e.hurtMarked = true;
-        }
-        var ground = level.getBlockState(giant.blockPosition().below());
-        if (!ground.isAir()) {
-            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), giant.getX(), giant.getY() + 0.1, giant.getZ(),
-                    80, r / 2, 0.1, r / 2, 0.2);
-        }
-        level.sendParticles(ParticleTypes.EXPLOSION, giant.getX(), giant.getY() + 0.3, giant.getZ(), 4, r / 3, 0.1, r / 3, 0);
-        level.playSound(null, giant.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6f, 0.55f);
-        for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(giant) <= GiantRules.STOMP_SHAKE_RANGE * GiantRules.STOMP_SHAKE_RANGE)) {
-            double s = GiantRules.shake(GiantRules.STOMP_SHAKE, p.distanceTo(giant), GiantRules.STOMP_SHAKE_RANGE);
-            if (s > 0.02) Net.send(p, CombatFeedbackPayload.shake(s));
-        }
-    }
-
     /**
-     * Pushes through undergrowth: breaks leaves, plants and snow inside its body (never logs, stone or anything
-     * built). Off when mobGriefing is off, and never inside claimed land.
+     * Pushes through undergrowth like a vanilla ravager: breaks leaves and soft plants inside its body (never logs,
+     * stone or anything built). Off when mobGriefing is off, and never inside claimed land.
      */
     static void trample(CreatureEntity giant, ServerLevel level) {
         if (!level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
@@ -244,7 +176,7 @@ public final class Giants {
                 (int) Math.floor(box.maxX), (int) Math.floor(box.maxY), (int) Math.floor(box.maxZ))) {
             var state = level.getBlockState(pos);
             if (state.isAir() || !state.getFluidState().isEmpty()) continue;
-            boolean soft = state.is(BlockTags.LEAVES) || (state.canBeReplaced() && !state.is(BlockTags.FIRE));
+            boolean soft = state.is(BlockTags.LEAVES) || (state.canBeReplaced() && !state.is(BlockTags.FIRE) && !state.is(BlockTags.SNOW));
             if (!soft) continue;
             if (dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), pos).isPresent()) continue;
             level.destroyBlock(pos, false, giant);
@@ -274,7 +206,7 @@ public final class Giants {
 
         @Override
         public boolean canUse() {
-            if (!giant.isGiant() || giant.isTame() || giant.getTarget() != null || giant.giantStompWindup > 0) return false;
+            if (!giant.isGiant() || giant.isTame() || giant.getTarget() != null) return false;
             if (giant.getRandom().nextInt(40) != 0) return false;
             return pickAndGo();
         }
@@ -298,7 +230,7 @@ public final class Giants {
 
         @Override
         public boolean canContinueToUse() {
-            return !giant.getNavigation().isDone() && giant.getTarget() == null && giant.giantStompWindup == 0;
+            return !giant.getNavigation().isDone() && giant.getTarget() == null;
         }
 
         @Override

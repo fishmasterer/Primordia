@@ -1,8 +1,9 @@
 package dev.primordia.core.progress;
 
 /**
- * Roaming giants: rare, huge members of a biome's own wild species that wander the overworld for a few days.
- * They can't be befriended or calmed for good, they stamp the ground around them and they pay well when felled.
+ * Roaming giants, after the original's epic creatures (very rare, huge, hostile, can't be socialised, ignore
+ * sneaking creatures, allied at once with players allied to their species; Spore Wiki, "Creature Stage"): rare, huge members of a biome's own wild species that wander the overworld for a few days.
+ * They can't be befriended or calmed for good, they hit very hard and they pay well when felled.
  * Unlike the apex they are not tied to a lair or to the stage goal. Pure numbers, so the core tests can check them.
  */
 public final class GiantRules {
@@ -44,20 +45,24 @@ public final class GiantRules {
 
     /** Size against a normal member of its species. Kept below 3 so its bulk can still find paths through the world. */
     public static final double SCALE = 2.5;
-    /** Fixed numbers (not part-based): a 30 to 75 second fight for a level-3 player in iron with a pack of two. */
+    /**
+     * Fixed numbers (not part-based): a 30 to 75 second fight for a level-3 player in iron with a pack of two. The
+     * original's epics have four times a loner's health; this is about that against Primordia's wild creatures.
+     */
     public static final double HEALTH = 450, ARMOUR = 12, TOUGHNESS = 6, ATTACK = 15;
     /** Strangers this close are trampled; players Allied with its species may walk alongside it. */
     public static final double TERRITORY = 12;
 
-    /** The stomp: a short rear-up, then a slam that hits everything around it. */
-    public static final int STOMP_COOLDOWN_TICKS = 120, STOMP_WINDUP_TICKS = 14;
-    public static final double STOMP_RADIUS = 5, STOMP_DAMAGE = 0.7, STOMP_LIFT = 0.55, STOMP_PUSH = 1.4;
-    /** How close (beyond its own half-width) a target must be for it to rear up. */
-    public static final double STOMP_TRIGGER = 3;
+    /** Whether a giant goes for a player on sight: not if they sneak or are Allied with its species, else when close. */
+    public static boolean notices(boolean allied, boolean sneaking, double distance) {
+        return !allied && !sneaking && distance < TERRITORY;
+    }
 
-    /** Footsteps: a heavy step this often while it walks, felt as a light tremor this far away. */
+    /** Footsteps: a heavy step this often while it walks, felt as a tremor within 24 blocks (the research catalogue's cue). */
     public static final int STEP_TICKS = 16;
-    public static final double TREMOR_RANGE = 28, STEP_SHAKE = 0.18, STOMP_SHAKE = 0.8, STOMP_SHAKE_RANGE = 20;
+    public static final double TREMOR_RANGE = 24, STEP_SHAKE = 0.3;
+    /** Wild creatures run from a giant this close. */
+    public static final float FLEE_RANGE = 16;
 
     /** Seconds to fell a giant, by the same model as the apex. */
     public static double fightSeconds(double playerHit, double playerInterval, int packSize, double packHit) {

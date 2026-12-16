@@ -1351,12 +1351,15 @@ public final class CoreTests {
         check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
         double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, 5);
         check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
-        double stomp = dev.primordia.core.progress.GiantRules.ATTACK * dev.primordia.core.progress.GiantRules.STOMP_DAMAGE;
-        check("a stomp takes under a third of a 40-health player in iron (" + dev.primordia.core.progress.StageGoals.afterArmour(stomp, 15, 0) + ")",
-                dev.primordia.core.progress.StageGoals.afterArmour(stomp, 15, 0) < 40 / 3.0);
+        double hit = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK, 15, 0);
+        check("a giant's hit takes under a third of a 40-health player in iron (" + hit + ")", hit < 40 / 3.0);
         check("a giant is much bigger than an apex but within vanilla's scale cap",
                 dev.primordia.core.progress.GiantRules.SCALE > dev.primordia.core.progress.StageGoals.Rank.APEX.scale
                         && dev.primordia.core.progress.GiantRules.SCALE < 16);
+        check("a giant goes for a stranger close by", dev.primordia.core.progress.GiantRules.notices(false, false, 5));
+        check("it never notices a sneaking player", !dev.primordia.core.progress.GiantRules.notices(false, true, 2));
+        check("it lets players Allied with its species walk alongside", !dev.primordia.core.progress.GiantRules.notices(true, false, 2));
+        check("it ignores players further off", !dev.primordia.core.progress.GiantRules.notices(false, false, 20));
         check("a giant can't be impressed", dev.primordia.core.progress.StageGoals.Rank.GIANT.impressGain == 0);
         check("the giant rank keeps older ranks' save numbers", dev.primordia.core.progress.StageGoals.Rank.GIANT.ordinal() == 3
                 && dev.primordia.core.progress.StageGoals.Rank.of(3) == dev.primordia.core.progress.StageGoals.Rank.GIANT);
@@ -1379,6 +1382,7 @@ public final class CoreTests {
         check("it never vanishes in front of a player", !dev.primordia.core.progress.GiantRules.mayLeave(0, days * 4, true));
         check("it leaves once its days are up and nobody watches", dev.primordia.core.progress.GiantRules.mayLeave(0, days, false));
         // Shake and directions.
+        check("the tremor reaches 24 blocks", dev.primordia.core.progress.GiantRules.TREMOR_RANGE == 24);
         check("the shake is full at its feet and gone at range", dev.primordia.core.progress.GiantRules.shake(0.8, 0, 20) == 0.8
                 && dev.primordia.core.progress.GiantRules.shake(0.8, 20, 20) == 0
                 && dev.primordia.core.progress.GiantRules.shake(0.8, 5, 20) > dev.primordia.core.progress.GiantRules.shake(0.8, 15, 20));
