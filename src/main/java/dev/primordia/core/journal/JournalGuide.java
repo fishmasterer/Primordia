@@ -28,7 +28,7 @@ public final class JournalGuide {
 
     public static final List<Page> PAGES = List.of(
             new Page("nest", "The Nest", List.of(
-                    "Craft a Nest from an egg, sticks and a hay block, and place it. Right-click it to hatch as your creature.",
+                    "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Sneak and right-click to check on it, or to call a waiting creature out to join your pack.")),
             new Page("editor", "Evolving", List.of(
@@ -39,7 +39,8 @@ public final class JournalGuide {
             new Page("diet", "Diet", List.of(
                     "Your mouth sets what you eat. Herbivores eat plants, carnivores eat meat, and omnivores eat both for a little less.",
                     "The right food fills you up and earns DNA. The wrong food barely feeds you and makes you sick.",
-                    "Big, complex bodies get hungry faster.")),
+                    "Big, complex bodies get hungry faster.",
+                    "Herbivores can graze with a wild plant-eating herd: sneak close to it and stay a while, and the herd takes you in as a friend.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",

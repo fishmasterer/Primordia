@@ -9,7 +9,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
-/** The creature journal: use it to open the journal. Crafted from a book and a bone, and given on first hatch. */
+/** The creature journal: use it to open the journal. Crafted from a book and a bone, and given when you first join. */
 public class JournalItem extends Item {
     public JournalItem(Properties props) {
         super(props);

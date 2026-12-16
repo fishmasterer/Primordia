@@ -102,11 +102,10 @@ public final class Goals {
         return false;
     }
 
-    /** A fossil dug at level 3 or above may hold the lair map, until you have one. */
+    /** The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). */
     public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
         EvolutionData d = Evolution.get(player);
         if (d.goals().hasLair() || d.goals().apexDealt() || d.level() < StageGoals.LAIR_MAP_LEVEL) return;
-        if (level.getRandom().nextDouble() >= StageGoals.LAIR_MAP_CHANCE) return;
         giveLairMap(player);
     }
 
@@ -286,6 +285,8 @@ public final class Goals {
         lairTick(player);
         Giants.playerTick(player);
         LoopGoals.tick(player);
+        GoalScent.tick(player);
+        HerdGrazing.tick(player);
     }
 
     /** Cleared between game tests. */
@@ -293,6 +294,7 @@ public final class Goals {
         LoopGoals.reset();
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
         Giants.reset();
+        HerdGrazing.reset();
     }
 
 }

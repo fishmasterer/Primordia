@@ -208,8 +208,9 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.options.hideGui || mc.player == null || ClientForms.self().isEmpty()) return;
-            Hud.render(e.getGuiGraphics(), mc);
+            if (mc.options.hideGui || mc.player == null) return;
+            if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
+            else Hud.render(e.getGuiGraphics(), mc);
         }
     }
 

@@ -53,9 +53,8 @@ public final class StageGoals {
     /** Part samples the apex leaves the first time: parts you don't have yet. */
     public static final int APEX_SAMPLES = 2;
     public static final double APEX_BAR_RANGE = 40;
-    /** Fossils can hold the lair map from this level on. */
+    /** From this level on, the next fossil you dig holds the lair map (until 0.17.2 it was a 20% roll per fossil). */
     public static final int LAIR_MAP_LEVEL = 3;
-    public static final double LAIR_MAP_CHANCE = 0.2;
     /** The lair is built and its apex appears when you come this close. */
     public static final int LAIR_WAKE_RANGE = 48;
     public static final int LAIR_RADIUS = 7;

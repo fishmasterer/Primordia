@@ -75,7 +75,7 @@ public final class Journals {
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 
-    /** Gives the journal book once, on first hatch. Returns true if it was given now. */
+    /** Gives the journal book once: on first joining, or on hatching for saves from before 0.17.2. Returns true if it was given now. */
     public static boolean giveBookOnce(ServerPlayer p) {
         if (get(p).bookGiven()) return false;
         update(p, Journal::giveBook);

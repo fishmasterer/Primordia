@@ -149,6 +149,23 @@ public final class Social {
     }
 
     /**
+     * A herd took a grazing herbivore in (0.17.2): the same rewards as an Impress (DNA, standing, a befriend toward
+     * Allied), and the Graze instinct instead of the Impress one.
+     */
+    public static void grazed(ServerPlayer p, CreatureEntity c) {
+        firstMeeting(p, c);
+        long[] count = counter(p, species(c));
+        Progression.giveDna(p, SocialRules.impressDna(c.getMaxHealth(), (int) count[1]), "grazed with the " + c.getName().getString());
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.GRAZE);
+        count[1]++;
+        changeReputation(p, c, Reputation.BEFRIEND);
+        Evolution.set(p, Evolution.get(p).addActs(3, 0));
+        dev.primordia.neoforge.progress.Goals.followLean(p);
+        dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
+        dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
+    }
+
+    /**
      * A wild creature killed: first-meeting bonus, lower reputation and a predator act. Kill farming is already
      * handled by the recent-kill falloff in DnaRewards, so the DNA passes through unchanged.
      */

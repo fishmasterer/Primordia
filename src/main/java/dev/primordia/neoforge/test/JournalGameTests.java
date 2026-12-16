@@ -78,9 +78,9 @@ public final class JournalGameTests {
     @GameTest(template = "floor", batch = "journal")
     public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
-        p.getInventory().clearContent();
-        helper.assertTrue(Journals.giveBookOnce(p), "First time gives the book");
-        helper.assertTrue(!Journals.giveBookOnce(p), "Second time doesn't");
+        // Since 0.17.2 joining unhatched already gives it (Onboarding), so hatching later doesn't give a second.
+        helper.assertTrue(Journals.get(p).bookGiven(), "Joining gives the book");
+        helper.assertTrue(!Journals.giveBookOnce(p), "Hatching doesn't give another");
         helper.assertTrue(p.getInventory().countItem(Primordia.JOURNAL_ITEM.get()) == 1, "Exactly one journal in the inventory");
         helper.succeed();
     }

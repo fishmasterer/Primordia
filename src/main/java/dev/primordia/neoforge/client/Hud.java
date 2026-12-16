@@ -92,6 +92,13 @@ public final class Hud {
         goals(g, font, w, h);
     }
 
+    /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
+    static void renderUnhatched(GuiGraphics g, Minecraft mc) {
+        if (mc.player.isSpectator()) return;
+        var list = ClientState.hud.goals();
+        if (!list.isEmpty()) goalLine(g, Tidepool.font(), g.guiWidth(), list.get(0));
+    }
+
     /** The creature HUD replaces the vanilla XP bar with its DNA bar (a Spawnling keeps the vanilla one). */
     static boolean hidesXpBar(Minecraft mc) {
         return mc.player != null && ClientForms.self().isPresent() && !dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player);

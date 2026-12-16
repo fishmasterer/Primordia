@@ -68,6 +68,7 @@ public final class LoopGoals {
     }
 
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
         if (!inCreatureStage(p)) return FoundingSteps.tribeGoals(p);
         if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return FoundingSteps.foundingGoals(p);
         return CreatureGoals.goals(snapshot(p));
