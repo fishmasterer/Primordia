@@ -227,6 +227,19 @@ public final class CivTests {
         check("a path is upgraded, never downgraded", dev.primordia.core.civ.TownStreets.replaces("minecraft:dirt_path", 1)
                 && !dev.primordia.core.civ.TownStreets.replaces("minecraft:gravel", 0));
         check("a player's planks are left alone", !dev.primordia.core.civ.TownStreets.replaces("minecraft:oak_planks", 2));
+        var S = new Object() {
+            java.util.Optional<dev.primordia.core.civ.TownStreets.Step> step(int g, boolean w, Integer prev) {
+                return dev.primordia.core.civ.TownStreets.step(g, w, prev, 64);
+            }
+        };
+        check("the first block lies on the ground near the Hall's height", S.step(66, false, null).get().y() == 66 && S.step(70, false, null).isEmpty());
+        check("a street steps one block at a time", S.step(66, false, 64).get().y() == 65 && S.step(62, false, 64).get().y() == 63);
+        check("it cuts or builds at most 3 blocks", S.step(67, false, 64).get().y() == 65 && S.step(69, false, 64).isEmpty());
+        check("over water it is a bridge at the surface", S.step(62, true, 62).get().bridge() && S.step(62, true, 62).get().y() == 62
+                && S.step(60, true, 64).get().y() == 63);
+        check("a step down gets a slab", dev.primordia.core.civ.TownStreets.needsSlab(64, 65) && !dev.primordia.core.civ.TownStreets.needsSlab(64, 64));
+        check("hills of stone may be cut, a player's planks never", dev.primordia.core.civ.TownStreets.natural("minecraft:stone")
+                && !dev.primordia.core.civ.TownStreets.natural("minecraft:oak_planks"));
     }
 
     static void rivalCities() {
