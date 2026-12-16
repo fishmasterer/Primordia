@@ -1,0 +1,347 @@
+package dev.primordia.neoforge.tribe;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.RivalView;
+import dev.primordia.core.tribe.RivalsConfig;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+import java.io.Reader;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Random;
+import java.util.UUID;
+
+/**
+ * Rival tribes, server side: they appear as the player's tribe grows, their camps are built once their chunk loads,
+ * they regrow and fade at dusk, and the chief deals with them at their Totem. The rules live in
+ * {@code core.tribe.RivalTribe}; this class reads the world for them and applies what they decide.
+ *
+ * <p>Hooks for the other routes: {@link #deliver} (a Trader's delivery), {@link #trialPassed} and
+ * {@link #trialFailed} (the chief's trials), {@link #chiefDefeated} and {@link #guardDefeated} (raid fights).
+ */
+public final class Rivals {
+    private Rivals() {}
+
+    /** How often rivals are checked: appearing, camp building, chiefs returning. */
+    static final int CHECK = 100;
+    /** Food points a rival gathers each day per member, off-screen. */
+    static final int GATHER_PER_MEMBER = 5;
+    static final ResourceLocation CONFIG = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe/rivals.json");
+
+    static RivalsConfig config = RivalsConfig.DEFAULT;
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
+
+    public static void register() {
+        WorldClock.every(CHECK, Rivals::check);
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new ConfigLoader()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) {
+                int owed = RivalSavedData.get(p.server).takeOwed(p.getUUID());
+                if (owed > 0) Progression.giveDna(p, owed, "rival tribes won");
+            }
+        });
+    }
+
+    public static RivalsConfig config() {
+        return config;
+    }
+
+    // ---- reading, for screens and HUD -------------------------------------------------------------------------
+
+    public static List<RivalTribe> of(MinecraftServer server, UUID tribe) {
+        return RivalSavedData.get(server).of(tribe);
+    }
+
+    /** The rival board a tribe's Totem screen and HUD show. */
+    public static RivalView.Board board(MinecraftServer server, UUID tribe) {
+        List<RivalTribe> rivals = of(server, tribe);
+        List<Integer> meters = new ArrayList<>();
+        for (RivalTribe r : rivals) meters.add(meter(server, r));
+        return RivalView.board(rivals, meters, config);
+    }
+
+    public static int meter(MinecraftServer server, RivalTribe r) {
+        return Relations.get(server, Side.tribe(r.tribe()), Side.tribe(r.id())).meter();
+    }
+
+    // ---- appearing and camps ----------------------------------------------------------------------------------
+
+    static void check(MinecraftServer server) {
+        RivalSavedData data = RivalSavedData.get(server);
+        long now = server.overworld().getGameTime();
+        for (Tribe t : TribeSavedData.get(server).all()) appear(server, t);
+        for (RivalTribe r : data.all()) {
+            RivalTribe next = r.tick(now);
+            if (!next.placed()) next = buildCamp(server, next);
+            if (next != r) data.put(next);
+        }
+    }
+
+    /** Adds the rivals a tribe of this size should have and returns the full list. */
+    public static List<RivalTribe> appear(MinecraftServer server, Tribe t) {
+        RivalSavedData data = RivalSavedData.get(server);
+        List<RivalTribe> have = data.of(t.id());
+        int due = RivalRules.due(config, t.population());
+        ServerLevel level = Tribes.levelOf(server, t);
+        if (level == null) return have;
+        while (have.size() < due) {
+            RivalTribe r = create(level, t, have.size());
+            data.put(r);
+            have.add(r);
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), RivalTribe.startMeter(r.index()));
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            if (chief != null)
+                chief.sendSystemMessage(Component.literal("A rival tribe, the " + r.name() + ", has settled "
+                        + distanceWords(t, r) + ".").withStyle(ChatFormatting.GOLD));
+        }
+        return have;
+    }
+
+    /** A new rival: a wild species native to its camp's biome, with its camp chosen but not yet built. */
+    static RivalTribe create(ServerLevel level, Tribe t, int index) {
+        long seed = level.getSeed() ^ t.id().getMostSignificantBits() * 31 + index * 0x9E3779B97F4A7C15L;
+        Random rng = new Random(seed);
+        RivalRules.Spot spot = RivalRules.campSpot(config, index, t.totem().x(), t.totem().z(), rng);
+        // Read without loading the chunk: unloaded spots fall back to the generator's noise biome.
+        Holder<Biome> biome = level.getBiome(new BlockPos(spot.x(), t.totem().y(), spot.z()));
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        Genome body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed, WildSpawns.SPECIES_PER_BIOME));
+        SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
+        Diet diet = Diet.of(body, PartDataLoader.INSTANCE);
+        return RivalTribe.appear(UUID.randomUUID(), t.id(), index, body.name() + " Tribe", seed, body.id(), diet,
+                body.paint().base(), new Tribe.Totem(t.totem().dim(), spot.x(), RivalTribe.UNPLACED, spot.z()),
+                RivalRules.size(config, index));
+    }
+
+    /** Builds the camp (placeholder: the rival Totem and a barrel food store) once its chunk is loaded. */
+    static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
+        ServerLevel level = levelOf(server, r.camp().dim());
+        if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, r.camp().x(), r.camp().z());
+        BlockPos at = new BlockPos(r.camp().x(), y, r.camp().z());
+        level.setBlockAndUpdate(at, Primordia.RIVAL_TOTEM.get().defaultBlockState());
+        BlockPos store = at.east(2);
+        if (level.getBlockState(store).canBeReplaced()) level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+        return r.placedAt(y);
+    }
+
+    // ---- the day ----------------------------------------------------------------------------------------------
+
+    /** Dusk for every rival: gathering, regrowth, fading goodwill, the trade route's missed days, and won routes paying food. */
+    static void dusk(MinecraftServer server) {
+        RivalSavedData data = RivalSavedData.get(server);
+        long day = WorldClock.day(server);
+        for (RivalTribe r : data.all()) {
+            if (TribeSavedData.get(server).get(r.tribe()).isEmpty()) continue;
+            if (r.won()) {
+                if (r.routeFoodPerDay() > 0) Tribes.storeFood(server, r.tribe(), r.routeFoodPerDay());
+                continue;
+            }
+            RivalTribe.Outcome o = r.gather(r.members() * GATHER_PER_MEMBER).dusk().tradeDayEnd(day);
+            apply(server, r, o, "");
+        }
+    }
+
+    // ---- the routes -------------------------------------------------------------------------------------------
+
+    /** A Trader brought today's ask. Hook for the Trader role. */
+    public static void deliver(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r ->
+                apply(server, r, r.deliver(WorldClock.day(server)), "Your traders became allies of the " + r.name() + "."));
+    }
+
+    public static void trialPassed(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
+                r.trialPassed(WorldClock.day(server), server.overworld().getGameTime()),
+                "The chief of the " + r.name() + " respects you. They will follow your lead."));
+    }
+
+    public static void trialFailed(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r ->
+                apply(server, r, r.trialFailed(WorldClock.day(server), server.overworld().getGameTime()), ""));
+    }
+
+    public static void guardDefeated(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.guardDefeated(), ""));
+    }
+
+    public static void chiefDefeated(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
+                r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered."));
+    }
+
+    /** The rival Totem was broken by {@code by} (null for anything else). */
+    public static void totemBroken(ServerLevel level, BlockPos pos, ServerPlayer by) {
+        String dim = level.dimension().location().toString();
+        RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r ->
+                apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered."));
+    }
+
+    /** Whether {@code p} may deal with this rival: its tribe's chief, never a Spawnling. */
+    public static boolean mayDeal(ServerPlayer p, RivalTribe r) {
+        if (Stages.isSpawnling(p)) return false;
+        return Tribes.ledBy(p).map(t -> t.id().equals(r.tribe())).orElse(false);
+    }
+
+    /**
+     * The chief uses the rival Totem: holding food gives it as a gift (one item); sneaking with an empty hand
+     * steals from their store into the tribe's. Returns whether anything happened.
+     */
+    public static boolean use(ServerPlayer p, BlockPos pos, ItemStack held) {
+        ServerLevel level = p.serverLevel();
+        String dim = level.dimension().location().toString();
+        Optional<RivalTribe> found = RivalSavedData.get(p.server).at(dim, pos.getX(), pos.getY(), pos.getZ());
+        if (found.isEmpty()) return false;
+        RivalTribe r = found.get();
+        if (!mayDeal(p, r)) {
+            p.displayClientMessage(Component.literal("The " + r.name() + " ignores you."), true);
+            return true;
+        }
+        if (r.won()) {
+            p.displayClientMessage(Component.literal("The " + r.name() + " already follows you (" + routeWords(r) + ")."), true);
+            return true;
+        }
+        FoodProperties food = held.get(DataComponents.FOOD);
+        if (food != null) {
+            held.shrink(1);
+            apply(p.server, r, r.gift(), "");
+            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift."), true);
+            return true;
+        }
+        if (held.isEmpty() && p.isShiftKeyDown()) {
+            RivalTribe.Theft t = r.stealFood();
+            if (t.taken() == 0) {
+                p.displayClientMessage(Component.literal("Their store is empty."), true);
+                return true;
+            }
+            RivalSavedData.get(p.server).put(t.rival());
+            Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
+            int kept = Tribes.storeFood(p.server, r.tribe(), t.taken());
+            p.displayClientMessage(Component.literal("You stole " + kept + " food from the " + r.name() + "."), true);
+            return true;
+        }
+        long day = WorldClock.day(p.server);
+        p.displayClientMessage(Component.literal(r.name() + ": " + RivalRules.mood(meter(p.server, r)).name().toLowerCase()
+                + ". Today they ask for " + r.askToday(day).name().toLowerCase() + "; their chief's trial: "
+                + r.trialToday(day).name().toLowerCase().replace('_', ' ') + "."), true);
+        return true;
+    }
+
+    /** Saves an outcome, moves the ledger meter, and pays and announces a win. */
+    static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine) {
+        RivalSavedData data = RivalSavedData.get(server);
+        if (o.rival() != before) data.put(o.rival());
+        if (o.meterDelta() != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), o.meterDelta());
+        if (!o.won()) return;
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
+        if (tribe.isEmpty()) return;
+        ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());
+        if (chief == null) {
+            data.owe(tribe.get().chief(), o.dna());
+            return;
+        }
+        Progression.giveDna(chief, o.dna(), "won the " + before.name());
+        if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
+        RivalView.Board b = board(server, tribe.get().id());
+        chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.total() + ".")
+                .withStyle(ChatFormatting.GRAY));
+        if (b.readyForTown())
+            chief.sendSystemMessage(Component.literal("Ready to found a town.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    static String routeWords(RivalTribe r) {
+        return r.wonBy().map(w -> switch (w) {
+            case RAID -> "conquered";
+            case TRADE -> "trade allies";
+            case TRIALS -> "won by the chief's trials";
+        }).orElse("");
+    }
+
+    static String distanceWords(Tribe t, RivalTribe r) {
+        int dx = r.camp().x() - t.totem().x(), dz = r.camp().z() - t.totem().z();
+        int dist = (int) Math.round(Math.hypot(dx, dz));
+        String[] dirs = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+        float bearing = dev.primordia.core.tribe.RivalRaidView.bearing(t.totem().x(), t.totem().z(), r.camp().x(), r.camp().z());
+        return "about " + dist + " blocks " + dirs[Math.round(bearing / 45f) % 8];
+    }
+
+    static ServerLevel levelOf(MinecraftServer server, String dim) {
+        for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(dim)) return l;
+        return null;
+    }
+
+    /** Reads {@code data/primordia/tribe/rivals.json}; a missing or broken file keeps the spec's defaults. */
+    static final class ConfigLoader extends SimplePreparableReloadListener<RivalsConfig> {
+        @Override
+        protected RivalsConfig prepare(ResourceManager rm, ProfilerFiller profiler) {
+            return rm.getResource(CONFIG).map(res -> {
+                try (Reader reader = res.openAsReader()) {
+                    return parse(JsonParser.parseReader(reader).getAsJsonObject());
+                } catch (Exception e) {
+                    LOGGER.warn("Bad {}: {}", CONFIG, e.getMessage());
+                    return RivalsConfig.DEFAULT;
+                }
+            }).orElse(RivalsConfig.DEFAULT);
+        }
+
+        @Override
+        protected void apply(RivalsConfig c, ResourceManager rm, ProfilerFiller profiler) {
+            config = c;
+        }
+    }
+
+    static RivalsConfig parse(JsonObject o) {
+        RivalsConfig d = RivalsConfig.DEFAULT;
+        List<Integer> sizes = new ArrayList<>();
+        if (o.has("sizes")) for (JsonElement e : o.getAsJsonArray("sizes")) sizes.add(e.getAsInt());
+        else sizes.addAll(d.sizes());
+        JsonObject dist = o.has("spawn_distance") ? o.getAsJsonObject("spawn_distance") : new JsonObject();
+        return new RivalsConfig(o.has("count") ? o.get("count").getAsInt() : d.count(), sizes,
+                o.has("release_population") ? o.get("release_population").getAsInt() : d.releasePopulation(),
+                dist.has("min") ? dist.get("min").getAsInt() : d.minDistance(),
+                dist.has("max") ? dist.get("max").getAsInt() : d.maxDistance());
+    }
+}
