@@ -74,7 +74,7 @@ public final class Hud {
             diet(g, mc, w, h);
             return;
         }
-        roster(g, font, mc);
+        tribe(g, font, mc, roster(g, font, mc));
         dna(g, font, mc, w, h);
         strip(g, font, mc, w, h);
         diet(g, mc, w, h);
@@ -181,10 +181,11 @@ public final class Hud {
 
     // ---- pack roster ---------------------------------------------------------------------------------------
 
-    static void roster(GuiGraphics g, Font font, Minecraft mc) {
+    /** Draws the pack roster; returns the y below it, where the tribe strip goes. */
+    static int roster(GuiGraphics g, Font font, Minecraft mc) {
         HudStatePayload hud = ClientState.hud;
         // No pack yet: no empty "Free slot" panels (0.15.0); the roster appears with your first ally.
-        if (hud.pack().isEmpty()) return;
+        if (hud.pack().isEmpty()) return ROSTER_Y;
         int x = ROSTER_X, y = ROSTER_Y;
         Tidepool.hudPanel(g, x, y, 64, 13);
         Tidepool.gem(g, "sand", x + 3, y + 3);
@@ -203,6 +204,41 @@ public final class Hud {
             g.drawString(font, "+", x + 10, y + 8, Tidepool.MUTED, false);
             g.drawString(font, Tidepool.tr("hud.free"), x + 28, y + 9, Tidepool.MUTED, false);
             y += ROW_H;
+        }
+        return y + 2;
+    }
+
+    // ---- tribe strip ---------------------------------------------------------------------------------------
+
+    /**
+     * The tribe under the pack roster: a header with the tribe's size and food, then up to 6 nearest members as small
+     * medallions with a health line. Kept to the top left like the roster, clear of vanilla's hearts, hunger and hotbar.
+     */
+    static void tribe(GuiGraphics g, Font font, Minecraft mc, int y) {
+        var t = ClientState.tribe;
+        if (!t.shown()) return;
+        int x = ROSTER_X, headW = 6 * 26;
+        Tidepool.hudPanel(g, x, y, headW, 13);
+        Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
+        g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
+        String food = Tidepool.tr("hud.tribe_food", t.food());
+        Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+        y += 15;
+        int mx = x;
+        for (var m : t.members()) {
+            Tidepool.medallion(g, mx, y, m.downed());
+            var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
+            if (m.downed()) Tidepool.icon(g, "downed", mx + 8, y + 8);
+            else if (entity instanceof CreatureEntity c && c.genome().isPresent())
+                CreaturePortrait.draw(g, c.genome().get(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+                        new FaceInput(0, 0, c.getId(), false, false));
+            else Tidepool.glyph(g, "pack", mx + 4, y + 4);
+            Tidepool.medallionRim(g, mx, y, m.downed());
+            double hp = m.health() / Math.max(1f, m.maxHealth());
+            g.fill(mx + 3, y + 25, mx + 21, y + 27, 0xA0070D10);
+            g.fill(mx + 3, y + 25, mx + 3 + (int) Math.round(18 * hp), y + 26, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
+            if (!m.kin()) g.fill(mx + 18, y + 2, mx + 22, y + 6, 0xFF3C8D93); // companion bead
+            mx += 26;
         }
     }
 

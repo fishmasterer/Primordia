@@ -127,6 +127,8 @@ public final class TribeGameTests {
             helper.assertTrue(helper.getLevel().getEntity(kinId) instanceof CreatureEntity kin && kin.groupOwner().isPresent() && kin.isOwnedBy(p),
                     "The kin belongs to the tribe and answers its chief");
             helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 1_000) == TribeRules.BASE_FOOD_CAP - 50, "Food fills to the cap");
+            var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
+            helper.assertTrue(hud.shown() && hud.population() == 2 && hud.members().size() == 2, "The HUD strip shows the tribe: " + hud);
             cleanUp(helper, now);
             helper.succeed();
         });

@@ -309,6 +309,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeamInfoPayload.TYPE, dev.primordia.neoforge.network.TeamInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teamInfo(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TribeHudPayload.TYPE, dev.primordia.neoforge.network.TribeHudPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tribeHud(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TotemActionPayload.TYPE, dev.primordia.neoforge.network.TotemActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
