@@ -40,6 +40,8 @@ public class HerdNestBlockEntity extends BlockEntity {
     private String species = "", speciesName = "", biome = "";
     private int index = -1;
     private long lastLaid = Long.MIN_VALUE / 2;
+    /** Whether the nest's first herd has been raised. Until then it was an empty nest (0.16.0 playtest). */
+    private boolean settled;
     /** When each egg in the nest was laid, oldest first. */
     private final List<Long> eggs = new java.util.ArrayList<>();
     private final Set<UUID> discovered = new HashSet<>();
@@ -81,12 +83,27 @@ public class HerdNestBlockEntity extends BlockEntity {
     /** One nest update now, for game tests. */
     public void tickForTest(ServerLevel level) { tick(level); }
 
+    /** For game tests of a nest whose first herd has already been raised (and has since gone). */
+    public void settleForTest() { settled = true; }
+
     void tick(ServerLevel level) {
         List<ServerPlayer> near = level.getPlayers(p -> !p.isSpectator()
                 && p.distanceToSqr(worldPosition.getCenter()) <= HerdNestRules.ACTIVE_RANGE * HerdNestRules.ACTIVE_RANGE);
         if (near.isEmpty()) return;
         resolve(level);
         List<CreatureEntity> members = HerdNests.members(level, worldPosition);
+        if (!settled) {
+            // A nest is found with its herd already living there, as a village has its villagers: eggs only top it
+            // up later. Before 0.16.2 the herd came from eggs alone, so a new nest stood empty for minutes.
+            members = new java.util.ArrayList<>(members);
+            while (members.size() + eggs.size() < HerdNestRules.HERD_SIZE) {
+                CreatureEntity c = raise(level);
+                if (c == null) break;
+                members.add(c);
+            }
+            settled = true;
+            setChanged();
+        }
         long now = WorldClock.now(level.getServer());
         boolean emptied = near.stream().allMatch(p -> LoopGoals.bond(p, species) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED);
         if (HerdNestRules.shouldLay(members.size(), eggs.size(), lastLaid, now, emptied)) lay(now);
@@ -215,6 +232,7 @@ public class HerdNestBlockEntity extends BlockEntity {
         tag.putString("Biome", biome);
         tag.putInt("Index", index);
         tag.putLong("LastLaid", lastLaid);
+        tag.putBoolean("Settled", settled);
         tag.putLongArray("Eggs", eggs.stream().mapToLong(Long::longValue).toArray());
         ListTag found = new ListTag();
         for (UUID u : discovered) found.add(StringTag.valueOf(u.toString()));
@@ -229,6 +247,7 @@ public class HerdNestBlockEntity extends BlockEntity {
         biome = tag.getString("Biome");
         index = tag.contains("Index") ? tag.getInt("Index") : -1;
         if (tag.contains("LastLaid")) lastLaid = tag.getLong("LastLaid");
+        settled = tag.getBoolean("Settled");
         eggs.clear();
         for (long t : tag.getLongArray("Eggs")) eggs.add(t);
         discovered.clear();

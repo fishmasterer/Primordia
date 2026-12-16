@@ -64,6 +64,44 @@ public final class WorkGoals {
         return c.position().distanceTo(Vec3.atCenterOf(pos));
     }
 
+    /** Reach is measured from the eyes, as a player's is, so a builder on the ground reaches a wall's upper layers. */
+    static double reachTo(CreatureEntity c, BlockPos pos) {
+        return c.getEyePosition().distanceTo(Vec3.atCenterOf(pos));
+    }
+
+    /**
+     * Where a builder stands to place {@code target}: the nearest spot with ground under it and room for its body,
+     * from which the block is within reach and which is not the block itself. Upper layers are built from the
+     * ground beside the wall (or the floor inside) instead of by climbing onto the layer below. Null if none.
+     */
+    static BlockPos standFor(ServerLevel level, CreatureEntity c, BlockPos target) {
+        int h = Math.max(1, (int) Math.ceil(c.getBbHeight()));
+        double eye = c.getEyeHeight();
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        Vec3 aim = Vec3.atCenterOf(target);
+        for (int dy = -6; dy <= 1; dy++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                for (int dz = -4; dz <= 4; dz++) {
+                    if (dx == 0 && dz == 0) continue;
+                    BlockPos feet = target.offset(dx, dy, dz);
+                    if (new Vec3(feet.getX() + 0.5, feet.getY() + eye, feet.getZ() + 0.5).distanceTo(aim) > JobRules.REACH) continue;
+                    if (!level.isLoaded(feet) || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) continue;
+                    boolean room = true;
+                    for (int i = 0; i < h && room; i++) {
+                        BlockPos b = feet.above(i);
+                        room = !b.equals(target) && level.getBlockState(b).getCollisionShape(level, b).isEmpty()
+                                && level.getFluidState(b).isEmpty();
+                    }
+                    if (!room) continue;
+                    double d = feet.distToCenterSqr(c.position());
+                    if (d < bestD) { bestD = d; best = feet; }
+                }
+            }
+        }
+        return best;
+    }
+
     // ---- builder -------------------------------------------------------------------------------------------
 
     /** May this creature build for the order's owner? Same owner, or allied (team, species, settlement). */
@@ -80,7 +118,7 @@ public final class WorkGoals {
         private WorkOrder order;
         private Blueprint blueprint;
         private int index = -1;
-        private BlockPos target;
+        private BlockPos target, stand;
         private int cooldown, stuck, recheck;
         private int ticksPerBlock = 20;
 
@@ -155,19 +193,24 @@ public final class WorkGoals {
                 }
                 index = next.get();
                 target = Building.posOf(order, steps.get(index));
+                stand = standFor(level, c, target);
                 stuck = 0;
             }
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
-            double d = distTo(c, target);
-            boolean inReach = d <= JobRules.REACH || stuck > JobRules.STUCK_TICKS && d <= JobRules.FAR_REACH;
+            double d = reachTo(c, target);
+            // Never build a block into its own body: it steps aside first (0.16.2: it used to climb onto the
+            // last layer, wall itself in and stall on the next).
+            boolean inside = c.getBoundingBox().intersects(new net.minecraft.world.phys.AABB(target));
+            boolean inReach = (!inside || stuck > JobRules.STUCK_TICKS) && (d <= JobRules.REACH || stuck > JobRules.STUCK_TICKS && d <= JobRules.FAR_REACH);
             // At the block it chops and pecks away in rhythm; walking between blocks it moves freely.
             c.setActivity(inReach ? dev.primordia.core.anim.Activity.WORK : dev.primordia.core.anim.Activity.NONE);
             if (!inReach) {
-                walkTo(c, target, JobRules.REACH);
+                walkTo(c, stand != null ? stand : target, JobRules.REACH);
                 if (++stuck > JobRules.STUCK_TICKS * 2) {
-                    // Still can't get there: hop onto the site, as a villager would step through.
-                    BlockPos stand = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, target);
-                    c.teleportTo(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5);
+                    // Still can't get there: hop to a spot it can build from, as a villager would step through.
+                    BlockPos to = stand != null ? stand
+                            : level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, target);
+                    c.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                     stuck = 0;
                 }
                 return;

@@ -312,19 +312,21 @@ public class TotemScreen extends Screen {
         if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
         int y = top;
         for (var r : tabs.rivals()) {
-            T.card(g, x, y, w, 40);
+            T.card(g, x, y, w, 52);
             g.fill(x + 6, y + 6, x + 12, y + 12, 0xFF000000 | r.colour());
             g.drawString(font, Tidepool.fit(font, r.name(), 150), x + 16, y + 5, T.cardText(), false);
             int mood = switch (r.mood()) { case "friendly" -> Tidepool.GOOD; case "hostile" -> Tidepool.BAD; default -> Tidepool.SAND; };
             T.chip(g, font, x + w - 70, y + 3, Tidepool.tr(r.won() ? "tribe.rival_won" : "tribe.mood." + r.mood()), r.won() ? Tidepool.DNA : mood);
             String trait = r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden());
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_line", r.members(), trait), w - 90), x + 6, y + 16, T.cardMuted(), false);
+            // Where its camp is from here: coordinates, distance and direction.
+            if (!r.where().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_where", r.where()), w - 12), x + 6, y + 27, T.cardText(), false);
             if (!r.route().isEmpty() && r.target() > 0) {
-                g.drawString(font, Tidepool.tr("tribe.route." + r.route()), x + 6, y + 28, T.cardText(), false);
-                T.bar(g, x + 60, y + 29, w - 70, (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
+                g.drawString(font, Tidepool.tr("tribe.route." + r.route()), x + 6, y + 39, T.cardText(), false);
+                T.bar(g, x + 60, y + 40, w - 70, (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
             }
-            y += 44;
-            if (y + 40 > f.bottom() - 28) break;
+            y += 56;
+            if (y + 52 > f.bottom() - 28) break;
         }
         g.drawString(font, Tidepool.tr("tribe.rivals_won", tabs.won(), tabs.total()), x, f.bottom() - 26, T.text(), false);
     }

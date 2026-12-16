@@ -87,6 +87,8 @@ public final class HerdNests {
     // ---- using a herd nest ----------------------------------------------------------------------------------
 
     /** Right-click on a herd nest: who lives here and how they see you. */
+    private static final java.util.Map<java.util.UUID, Long> lastLook = new java.util.concurrent.ConcurrentHashMap<>();
+
     public static void use(ServerPlayer p, HerdNestBlockEntity nest) {
         if (!(nest.getLevel() instanceof ServerLevel level)) return;
         nest.resolve(level);
@@ -99,6 +101,11 @@ public final class HerdNests {
             eatEgg(p, nest, level);
             return;
         }
+        // Holding use repeats it every few ticks, which printed this twice (0.16.0 playtest): once per 2 seconds.
+        long now = level.getGameTime();
+        Long last = lastLook.get(p.getUUID());
+        if (last != null && now - last < 40 && now >= last) return;
+        lastLook.put(p.getUUID(), now);
         Welcome w = welcome(p, nest.species());
         Reputation.Band band = Relations.band(p, nest.species());
         CreatureGoals.Bond bond = LoopGoals.bond(p, nest.species());

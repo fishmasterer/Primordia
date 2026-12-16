@@ -221,6 +221,10 @@ public final class TribeRoles {
         List<RoleAssignment.Member> members = new ArrayList<>();
         for (TribeMember m : t.members()) {
             if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
+            if (c.isBaby()) { // hatchlings play by the Totem until they grow up
+                applyJob(c, Roles.IDLE, Tribes.totemPos(t));
+                continue;
+            }
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
             members.add(new RoleAssignment.Member(m.id(), m.role(), withTools(RoleSkills.skills(weights(), f), w), RoleSkills.hasArms(f), m.kin()));

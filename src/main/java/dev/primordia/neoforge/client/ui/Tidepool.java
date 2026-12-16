@@ -91,7 +91,12 @@ public final class Tidepool {
 
     /** Dims and vignettes everything behind a framed screen. Call first in render, instead of the blurred background. */
     public static void scrim(GuiGraphics g, int w, int h) {
+        // blitSprite draws without blending, so the scrim's see-through middle came out opaque and every menu
+        // blacked out the world (0.16.0 playtest). With blending it is a vignette, darker only at the edges.
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
         g.blitSprite(sprite("scrim"), 0, 0, w, h);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
     }
 
     /** The main panel: sea-stone, gilded trim, rivets in the corners (min 16 x 16). */

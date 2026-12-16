@@ -45,6 +45,7 @@
   "primordia.ui.tribe.mood.wary": "Wary",
   "primordia.ui.tribe.mood.hostile": "Hostile",
   "primordia.ui.tribe.rival_line": "%s members, %s",
+  "primordia.ui.tribe.rival_where": "Camp: %s",
   "primordia.ui.tribe.route.raid": "Raid",
   "primordia.ui.tribe.route.trade": "Trade",
   "primordia.ui.tribe.route.trials": "Trials",

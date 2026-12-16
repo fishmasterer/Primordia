@@ -80,6 +80,17 @@ public final class TribeGameTests {
         }
     }
 
+    /** Other tests' claims can land near this one's Totem as the test grid shifts; free the land first. */
+    private static void freeLand(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(TOTEM);
+        var dim = helper.getLevel().dimension();
+        for (int dx = -48; dx <= 48; dx += 16) for (int dz = -48; dz <= 48; dz += 16) {
+            BlockPos b = at.offset(dx, 0, dz);
+            Claims.ownerAt(helper.getLevel().getServer(), dim, b)
+                    .ifPresent(o -> Claims.unclaim(helper.getLevel().getServer(), Claims.chunk(dim, b), o));
+        }
+    }
+
     /** Tribes and their land outlive a test, so each test cleans up after itself. */
     private static void cleanUp(GameTestHelper helper, Tribe t) {
         var server = helper.getLevel().getServer();
@@ -88,7 +99,7 @@ public final class TribeGameTests {
     }
 
     /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */
-    @GameTest(template = "floor", batch = "tribe_found")
+    @GameTest(template = "floor", batch = "skip_tribe")
     public static void skipToTribeMakesAPlayerReady(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
@@ -98,6 +109,7 @@ public final class TribeGameTests {
         helper.assertTrue(Evolution.get(p).dna() >= TribeRules.FOUNDING_DNA, "Enough DNA to found");
         helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get())), "Has a Totem");
         helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.NEST_ITEM.get())), "Has a Nest");
+        Claims.releaseAll(p.server, dev.primordia.core.claim.Claimant.player(p.getUUID()));
         helper.succeed();
     }
 
@@ -112,7 +124,8 @@ public final class TribeGameTests {
         helper.assertTrue(Stages.readyToEnter(p) && Stages.current(p).equals(Stage.CREATURE), "Ready, but still a creature");
         TotemBlockEntity t = totem(helper, p);
         int dna = Evolution.get(p).dna();
-        ownNestsAround(helper, p); // other tests' Nests can be left nearby
+        ownNestsAround(helper, p);
+        freeLand(helper); // other tests' Nests can be left nearby
 
         helper.assertTrue(Tribes.foundingRefusal(p, t).isEmpty(), "Every rule met: " + Tribes.foundingRefusal(p, t));
         Optional<Tribe> founded = Tribes.found(p, t, "Test Tribe");
@@ -174,6 +187,7 @@ public final class TribeGameTests {
         ServerPlayer p = player(helper, true);
         TotemBlockEntity t = totem(helper, p);
         ownNestsAround(helper, p);
+        freeLand(helper);
         helper.assertTrue(Tribes.foundingRefusal(p, t).isEmpty(), "Every rule met: " + Tribes.foundingRefusal(p, t));
         Tribe tribe = Tribes.found(p, t, null).orElseThrow();
         var server = p.server;
@@ -197,6 +211,7 @@ public final class TribeGameTests {
         ServerPlayer p = player(helper, true);
         TotemBlockEntity t = totem(helper, p);
         ownNestsAround(helper, p);
+        freeLand(helper);
         BlockPos at = helper.absolutePos(TOTEM);
         Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.FOUND, "Mossback\u00a7c Tribe");
         Tribe tribe = Tribes.ledBy(p).orElseThrow();
@@ -221,6 +236,7 @@ public final class TribeGameTests {
         ServerPlayer p = player(helper, true);
         TotemBlockEntity t = totem(helper, p);
         ownNestsAround(helper, p);
+        freeLand(helper);
         Tribe tribe = Tribes.found(p, t, null).orElseThrow();
         // A hopper on top of the Totem's upper half, holding bread and planks.
         helper.setBlock(TOTEM.above(2), Blocks.HOPPER);
@@ -247,6 +263,7 @@ public final class TribeGameTests {
         pet.tame(p);
         TotemBlockEntity t = totem(helper, p);
         ownNestsAround(helper, p);
+        freeLand(helper);
         Tribe tribe = Tribes.found(p, t, "Short Lived").orElseThrow();
         helper.assertTrue(tribe.has(pet.getUUID()), "The pet joined");
         Evolution.set(p, Evolution.get(p).withDna(TribeRules.FOUNDING_DNA + 10));
@@ -275,6 +292,7 @@ public final class TribeGameTests {
         ServerPlayer p = player(helper, true);
         TotemBlockEntity t = totem(helper, p);
         ownNestsAround(helper, p);
+        freeLand(helper);
         Tribe tribe = Tribes.found(p, t, "Tab Tribe").orElseThrow();
         var tabs = Tribes.tabs(p, tribe);
         helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");

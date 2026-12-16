@@ -157,27 +157,11 @@ public final class Raids {
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
         active.put(owner.getUUID(), r);
-        owner.sendSystemMessage(Component.literal(name + " raiders are coming for the food at your home Nest " + where(owner, nest.getBlockPos(), level) + "! ").withStyle(ChatFormatting.RED)
+        owner.sendSystemMessage(Component.literal(name + " raiders are coming for the food at your home Nest " + dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ()) + "! ").withStyle(ChatFormatting.RED)
                 .append(Component.literal("Drive them off, or impress their leader, within " + warningTicks / 20 + " s.")
                         .withStyle(ChatFormatting.GRAY)));
         owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.8f, 1.3f);
         return r;
-    }
-
-    /**
-     * Which Nest, for players with more than one (a migration trail leaves Nests behind): its position, and its
-     * distance and direction from the player when it isn't right here.
-     */
-    static String where(ServerPlayer p, net.minecraft.core.BlockPos pos, Level nestLevel) {
-        String at = "(" + pos.getX() + ", " + pos.getY() + ", " + pos.getZ() + ")";
-        if (nestLevel == null || p.level() != nestLevel) return at;
-        double dx = pos.getX() + 0.5 - p.getX(), dz = pos.getZ() + 0.5 - p.getZ();
-        int dist = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
-        if (dist < 8) return at;
-        String[] dirs = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
-        double deg = Math.toDegrees(Math.atan2(-dx, dz)); // 0 = south (+z), 90 = west, as Minecraft's yaw
-        String dir = dirs[(int) Math.floorMod(Math.round(deg / 45.0), 8)];
-        return at + ", " + dist + " blocks " + dir;
     }
 
     public static void tickAll(MinecraftServer server) {
