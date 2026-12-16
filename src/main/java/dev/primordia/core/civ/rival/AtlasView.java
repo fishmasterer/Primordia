@@ -96,7 +96,10 @@ public final class AtlasView {
     static String tradeLine(Map<String, Integer> p) {
         if (p.getOrDefault(TradeRoute.OPEN, 0) <= 0) return "Trade: no route yet (sneak-use its market keeper to open one)";
         TradeRoute.Grade g = TradeRoute.Grade.of(p.getOrDefault(TradeRoute.GRADE, 0));
-        return "Trade: a " + g.displayName.toLowerCase() + " (" + g.perDay + " a day), " + p.getOrDefault(TradeRoute.DELIVERIES, 0) + " deliveries made";
+        int done = Integer.bitCount(p.getOrDefault(TradeContracts.DONE, 0));
+        String contract = p.getOrDefault(TradeContracts.TIER, 0) > 0 ? ", a contract on offer" : "";
+        return "Trade: a " + g.displayName.toLowerCase() + " (" + g.perDay + " a day), " + p.getOrDefault(TradeRoute.DELIVERIES, 0)
+                + " deliveries made, " + done + "/3 contracts kept" + contract + (done == 3 ? ", buyout on offer" : "");
     }
 
     static String summary(Map<String, Integer> p) {

@@ -480,4 +480,46 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_trade_deals", timeoutTicks = 200)
+    public static void tradeContractsLeadToABuyout(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(city);
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 200));
+        dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId);
+        dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 0, 100); // a rail: 3 a day
+
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, cityId, town.id(), 30, "test");
+        dev.primordia.neoforge.civ.rival.TradeDeals.dayPass(server, town);
+        var c1 = dev.primordia.neoforge.civ.rival.TradeDeals.current(server, cityId, town.id()).orElseThrow();
+        helper.assertTrue(c1.tier() == 1 && c1.item().equals("minecraft:wheat") && c1.need() == 48, "At 25: a bulk order of wheat");
+        for (int k = 0; k < 3; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.done(server, cityId, town.id(), 1)
+                && dev.primordia.neoforge.civ.rival.TradeDeals.current(server, cityId, town.id()).isEmpty(), "Three crates keep it");
+
+        // Tiers 2 and 3 kept the same way; then the buyout.
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, cityId, town.id(), "trade", dev.primordia.core.civ.rival.TradeContracts.DONE, 7);
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, cityId, town.id(), "trade", dev.primordia.core.civ.rival.TradeContracts.ON_TIME, 3);
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, cityId, town.id(), 80, "test");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeDeals.buyout(p, city, town), "Not at this relation");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, cityId, town.id(), 70, "test");
+        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+        long price = dev.primordia.core.civ.rival.TradeContracts.price(city.level(), 3);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.buyout(p, city, town), "Signed");
+        var s = data.existing(cityId, town.id()).orElseThrow();
+        helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.PARTNER).orElse(false), "It joins as a Partner");
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - price, "For its price, less 30%");
+
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

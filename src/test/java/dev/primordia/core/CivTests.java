@@ -26,6 +26,7 @@ public final class CivTests {
         rivalCityLayout();
         atlasView();
         tradeRoute();
+        tradeContracts();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -452,6 +453,36 @@ public final class CivTests {
             }
         }
         check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
+    }
+
+    static void tradeContracts() {
+        check("no contract below 25", TradeContracts.due(24, 0, false, 5, 0).isEmpty());
+        check("tier 1 at 25, then 2 at 50, then 3 at 75", TradeContracts.due(30, 0, false, 5, 0).orElseThrow() == 1
+                && TradeContracts.due(60, TradeContracts.bit(1), false, 5, 0).orElseThrow() == 2
+                && TradeContracts.due(80, TradeContracts.bit(1) | TradeContracts.bit(2), false, 5, 0).orElseThrow() == 3);
+        check("the lowest tier not kept comes first", TradeContracts.due(80, TradeContracts.bit(2), false, 5, 0).orElseThrow() == 1);
+        check("one at a time, and a missed one waits", TradeContracts.due(80, 0, true, 5, 0).isEmpty() && TradeContracts.due(80, 0, false, 5, 7).isEmpty());
+        var wants = java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather");
+        var c1 = TradeContracts.offer(1, wants, TradeRoute.Grade.TRAIL, RivalTrait.DEVOUT, 10);
+        check("tier 1: 48 of its first want in 3 days", c1.kind() == TradeContracts.Kind.BULK && c1.item().equals("minecraft:wheat")
+                && c1.need() == 48 && c1.due() == 13);
+        check("48 is three trail days: doable, but not idle", c1.need() == 3 * TradeRoute.CRATE);
+        var c2 = TradeContracts.offer(2, wants, TradeRoute.Grade.TRAIL, RivalTrait.DEVOUT, 10);
+        check("tier 2: raise the road a grade", c2.kind() == TradeContracts.Kind.GRADE && c2.need() == 1 && !c2.met());
+        check("on a rail already, a great order instead", TradeContracts.offer(2, wants, TradeRoute.Grade.RAIL, RivalTrait.DEVOUT, 10).kind() == TradeContracts.Kind.BIG_BULK);
+        check("tier 3: food, materials for Builders and Martial cities",
+                TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.DEVOUT, 10).item().equals("FOOD")
+                        && TradeContracts.offer(3, wants, TradeRoute.Grade.ROAD, RivalTrait.BUILDER, 10).item().equals("MATERIALS"));
+        check("late after its day", !c1.late(13) && c1.late(14));
+        check("the buyout: 20 wealth a level, 10% off per contract on time", TradeContracts.price(3, 0) == 60 && TradeContracts.price(3, 3) == 42);
+        check("the buyout needs the third contract, +50 and 75", TradeContracts.buyoutRefusal(false, 60, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.NOT_OFFERED
+                && TradeContracts.buyoutRefusal(true, 40, 80, 99, 40, false).orElseThrow() == TradeContracts.Refusal.RELATION
+                && TradeContracts.buyoutRefusal(true, 60, 70, 99, 40, false).orElseThrow() == TradeContracts.Refusal.LOYALTY
+                && TradeContracts.buyoutRefusal(true, 60, 80, 30, 40, false).orElseThrow() == TradeContracts.Refusal.WEALTH
+                && TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, false).isEmpty());
+        check("never a city another town holds", TradeContracts.buyoutRefusal(true, 60, 80, 99, 40, true).orElseThrow() == TradeContracts.Refusal.HELD);
+        check("the card line names the job, the time left and the reward",
+                TradeContracts.describe(c1, 11, s -> s.equals("minecraft:wheat") ? "Wheat" : s).equals("A bulk order: 0/48 Wheat, 2 days left. Reward: Trading post: your crews bring back its speciality"));
     }
 
     private static RivalCity city(int level, RivalTrait trait) {

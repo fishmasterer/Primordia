@@ -151,6 +151,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
         if (w.wanted()) RivalCityData.get(server).markWant(cityId, item, WorldClock.day(server));
+        TradeDeals.delivered(server, cityId, town, item);
         return Optional.of(new Delivered(w, gained));
     }
 
@@ -190,6 +191,7 @@ public final class TradeRoutes {
      * the day: a good the city wants first, then any full crate. Returns deliveries made.
      */
     public static int crews(MinecraftServer server, Town town) {
+        TradeDeals.dayPass(server, town);
         RivalCityData data = RivalCityData.get(server);
         List<Container> stores = marketStores(server, town);
         if (stores.isEmpty()) return 0;
@@ -204,6 +206,7 @@ public final class TradeRoutes {
                 take(stores, item.get(), TradeRoute.CRATE);
                 made++;
             }
+            TradeDeals.tradingPost(server, c.get(), town, stores);
         }
         return made;
     }
@@ -302,6 +305,7 @@ public final class TradeRoutes {
         String name = RivalCityData.get(p.server).get(cityId).map(RivalCity::name).orElse("the city");
         if (g.get().ordinal() > now) {
             put(p.server, cityId, town.id(), TradeRoute.GRADE, g.get().ordinal());
+            TradeDeals.graded(p.server, cityId, town, g.get().ordinal());
             p.sendSystemMessage(Component.literal("Your route to " + name + " is a " + g.get().displayName.toLowerCase() + " now: "
                     + g.get().perDay + " deliveries a day.").withStyle(ChatFormatting.GOLD));
         } else if (g.get().ordinal() < TradeRoute.Grade.RAIL.ordinal() && now <= g.get().ordinal()) {
