@@ -33,11 +33,16 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The Goal Scent (0.17.2): the Migration Scent's compass, kept for good, that leads to the place of your current
- * goal. The goal line said what to do but never where ("Meet a wild species", "Dig fossils"); Spore is weak here
- * too. Every two seconds it points at the first goal on the tracker that has a place: your Nest, the nearest
- * creature of the species you are working on, a species you haven't met, a herd alpha, a fossil, or the apex lair.
- * With no such goal it spins. It is given on reaching the creature stage, and again at your Nest if lost.
+ * The Goal Scent: a pouch of musk you sniff for a rough sense of where your current goal lies. In 0.17.2 it was a
+ * glowing lodestone compass that always pointed at the exact spot, which playtesting found too much handholding.
+ * Since 0.17.5 it is a plain item you choose to use: a sniff gives only a rough direction relative to you
+ * ("ahead and to your left") and a rough distance ("a way off"), with a short drift of scent that way, and then
+ * your nose needs a rest. That is closer to Spore's own sniff, and to Breath of the Wild's sensor, which only says
+ * whether you are facing the right way. The goal line works without it.
+ *
+ * <p>It leads to the first goal on the tracker that has a place: your Nest, the species you are working on, a
+ * species you haven't met, a herd alpha, a fossil, or the apex lair. It is given on reaching the creature stage,
+ * and again at your Nest if lost.
  */
 public final class GoalScent {
     private GoalScent() {}
@@ -55,40 +60,29 @@ public final class GoalScent {
     public record Target(BlockPos pos, String what) {}
 
     public static ItemStack create() {
-        ItemStack s = new ItemStack(Items.COMPASS);
-        s.set(DataComponents.CUSTOM_NAME, Component.literal("Goal Scent").withStyle(ChatFormatting.AQUA));
-        s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.empty(), false));
-        CompoundTag tag = new CompoundTag();
-        tag.putBoolean(TAG, true);
-        s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        lore(s, "nothing yet");
-        return s;
+        return new ItemStack(Primordia.GOAL_SCENT.get());
     }
 
     public static boolean is(ItemStack s) {
+        return s.is(Primordia.GOAL_SCENT.get());
+    }
+
+    /** The 0.17.2 compass, recognised so it can be swapped for the pouch. */
+    static boolean isOldCompass(ItemStack s) {
         CustomData d = s.get(DataComponents.CUSTOM_DATA);
         return d != null && d.copyTag().getBoolean(TAG);
     }
 
-    static void lore(ItemStack s, String what) {
-        s.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("Leads to: " + what).withStyle(ChatFormatting.GRAY),
-                Component.literal("Follows the goal at the top of your screen.").withStyle(ChatFormatting.DARK_GRAY))));
-    }
-
-    /** Every two seconds: hand one over if needed, then point every scent you carry at the current goal. */
+    /** Every two seconds: swap an old compass for the pouch, and hand one over if needed. */
     public static void tick(ServerPlayer p) {
         if (!LoopGoals.inCreatureStage(p) || !dev.primordia.neoforge.form.Forms.isEvolved(p)) return;
         var inv = p.getInventory();
         boolean has = false;
-        for (int i = 0; i < inv.getContainerSize() && !has; i++) has = is(inv.getItem(i));
-        if (!has) has = maybeGive(p);
-        if (!has) return;
-        Target t = target(p);
         for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (is(s)) point(s, p.serverLevel(), t);
+            if (isOldCompass(inv.getItem(i))) inv.setItem(i, create());
+            has |= is(inv.getItem(i));
         }
+        if (!has) maybeGive(p);
     }
 
     /** The first one comes on its own; a lost one is replaced when you are back at your Nest. */
@@ -104,24 +98,68 @@ public final class GoalScent {
         if (!p.getInventory().add(s)) return false;
         data.putBoolean(GIVEN, true);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
-        if (first) p.sendSystemMessage(Component.literal("You catch a Goal Scent. ").withStyle(ChatFormatting.AQUA)
-                .append(Component.literal("Hold it to see which way your next goal lies. If you lose it, your Nest gives you another.")
+        if (first) p.sendSystemMessage(Component.literal("You find a Goal Scent. ").withStyle(ChatFormatting.GREEN)
+                .append(Component.literal("Use it to sniff out roughly where your next goal lies. If you lose it, your Nest gives you another.")
                         .withStyle(ChatFormatting.GRAY)));
         return true;
     }
 
-    /** Updates one scent, only touching the item when its target really changed (so it doesn't resync for nothing). */
-    public static void point(ItemStack s, ServerLevel level, Target t) {
-        Optional<GlobalPos> want = t == null ? Optional.empty() : Optional.of(GlobalPos.of(level.dimension(), t.pos()));
-        LodestoneTracker now = s.get(DataComponents.LODESTONE_TRACKER);
-        boolean moved = now == null || now.target().isPresent() != want.isPresent()
-                || (want.isPresent() && (!now.target().get().dimension().equals(want.get().dimension())
-                || now.target().get().pos().distSqr(want.get().pos()) > 4));
-        if (moved) s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(want, false));
-        String what = t == null ? "nothing yet" : t.what();
-        ItemLore lore = s.get(DataComponents.LORE);
-        String had = lore == null || lore.lines().isEmpty() ? "" : lore.lines().get(0).getString();
-        if (!had.equals("Leads to: " + what)) lore(s, what);
+    /** Ticks between sniffs (30 seconds). */
+    public static final int COOLDOWN = 30 * 20;
+    /** Distances, in blocks, for "close by" and "a way off"; beyond is "far off". */
+    static final double NEAR = 32, MID = 128;
+    /** The drift of scent strays up to this many degrees either side of the true way. */
+    static final float SPREAD = 20;
+
+    /** One sniff: a rough direction and distance in words, and a drift of scent roughly that way. */
+    public static void sniff(ServerPlayer p) {
+        if (!LoopGoals.inCreatureStage(p) || !dev.primordia.neoforge.form.Forms.isEvolved(p)) {
+            p.displayClientMessage(Component.literal("You can't make anything out yet."), true);
+            return;
+        }
+        p.getCooldowns().addCooldown(Primordia.GOAL_SCENT.get(), COOLDOWN);
+        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.FOX_SNIFF, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+        Target t = target(p);
+        if (t == null) {
+            p.displayClientMessage(Component.literal("You sniff, but nothing stands out.").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        double dx = t.pos().getX() + 0.5 - p.getX(), dz = t.pos().getZ() + 0.5 - p.getZ();
+        double dist = Math.sqrt(dx * dx + dz * dz);
+        String where = dist < 6 ? "right here" : words(bearing(p.getYRot(), dx, dz)) + ", " + (dist < NEAR ? "close by" : dist < MID ? "a way off" : "far off");
+        p.displayClientMessage(Component.literal("You smell " + t.what() + ": " + where + ".").withStyle(ChatFormatting.GREEN), true);
+        if (dist >= 6) drift(p, Math.atan2(dz, dx) + Math.toRadians((p.getRandom().nextFloat() * 2 - 1) * SPREAD));
+    }
+
+    /** Where a target is relative to where you face, in degrees: 0 ahead, 90 right, 180 behind, -90 left. */
+    public static double bearing(float yRot, double dx, double dz) {
+        double toTarget = Math.toDegrees(Math.atan2(-dx, dz)); // Minecraft yaw: 0 faces +z, 90 faces -x
+        return net.minecraft.util.Mth.wrapDegrees(toTarget - yRot);
+    }
+
+    /** Eight rough sectors in plain words. */
+    public static String words(double rel) {
+        int sector = Math.floorMod((int) Math.floor((rel + 22.5) / 45.0), 8);
+        return switch (sector) {
+            case 0 -> "ahead";
+            case 1 -> "ahead and to your right";
+            case 2 -> "to your right";
+            case 3 -> "behind you, to the right";
+            case 4 -> "behind you";
+            case 5 -> "behind you, to the left";
+            case 6 -> "to your left";
+            default -> "ahead and to your left";
+        };
+    }
+
+    /** A short, faint trail of spores drifting off along {@code angle} (radians, in the x-z plane), seen only by you. */
+    static void drift(ServerPlayer p, double angle) {
+        double cx = Math.cos(angle), cz = Math.sin(angle);
+        for (int i = 1; i <= 6; i++) {
+            double d = 1.2 + i * 0.7;
+            p.serverLevel().sendParticles(p, net.minecraft.core.particles.ParticleTypes.SPORE_BLOSSOM_AIR, false,
+                    p.getX() + cx * d, p.getEyeY() - 0.3 + i * 0.05, p.getZ() + cz * d, 2, 0.08, 0.05, 0.08, 0);
+        }
     }
 
     /** The place of the first goal on the tracker that has one and can be found now, or null. */

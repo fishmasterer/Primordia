@@ -150,26 +150,31 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
-    /** 0.17.2: a creature gets one Goal Scent, which spins with no place to go and turns to a target once it has one. */
+    /** 0.17.5: a creature gets one plain Goal Scent pouch; an old 0.17.2 compass is swapped for it; sniffs are rough. */
     @GameTest(template = "floor", batch = "loop")
-    public static void goalScentIsGivenOnceAndPoints(GameTestHelper helper) {
+    public static void goalScentIsGivenOnceAndRough(GameTestHelper helper) {
         ServerPlayer p = creature(helper);
+        var old = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean(dev.primordia.neoforge.progress.GoalScent.TAG, true);
+        old.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        p.getInventory().add(old);
         dev.primordia.neoforge.progress.GoalScent.tick(p);
         dev.primordia.neoforge.progress.GoalScent.tick(p);
-        int scents = 0;
-        net.minecraft.world.item.ItemStack scent = net.minecraft.world.item.ItemStack.EMPTY;
+        int scents = 0, compasses = 0;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             var s = p.getInventory().getItem(i);
-            if (dev.primordia.neoforge.progress.GoalScent.is(s)) { scents++; scent = s; }
+            if (dev.primordia.neoforge.progress.GoalScent.is(s)) scents++;
+            if (s.is(net.minecraft.world.item.Items.COMPASS)) compasses++;
         }
-        helper.assertTrue(scents == 1, "One Goal Scent: " + scents);
-        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
-        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), new dev.primordia.neoforge.progress.GoalScent.Target(at, "a buried fossil"));
-        var tracker = scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
-        helper.assertTrue(tracker != null && tracker.target().isPresent() && tracker.target().get().pos().equals(at), "Points at the target");
-        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LORE).lines().get(0).getString().equals("Leads to: a buried fossil"), "Lore names it");
-        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), null);
-        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().isEmpty(), "Spins with no target");
+        helper.assertTrue(scents == 1 && compasses == 0, "One pouch, the old compass swapped: " + scents + ", " + compasses);
+        helper.assertTrue(!new net.minecraft.world.item.ItemStack(Primordia.GOAL_SCENT.get()).hasFoil(), "No glint");
+        var GS = dev.primordia.neoforge.progress.GoalScent.class;
+        helper.assertTrue(GS != null && dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, 0, 10)).equals("ahead"), "+z is ahead at yaw 0");
+        helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, -10, 0)).equals("to your right"), "-x is right at yaw 0");
+        helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, 0, -10)).equals("behind you"), "-z is behind");
+        dev.primordia.neoforge.progress.GoalScent.sniff(p);
+        helper.assertTrue(p.getCooldowns().isOnCooldown(Primordia.GOAL_SCENT.get()), "A sniff needs a rest after");
         helper.succeed();
     }
 
