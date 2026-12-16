@@ -1717,4 +1717,56 @@ public final class CreatureGameTests {
         helper.assertTrue(held > 0 && held < 40, "Devoted should sometimes hold on, held " + held + "/40");
         helper.succeed();
     }
+
+    // ---- 0.16.5: stuck in a hole ------------------------------------------------------------------------------
+
+    /** A stone ring two blocks high around a 3x3 floor at x 1..3, z 2..4: a pit the pathfinder can't climb out of. */
+    private static void pit(GameTestHelper helper) {
+        clearArena(helper);
+        for (int x = 0; x <= 4; x++) for (int z = 1; z <= 5; z++) for (int y = 1; y <= 2; y++)
+            if (x == 0 || x == 4 || z == 1 || z == 5) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 300)
+    public static void ownedCreatureClimbsOutOfAPit(GameTestHelper helper) {
+        pit(helper);
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(6.5, 1, 3.5)));
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 3));
+        c.tame(owner);
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        BlockPos target = helper.absolutePos(new BlockPos(6, 1, 3));
+        // Stands in for a tribe job walking it somewhere outside the pit.
+        helper.onEachTick(() -> {
+            if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+        });
+        helper.succeedWhen(() -> {
+            BlockPos at = helper.relativePos(c.blockPosition());
+            helper.assertTrue(at.getX() > 4 || at.getY() > 2, "Still in the pit at " + at);
+        });
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void creatureOnOpenGroundIsNotMovedWhenItCannotReachSomething(GameTestHelper helper) {
+        clearArena(helper);
+        // The target is sealed in stone: no path, but the creature is free to walk about, so it stays put.
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.tame(owner);
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        c.setOrderedToSit(false);
+        BlockPos target = helper.absolutePos(new BlockPos(3, -3, 3));
+        int[] jumps = {0};
+        net.minecraft.world.phys.Vec3[] last = {c.position()};
+        helper.onEachTick(() -> {
+            if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
+            if (c.position().distanceTo(last[0]) > 1.5) jumps[0]++;
+            last[0] = c.position();
+        });
+        helper.runAfterDelay(150, () -> {
+            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground");
+            helper.succeed();
+        });
+    }
 }
