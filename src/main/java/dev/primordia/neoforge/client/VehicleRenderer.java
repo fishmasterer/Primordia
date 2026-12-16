@@ -47,21 +47,31 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         boolean moving = v.getDeltaMovement().horizontalDistanceSqr() > 1e-4 || v.walkDist != v.walkDistO;
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);
         if (v.sinceThrow > 20) arm = Math.max(0, 1 - (v.sinceThrow - 20 + partial) / 40.0);
+        if (v.design().has(dev.primordia.core.civ.vehicle.VehiclePart.RAM)) arm = v.sinceRam < 20 ? (v.sinceRam + partial) / 20.0 : 0;
         int overlay = OverlayTexture.pack(0, OverlayTexture.v(v.hurtTime > 0));
-        drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay);
+        drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay, t);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
     }
 
     /** Draws a design's boxes; the Workshop's preview uses this too. */
     public static void drawAll(dev.primordia.core.civ.vehicle.VehicleDesign d, java.util.List<VehicleMesh.Piece> pieces, PoseStack pose,
-                               MultiBufferSource buffers, int light, int overlay) {
+                               MultiBufferSource buffers, int light, int overlay, double t) {
         var last = pose.last();
         for (VehicleMesh.Piece p : pieces) {
             boolean glow = p.role() == VehicleMesh.Role.GLOW;
             VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(p.role())));
-            drawBox(vc, last, p, colour(d, p.role()), glow ? LightTexture.FULL_BRIGHT : light, overlay);
+            drawBox(vc, last, p, glow ? flicker(t, p) : colour(d, p.role()), glow ? LightTexture.FULL_BRIGHT : light, overlay);
         }
+    }
+
+    /** A lantern's flame wavers: two slow waves and a quick one, each lantern out of step with the others. */
+    static int flicker(double t, VehicleMesh.Piece p) {
+        double seed = p.x() * 3.1 + p.z() * 1.7;
+        double k = 0.8 + 0.12 * Math.sin(t * 0.31 + seed) * Math.sin(t * 0.17 + seed * 2) + 0.08 * Math.sin(t * 1.9 + seed);
+        int v = (int) Math.round(255 * Math.max(0.6, Math.min(1.0, k)));
+        int b = (int) Math.round(v * 0.92);
+        return 0xFF000000 | v << 16 | v << 8 | b;
     }
 
     /**
