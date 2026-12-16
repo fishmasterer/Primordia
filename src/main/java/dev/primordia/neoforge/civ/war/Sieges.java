@@ -659,6 +659,7 @@ public final class Sieges {
             loot.append(loot.isEmpty() ? "" : ", ").append(take).append(' ').append(r.name().toLowerCase());
         }
         towns.putLedger(t.id(), ledger);
+        dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
         long online = towns.onlineDays(t.id());
         if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));

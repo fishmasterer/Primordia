@@ -35,7 +35,7 @@ public final class PartDataLoader implements PartLookup {
         loaded.forEach((id, p) -> {
             for (String a : p.abilities())
                 if (!Abilities.REGISTRY.contains(a)) problems.add(id + ": unknown ability " + a + " (kept, but nothing uses it)");
-            if (PartTiers.tierOf(id) > 1) problems.add(id + ": a part file name ending in _t2 or _t3 clashes with tier names");
+            if (PartTiers.tierOf(id) > 1) problems.add(id + ": a part file name ending in _2 or _3 clashes with tier names");
             // "tiers": 3 also makes <id>_t2 and <id>_t3 (PartTiers), drawn with the same model.
             PartTiers.expand(p.toDefinition(id), p.tiers()).forEach((tierId, def) -> {
                 if (defs.containsKey(tierId)) return;

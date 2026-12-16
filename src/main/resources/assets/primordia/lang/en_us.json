@@ -802,5 +802,20 @@
   "primordia.ui.part.tier.3": "%s III",
   "primordia.ui.status.ability.level": "%s, level %s of %s",
   "primordia.tidepool.found_part": "You took a %s from the %s. Use it in the Swim Editor.",
-  "primordia.ui.tribe.hut_page": "%s/%s"
+  "primordia.ui.tribe.hut_page": "%s/%s",
+  "primordia.ui.editor.search": "Search parts",
+  "primordia.ui.editor.no_match": "No parts match.",
+  "primordia.ui.editor.cat.tip": "Click to see the next kind of part.",
+  "primordia.ui.editor.ability.any": "Any ability",
+  "primordia.ui.editor.ability.only": "Gives %s",
+  "primordia.ui.editor.cat.all": "All parts",
+  "primordia.ui.editor.cat.mouths": "Mouths",
+  "primordia.ui.editor.cat.eyes": "Eyes",
+  "primordia.ui.editor.cat.legs": "Legs",
+  "primordia.ui.editor.cat.arms": "Arms",
+  "primordia.ui.editor.cat.wings_fins": "Wings and fins",
+  "primordia.ui.editor.cat.weapons": "Weapons",
+  "primordia.ui.editor.cat.armour": "Armour",
+  "primordia.ui.editor.cat.body": "Body and head",
+  "primordia.ui.editor.cat.senses": "Senses and looks"
 }

@@ -10,8 +10,9 @@ import java.util.Optional;
 /**
  * Part tiers: better versions of a part with the same model, as in Spore, where most parts come in four tiers at
  * rising DNA prices (research/spore-density-check.md, gap 1). A part file with {@code "tiers": 3} also makes
- * {@code <id>_t2} and {@code <id>_t3}. A higher tier has stronger good stats, a stronger display and the same
- * complexity and drawbacks, so it is a pure upgrade that costs more DNA. The tier also sets the level of the
+ * {@code <id>_2} and {@code <id>_3} (with the model {@code <model>_2} and {@code <model>_3} when the art exists).
+ * A higher tier has stronger good stats, a stronger display, one more complexity point per tier (tiers spec) and the
+ * same drawbacks, so it is an upgrade that costs more DNA. The tier also sets the level of the
  * abilities the part grants (see {@link #abilityLevels}).
  *
  * <p>Tiers are found, not bought: finding a part you already own (a fossil, a sample, an alpha's part) refines it
@@ -31,26 +32,22 @@ public final class PartTiers {
     /** An active ability's strength grows by this share per level above 1. */
     public static final double POWER_STEP = 0.2;
 
-    /** "primordia:arm_claw" with tier 2 → "primordia:arm_claw_t2". Tier 1 is the base id. */
+    /** "primordia:arm_claw" with tier 2 → "primordia:arm_claw_2" (the tiers spec's ids). Tier 1 is the base id. */
     public static String id(String base, int tier) {
-        return tier <= 1 ? base : base + "_t" + tier;
+        return tier <= 1 ? base : base + "_" + tier;
     }
 
-    /** The tier a part id names: 2 for "…_t2", 1 for a base part. */
+    /** The tier a part id names: 2 for "…_2", 1 for a base part. */
     public static int tierOf(String id) {
-        int i = id.lastIndexOf("_t");
-        if (i < 0 || i + 2 >= id.length()) return 1;
-        try {
-            int t = Integer.parseInt(id.substring(i + 2));
-            return t >= 2 && t <= MAX ? t : 1;
-        } catch (NumberFormatException e) {
-            return 1;
-        }
+        int i = id.lastIndexOf('_');
+        if (i < 0 || i + 2 != id.length()) return 1;
+        int t = id.charAt(i + 1) - '0';
+        return t >= 2 && t <= MAX ? t : 1;
     }
 
-    /** The tier I id of a part: "primordia:arm_claw_t3" → "primordia:arm_claw". */
+    /** The tier I id of a part: "primordia:arm_claw_3" → "primordia:arm_claw". */
     public static String baseOf(String id) {
-        return tierOf(id) == 1 ? id : id.substring(0, id.lastIndexOf("_t"));
+        return tierOf(id) == 1 ? id : id.substring(0, id.lastIndexOf('_'));
     }
 
     /** The part file's own definition plus one derived definition per tier above I, in tier order. */
@@ -73,7 +70,8 @@ public final class PartTiers {
         PartDisplay display = base.display().isNone() ? base.display()
                 : new PartDisplay(base.display().type(), base.display().power() + (t - 1));
         UnlockRule unlock = new UnlockRule(UnlockRule.Type.REFINE, id(base.id(), t - 1), 0);
-        return new PartDefinition(id(base.id(), t), base.slot(), base.complexity(), cost(base.cost(), t), better,
+        // One complexity point a tier (tiers spec), so the level cap still bites.
+        return new PartDefinition(id(base.id(), t), base.slot(), base.complexity() + (t - 1), cost(base.cost(), t), better,
                 base.abilities(), base.reach(), base.diet(), unlock, display, base.moves(), base.guard());
     }
 
@@ -108,6 +106,16 @@ public final class PartTiers {
     }
 
     /** Roman numeral for a tier: "", "II", "III". */
+    /**
+     * How much bigger a tier looks than tier 1: about a fifth per tier for horns, spikes, quills and tail clubs,
+     * less for wings and fins so the span stays sane. Legs, arms, mouths and the body never grow; they get their
+     * extra pieces from the tier art instead.
+     */
+    public static double lookScale(String id, boolean wingOrFin) {
+        int t = tierOf(id);
+        return 1 + (t - 1) * (wingOrFin ? 0.15 : 0.2);
+    }
+
     public static String numeral(int tier) {
         return switch (tier) {
             case 2 -> "II";
