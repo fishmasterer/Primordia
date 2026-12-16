@@ -338,6 +338,9 @@ public final class TownGameTests {
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        // Cities stay in the world after other tests' towns are forgotten, already met or built. This test checks a
+        // fresh ring, so it starts with none; its own batch means no other test is using them right now.
+        for (var c : java.util.List.copyOf(data.all())) data.forgetCity(c.id());
 
         java.util.List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
         helper.assertTrue(ring.size() == 7, "7 cities for a solo town: " + ring.size());

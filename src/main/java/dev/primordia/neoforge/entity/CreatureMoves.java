@@ -221,15 +221,21 @@ final class CreatureMoves {
 
     // ---- Take off and glide --------------------------------------------------------------------------------
 
-    /** Open air to glide over within a few blocks along {@code dir}: the ground there is 3 or more blocks lower. */
+    /**
+     * Open air to glide over within a few blocks along {@code dir}: the ground there is 3 or more blocks lower. Looks
+     * down from the creature's own height rather than at the column's top, so a roof, a cave ceiling or a branch
+     * overhead does not hide the drop below it.
+     */
     boolean dropAhead(Vec3 dir) {
         if (dir.lengthSqr() < 1e-4) return false;
         Vec3 n = dir.normalize();
         int y = c.getBlockY();
+        var solid = Heightmap.Types.MOTION_BLOCKING_NO_LEAVES.isOpaque();
         for (double s = 1.5; s <= 4.5; s += 1.5) {
             BlockPos p = BlockPos.containing(c.getX() + n.x * s, c.getY(), c.getZ() + n.z * s);
-            int ground = c.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
-            if (ground <= y - 3) return true;
+            boolean open = true;
+            for (int dy = 1; dy <= 3 && open; dy++) open = !solid.test(c.level().getBlockState(p.below(dy)));
+            if (open) return true;
         }
         return false;
     }

@@ -86,8 +86,10 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor", timeoutTicks = 200)
     public static void presetsSpawnTickAndKeepStats(GameTestHelper helper) {
+        List<CreatureEntity> spawned = new java.util.ArrayList<>();
         for (var e : Presets.ALL.entrySet()) {
             CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            spawned.add(c);
             Genome g = e.getValue().apply(UUID.randomUUID());
             c.setGenome(g);
             CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
@@ -96,17 +98,13 @@ public final class CreatureGameTests {
                     e.getKey() + ": max health " + c.getMaxHealth() + " != " + expected);
             helper.assertTrue(c.genome().isPresent(), e.getKey() + ": genome missing after set");
         }
-        // Let them tick for a second: AI, physics and the genome sync all run.
+        // Let them tick for a second: AI, physics and the genome sync all run. Only this test's own creatures are
+        // checked: a wide search box also caught creatures wandering over from neighbouring tests.
         helper.runAfterDelay(20, () -> {
-            // Search a wide box: wandering creatures may step outside the 7x7 test floor.
-            var area = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(12);
-            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area);
-            StringBuilder where = new StringBuilder();
-            for (CreatureEntity c : alive) where.append(c.genome().map(Genome::name).orElse("?"))
-                    .append(" at ").append(helper.relativePos(c.blockPosition())).append("; ");
-            helper.assertTrue(alive.size() == Presets.ALL.size(),
-                    "Expected " + Presets.ALL.size() + " alive, found " + alive.size() + ": " + where);
-            for (CreatureEntity c : alive) helper.assertTrue(c.isAlive() && c.getHealth() > 0, "Creature died: " + c);
+            StringBuilder lost = new StringBuilder();
+            for (CreatureEntity c : spawned) if (!c.isAlive() || c.getHealth() <= 0 || c.isRemoved())
+                lost.append(c.genome().map(Genome::name).orElse("?")).append(" (").append(c.getRemovalReason()).append("); ");
+            helper.assertTrue(lost.isEmpty(), "Expected all " + spawned.size() + " presets alive, lost: " + lost);
             helper.succeed();
         });
     }
@@ -1504,26 +1502,29 @@ public final class CreatureGameTests {
         helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
     }
 
-    // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
-    // stopping can clear it): both made it flaky in 0.16.7 runs.
+    // It used to fail about 1 run in 4. The test floor has a barrier roof, and the drop check read the column's top
+    // block, so it only saw a drop past the floor's edge, and only if the hunter had wandered close enough to it.
+    // The drop check now looks down from the creature (CreatureMoves.dropAhead), which also fixes hunters under a
+    // roof or cave ceiling in a real world. The hunter stands on a pillar in one corner, the prey in the far corner
+    // in plain sight, and its path is held until it takes off.
     @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
     public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
-        clearArena(helper);
-        // A 3 by 3 ledge with the hunter in the middle: on a 1-block pillar its melee goal could step it off before its
-        // every-5-ticks tactics check saw the drop.
-        for (int x = 2; x <= 4; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 4; y++)
-            helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
-        CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
-        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 1.5)));
+        CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true); // clears the arena first
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(1, y, 1), net.minecraft.world.level.block.Blocks.STONE);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 4, 1.5)));
         c.setNoAi(false);
-        var prey = dummyAt(helper, 12);
+        var prey = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(6, 1, 6));
+        prey.setNoAi(true);
         c.setTarget(prey);
         boolean[] glided = new boolean[1];
         helper.onEachTick(() -> {
             if (c.isGliding()) glided[0] = true;
+            if (!glided[0]) c.getNavigation().stop(); // stays on the pillar until the tactics check runs
             if (c.getTarget() == null) c.setTarget(prey); // a target goal stopping can clear it; this test is about the glide
         });
-        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off"));
+        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off (at " + helper.relativePos(c.blockPosition())
+                + ", on ground " + c.onGround() + ", sees prey " + c.getSensing().hasLineOfSight(prey)
+                + ", " + String.format("%.1f", c.distanceTo(prey)) + " away)"));
     }
 
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
