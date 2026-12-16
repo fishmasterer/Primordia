@@ -31,7 +31,7 @@ public record Stage(String id, String title, String next, boolean playable, bool
             new Stage(TIDE_POOL, "Tide Pool", CREATURE, true, true, Entry.AUTO),
             new Stage(CREATURE, "Creature", TRIBE, true, false, Entry.AUTO),
             new Stage(TRIBE, "Tribe", CIVILIZATION, true, false, Entry.ACT),
-            new Stage(CIVILIZATION, "Civilization", VOYAGE, false, false, Entry.ACT),
+            new Stage(CIVILIZATION, "Civilization", VOYAGE, true, false, Entry.ACT),
             new Stage(VOYAGE, "Voyage", "", false, false, Entry.ACT));
 
     public static Optional<Stage> byId(String id) {

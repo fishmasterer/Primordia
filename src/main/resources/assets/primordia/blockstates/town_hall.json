@@ -1,0 +1,12 @@
+{
+  "variants": {
+    "facing=north,founded=false": { "model": "primordia:block/town_hall" },
+    "facing=east,founded=false": { "model": "primordia:block/town_hall", "y": 90 },
+    "facing=south,founded=false": { "model": "primordia:block/town_hall", "y": 180 },
+    "facing=west,founded=false": { "model": "primordia:block/town_hall", "y": 270 },
+    "facing=north,founded=true": { "model": "primordia:block/town_hall_founded" },
+    "facing=east,founded=true": { "model": "primordia:block/town_hall_founded", "y": 90 },
+    "facing=south,founded=true": { "model": "primordia:block/town_hall_founded", "y": 180 },
+    "facing=west,founded=true": { "model": "primordia:block/town_hall_founded", "y": 270 }
+  }
+}

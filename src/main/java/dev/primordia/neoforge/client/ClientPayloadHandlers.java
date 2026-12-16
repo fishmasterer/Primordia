@@ -98,6 +98,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> TotemScreen.open(msg));
     }
 
+    public static void openTownHall(dev.primordia.neoforge.network.OpenTownHallPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TownHallScreen.open(msg));
+    }
+
     public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestScreen.open(msg));
     }

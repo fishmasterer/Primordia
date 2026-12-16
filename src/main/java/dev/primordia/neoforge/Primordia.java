@@ -154,6 +154,17 @@ public final class Primordia {
             BLOCK_ENTITIES.register("totem", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.tribe.TotemBlockEntity::new, TOTEM.get()).build(null));
 
+    /** The Town Hall (Civilization stage entry): placed unfounded on tribe land, founded from its screen. */
+    public static final DeferredBlock<dev.primordia.neoforge.civ.TownHallBlock> TOWN_HALL = BLOCKS.register("town_hall",
+            () -> new dev.primordia.neoforge.civ.TownHallBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.STONE).strength(3.5f, 6.0f).sound(SoundType.STONE)
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredItem<net.minecraft.world.item.BlockItem> TOWN_HALL_ITEM = ITEMS.register("town_hall",
+            () -> new net.minecraft.world.item.BlockItem(TOWN_HALL.get(), new net.minecraft.world.item.Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.civ.TownHallBlockEntity>> TOWN_HALL_ENTITY =
+            BLOCK_ENTITIES.register("town_hall", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.civ.TownHallBlockEntity::new, TOWN_HALL.get()).build(null));
+
     /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
     public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
             () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
@@ -219,6 +230,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribeRoles.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
+        dev.primordia.neoforge.civ.Towns.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -272,6 +284,7 @@ public final class Primordia {
         if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) {
             e.accept(NEST_ITEM.get());
             e.accept(TOTEM_ITEM.get());
+            e.accept(TOWN_HALL_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());
@@ -333,6 +346,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.TownHallActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTotem(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestActionPayload.TYPE, dev.primordia.neoforge.network.NestActionPayload.STREAM_CODEC,
