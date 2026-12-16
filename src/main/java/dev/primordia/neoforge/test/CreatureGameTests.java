@@ -357,9 +357,11 @@ public final class CreatureGameTests {
             Evolution.set(player, before);
             Progression.openFossil(player, helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 2)));
             EvolutionData after = Evolution.get(player);
-            boolean dna = after.dna() >= DnaRewards.FOSSIL_MIN && after.dna() <= DnaRewards.FOSSIL_MAX;
+            // Opening a fossil also counts toward a daily instinct, which may pay its own DNA on top, so only the
+            // lower bound of the fossil's DNA is checked.
+            boolean dna = after.dna() >= DnaRewards.FOSSIL_MIN;
             boolean part = after.unlockedParts().size() == before.unlockedParts().size() + 1;
-            helper.assertTrue(dna ^ part, "Fossil should give DNA or a part: " + after);
+            helper.assertTrue(dna || part, "Fossil should give DNA or a part: " + after);
         }
         helper.succeed();
     }

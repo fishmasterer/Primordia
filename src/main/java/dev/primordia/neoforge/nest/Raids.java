@@ -157,7 +157,7 @@ public final class Raids {
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
         active.put(owner.getUUID(), r);
-        owner.sendSystemMessage(Component.literal(name + " raiders are coming for your Nest's food! ").withStyle(ChatFormatting.RED)
+        owner.sendSystemMessage(Component.literal(name + " raiders are coming for the food at your home Nest " + dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ()) + "! ").withStyle(ChatFormatting.RED)
                 .append(Component.literal("Drive them off, or impress their leader, within " + warningTicks / 20 + " s.")
                         .withStyle(ChatFormatting.GRAY)));
         owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.8f, 1.3f);
@@ -263,7 +263,7 @@ public final class Raids {
                     if (!c.isTame()) c.getNavigation().stop();
                 }
                 if (owner != null) {
-                    owner.sendSystemMessage(Component.literal("You impressed the raid leader, and the " + r.name + "s call off the raid.")
+                    owner.sendSystemMessage(Component.literal("You impressed the raid leader, and the " + r.name + " call off the raid.")
                             .withStyle(ChatFormatting.GREEN));
                     Progression.giveDna(owner, RaidRules.CALMED_DNA, "calmed a raid");
                 }

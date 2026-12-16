@@ -39,7 +39,10 @@ public class BoneWhistleItem extends Item {
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp) {
             List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
-                    new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned());
+                    new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned()
+                            // Your pack only: tribe members take the tribe order (sneak-use) instead. A Stay meant for
+                            // the pack froze every builder in the village (0.16.0 playtest).
+                            && c.groupOwner().isEmpty());
             if (mine.isEmpty()) {
                 sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
             } else {
@@ -56,7 +59,11 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof CreatureEntity c) || !c.isOwnedBy(player) || c.isDowned()) return InteractionResult.PASS;
+        if (!(target instanceof CreatureEntity c)) return InteractionResult.PASS;
+        // The client can't tell a tribe member's owner (that check is server-only), and a PASS there falls through to
+        // use(), which ordered everyone in range (0.16.0 playtest). Clicking any creature is about that creature.
+        if (player.level().isClientSide) return InteractionResult.SUCCESS;
+        if (!c.isOwnedBy(player) || c.isDowned()) return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
             // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
             dev.primordia.core.work.Job job = c.work.job().next();

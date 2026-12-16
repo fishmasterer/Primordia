@@ -2,7 +2,7 @@
  "model": "primordia:parts/body_plates",
  "slot": "body",
  "socket": "surface",
- "complexity": 12,
+ "complexity": 10,
  "cost": 70,
  "reach": 0.3,
  "stats": {

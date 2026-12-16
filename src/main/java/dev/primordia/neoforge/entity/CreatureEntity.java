@@ -625,10 +625,10 @@ public class CreatureEntity extends TamableAnimal {
             serverAbilityTick();
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
             if (canBeImpressed()) impress.tick(this);
-            if (isApex() && !isTame()) {
+            if (isApex() && !isTame() && isAlive()) {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
-            }
+            } else clearApexBar(); // dying, or calmed and tamed: the fight is over
             if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
     }
@@ -678,8 +678,19 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (apexBar != null) apexBar.removeAllPlayers();
+        clearApexBar();
         super.remove(reason);
+    }
+
+    /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
+    @Override
+    public void onRemovedFromLevel() {
+        clearApexBar();
+        super.onRemovedFromLevel();
+    }
+
+    private void clearApexBar() {
+        if (apexBar != null) apexBar.removeAllPlayers();
     }
 
     /** Jumper legs: crouch for a moment (with the wind-up tell), then leap at a target a few blocks off. */
@@ -940,6 +951,16 @@ public class CreatureEntity extends TamableAnimal {
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
         }
         super.die(source);
+    }
+
+    /**
+     * The apex and giants are bigger than the trees and caves they live among, so their heads end up in leaves and
+     * rock and they suffocated (0.16.0 playtest). Like the Wither and the Ender Dragon, they don't take wall damage.
+     */
+    @Override
+    public boolean isInvulnerableTo(net.minecraft.world.damagesource.DamageSource source) {
+        if ((isApex() || isGiant()) && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return true;
+        return super.isInvulnerableTo(source);
     }
 
     @Override

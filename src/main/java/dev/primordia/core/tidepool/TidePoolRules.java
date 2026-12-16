@@ -14,7 +14,7 @@ public final class TidePoolRules {
     /** Growth steps from hatchling to full size. */
     public static final int STEPS = 5;
     /**
-     * Growth needed to finish each step, in order. 750 in all, about 190 morsels: with food always near (0.16 sea
+     * Growth needed to finish each step, in order. 750 in all, about 125 plant or 190 meat morsels: with food always near (0.16 sea
      * life) that is a 15 to 20 minute run, like Spore's cell stage.
      */
     private static final int[] GROWTH_PER_STEP = {60, 90, 135, 195, 270};
@@ -25,8 +25,13 @@ public final class TidePoolRules {
     /** DNA for crawling onto land at full size. */
     public static final int CRAWL_OUT_DNA = 60;
 
-    /** Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). */
-    public static final int PLANT_GROWTH = 4, MEAT_GROWTH = 4;
+    /**
+     * Growth from one plant morsel (kelp, seagrass, sea pickles) and one meat morsel (fish, micro-swimmers). A plant
+     * bit is worth more because it comes one at a time, while a kill drops 2 to 8 meat at once: at 4 each a plant
+     * eater needed about 190 bits against a meat eater's 40 to 60 kills (0.16.0 playtest: 216 plants to full size).
+     * At 6, a plant eater needs about 125.
+     */
+    public static final int PLANT_GROWTH = 6, MEAT_GROWTH = 4;
     /** DNA from one morsel: none since 0.16 (growth steps and kills pay instead), so plentiful food is no DNA farm. */
     public static final int PLANT_DNA = 0, MEAT_DNA = 0;
 

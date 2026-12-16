@@ -80,6 +80,20 @@ public final class HerdNestGameTests {
         helper.succeed();
     }
 
+    /** A nest is found with its herd already there: its first active tick raises it (0.16.0 playtest: empty nests). */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void aNewNestHasItsHerd(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        creature(helper, nest);
+        helper.assertTrue(HerdNests.members(helper.getLevel(), nest.getBlockPos()).isEmpty(), "Empty before anyone comes near");
+        nest.tickForTest(helper.getLevel());
+        int herd = HerdNests.members(helper.getLevel(), nest.getBlockPos()).size();
+        helper.assertTrue(herd + nest.eggs() == HerdNestRules.HERD_SIZE, "The herd is there at once: " + herd + " + " + nest.eggs() + " eggs");
+        nest.tickForTest(helper.getLevel());
+        helper.assertTrue(HerdNests.members(helper.getLevel(), nest.getBlockPos()).size() == herd, "Raised only once");
+        helper.succeed();
+    }
+
     /** Near an Allied herd's nest you heal, but not while something is attacking you. */
     @GameTest(template = "floor", batch = "herd_nest")
     public static void alliedNestHeals(GameTestHelper helper) {
@@ -136,6 +150,7 @@ public final class HerdNestGameTests {
     @GameTest(template = "floor", batch = "herd_nest")
     public static void eggsHatchIntoTheHerd(GameTestHelper helper) {
         HerdNestBlockEntity nest = nest(helper);
+        nest.settleForTest(); // its first herd has come and gone
         long now = dev.primordia.neoforge.clock.WorldClock.now(helper.getLevel().getServer());
         nest.lay(now - dev.primordia.core.wild.HerdNestRules.HATCH_TICKS);
         nest.lay(now);

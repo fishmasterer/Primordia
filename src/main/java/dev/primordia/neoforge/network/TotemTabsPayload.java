@@ -26,9 +26,12 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
     /** A hut card: built of limit, the food it costs, what the stores still lack, and why it can't be planned now. */
     public record Hut(String hut, String title, String effect, int built, int limit, int food, String missing, String refusal) {}
 
-    /** A rival row; {@code route} is empty before any route is started, {@code hidden} until it is found out. */
+    /**
+     * A rival row; {@code route} is empty before any route is started, {@code hidden} until it is found out, and
+     * {@code where} is its camp in words from where you stand ("(120, 64, -40), 85 blocks north-east").
+     */
     public record Rival(String name, int colour, String mood, String route, int progress, int target, boolean won,
-                        int members, String trait, String hidden) {}
+                        int members, String trait, String hidden, String where) {}
 
     public static final StreamCodec<FriendlyByteBuf, TotemTabsPayload> STREAM_CODEC = StreamCodec.of(TotemTabsPayload::write, TotemTabsPayload::read);
 
@@ -47,7 +50,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         b.writeUtf(m.building);
         list(b, m.rivals, r -> {
             b.writeUtf(r.name); b.writeInt(r.colour); b.writeUtf(r.mood); b.writeUtf(r.route); b.writeVarInt(r.progress);
-            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden);
+            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden); b.writeUtf(r.where);
         });
         b.writeVarInt(m.won);
         b.writeVarInt(m.total);
@@ -62,7 +65,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
                 b.readUtf(), b.readUtf()));
         String building = b.readUtf();
         List<Rival> rivals = list(b, x -> new Rival(b.readUtf(), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(),
-                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf()));
+                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf()));
         return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, b.readVarInt(), b.readVarInt());
     }
 

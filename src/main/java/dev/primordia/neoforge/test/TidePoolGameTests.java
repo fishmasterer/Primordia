@@ -371,6 +371,7 @@ public final class TidePoolGameTests {
     public static void swimEditorTakesOnlyGrownSwimParts(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
+        helper.assertFalse(TidePool.openSwimEditorByKey(p), "B alone doesn't open the Swim Editor: a mate comes first");
         helper.assertTrue(TidePool.openSwimEditor(p), "Swim Editor opens in water");
         var body = Forms.genome(p).orElseThrow();
         var fins = withPart(body, "primordia:fin_side", 0.6, 90, true);
@@ -510,6 +511,8 @@ public final class TidePoolGameTests {
         helper.assertTrue(Stages.allows(p, Feature.LAND_EDITOR) && Stages.allows(p, Feature.PACK), "Land systems open up");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "At least full Spawnling size");
         helper.assertTrue(p.getArmorValue() >= 0 && p.getMaxHealth() > TidePool.health(5) - 1, "Land stats apply");
+        var hud = dev.primordia.neoforge.hud.HudSync.build(p);
+        helper.assertTrue(!hud.goals().isEmpty() && hud.packLimit() > 0, "The land HUD has goals and a pack: " + hud.goals());
         helper.succeed();
     }
 

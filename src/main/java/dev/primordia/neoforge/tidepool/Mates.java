@@ -27,7 +27,7 @@ import java.util.UUID;
  * a mate that looks like it appears a short swim away, glowing, and waits. Swimming up to it, or to a teammate's
  * Spawnling, opens the Swim Editor, and the next save hatches the new body from an egg. Nothing can go wrong:
  * the mate can't be hurt or chased, and a lost mate (logging out, a restart) is simply called again.
- * The editor still opens with B to look around; only saving needs a mate.
+ * B reopens the editor only while a met mate is unused (0.16.1).
  */
 public final class Mates {
     private Mates() {}

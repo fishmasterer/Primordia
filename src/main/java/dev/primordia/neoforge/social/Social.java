@@ -109,7 +109,9 @@ public final class Social {
         var change = Relations.changeStanding(p, s, delta);
         Reputation.Band before = change.before().band(), after = change.after().band();
         if (after != before) {
-            p.displayClientMessage(Component.literal(c.getName().getString() + "s now see you as " + after.displayName.toLowerCase())
+            // The species' name, not this creature's: a named one ("Brakin raid leader") read as "Brakin raid leaders".
+            String name = c.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(c.getType().getDescription().getString());
+            p.displayClientMessage(Component.literal("The " + name + " now see you as " + after.displayName.toLowerCase())
                     .withStyle(after.ordinal() > before.ordinal() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         }
     }

@@ -2,7 +2,7 @@
  "model": "primordia:parts/eyes_compound",
  "slot": "eyes",
  "socket": "surface",
- "complexity": 6,
+ "complexity": 7,
  "cost": 45,
  "reach": 0.15,
  "stats": {

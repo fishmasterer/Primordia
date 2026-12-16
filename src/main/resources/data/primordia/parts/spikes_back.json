@@ -2,8 +2,8 @@
  "model": "primordia:parts/spikes_back",
  "slot": "detail",
  "socket": "surface",
- "complexity": 6,
- "cost": 35,
+ "complexity": 9,
+ "cost": 60,
  "reach": 0.4,
  "stats": {
   "defence": 3

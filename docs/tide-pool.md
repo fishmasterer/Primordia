@@ -10,7 +10,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | --- | --- |
 | Growth | 5 steps, 60 / 90 / 135 / 195 / 270 growth (750 in all), about 15 to 20 minutes |
 | Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall; full size is the smallest land body |
-| Food | Plant or meat morsel: 4 growth, no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
+| Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
 | Swim parts | Step 0: tail fin, basic mouth, basic eyes. 1: side fins, filter mouth. 2: fangs, stalk eyes. 3: back spikes, dorsal fin. 4: compound eyes, quills |
@@ -29,7 +29,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   below growth step 4 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
 - **Giants.** Cod and salmon brushing past a Spawnling below step 4 sometimes snap at it (1 heart). Pufferfish,
   drowned and guardians hit twice as hard.
-- **The Swim Editor.** The status key (B) opens it anywhere in water. It offers swim parts reached by growth, at
+- **The Swim Editor.** Meeting a called mate (V, then swim to it) opens it; after that B reopens it until you save, as in Spore, where the editor follows a mate call. It offers swim parts reached by growth, at
   the usual DNA cost.
 - **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
   ability strip and goals.
@@ -61,6 +61,13 @@ from 12 blocks plus the eyes: basic +6, stalk +10, compound +14, a second pair a
 and hunters follow them. A hatchling's (steps 0 and 1) spot is closer, 6 to 12 blocks. Kelp beds count too: a shed
 drops one bit per food plant found, up to 3, looking as far as 6 blocks below you so a deep seabed still feeds you.
 In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
+
+**Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
+whatever bites you (1.5 damage per pair, at most 4) and the biter leaves Spawnlings alone for 10 seconds, like
+Spore's defensive cell parts. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
+and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless
+they are within 1.5 blocks, as small cells shelter by viruses in agar.io. Each plankton bloom from step 1 on comes
+with a guard that keeps within 4 blocks of it: a Needlemaw at steps 1 to 3, a Lurkjaw on the bottom at step 4.
 
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.

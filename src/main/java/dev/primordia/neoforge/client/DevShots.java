@@ -29,7 +29,9 @@ public final class DevShots {
     private DevShots() {}
 
     static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD;
+    /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip tribe}, with the HUD showing. */
+    static final boolean CRAWL = "crawl".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -60,6 +62,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (HERD) {
             herd(mc, c);
+            return;
+        }
+        if (CRAWL) {
+            crawl(mc, c);
             return;
         }
         switch (tick) {
@@ -197,6 +203,39 @@ public final class DevShots {
             case 170 -> c.sendCommand("tp @s 0.5 -59 -40 180 5");
             case 230 -> shot(mc, "herd-2-middle");
             case 240 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    static void crawl(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        var uuid = mc.player.getUUID();
+        java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> onServer = job -> {
+            if (server != null) server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(uuid);
+                if (sp != null) job.accept(sp);
+            });
+        };
+        switch (tick) {
+            case 40 -> {
+                c.sendCommand("time set 6000");
+                c.sendCommand("gamemode survival");
+                c.sendCommand("fill -6 -63 -6 6 -61 6 water");
+                c.sendCommand("setblock 8 -60 0 primordia:nest");
+                c.sendCommand("tp @s 0 -61 0 180 20");
+            }
+            case 60 -> onServer.accept(sp -> dev.primordia.neoforge.tidepool.TidePool.startInSea(sp, new net.minecraft.core.BlockPos(8, -60, 0)));
+            case 160 -> shot(mc, "crawl-1-spawnling-hud");
+            case 170 -> onServer.accept(sp -> {
+                dev.primordia.neoforge.tidepool.TidePool.set(sp, dev.primordia.neoforge.tidepool.TidePool.data(sp)
+                        .withGrowth(dev.primordia.core.tidepool.TidePoolRules.fullGrowth()));
+                sp.teleportTo(10.5, -60, 3.5);
+                dev.primordia.neoforge.tidepool.TidePool.crawlAshore(sp);
+            });
+            case 300 -> shot(mc, "crawl-2-land-hud-after-crawling-ashore");
+            case 310 -> c.sendCommand("primordia skip tribe");
+            case 360 -> shot(mc, "crawl-3-after-skip-tribe");
+            case 370 -> mc.stop();
             default -> { }
         }
     }

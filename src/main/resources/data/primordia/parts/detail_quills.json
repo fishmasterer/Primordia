@@ -2,8 +2,8 @@
  "model": "primordia:parts/detail_quills",
  "slot": "detail",
  "socket": "surface",
- "complexity": 6,
- "cost": 40,
+ "complexity": 8,
+ "cost": 50,
  "reach": 0.35,
  "stats": {
   "defence": 2
