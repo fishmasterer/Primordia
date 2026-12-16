@@ -105,8 +105,8 @@ public final class FoundationTests {
     static void finishingTheCreatureStage() {
         var r = StageFlow.complete(Stage.CREATURE, Set.of());
         check("finishing records it", r.completed().contains(Stage.CREATURE) && r.finished());
-        check("tribe isn't built, so you stay", r.current().equals(Stage.CREATURE) && !r.advanced());
-        check("and wait for it", StageFlow.waitingForNext(r.current(), r.completed()));
+        check("tribe waits for its Totem, so you stay", r.current().equals(Stage.CREATURE) && !r.advanced());
+        check("and may found one", StageFlow.readyToEnter(r.current(), r.completed()) && !StageFlow.waitingForNext(r.current(), r.completed()));
         var again = StageFlow.complete(r.current(), r.completed());
         check("a second check announces nothing", !again.changed() && again.completed().equals(r.completed()));
         check("players who haven't hatched can't finish", !StageFlow.complete(Stage.NONE, Set.of()).changed());
@@ -120,7 +120,7 @@ public final class FoundationTests {
         var c = StageFlow.catchUp(Stage.TIDE_POOL, Set.of(Stage.TIDE_POOL));
         check("catch-up moves past finished stages", c.current().equals(Stage.CREATURE) && c.advanced());
         var stay = StageFlow.catchUp(Stage.CREATURE, Set.of(Stage.CREATURE));
-        check("catch-up stops before an unbuilt stage", stay.current().equals(Stage.CREATURE) && !stay.changed());
+        check("catch-up stops before an ACT stage", stay.current().equals(Stage.CREATURE) && !stay.changed());
         check("catch-up leaves unfinished stages", !StageFlow.catchUp(Stage.CREATURE, Set.of()).changed());
     }
 
@@ -140,12 +140,11 @@ public final class FoundationTests {
         var done = StageFlow.complete(Stage.CREATURE, Set.of(), stages);
         check("finishing the creature stage only unlocks tribe", done.current().equals(Stage.CREATURE) && done.finished() && !done.advanced());
         check("and you are ready to found", StageFlow.readyToEnter(done.current(), done.completed(), stages));
-        check("not ready before tribe ships", !StageFlow.readyToEnter(Stage.CREATURE, Set.of(Stage.CREATURE)));
         check("not ready before finishing", !StageFlow.readyToEnter(Stage.CREATURE, Set.of(), stages));
         var founded = StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
         check("placing a Totem enters tribe", founded.current().equals(Stage.TRIBE) && founded.advanced());
         check("the act needs the gate", !StageFlow.enter(Stage.CREATURE, Set.of(), Stage.TRIBE, stages).advanced());
-        check("the act needs tribe shipped", !StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.TRIBE).advanced());
+        check("civilization isn't built, so a chief waits", StageFlow.waitingForNext(Stage.TRIBE, Set.of(Stage.CREATURE, Stage.TRIBE)));
         check("no skipping ahead", !StageFlow.enter(Stage.CREATURE, Set.of(Stage.CREATURE), Stage.CIVILIZATION, stages).advanced());
         var again = StageFlow.enter(Stage.TRIBE, Set.of(Stage.CREATURE), Stage.TRIBE, stages);
         check("a second Totem never moves you back", again.current().equals(Stage.TRIBE) && !again.changed());

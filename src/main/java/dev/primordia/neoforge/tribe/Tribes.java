@@ -1,0 +1,372 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.claim.Relation;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.ownership.Settlement;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.Founding;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.Nests;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.ownership.OwnershipData;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * The Tribe stage, server side: founding at an uncarved Totem, the free kin hatches, and dusk upkeep. The rules live in
+ * {@code core.tribe}; this class reads the world for them and applies what they decide.
+ */
+public final class Tribes {
+    private Tribes() {}
+
+    /** How often the free-hatch timer is checked, in ticks. */
+    static final int HATCH_CHECK = 20;
+
+    public static void register() {
+        WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && e.getEntity().level() instanceof ServerLevel level) memberGone(level.getServer(), c.getUUID());
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && e.getLevel() instanceof ServerLevel level) checkMembership(level.getServer(), c);
+        });
+    }
+
+    /** A member died: it leaves the tribe's record, so it no longer fills a slot or eats. */
+    static void memberGone(MinecraftServer server, UUID member) {
+        TribeSavedData data = TribeSavedData.get(server);
+        data.withMember(member).ifPresent(t -> data.put(t.leave(member)));
+    }
+
+    /**
+     * A creature owned by a tribe that no longer lists it (it left from hunger while unloaded, or the tribe is gone)
+     * turns wild when it loads.
+     */
+    static void checkMembership(MinecraftServer server, CreatureEntity c) {
+        Optional<Owner> owner = c.groupOwner();
+        if (owner.isEmpty() || owner.get().kind() != Owner.Kind.SETTLEMENT) return;
+        TribeSavedData data = TribeSavedData.get(server);
+        boolean tribeOwned = data.get(owner.get().id()).isPresent() || OwnershipData.get(server).settlement(owner.get().id())
+                .map(st -> st.species().equals(st.id())).orElse(false);
+        if (!tribeOwned) return; // some other settlement
+        if (data.get(owner.get().id()).map(t -> t.has(c.getUUID())).orElse(false)) return;
+        turnWild(c);
+    }
+
+    static void turnWild(CreatureEntity c) {
+        c.setGroupOwner(null);
+        c.setTame(false, true);
+    }
+
+    public static int maxMembers() {
+        return TribeRules.MAX_MEMBERS;
+    }
+
+    public static Optional<Tribe> ledBy(ServerPlayer p) {
+        return TribeSavedData.get(p.server).ledBy(p.getUUID());
+    }
+
+    public static boolean leadsTribe(ServerPlayer p) {
+        return ledBy(p).isPresent();
+    }
+
+    // ---- the founding checks ----------------------------------------------------------------------------------
+
+    /** The founding site as {@link Founding} sees it, for a Totem at {@code pos}. */
+    static Founding.Site site(ServerPlayer p, ServerLevel level, BlockPos pos) {
+        boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
+        MinecraftServer server = p.server;
+        return new Founding.Site(done, leadsTribe(p), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
+                c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
+                owner -> friendly(server, p.getUUID(), owner),
+                c -> strangerNestIn(p, level, c));
+    }
+
+    /**
+     * The tribe whose grown 5x5 land would cover this chunk, if any. Founding treats it as taken, so two tribes'
+     * land never collides when they grow.
+     */
+    static Optional<Claimant> reservedBy(MinecraftServer server, ChunkRef c) {
+        for (Tribe t : TribeSavedData.get(server).all()) {
+            if (!t.totem().dim().equals(c.dim())) continue;
+            ChunkRef centre = ChunkRef.ofBlock(t.totem().dim(), t.totem().x(), t.totem().z());
+            if (Math.abs(centre.x() - c.x()) <= TribeRules.CLAIM_RADIUS_GROWN && Math.abs(centre.z() - c.z()) <= TribeRules.CLAIM_RADIUS_GROWN)
+                return Optional.of(new Claimant(Claimant.SETTLEMENT, t.id()));
+        }
+        return Optional.empty();
+    }
+
+    static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
+        Relation r = Claims.relation(server, player, owner);
+        return r == Relation.MEMBER || r == Relation.ALLY;
+    }
+
+    /** One chat line naming the rule that failed. */
+    static Component refusal(Founding.Refusal r) {
+        String text = switch (r) {
+            case GATE -> "Finish the creature stage first: reach level 5 and deal with your region's apex.";
+            case HAS_TRIBE -> "You already lead a tribe.";
+            case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
+            case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
+            case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
+            case NO_DNA -> "Founding a tribe costs " + TribeRules.FOUNDING_DNA + " DNA.";
+        };
+        return Component.literal(text).withStyle(ChatFormatting.RED);
+    }
+
+    /** The nearest Nest within {@code range} blocks of {@code pos} that the player may use, in loaded chunks. */
+    static Optional<NestBlockEntity> usableNestNear(ServerPlayer p, ServerLevel level, BlockPos pos, int range) {
+        NestBlockEntity best = null;
+        double bestD = (double) range * range;
+        for (BlockEntity be : blockEntitiesNear(level, pos, range)) {
+            if (!(be instanceof NestBlockEntity nest) || !nest.mayUse(p)) continue;
+            double d = nest.getBlockPos().distSqr(pos);
+            if (d <= bestD) {
+                best = nest;
+                bestD = d;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    static boolean strangerNestIn(ServerPlayer p, ServerLevel level, ChunkRef c) {
+        if (!c.dim().equals(level.dimension().location().toString()) || !level.hasChunk(c.x(), c.z())) return false;
+        LevelChunk chunk = level.getChunk(c.x(), c.z());
+        for (BlockEntity be : chunk.getBlockEntities().values())
+            if (be instanceof NestBlockEntity nest && nest.owner() != null && !nest.mayUse(p)) return true;
+        return false;
+    }
+
+    static List<BlockEntity> blockEntitiesNear(ServerLevel level, BlockPos pos, int range) {
+        List<BlockEntity> out = new ArrayList<>();
+        ChunkPos lo = new ChunkPos(pos.offset(-range, 0, -range)), hi = new ChunkPos(pos.offset(range, 0, range));
+        for (int x = lo.x; x <= hi.x; x++)
+            for (int z = lo.z; z <= hi.z; z++)
+                if (level.hasChunk(x, z)) out.addAll(level.getChunk(x, z).getBlockEntities().values());
+        return out;
+    }
+
+    // ---- founding ---------------------------------------------------------------------------------------------
+
+    /**
+     * Founds a tribe at an uncarved Totem: the checks again, the DNA, the record, the claim, the stage, and the pack,
+     * herd and Nest food joining. Returns the tribe, or empty with the refusal sent to the player.
+     */
+    public static Optional<Tribe> found(ServerPlayer p, TotemBlockEntity totem, String name) {
+        ServerLevel level = (ServerLevel) totem.getLevel();
+        if (level == null) return Optional.empty();
+        BlockPos pos = totem.getBlockPos();
+        String dim = level.dimension().location().toString();
+        EvolutionData evo = Evolution.get(p);
+        Optional<Founding.Refusal> r = foundingRefusal(p, totem);
+        if (r.isPresent()) {
+            p.sendSystemMessage(refusal(r.get()));
+            return Optional.empty();
+        }
+        Genome body = Forms.get(p).genome().orElse(null);
+        if (body == null) return Optional.empty();
+        Evolution.set(p, evo.withDna(evo.dna() - TribeRules.FOUNDING_DNA));
+
+        UUID id = UUID.randomUUID();
+        String tribeName = name == null || name.isBlank() ? body.name() + " Tribe" : name;
+        StageGoals.Style style = StageGoals.Style.parse(evo.goals().style());
+        ChiefCopy copy = new ChiefCopy(body, Diet.of(body, PartDataLoader.INSTANCE), Forms.abilities(p), style);
+        Optional<NestBlockEntity> nest = usableNestNear(p, level, pos, TribeRules.NEST_RANGE).filter(n -> n.isOwner(p));
+        int nestFood = nest.map(n -> n.takeFood(TribeRules.BASE_FOOD_CAP)).orElse(0);
+        Tribe tribe = Tribe.found(id, p.getUUID(), tribeName, new Tribe.Totem(dim, pos.getX(), pos.getY(), pos.getZ()), copy,
+                nestFood, level.getGameTime(), WorldClock.day(p.server));
+
+        // The tribe is a settlement in the ownership model, so its members answer the chief and their land is its land.
+        // Its species is its own id, not the shared world species: other players of the species don't lead your tribe.
+        OwnershipData.get(p.server).putSettlement(new Settlement(id, tribeName, id, Optional.of(p.getUUID()), dim,
+                pos.getX(), pos.getY(), pos.getZ()));
+        Claimant land = new Claimant(Claimant.SETTLEMENT, id);
+        int claimed = 0;
+        for (ChunkRef c : TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()))
+            if (Claims.claim(p.server, c, land, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED) claimed++;
+        int shared = TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()).size() - claimed;
+        if (shared > 0) p.sendSystemMessage(Component.literal(shared + " chunks around the Totem stay yours or your team's; the tribe shares them.")
+                .withStyle(ChatFormatting.GRAY)); // a teammate's chunk stays theirs: claims may overlap
+
+        tribe = joinCompanions(p, level, pos, tribe, nest);
+        TribeSavedData.get(p.server).put(tribe);
+        totem.setTribe(id);
+        TotemBlock.carve(level, pos);
+        Stages.enter(p, Stage.TRIBE);
+
+        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 1.0f, 0.7f);
+        p.sendSystemMessage(Component.literal("You founded the " + tribeName + ". Your first kin will hatch at the Totem soon.")
+                .withStyle(ChatFormatting.GOLD));
+        if (tribe.population() > 0)
+            p.sendSystemMessage(Component.literal(tribe.population() + " of your creatures joined the tribe.").withStyle(ChatFormatting.GRAY));
+        return Optional.of(tribe);
+    }
+
+    /** Why the player can't found at this Totem now, if they can't (the Found a tribe screen shows it too). */
+    public static Optional<Founding.Refusal> foundingRefusal(ServerPlayer p, TotemBlockEntity totem) {
+        if (!(totem.getLevel() instanceof ServerLevel level)) return Optional.of(Founding.Refusal.GATE);
+        BlockPos pos = totem.getBlockPos();
+        return Founding.foundRefusal(site(p, level, pos), level.dimension().location().toString(), pos.getX(), pos.getZ(),
+                Evolution.get(p).dna());
+    }
+
+    /**
+     * Pack members within {@link TribeRules#COMPANION_RANGE} of the Totem, then the herd of the chief's own Nest, join
+     * as companions, leaving room for the free kin ({@link TribeRules#companionsAtFounding}). The rest stay as they are.
+     */
+    static Tribe joinCompanions(ServerPlayer p, ServerLevel level, BlockPos pos, Tribe tribe, Optional<NestBlockEntity> nest) {
+        int room = TribeRules.companionsAtFounding(tribe.cap(maxMembers()));
+        Owner owner = Owner.settlement(tribe.id());
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(pos).inflate(TribeRules.COMPANION_RANGE),
+                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID()))) {
+            if (room <= 0) break;
+            Ownership.assign(c, owner);
+            tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+            room--;
+        }
+        while (room > 0 && nest.isPresent() && nest.get().herdSize() > 0) {
+            CreatureEntity c = nest.get().release(p);
+            if (c == null) break;
+            Ownership.assign(c, owner);
+            tribe = tribe.join(c.getUUID(), TribeMember.Kind.COMPANION, maxMembers());
+            room--;
+        }
+        return tribe;
+    }
+
+    // ---- kin --------------------------------------------------------------------------------------------------
+
+    static void hatchDue(MinecraftServer server) {
+        TribeSavedData data = TribeSavedData.get(server);
+        for (Tribe t : data.all()) {
+            ServerLevel level = levelOf(server, t);
+            if (level == null || !level.isLoaded(totemPos(t)) || !totemStands(level, t)) continue;
+            if (!t.freeHatchDue(level.getGameTime(), maxMembers()) || t.copy().body() == null) continue;
+            CreatureEntity kin = spawnKin(level, t);
+            if (kin != null) data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers()));
+        }
+    }
+
+    /** Whether this tribe's carved Totem still stands where the tribe thinks it does. */
+    static boolean totemStands(ServerLevel level, Tribe t) {
+        return level.getBlockEntity(totemPos(t)) instanceof TotemBlockEntity be && be.tribe().filter(t.id()::equals).isPresent();
+    }
+
+    /** A kin hatches at the Totem's foot with the tribe's copy of the chief's body, and belongs to the tribe. */
+    static CreatureEntity spawnKin(ServerLevel level, Tribe t) {
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        if (c == null) return null;
+        BlockPos at = totemPos(t);
+        c.setGenome(t.copy().body());
+        // The first free spot around the Totem's foot, so a kin never hatches inside a block.
+        boolean placed = false;
+        for (int tries = 0; tries < 16 && !placed; tries++) {
+            int r = 1 + tries / 8;
+            c.moveTo(at.getX() + 0.5 + level.random.nextInt(2 * r + 1) - r, at.getY(), at.getZ() + 0.5 + level.random.nextInt(2 * r + 1) - r,
+                    level.random.nextFloat() * 360, 0);
+            placed = level.noCollision(c) && !level.getBlockState(c.blockPosition()).liquid();
+        }
+        if (!placed) return null;
+        level.addFreshEntity(c);
+        Ownership.assign(c, Owner.settlement(t.id()));
+        level.playSound(null, at, SoundEvents.TURTLE_EGG_HATCH, SoundSource.NEUTRAL, 1.0f, 1.0f);
+        return c;
+    }
+
+    // ---- dusk -------------------------------------------------------------------------------------------------
+
+    /** Every tribe eats at dusk. A kin that leaves from hunger turns wild where it stands. */
+    static void dusk(MinecraftServer server) {
+        TribeSavedData data = TribeSavedData.get(server);
+        for (Tribe t : data.all()) {
+            // No member is lost while the tribe is away: it eats only while its chief is on and its Totem is loaded.
+            ServerLevel here = levelOf(server, t);
+            if (server.getPlayerList().getPlayer(t.chief()) == null || here == null || !here.isLoaded(totemPos(t))) continue;
+            Tribe.Dusk d = t.dusk();
+            data.put(d.tribe());
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            if (d.left().isPresent()) {
+                ServerLevel level = levelOf(server, t);
+                if (level != null && level.getEntity(d.left().get()) instanceof CreatureEntity c) turnWild(c);
+                if (chief != null) chief.sendSystemMessage(Component.literal("Hungry for too long, one of your kin left the " + t.name() + ".")
+                        .withStyle(ChatFormatting.RED));
+            } else if (chief != null && d.tribe().starving()) {
+                chief.sendSystemMessage(Component.literal("The " + t.name() + " went hungry tonight. Bring food to the Totem.")
+                        .withStyle(ChatFormatting.YELLOW));
+            }
+        }
+    }
+
+    // ---- food -------------------------------------------------------------------------------------------------
+
+    /** Stores food points at a founded Totem; returns how many fit. */
+    /** Removes up to {@code points} food from a tribe (rival raiders) and returns how much was taken. */
+    public static int takeFood(MinecraftServer server, UUID tribeId, int points) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId);
+        if (t.isEmpty()) return 0;
+        Tribe after = t.get().takeFood(points);
+        int taken = t.get().food() - after.food();
+        if (taken > 0) data.put(after);
+        return taken;
+    }
+
+    public static int storeFood(MinecraftServer server, UUID tribeId, int points) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId);
+        if (t.isEmpty()) return 0;
+        Tribe.Stored s = t.get().storeFood(points);
+        if (s.accepted() > 0) data.put(s.tribe());
+        return s.accepted();
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    static BlockPos totemPos(Tribe t) {
+        return new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());
+    }
+
+    static ServerLevel levelOf(MinecraftServer server, Tribe t) {
+        for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(t.totem().dim())) return l;
+        return null;
+    }
+}
