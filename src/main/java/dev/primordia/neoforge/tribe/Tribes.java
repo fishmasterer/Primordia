@@ -46,6 +46,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -453,7 +454,44 @@ public final class Tribes {
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
                     chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE);
         }
-        if (p.connection.hasChannel(msg)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg); // test players have no client
+        if (p.connection.hasChannel(msg)) { // test players have no client
+            if (tribe.isPresent()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
+        }
+    }
+
+    /** What the Roles, Huts and Rivals tabs show for this player at this tribe. */
+    public static dev.primordia.neoforge.network.TotemTabsPayload tabs(ServerPlayer p, Tribe t) {
+        MinecraftServer server = p.server;
+        var order = TribeRoles.order(server, t.id());
+        List<dev.primordia.neoforge.network.TotemTabsPayload.Role> roles = new ArrayList<>();
+        for (TribeRoles.RoleRow r : TribeRoles.rows(server, t.id()))
+            roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count()));
+        List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
+        for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
+            huts.add(new dev.primordia.neoforge.network.TotemTabsPayload.Hut(h.hut(), h.title(), h.effect(), h.built(), h.limit(), h.food(),
+                    items(h.missing()), h.refusal().orElse("")));
+        String building = TribeHuts.progress(server, t.id()).map(h -> h.hut().replace('_', ' ') + ": " + h.placed() + "/" + h.total()
+                + " blocks, " + h.builders() + " building" + (h.waitingFor().isEmpty() ? "" : ", waiting for " + h.waitingFor())).orElse("");
+        var board = Rivals.board(server, t.id());
+        List<dev.primordia.neoforge.network.TotemTabsPayload.Rival> rivals = new ArrayList<>();
+        for (var r : board.rivals())
+            rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
+                    r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
+                    r.trait(), r.hidden().orElse("")));
+        return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
+                TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total());
+    }
+
+    /** "4 oak planks, 2 cobblestone" from item ids and counts. */
+    static String items(Map<String, Integer> m) {
+        StringBuilder b = new StringBuilder();
+        m.forEach((id, n) -> {
+            if (n <= 0) return;
+            if (b.length() > 0) b.append(", ");
+            b.append(n).append(' ').append(id.substring(id.indexOf(':') + 1).replace('_', ' '));
+        });
+        return b.toString();
     }
 
     static dev.primordia.neoforge.network.OpenTotemPayload.Card cardView(ServerPlayer p) {
@@ -498,6 +536,19 @@ public final class Tribes {
             case dev.primordia.neoforge.network.TotemActionPayload.ABILITY -> totem.tribe()
                     .flatMap(id -> TribeSavedData.get(p.server).get(id))
                     .ifPresent(t -> TribeCards.use(p, t, (ServerLevel) p.level(), pos));
+            case dev.primordia.neoforge.network.TotemActionPayload.ROLE -> totem.tribe().ifPresent(id -> {
+                int colon = text.lastIndexOf(':'); // "role:n"
+                if (colon <= 0) return;
+                try { TribeRoles.setTarget(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
+                catch (NumberFormatException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.PLAN_HUT -> {
+                totem.tribe().ifPresent(id -> TribeHuts.plan(p, id, text));
+                p.closeContainer(); // the Hut Stake is in hand: go and place it
+                return;
+            }
+            case dev.primordia.neoforge.network.TotemActionPayload.CANCEL_HUT -> totem.tribe().ifPresent(id ->
+                    TribeHuts.progress(p.server, id).ifPresent(h -> TribeHuts.cancel(p, id, h.order())));
             case dev.primordia.neoforge.network.TotemActionPayload.DISBAND -> {
                 totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
                         .filter(t -> t.chief().equals(p.getUUID())).ifPresent(t -> disband(p.server, t));

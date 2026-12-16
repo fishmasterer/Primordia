@@ -14,9 +14,9 @@ import java.util.List;
  * up to {@link #STRIP} nearest members for the HUD strip. {@link #NONE} hides the strip.
  */
 public record TribeHudPayload(boolean shown, String name, int population, int cap, int food, int foodCap, boolean starving,
-                              List<Member> members) implements CustomPacketPayload {
+                              List<Member> members, String order, String raid) implements CustomPacketPayload {
     public static final int STRIP = 6;
-    public static final TribeHudPayload NONE = new TribeHudPayload(false, "", 0, 0, 0, 0, false, List.of());
+    public static final TribeHudPayload NONE = new TribeHudPayload(false, "", 0, 0, 0, 0, false, List.of(), "work", "");
     public static final Type<TribeHudPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_hud"));
 
     public record Member(int entityId, boolean kin, float health, float maxHealth, boolean downed) {}
@@ -37,6 +37,8 @@ public record TribeHudPayload(boolean shown, String name, int population, int ca
             b.writeFloat(x.maxHealth);
             b.writeBoolean(x.downed);
         }
+        b.writeUtf(m.order);
+        b.writeUtf(m.raid);
     }, b -> {
         boolean shown = b.readBoolean();
         String name = b.readUtf();
@@ -45,7 +47,7 @@ public record TribeHudPayload(boolean shown, String name, int population, int ca
         int n = Math.min(b.readVarInt(), STRIP);
         List<Member> members = new ArrayList<>();
         for (int i = 0; i < n; i++) members.add(new Member(b.readVarInt(), b.readBoolean(), b.readFloat(), b.readFloat(), b.readBoolean()));
-        return new TribeHudPayload(shown, name, pop, cap, food, foodCap, starving, members);
+        return new TribeHudPayload(shown, name, pop, cap, food, foodCap, starving, members, b.readUtf(), b.readUtf());
     });
 
     @Override

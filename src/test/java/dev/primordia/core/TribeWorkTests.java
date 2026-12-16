@@ -3,6 +3,9 @@ package dev.primordia.core;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutPlan;
+import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleAssignment.Member;
 import dev.primordia.core.tribe.RoleAssignment.Unlocks;
@@ -26,6 +29,7 @@ public final class TribeWorkTests {
         assignment();
         orders();
         numbers();
+        huts();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -121,6 +125,48 @@ public final class TribeWorkTests {
         check("skill 1.5 works three times as fast as 0.5", TribeWorkRules.ticksFor(60, 0.5) == 3 * TribeWorkRules.ticksFor(60, 1.5));
         check("omnivores get 80%", TribeWorkRules.yield(10, 1.0, true) == 8 && TribeWorkRules.yield(10, 1.0, false) == 10);
         check("breeding floor keeps 2", !TribeWorkRules.aboveBreedingFloor(2) && TribeWorkRules.aboveBreedingFloor(3));
+    }
+
+    static void huts() {
+        List<HutPlan> none = List.of();
+        check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, 60).isEmpty());
+        check("not without the food", HutRules.planRefusal(none, HutKind.DEN, 59).get() == HutRules.Refusal.NO_FOOD);
+        List<HutPlan> building = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), false));
+        check("one hut at a time", HutRules.planRefusal(building, HutKind.LARDER, 999).get() == HutRules.Refusal.ONE_AT_A_TIME);
+        List<HutPlan> twoDens = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), true), new HutPlan(HutKind.DEN, UUID.randomUUID(), true));
+        check("two Dens at most", HutRules.planRefusal(twoDens, HutKind.DEN, 999).get() == HutRules.Refusal.AT_LIMIT
+                && HutRules.planRefusal(twoDens, HutKind.WATCH_POST, 999).isEmpty());
+        check("built counts only finished huts", HutRules.built(building, HutKind.DEN) == 0 && HutRules.built(twoDens, HutKind.DEN) == 2);
+
+        List<int[]> cells = List.of(new int[]{0, 0, 0}, new int[]{1, 0, 0});
+        check("a clear site in the claim is fine", HutRules.siteRefusal(cells, c -> true, c -> true).isEmpty());
+        check("outside the claim is refused", HutRules.siteRefusal(cells, c -> c[0] == 0, c -> true).get() == HutRules.Refusal.OUTSIDE_CLAIM);
+        check("a built block is refused", HutRules.siteRefusal(cells, c -> true, c -> c[0] == 0).get() == HutRules.Refusal.BLOCKED);
+
+        var need = Map.of("minecraft:oak_planks", 10, "minecraft:oak_slab", 4, "minecraft:spruce_log", 2);
+        check("planks pay for slabs", HutRules.missing(need, Map.of("minecraft:oak_planks", 14, "minecraft:spruce_log", 2)).isEmpty());
+        var short_ = HutRules.missing(need, Map.of("minecraft:oak_planks", 12));
+        check("what is still missing", short_.get("minecraft:oak_slab") == 2 && short_.get("minecraft:spruce_log") == 2 && !short_.containsKey("minecraft:oak_planks"));
+        check("stone slabs aren't cut from planks", HutRules.substitute("minecraft:stone_slab") == null
+                && "minecraft:oak_planks".equals(HutRules.substitute("minecraft:oak_fence")));
+
+        TribeWork w = TribeWork.fresh(UUID.randomUUID(), Diet.OMNIVORE);
+        UUID post = UUID.randomUUID();
+        TribeWork staked = w.withHut(new HutPlan(HutKind.WATCH_POST, post, false));
+        check("a staked hut stocks no tools yet", !staked.hasTool(Roles.GUARD) && staked.built(HutKind.WATCH_POST) == 0);
+        TribeWork up = staked.withHut(new HutPlan(HutKind.WATCH_POST, post, true));
+        check("a finished Watch Post stocks spears and shields", up.hasTool(Roles.GUARD) && up.hasTool(Roles.HUNTER) && !up.hasTool(Roles.BUILDER)
+                && up.huts().size() == 1);
+        check("and unlocks guards", new Unlocks(Diet.OMNIVORE, up.built(HutKind.WATCH_POST), 0).unlocked(Roles.GUARD));
+        check("a cancelled hut goes", staked.withoutHut(post).huts().isEmpty());
+        check("every role has a tool hut", RoleSkills.ROLES.stream().allMatch(r -> HutKind.stocking(r).isPresent() && !HutKind.toolOf(r).isEmpty()));
+        check("hut ids parse", HutKind.parse("primordia:watch_post").orElseThrow() == HutKind.WATCH_POST && HutKind.parse("x").isEmpty());
+
+        var t = TribeTests.fresh(100);
+        var den = t.withHutFinished(HutKind.DEN);
+        check("a Den raises the cap and counts for the claim", den.cap(12) == 9 && den.finishedHuts() == 1 && den.larders() == 0);
+        check("a Larder raises the food cap", t.withHutFinished(HutKind.LARDER).foodCap() == 600);
+        check("food is spent, never below 0", t.spendFood(60).food() == 40 && t.spendFood(999).food() == 0);
     }
 
     static void check(String name, boolean ok) {

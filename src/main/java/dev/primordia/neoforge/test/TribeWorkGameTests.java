@@ -14,7 +14,10 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.TribeWorkData;
 import net.minecraft.core.BlockPos;
@@ -170,5 +173,100 @@ public final class TribeWorkGameTests {
             cleanUp(helper, t);
             helper.succeed();
         });
+    }
+
+    // ---- huts -------------------------------------------------------------------------------------------------
+
+    /** Claims the chunks around the test for the tribe, as founding would. */
+    private static void claim(GameTestHelper helper, Tribe t) {
+        var server = helper.getLevel().getServer();
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id());
+        for (var c : dev.primordia.core.tribe.TribeRules.claimChunks(t.totem().dim(), t.totem().x(), t.totem().z(), 1)) {
+            dev.primordia.neoforge.claim.Claims.claim(server, c, land, 0, t.chief());
+        }
+    }
+
+    private static void unclaim(GameTestHelper helper, Tribe t) {
+        dev.primordia.neoforge.claim.Claims.releaseAll(helper.getLevel().getServer(),
+                new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()));
+    }
+
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void hutStakeChecksGroundFoodAndClaim(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        TribeHuts.Stake stake = new TribeHuts.Stake("larder", t.id(), 0);
+
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused outside the tribe's land");
+        claim(helper, t);
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused without food");
+        Tribes.storeFood(server, t.id(), 100);
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.COBBLESTONE_WALL);
+        helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused over a player's wall");
+        helper.setBlock(new BlockPos(4, 2, 4), Blocks.AIR);
+        helper.assertFalse(TribeHuts.stake(helper.makeMockServerPlayerInLevel(), stake, origin).isPresent(), "Only the chief stakes huts");
+
+        var order = TribeHuts.stake(chief, stake, origin);
+        helper.assertTrue(order.isPresent(), "Staked over clear ground");
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(now.food() == 100 - HutKind.LARDER.food(), "The food is paid: " + now.food());
+        helper.assertTrue(TribeHuts.progress(server, t.id()).map(p -> p.hut().equals("larder") && p.total() > 0).orElse(false), "The Huts tab shows it building");
+        helper.assertTrue(TribeHuts.cards(server, t.id()).stream().allMatch(c -> c.refusal().isPresent()), "One hut at a time");
+
+        // A player builds into the site after it was staked: builders leave it standing.
+        BlockPos wallAt = origin.above();
+        helper.getLevel().setBlockAndUpdate(wallAt, Blocks.COBBLESTONE.defaultBlockState());
+        var bp = TribeHuts.blueprint(HutKind.LARDER).orElseThrow();
+        var steps = dev.primordia.neoforge.work.Building.steps(bp, 0);
+        boolean tried = false;
+        for (int i = 0; i < steps.size(); i++) {
+            if (!dev.primordia.neoforge.work.Building.posOf(order.get(), steps.get(i)).equals(wallAt)) continue;
+            var r = dev.primordia.neoforge.work.Building.step(helper.getLevel(), order.get(), i, steps.get(i),
+                    dev.primordia.core.work.MaterialStore.FREE, kin.isEmpty() ? chief : kin.get(0));
+            helper.assertTrue(r == dev.primordia.neoforge.work.Building.StepResult.SKIPPED, "The step over the wall is skipped: " + r);
+            tried = true;
+        }
+        helper.assertTrue(tried, "The hut has a step where the wall stands");
+        helper.assertTrue(helper.getLevel().getBlockState(wallAt).is(Blocks.COBBLESTONE), "The player's block still stands");
+
+        helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "The chief cancels");
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 100, "Cancelling gives the food back");
+        unclaim(helper, t);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void totemStoresPayAndHutsFinish(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 3));
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 5));
+        var o = new dev.primordia.core.work.WorkOrder(UUID.randomUUID(), Owner.settlement(t.id()), "primordia:den",
+                t.totem().dim(), t.totem().x() + 30, t.totem().y(), t.totem().z(), 0, false);
+        var store = dev.primordia.neoforge.work.Building.storeFor(helper.getLevel(), o);
+        helper.assertTrue(store.count("minecraft:oak_slab") == 5, "Planks beside the Totem pay for slabs, far from the site");
+        helper.assertTrue(store.take("minecraft:oak_slab", 2) == 2 && chest.getItem(0).getCount() == 3, "and are taken");
+        var cards = TribeHuts.cards(server, t.id());
+        helper.assertTrue(cards.size() == 3 && cards.get(0).need().getOrDefault("minecraft:oak_planks", 0) > 0, "Cards show what each hut needs");
+
+        targets(helper, t, Roles.GUARD, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "No guards before a Watch Post");
+        double before = TribeRoles.skill(kin.get(0), Roles.GUARD);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false)));
+        TribeHuts.finish(server, t, new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false));
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GUARD) && kin.get(0).work.job() == Job.GUARD, "A finished Watch Post unlocks guards");
+        helper.assertTrue(TribeRoles.skill(kin.get(0), Roles.GUARD) > before, "and its shields help them");
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(now.finishedHuts() == 1 && TribeHuts.cards(server, t.id()).get(2).built() == 1, "Counted as built");
+        cleanUp(helper, now);
+        helper.succeed();
     }
 }

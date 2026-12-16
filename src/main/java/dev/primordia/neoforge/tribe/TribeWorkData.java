@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeWork;
@@ -10,13 +12,15 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 /**
- * Each tribe's work settings ({@code primordia_tribe_work}): role targets and the current order. Kept apart from
+ * Each tribe's work settings ({@code primordia_tribe_work}): role targets, the current order and staked huts. Kept apart from
  * {@link TribeSavedData} so the shared tribe record keeps its shape. A tribe with no entry gets the defaults.
  */
 public final class TribeWorkData extends SavedData {
@@ -48,6 +52,15 @@ public final class TribeWorkData extends SavedData {
             CompoundTag targets = new CompoundTag();
             w.targets().forEach(targets::putInt);
             c.put("Targets", targets);
+            ListTag huts = new ListTag();
+            for (HutPlan h : w.huts()) {
+                CompoundTag ht = new CompoundTag();
+                ht.putString("Kind", h.kind().id());
+                ht.putUUID("Order", h.order());
+                ht.putBoolean("Done", h.done());
+                huts.add(ht);
+            }
+            c.put("Huts", huts);
             list.add(c);
         }
         tag.put("Work", list);
@@ -63,7 +76,13 @@ public final class TribeWorkData extends SavedData {
             Map<String, Integer> targets = new HashMap<>();
             CompoundTag tt = c.getCompound("Targets");
             for (String k : tt.getAllKeys()) targets.put(k, tt.getInt(k));
-            d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order"))));
+            List<HutPlan> huts = new ArrayList<>();
+            for (Tag h : c.getList("Huts", Tag.TAG_COMPOUND)) {
+                CompoundTag ht = (CompoundTag) h;
+                if (!ht.hasUUID("Order")) continue;
+                HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"))));
+            }
+            d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts));
         }
         return d;
     }
