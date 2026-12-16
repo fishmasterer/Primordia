@@ -33,7 +33,11 @@ public final class RivalGameTests {
         Tribe t = Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Test Tribe",
                 new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
                 new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, 0, 0);
-        for (int i = 0; i < members; i++) t = t.join(UUID.randomUUID(), TribeMember.Kind.KIN, 12);
+        List<TribeMember> list = new java.util.ArrayList<>();
+        for (int i = 0; i < members; i++) list.add(new TribeMember(UUID.randomUUID(), TribeMember.Kind.KIN, "idle", i));
+        // Two Dens' worth of room, so a test tribe can reach the 8 that releases the later rivals.
+        t = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), list, 2, 0, 0, t.freeHatched(),
+                t.nextFreeHatch(), 0, t.foundedDay(), members);
         TribeSavedData.get(helper.getLevel().getServer()).put(t);
         return t;
     }
