@@ -115,7 +115,7 @@ public final class LoopGameTests {
         });
     }
 
-    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold hay, a stick or an egg. */
+    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold a stick or seeds. */
     @GameTest(template = "floor", batch = "loop")
     public static void recipesUnlockInTheRecipeBook(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -126,6 +126,81 @@ public final class LoopGameTests {
             helper.assertTrue(adv != null, "No recipe-book unlock for " + id);
             helper.assertTrue(adv.value().rewards().recipes().contains(id), "Unlock doesn't grant " + id);
         }
+        helper.succeed();
+    }
+
+    /** 0.17.2: a new player gets the journal and the Nest recipe on joining, and the goal line says what to do. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void newPlayersAreToldToCraftANest(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.progress.Onboarding.welcome(p);
+        helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.JOURNAL_ITEM.get())), "Journal given on joining");
+        dev.primordia.neoforge.progress.Onboarding.welcome(p);
+        int books = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Primordia.JOURNAL_ITEM.get())) books += p.getInventory().getItem(i).getCount();
+        helper.assertTrue(books == 1, "Only one journal across joins: " + books);
+        helper.assertTrue(p.getRecipeBook().contains(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest")), "Nest recipe known");
+        var goals = LoopGoals.goals(p);
+        helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Craft a Nest"), "Craft goal: " + goals);
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(Primordia.NEST_ITEM.get()));
+        helper.assertTrue(LoopGoals.goals(p).get(0).text().startsWith("Place your Nest"), "Place goal: " + LoopGoals.goals(p));
+        var recipe = helper.getLevel().getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "nest"));
+        helper.assertTrue(recipe.isPresent() && recipe.get().value().getIngredients().stream()
+                .anyMatch(i -> i.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT_SEEDS))), "Nest takes seeds");
+        helper.succeed();
+    }
+
+    /** 0.17.2: a creature gets one Goal Scent, which spins with no place to go and turns to a target once it has one. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void goalScentIsGivenOnceAndPoints(GameTestHelper helper) {
+        ServerPlayer p = creature(helper);
+        dev.primordia.neoforge.progress.GoalScent.tick(p);
+        dev.primordia.neoforge.progress.GoalScent.tick(p);
+        int scents = 0;
+        net.minecraft.world.item.ItemStack scent = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var s = p.getInventory().getItem(i);
+            if (dev.primordia.neoforge.progress.GoalScent.is(s)) { scents++; scent = s; }
+        }
+        helper.assertTrue(scents == 1, "One Goal Scent: " + scents);
+        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), new dev.primordia.neoforge.progress.GoalScent.Target(at, "a buried fossil"));
+        var tracker = scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
+        helper.assertTrue(tracker != null && tracker.target().isPresent() && tracker.target().get().pos().equals(at), "Points at the target");
+        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LORE).lines().get(0).getString().equals("Leads to: a buried fossil"), "Lore names it");
+        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), null);
+        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().isEmpty(), "Spins with no target");
+        helper.succeed();
+    }
+
+    /** A body with its mouth swapped for a grazer's, so it eats only plants. */
+    private static Genome herbivore(Genome g) {
+        return g.withParts(g.parts().stream().map(pl -> pl.partId().contains("mouth")
+                ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_grazer", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror(), pl.shape())
+                : pl).toList());
+    }
+
+    /** 0.17.2: a herbivore sneaking with a wild plant-eating herd is taken in after 20 seconds, once a day per species. */
+    @GameTest(template = "floor", batch = "loop", timeoutTicks = 200)
+    public static void herbivoresGrazeWithAHerd(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(herbivore(Presets.ALL.get("starter").apply(p.getUUID()))));
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.diet(p) == dev.primordia.core.progress.Diet.HERBIVORE, "Player is a herbivore");
+        Genome g = herbivore(Presets.ALL.get("hexapod").apply(UUID.randomUUID()));
+        CreatureEntity a = wild(helper, g, 2);
+        wild(helper, g, 3);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5)));
+        p.setShiftKeyDown(true);
+        p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+        helper.assertTrue(dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, a), "The herd doesn't shy from a grazing herbivore");
+        for (int i = 0; i < dev.primordia.core.progress.Grazing.SECONDS / 2 - 1; i++) dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().getOrDefault(Social.species(a), null) == null
+                || dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 0, "Not yet taken in");
+        dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 1, "Taken in: one befriend");
+        for (int i = 0; i < dev.primordia.core.progress.Grazing.SECONDS; i++) dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 1, "Once a day per species");
         helper.succeed();
     }
 
@@ -202,11 +277,12 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
-    /** The tracker shows nothing before hatching and a level goal once you are a creature. */
+    /** Before hatching the tracker only says to craft a Nest (0.17.2); once you are a creature it shows a level goal. */
     @GameTest(template = "floor", batch = "loop")
     public static void trackerFollowsTheStage(GameTestHelper helper) {
         ServerPlayer p = player(helper);
-        helper.assertTrue(LoopGoals.goals(p).isEmpty(), "No creature goals before hatching");
+        var before = LoopGoals.goals(p);
+        helper.assertTrue(before.size() == 1 && before.get(0).text().startsWith("Craft a Nest"), "Only the Nest goal before hatching: " + before);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         var goals = LoopGoals.goals(p);
         helper.assertTrue(!goals.isEmpty() && goals.size() <= CreatureGoals.SHOWN, "A hatched creature has goals: " + goals);

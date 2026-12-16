@@ -1695,6 +1695,13 @@ public final class CoreTests {
         check("a species mostly hunted shows the dominate route: " + r, r.stream().anyMatch(x -> x.text().equals("Dominate the Skitter") && x.have() == 3 && x.need() == 5));
         var late = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, true, false);
         check("after level 3 the apex lair is the goal", dev.primordia.core.progress.CreatureGoals.goals(late).stream().anyMatch(x -> x.text().contains("apex")));
+        var noMap = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, false, false);
+        check("without the lair map the scent leads to a fossil", dev.primordia.core.progress.CreatureGoals.goals(noMap).stream()
+                .anyMatch(x -> x.text().contains("lair map") && x.where() == dev.primordia.core.progress.CreatureGoals.Where.FOSSIL));
+        check("with the lair map the scent leads to the lair", dev.primordia.core.progress.CreatureGoals.goals(late).stream()
+                .anyMatch(x -> x.where() == dev.primordia.core.progress.CreatureGoals.Where.LAIR));
+        check("the species goal names its species for the scent", r.stream().anyMatch(x -> x.where() == dev.primordia.core.progress.CreatureGoals.Where.SPECIES && x.subject().equals("Skitter")));
+        check("level 3 promises the lair map outright", dev.primordia.core.progress.CreatureGoals.perks(dev.primordia.core.progress.StageGoals.LAIR_MAP_LEVEL).contains("Your next fossil holds the apex lair map"));
         var done = new dev.primordia.core.progress.CreatureGoals.Snapshot(dev.primordia.core.progress.DnaRewards.MAX_LEVEL, 6000, 0, 0, true, 3, 3, null, 2, true, true, false);
         var I = dev.primordia.core.progress.Instincts.class;
         var day1 = dev.primordia.core.progress.Instincts.pick(7, 42, 1);
@@ -1707,6 +1714,23 @@ public final class CoreTests {
             if (!k.equals(day1)) varied = true;
         }
         check("no night hunts at level 1, and days differ", noNight && varied);
+        boolean herbNeverHunts = true, herbGrazes = false, carnNeverGrazes = true;
+        for (int d = 0; d < 60; d++) {
+            var h = dev.primordia.core.progress.Instincts.pick(d, 42, 3, dev.primordia.core.progress.Diet.HERBIVORE);
+            var c = dev.primordia.core.progress.Instincts.pick(d, 42, 3, dev.primordia.core.progress.Diet.CARNIVORE);
+            if (h.contains(dev.primordia.core.progress.Instincts.Kind.HUNT) || h.contains(dev.primordia.core.progress.Instincts.Kind.NIGHT_HUNT)) herbNeverHunts = false;
+            if (h.contains(dev.primordia.core.progress.Instincts.Kind.GRAZE)) herbGrazes = true;
+            if (c.contains(dev.primordia.core.progress.Instincts.Kind.GRAZE)) carnNeverGrazes = false;
+        }
+        check("herbivores are never told to hunt, and do get grazing", herbNeverHunts && herbGrazes);
+        check("only plant-eaters are told to graze", carnNeverGrazes && dev.primordia.core.progress.Grazing.grazes(dev.primordia.core.progress.Diet.HERBIVORE)
+                && !dev.primordia.core.progress.Grazing.grazes(dev.primordia.core.progress.Diet.OMNIVORE));
+        int gz = 0;
+        for (int i = 0; i < 9; i++) gz = dev.primordia.core.progress.Grazing.advance(gz, 2, true, 0);
+        check("grazing builds up, and a short wander keeps it", gz == 18 && dev.primordia.core.progress.Grazing.advance(gz, 2, false, 4) == 18
+                && !dev.primordia.core.progress.Grazing.accepted(gz));
+        check("staying 20 seconds gets you in; leaving 10 loses it", dev.primordia.core.progress.Grazing.accepted(dev.primordia.core.progress.Grazing.advance(gz, 2, true, 0))
+                && dev.primordia.core.progress.Grazing.advance(gz, 2, false, 10) == 0);
         check("bonded species give pack slots at 3 and 10", dev.primordia.core.progress.Instincts.bonusPackSlots(2) == 0
                 && dev.primordia.core.progress.Instincts.bonusPackSlots(3) == 1 && dev.primordia.core.progress.Instincts.bonusPackSlots(10) == 2);
         check("night pays a little more", dev.primordia.core.progress.Instincts.atNight(20, true) == 23 && dev.primordia.core.progress.Instincts.atNight(20, false) == 20);
