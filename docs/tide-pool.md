@@ -66,3 +66,34 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
   gear bonuses, creature goals or land DNA.
 - `StageRules.canHurt`: Spawnlings and land players (and what they own) never damage each other.
 - A species record never moves back a stage, and a late-joining Spawnling never replaces a shared species' body.
+
+## Looks, voices and the mate call (0.15.2)
+
+- **Every Spawnling hatches as its own creature.** The starter body is seeded from the player: one of five shapes
+  (tadpole, blob, eel, big head, dart), its own proportions, part sizes and bright sea colours. It still uses only
+  the step 0 parts, so nobody starts stronger. The same player always hatches looking like themselves.
+- **Micro-swimmers are many small species, not one copied fish.** Grazers are round and pastel (minnow, puffball,
+  ribbon, disc); hunters are long or all jaw, in warm or murky colours, so danger reads at a glance.
+- **Sea voices.** Land voices were built for big bodies; at Spawnling size they all hit the top pitch, so fox and wolf
+  mouths came out as the same puppy yip. Tiny sea bodies now use water-life sounds by mouth (basic: axolotl and
+  tadpole squeaks; filter: bubbles and squid; fangs: frog croaks and pufferfish), pitch falls as they grow, and each
+  body has its own fixed pitch offset.
+- **Evolving takes a mate**, as in the original cell stage. With 20 DNA, press the call key (V) in water: a mate in
+  your partner colours appears 6 to 10 blocks away, glowing and calling, and waits. It can't be hurt or hunted.
+  Swim up to it (or to a teammate's Spawnling) and the Swim Editor opens; the next save hatches your new body from
+  an egg. B still opens the editor to look around, but saving needs a mate.
+
+## Water guardrails (0.15.2, from the Fable review)
+
+- **Moisture meter, not drying damage.** Out of water a Spawnling's moisture drains over 30 seconds (boats and
+  mounts too). Rain and shallow water (a puddle, a stream, a bucket splash) only pause it; it refills only in real
+  water (12 or more water blocks around). At zero the Spawnling is washed back to its pool: no damage, no death.
+  That closes the rain, Peaceful, food, puddle and teammate-revive escapes. Moisture is saved, so logging out
+  doesn't refill it. The HUD shows a Moisture bar once it starts draining, red when low.
+- **Beached means helpless.** On land a Spawnling loses its protection from land players and pets, and can't use
+  items, eat, open blocks, interact with entities or break blocks.
+- **Crawling ashore takes a choice.** A full-grown Spawnling crawls out only by holding sneak for 2 seconds on solid
+  land in its pool's world: not in a boat or on a mount, not on a lily pad or ice.
+- **Lost pool spot:** if the saved pool block isn't water at respawn, it looks for water within 6 blocks first.
+- **The bite cap covers arrows and tridents** a Spawnling shoots or throws.
+- **Small ones:** returning from the End puts a Spawnling back in its pool; dying costs 20 growth (never a step).

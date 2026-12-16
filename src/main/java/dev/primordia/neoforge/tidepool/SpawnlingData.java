@@ -18,10 +18,11 @@ import java.util.Optional;
  * @param pool   the water spot by their Nest they hatched into and respawn in
  * @param parent for a new generation ({@link dev.primordia.core.tidepool.NewGeneration}), the land body it was laid
  *               by and grows back into; empty for a first sea start
- * @param dry    ticks spent out of water in a row (not saved)
+ * @param moisture how wet it is, 0 to {@link TidePoolRules#MOISTURE_MAX} (saved, so logging out doesn't refill it)
+ * @param ashore   ticks a full-grown Spawnling has spent asking to crawl ashore (not saved)
  */
-public record SpawnlingData(int growth, FoodLog food, Optional<GlobalPos> pool, Optional<Genome> parent, int dry) {
-    public static final SpawnlingData NONE = new SpawnlingData(0, FoodLog.EMPTY, Optional.empty(), Optional.empty(), 0);
+public record SpawnlingData(int growth, FoodLog food, Optional<GlobalPos> pool, Optional<Genome> parent, int moisture, int ashore) {
+    public static final SpawnlingData NONE = new SpawnlingData(0, FoodLog.EMPTY, Optional.empty(), Optional.empty(), TidePoolRules.MOISTURE_MAX, 0);
 
     private static final Codec<FoodLog> FOOD = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("plant", 0).forGetter(FoodLog::plant),
@@ -32,8 +33,9 @@ public record SpawnlingData(int growth, FoodLog food, Optional<GlobalPos> pool, 
             Codec.INT.optionalFieldOf("growth", 0).forGetter(SpawnlingData::growth),
             FOOD.optionalFieldOf("food", FoodLog.EMPTY).forGetter(SpawnlingData::food),
             GlobalPos.CODEC.optionalFieldOf("pool").forGetter(SpawnlingData::pool),
-            GenomeCodecs.GENOME.optionalFieldOf("parent").forGetter(SpawnlingData::parent)
-    ).apply(i, (g, f, p, parent) -> new SpawnlingData(g, f, p, parent, 0)));
+            GenomeCodecs.GENOME.optionalFieldOf("parent").forGetter(SpawnlingData::parent),
+            Codec.INT.optionalFieldOf("moisture", TidePoolRules.MOISTURE_MAX).forGetter(SpawnlingData::moisture)
+    ).apply(i, (g, f, p, parent, m) -> new SpawnlingData(g, f, p, parent, m, 0)));
 
     /** Whether this Spawnling is a new generation of a land creature (it grows back into {@link #parent}). */
     public boolean newGeneration() {
@@ -45,22 +47,26 @@ public record SpawnlingData(int growth, FoodLog food, Optional<GlobalPos> pool, 
     }
 
     public SpawnlingData withGrowth(int g) {
-        return new SpawnlingData(Math.max(0, g), food, pool, parent, dry);
+        return new SpawnlingData(Math.max(0, g), food, pool, parent, moisture, ashore);
     }
 
     public SpawnlingData withFood(FoodLog f) {
-        return new SpawnlingData(growth, f, pool, parent, dry);
+        return new SpawnlingData(growth, f, pool, parent, moisture, ashore);
     }
 
     public SpawnlingData withPool(Optional<GlobalPos> p) {
-        return new SpawnlingData(growth, food, p, parent, dry);
+        return new SpawnlingData(growth, food, p, parent, moisture, ashore);
     }
 
     public SpawnlingData withParent(Optional<Genome> p) {
-        return new SpawnlingData(growth, food, pool, p, dry);
+        return new SpawnlingData(growth, food, pool, p, moisture, ashore);
     }
 
-    public SpawnlingData withDry(int d) {
-        return new SpawnlingData(growth, food, pool, parent, d);
+    public SpawnlingData withMoisture(int m) {
+        return new SpawnlingData(growth, food, pool, parent, Math.max(0, Math.min(TidePoolRules.MOISTURE_MAX, m)), ashore);
+    }
+
+    public SpawnlingData withAshore(int a) {
+        return new SpawnlingData(growth, food, pool, parent, moisture, a);
     }
 }

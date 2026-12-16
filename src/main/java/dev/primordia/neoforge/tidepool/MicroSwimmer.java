@@ -39,6 +39,8 @@ import java.util.List;
 public class MicroSwimmer extends CreatureEntity {
     private static final EntityDataAccessor<Boolean> HUNTER = SynchedEntityData.defineId(MicroSwimmer.class, EntityDataSerializers.BOOLEAN);
     private int dryTicks;
+    /** For a mate ({@link Mates}): the Spawnling it waits for. Null for ordinary micro-swimmers. */
+    private java.util.UUID mateOf;
 
     public MicroSwimmer(EntityType<? extends MicroSwimmer> type, Level level) {
         super(type, level);
@@ -52,6 +54,27 @@ public class MicroSwimmer extends CreatureEntity {
         m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
         m.setGenome(MicroSwimmers.design(kind, new java.util.Random(level.random.nextLong())));
         return m;
+    }
+
+    /** A mate for {@code owner}: their body in partner colours, at their size, waiting and glowing. */
+    public static MicroSwimmer createMate(ServerLevel level, Vec3 pos, dev.primordia.core.genome.Genome body, ServerPlayer owner) {
+        MicroSwimmer m = new MicroSwimmer(Primordia.MICRO_SWIMMER.get(), level);
+        m.mateOf = owner.getUUID();
+        m.moveTo(pos.x, pos.y, pos.z, level.random.nextFloat() * 360, 0);
+        m.setGenome(body);
+        var dims = m.getDefaultDimensions(net.minecraft.world.entity.Pose.STANDING);
+        var scale = m.getAttribute(Attributes.SCALE);
+        if (scale != null) scale.setBaseValue(Math.max(0.0625, owner.getBbHeight() / Math.max(0.2, dims.height())));
+        m.refreshDimensions();
+        m.setNoAi(true);
+        m.setNoGravity(true);
+        m.setInvulnerable(true);
+        m.setGlowingTag(true);
+        return m;
+    }
+
+    public boolean isMate() {
+        return mateOf != null;
     }
 
     @Override
@@ -109,6 +132,12 @@ public class MicroSwimmer extends CreatureEntity {
     public void aiStep() {
         super.aiStep();
         if (level().isClientSide) return;
+        if (isMate()) {
+            // Waits where it is, bobbing a little, and calls now and then so it can be found by ear.
+            setDeltaMovement(0, Math.sin(tickCount * 0.1) * 0.004, 0);
+            if (tickCount % 60 == 0) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.CALL);
+            return;
+        }
         // Like a fish, it flops and dries out on land.
         if (isInWater()) dryTicks = 0;
         else if (++dryTicks > 100 && dryTicks % 20 == 0) hurt(damageSources().dryOut(), 1);
@@ -135,7 +164,7 @@ public class MicroSwimmer extends CreatureEntity {
                 e -> kind() == Kind.HUNTER && e instanceof Player p && TidePool.isSpawnling(p)
                         && MicroSwimmers.hunts(TidePool.data(p).step())));
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, MicroSwimmer.class, 20, true, false,
-                e -> kind() == Kind.HUNTER && e instanceof MicroSwimmer m && m.kind() == Kind.GRAZER));
+                e -> kind() == Kind.HUNTER && e instanceof MicroSwimmer m && m.kind() == Kind.GRAZER && !m.isMate()));
     }
 
     @Override
@@ -202,6 +231,10 @@ public class MicroSwimmer extends CreatureEntity {
     /** Gone as soon as no Spawnling is near: the Tide Pool's life is only there for those living in it. */
     @Override
     public void checkDespawn() {
+        if (isMate()) {
+            if (!Mates.wanted(mateOf, getUUID())) discard();
+            return;
+        }
         if (level() instanceof ServerLevel s && s.getEntitiesOfClass(ServerPlayer.class, getBoundingBox().inflate(32), TidePool::isSpawnling).isEmpty())
             discard();
     }
