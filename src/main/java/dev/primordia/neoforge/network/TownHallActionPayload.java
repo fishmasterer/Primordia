@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * server checks range, the gate and who may do it.
  */
 public record TownHallActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
-    public static final int FOUND = 0, RENAME = 1, RING = 2;
+    public static final int FOUND = 0, RENAME = 1, RING = 2, BLUEPRINT = 3;
     public static final Type<TownHallActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall_action"));
     public static final StreamCodec<ByteBuf, TownHallActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, TownHallActionPayload::pos,

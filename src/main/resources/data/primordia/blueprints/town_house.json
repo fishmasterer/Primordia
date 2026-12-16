@@ -1,0 +1,18 @@
+{
+  "name": "House",
+  "palette": {
+    "C": "minecraft:cobblestone", "P": "minecraft:oak_planks", "L": "minecraft:oak_log[axis=y]",
+    "D": "minecraft:oak_door[facing=north,half=lower,hinge=left]", "d": "minecraft:oak_door[facing=north,half=upper,hinge=left]",
+    "B": "minecraft:red_bed[facing=north,part=foot]", "b": "minecraft:red_bed[facing=north,part=head]",
+    "G": "minecraft:glass_pane", "T": "minecraft:wall_torch[facing=south]",
+    "N": "minecraft:spruce_stairs[facing=north,half=bottom]", "S": "minecraft:spruce_stairs[facing=south,half=bottom]",
+    "R": "minecraft:spruce_planks", ".": "minecraft:air"
+  },
+  "layers": [
+    ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"],
+    ["LPDPL", "P...P", "Pb.bP", "PB.BP", "LPPPL"],
+    ["LPdPL", "G...G", "P...P", "G.T.G", "LPPPL"],
+    ["NNNNN", "PRRRP", "PRRRP", "PRRRP", "SSSSS"],
+    [".....", "NNNNN", "RRRRR", "SSSSS", "....."]
+  ]
+}

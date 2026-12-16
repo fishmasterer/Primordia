@@ -1,0 +1,87 @@
+package dev.primordia.core.civ;
+
+import java.util.Optional;
+
+/**
+ * The town's buildings at level 1 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
+ * districts). Each fills one 5x5 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
+ * in {@code data/primordia/blueprints/town_<id>.json}, paid up front from the stockpile. The Shaper's Hall and the
+ * Monument come later with landshaping and the Influence route.
+ *
+ * @param district the district a building of this kind names when it is the first in its quarter
+ */
+public enum TownBuilding {
+    HOUSE("house", "House", District.HEARTH, 30, 0, "+4 citizens"),
+    GRANARY("granary", "Granary", District.HEARTH, 40, 0, "Doubles the food store"),
+    WATCHTOWER("watchtower", "Watchtower", District.WORKS, 40, 0, "Raids are seen a dusk earlier"),
+    MARKET("market", "Market", District.MARKET, 50, 10, "Trade routes and villager traders"),
+    BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
+    WORKSHOP("workshop", "Workshop", District.WORKS, 80, 20, "Builds vehicles"),
+    TEMPLE("temple", "Temple", District.TEMPLE, 80, 30, "Festivals");
+
+    /** The four districts (section 12): each quarter is named by the first building placed in it. */
+    public enum District {
+        HEARTH("Hearth"), MARKET("Market"), WORKS("Works"), TEMPLE("Temple");
+
+        public final String displayName;
+
+        District(String displayName) {
+            this.displayName = displayName;
+        }
+    }
+
+    public final String id, displayName, effect;
+    public final District district;
+    public final int materials, wealth;
+
+    TownBuilding(String id, String displayName, District district, int materials, int wealth, String effect) {
+        this.id = id;
+        this.displayName = displayName;
+        this.district = district;
+        this.materials = materials;
+        this.wealth = wealth;
+        this.effect = effect;
+    }
+
+    /** The blueprint id: {@code primordia:town_<id>}. */
+    public String blueprint() {
+        return "primordia:town_" + id;
+    }
+
+    public static Optional<TownBuilding> byId(String id) {
+        for (TownBuilding b : values()) if (b.id.equals(id)) return Optional.of(b);
+        return Optional.empty();
+    }
+
+    /** The next kind in the list, wrapping, for cycling on the blueprint. */
+    public TownBuilding next(int step) {
+        TownBuilding[] all = values();
+        return all[Math.floorMod(ordinal() + step, all.length)];
+    }
+
+    /**
+     * A building on a plot: its kind, the plot, the work order raising it, and whether it is finished.
+     */
+    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
+        public Placed finished() {
+            return new Placed(kind, plot, order, true);
+        }
+    }
+
+    /** Why a building can't go on a plot, checked in this order. */
+    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, SHORT, BLOCKED }
+
+    /**
+     * The checks that don't need the world: the plot exists and is inside the grid for the town's size, is free, and
+     * the stockpile pays.
+     */
+    public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, int rings,
+                                            java.util.Collection<Placed> placed, long materials, long wealth) {
+        if (plot.isEmpty()) return Optional.of(Refusal.NO_PLOT);
+        CityPlan.Plot p = plot.get();
+        if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
+        for (Placed b : placed) if (b.plot().equals(p)) return Optional.of(Refusal.TAKEN);
+        if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
+        return Optional.empty();
+    }
+}

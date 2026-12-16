@@ -1,0 +1,18 @@
+{
+  "name": "Watchtower",
+  "palette": {
+    "C": "minecraft:cobblestone", "L": "minecraft:spruce_log[axis=y]", "F": "minecraft:spruce_fence",
+    "A": "minecraft:ladder[facing=south]", "P": "minecraft:spruce_planks", "T": "minecraft:spruce_trapdoor[facing=north,half=bottom,open=false]",
+    "N": "minecraft:lantern[hanging=false]", ".": "minecraft:air"
+  },
+  "layers": [
+    [".CCC.", "CCCCC", "CCCCC", "CCCCC", ".CCC."],
+    [".L.L.", "L...L", "..A..", "L...L", ".L.L."],
+    [".L.L.", "L...L", "..A..", "L...L", ".L.L."],
+    [".L.L.", "L...L", "..A..", "L...L", ".L.L."],
+    ["PPPPP", "PPPPP", "PPTPP", "PPPPP", "PPPPP"],
+    ["FFFFF", "F...F", "F...F", "F...F", "FFFFF"],
+    ["L...L", ".....", "..N..", ".....", "L...L"],
+    ["PPPPP", "P...P", "P...P", "P...P", "PPPPP"]
+  ]
+}

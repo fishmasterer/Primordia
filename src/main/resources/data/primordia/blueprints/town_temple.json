@@ -1,0 +1,17 @@
+{
+  "name": "Temple",
+  "palette": {
+    "C": "minecraft:chiseled_stone_bricks", "Q": "minecraft:quartz_block", "P": "minecraft:quartz_pillar[axis=y]",
+    "S": "minecraft:quartz_slab[type=bottom]", "s": "minecraft:quartz_stairs[facing=north,half=bottom]",
+    "N": "minecraft:candle[candles=3,lit=true,waterlogged=false]", "L": "minecraft:lectern[facing=north,has_book=false]",
+    "G": "minecraft:gold_block", ".": "minecraft:air"
+  },
+  "layers": [
+    ["QsssQ", "QQQQQ", "QQQQQ", "QQQQQ", "QQQQQ"],
+    ["P...P", ".....", "..L..", ".....", "P.N.P"],
+    ["P...P", ".....", ".....", ".....", "P...P"],
+    ["P...P", ".....", ".....", ".....", "P...P"],
+    ["SQQQS", "QQQQQ", "QQQQQ", "QQQQQ", "SQQQS"],
+    [".....", ".SSS.", ".SGS.", ".SSS.", "....."]
+  ]
+}

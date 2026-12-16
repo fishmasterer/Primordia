@@ -1,0 +1,15 @@
+{
+  "name": "Market",
+  "palette": {
+    "C": "minecraft:smooth_stone", "L": "minecraft:oak_log[axis=y]", "B": "minecraft:barrel[facing=up]",
+    "K": "minecraft:chest[facing=north]", "W": "minecraft:red_wool", "Y": "minecraft:yellow_wool",
+    "S": "minecraft:oak_slab[type=bottom]", "N": "minecraft:lantern[hanging=true]", "T": "minecraft:crafting_table", ".": "minecraft:air"
+  },
+  "layers": [
+    ["CCCCC", "CCCCC", "CCCCC", "CCCCC", "CCCCC"],
+    ["L...L", ".SSS.", ".....", "B.T.B", "LBKBL"],
+    ["L...L", ".....", ".....", ".....", "L...L"],
+    ["L...L", "..N..", ".....", ".....", "L...L"],
+    ["WYWYW", "YWYWY", "WYWYW", "YWYWY", "WYWYW"]
+  ]
+}

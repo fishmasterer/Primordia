@@ -1,0 +1,73 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.TownBuilding;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+
+import java.util.List;
+
+/**
+ * The Town Blueprint (section 10, fix 3: "blueprints are items with an in-world ghost preview"). Right-click the air
+ * to open the building card, which shows the finished building in 3D and picks which one; right-click the ground on a
+ * plot to place it. While held, the finished building shows as a see-through ghost on the plot you look at.
+ */
+public class TownBlueprintItem extends Item {
+    public TownBlueprintItem(Properties props) {
+        super(props);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        if (level.isClientSide) dev.primordia.neoforge.client.ClientHooks.openBlueprintCard(TownBuildings.kindOf(stack));
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext ctx) {
+        if (!(ctx.getPlayer() instanceof ServerPlayer sp) || !(ctx.getLevel() instanceof ServerLevel level))
+            return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
+        BlockPos ground = ctx.getClickedFace() == Direction.UP ? ctx.getClickedPos().above() : ctx.getClickedPos().relative(ctx.getClickedFace());
+        TownBuildings.place(sp, level, TownBuildings.kindOf(ctx.getItemInHand()), ground);
+        TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
+        return InteractionResult.SUCCESS;
+    }
+
+    /** Keeps the held blueprint's plan (Hall, grid size, taken plots) up to date for the client's ghost. */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
+        if (!selected || !(holder instanceof ServerPlayer sp) || sp.tickCount % 20 != 0) return;
+        var plan = TownBuildings.planOf(sp);
+        if (plan.isEmpty()) stack.remove(TownBuildings.PLAN.get());
+        else if (!plan.get().equals(stack.get(TownBuildings.PLAN.get()))) stack.set(TownBuildings.PLAN.get(), plan.get());
+    }
+
+    @Override
+    public Component getName(ItemStack stack) {
+        return Component.translatable("item.primordia.town_blueprint.named", TownBuildings.kindOf(stack).displayName);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+        TownBuilding k = TownBuildings.kindOf(stack);
+        lines.add(Component.literal(k.effect).withStyle(ChatFormatting.GREEN));
+        lines.add(Component.literal(k.materials + " materials" + (k.wealth > 0 ? ", " + k.wealth + " wealth" : "") + " from the stockpile")
+                .withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Right-click air: see it and pick another").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("Right-click a plot: build it there").withStyle(ChatFormatting.DARK_GRAY));
+    }
+}

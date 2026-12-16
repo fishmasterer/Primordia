@@ -16,6 +16,7 @@ public final class CivTests {
         townLevelsAndTheBell();
         citySizes();
         cityPlan();
+        townBuildings();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -139,6 +140,31 @@ public final class CivTests {
                 cornersMatch &= dev.primordia.core.civ.CityPlan.plotAt(plot.minX() + x, plot.minZ() + z, 3).equals(java.util.Optional.of(plot));
         check("every plot's 25 blocks map back to it", cornersMatch);
         check("plots have neighbours in their quarter", first.get().neighbours(2).size() == 2);
+    }
+
+    static void townBuildings() {
+        var house = dev.primordia.core.civ.TownBuilding.HOUSE;
+        var plot = dev.primordia.core.civ.CityPlan.plotAt(6, 6, 2);
+        var none = java.util.List.<dev.primordia.core.civ.TownBuilding.Placed>of();
+        check("a house costs 30 materials, so the first day's cap pays for it", house.materials == 30 && house.wealth == 0
+                && house.materials <= TownGoods.MIN_MATERIALS);
+        check("blueprint ids are primordia:town_<id>", house.blueprint().equals("primordia:town_house")
+                && dev.primordia.core.civ.TownBuilding.byId("temple").orElseThrow() == dev.primordia.core.civ.TownBuilding.TEMPLE);
+        check("cycling wraps both ways", dev.primordia.core.civ.TownBuilding.TEMPLE.next(1) == house && house.next(-1) == dev.primordia.core.civ.TownBuilding.TEMPLE);
+        check("a paid house on a free plot is allowed", dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 30, 0).isEmpty());
+        check("no plot (a street or the plaza) is refused",
+                dev.primordia.core.civ.TownBuilding.refusal(house, java.util.Optional.empty(), 2, none, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.NO_PLOT);
+        var far = dev.primordia.core.civ.CityPlan.plotAt(18, 8, 3);
+        check("a plot past the village's rings is refused",
+                dev.primordia.core.civ.TownBuilding.refusal(house, far, 2, none, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.OUTSIDE_GRID
+                        && dev.primordia.core.civ.TownBuilding.refusal(house, far, 3, none, 99, 99).isEmpty());
+        var taken = java.util.List.of(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plot.orElseThrow(), java.util.UUID.randomUUID(), false));
+        check("a plot with a building is taken",
+                dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, taken, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN);
+        check("short of materials or wealth is refused",
+                dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 29, 0).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT
+                        && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.MARKET, plot, 2, none, 99, 9).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT);
+        check("finishing keeps the plot and order", taken.get(0).finished().done() && taken.get(0).finished().plot().equals(plot.get()));
     }
 
     static void check(String name, boolean ok) {

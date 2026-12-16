@@ -78,6 +78,9 @@ public final class HutStakePreview {
             ghostBp = bp.get();
             ghostTurns = dev.primordia.neoforge.work.Work.turnsToFace(mc.player.getDirection().getOpposite());
             cells = TribeHuts.footprint(bp.get(), origin, ghostTurns);
+        } else if (held.getItem() instanceof dev.primordia.neoforge.civ.TownBlueprintItem) {
+            renderTownBlueprint(e, mc, held, hit);
+            return;
         } else return;
 
         PoseStack pose = e.getPoseStack();
@@ -102,6 +105,44 @@ public final class HutStakePreview {
         pose.popPose();
         buffers.endBatch(RenderType.lines());
         GhostBlocks.render(pose, cam, ghosts(ghostBp, ghostOrigin, ghostTurns, mc, false), GhostBlocks.ALPHA);
+    }
+
+    /**
+     * The Town Blueprint's ghost: the plot under the crosshair is outlined, gold when the building can go there and red
+     * when it can't (past the town's edge or already built on), and on a good plot the finished building stands on it
+     * see-through. The server checks again, with the stockpile and the ground, when it is placed.
+     */
+    private static void renderTownBlueprint(RenderLevelStageEvent e, Minecraft mc, ItemStack held, BlockHitResult hit) {
+        var plan = held.get(dev.primordia.neoforge.civ.TownBuildings.PLAN.get());
+        if (plan == null) return;
+        BlockPos ground = hit.getDirection() == net.minecraft.core.Direction.UP ? hit.getBlockPos().above() : hit.getBlockPos().relative(hit.getDirection());
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.CITY.rings);
+        if (plot.isEmpty()) return;
+        var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
+        Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.blueprint());
+        boolean ok = plot.get().ex() < plan.rings() && plot.get().ez() < plan.rings() && !plan.isTaken(plot.get());
+        PoseStack pose = e.getPoseStack();
+        Vec3 cam = e.getCamera().getPosition();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer lines = buffers.getBuffer(RenderType.lines());
+        pose.pushPose();
+        pose.translate(-cam.x, -cam.y, -cam.z);
+        int x0 = plan.hall().getX() + plot.get().minX(), z0 = plan.hall().getZ() + plot.get().minZ();
+        AABB floor = new AABB(x0, ground.getY(), z0, x0 + dev.primordia.core.civ.CityPlan.PLOT, ground.getY() + 0.06, z0 + dev.primordia.core.civ.CityPlan.PLOT);
+        if (ok) LevelRenderer.renderLineBox(pose, lines, floor, 1.0f, 0.82f, 0.25f, 0.9f);
+        else LevelRenderer.renderLineBox(pose, lines, floor.setMaxY(ground.getY() + 1.0), 1.0f, 0.25f, 0.2f, 0.9f);
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(plan.hall(), plot.get(), ground.getY());
+        int turns = dev.primordia.neoforge.civ.TownBuildings.turns(plot.get());
+        if (ok && bp.isPresent())
+            for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns))
+                if (!TribeHuts.clearable(mc.level.getBlockState(c)))
+                    LevelRenderer.renderLineBox(pose, lines, new AABB(c).inflate(0.02), 1.0f, 0.25f, 0.2f, 0.9f);
+        pose.popPose();
+        buffers.endBatch(RenderType.lines());
+        if (ok && bp.isPresent()) GhostBlocks.render(pose, cam, ghosts(bp.get(), origin, turns, mc, false), GhostBlocks.ALPHA);
+        label(e, mc, Vec3.atBottomCenterOf(origin).add(0, (bp.map(Blueprint::sizeY).orElse(3)) + 0.8, 0),
+                ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.wealth > 0 ? ", " + kind.wealth + " wealth" : "")
+                        : plan.isTaken(plot.get()) ? "This plot is built on" : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
     }
 
     /**
