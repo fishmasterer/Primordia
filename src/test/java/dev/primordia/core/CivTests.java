@@ -432,7 +432,7 @@ public final class CivTests {
                 && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
         check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
                 && card.contains("  +12 a Feast"));
-        check("a line per route", card.contains("Trade: no route yet (sneak-use its market keeper to open one)") && card.contains("Force: not started"));
+        check("a line per route", card.contains("Trade: no route yet (sneak-use its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
     }
 
     static void tradeRoute() {
@@ -599,6 +599,26 @@ public final class CivTests {
                 SiegeRules.beat(0.49, 0.5) == SiegeRules.Beat.RALLY && SiegeRules.beat(0.99, 1) == SiegeRules.Beat.CAPTAIN
                         && SiegeRules.beat(0.6, 0.7) == SiegeRules.Beat.NONE);
         check("dawn keeps half the meter only if the banner stands", SiegeRules.kept(0.8, true) == 0.4 && SiegeRules.kept(0.8, false) == 0);
+        double fast = SiegeRules.gateTick(0, true, true, false, 20);
+        check("a second at a stone gate is 20 ticks of it", Math.abs(fast - 20.0 / 4800) < 1e-12);
+        check("a second in the square is 20 ticks of it",
+                Math.abs(SiegeRules.meterTick(0, CitySize.VILLAGE, true, false, false, false, 20) - 20.0 / 3600) < 1e-12);
+        check("each gateway belongs to its side", SiegeRules.Gate.of(0, -9, 9) == SiegeRules.Gate.NORTH && SiegeRules.Gate.of(1, 9, 9) == SiegeRules.Gate.SOUTH
+                && SiegeRules.Gate.of(-9, 1, 9) == SiegeRules.Gate.WEST && SiegeRules.Gate.of(9, -1, 9) == SiegeRules.Gate.EAST);
+        check("a gate's face: outside is past the ring", java.util.Arrays.equals(SiegeRules.Gate.EAST.face(9, 2), new int[]{11, 0})
+                && java.util.Arrays.equals(SiegeRules.Gate.NORTH.face(9, -2), new int[]{0, -7}));
+        check("a siege is declared by day, near the gate, by a town",
+                SiegeRules.declareRefusal(true, true, 40, false, false, false).isEmpty()
+                        && SiegeRules.declareRefusal(true, false, 40, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 70, false, false, false).isPresent()
+                        && SiegeRules.declareRefusal(false, true, 40, false, false, false).isPresent());
+        check("never on a city held by a town you aren't at war with, nor your own, nor one already besieged",
+                SiegeRules.declareRefusal(true, true, 40, false, true, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, true, false, false).isPresent()
+                        && SiegeRules.declareRefusal(true, true, 40, false, false, true).isPresent());
+        check("the Atlas tells how to declare, then that a siege is on",
+                AtlasView.forceLine(Map.of()).contains("War Banner") && AtlasView.forceLine(Map.of(AtlasView.SIEGE, 1, AtlasView.KEPT, 30)).contains("30%"));
+        check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
     }

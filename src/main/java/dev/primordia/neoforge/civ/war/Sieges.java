@@ -1,0 +1,783 @@
+package dev.primordia.neoforge.civ.war;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.faction.Relations;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The Force route's siege (civilization-win-routes.md section 4): a War Banner declares by day; at dusk the city's
+ * gates shut and its garrison takes the wall, the gates and the square. Break a gate (on foot, with a ram, or at the
+ * winch), hold the square until the meter fills, beat the chief by the bell and hold the bell rope: the city joins as
+ * Occupied. Dawn ends the night; half the meter is kept while the banner stands. Nobody dies: city folk go down.
+ */
+public final class Sieges {
+    private Sieges() {}
+
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+
+    public static final DeferredBlock<WarBannerBlock> WAR_BANNER = BLOCKS.register("war_banner",
+            () -> new WarBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_RED).strength(1.5f).sound(SoundType.WOOD)
+                    .noOcclusion().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredItem<BlockItem> WAR_BANNER_ITEM = ITEMS.register("war_banner",
+            () -> new BlockItem(WAR_BANNER.get(), new Item.Properties().stacksTo(1)));
+    /** The bars a city drops across its gateways while besieged. Walls and gates never break: a gate opens. */
+    public static final DeferredBlock<Block> CITY_GATE = BLOCKS.register("city_gate",
+            () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).sound(SoundType.CHAIN)
+                    .noLootTable().pushReaction(PushReaction.BLOCK)));
+
+    static final String GUARD = "guard", MILITIA = "militia", HONOUR = "honour";
+    static final int SECOND = SiegeRules.SECOND;
+    /** Attackers count from this far outside the city's footprint. */
+    static final int AREA = 24;
+
+    private static final Map<UUID, Night> nights = new HashMap<>();
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(WAR_BANNER_ITEM.get());
+        });
+        WorldClock.every(SECOND, Sieges::tick);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            for (Night n : nights.values()) n.bar.removeAllPlayers();
+            nights.clear();
+            CityGuards.reset();
+        });
+    }
+
+    // ---- the saved sieges --------------------------------------------------------------------------------------------
+
+    /** One siege: who besieges whom, where the banner stands, and how far it has got. */
+    public static final class Siege {
+        public final UUID city, town;
+        public final String dim;
+        public final BlockPos banner;
+        SiegeRules.Phase phase = SiegeRules.Phase.DECLARED;
+        double meter;
+        final double[] gates = new double[4];
+        final boolean[] open = new boolean[4];
+        int nights;
+
+        Siege(UUID city, UUID town, String dim, BlockPos banner) {
+            this.city = city;
+            this.town = town;
+            this.dim = dim;
+            this.banner = banner.immutable();
+        }
+
+        public SiegeRules.Phase phase() {
+            return phase;
+        }
+
+        public double meter() {
+            return meter;
+        }
+
+        public double gate(SiegeRules.Gate g) {
+            return gates[g.ordinal()];
+        }
+
+        public boolean open(SiegeRules.Gate g) {
+            return open[g.ordinal()];
+        }
+
+        public int nights() {
+            return nights;
+        }
+
+        boolean fighting() {
+            return phase != SiegeRules.Phase.DECLARED;
+        }
+    }
+
+    public static final class Data extends SavedData {
+        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        final Map<UUID, Siege> sieges = new LinkedHashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_sieges");
+        }
+
+        public Optional<Siege> on(UUID city) {
+            return Optional.ofNullable(sieges.get(city));
+        }
+
+        public List<Siege> all() {
+            return List.copyOf(sieges.values());
+        }
+
+        void put(Siege s) {
+            sieges.put(s.city, s);
+            setDirty();
+        }
+
+        void remove(UUID city) {
+            if (sieges.remove(city) != null) setDirty();
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            ListTag l = new ListTag();
+            for (Siege s : sieges.values()) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("City", s.city);
+                t.putUUID("Town", s.town);
+                t.putString("Dim", s.dim);
+                t.put("Banner", NbtUtils.writeBlockPos(s.banner));
+                t.putString("Phase", s.phase.name());
+                t.putDouble("Meter", s.meter);
+                for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
+                    t.putDouble("Gate" + g.name(), s.gates[g.ordinal()]);
+                    t.putBoolean("Open" + g.name(), s.open[g.ordinal()]);
+                }
+                t.putInt("Nights", s.nights);
+                l.add(t);
+            }
+            tag.put("Sieges", l);
+            return tag;
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            Data d = new Data();
+            for (Tag x : tag.getList("Sieges", Tag.TAG_COMPOUND)) {
+                CompoundTag t = (CompoundTag) x;
+                Optional<BlockPos> banner = NbtUtils.readBlockPos(t, "Banner");
+                if (banner.isEmpty()) continue;
+                Siege s = new Siege(t.getUUID("City"), t.getUUID("Town"), t.getString("Dim"), banner.get());
+                try {
+                    s.phase = SiegeRules.Phase.valueOf(t.getString("Phase"));
+                } catch (IllegalArgumentException e) {
+                    s.phase = SiegeRules.Phase.DECLARED;
+                }
+                s.meter = t.getDouble("Meter");
+                for (SiegeRules.Gate g : SiegeRules.Gate.values()) {
+                    s.gates[g.ordinal()] = t.getDouble("Gate" + g.name());
+                    s.open[g.ordinal()] = t.getBoolean("Open" + g.name());
+                }
+                s.nights = t.getInt("Nights");
+                d.sieges.put(s.city, s);
+            }
+            return d;
+        }
+    }
+
+    /** What a siege's night holds in memory only: its guards, the bell, the bar. Rebuilt after a restart. */
+    static final class Night {
+        final List<UUID> guards = new ArrayList<>();
+        final List<UUID> attackers = new ArrayList<>();
+        final int[] winch = new int[4];
+        final long[] ramUntil = new long[4];
+        long catapultUntil;
+        boolean spawned, gatesShut, rallied, yielded;
+        int garrison, bellTicks;
+        UUID chief;
+        final ServerBossEvent bar;
+
+        Night(String title) {
+            bar = new ServerBossEvent(Component.literal(title), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+    }
+
+    static Map<UUID, Night> nights() {
+        return nights;
+    }
+
+    static Night night(Siege s, RivalCity c) {
+        return nights.computeIfAbsent(s.city, k -> new Night("Siege of " + c.name()));
+    }
+
+    // ---- the city's shape ----------------------------------------------------------------------------------------------
+
+    /** Where things are in a city: its centre, its wall ring (if it has a wall), and its bell. */
+    record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, int ring) {
+        static Geo of(MinecraftServer server, RivalCity c) {
+            int built = RivalCityData.get(server).shown(c.id())[1];
+            RivalCityLayout.Wall wall = RivalCityLayout.Wall.values()[Math.max(0, Math.min(RivalCityLayout.Wall.values().length - 1, built))];
+            return new Geo(c.x(), c.y(), c.z(), c.size(), wall, RivalCityLayout.wallRing(c.size()));
+        }
+
+        boolean walled() {
+            return wall != RivalCityLayout.Wall.NONE;
+        }
+
+        Vec3 face(SiegeRules.Gate g, int out) {
+            int[] o = g.face(ring, out);
+            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+        }
+
+        BlockPos bell() {
+            return new BlockPos(x, y + 2, z);
+        }
+
+        BlockPos hall() {
+            return new BlockPos(x, y + 1, z);
+        }
+
+        boolean inSquare(Entity e) {
+            int p = CityPlan.PLAZA;
+            return Math.abs(e.getX() - (x + 0.5)) <= p + 0.5 && Math.abs(e.getZ() - (z + 0.5)) <= p + 0.5 && Math.abs(e.getY() - (y + 1)) <= 6;
+        }
+
+        AABB area() {
+            int half = RivalCityLayout.footprint(size) + AREA;
+            return new AABB(x - half, y - 24, z - half, x + half + 1, y + 40, z + half + 1);
+        }
+    }
+
+    static double flat(Vec3 a, Vec3 b) {
+        double dx = a.x - b.x, dz = a.z - b.z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    // ---- declaring ---------------------------------------------------------------------------------------------------
+
+    /** The nearest placed rival city whose gate is in range of {@code pos}, with the distance to that gate. */
+    static Optional<RivalCity> cityNear(MinecraftServer server, String dim, BlockPos pos) {
+        RivalCity best = null;
+        double bestD = Double.MAX_VALUE;
+        for (RivalCity c : RivalCityData.get(server).all()) {
+            if (!c.placed() || !c.dim().equals(dim)) continue;
+            double d = gateDistance(server, c, pos);
+            if (d < bestD) { bestD = d; best = c; }
+        }
+        // Near enough to name it in the refusal; declareRefusal holds the banner to the real range.
+        return bestD <= SiegeRules.BANNER_RANGE * 2 ? Optional.of(best) : Optional.empty();
+    }
+
+    /** How far {@code pos} is from the city's nearest gate (its plaza edge when it has no wall). */
+    static double gateDistance(MinecraftServer server, RivalCity c, BlockPos pos) {
+        Geo g = Geo.of(server, c);
+        Vec3 at = Vec3.atBottomCenterOf(pos);
+        double best = Double.MAX_VALUE;
+        for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+            best = Math.min(best, flat(at, g.walled() ? g.face(gate, 0) : g.face(gate, -(g.ring - CityPlan.PLAZA))));
+        return best;
+    }
+
+    /** A town member planted a War Banner. Returns whether it declared a siege (otherwise the banner comes back). */
+    public static boolean declare(ServerPlayer p, BlockPos pos) {
+        return declare(p, pos, !WorldClock.isNight(p.server));
+    }
+
+    /** {@link #declare(ServerPlayer, BlockPos)} as if it were day or night (tests don't move the world's clock). */
+    public static boolean declare(ServerPlayer p, BlockPos pos, boolean byDay) {
+        MinecraftServer server = p.server;
+        String dim = p.level().dimension().location().toString();
+        Optional<Town> town = RivalCities.townOf(server, p.getUUID());
+        Optional<RivalCity> city = cityNear(server, dim, pos);
+        if (city.isEmpty()) {
+            p.sendSystemMessage(Component.literal("No rival city is near. Plant a War Banner within " + SiegeRules.BANNER_RANGE
+                    + " blocks of a city's gate.").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        RivalCity c = city.get();
+        boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
+        boolean other = town.isPresent() && RivalCities.heldByAnotherNotAtWar(server, c.id(), town.get().id());
+        Optional<String> no = SiegeRules.declareRefusal(town.isPresent(), byDay, gateDistance(server, c, pos),
+                holds, other, Data.get(server).on(c.id()).isPresent());
+        if (no.isPresent()) {
+            p.sendSystemMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        Town t = town.get();
+        Data.get(server).put(new Siege(c.id(), t.id(), dim, pos));
+        // Declaring: the city to -40 at most, every other rival -10 (4.1).
+        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
+        if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
+        for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
+            if (!other2.equals(c.id())) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_OTHERS, "besieged a neighbour");
+        RivalCities.attacked(server, c.id(), t.id());
+        RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
+        tell(server, t, Component.literal(t.name() + " has declared a siege on " + c.name() + ". It opens at dusk and ends at dawn. "
+                + "Break a gate, hold the square, then beat the chief at the bell.").withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** The banner fell: the siege is over and nothing is kept (4.1). */
+    public static void bannerDown(MinecraftServer server, Level level, BlockPos pos) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : Data.get(server).all()) {
+            if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
+            TownSavedData.get(server).get(s.town).ifPresent(t -> {
+                String name = RivalCityData.get(server).get(s.city).map(RivalCity::name).orElse("the city");
+                tell(server, t, Component.literal("Your War Banner before " + name + " is down. The siege is over.").withStyle(ChatFormatting.RED));
+            });
+            after(server, s);
+            end(server, s);
+        }
+    }
+
+    // ---- the clock -----------------------------------------------------------------------------------------------------
+
+    static void tick(MinecraftServer server) {
+        boolean night = WorldClock.isNight(server);
+        for (Siege s : Data.get(server).all()) step(server, s, night);
+    }
+
+    static void step(MinecraftServer server, Siege s, boolean night) {
+        Optional<RivalCity> city = RivalCityData.get(server).get(s.city);
+        Optional<Town> town = TownSavedData.get(server).get(s.town);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        if (city.isEmpty() || town.isEmpty() || level == null || !city.get().placed()) {
+            end(server, s);
+            return;
+        }
+        RivalCity c = city.get();
+        if (s.phase == SiegeRules.Phase.DECLARED) {
+            if (night) open(server, level, s, c, town.get());
+            return;
+        }
+        if (!night) {
+            dawn(server, s, c, town.get());
+            return;
+        }
+        fight(server, level, s, c, town.get());
+    }
+
+    static void open(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t) {
+        s.phase = SiegeRules.Phase.OPEN;
+        s.nights++;
+        Geo g = Geo.of(server, c);
+        if (!g.walled()) java.util.Arrays.fill(s.open, true); // a village has no wall: the siege starts at the square
+        Data.get(server).setDirty();
+        if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.8f);
+        tell(server, t, Component.literal("Dusk: the siege of " + c.name() + " opens. Its bell rings and its gates close.").withStyle(ChatFormatting.GOLD));
+    }
+
+    static void dawn(MinecraftServer server, Siege s, RivalCity c, Town t) {
+        double kept = SiegeRules.kept(s.meter, true);
+        tell(server, t, Component.literal("Dawn: the siege of " + c.name() + " failed tonight. Your banner still stands, so "
+                + Math.round(kept * 100) + "% of the meter is kept for the next dusk. Break the banner to call it off.").withStyle(ChatFormatting.YELLOW));
+        s.meter = kept;
+        s.phase = SiegeRules.Phase.DECLARED;
+        RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
+        java.util.Arrays.fill(s.gates, 0);
+        java.util.Arrays.fill(s.open, false);
+        Data.get(server).setDirty();
+        after(server, s);
+        stand(server, s);
+    }
+
+    // ---- the night -----------------------------------------------------------------------------------------------------
+
+    static void fight(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t) {
+        Geo g = Geo.of(server, c);
+        Night n = night(s, c);
+        long now = WorldClock.now(server);
+        List<LivingEntity> attackers = attackers(server, level, g, t);
+        n.attackers.clear();
+        for (LivingEntity a : attackers) n.attackers.add(a.getUUID());
+        boolean loaded = level.isLoaded(g.hall());
+        if (g.walled() && !n.gatesShut && loaded) {
+            for (SiegeRules.Gate gate : SiegeRules.Gate.values()) if (!s.open[gate.ordinal()]) setGate(level, c, g, gate, true);
+            n.gatesShut = true;
+        }
+        if (!n.spawned && loaded && !attackers.isEmpty()) {
+            CityGuards.garrison(server, level, s, c, g, n);
+            n.spawned = true;
+        }
+        CityGuards.recover(level, n, now);
+        bar(server, level, s, c, g, n);
+
+        // The gates: on foot, by ram, or at the winch.
+        if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+            int i = gate.ordinal();
+            if (s.open[i]) continue;
+            Vec3 out = g.face(gate, 2), in = g.face(gate, -2);
+            boolean atGate = false, atWinch = false;
+            for (LivingEntity a : attackers) {
+                if (Math.abs(a.getY() - out.y) > 6) continue;
+                if (flat(a.position(), out) <= SiegeRules.AT_GATE) atGate = true;
+                if (flat(a.position(), in) <= SiegeRules.AT_WINCH) atWinch = true;
+            }
+            s.gates[i] = SiegeRules.gateTick(s.gates[i], g.wall() == RivalCityLayout.Wall.STONE, atGate, now < n.ramUntil[i], SECOND);
+            n.winch[i] = atWinch ? n.winch[i] + SECOND : 0;
+            if (s.gates[i] >= 1 || n.winch[i] >= SiegeRules.WINCH) {
+                s.open[i] = true;
+                setGate(level, c, g, gate, false);
+                level.playSound(null, BlockPos.containing(g.face(gate, 0)), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3, 0.6f);
+                tell(server, t, Component.literal("The " + gate.name().toLowerCase() + " gate of " + c.name() + " is open!").withStyle(ChatFormatting.GOLD));
+            }
+        }
+        Data.get(server).setDirty();
+
+        switch (s.phase) {
+            case OPEN -> {
+                boolean attacker = false, large = false, defender = false;
+                for (LivingEntity a : attackers) if (g.inSquare(a)) {
+                    attacker = true;
+                    if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
+                }
+                for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
+                double before = s.meter;
+                s.meter = SiegeRules.meterTick(s.meter, g.size(), attacker, defender, large, now < n.catapultUntil, SECOND);
+                switch (SiegeRules.beat(before, s.meter)) {
+                    case RALLY -> {
+                        if (!n.rallied) {
+                            n.rallied = true;
+                            CityGuards.rally(server, level, s, c, g, n);
+                            tell(server, t, Component.literal(c.name() + " rallies: its guards and a militia charge the square!").withStyle(ChatFormatting.RED));
+                        }
+                    }
+                    case CAPTAIN -> {
+                        s.phase = SiegeRules.Phase.CAPTAIN;
+                        CityGuards.captain(server, level, s, c, g, n);
+                        tell(server, t, Component.literal("The square is yours. The chief of " + c.name()
+                                + " steps out by the bell with two honour guards. Beat the chief, then hold the bell rope.").withStyle(ChatFormatting.GOLD));
+                    }
+                    default -> {}
+                }
+            }
+            case CAPTAIN -> {
+                if (n.yielded) {
+                    s.phase = SiegeRules.Phase.BELL;
+                    tell(server, t, Component.literal("The chief of " + c.name() + " yields. Hold the bell rope for "
+                            + SiegeRules.BELL_HOLD / SECOND + " seconds.").withStyle(ChatFormatting.GOLD));
+                }
+            }
+            case BELL -> {
+                Vec3 bell = Vec3.atCenterOf(g.bell());
+                boolean holding = false;
+                for (LivingEntity a : attackers)
+                    if (a instanceof ServerPlayer && a.position().distanceTo(bell) <= SiegeRules.AT_BELL + 1) holding = true;
+                n.bellTicks = holding ? n.bellTicks + SECOND : 0;
+                if (n.bellTicks >= SiegeRules.BELL_HOLD) win(server, level, s, c, t, g);
+            }
+            default -> {}
+        }
+    }
+
+    /** The town's players in the city's area, and their companions. */
+    static List<LivingEntity> attackers(MinecraftServer server, ServerLevel level, Geo g, Town t) {
+        List<UUID> members = RivalCities.members(server, t);
+        List<LivingEntity> out = new ArrayList<>();
+        AABB area = g.area();
+        for (ServerPlayer p : level.players())
+            if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && area.contains(p.position())) out.add(p);
+        if (out.isEmpty()) return out;
+        for (TamableAnimal a : level.getEntitiesOfClass(TamableAnimal.class, area,
+                a -> a.isAlive() && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())))
+            if (!(a instanceof CreatureEntity ce && ce.isDowned())) out.add(a);
+        return out;
+    }
+
+    /** Whether {@code who} fights for the town besieging {@code city} tonight. */
+    static boolean attacker(Siege s, Entity who) {
+        Night n = nights.get(s.city);
+        if (who == null || n == null) return false;
+        if (n.attackers.contains(who.getUUID())) return true;
+        return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
+    }
+
+    /** Drops or lifts the bars across one gateway: every air block under its lintel. */
+    static void setGate(ServerLevel level, RivalCity c, Geo g, SiegeRules.Gate gate, boolean shut) {
+        for (int[] o : RivalCityLayout.wallCells(g.size())) {
+            if (RivalCityLayout.wallAt(o[0], o[1], g.size()).orElse(null) != RivalCityLayout.WallPart.GATE) continue;
+            if (SiegeRules.Gate.of(o[0], o[1], g.ring()) != gate) continue;
+            int x = c.x() + o[0], z = c.z() + o[1];
+            if (!level.isLoaded(new BlockPos(x, c.y(), z))) continue;
+            if (shut) {
+                // Down from the lintel to the ground.
+                int y = c.y() + 12;
+                while (y > c.y() - 8 && level.getBlockState(new BlockPos(x, y, z)).isAir()) y--;
+                if (y <= c.y() - 8) continue;
+                for (int dy = y - 1; dy > c.y() - 8; dy--) {
+                    BlockPos at = new BlockPos(x, dy, z);
+                    if (!level.getBlockState(at).isAir()) break;
+                    level.setBlockAndUpdate(at, CITY_GATE.get().defaultBlockState());
+                }
+            } else {
+                for (int dy = c.y() - 8; dy <= c.y() + 12; dy++) {
+                    BlockPos at = new BlockPos(x, dy, z);
+                    if (level.getBlockState(at).is(CITY_GATE.get())) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+    }
+
+    static void bar(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Geo g, Night n) {
+        String what = switch (s.phase) {
+            case CAPTAIN -> "beat the chief";
+            case BELL -> "hold the bell rope";
+            default -> {
+                StringBuilder b = new StringBuilder("square " + Math.round(s.meter * 100) + "%");
+                if (g.walled()) {
+                    boolean anyOpen = false;
+                    double best = 0;
+                    for (int i = 0; i < 4; i++) { anyOpen |= s.open[i]; best = Math.max(best, s.gates[i]); }
+                    if (!anyOpen) b.append(", gate ").append(Math.round(best * 100)).append('%');
+                }
+                yield b.toString();
+            }
+        };
+        n.bar.setName(Component.literal("Siege of " + c.name() + ": " + what));
+        n.bar.setProgress((float) Math.max(0, Math.min(1, s.phase == SiegeRules.Phase.OPEN ? s.meter : 1)));
+        AABB area = g.area().inflate(32);
+        for (ServerPlayer p : List.copyOf(n.bar.getPlayers())) if (p.isRemoved() || p.level() != level || !area.contains(p.position())) n.bar.removePlayer(p);
+        for (ServerPlayer p : level.players()) if (area.contains(p.position())) n.bar.addPlayer(p);
+    }
+
+    // ---- the end -------------------------------------------------------------------------------------------------------
+
+    /** The bell rope held: the city joins as Occupied, and the town takes a fifth of its stockpile (4.6). */
+    static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g) {
+        level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 1.2f);
+        TownSavedData towns = TownSavedData.get(server);
+        StringBuilder loot = new StringBuilder();
+        boolean hermit = c.trait() == RivalTrait.HERMIT;
+        var ledger = towns.ledger(t.id());
+        for (Resource r : Resource.values()) {
+            long take = RivalCities.takeStock(server, c.id(), r, SiegeRules.loot(c.amount(r), hermit));
+            if (take <= 0) continue;
+            ledger = ledger.receive(r, take);
+            loot.append(loot.isEmpty() ? "" : ", ").append(take).append(' ').append(r.name().toLowerCase());
+        }
+        towns.putLedger(t.id(), ledger);
+        boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
+        long online = towns.onlineDays(t.id());
+        if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+        RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
+        tell(server, t, Component.literal(c.name() + " falls to " + t.name() + "."
+                + (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join.")
+                + (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+                .withStyle(ChatFormatting.GOLD));
+        after(server, s);
+        BlockPos banner = s.banner;
+        end(server, s);
+        if (level.isLoaded(banner) && level.getBlockState(banner).is(WAR_BANNER.get())) level.removeBlock(banner, false);
+    }
+
+    /** After any siege night ends, for good or for now: no visitors from any city for 3 online days (4.6). */
+    static void after(MinecraftServer server, Siege s) {
+        long until = TownSavedData.get(server).onlineDays(s.town) + SiegeRules.NO_VISITORS_DAYS;
+        for (UUID city : RivalCityData.get(server).atlas(s.town)) RivalCities.noVisitorsUntil(server, city, s.town, until);
+    }
+
+    /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
+    static void stand(MinecraftServer server, Siege s) {
+        Night n = nights.remove(s.city);
+        Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
+        if (n != null) {
+            n.bar.removeAllPlayers();
+            if (level != null) CityGuards.dismiss(level, n);
+        }
+        if (c.isPresent() && level != null) {
+            Geo g = Geo.of(server, c.get());
+            if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) setGate(level, c.get(), g, gate, false);
+            for (Entity e : RivalCityWorld.folk(server, s.city)) if (e instanceof CreatureEntity ce && ce.isDowned()) ce.getUp(1);
+        }
+    }
+
+    static void end(MinecraftServer server, Siege s) {
+        stand(server, s);
+        if (RivalCityData.get(server).get(s.city).isPresent() && TownSavedData.get(server).get(s.town).isPresent()) {
+            RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.SIEGE, 0);
+            RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, 0);
+        }
+        Data.get(server).remove(s.city);
+    }
+
+    // ---- who fights whom -------------------------------------------------------------------------------------------------
+
+    /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */
+    public static boolean fightable(MinecraftServer server, Entity victim, Entity by) {
+        Optional<UUID> city = RivalCityWorld.cityOf(victim);
+        if (city.isEmpty() || by == null) return false;
+        Optional<Siege> s = Data.get(server).on(city.get());
+        if (s.isEmpty() || !s.get().fighting() || !attacker(s.get(), by)) return false;
+        String role = victim.getPersistentData().getString("PrimordiaCityRole");
+        if (role.equals(GUARD) || role.equals(MILITIA) || role.equals(HONOUR)) return true;
+        Night n = nights.get(city.get());
+        return n != null && victim.getUUID().equals(n.chief) && s.get().phase == SiegeRules.Phase.CAPTAIN;
+    }
+
+    /** City folk go down instead of dying while their city is besieged: nobody dies in a siege (4.2). */
+    public static boolean goesDown(CreatureEntity c) {
+        if (c.getServer() == null) return false;
+        Optional<UUID> city = RivalCityWorld.cityOf(c);
+        return city.isPresent() && Data.get(c.getServer()).on(city.get()).map(Siege::fighting).orElse(false);
+    }
+
+    /** The chief yields at a quarter of its health (4.5 step 6). */
+    static void chiefYields(LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide || e.getEntity().getServer() == null) return;
+        Optional<UUID> city = RivalCityWorld.cityOf(e.getEntity());
+        if (city.isEmpty()) return;
+        Night n = nights.get(city.get());
+        if (n == null || !e.getEntity().getUUID().equals(n.chief)) return;
+        LivingEntity chief = e.getEntity();
+        if (n.yielded) { e.setCanceled(true); return; }
+        float floor = (float) (chief.getMaxHealth() * SiegeRules.CHIEF_YIELDS);
+        if (chief.getHealth() - e.getAmount() <= floor && fightable(chief.getServer(), chief, e.getSource().getEntity())) {
+            e.setCanceled(true);
+            chief.setHealth(floor);
+            n.yielded = true;
+        }
+    }
+
+    // ---- the vehicles' hooks ----------------------------------------------------------------------------------------------
+
+    /** A ram is working a city's gate: the gate it touches fills at the ram's rate for the next 2 seconds. */
+    public static void ramAtGate(MinecraftServer server, UUID city, BlockPos at) {
+        Optional<Siege> s = Data.get(server).on(city);
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        if (s.isEmpty() || !s.get().fighting() || c.isEmpty()) return;
+        Geo g = Geo.of(server, c.get());
+        Night n = night(s.get(), c.get());
+        for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+            if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+    }
+
+    /** A crewed catapult sees the square: the meter doesn't drain for the next 2 seconds. */
+    public static void catapultWatching(MinecraftServer server, UUID city) {
+        Optional<Siege> s = Data.get(server).on(city);
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        if (s.isEmpty() || !s.get().fighting() || c.isEmpty()) return;
+        night(s.get(), c.get()).catapultUntil = WorldClock.now(server) + 2 * SECOND;
+    }
+
+    /** A catapult stone landed: watchers within 3 blocks duck for 8 seconds (4.3). */
+    public static void catapultHit(ServerLevel level, UUID city, BlockPos at) {
+        Night n = nights.get(city);
+        if (n != null) CityGuards.duck(level, n, at, WorldClock.now(level.getServer()) + GuardRules.DUCK_TICKS);
+    }
+
+    // ---- telling ---------------------------------------------------------------------------------------------------------
+
+    public static Optional<Siege> on(MinecraftServer server, UUID city) {
+        return Data.get(server).on(city);
+    }
+
+    /** One line on how a siege stands, for the banner and the Atlas. */
+    public static String line(MinecraftServer server, Siege s) {
+        String name = RivalCityData.get(server).get(s.city).map(RivalCity::name).orElse("the city");
+        return switch (s.phase) {
+            case DECLARED -> "Siege of " + name + ": opens at dusk" + (s.meter > 0 ? ", " + Math.round(s.meter * 100) + "% kept" : "") + ".";
+            case OPEN -> "Siege of " + name + ": square " + Math.round(s.meter * 100) + "%.";
+            case CAPTAIN -> "Siege of " + name + ": the chief stands by the bell.";
+            case BELL -> "Siege of " + name + ": hold the bell rope.";
+        };
+    }
+
+    static void describe(ServerPlayer p, BlockPos pos) {
+        String dim = p.level().dimension().location().toString();
+        for (Siege s : Data.get(p.server).all())
+            if (s.dim.equals(dim) && s.banner.equals(pos)) {
+                p.displayClientMessage(Component.literal(line(p.server, s)).withStyle(ChatFormatting.GOLD), true);
+                return;
+            }
+        p.displayClientMessage(Component.literal("This banner declares nothing.").withStyle(ChatFormatting.GRAY), true);
+    }
+
+    static void tell(MinecraftServer server, Town t, Component msg) {
+        for (UUID m : RivalCities.members(server, t)) {
+            ServerPlayer p = server.getPlayerList().getPlayer(m);
+            if (p != null) p.sendSystemMessage(msg);
+        }
+    }
+
+    // ---- for tests -------------------------------------------------------------------------------------------------------
+
+    /** Runs one second of a siege, as if it were night or day. */
+    public static void forTestsStep(MinecraftServer server, UUID city, boolean night) {
+        Data.get(server).on(city).ifPresent(s -> step(server, s, night));
+    }
+
+    public static void forTestsSetMeter(MinecraftServer server, UUID city, double meter) {
+        Data.get(server).on(city).ifPresent(s -> { s.meter = meter; Data.get(server).setDirty(); });
+    }
+
+    public static List<CreatureEntity> forTestsDefenders(ServerLevel level, UUID city) {
+        Night n = nights.get(city);
+        return n == null ? List.of() : CityGuards.all(level, n);
+    }
+
+    public static Optional<CreatureEntity> forTestsChief(ServerLevel level, UUID city) {
+        Night n = nights.get(city);
+        return n == null || n.chief == null ? Optional.empty()
+                : Optional.ofNullable(level.getEntity(n.chief) instanceof CreatureEntity c ? c : null);
+    }
+
+    public static int forTestsGarrison(UUID city) {
+        Night n = nights.get(city);
+        return n == null ? 0 : n.garrison;
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID city) {
+        Data.get(server).on(city).ifPresent(s -> end(server, s));
+    }
+}

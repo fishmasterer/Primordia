@@ -1,0 +1,383 @@
+package dev.primordia.neoforge.civ.war;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A besieged city's defenders (civilization-win-routes.md 4.5 and 5.2): its garrison split between wall, gates and
+ * square, each with a kit; they fall back a line at 30% health, get up once 40 s after going down, rally with a militia
+ * at half meter, and the chief stands by the bell with two honour guards at full meter.
+ */
+final class CityGuards {
+    private CityGuards() {}
+
+    static final ResourceLocation MILITIA_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "militia_damage");
+
+    /** guard → what it does tonight. */
+    private static final Map<UUID, Duty> duties = new HashMap<>();
+    /** guard → the attacker it has taken. */
+    private static final Map<UUID, UUID> taken = new HashMap<>();
+    /** guard → game time it gets up; guards that have had their one recovery. */
+    private static final Map<UUID, Long> gettingUp = new HashMap<>();
+    private static final Set<UUID> recovered = new HashSet<>();
+
+    /** A defender's line, its post on that line, and whether it charges (rally) rather than holds. */
+    static final class Duty {
+        final UUID city;
+        final Sieges.Geo geo;
+        final SiegeRules.Gate gate;
+        GuardRules.Line line;
+        BlockPos post;
+        boolean charge, fellBack;
+        long duckUntil;
+
+        Duty(UUID city, Sieges.Geo geo, SiegeRules.Gate gate, GuardRules.Line line, BlockPos post) {
+            this.city = city;
+            this.geo = geo;
+            this.gate = gate;
+            this.line = line;
+            this.post = post;
+        }
+    }
+
+    static void reset() {
+        duties.clear();
+        taken.clear();
+        gettingUp.clear();
+        recovered.clear();
+    }
+
+    // ---- placing them ------------------------------------------------------------------------------------------------
+
+    /** The garrison takes its lines: a third on the wall by the gates, a third in the gateways, the rest in the square. */
+    static void garrison(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
+        long online = TownSavedData.get(server).onlineDays(s.town);
+        int loyalty = RivalCityData.get(server).standing(c.id(), s.town, online).loyalty();
+        int guards = SiegeRules.defending(c.guards(WorldClock.day(server)), loyalty);
+        n.garrison = guards;
+        GuardRules.Split split = GuardRules.split(guards, g.walled());
+        SiegeRules.Gate[] gates = SiegeRules.Gate.values();
+        for (int i = 0; i < split.wall(); i++) {
+            SiegeRules.Gate gate = gates[i % 4];
+            int along = CityPlan.AVENUE + 1 + i / 4;
+            int side = (i / 4) % 2 == 0 ? 1 : -1;
+            int[] o = gate.face(g.ring(), 0);
+            int x = g.x() + o[0] + (gate.dx == 0 ? side * along : 0), z = g.z() + o[1] + (gate.dz == 0 ? side * along : 0);
+            BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top);
+        }
+        for (int i = 0; i < split.gate(); i++) {
+            SiegeRules.Gate gate = gates[i % 4];
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WARDEN, gate, GuardRules.Line.GATE, ground(level, g.face(gate, -2)));
+        }
+        for (int i = 0; i < split.square(); i++) {
+            SiegeRules.Gate gate = gates[i % 4];
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, squareSpot(level, g, gate));
+        }
+    }
+
+    static BlockPos ground(ServerLevel level, Vec3 at) {
+        int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z);
+        return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+    }
+
+    static BlockPos squareSpot(ServerLevel level, Sieges.Geo g, SiegeRules.Gate gate) {
+        int r = CityPlan.PLAZA - 1;
+        return ground(level, new Vec3(g.x() + 0.5 + gate.dx * r + (gate.dx == 0 ? level.random.nextInt(5) - 2 : 0), 0,
+                g.z() + 0.5 + gate.dz * r + (gate.dz == 0 ? level.random.nextInt(5) - 2 : 0)));
+    }
+
+    static BlockPos bellSpot(Sieges.Geo g, int i) {
+        int[][] around = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1}};
+        int[] o = around[Math.floorMod(i, around.length)];
+        return new BlockPos(g.x() + o[0] * 2, g.y() + 1, g.z() + o[1] * 2);
+    }
+
+    static CreatureEntity post(ServerLevel level, RivalCity c, Sieges.Geo g, Sieges.Night n, String role, GuardRules.Kit kit,
+                               SiegeRules.Gate gate, GuardRules.Line line, BlockPos at) {
+        CreatureEntity e = RivalCityWorld.spawn(level, c, role, at);
+        if (e == null) return null;
+        e.clearRestriction();
+        String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
+        e.setCustomName(Component.literal(c.name() + " " + what).withStyle(ChatFormatting.RED));
+        GuardPosts.kit(e, kit);
+        e.setHealth(e.getMaxHealth());
+        Duty d = new Duty(c.id(), g, gate, line, at);
+        duties.put(e.getUUID(), d);
+        e.goalSelector.addGoal(0, new DefendGoal(e, d));
+        n.guards.add(e.getUUID());
+        return e;
+    }
+
+    // ---- the night's beats -------------------------------------------------------------------------------------------
+
+    /** Half meter: every guard still up charges the square, with a militia of citizens at half health and strength. */
+    static void rally(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
+        for (CreatureEntity e : all(level, n)) {
+            Duty d = duties.get(e.getUUID());
+            if (d == null) continue;
+            if (e.isDowned() && !recovered.contains(e.getUUID())) {
+                recovered.add(e.getUUID());
+                gettingUp.remove(e.getUUID());
+                e.getUp((float) GuardRules.RECOVER_HEALTH);
+            }
+            d.charge = true;
+        }
+        SiegeRules.Gate[] gates = SiegeRules.Gate.values();
+        for (int i = 0; i < GuardRules.militia(n.garrison); i++) {
+            CreatureEntity m = post(level, c, g, n, Sieges.MILITIA, GuardRules.Kit.BRAWLER, gates[i % 4], GuardRules.Line.SQUARE, bellSpot(g, i));
+            if (m == null) continue;
+            GuardPosts.scale(m.getAttribute(Attributes.ATTACK_DAMAGE), MILITIA_DAMAGE, 0.5);
+            m.setHealth(m.getMaxHealth() * 0.5f);
+            duties.get(m.getUUID()).charge = true;
+            recovered.add(m.getUUID()); // the militia doesn't get up again
+        }
+    }
+
+    /** Full meter: the chief stands by the bell with two honour guards (Wardens). */
+    static void captain(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
+        CreatureEntity chief = null;
+        for (Entity e : RivalCityWorld.folk(server, c.id()))
+            if (e instanceof CreatureEntity ce && "chief".equals(ce.getPersistentData().getString("PrimordiaCityRole"))) chief = ce;
+        if (chief == null) chief = RivalCityWorld.spawn(level, c, "chief", bellSpot(g, 0));
+        if (chief != null) {
+            chief.clearRestriction();
+            if (chief.isDowned()) chief.getUp(1);
+            chief.setHealth(chief.getMaxHealth());
+            Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, 0));
+            duties.put(chief.getUUID(), d);
+            chief.goalSelector.addGoal(0, new DefendGoal(chief, d));
+            n.chief = chief.getUUID();
+        }
+        for (int i = 1; i <= 2; i++)
+            post(level, c, g, n, Sieges.HONOUR, GuardRules.Kit.WARDEN, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, i));
+    }
+
+    /** Downed guards get up once, at their line, 40 s later; the rest stay down until dawn (nobody dies). */
+    static void recover(ServerLevel level, Sieges.Night n, long now) {
+        for (CreatureEntity e : all(level, n)) {
+            if (!e.isDowned()) continue;
+            UUID id = e.getUUID();
+            if (!recovered.contains(id) && !gettingUp.containsKey(id)) gettingUp.put(id, now + GuardRules.RECOVER_TICKS);
+            Long at = gettingUp.get(id);
+            if (at != null && now >= at) {
+                gettingUp.remove(id);
+                recovered.add(id);
+                e.getUp((float) GuardRules.RECOVER_HEALTH);
+                Duty d = duties.get(id);
+                if (d != null) e.teleportTo(d.post.getX() + 0.5, d.post.getY(), d.post.getZ() + 0.5);
+            } else {
+                e.holdDown(Sieges.SECOND * 3);
+            }
+        }
+        if (n.chief != null && level.getEntity(n.chief) instanceof CreatureEntity chief && chief.isDowned()) chief.holdDown(Sieges.SECOND * 3);
+    }
+
+    /** Watchers near a catapult hit duck until {@code until}. */
+    static void duck(ServerLevel level, Sieges.Night n, BlockPos at, long until) {
+        for (CreatureEntity e : all(level, n)) {
+            Duty d = duties.get(e.getUUID());
+            if (d != null && GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
+        }
+    }
+
+    /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
+    static void dismiss(ServerLevel level, Sieges.Night n) {
+        for (UUID id : n.guards) {
+            duties.remove(id);
+            taken.remove(id);
+            gettingUp.remove(id);
+            recovered.remove(id);
+            GuardPosts.kits.remove(id);
+            if (level.getEntity(id) instanceof CreatureEntity e) e.discard();
+        }
+        if (n.chief != null) {
+            duties.remove(n.chief);
+            if (level.getEntity(n.chief) instanceof CreatureEntity chief) {
+                if (chief.isDowned()) chief.getUp(1);
+                chief.discard(); // the city shows its chief again when someone comes near
+            }
+        }
+        n.guards.clear();
+    }
+
+    static List<CreatureEntity> all(ServerLevel level, Sieges.Night n) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : n.guards) if (level.getEntity(id) instanceof CreatureEntity e && e.isAlive()) out.add(e);
+        return out;
+    }
+
+    /** The defenders on their feet. */
+    static List<CreatureEntity> standing(ServerLevel level, Sieges.Night n) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (CreatureEntity e : all(level, n)) if (!e.isDowned()) out.add(e);
+        return out;
+    }
+
+    // ---- how they fight ----------------------------------------------------------------------------------------------
+
+    /** What an attacker is doing, for the target rules: the gate, the winch, the square and the bell come first. */
+    static GuardRules.Doing doing(Duty d, LivingEntity a) {
+        if (a.getVehicle() != null && !(a.getVehicle() instanceof AbstractMinecart)) return GuardRules.Doing.CREWING_VEHICLE;
+        Sieges.Geo g = d.geo;
+        if (g.inSquare(a) || a.position().distanceTo(Vec3.atCenterOf(g.bell())) <= SiegeRules.AT_BELL + 2) return GuardRules.Doing.WORKING_OBJECTIVE;
+        if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values())
+            if (Sieges.flat(a.position(), g.face(gate, 2)) <= SiegeRules.AT_GATE || Sieges.flat(a.position(), g.face(gate, -2)) <= SiegeRules.AT_WINCH)
+                return GuardRules.Doing.WORKING_OBJECTIVE;
+        return GuardRules.Doing.FIGHTING;
+    }
+
+    static Optional<LivingEntity> pick(CreatureEntity c, Duty d) {
+        Sieges.Night n = nightOf(c, d);
+        if (n == null) return Optional.empty();
+        ServerLevel level = (ServerLevel) c.level();
+        double leash = d.charge ? 48 : GuardRules.ALARM_LEASH;
+        Map<UUID, LivingEntity> byId = new HashMap<>();
+        List<GuardRules.Foe> foes = new ArrayList<>();
+        for (UUID id : n.attackers) {
+            if (!(level.getEntity(id) instanceof LivingEntity a) || !a.isAlive()) continue;
+            if (a.position().distanceTo(Vec3.atCenterOf(d.post)) > leash) continue;
+            byId.put(id, a);
+            foes.add(new GuardRules.Foe(id, doing(d, a), a.distanceTo(c), false));
+        }
+        if (foes.isEmpty()) return Optional.empty();
+        Map<UUID, Integer> counts = new HashMap<>();
+        for (Map.Entry<UUID, UUID> e : taken.entrySet()) if (!e.getKey().equals(c.getUUID())) counts.merge(e.getValue(), 1, Integer::sum);
+        return GuardRules.pick(foes, counts).map(f -> byId.get(f.id()));
+    }
+
+    static Sieges.Night nightOf(CreatureEntity c, Duty d) {
+        if (c.getServer() == null) return null;
+        Optional<Sieges.Siege> s = Sieges.on(c.getServer(), d.city);
+        return s.isEmpty() || !s.get().fighting() ? null : Sieges.nights().get(d.city);
+    }
+
+    /** The line one in from {@code line}, and a post on it. */
+    static BlockPos postOn(ServerLevel level, Duty d, GuardRules.Line line) {
+        return switch (line) {
+            case WALL -> d.post;
+            case GATE -> d.geo.walled() ? ground(level, d.geo.face(d.gate, -2)) : squareSpot(level, d.geo, d.gate);
+            case SQUARE -> squareSpot(level, d.geo, d.gate);
+            case BELL -> bellSpot(d.geo, d.gate.ordinal() + 3);
+        };
+    }
+
+    /**
+     * A defender's whole behaviour (it outranks the creature's own goals): hold the post, or charge after the rally;
+     * Watchers shoot from the wall, Wardens strike in their doorway, Brawlers chase; fall back a line at 30%.
+     */
+    static final class DefendGoal extends Goal {
+        private final CreatureEntity c;
+        private final Duty d;
+        private int cooldown, think;
+
+        DefendGoal(CreatureEntity c, Duty d) {
+            this.c = c;
+            this.d = d;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
+        }
+
+        @Override
+        public boolean canUse() {
+            return c.isAlive() && !c.isDowned() && duties.get(c.getUUID()) == d && nightOf(c, d) != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return canUse();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void stop() {
+            taken.remove(c.getUUID());
+            c.getNavigation().stop();
+        }
+
+        @Override
+        public void tick() {
+            if (cooldown > 0) cooldown--;
+            ServerLevel level = (ServerLevel) c.level();
+            boolean yielded = c.getUUID().equals(chiefOf(d)) && Sieges.nights().get(d.city) != null && Sieges.nights().get(d.city).yielded;
+            if (yielded) { c.getNavigation().stop(); taken.remove(c.getUUID()); return; }
+            if (!d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
+                d.fellBack = true;
+                d.line = GuardRules.fallBack(d.line);
+                d.post = postOn(level, d, d.line);
+                if (GuardPosts.kitOf(c).orElse(null) == GuardRules.Kit.WATCHER) GuardPosts.kit(c, GuardRules.Kit.BRAWLER); // off the wall
+            }
+            if (--think <= 0) {
+                think = 10;
+                Optional<LivingEntity> t = pick(c, d);
+                if (t.isPresent()) taken.put(c.getUUID(), t.get().getUUID()); else taken.remove(c.getUUID());
+            }
+            LivingEntity t = Optional.ofNullable(taken.get(c.getUUID())).map(level::getEntity)
+                    .filter(e -> e instanceof LivingEntity l && l.isAlive()).map(e -> (LivingEntity) e).orElse(null);
+            GuardRules.Kit kit = GuardPosts.kitOf(c).orElse(GuardRules.Kit.BRAWLER);
+            boolean holds = !d.charge && kit != GuardRules.Kit.BRAWLER;
+            if (t == null || holds) {
+                Vec3 post = Vec3.atBottomCenterOf(d.post);
+                if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+                    c.getNavigation().moveTo(post.x, post.y, post.z, 1.0);
+            }
+            if (t == null) return;
+            c.getLookControl().setLookAt(t, 30, 30);
+            if (!holds && (c.getNavigation().isDone() || c.tickCount % 10 == 0)) c.getNavigation().moveTo(t, 1.15);
+            if (kit == GuardRules.Kit.WATCHER && !d.charge) {
+                if (cooldown == 0 && WorldClock.now(c.getServer()) >= d.duckUntil && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+                    GuardPosts.shoot(c, t);
+                    cooldown = 30;
+                }
+                return;
+            }
+            double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 1.5;
+            if (cooldown == 0 && c.distanceTo(t) <= reach) {
+                c.swing(InteractionHand.MAIN_HAND);
+                c.doHurtTarget(t);
+                cooldown = 20;
+            }
+        }
+    }
+
+    static UUID chiefOf(Duty d) {
+        Sieges.Night n = Sieges.nights().get(d.city);
+        return n == null ? null : n.chief;
+    }
+}
