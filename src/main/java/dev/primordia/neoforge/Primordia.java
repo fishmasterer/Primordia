@@ -78,7 +78,7 @@ public final class Primordia {
                     .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10).build("spit"));
 
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
-            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS)));
+            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
