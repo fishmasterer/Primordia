@@ -412,16 +412,14 @@ public class CreatureEntity extends TamableAnimal {
         targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        // Hunt order: go after hostile mobs nearby (not creepers, like a wolf).
+        // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                e -> isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)));
-        // Nest order: guard the Nest from monsters and raiders that come close.
-        targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, LivingEntity.class, 10, true, false,
-                e -> NestKeeping.guards(this, e)));
+                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
+                e -> (!isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
+                        || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
 
     public boolean isWildHerbivore() {
