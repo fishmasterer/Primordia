@@ -355,7 +355,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnotherNotAtWar(server, city, town), seatFree(server, city), online);
+                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town), seatFree(server, city), online);
         data.put(a.standing());
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
@@ -381,7 +381,8 @@ public final class RivalCities {
 
     /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (heldByAnotherNotAtWar(server, city, town)) return false;
+        if (heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
@@ -460,6 +461,7 @@ public final class RivalCities {
             if (p != null) p.sendSystemMessage(Component.literal(c.name() + " has joined " + t.name() + ", " + kind.how + ".").withStyle(ChatFormatting.GOLD));
         }
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
+        RivalActs.joinedWith(server, c.id(), t.id(), kind);
     }
 
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {

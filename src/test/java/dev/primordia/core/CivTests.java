@@ -678,6 +678,10 @@ public final class CivTests {
         check("route wealth grows with citizens", RivalActRules.routeWealth(16) == 4);
         check("a Devout festival pulls 3 from held cities in range, unless a landmark covers them",
                 RivalActRules.festivalPull(200, false) == -3 && RivalActRules.festivalPull(200, true) == 0 && RivalActRules.festivalPull(300, false) == 0);
+        check("a city absorbs a neighbour at half its strength or less, within 256", RivalActRules.canAbsorb(20, 10, 200)
+                && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
+        check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
+                new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
         check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
     }
 }

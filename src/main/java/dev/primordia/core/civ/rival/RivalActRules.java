@@ -82,6 +82,22 @@ public final class RivalActRules {
         return distance <= RANGE && !holderLandmarkInRange ? FESTIVAL_PULL : 0;
     }
 
+    /** A city absorbs a free neighbour at most half its strength, within {@link #RANGE}, after announcing it this many days ahead. */
+    public static final int ABSORB_DAYS = 2;
+    /** Towns at this loyalty or more are told, and lose this much relation with the absorber if it goes ahead. */
+    public static final int COURTING = 25, ABSORBED_COURTED = -10;
+
+    public static boolean canAbsorb(int strength, int targetStrength, double distance) {
+        return distance <= RANGE && targetStrength * 2 <= strength;
+    }
+
+    /** The nearest city that can be absorbed (marked not held, as a {@link Partner}); anything else is passed over. */
+    public static <T> Optional<T> absorbTarget(List<Partner<T>> near) {
+        Partner<T> best = null;
+        for (Partner<T> p : near) if (!p.held() && (best == null || p.distance() < best.distance())) best = p;
+        return Optional.ofNullable(best).map(Partner::city);
+    }
+
     /** A want counts double only for the first crate of it that day (win-routes 2.1: you are racing). */
     public static boolean wantPays(long filledDay, long today) {
         return filledDay != today;
