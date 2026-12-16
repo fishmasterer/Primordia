@@ -48,7 +48,7 @@ import java.util.Optional;
  * The Totem: 1x1x2, a lower and an upper half like a door. It goes down uncarved after the founding checks; its placer
  * uses it to found the tribe, which carves it. The lower half holds the block entity.
  */
-public class TotemBlock extends BaseEntityBlock {
+public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.WorldlyContainerHolder {
     public static final MapCodec<TotemBlock> CODEC = simpleCodec(TotemBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
     public static final BooleanProperty CARVED = BooleanProperty.create("carved");
@@ -84,6 +84,27 @@ public class TotemBlock extends BaseEntityBlock {
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new TotemBlockEntity(pos, state) : null;
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state,
+                                                                                                      net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, dev.primordia.neoforge.Primordia.TOTEM_ENTITY.get(), TotemBlockEntity::serverTick);
+    }
+
+    /** Hoppers at either half reach the store in the lower half, so a hopper on top of the Totem feeds it. */
+    @Override
+    public net.minecraft.world.WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
+        return level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t ? t : null;
+    }
+
+    /** The store's items drop when the Totem breaks; the tribe itself is kept. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof TotemBlockEntity t)
+            net.minecraft.world.Containers.dropContents(level, pos, t);
+        super.onRemove(state, level, pos, newState, moved);
     }
 
     // ---- placing ----------------------------------------------------------------------------------------------
