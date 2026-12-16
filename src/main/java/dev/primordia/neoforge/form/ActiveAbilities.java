@@ -191,8 +191,7 @@ public final class ActiveAbilities {
     private static void roar(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         double scale = p.getScale(), radius = CombatRules.roarRadius(scale);
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.0f,
-                (float) (1.5 - 0.4 * CombatRules.normalised(scale)));
+        dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.ROAR);
         for (int i = 0; i < 24; i++) {
             double a = i * Math.PI * 2 / 24;
             level.sendParticles(ParticleTypes.POOF, p.getX() + Math.cos(a), p.getY() + 0.2, p.getZ() + Math.sin(a),

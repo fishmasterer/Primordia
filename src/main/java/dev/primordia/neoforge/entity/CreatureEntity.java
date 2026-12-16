@@ -619,7 +619,7 @@ public class CreatureEntity extends TamableAnimal {
         var dir = t.position().subtract(position()).multiply(1, 0, 1).normalize();
         setDeltaMovement(dir.x * dev.primordia.core.progress.StageGoals.CHARGE_SPEED, 0.15, dir.z * dev.primordia.core.progress.StageGoals.CHARGE_SPEED);
         hurtMarked = true;
-        playSound(SoundEvents.RAVAGER_ROAR, 1.5f, 0.7f);
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 
     public boolean isCharging() { return chargeLeft > 0; }
@@ -829,6 +829,29 @@ public class CreatureEntity extends TamableAnimal {
         return isDowned() ? (downedTicks + 19) / 20 : 0;
     }
 
+    // ---- voice: every sound the body makes comes from its mouth and size (see core.voice.Voice) -----------
+
+    @Override
+    public void playAmbientSound() {
+        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.IDLE);
+    }
+
+    /** Vanilla's default (80) makes a herd chatter constantly; this is about one idle sound per creature per 15 seconds. */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 240;
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        if (!level().isClientSide) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return null; // played by die(), in the creature's own voice
+    }
+
     /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
@@ -852,6 +875,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!level().isClientSide) {
             work.dropCarried(this);
             Bonds.dropPouch(this);
+            if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
         }
         super.die(source);
     }
