@@ -204,7 +204,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and press your status key (B) in the water to evolve. Stay in the water: you dry out on land.")
+        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (V) and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
     }

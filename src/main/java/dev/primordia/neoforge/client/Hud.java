@@ -107,7 +107,9 @@ public final class Hud {
      */
     static int roster(GuiGraphics g, Font font, Minecraft mc) {
         HudStatePayload hud = ClientState.hud;
-        if (hud.pack().isEmpty()) return ROSTER_Y;
+        // Free slots show even before the first companion, so the pack column is always there on land (0.16.0
+        // playtest: after crawling ashore with no companions yet it looked missing).
+        if (hud.pack().isEmpty() && hud.packLimit() <= 0) return ROSTER_Y;
         int x = ROSTER_X + 2, y = ROSTER_Y + 2;
         for (HudStatePayload.Member m : hud.pack()) {
             portrait(g, font, mc, m, x, y);
