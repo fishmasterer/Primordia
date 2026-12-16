@@ -38,6 +38,8 @@ public class NestBlockEntity extends BlockEntity {
     /** Extra herd room earned by founding this Nest on a migration. */
     private int extraHerd;
     private final ListTag herd = new ListTag();
+    /** Creatures told to live around this Nest (the whistle's Nest order). They roam outside, unlike the herd. */
+    private final java.util.Set<UUID> residents = new java.util.LinkedHashSet<>();
 
     public NestBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.NEST_ENTITY.get(), pos, state);
@@ -103,6 +105,26 @@ public class NestBlockEntity extends BlockEntity {
     public void addHerdCapacity(int extra) {
         extraHerd += Math.max(0, extra);
         setChanged();
+    }
+
+    public int residentCount() { return residents.size(); }
+
+    /** How many creatures can live around this Nest: as many as can wait inside it. */
+    public int residentCapacity() { return herdCapacity(); }
+
+    public boolean hasResident(UUID id) { return residents.contains(id); }
+
+    /** Lets a creature live here. False if there's no room (a creature already living here always fits). */
+    public boolean addResident(UUID id) {
+        if (residents.contains(id)) return true;
+        if (residents.size() >= residentCapacity()) return false;
+        residents.add(id);
+        setChanged();
+        return true;
+    }
+
+    public void removeResident(UUID id) {
+        if (residents.remove(id)) setChanged();
     }
 
     /** Sends a creature to wait here. False if the herd is full. */
@@ -175,6 +197,9 @@ public class NestBlockEntity extends BlockEntity {
         tag.putInt("Food", food);
         tag.putInt("ExtraHerd", extraHerd);
         tag.put("Herd", herd.copy());
+        ListTag ids = new ListTag();
+        for (UUID id : residents) ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+        tag.put("Residents", ids);
     }
 
     @Override
@@ -186,5 +211,7 @@ public class NestBlockEntity extends BlockEntity {
         extraHerd = tag.getInt("ExtraHerd");
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
+        residents.clear();
+        for (Tag t : tag.getList("Residents", Tag.TAG_INT_ARRAY)) residents.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 }

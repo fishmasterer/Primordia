@@ -1146,9 +1146,13 @@ public final class CoreTests {
 
     static void companionRules() {
         var O = dev.primordia.core.companion.Order.class;
-        check("orders cycle follow, stay, hunt", dev.primordia.core.companion.Order.FOLLOW.next() == dev.primordia.core.companion.Order.STAY
+        check("orders cycle follow, stay, hunt, nest", dev.primordia.core.companion.Order.FOLLOW.next() == dev.primordia.core.companion.Order.STAY
                 && dev.primordia.core.companion.Order.STAY.next() == dev.primordia.core.companion.Order.HUNT
-                && dev.primordia.core.companion.Order.HUNT.next() == dev.primordia.core.companion.Order.FOLLOW && O != null);
+                && dev.primordia.core.companion.Order.HUNT.next() == dev.primordia.core.companion.Order.NEST
+                && dev.primordia.core.companion.Order.NEST.next() == dev.primordia.core.companion.Order.FOLLOW && O != null);
+        check("a whole group never gets sent to the Nest", dev.primordia.core.companion.Order.HUNT.groupNext() == dev.primordia.core.companion.Order.FOLLOW
+                && dev.primordia.core.companion.Order.NEST.groupNext() == dev.primordia.core.companion.Order.FOLLOW
+                && !dev.primordia.core.companion.Order.NEST.inPack() && dev.primordia.core.companion.Order.STAY.inPack());
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("no allies, no pack bonus", dev.primordia.core.companion.CompanionRules.packMultiplier(0) == 1.0);
         check("one ally adds 20%", Math.abs(dev.primordia.core.companion.CompanionRules.packMultiplier(1) - 1.2) < 1e-9);

@@ -159,4 +159,74 @@ public final class NestGameTests {
         helper.assertTrue(r3.raiders.stream().allMatch(CreatureEntity::isRemoved), "Raiders gone");
         helper.succeed();
     }
+
+    // ---- the Nest order: allies that live at the Nest --------------------------------------------------------
+
+    private static void whistle(CreatureEntity c, ServerPlayer p, int times) {
+        for (int i = 0; i < times; i++) dev.primordia.neoforge.progress.BoneWhistleItem.whistleAt(p, c);
+    }
+
+    /** Whistling at one creature cycles follow, stay, hunt, Nest: at the Nest it roams there and frees its pack slot. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void anAllyCanLiveAtTheNest(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        helper.assertTrue(CreatureEntity.packSize(p) == 1, "In the pack at first");
+        whistle(c, p, 3);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Fourth order is the Nest: " + c.order());
+        helper.assertTrue(nest.getBlockPos().equals(c.keptAt()) && nest.hasResident(c.getUUID()), "Lives at the home Nest");
+        helper.assertTrue(c.hasRestriction() && c.getRestrictCenter().equals(nest.getBlockPos())
+                && c.getRestrictRadius() == dev.primordia.neoforge.entity.NestKeeping.RADIUS, "Roams around the Nest");
+        helper.assertTrue(CreatureEntity.packSize(p) == 0 && !c.travelsWithOwner(),
+                "Frees its pack slot and doesn't follow");
+        helper.assertFalse(c.isOrderedToSit(), "Not sitting: it wanders");
+        whistle(c, p, 1);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.FOLLOW && c.keptAt() == null && !c.hasRestriction()
+                && nest.residentCount() == 0 && CreatureEntity.packSize(p) == 1, "Whistled again: back in the pack");
+        helper.succeed();
+    }
+
+    /** A resident only rejoins a pack with room; without a Nest the cycle skips the Nest order. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestResidentsNeedRoom(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        CreatureEntity homeless = packMember(helper, p);
+        whistle(homeless, p, 3);
+        helper.assertTrue(homeless.order() == dev.primordia.core.companion.Order.FOLLOW, "No Nest: back to follow, " + homeless.order());
+        nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Sent home");
+        while (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) packMember(helper, p);
+        whistle(c, p, 1);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Full pack: it stays at the Nest");
+        helper.succeed();
+    }
+
+    /** A resident keeps its Nest through a save, guards it, and waits where it is if the Nest is broken. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestResidentsGuardAndRemember(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos at = nest.getBlockPos();
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = Primordia.CREATURE.get().create(helper.getLevel());
+        copy.load(tag);
+        helper.assertTrue(copy.order() == dev.primordia.core.companion.Order.NEST && at.equals(copy.keptAt())
+                && copy.hasRestriction(), "Saved and loaded: still lives at the Nest");
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 5));
+        zombie.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.guards(c, zombie), "Guards against a monster at the Nest");
+        zombie.moveTo(Vec3.atCenterOf(at).add(40, 0, 0));
+        helper.assertFalse(dev.primordia.neoforge.entity.NestKeeping.guards(c, zombie), "Ignores one far from the Nest");
+        zombie.discard();
+        helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+        dev.primordia.neoforge.entity.NestKeeping.check(c);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.keptAt() == null, "Nest gone: it stays put");
+        helper.succeed();
+    }
 }

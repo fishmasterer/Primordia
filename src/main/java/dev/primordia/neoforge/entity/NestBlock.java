@@ -150,6 +150,7 @@ public class NestBlock extends BaseEntityBlock {
             } else {
                 sp.displayClientMessage(Component.literal(nest.ownerName() + "'s Nest: food " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY
                         + ", waiting " + nest.herdSize() + "/" + nest.herdCapacity()
+                        + ", living here " + nest.residentCount() + "/" + nest.residentCapacity()
                         + (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
             }
             return InteractionResult.CONSUME;
