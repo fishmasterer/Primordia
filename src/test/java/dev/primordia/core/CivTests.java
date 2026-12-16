@@ -12,6 +12,7 @@ public final class CivTests {
 
     public static void main(String[] args) {
         townChestGoods();
+        townGoalTracker();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -54,6 +55,17 @@ public final class CivTests {
             farm = farm.takeIn(Resource.MATERIALS, c.added(), 7);
         }
         check("an automatic farm gives no more than one day's cap", farm.amount(Resource.MATERIALS) <= 32 && farm.amount(Resource.MATERIALS) >= 29);
+    }
+
+    static void townGoalTracker() {
+        var fresh = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 0, 0, 28));
+        check("a new town's goal is to fill the Town Chest", fresh.size() == 1 && fresh.get(0).need() == dev.primordia.core.civ.TownSteps.FIRST_HOUSE_MATERIALS);
+        var hungry = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(true, 14, 0, 0, 28));
+        check("hunger comes first, and only one goal shows", hungry.size() == 1 && hungry.get(0).text().startsWith("Feed"));
+        var stocked = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 10, 28));
+        check("with the house paid for, fill today's intake", stocked.size() == 1 && stocked.get(0).have() == 10 && stocked.get(0).need() == 28);
+        check("nothing to nag about once today's intake is full",
+                dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 28, 28)).isEmpty());
     }
 
     static void check(String name, boolean ok) {

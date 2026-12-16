@@ -163,6 +163,11 @@ public final class TownGameTests {
             helper.assertTrue(wealth == wealthCap, "Emeralds became wealth up to the cap " + wealthCap + ": " + wealth);
             helper.assertTrue(chest.getItem(1).getCount() == 20 - 4 * wealthCap, "4 emeralds per wealth: " + chest.getItem(1).getCount());
             helper.assertTrue(chest.getItem(2).getCount() == 5, "Dirt is worth nothing and stays");
+            var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
+            helper.assertTrue(hud.shown() && hud.goods().size() == 2 && hud.goods().get(0).amount() == mats
+                    && hud.goods().get(0).cap() == matCap, "The HUD strip carries the town's goods: " + hud.goods());
+            var goals = dev.primordia.neoforge.progress.LoopGoals.goals(p);
+            helper.assertTrue(goals.size() == 1 && goals.get(0).text().startsWith("Fill"), "The tracker shows one town goal: " + goals);
             var round = TownSavedData.readLedger(TownSavedData.writeLedger(tribe.id(), ledger));
             helper.assertTrue(round.equals(ledger), "The ledger saves and loads");
             cleanUp(helper, tribe);
