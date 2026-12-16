@@ -86,6 +86,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.tribe = msg);
     }
 
+    public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TotemScreen.tabs = msg);
+    }
+
     public static void openTotem(dev.primordia.neoforge.network.OpenTotemPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.open(msg));
     }

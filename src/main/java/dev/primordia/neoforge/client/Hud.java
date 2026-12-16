@@ -279,7 +279,15 @@ public final class Hud {
         g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
         String food = Tidepool.tr("hud.tribe_food", t.food());
         Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+        if (!t.order().equals("work")) // the Bone Whistle's order, shown only when it isn't plain work
+            Tidepool.right(g, font, Tidepool.tr("hud.order." + t.order()), x + headW - 3 - font.width(food) - 8, y + 3, Tidepool.COMBAT, false);
         y += 15;
+        if (!t.raid().isEmpty()) {
+            int w = font.width(t.raid()) + 8;
+            Tidepool.hudPanel(g, x, y, w, 13);
+            g.drawString(font, t.raid(), x + 4, y + 3, Tidepool.BAD_LIGHT, false);
+            y += 15;
+        }
         int mx = x;
         for (var m : t.members()) {
             Tidepool.medallion(g, mx, y, m.downed());

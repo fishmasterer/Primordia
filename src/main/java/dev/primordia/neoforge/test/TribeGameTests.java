@@ -255,4 +255,22 @@ public final class TribeGameTests {
         cleanUp(helper, again);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "tribe_tabs", timeoutTicks = 100)
+    public static void totemTabsShowRolesHutsAndRivals(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        Tribe tribe = Tribes.found(p, t, "Tab Tribe").orElseThrow();
+        var tabs = Tribes.tabs(p, tribe);
+        helper.assertTrue(tabs.command() && tabs.order().equals("work"), "The chief commands; the order is work");
+        helper.assertTrue(tabs.roles().size() == dev.primordia.core.tribe.RoleSkills.ROLES.size(), "One row per role: " + tabs.roles());
+        helper.assertTrue(tabs.huts().size() == 3 && tabs.huts().stream().anyMatch(h -> h.hut().equals("den")), "Den, Larder, Watch Post: " + tabs.huts());
+        String role = tabs.roles().stream().filter(r -> r.unlocked()).findFirst().orElseThrow().role();
+        Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.ROLE, role + ":2");
+        helper.assertTrue(Tribes.tabs(p, tribe).roles().stream().anyMatch(r -> r.role().equals(role) && r.target() == 2), "The + button sets the target");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeHud.build(p).raid().isEmpty(), "No raid banner without a raid");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

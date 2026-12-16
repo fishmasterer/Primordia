@@ -21,7 +21,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class TotemScreen extends Screen {
     private static final Theme T = Theme.CAMP;
     private static final int W = 400, H = 226, TAB_H = 16;
-    private static final String[] TABS = {"tribe", "members"};
+    private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
+    private static final int TAB_W = 58, ROW_H = 18;
+    /** The Roles, Huts and Rivals data, sent just before the screen opens. */
+    public static dev.primordia.neoforge.network.TotemTabsPayload tabs = dev.primordia.neoforge.network.TotemTabsPayload.EMPTY;
 
     private OpenTotemPayload totem;
     private int tab;
@@ -78,9 +81,9 @@ public class TotemScreen extends Screen {
             var b = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + TABS[i])), x -> {
                 tab = idx;
                 rebuildWidgets();
-            }, tx, f.y() + 22, 70, TAB_H).theme(T));
+            }, tx, f.y() + 22, TAB_W, TAB_H).theme(T));
             b.active = tab != i;
-            tx += 74;
+            tx += TAB_W + 4;
         }
         if (tab == 0 && totem.chief()) {
             name = addRenderableWidget(new EditBox(font, f.right() - 12 - 150 - 4 - 60, f.bottom() - 28, 150, 16, Component.literal(Tidepool.tr("tribe.name"))));
@@ -102,7 +105,30 @@ public class TotemScreen extends Screen {
             }, bx, f.bottom() - 30, confirmDisband ? 110 : 70).theme(T));
         }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
-                tx, f.y() + 22, 70, TAB_H).theme(T));
+                tx, f.y() + 22, TAB_W, TAB_H).theme(T));
+        if (tab == 2 && tabs.command()) {
+            int y = f.y() + 22 + TAB_H + 20;
+            for (var r : tabs.roles()) {
+                if (r.unlocked()) {
+                    int bx = f.right() - 12 - 44;
+                    addRenderableWidget(TidepoolButton.of(Component.literal("-"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() - 1)), bx, y + 1, 20, 14).theme(T)).active = r.target() > 0;
+                    addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1)), bx + 24, y + 1, 20, 14).theme(T));
+                }
+                y += ROW_H;
+            }
+        }
+        if (tab == 3 && totem.chief()) {
+            int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+            for (int i = 0; i < tabs.huts().size(); i++) {
+                var h = tabs.huts().get(i);
+                var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")), b -> send(TotemActionPayload.PLAN_HUT, h.hut()))
+                        .bounds(x + i * (cw + 6) + 6, top + 104, cw - 12, Tidepool.BUTTON_H).theme(T).primary().build());
+                plan.active = h.refusal().isEmpty();
+            }
+            if (!tabs.building().isEmpty())
+                addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.hut_cancel"), b -> send(TotemActionPayload.CANCEL_HUT, ""),
+                        f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
+        }
         if (tab == 1) {
             var hatch = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
                     .bounds(f.right() - 12 - 100, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());
@@ -128,7 +154,10 @@ public class TotemScreen extends Screen {
         T.titlePlate(g, font, totem.founded() ? totem.name() : Tidepool.tr("tribe.found_title"), f.cx(), f.y() + 4);
         if (!totem.founded()) renderFounding(g, f);
         else if (tab == 0) renderTribe(g, f);
-        else renderMembers(g, f);
+        else if (tab == 1) renderMembers(g, f);
+        else if (tab == 2) renderRoles(g, f);
+        else if (tab == 3) renderHuts(g, f);
+        else renderRivals(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -229,5 +258,74 @@ public class TotemScreen extends Screen {
         int fy = f.bottom() - 26;
         g.drawString(font, Tidepool.tr("tribe.hatch_cost", totem.hatchFood(), totem.hatchDna(), totem.population(), totem.cap()), x, fy, T.text(), false);
         if (!totem.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, totem.refusal(), w - 120), x, fy + 10, Tidepool.BAD, false);
+    }
+
+    // ---- Roles, Huts and Rivals tabs --------------------------------------------------------------------------
+
+    private void renderRoles(GuiGraphics g, Tidepool.Rect f) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
+        g.drawString(font, Tidepool.tr("tribe.order", tabs.order().substring(0, 1).toUpperCase() + tabs.order().substring(1), tabs.orderHint()),
+                x, top + 2, T.text(), false);
+        int y = top + 14;
+        for (var r : tabs.roles()) {
+            T.card(g, x, y, w, ROW_H - 2);
+            String name = r.role().substring(0, 1).toUpperCase() + r.role().substring(1);
+            g.drawString(font, name, x + 6, y + 4, r.unlocked() ? T.cardText() : T.cardMuted(), false);
+            if (r.unlocked()) g.drawString(font, Tidepool.tr("tribe.role_count", r.count(), r.target()), x + 110, y + 4, T.cardText(), false);
+            else g.drawString(font, Tidepool.fit(font, r.hint(), w - 120), x + 110, y + 4, T.cardMuted(), false);
+            y += ROW_H;
+        }
+        g.drawString(font, Tidepool.tr("tribe.idle", tabs.idle()), x, f.bottom() - 26, T.muted(), false);
+        if (!tabs.command()) g.drawString(font, Tidepool.tr("tribe.no_command"), x, f.bottom() - 16, T.muted(), false);
+    }
+
+    private void renderHuts(GuiGraphics g, Tidepool.Rect f) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+        for (int i = 0; i < tabs.huts().size(); i++) {
+            var h = tabs.huts().get(i);
+            int cx = x + i * (cw + 6);
+            T.card(g, cx, top, cw, 126);
+            T.heading(g, font, h.title(), cx + 6, top + 4, cw - 12);
+            g.drawString(font, Tidepool.tr("tribe.hut_built", h.built(), h.limit()), cx + 6, top + 18, T.cardText(), false);
+            int ly = top + 30;
+            for (var line : font.split(Component.literal(h.effect()), cw - 12)) {
+                if (ly > top + 54) break;
+                g.drawString(font, line, cx + 6, ly, T.cardMuted(), false);
+                ly += 9;
+            }
+            g.drawString(font, Tidepool.tr("tribe.hut_food", h.food()), cx + 6, top + 66, T.cardText(), false);
+            String lack = h.missing().isEmpty() ? Tidepool.tr("tribe.hut_stocked") : Tidepool.tr("tribe.hut_missing", h.missing());
+            ly = top + 78;
+            for (var line : font.split(Component.literal(lack), cw - 12)) {
+                if (ly > top + 87) break;
+                g.drawString(font, line, cx + 6, ly, h.missing().isEmpty() ? Tidepool.GOOD : T.cardMuted(), false);
+                ly += 9;
+            }
+            if (!h.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, h.refusal(), cw - 12), cx + 6, top + 94, Tidepool.BAD, false);
+        }
+        String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
+        g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
+    }
+
+    private void renderRivals(GuiGraphics g, Tidepool.Rect f) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
+        if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
+        int y = top;
+        for (var r : tabs.rivals()) {
+            T.card(g, x, y, w, 40);
+            g.fill(x + 6, y + 6, x + 12, y + 12, 0xFF000000 | r.colour());
+            g.drawString(font, Tidepool.fit(font, r.name(), 150), x + 16, y + 5, T.cardText(), false);
+            int mood = switch (r.mood()) { case "friendly" -> Tidepool.GOOD; case "hostile" -> Tidepool.BAD; default -> Tidepool.SAND; };
+            T.chip(g, font, x + w - 70, y + 3, Tidepool.tr(r.won() ? "tribe.rival_won" : "tribe.mood." + r.mood()), r.won() ? Tidepool.DNA : mood);
+            String trait = r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden());
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_line", r.members(), trait), w - 90), x + 6, y + 16, T.cardMuted(), false);
+            if (!r.route().isEmpty() && r.target() > 0) {
+                g.drawString(font, Tidepool.tr("tribe.route." + r.route()), x + 6, y + 28, T.cardText(), false);
+                T.bar(g, x + 60, y + 29, w - 70, (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
+            }
+            y += 44;
+            if (y + 40 > f.bottom() - 28) break;
+        }
+        g.drawString(font, Tidepool.tr("tribe.rivals_won", tabs.won(), tabs.total()), x, f.bottom() - 26, T.text(), false);
     }
 }
