@@ -214,6 +214,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
+    public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
+
+    /** The way a roaming giant is heading (not saved). */
+    public float giantHeading = Float.NaN;
+
     /** Makes this wild creature an alpha or apex: bigger and tougher, named for it, at full health. */
     public void setRank(dev.primordia.core.progress.StageGoals.Rank rank) {
         entityData.set(RANK, rank.ordinal());
@@ -300,18 +306,20 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
     public boolean dominatedBy(LivingEntity e) {
-        return e instanceof Player p && !isTame() && !isAlpha() && !isApex()
+        return e instanceof Player p && !isTame() && !isAlpha() && !isApex() && !isGiant()
                 && dev.primordia.neoforge.progress.LoopGoals.bond(p, this) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED;
     }
 
     /** Meat-eaters attack players whose reputation with their species is low. */
-    private boolean attacksOnSight(LivingEntity e) {
+    public boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
         if (!isApex() && dominatedBy(p)) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
-        if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
+        if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
+            return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
+        } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
         else if (level().dimensionType().hasSkyLight() && level().isNight()) {
@@ -333,11 +341,15 @@ public class CreatureEntity extends TamableAnimal {
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore() || dominatedBy(e), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
+        // Wild creatures run from a roaming giant (pack creatures stand by you).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
+                e -> e instanceof CreatureEntity c && c.isGiant() && !isGiant() && !isTame()));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -351,12 +363,12 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> !isTame() && diet().eatsMeat() && !(e instanceof CreatureEntity)));
+                e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
     }
 
     private boolean isWildHerbivore() {
         // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
-        return !isTame() && !isApex() && genome != null && diet() == Diet.HERBIVORE
+        return !isTame() && !isApex() && !isGiant() && genome != null && diet() == Diet.HERBIVORE
                 && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
@@ -449,6 +461,16 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
             setBase(Attributes.FOLLOW_RANGE, 24);
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT) {
+            // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
+            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
+            setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
+            setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
+            setBase(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+            setBase(Attributes.FOLLOW_RANGE, 20);
+            setBase(Attributes.STEP_HEIGHT, 1.5);
+            setBase(Attributes.MOVEMENT_SPEED, Math.max(0.2, Math.min(0.26, s.speed())));
         }
         setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
         applyBond();
@@ -546,6 +568,7 @@ public class CreatureEntity extends TamableAnimal {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
             }
+            if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
     }
 
@@ -748,7 +771,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
-        return true;
+        return !isGiant(); // a giant has no interest in your songs
     }
 
     /** Owned creatures never despawn, whoever is online. */

@@ -14,6 +14,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
+    public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -29,6 +30,8 @@ public final class PrimordiaConfig {
         WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
                 "0 turns it off. At most 0.75, so built-in wild species always remain.")
                 .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
+        ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
+                .define("roamingGiants", true);
         SPEC = b.build();
     }
 

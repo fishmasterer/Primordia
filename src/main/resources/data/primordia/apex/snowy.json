@@ -1,0 +1,10 @@
+{
+  "name": "Frostmane Colossus",
+  "length": 2.0,
+  "paint": { "base": "E8EEF2", "accent": "7FA7C4", "detail": "2B3A47", "pattern": "stripes" },
+  "parts": [
+    "primordia:leg_stout", "primordia:leg_stout", "primordia:leg_stout",
+    "primordia:mouth_tusks", "primordia:eyes_basic", "primordia:detail_horns",
+    "primordia:body_fur", "primordia:body_plates", "primordia:detail_tail_club"
+  ]
+}

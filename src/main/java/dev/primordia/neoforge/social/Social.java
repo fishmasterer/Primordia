@@ -137,7 +137,7 @@ public final class Social {
      */
     public static int killed(ServerPlayer p, CreatureEntity c, int dna) {
         firstMeeting(p, c);
-        changeReputation(p, c, c.isAlpha() || c.isApex() ? Reputation.KILL_ALPHA : Reputation.KILL);
+        changeReputation(p, c, c.isAlpha() || c.isApex() || c.isGiant() ? Reputation.KILL_ALPHA : Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
         dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);

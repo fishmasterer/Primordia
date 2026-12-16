@@ -1481,6 +1481,39 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor", batch = "goal")
+    public static void everyApexDesignLoads(GameTestHelper helper) {
+        for (var lair : dev.primordia.neoforge.progress.ApexDesigns.Lair.values()) {
+            var g = dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), lair.design);
+            helper.assertTrue(g.parts().size() >= 8, lair + " apex has its parts: " + g.parts().size());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void roamingGiantIsHugeHostileAndPays(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        dev.primordia.neoforge.progress.Goals.reset();
+        CreatureEntity giant = dev.primordia.neoforge.progress.Giants.spawnAt(helper.getLevel(), helper.absolutePos(new BlockPos(3, 1, 7)));
+        helper.assertTrue(giant != null && giant.isGiant(), "A giant appears");
+        giant.setNoAi(true);
+        helper.assertTrue(giant.getMaxHealth() == (float) dev.primordia.core.progress.GiantRules.HEALTH, "Giant health " + giant.getMaxHealth());
+        helper.assertTrue(Math.abs(giant.getScale() - dev.primordia.core.progress.GiantRules.SCALE) < 1e-3, "Giant size " + giant.getScale());
+        helper.assertTrue(giant.getName().getString().startsWith("Giant "), "Giant name: " + giant.getName().getString());
+        helper.assertTrue(giant.isPersistenceRequired() && giant.getPersistentData().contains(dev.primordia.neoforge.progress.Giants.BORN), "It keeps its days");
+        helper.assertFalse(giant.dominatedBy(p), "A giant never backs down");
+        helper.assertTrue(dev.primordia.neoforge.progress.Giants.count(helper.getLevel()) >= 1, "It counts toward the world cap");
+        int before = Evolution.get(p).dna();
+        dev.primordia.neoforge.progress.Giants.felled(p, giant);
+        helper.assertTrue(Evolution.get(p).dna() - before >= dev.primordia.core.progress.GiantRules.DNA, "Felling it pays DNA");
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, giant.getBoundingBox().inflate(4));
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BONE)), "It leaves bones");
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "It leaves a part sample");
+        giant.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
     public static void topLevelFixesPlayStyleAndItsAbility(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
