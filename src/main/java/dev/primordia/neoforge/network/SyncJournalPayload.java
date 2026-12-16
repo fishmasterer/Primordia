@@ -88,6 +88,20 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeEnum(e.known());
             body.encode(b, e.body());
         });
+        buf.writeCollection(s.companions(), (b, c) -> {
+            for (String t : new String[]{c.id(), c.name()}) b.writeUtf(t);
+            body.encode(b, c.body());
+            for (String t : new String[]{c.order(), c.job()}) b.writeUtf(t);
+            b.writeFloat(c.health());
+            b.writeFloat(c.maxHealth());
+            b.writeBoolean(c.downed());
+            b.writeVarInt(c.bond());
+            b.writeUtf(c.want());
+            b.writeVarInt(c.wantSecs());
+            for (String t : new String[]{c.favourite(), c.dimension()}) b.writeUtf(t);
+            for (int i : new int[]{c.x(), c.y(), c.z()}) b.writeInt(i);
+            b.writeBoolean(c.loaded());
+        });
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -120,8 +134,11 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         });
         var catalogue = buf.readList(b -> new JournalPages.CatalogueEntry(b.readUtf(), b.readUtf(), b.readUtf(),
                 b.readEnum(JournalPages.Known.class), body.decode(b)));
+        var companions = buf.readList(b -> new JournalPages.CompanionRow(b.readUtf(), b.readUtf(), body.decode(b), b.readUtf(), b.readUtf(),
+                b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
+                b.readInt(), b.readInt(), b.readInt(), b.readBoolean()));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
-                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests, catalogue);
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests, catalogue, companions);
     }
 
     @Override

@@ -84,6 +84,31 @@ public final class JournalGameTests {
     }
 
     @GameTest(template = "floor", batch = "journal")
+    public static void companionsPageShowsYourPack(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 4)));
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.tame(p);
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        c.bond.add(50);
+        c.bond.setFavourite("minecraft:apple");
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 2, 1));
+        var rows = Journals.snapshot(p).companions();
+        helper.assertTrue(rows.size() == 1 && rows.get(0).id().equals(c.getUUID().toString()), "Only your own companion is listed: " + rows);
+        var row = rows.get(0);
+        helper.assertTrue(row.loaded() && row.bond() == 50 && row.tier() == dev.primordia.core.companion.Bond.Tier.TRUSTED
+                && row.body().isPresent() && row.maxHealth() > 0 && row.favourite().equals("minecraft:apple") && row.order().equals("follow"),
+                "Live details: " + row);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var snap = Journals.snapshot(p);
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
+        var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
+        helper.assertTrue(back.companions().equals(snap.companions()), "Companions round-trip: " + back.companions());
+        wild.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "journal")
     public static void catalogueListsVisitedBiomesAndSpottedSpecies(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         Evolution.set(p, Evolution.get(p).visit("minecraft:plains"));
