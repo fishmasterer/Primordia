@@ -7,6 +7,8 @@ import dev.primordia.core.content.ContentRegistry;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleSkills;
 import dev.primordia.core.tribe.Tribe;
@@ -70,9 +72,17 @@ public final class TribeRoles {
         return out;
     }
 
-    /** A creature's skill for every role, from its own body. */
+    /** A creature's skill for every role, from its own body, plus the tool bonus where its tribe's huts stock the tool. */
     public static Map<String, Double> skills(CreatureEntity c) {
-        return RoleSkills.skills(weights(), features(c));
+        Map<String, Double> s = RoleSkills.skills(weights(), features(c));
+        Optional<Tribe> t = tribeOf(c);
+        if (t.isPresent()) withTools(s, work(c.getServer(), t.get()));
+        return s;
+    }
+
+    static Map<String, Double> withTools(Map<String, Double> skills, TribeWork w) {
+        skills.replaceAll((role, v) -> w.hasTool(role) ? Math.min(RoleSkills.MAX, v + HutRules.TOOL_BONUS) : v);
+        return skills;
     }
 
     static Map<String, Double> features(CreatureEntity c) {
@@ -105,13 +115,9 @@ public final class TribeRoles {
         return TribeSavedData.get(server).get(tribe).map(t -> work(server, t).order()).orElse(TribeOrder.WORK);
     }
 
-    /** What unlocks roles for this tribe. Watch Posts are counted by the huts code once it ships. */
+    /** What unlocks roles for this tribe: its diet and its finished huts. */
     public static RoleAssignment.Unlocks unlocks(MinecraftServer server, Tribe t) {
-        return new RoleAssignment.Unlocks(t.copy().diet(), watchPosts(server, t), t.larders());
-    }
-
-    static int watchPosts(MinecraftServer server, Tribe t) {
-        return 0;
+        return new RoleAssignment.Unlocks(t.copy().diet(), work(server, t).built(HutKind.WATCH_POST), t.larders());
     }
 
     /**
@@ -217,7 +223,7 @@ public final class TribeRoles {
             if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
-            members.add(new RoleAssignment.Member(m.id(), m.role(), RoleSkills.skills(weights(), f), RoleSkills.hasArms(f), m.kin()));
+            members.add(new RoleAssignment.Member(m.id(), m.role(), withTools(RoleSkills.skills(weights(), f), w), RoleSkills.hasArms(f), m.kin()));
         }
         Tribe updated = t;
         for (int i = 0; i < members.size(); i++) {

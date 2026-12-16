@@ -1,0 +1,73 @@
+package dev.primordia.core.tribe;
+
+import dev.primordia.core.sim.Roles;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The three huts (Tribe spec, "Huts"; design list section 3). Each is a blueprint in
+ * {@code data/primordia/blueprints/<id>.json}, planned with a Hut Stake and raised block by block by builders.
+ *
+ * <p>Like Spore's tool huts, each hut also stocks the tools of some roles: a member whose role has its tool stocked
+ * works a little better ({@link HutRules#TOOL_BONUS}) and shows the tool. The Den stocks the builder's mallet, the
+ * Larder the gatherer's basket and the trader's pack, the Watch Post the hunter's spear and the guard's shield.
+ *
+ * @param limit    most of this hut a tribe may have
+ * @param food     food points taken from the Totem when the hut is staked
+ * @param tools    roles whose tool this hut stocks
+ * @param effect   one line for the Huts tab
+ */
+public enum HutKind {
+    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+3 members, kin hatch here"),
+    LARDER("larder", "Larder", 1, 40, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
+    WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early");
+
+    private final String id, title, effect;
+    private final int limit, food;
+    private final List<String> tools;
+
+    HutKind(String id, String title, int limit, int food, List<String> tools, String effect) {
+        this.id = id;
+        this.title = title;
+        this.limit = limit;
+        this.food = food;
+        this.tools = tools;
+        this.effect = effect;
+    }
+
+    public String id() { return id; }
+    public String title() { return title; }
+    public int limit() { return limit; }
+    public int food() { return food; }
+    public List<String> tools() { return tools; }
+    public String effect() { return effect; }
+
+    /** The blueprint id: {@code primordia:<id>}. */
+    public String blueprint() { return "primordia:" + id; }
+
+    /** The tool a role carries, for the render layer and the tooltip. */
+    public static String toolOf(String role) {
+        return switch (role) {
+            case Roles.GATHERER -> "tribe_basket";
+            case Roles.BUILDER -> "tribe_mallet";
+            case Roles.HUNTER -> "tribe_spear";
+            case Roles.GUARD -> "tribe_shield";
+            case Roles.TRADER -> "tribe_pack";
+            default -> "";
+        };
+    }
+
+    /** The hut that stocks a role's tool. */
+    public static Optional<HutKind> stocking(String role) {
+        for (HutKind k : values()) if (k.tools.contains(role)) return Optional.of(k);
+        return Optional.empty();
+    }
+
+    public static Optional<HutKind> parse(String s) {
+        if (s == null) return Optional.empty();
+        String bare = s.substring(s.indexOf(':') + 1);
+        for (HutKind k : values()) if (k.id.equals(bare) || k.name().equalsIgnoreCase(bare)) return Optional.of(k);
+        return Optional.empty();
+    }
+}

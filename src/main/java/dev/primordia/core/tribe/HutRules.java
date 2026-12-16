@@ -1,0 +1,96 @@
+package dev.primordia.core.tribe;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.TreeMap;
+import java.util.function.Predicate;
+
+/** Hut planning rules (Tribe spec, "Huts" and "Hut Stake placement"). */
+public final class HutRules {
+    private HutRules() {}
+
+    /** Skill a member gets while a hut stocks its role's tool (invented, test at checkpoint I). */
+    public static final double TOOL_BONUS = 0.1;
+    /** DNA the chief earns for each finished hut (spec, "DNA in the tribe stage"). */
+    public static final int FINISHED_HUT_DNA = 60;
+
+    /** Why a hut can't be staked. */
+    public enum Refusal { AT_LIMIT, NO_FOOD, OUTSIDE_CLAIM, BLOCKED, ONE_AT_A_TIME }
+
+    /** Huts of this kind built or being built. */
+    public static int count(List<HutPlan> plans, HutKind k) {
+        int n = 0;
+        for (HutPlan p : plans) if (p.kind() == k) n++;
+        return n;
+    }
+
+    public static int built(List<HutPlan> plans, HutKind k) {
+        int n = 0;
+        for (HutPlan p : plans) if (p.kind() == k && p.done()) n++;
+        return n;
+    }
+
+    public static Optional<HutPlan> building(List<HutPlan> plans) {
+        for (HutPlan p : plans) if (!p.done()) return Optional.of(p);
+        return Optional.empty();
+    }
+
+    /**
+     * May the tribe plan this hut now? One hut is built at a time, each kind up to its limit, and the food is paid
+     * when the stake goes down.
+     */
+    public static Optional<Refusal> planRefusal(List<HutPlan> plans, HutKind k, int food) {
+        if (count(plans, k) >= k.limit()) return Optional.of(Refusal.AT_LIMIT);
+        if (building(plans).isPresent()) return Optional.of(Refusal.ONE_AT_A_TIME);
+        if (food < k.food()) return Optional.of(Refusal.NO_FOOD);
+        return Optional.empty();
+    }
+
+    /**
+     * May the hut go down here? Every cell must be inside the tribe's claim, and every cell the hut fills must hold
+     * air, plants, snow or natural terrain ({@code primordia:hut_clearable}), so player-built blocks are never broken.
+     */
+    public static Optional<Refusal> siteRefusal(List<int[]> cells, Predicate<int[]> inClaim, Predicate<int[]> clearable) {
+        for (int[] c : cells) if (!inClaim.test(c)) return Optional.of(Refusal.OUTSIDE_CLAIM);
+        for (int[] c : cells) if (!clearable.test(c)) return Optional.of(Refusal.BLOCKED);
+        return Optional.empty();
+    }
+
+    /**
+     * What a store still lacks, by item: {@code need} minus {@code have}, with no entries for what is covered. Huts are
+     * costed in planks: a store short of slabs or fences can pay with planks instead ({@link #substitute}).
+     */
+    public static Map<String, Integer> missing(Map<String, Integer> need, Map<String, Integer> have) {
+        Map<String, Integer> left = new TreeMap<>(have);
+        Map<String, Integer> shortBy = new TreeMap<>();
+        // Exact items first, so planks go to planks before they stand in for slabs.
+        for (var e : new TreeMap<>(need).entrySet()) {
+            int got = Math.min(e.getValue(), left.getOrDefault(e.getKey(), 0));
+            left.merge(e.getKey(), -got, Integer::sum);
+            if (e.getValue() > got) shortBy.put(e.getKey(), e.getValue() - got);
+        }
+        Map<String, Integer> out = new TreeMap<>();
+        for (var e : shortBy.entrySet()) {
+            int s = e.getValue();
+            String sub = substitute(e.getKey());
+            if (sub != null) {
+                int alt = Math.min(s, left.getOrDefault(sub, 0));
+                left.merge(sub, -alt, Integer::sum);
+                s -= alt;
+            }
+            if (s > 0) out.put(e.getKey(), s);
+        }
+        return out;
+    }
+
+    /**
+     * The material a builder cuts this part from: wooden slabs and fences come from planks of the same wood, as the
+     * design list asks, so the Stores never need crafted parts. Null when there is none.
+     */
+    public static String substitute(String itemId) {
+        if (itemId.endsWith("_slab") && !itemId.contains("stone") && !itemId.contains("brick")) return itemId.replace("_slab", "_planks");
+        if (itemId.endsWith("_fence") && !itemId.contains("nether_brick")) return itemId.replace("_fence", "_planks");
+        return null;
+    }
+}
