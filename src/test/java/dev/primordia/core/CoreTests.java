@@ -99,6 +99,7 @@ public final class CoreTests {
         springSettlesAndStaysBounded();
         idleBreathesOnlyWhenStill();
         lifeLayer();
+        creatureTactics();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -410,6 +411,52 @@ public final class CoreTests {
         double c = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         double d = rig.pose(new CreatureRig.Motion(0, 1, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         near("walking creature doesn't breathe-bob", c, d, 1e-9);
+    }
+
+    static void creatureTactics() {
+        java.util.function.Predicate<dev.primordia.core.companion.CreatureTactics.Move> ready = m -> true;
+        java.util.Set<String> spitter = java.util.Set.of(dev.primordia.core.companion.Abilities.SPIT_GLAND);
+        check("spitter spits from range",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(spitter, false, 8, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.SPIT);
+        check("spitter doesn't spit point blank",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(spitter, false, 2, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.NONE);
+        check("no spit while recharging",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(spitter, false, 8, 1, 1, 0, false), m -> false) == dev.primordia.core.companion.CreatureTactics.Move.NONE);
+        java.util.Set<String> roarer = java.util.Set.of(dev.primordia.core.companion.Abilities.INTIMIDATE);
+        check("roars when outnumbered",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(roarer, true, 3, 1, 3, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.ROAR);
+        check("no roar one on one at full health",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(roarer, true, 3, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.NONE);
+        java.util.Set<String> runner = java.util.Set.of(dev.primordia.core.companion.Abilities.SPRINT);
+        check("hurt wild sprinter bolts",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(runner, false, 2, 0.2, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.DASH_AWAY);
+        check("pack sprinter dashes in",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(runner, true, 8, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.DASH_IN);
+        java.util.Set<String> biter = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE);
+        check("biter lunges",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(biter, false, 4, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.LUNGE);
+        java.util.Set<String> pouncer = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE, dev.primordia.core.companion.Abilities.POUNCE);
+        check("pouncers pounce instead of lunging",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(pouncer, false, 4, 1, 1, 0, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.NONE);
+        java.util.Set<String> flyer = java.util.Set.of(dev.primordia.core.companion.Abilities.GLIDE);
+        check("winged takes off over a ledge to a target below",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(flyer, false, 10, 1, 1, 4, true), ready) == dev.primordia.core.companion.CreatureTactics.Move.TAKE_OFF);
+        check("no take-off on flat ground",
+                dev.primordia.core.companion.CreatureTactics.choose(sit(flyer, false, 10, 1, 1, 4, false), ready) == dev.primordia.core.companion.CreatureTactics.Move.NONE);
+        check("glides down to its owner", dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 6, true));
+        check("walks to an owner on its level", !dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 0, true));
+        java.util.Set<String> sneak = java.util.Set.of(dev.primordia.core.companion.Abilities.STEALTH);
+        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false));
+        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false));
+        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true));
+        check("wild spit has a tell", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, false));
+        check("pack spit has none", !dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
+        check("spit recharge matches the player's", dev.primordia.core.companion.CreatureTactics.cooldown(dev.primordia.core.companion.CreatureTactics.Move.SPIT) == 80);
+    }
+
+    static dev.primordia.core.companion.CreatureTactics.Situation sit(java.util.Set<String> a, boolean tame, double d, double health, int enemies,
+                                                                      double drop, boolean dropAhead) {
+        return new dev.primordia.core.companion.CreatureTactics.Situation(a, tame, d, true, true, health, enemies, drop, dropAhead);
     }
 
     static void lifeLayer() {
