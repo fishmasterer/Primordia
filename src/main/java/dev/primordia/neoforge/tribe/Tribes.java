@@ -161,7 +161,7 @@ public final class Tribes {
         Evolution.set(p, evo.withDna(evo.dna() - TribeRules.FOUNDING_DNA));
 
         UUID id = UUID.randomUUID();
-        String tribeName = name == null || name.isBlank() ? body.name() + " Tribe" : name;
+        String tribeName = name == null || name.isBlank() ? body.name() + " Tribe" : cleanName(name);
         StageGoals.Style style = StageGoals.Style.parse(evo.goals().style());
         ChiefCopy copy = new ChiefCopy(body, Diet.of(body, PartDataLoader.INSTANCE), Forms.abilities(p), style);
         Optional<NestBlockEntity> nest = usableNestNear(p, level, pos, TribeRules.NEST_RANGE).filter(n -> n.isOwner(p));
@@ -284,6 +284,119 @@ public final class Tribes {
         Tribe.Stored s = t.get().storeFood(points);
         if (s.accepted() > 0) data.put(s.tribe());
         return s.accepted();
+    }
+
+    // ---- the screens ------------------------------------------------------------------------------------------
+
+    /** How close a player must stand to use a Totem screen action. */
+    static final double USE_RANGE = 8;
+
+    /** Opens the Found a tribe screen (uncarved Totem) or the Totem screen (founded) for the player. */
+    public static void openScreen(ServerPlayer p, TotemBlockEntity totem) {
+        ServerLevel level = (ServerLevel) totem.getLevel();
+        if (level == null) return;
+        EvolutionData evo = Evolution.get(p);
+        StageGoals.Style style = StageGoals.Style.parse(evo.goals().style());
+        Optional<Tribe> tribe = totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id));
+        dev.primordia.neoforge.network.OpenTotemPayload msg;
+        if (tribe.isEmpty()) {
+            String body = Forms.get(p).genome().map(Genome::name).orElse("Your");
+            Optional<NestBlockEntity> nest = usableNestNear(p, level, totem.getBlockPos(), TribeRules.NEST_RANGE).filter(n -> n.isOwner(p));
+            int room = TribeRules.companionsAtFounding(TribeRules.populationCap(0, maxMembers()));
+            int pack = level.getEntitiesOfClass(CreatureEntity.class, new AABB(totem.getBlockPos()).inflate(TribeRules.COMPANION_RANGE),
+                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isTame() && p.getUUID().equals(c.getOwnerUUID())).size();
+            int joining = Math.min(room, pack + nest.map(NestBlockEntity::herdSize).orElse(0));
+            String refusal = foundingRefusal(p, totem).map(r -> refusal(r).getString()).orElse("");
+            msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), false, body + " Tribe", refusal,
+                    (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).displayName,
+                    (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
+                    joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
+                    0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
+                    true, 0, 0, List.of());
+        } else {
+            Tribe t = tribe.get();
+            boolean chief = t.chief().equals(p.getUUID());
+            boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
+            String refusal = !chief ? "Only the chief can hatch kin."
+                    : t.paidHatchRefusal(evo.dna(), maxMembers(), hearthbound).map(Tribes::hatchRefusal).orElse("");
+            List<dev.primordia.neoforge.network.OpenTotemPayload.Member> members = new ArrayList<>();
+            for (TribeMember m : t.members()) {
+                var e = level.getEntity(m.id());
+                String name = e != null ? e.getName().getString() : (m.kin() ? "Kin" : "Companion") + " (away)";
+                float hp = e instanceof CreatureEntity c ? c.getHealth() : 0, max = e instanceof CreatureEntity c ? c.getMaxHealth() : 0;
+                members.add(new dev.primordia.neoforge.network.OpenTotemPayload.Member(name, m.kin(), hp, max));
+            }
+            StageGoals.Style s = t.copy().effectiveStyle();
+            msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
+                    evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers()), t.food(), t.foodCap(), t.starving(),
+                    TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members);
+        }
+        if (p.connection.hasChannel(msg)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg); // test players have no client
+    }
+
+    static String hatchRefusal(Tribe.HatchRefusal r) {
+        return switch (r) {
+            case FREE_PENDING -> "Your first kin are still hatching.";
+            case FULL -> "The tribe is full. Build a Den for more room.";
+            case NO_FOOD -> "Not enough food in the Totem.";
+            case NO_DNA -> "Not enough DNA.";
+        };
+    }
+
+    /** An action from a Totem screen, checked here: range, the Totem, and who may do it. */
+    public static void action(ServerPlayer p, BlockPos pos, int action, String text) {
+        if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > USE_RANGE * USE_RANGE) return;
+        if (!(p.level().getBlockEntity(pos) instanceof TotemBlockEntity totem)) return;
+        String name = cleanName(text);
+        switch (action) {
+            case dev.primordia.neoforge.network.TotemActionPayload.FOUND -> {
+                if (totem.tribe().isPresent() || totem.placer().filter(p.getUUID()::equals).isEmpty()) return;
+                found(p, totem, name);
+            }
+            case dev.primordia.neoforge.network.TotemActionPayload.HATCH -> totem.tribe().ifPresent(id -> hatchPaid(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.RENAME -> totem.tribe().ifPresent(id -> {
+                TribeSavedData data = TribeSavedData.get(p.server);
+                data.get(id).filter(t -> t.chief().equals(p.getUUID()) && !name.isEmpty()).ifPresent(t -> {
+                    data.put(t.withName(name));
+                    OwnershipData od = OwnershipData.get(p.server);
+                    od.settlement(id).ifPresent(st -> od.putSettlement(new Settlement(st.id(), name, st.species(), st.leader(),
+                            st.dimension(), st.x(), st.y(), st.z())));
+                });
+            });
+            default -> { return; }
+        }
+        openScreen(p, totem);
+    }
+
+    /** A name a player typed: printable characters only, trimmed, at most the payload's length. */
+    static String cleanName(String text) {
+        if (text == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (char c : text.toCharArray()) if (c >= 32 && c != 127 && c != '\u00a7') b.append(c);
+        String s = b.toString().trim();
+        return s.length() > dev.primordia.neoforge.network.TotemActionPayload.MAX_NAME
+                ? s.substring(0, dev.primordia.neoforge.network.TotemActionPayload.MAX_NAME) : s;
+    }
+
+    /** A paid kin hatch by the chief: food from the Totem and DNA from the chief. */
+    public static boolean hatchPaid(ServerPlayer p, UUID tribeId) {
+        TribeSavedData data = TribeSavedData.get(p.server);
+        Optional<Tribe> found = data.get(tribeId).filter(t -> t.chief().equals(p.getUUID()));
+        if (found.isEmpty()) return false;
+        Tribe t = found.get();
+        boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
+        EvolutionData evo = Evolution.get(p);
+        Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(), hearthbound);
+        ServerLevel level = levelOf(p.server, t);
+        if (r.isPresent() || level == null || t.copy().body() == null) {
+            r.ifPresent(x -> p.sendSystemMessage(Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
+            return false;
+        }
+        CreatureEntity kin = spawnKin(level, t);
+        if (kin == null) return false;
+        Evolution.set(p, evo.withDna(evo.dna() - TribeRules.HATCH_DNA));
+        data.put(t.hatchPaid(kin.getUUID(), maxMembers(), hearthbound));
+        return true;
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------

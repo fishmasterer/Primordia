@@ -132,7 +132,7 @@ public class TotemBlock extends BaseEntityBlock {
             p.sendSystemMessage(Component.literal("The " + t.name() + " gathers at its new Totem.").withStyle(ChatFormatting.GOLD));
         });
         if (Tribes.ledBy(p).isEmpty())
-            p.sendSystemMessage(Component.literal("Use the Totem to found your tribe.").withStyle(ChatFormatting.GOLD));
+            p.sendSystemMessage(Component.literal("Use the Totem when you are ready to found your tribe.").withStyle(ChatFormatting.GOLD));
     }
 
     /** Carves both halves (the tribe was founded). */
@@ -212,16 +212,14 @@ public class TotemBlock extends BaseEntityBlock {
                 p.sendSystemMessage(Component.literal("Only the creature who raised this Totem can found a tribe here.").withStyle(ChatFormatting.GRAY));
                 return InteractionResult.SUCCESS;
             }
-            Tribes.found(p, t, null);
+            Tribes.openScreen(p, t);
             return InteractionResult.SUCCESS;
         }
         if (!mayLive(p, t)) {
             p.sendSystemMessage(Component.literal("This Totem belongs to another tribe.").withStyle(ChatFormatting.GRAY));
             return InteractionResult.SUCCESS;
         }
-        TribeSavedData.get(p.server).get(t.tribe().get()).ifPresent(tr -> p.sendSystemMessage(Component.literal(tr.name() + ": "
-                + tr.population() + "/" + tr.cap(Tribes.maxMembers()) + " members, " + tr.food() + "/" + tr.foodCap() + " food"
-                + (tr.starving() ? " (hungry)" : "")).withStyle(ChatFormatting.GOLD)));
+        Tribes.openScreen(p, t);
         return InteractionResult.SUCCESS;
     }
 
