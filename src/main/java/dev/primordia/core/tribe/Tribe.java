@@ -171,7 +171,20 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
                 starvingDays, foundedDay, joinCounter);
     }
 
-    private Tribe with(int f, List<TribeMember> m, int free, long nextFree, int starving) {
+    /** The member with a new role ({@link RoleAssignment}); unchanged if it isn't a member or already has it. */
+    public Tribe withRole(UUID member, String role) {
+        List<TribeMember> m = new ArrayList<>(members);
+        boolean changed = false;
+        for (int i = 0; i < m.size(); i++) {
+            if (m.get(i).id().equals(member) && !m.get(i).role().equals(role)) {
+                m.set(i, m.get(i).withRole(role));
+                changed = true;
+            }
+        }
+        return changed ? with(food, m, freeHatched, nextFreeHatch, starvingDays) : this;
+    }
+
+    private Tribe with(int f,List<TribeMember> m, int free, long nextFree, int starving) {
         return new Tribe(id, chief, name, totem, copy, f, m, dens, larders, finishedHuts, free, nextFree, starving, foundedDay, joinCounter);
     }
 }
