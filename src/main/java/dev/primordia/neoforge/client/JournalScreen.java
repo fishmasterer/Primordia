@@ -107,9 +107,12 @@ public class JournalScreen extends Screen {
     private int pageW() { return frame().right() - 12 - pageX(); }
 
     /** Entries per list row: the species catalogue is a grid of tiles, the other lists one entry per row. */
-    private int cols() { return tab == Tab.SPECIES ? GRID_COLS : 1; }
+    private int cols() { return grid() ? GRID_COLS : 1; }
 
-    private int unitH() { return tab == Tab.SPECIES ? TILE + 2 : ROW_H; }
+    private int unitH() { return grid() ? TILE + 2 : ROW_H; }
+
+    /** The species catalogue and the parts are grids of tiles. */
+    private boolean grid() { return tab == Tab.SPECIES || tab == Tab.PARTS; }
 
     /** How many entries fit on the left page at once. */
     private int visibleRows() { return Math.max(1, (listBottom() - listY()) / unitH()) * cols(); }
@@ -234,7 +237,7 @@ public class JournalScreen extends Screen {
                 return true;
             }
             if (mx >= listX() && mx < listX() + listW() && my >= listY() && my < listBottom()) {
-                int col = tab == Tab.SPECIES ? Math.min(GRID_COLS - 1, (int) ((mx - listX()) / (TILE + 2))) : 0;
+                int col = grid() ? Math.min(GRID_COLS - 1, (int) ((mx - listX()) / (TILE + 2))) : 0;
                 int i = scroll + (int) ((my - listY()) / unitH()) * cols() + col;
                 if (i < rows().size()) {
                     if (i != selected) pageScroll = 0;
@@ -365,7 +368,7 @@ public class JournalScreen extends Screen {
             case NESTS -> drawNest(g);
             case YOU -> { }
         }
-        if (tab == Tab.SPECIES && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
+        if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
         if (tab == Tab.SPECIES && trackTip != null) T.tooltip(g, font, List.of(trackTip), mx, my, width, height);
         if (tab == Tab.SPECIES && studyTip != null) T.tooltip(g, font, studyTip, mx, my, width, height);
     }
@@ -373,6 +376,10 @@ public class JournalScreen extends Screen {
     private void drawList(GuiGraphics g, List<Row> rows) {
         if (tab == Tab.SPECIES && !rows.isEmpty()) {
             drawGrid(g);
+            return;
+        }
+        if (tab == Tab.PARTS && !rows.isEmpty()) {
+            drawPartGrid(g);
             return;
         }
         if (rows.isEmpty()) {
@@ -884,27 +891,123 @@ public class JournalScreen extends Screen {
         return y + 3;
     }
 
+    // ---- parts ------------------------------------------------------------------------------------------------
+
+    /** Your body wearing one part, for the part tiles: same-kind parts (another mouth) are taken off first. */
+    private final java.util.Map<String, dev.primordia.core.genome.Genome> specimens = new java.util.HashMap<>();
+
+    private dev.primordia.core.genome.Genome specimen(String partId) {
+        var self = ClientForms.self().map(f -> f.genome).orElse(null);
+        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).orElse(null);
+        if (self == null || def == null) return null;
+        return specimens.computeIfAbsent(partId, id -> {
+            var kind = def.slot().kind();
+            List<dev.primordia.core.genome.PartPlacement> kept = new ArrayList<>();
+            for (var pp : self.parts()) {
+                var other = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(pp.partId()).orElse(null);
+                boolean single = kind == dev.primordia.core.part.PartSlot.Kind.MOUTH || kind == dev.primordia.core.part.PartSlot.Kind.EYES;
+                if (other != null && single && other.slot().kind() == kind) continue;
+                if (pp.partId().equals(id)) continue;
+                kept.add(pp);
+            }
+            return dev.primordia.core.genome.GenomeEdits.addPart(self.withParts(kept), def);
+        });
+    }
+
+    /** The parts as tiles: found ones on your body with a DNA gem, locked ones dark with a lock. */
+    private void drawPartGrid(GuiGraphics g) {
+        var parts = snap.parts();
+        tileTip = null;
+        for (int i = scroll; i < parts.size() && i < scroll + visibleRows(); i++) {
+            var p = parts.get(i);
+            int k = i - scroll;
+            int x = listX() + (k % GRID_COLS) * (TILE + 2), y = listY() + (k / GRID_COLS) * (TILE + 2);
+            if (i == selected) T.cardSelected(g, x, y, TILE, TILE);
+            else T.card(g, x, y, TILE, TILE);
+            var body = specimen(p.id());
+            if (body != null) portrait(g, body, x + 2, y + 2, x + TILE - 2, y + TILE - 2, !p.found());
+            if (p.found()) Tidepool.gem(g, "dna", x + TILE - 9, y + 2);
+            else Tidepool.icon(g, "lock", x + 2, y + 2);
+            if (mouseX >= x && mouseX < x + TILE && mouseY >= y && mouseY < y + TILE)
+                tileTip = partName(p.id()) + "  ·  " + slotName(p.slot());
+        }
+        if (parts.size() > visibleRows()) {
+            int track = listBottom() - listY();
+            int total = (parts.size() + GRID_COLS - 1) / GRID_COLS, vis = visibleRows() / GRID_COLS;
+            int thumb = Math.max(8, track * vis / total);
+            int top = listY() + (track - thumb) * (scroll / GRID_COLS) / Math.max(1, total - vis);
+            g.fill(spineX() - 3, top, spineX() - 1, top + thumb, T.rule());
+        }
+    }
+
+    /** One part: your body wearing it (dark while locked), how it was found or where to look, and what it gives. */
     private void drawPart(GuiGraphics g) {
         if (snap.parts().isEmpty()) {
             pageTitle(g, Tidepool.tr("journal.parts.list"), "");
             return;
         }
-        JournalPages.PartRow p = snap.parts().get(selected);
+        JournalPages.PartRow p = snap.parts().get(Math.min(selected, snap.parts().size() - 1));
+        int x = pageX(), w = pageW();
         int y = pageTitle(g, partName(p.id()), slotName(p.slot()));
-        if (p.found()) {
-            Tidepool.gem(g, "dna", pageX(), y + 1);
-            g.drawString(font, Tidepool.tr("journal.parts.found"), pageX() + 10, y, GOOD_INK, false);
-            y += 13;
-            y = drawWrapped(g, p.note(), pageX(), y, pageW(), T.text()) + 6;
-            drawWrapped(g, Tidepool.tr("journal.parts.use"), pageX(), y, pageW(), T.muted());
-        } else {
-            Tidepool.icon(g, "lock", pageX(), y);
-            g.drawString(font, Tidepool.tr("journal.parts.locked"), pageX() + 11, y, T.muted(), false);
-            y += 13;
-            g.drawString(font, Tidepool.tr("journal.parts.where"), pageX(), y, T.head(), false);
-            y += 11;
-            drawWrapped(g, p.note(), pageX(), y, pageW(), T.text());
+        int ph = 62;
+        T.card(g, x, y, w, ph);
+        var body = specimen(p.id());
+        if (body != null) {
+            if (!p.found()) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.16f, 0.13f, 0.11f, 1f);
+            float yaw = dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT + (net.minecraft.Util.getMillis() % 40_000L) * 360f / 40_000f;
+            dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, body, x + 3, y + 3, x + w - 3, y + ph - 3, yaw, 12, true,
+                    new dev.primordia.core.look.FaceInput(0, 0, body.name().hashCode(), false, false));
+            if (!p.found()) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         }
+        y += ph + 5;
+        if (p.found()) {
+            Tidepool.gem(g, "dna", x, y + 1);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.found") + "  ·  " + p.note(), w - 10), x + 10, y, GOOD_INK, false);
+            y += 12;
+        } else {
+            Tidepool.icon(g, "lock", x, y);
+            g.drawString(font, Tidepool.tr("journal.parts.locked"), x + 11, y, T.muted(), false);
+            y += 12;
+            g.drawString(font, Tidepool.tr("journal.parts.where"), x, y, T.head(), false);
+            y += 10;
+            y = drawWrapped(g, p.note(), x, y, w, T.text()) + 3;
+        }
+        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).orElse(null);
+        if (def != null) {
+            String gives = gives(def);
+            if (!gives.isEmpty()) {
+                g.drawString(font, Tidepool.tr("journal.parts.gives"), x, y, T.head(), false);
+                y += 10;
+                y = drawWrapped(g, gives, x, y, w, T.text()) + 3;
+            }
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.cost", def.cost(), def.complexity()), w), x, y, T.muted(), false);
+            y += 11;
+        }
+        if (p.found()) drawWrapped(g, Tidepool.tr("journal.parts.use"), x, y, w, T.muted());
+    }
+
+    /** "Attack +1.0, Speed -5%. Bite. Diet: carnivore" from a part's numbers. */
+    private static String gives(dev.primordia.core.part.PartDefinition def) {
+        List<String> out = new ArrayList<>();
+        var st = def.stats();
+        if (st.health() != 0) out.add(Tidepool.tr("stat.health") + String.format(java.util.Locale.ROOT, " %+.0f", st.health()));
+        if (st.speed() != 0) out.add(Tidepool.tr("stat.speed") + String.format(java.util.Locale.ROOT, " %+.0f%%", st.speed() / 0.22 * 100));
+        if (st.attack() != 0) out.add(Tidepool.tr("stat.attack") + String.format(java.util.Locale.ROOT, " %+.1f", st.attack()));
+        if (st.defence() != 0) out.add(Tidepool.tr("stat.armour") + String.format(java.util.Locale.ROOT, " %+.0f", st.defence()));
+        if (st.perception() != 0) out.add(Tidepool.tr("stat.senses") + String.format(java.util.Locale.ROOT, " %+.0f", st.perception()));
+        if (st.jump() != 0) out.add(Tidepool.tr("stat.jump") + String.format(java.util.Locale.ROOT, " %+.2f", st.jump()));
+        String s = String.join(", ", out);
+        if (!def.abilities().isEmpty()) {
+            List<String> ab = new ArrayList<>();
+            for (String a : def.abilities()) {
+                String n = a.contains(":") ? a.substring(a.indexOf(':') + 1) : a;
+                ab.add(n.replace('_', ' '));
+            }
+            s = s.isEmpty() ? String.join(", ", ab) : s + ". " + String.join(", ", ab);
+        }
+        if (def.diet() != dev.primordia.core.progress.Diet.NONE)
+            s = (s.isEmpty() ? "" : s + ". ") + Tidepool.tr("diet." + def.diet().id());
+        return s;
     }
 
     /** The mark the current stage leans toward ("Grazer" from "Grazer: 40 plants, 3 meat"). */

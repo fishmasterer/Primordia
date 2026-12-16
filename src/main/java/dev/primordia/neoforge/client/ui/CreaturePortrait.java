@@ -27,7 +27,7 @@ public final class CreaturePortrait {
     private static final Map<Genome, CreatureRig> RIGS = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Genome, CreatureRig> e) {
-            return size() > 16;
+            return size() > 40; // the journal's grids show up to 17 bodies at once
         }
     };
 

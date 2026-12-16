@@ -553,6 +553,8 @@
  "primordia.ui.journal.nests.dir.south_west": "south-west",
  "primordia.ui.journal.nests.dir.west": "west",
  "primordia.ui.journal.nests.dir.north_west": "north-west",
+ "primordia.ui.journal.parts.gives": "Gives",
+ "primordia.ui.journal.parts.cost": "Costs %s DNA, complexity %s",
  "primordia.ui.journal.lineage.list": "Lineage",
  "primordia.ui.journal.lineage.tab": "Lineage",
  "primordia.ui.journal.lineage.footer": "%s stages behind you",
