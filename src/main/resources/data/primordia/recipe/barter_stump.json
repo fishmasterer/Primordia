@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " W ",
+    "LLL"
+  ],
+  "key": {
+    "W": {
+      "tag": "minecraft:wool_carpets"
+    },
+    "L": {
+      "tag": "minecraft:logs"
+    }
+  },
+  "result": {
+    "id": "primordia:barter_stump",
+    "count": 1
+  }
+}

@@ -16,6 +16,7 @@ public final class PrimordiaClient {
         event.registerEntityRenderer(Primordia.MICRO_SWIMMER.get(), microRenderer());
         event.registerEntityRenderer(Primordia.SPIT.get(), net.minecraft.client.renderer.entity.LlamaSpitRenderer::new);
         event.registerEntityRenderer(Primordia.DRIFT_MORSEL.get(), ctx -> new net.minecraft.client.renderer.entity.ThrownItemRenderer<>(ctx, 0.12f, true));
+        event.registerBlockEntityRenderer(dev.primordia.neoforge.goods.Goods.BARTER_STUMP_ENTITY.get(), BarterStumpRenderer::new);
     }
 
     /** Micro-swimmers are creatures, so the creature renderer draws them. */
@@ -34,6 +35,17 @@ public final class PrimordiaClient {
      * The Totem's painted parts are grey in the textures: tintindex 0 is the paint (band, face paint, crest), 1 the
      * eye glow. Default tribe teal for now; swap in the tribe's own colours here once the client knows them.
      */
+    /** Species Banner cloth: tintindex 0 is the species' body colour, 1 its accent (from the placer's paint). */
+    @SubscribeEvent
+    public static void bannerColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> {
+            if (level != null && pos != null && level.getBlockEntity(pos) instanceof dev.primordia.neoforge.goods.SpeciesBannerBlockEntity be)
+                return 0xFF000000 | (tint == 1 ? be.accent() : be.base());
+            return 0xFF000000 | (tint == 1 ? dev.primordia.neoforge.goods.SpeciesBannerBlockEntity.DEFAULT_ACCENT
+                    : dev.primordia.neoforge.goods.SpeciesBannerBlockEntity.DEFAULT_BASE);
+        }, dev.primordia.neoforge.goods.Goods.SPECIES_BANNER.get());
+    }
+
     @SubscribeEvent
     public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         // A tribe's Totem wears its species' colours (accent on the paint, base on the bands); an unfounded one the old teal.

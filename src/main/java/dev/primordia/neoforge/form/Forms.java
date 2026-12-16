@@ -137,7 +137,25 @@ public final class Forms {
     }
 
     private static void loggedIn(PlayerEvent.PlayerLoggedInEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) { applyStats(p); sync(p); }
+        if (e.getEntity() instanceof ServerPlayer p) {
+            applyStats(p);
+            sync(p);
+            if (p.getPersistentData().getBoolean(LEFT_DOWNED)) {
+                p.getPersistentData().remove(LEFT_DOWNED);
+                p.sendSystemMessage(Component.literal("You left while down, so you didn't make it.").withStyle(ChatFormatting.RED));
+                p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
+            }
+        }
+    }
+
+    /** Test hook: what logging out does to a downed player. */
+    public static void loggedOutForTest(ServerPlayer p) {
+        loggedOut(new PlayerEvent.PlayerLoggedOutEvent(p));
+    }
+
+    /** Test hook: what logging back in does. */
+    public static void loggedInForTest(ServerPlayer p) {
+        loggedIn(new PlayerEvent.PlayerLoggedInEvent(p));
     }
 
     private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
@@ -159,8 +177,12 @@ public final class Forms {
         }
     }
 
+    /** Saved on a player who logged out while downed: they come back dead, so leaving can't dodge a death (0.16.4). */
+    static final String LEFT_DOWNED = "PrimordiaLeftDowned";
+
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
-        downed.remove(e.getEntity().getUUID());
+        // Like a downed player who disconnects in Apex Legends or Fortnite: leaving while down counts as dying.
+        if (downed.remove(e.getEntity().getUUID()) != null) e.getEntity().getPersistentData().putBoolean(LEFT_DOWNED, true);
         recentMeals.remove(e.getEntity().getUUID());
     }
 

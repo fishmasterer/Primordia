@@ -71,7 +71,7 @@ public final class Giants {
     /** Every goal tick (40 ticks) per player; rolls for a giant once every {@link GiantRules#CHECK_TICKS}. */
     static void playerTick(ServerPlayer player) {
         if (player.tickCount % GiantRules.CHECK_TICKS != 0) return;
-        if (!PrimordiaConfig.get(PrimordiaConfig.ROAMING_GIANTS)) return;
+        if (!PrimordiaConfig.get(PrimordiaConfig.ROAMING_GIANTS) || !PrimordiaConfig.hostileAllowed(player.server)) return;
         ServerLevel level = player.serverLevel();
         boolean creature = dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.stage.Stages.current(player))
                 && dev.primordia.neoforge.form.Forms.isEvolved(player) && !player.isCreative();

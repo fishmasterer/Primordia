@@ -69,11 +69,25 @@ public final class RivalTrials {
     static void register() {
         WorldClock.every(10, RivalTrials::tick);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
-            if (e.getEntity().getPersistentData().getBoolean(TAG_ALPHA) && e.getSource().getEntity() instanceof ServerPlayer p)
-                for (Running r : List.copyOf(running.values()))
-                    if (e.getEntity().getUUID().equals(r.alpha)) finish(p.server, r, true, "You defeated the alpha. The chief watched it all.");
+            if (!e.getEntity().getPersistentData().getBoolean(TAG_ALPHA) || e.getEntity().getServer() == null) return;
+            MinecraftServer server = e.getEntity().getServer();
+            for (Running r : List.copyOf(running.values()))
+                if (e.getEntity().getUUID().equals(r.alpha) && killedForChief(server, r, e.getSource().getEntity()))
+                    finish(server, r, true, "Your tribe defeated the alpha. The chief watched it all.");
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.clear());
+    }
+
+    /**
+     * Whether a kill counts for the chief's alpha trial: the chief's own blow, or one by a member of the chief's tribe
+     * or the chief's companion. Spore's tribal stage fights alongside the tribe, so the members' kills count (0.16.4).
+     */
+    static boolean killedForChief(MinecraftServer server, Running r, net.minecraft.world.entity.Entity killer) {
+        if (killer == null) return false;
+        if (killer.getUUID().equals(r.player)) return true;
+        if (!(killer instanceof CreatureEntity c)) return false;
+        if (r.player.equals(c.getOwnerUUID())) return true;
+        return TribeRoles.tribeOf(c).map(t -> t.chief().equals(r.player)).orElse(false);
     }
 
     public static boolean bluffing(UUID rival) {

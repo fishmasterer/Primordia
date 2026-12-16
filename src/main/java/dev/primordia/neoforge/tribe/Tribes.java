@@ -201,6 +201,11 @@ public final class Tribes {
         BlockPos pos = totem.getBlockPos();
         String dim = level.dimension().location().toString();
         EvolutionData evo = Evolution.get(p);
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
+            // Minecraft's villages only grow in the Overworld; rival camps need its surface and sky too (0.16.4).
+            p.sendSystemMessage(Component.literal("A tribe can only be founded in the Overworld.").withStyle(ChatFormatting.RED));
+            return Optional.empty();
+        }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
         if (r.isPresent()) {
             p.sendSystemMessage(refusal(r.get()));

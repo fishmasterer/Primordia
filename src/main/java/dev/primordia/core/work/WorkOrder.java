@@ -140,6 +140,14 @@ public final class WorkOrder {
         }
     }
 
+    /** A finished order's building was damaged: builders go back through it from the start. */
+    public void reopen() {
+        if (status != Status.DONE) return;
+        status = Status.ACTIVE;
+        cursor = 0;
+        waitingFor = "";
+    }
+
     public void cancel() {
         if (status.open()) status = Status.CANCELLED;
     }
