@@ -13,6 +13,9 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SCOREBOARD_TEAMS;
     public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
+    public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
+    public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
+    public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -25,6 +28,13 @@ public final class PrimordiaConfig {
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive before dying.")
                 .defineInRange("downedSeconds", 30, 5, 300);
+        WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
+                "0 turns it off. At most 0.75, so built-in wild species always remain.")
+                .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
+        ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
+                .define("roamingGiants", true);
+        NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
+                "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         SPEC = b.build();
     }
 

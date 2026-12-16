@@ -285,7 +285,8 @@ public final class CreatureGameTests {
         helper.assertTrue(spikes.unlock().type() == UnlockRule.Type.LOOT
                 && spikes.unlock().where().equals("minecraft:chests/desert_pyramid"), "Spikes unlock: " + spikes.unlock());
         var fresh = EvolutionData.forNewPlayer();
-        helper.assertTrue(fresh.unlockedParts().equals(Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic")),
+        helper.assertTrue(fresh.unlockedParts().equals(Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic",
+                "primordia:ears_round", "primordia:ears_long", "primordia:ears_pointed")),
                 "New player parts: " + fresh.unlockedParts());
         helper.succeed();
     }
@@ -955,6 +956,134 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- stealth (padded feet) -----------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void stealthHidesAndShakesOffHunters(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:leg_padded");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.has(p, dev.primordia.core.companion.Abilities.STEALTH), "Padded feet grant stealth");
+        Zombie near = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 5));
+        // Stay inside the arena so nothing wanders into a neighbouring test: a short sight range stands in for distance.
+        Zombie far = helper.spawn(EntityType.ZOMBIE, new BlockPos(0, 1, 0));
+        far.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE).setBaseValue(4);
+        near.setTarget(p);
+        far.setTarget(p);
+        double before = p.getVisibilityPercent(far);
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.Stealth.isHidden(p), "Crouching long enough hides you");
+        double after = p.getVisibilityPercent(far);
+        helper.assertTrue(after <= before * dev.primordia.core.companion.StealthRules.visibility(1, dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, true) + 1e-6,
+                "Hidden, mobs see you from much closer: " + before + " -> " + after);
+        helper.assertTrue(far.getTarget() == null, "A far hunter loses track of a hidden player");
+        helper.assertTrue(near.getTarget() == p, "A hunter right next to you still has you");
+        near.discard();
+        far.discard();
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void stealthAmbushHitsHarderOnce(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:leg_padded");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        var first = helper.spawn(EntityType.PIG, new BlockPos(3, 1, 5));
+        var second = helper.spawn(EntityType.PIG, new BlockPos(4, 1, 5));
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        float hp1 = first.getHealth(), hp2 = second.getHealth();
+        first.hurt(p.damageSources().playerAttack(p), 2);
+        helper.assertFalse(dev.primordia.neoforge.form.Stealth.isHidden(p), "Striking reveals you");
+        second.hurt(p.damageSources().playerAttack(p), 2);
+        float ambush = hp1 - first.getHealth(), plain = hp2 - second.getHealth();
+        helper.assertTrue(Math.abs(ambush - 2 * dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER) < 1e-3,
+                "The first strike from hiding is an ambush, dealt " + ambush);
+        helper.assertTrue(Math.abs(plain - 2) < 1e-3, "Only the first strike is an ambush, dealt " + plain);
+        first.discard();
+        second.discard();
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void stealthNeedsPaddedFeetAndBreaksOnAbilities(GameTestHelper helper) {
+        ServerPlayer plain = fighter(helper, "primordia:spikes_back");
+        dev.primordia.neoforge.form.Stealth.resetForTest(plain);
+        helper.assertFalse(dev.primordia.neoforge.form.Forms.has(plain, dev.primordia.core.companion.Abilities.STEALTH), "No padded feet, no stealth");
+        ServerPlayer p = fighter(helper, "primordia:leg_padded", "primordia:spikes_back");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 1), "Roar fires");
+        helper.assertFalse(dev.primordia.neoforge.form.Stealth.isHidden(p), "Using an ability key reveals you");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
+    // ---- Spit (ranged) --------------------------------------------------------------------------------------
+
+    private static void aim(ServerPlayer p, net.minecraft.world.phys.Vec3 at) {
+        p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at);
+    }
+
+    @GameTest(template = "floor")
+    public static void spitNeedsAGlandAndHasACooldown(GameTestHelper helper) {
+        ServerPlayer plain = fighter(helper);
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(plain, 3), "No spit without a spitter mouth");
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "A spitter mouth allows spit");
+        helper.assertFalse(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit is on cooldown");
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.cooldownLeft(p, dev.primordia.core.companion.ActiveAbility.SPIT)
+                == dev.primordia.core.companion.ActiveAbility.SPIT.cooldownTicks, "Spitting costs the full cooldown");
+        helper.assertFalse(helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.form.SpitGlob.class,
+                p.getBoundingBox().inflate(4)).isEmpty(), "A glob is in the air");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void spitHitsAPigAtRangeAndSlowsIt(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        var pig = helper.spawn(EntityType.PIG, new net.minecraft.world.phys.Vec3(3.5, 1, 6.5));
+        pig.setNoAi(true);
+        float before = pig.getHealth();
+        aim(p, pig.position().add(0, pig.getBbHeight() * 0.5, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(pig.getHealth() < before, "The pig six blocks off is hit");
+            helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE - 1e-3,
+                    "Spit hits for at least its minimum");
+            helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                    && pig.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "Spit poisons and slows what it hits");
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void spitFliesPastYourOwnPack(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        CreatureEntity pet = starterFor(helper, p);
+        pet.setNoAi(true);
+        pet.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        float before = pet.getHealth();
+        aim(p, pet.position().add(0, pet.getBbHeight() * 0.5, 0));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.runAfterDelay(15, () -> {
+            helper.assertTrue(pet.getHealth() == before, "Your own pack is never spat on");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor")
+    public static void spitLightsATargetBlock(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:mouth_spitter");
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 0.5)));
+        BlockPos target = new BlockPos(3, 2, 6);
+        helper.setBlock(target, net.minecraft.world.level.block.Blocks.TARGET);
+        aim(p, helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(target)));
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
+        helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(target)
+                .getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) > 0, "A spat-on target block gives a signal"));
+    }
+
     // ---- 0.12.0 no-frustration: readable wind-ups --------------------------------------------------------
     // Mock players count as creative and can't be hurt, so a still pig stands in for the target.
 
@@ -1278,7 +1407,7 @@ public final class CreatureGameTests {
         var common = all.stream().filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         var found = all.stream().filter(d -> d.unlock().type() != dev.primordia.core.progress.UnlockRule.Type.STARTER).toList();
         double sword = 1 + 5 + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(4, 5, dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
-        int[] hits = new int[200];
+        int[] hits = new int[1000];
         java.util.Random rng = new java.util.Random(7);
         for (int i = 0; i < hits.length; i++) {
             var natives = new java.util.ArrayList<dev.primordia.core.part.PartDefinition>();
@@ -1353,6 +1482,39 @@ public final class CreatureGameTests {
     }
 
     @GameTest(template = "floor", batch = "goal")
+    public static void everyApexDesignLoads(GameTestHelper helper) {
+        for (var lair : dev.primordia.neoforge.progress.ApexDesigns.Lair.values()) {
+            var g = dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), lair.design);
+            helper.assertTrue(g.parts().size() >= 8, lair + " apex has its parts: " + g.parts().size());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void roamingGiantIsHugeHostileAndPays(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        dev.primordia.neoforge.progress.Goals.reset();
+        CreatureEntity giant = dev.primordia.neoforge.progress.Giants.spawnAt(helper.getLevel(), helper.absolutePos(new BlockPos(3, 1, 7)));
+        helper.assertTrue(giant != null && giant.isGiant(), "A giant appears");
+        giant.setNoAi(true);
+        helper.assertTrue(giant.getMaxHealth() == (float) dev.primordia.core.progress.GiantRules.HEALTH, "Giant health " + giant.getMaxHealth());
+        helper.assertTrue(Math.abs(giant.getScale() - dev.primordia.core.progress.GiantRules.SCALE) < 1e-3, "Giant size " + giant.getScale());
+        helper.assertTrue(giant.getName().getString().startsWith("Giant "), "Giant name: " + giant.getName().getString());
+        helper.assertTrue(giant.isPersistenceRequired() && giant.getPersistentData().contains(dev.primordia.neoforge.progress.Giants.BORN), "It keeps its days");
+        helper.assertFalse(giant.dominatedBy(p), "A giant never backs down");
+        helper.assertTrue(dev.primordia.neoforge.progress.Giants.count(helper.getLevel()) >= 1, "It counts toward the world cap");
+        int before = Evolution.get(p).dna();
+        dev.primordia.neoforge.progress.Giants.felled(p, giant);
+        helper.assertTrue(Evolution.get(p).dna() - before >= dev.primordia.core.progress.GiantRules.DNA, "Felling it pays DNA");
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, giant.getBoundingBox().inflate(4));
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BONE)), "It leaves bones");
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(Primordia.GENETIC_SAMPLE.get())), "It leaves a part sample");
+        giant.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
     public static void topLevelFixesPlayStyleAndItsAbility(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
@@ -1387,6 +1549,72 @@ public final class CreatureGameTests {
         c.hurt(helper.getLevel().damageSources().generic(), 1000);
         var down = dev.primordia.neoforge.hud.HudSync.build(player).pack().get(0);
         helper.assertTrue(down.downed() && down.downedSeconds() > 0, "Downed with a timer, got " + down);
+        helper.succeed();
+    }
+
+    // ---- bond (0.13.0) -------------------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void groomingBuildsBondOnACooldown(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        double hp = c.getMaxHealth();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == dev.primordia.core.companion.Bond.GROOM_GAIN, "Grooming should add bond, is " + c.bond.value());
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == dev.primordia.core.companion.Bond.GROOM_GAIN, "Grooming again at once should add nothing");
+        ServerPlayer stranger = playerNear(helper);
+        stranger.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        c.bond.add(50);
+        int before = c.bond.value();
+        c.mobInteract(stranger, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() == before, "Strangers can't groom");
+        c.applyBond();
+        helper.assertTrue(c.getMaxHealth() > hp, "Bond should raise max health: " + hp + " -> " + c.getMaxHealth());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void favouriteFoodAndPouchSurviveSaving(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        dev.primordia.neoforge.entity.Bonds.tick(c, 20);
+        String fav = c.bond.favourite();
+        helper.assertFalse(fav.isEmpty(), "A companion should pick a favourite food");
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(fav));
+        int before = c.bond.value();
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(c.bond.value() - before == dev.primordia.core.companion.Bond.FAVOURITE_GAIN,
+                "Favourite food should add " + dev.primordia.core.companion.Bond.FAVOURITE_GAIN + ", added " + (c.bond.value() - before));
+        c.pouch.setItem(0, new ItemStack(Items.FLINT, 5));
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        copy.load(tag);
+        helper.assertTrue(copy.bond.value() == c.bond.value() && copy.bond.favourite().equals(fav), "Bond should save");
+        helper.assertTrue(copy.pouch.getItem(0).is(Items.FLINT) && copy.pouch.getItem(0).getCount() == 5, "Pouch should save");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void devotedCompanionHoldsOnOrGoesDown(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        int held = 0;
+        for (int i = 0; i < 40; i++) {
+            CreatureEntity c = starterFor(helper, owner);
+            c.bond.add(dev.primordia.core.companion.Bond.MAX);
+            c.hurt(c.damageSources().generic(), 1000);
+            helper.assertTrue(c.isAlive(), "A companion never dies outright");
+            if (!c.isDowned()) {
+                helper.assertTrue(c.getHealth() == 1, "Holding on leaves it at 1 HP, has " + c.getHealth());
+                held++;
+            }
+            c.discard();
+        }
+        // 25% of 40: expect about 10; 0 or 40 would mean the chance isn't wired.
+        helper.assertTrue(held > 0 && held < 40, "Devoted should sometimes hold on, held " + held + "/40");
         helper.succeed();
     }
 }

@@ -21,7 +21,9 @@ public final class StageGoals {
         /** Leads a herd: bigger, tougher, an extra part from its biome, slower to impress. */
         ALPHA("Alpha", 1.25, 1.25, 0.75),
         /** The badlands apex. Fixed stats (not part-based): see {@link #apexFightSeconds}. */
-        APEX("Apex", 1.0, 2.0, 0.5);
+        APEX("Apex", 1.0, 2.0, 0.5),
+        /** A roaming giant of a biome's own species. Fixed stats, can't be impressed: see {@link GiantRules}. */
+        GIANT("Giant", 1.0, GiantRules.SCALE, 0.0);
 
         public final String title;
         public final double healthMultiplier, scale, impressGain;

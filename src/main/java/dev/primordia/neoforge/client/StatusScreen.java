@@ -25,7 +25,7 @@ import java.util.Locale;
  * the footer. Read-only; you evolve at your Nest.
  */
 public class StatusScreen extends Screen {
-    static final String[] ABILITY_GLYPH = {"ability_lunge", "ability_roar", "ability_dash"};
+    static final String[] ABILITY_GLYPH = {"ability_lunge", "ability_roar", "ability_dash", "ability_spit"};
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
     private static final int[] STAT_COLOUR = {Tidepool.HEALTH, Tidepool.SPEED, Tidepool.ATTACK, Tidepool.ARMOUR, Tidepool.SENSES, Tidepool.JUMP};
 
@@ -133,9 +133,9 @@ public class StatusScreen extends Screen {
         ry += 13;
         int ax = rx;
         boolean any = false;
-        for (int i = 0; i < 3; i++) {
-            ActiveAbility a = ActiveAbility.slot(i).orElseThrow();
-            if (!a.availableWith(p.abilities())) continue;
+        for (int i = 0; i < PlayerFormClient.ABILITY.length; i++) {
+            ActiveAbility a = ActiveAbility.slot(i).orElse(null);
+            if (a == null || !a.availableWith(p.abilities())) continue;
             any = true;
             plate(g, ax, ry, ABILITY_GLYPH[i], PlayerFormClient.ABILITY[i].getTranslatedKeyMessage().getString());
             if (mouseX >= ax && mouseX < ax + 22 && mouseY >= ry && mouseY < ry + 22) {

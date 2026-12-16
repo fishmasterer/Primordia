@@ -8,9 +8,13 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-/** Server → client: open the Nest screen for the Nest at {@code pos}, with what it holds. */
+/**
+ * Server → client: open the Nest screen for the Nest at {@code pos}, with what it holds. {@code seaBlocked} is why a
+ * new generation can't start here (a lang key, see {@link dev.primordia.core.tidepool.NewGeneration#blocked}), or ""
+ * if it can.
+ */
 public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapacity, int herd, int herdCapacity,
-                              int pack, int packLimit) implements CustomPacketPayload {
+                              int pack, int packLimit, String seaBlocked) implements CustomPacketPayload {
     public static final Type<OpenNestPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_nest"));
 
     public static final StreamCodec<ByteBuf, OpenNestPayload> STREAM_CODEC = new StreamCodec<>() {
@@ -18,7 +22,8 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
         public OpenNestPayload decode(ByteBuf b) {
             return new OpenNestPayload(BlockPos.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b),
                     ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b));
+                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b),
+                    ByteBufCodecs.STRING_UTF8.decode(b));
         }
 
         @Override
@@ -31,6 +36,7 @@ public record OpenNestPayload(BlockPos pos, String owner, int food, int foodCapa
             ByteBufCodecs.VAR_INT.encode(b, m.herdCapacity);
             ByteBufCodecs.VAR_INT.encode(b, m.pack);
             ByteBufCodecs.VAR_INT.encode(b, m.packLimit);
+            ByteBufCodecs.STRING_UTF8.encode(b, m.seaBlocked);
         }
     };
 

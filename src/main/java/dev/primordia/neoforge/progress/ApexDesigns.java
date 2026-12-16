@@ -23,9 +23,42 @@ public final class ApexDesigns {
     private ApexDesigns() {}
 
     public static final ResourceLocation BADLANDS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/badlands.json");
+    public static final ResourceLocation JUNGLE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/jungle.json");
+    public static final ResourceLocation SNOWY = ResourceLocation.fromNamespaceAndPath("primordia", "apex/snowy.json");
+
+    /** The biomes with an apex lair, nearest first when a fossil hands out a map. Deep dark and deep ocean come later. */
+    public enum Lair {
+        BADLANDS("the badlands", ApexDesigns.BADLANDS),
+        JUNGLE("the jungle", ApexDesigns.JUNGLE),
+        SNOWY("the snowy peaks", ApexDesigns.SNOWY);
+
+        public final String where;
+        public final ResourceLocation design;
+
+        Lair(String where, ResourceLocation design) {
+            this.where = where;
+            this.design = design;
+        }
+
+        /** The lair kind for a biome, or null if no apex lives there. */
+        @javax.annotation.Nullable
+        public static Lair of(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS)) return BADLANDS;
+            if (biome.is(net.minecraft.tags.BiomeTags.IS_JUNGLE)) return JUNGLE;
+            if (biome.is(net.minecraft.world.level.biome.Biomes.SNOWY_SLOPES) || biome.is(net.minecraft.world.level.biome.Biomes.FROZEN_PEAKS)
+                    || biome.is(net.minecraft.world.level.biome.Biomes.JAGGED_PEAKS) || biome.is(net.minecraft.world.level.biome.Biomes.GROVE)) return SNOWY;
+            return null;
+        }
+    }
 
     public static Genome badlands(ServerLevel level) {
         return load(level, BADLANDS);
+    }
+
+    /** The apex for the lair at this spot: its biome's design, or the badlands apex where the biome has none. */
+    public static Genome forLair(ServerLevel level, net.minecraft.core.BlockPos centre) {
+        Lair lair = Lair.of(level.getBiome(centre));
+        return load(level, lair == null ? BADLANDS : lair.design);
     }
 
     public static Genome load(ServerLevel level, ResourceLocation file) {

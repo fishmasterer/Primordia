@@ -2,10 +2,12 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules.Feature;
+import dev.primordia.core.tidepool.NewGeneration;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.form.ActiveAbilities;
 import dev.primordia.neoforge.form.Forms;
@@ -74,15 +76,17 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "tide_pool")
+    // Its own batch: the pool search reaches past this test's arena, into the water other tide-pool tests build.
+    @GameTest(template = "floor", batch = "tide_pool_dry")
     public static void noSeaStartWithoutWater(GameTestHelper helper) {
-        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
-            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        helper.setBlock(NEST, Primordia.NEST.get());
+        // High above the arena: the pool search reaches 12 blocks, which takes in neighbouring tests' pools at floor
+        // level, but only half that up and down.
+        BlockPos nest = new BlockPos(3, 1 + TidePoolRules.SEA_START_RANGE, 3);
+        helper.setBlock(nest, Primordia.NEST.get());
         ServerPlayer p = player(helper);
-        helper.assertFalse(TidePool.startInSea(p, helper.absolutePos(NEST)), "No pool, no sea start");
+        helper.assertFalse(TidePool.startInSea(p, helper.absolutePos(nest)), "No pool, no sea start");
         helper.assertFalse(Forms.isEvolved(p), "Still unhatched");
-        helper.assertTrue(TidePool.findPool(helper.getLevel(), helper.absolutePos(NEST)).isEmpty(), "No pool found");
+        helper.assertTrue(TidePool.findPool(helper.getLevel(), helper.absolutePos(nest)).isEmpty(), "No pool found");
         helper.succeed();
     }
 
@@ -189,7 +193,8 @@ public final class TidePoolGameTests {
         helper.setBlock(new BlockPos(2, 2, 2), Blocks.KELP);
         helper.setBlock(new BlockPos(4, 1, 4), Blocks.SEAGRASS);
         ServerPlayer p = spawnling(helper);
-        for (int i = 0; i < 20; i++) DriftFood.shed(p);
+        // Shedding samples random blocks, so try enough times to be sure (it was flaky at 20).
+        for (int i = 0; i < 400; i++) DriftFood.shed(p);
         int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(12)).size();
         helper.assertTrue(n > 0 && n <= 10, "Plant bits drift nearby, capped: " + n);
         helper.succeed();
@@ -377,6 +382,98 @@ public final class TidePoolGameTests {
         DriftFood.eat(p, false);
         DriftFood.eat(p, true);
         helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna() == before, "Full grown, Drift Food pays no DNA");
+        helper.succeed();
+    }
+
+    // ---- a new generation ---------------------------------------------------------------------------------------
+
+    /** A land player who hatched at the test Nest and owns it. */
+    private static ServerPlayer landOwner(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        NestBlock.hatchOnLand(p, helper.absolutePos(NEST));
+        nest(helper).claim(p);
+        return p;
+    }
+
+    private static dev.primordia.neoforge.entity.NestBlockEntity nest(GameTestHelper helper) {
+        return (dev.primordia.neoforge.entity.NestBlockEntity) helper.getBlockEntity(NEST);
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void newGenerationNeedsACreatureAtItsOwnPool(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer owner = landOwner(helper);
+        helper.assertTrue(TidePool.newGenerationBlocked(owner, nest(helper)).isEmpty(), "A creature at its own pool may: " + TidePool.newGenerationBlocked(owner, nest(helper)));
+        ServerPlayer guest = player(helper);
+        NestBlock.hatch(guest);
+        helper.assertTrue(TidePool.newGenerationBlocked(guest, nest(helper)).equals(NewGeneration.NOT_OWNER), "Not from someone else's Nest");
+        helper.assertFalse(TidePool.startNewGeneration(guest, nest(helper)), "Guest can't start one");
+        helper.assertFalse(Stages.isSpawnling(guest), "Guest stays on land");
+        ServerPlayer human = player(helper);
+        helper.assertTrue(TidePool.newGenerationBlocked(human, nest(helper)).equals(NewGeneration.STAGE), "Not before hatching");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void newGenerationHatchesInThePoolAndGrowsBackIntoItsBody(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = landOwner(helper);
+        var parent = Forms.genome(p).orElseThrow();
+        var species = Forms.get(p).speciesId().orElseThrow();
+        var founder = Forms.get(p).founderGenome().orElseThrow();
+        Evolution.set(p, Evolution.get(p).addDna(50));
+        int level = Evolution.get(p).level();
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        pet.tame(p);
+        pet.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+
+        helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
+        helper.assertTrue(Stages.isSpawnling(p), "A Spawnling again");
+        var hatchling = Forms.genome(p).orElseThrow();
+        helper.assertTrue(hatchling.id().equals(parent.id()) && Forms.get(p).speciesId().orElseThrow().equals(species), "Same species");
+        helper.assertTrue(hatchling.generation() == parent.generation() + 1, "One generation on: " + hatchling.generation());
+        helper.assertTrue(TidePool.data(p).parent().orElseThrow().equals(parent), "The parent body is kept");
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) < TidePoolRules.scale(1), "Hatchling size");
+        helper.assertTrue(helper.getLevel().getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER), "In the pool at " + p.blockPosition());
+        helper.assertTrue(!pet.isAlive() && nest(helper).herdSize() == 1, "The pack waits in the Nest");
+        var record = dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).find(species).orElseThrow();
+        helper.assertTrue(record.stage().equals(Stage.CREATURE) && record.body().equals(parent), "The species stays a land creature");
+        helper.assertFalse(Stages.allows(p, Feature.PACK) || Stages.allows(p, Feature.LAND_EDITOR), "Land systems wait");
+
+        // Grow up on the same food the parent's mouth eats, so the body comes back unchanged.
+        var diet = dev.primordia.core.progress.Diet.of(parent, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        for (int i = 0; TidePool.data(p).step() < TidePoolRules.STEPS; i++)
+            DriftFood.eat(p, diet == dev.primordia.core.progress.Diet.CARNIVORE || (diet != dev.primordia.core.progress.Diet.HERBIVORE && i % 2 == 0));
+        int dna = Evolution.get(p).dna();
+        helper.assertTrue(TidePool.crawlAshore(p), "Crawls ashore at full size");
+        helper.assertFalse(Stages.isSpawnling(p), "No longer a Spawnling");
+        helper.assertTrue(Forms.get(p).stage().equals(Stage.CREATURE), "Back in the creature stage: " + Forms.get(p).stage());
+        var land = Forms.genome(p).orElseThrow();
+        helper.assertTrue(land.id().equals(parent.id()) && land.segments().equals(parent.segments()) && land.paint().equals(parent.paint()), "The parent's body");
+        helper.assertTrue(land.generation() == parent.generation() + 1, "One generation on");
+        helper.assertTrue(Forms.get(p).founderGenome().orElseThrow().equals(founder), "The founder is unchanged");
+        record = dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).find(species).orElseThrow();
+        helper.assertTrue(record.founderBody().equals(founder) && record.body().equals(land), "Species record: same founder, new body");
+        helper.assertTrue(Evolution.get(p).dna() == dna + TidePoolRules.CRAWL_OUT_DNA, "Crawl-out DNA");
+        helper.assertTrue(Evolution.get(p).level() >= level, "Level kept");
+        helper.assertTrue(TidePool.data(p).parent().isEmpty(), "Spawnling data cleared");
+        helper.assertTrue(Stages.allows(p, Feature.PACK) && Stages.allows(p, Feature.LAND_EDITOR), "Land systems again");
+        helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "Land size");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void newGenerationWithoutAPoolReturnsToItsBody(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = landOwner(helper);
+        var parent = Forms.genome(p).orElseThrow();
+        helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
+        for (int x = 1; x <= 5; x++) for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        TidePool.afterRespawn(p);
+        helper.assertFalse(Stages.isSpawnling(p), "Pool gone: no longer a Spawnling");
+        helper.assertTrue(Forms.genome(p).orElseThrow().equals(parent), "Back in the parent's body, not a new starter");
+        helper.assertTrue(Forms.get(p).stage().equals(Stage.CREATURE), "In the creature stage");
         helper.succeed();
     }
 }

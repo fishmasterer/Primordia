@@ -26,6 +26,10 @@ import com.mojang.serialization.MapCodec;
 import javax.annotation.Nullable;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 
 import java.util.Optional;
 
@@ -51,6 +55,14 @@ public class NestBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
+    }
+
+    /** The woven bowl: a full block wide, 6 px tall, so the model and the outline you click agree. */
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 6, 16);
+
+    @Override
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return SHAPE;
     }
 
     @Nullable
@@ -147,10 +159,10 @@ public class NestBlock extends BaseEntityBlock {
     public static boolean openScreen(ServerPlayer sp, NestBlockEntity nest) {
         return dev.primordia.neoforge.network.Net.send(sp, new dev.primordia.neoforge.network.OpenNestPayload(nest.getBlockPos(),
                 nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY, nest.herdSize(), nest.herdCapacity(),
-                CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp)));
+                CreatureEntity.packSize(sp), CreatureEntity.packLimit(sp), dev.primordia.neoforge.tidepool.TidePool.newGenerationBlocked(sp, nest)));
     }
 
-    /** An action from the Nest screen: evolve (open the editor) or call a waiting creature out. */
+    /** An action from the Nest screen: evolve (open the editor), call a waiting creature out, or start a new generation. */
     public static void action(ServerPlayer sp, BlockPos pos, int action) {
         if (sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
@@ -162,6 +174,9 @@ public class NestBlock extends BaseEntityBlock {
                     if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
                 }
                 openScreen(sp, nest);
+            }
+            case dev.primordia.neoforge.network.NestActionPayload.NEW_GENERATION -> {
+                if (!dev.primordia.neoforge.tidepool.TidePool.startNewGeneration(sp, nest)) openScreen(sp, nest);
             }
             default -> { }
         }

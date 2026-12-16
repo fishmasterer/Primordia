@@ -98,6 +98,32 @@ public final class CombatRules {
     /** A dash is also a dodge: hits are ignored for this many ticks after it starts. */
     public static final int DASH_DODGE_TICKS = 5;
 
+    // ---- Spit (needs a spit gland) -------------------------------------------------------------------------
+    // Modelled on Spore's Spit (small impact hit plus 6 s of poison that armour doesn't stop, 4 s recharge, knocks
+    // flyers out of the air) and ARK's Dilophosaur venom (a 50% slow on top of the damage).
+
+    /** The least a glob's impact does, so a weak-jawed spitter still hurts poison-proof undead like skeletons. */
+    public static final double SPIT_MIN_DAMAGE = 2;
+    /** Impact damage as a share of your attack: a poke, well under a lunge. Most of spit's damage is the poison. */
+    public static final double SPIT_DAMAGE = 0.4;
+    /** Poison from a hit (vanilla Poison I: about 1 health every 1.25 s, ignores armour, never kills). */
+    public static final int SPIT_POISON_TICKS = 120;
+    /** Slowness from a hit, so a fleeing target or a skeleton you are closing on stays put. */
+    public static final int SPIT_SLOW_TICKS = 60;
+    /** Downward kick (blocks per tick) given to a flying mob that is hit, so it drops toward you. */
+    public static final double SPIT_GROUND_FLYER = 0.8;
+    /** Spread, in vanilla inaccuracy units (a player's bow shot is 1). */
+    public static final float SPIT_INACCURACY = 1.0f;
+
+    public static double spitDamage(double attack) {
+        return Math.max(SPIT_MIN_DAMAGE, attack * SPIT_DAMAGE);
+    }
+
+    /** Launch speed (blocks per tick): about a snowball's, a little more for big bodies. Reaches ~25 blocks flat. */
+    public static double spitSpeed(double scale) {
+        return 1.5 + 0.4 * normalised(scale);
+    }
+
     // ---- feedback -------------------------------------------------------------------------------------------
 
     /** Screen shake strength (0..1) for the attacker when a lunge lands, bigger for big bodies. */

@@ -609,6 +609,49 @@ def detail_horns():
     return p.build(32)
 
 
+# ------------------------------------------------------------------------------------------------ ears
+# Starter head shapes, so every species can have its own silhouette. One ear per placement (mirror for a pair),
+# on the head's surface: +Y out of the head, -Z toward the face. The front (north) face carries the inner ear in
+# the accent colour.
+
+def inner_ear(rim=1):
+    def paint(face, x, y, fw, fh):
+        if face == "north" and rim <= x < fw - rim and y >= rim:
+            return grey(LIGHT if y == rim else MID, ACCENT)
+        return None
+    return paint
+
+
+def ears_pointed():
+    """A cat or fox ear: a 4-wide base tapering to a 1 px tip, leaning back a little."""
+    p = Part("ears_pointed")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[12, 0, 0])
+    p.box("ear", [-2, -1, -1], [4, 3, 2], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1.5, 2, -1], [3, 2, 2], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1, 4, -0.5], [2, 1, 1], shade(BASE))
+    p.box("ear", [-0.5, 5, -0.5], [1, 1, 1], shade(DETAIL))
+    return p.build(32)
+
+
+def ears_round():
+    """A bear or mouse ear: a flat, round disc standing up from the head."""
+    p = Part("ears_round")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[5, 0, 0])
+    p.box("ear", [-2.5, -1, -0.5], [5, 4, 1], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1.5, 3, -0.5], [3, 1, 1], shade(BASE))
+    return p.build(32)
+
+
+def ears_long():
+    """A rabbit or deer ear: long and flat, laid back along the head, with a darker tip."""
+    p = Part("ears_long")
+    p.bone("ear", pivot=(0, 0, 0), rotation=[50, 0, 0])
+    p.box("ear", [-1.5, -1, -1], [3, 2, 2], shade(BASE))
+    p.box("ear", [-1.5, 1, -0.5], [3, 6, 1], shade(BASE, override=inner_ear()))
+    p.box("ear", [-1, 7, -0.5], [2, 1, 1], shade(DETAIL))
+    return p.build(32)
+
+
 def detail_frill():
     """A display frill: three fan planes (a big centre fan and two side fans) on a thick collar, scalloped along
     the top edge, accent membrane with detail ribs and a ring of detail eye-spots whose centres glow. At rest it
@@ -834,8 +877,65 @@ def arm_grasper():
     return p.build(32)
 
 
-ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, eyes_compound, eyes_glow, eyes_stalk,
-       detail_horns, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
+def mouth_spitter():
+    """A spitter: a short, round snout ending in a pursed tube of a spout with a dark bore, over a small jaw and a
+    swollen, spotted spit sac under the throat. Bite: the sac squeezes up as the spout kicks; idle: a slow swallow."""
+    p = Part("mouth_spitter")
+    p.bone("jaw", pivot=(0, 0, 1))
+    p.bone("spout", pivot=(0, 1.5, -5))
+    p.bone("sac", parent="jaw", pivot=(0, -2, 0))
+
+    def snout(face, x, y, fw, fh):
+        if face == "up":
+            if y == fh - 1:
+                return grey(HI)
+            if y == 1 and x in (1, fw - 2):
+                return grey(DEEP)  # nostrils
+        if face == "north":
+            return grey(LIGHT if y == 0 else MID)
+        if face == "down":
+            return fix(MOUTH)
+        return None
+
+    def spout(face, x, y, fw, fh):
+        if face == "north":
+            if 0 < x < fw - 1 and 0 < y < fh - 1:
+                return fix(MOUTH_DEEP)  # the bore
+            return grey(HI if y == 0 else LIGHT, DETAIL)  # the pursed rim
+        if face in ("up", "east", "west"):
+            return grey(LIGHT if (x + y) % 3 else MID, DETAIL)  # ringed lips
+        if face == "down":
+            return grey(SHADOW, DETAIL)
+        return None
+
+    def jaw(face, x, y, fw, fh):
+        if face == "up":
+            return fix(MOUTH_DEEP if y < 2 else MOUTH)
+        if face in ("north", "east", "west"):
+            return grey(MID if y == 0 else SHADOW, ACCENT)
+        return None
+
+    def sac(face, x, y, fw, fh):
+        # A swollen throat sac with pale spots.
+        if (x * 3 + y * 5) % 7 == 0:
+            return grey(HI, DETAIL)
+        if face == "down":
+            return grey(SHADOW, ACCENT)
+        return grey(MID if y == 0 else SHADOW, ACCENT)
+
+    p.box("socket", [-3.5, 0, -5], [7, 3, 6], shade(BASE, override=snout))
+    p.box("spout", [-1.5, 0, -8], [3, 3, 3], shade(DETAIL, override=spout))
+    p.box("jaw", [-3, -2, -4], [6, 2, 5], shade(ACCENT, override=jaw))
+    p.box("sac", [-2.5, -5, -3], [5, 3, 4], shade(ACCENT, override=sac))
+    p.clip("bite", 1.0, {"spout": [(0, deg(0)), (0.25, deg(8)), (0.4, deg(-14)), (0.6, deg(0)), (1, deg(0))],
+                         "sac": [(0, deg(0)), (0.25, deg(-12)), (0.4, deg(10)), (0.6, deg(0)), (1, deg(0))],
+                         "jaw": [(0, deg(0)), (0.3, deg(-8)), (0.5, deg(0)), (1, deg(0))]})
+    p.clip("idle", 2.0, {"sac": [(0, deg(0)), (0.6, deg(-8)), (1.0, deg(-8)), (1.6, deg(0)), (2.0, deg(0))]})
+    return p.build(32)
+
+
+ALL = [mouth_fangs, mouth_crusher, mouth_beak, mouth_filter, mouth_tusks, mouth_spitter, eyes_compound, eyes_glow, eyes_stalk,
+       detail_horns, ears_pointed, ears_round, ears_long, detail_frill, detail_quills, body_plates, arm_claw, arm_pincer, arm_grasper]
 
 if __name__ == "__main__":
     only = set(sys.argv[1:])

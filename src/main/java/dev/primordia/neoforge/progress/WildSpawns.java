@@ -3,7 +3,9 @@ package dev.primordia.neoforge.progress;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.UnlockRule;
+import dev.primordia.core.wild.PlayerDesigns;
 import dev.primordia.core.wild.WildDesigns;
+import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -16,7 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
-/** Builds a wild creature's design from the biome it spawns in: starter parts plus that biome's native parts. */
+/**
+ * Builds a wild creature's design from the biome it spawns in: starter parts plus that biome's native parts. Some
+ * herds are instead players' own designs living wild ({@link PlayerDesigns}).
+ */
 public final class WildSpawns {
     private WildSpawns() {}
 
@@ -29,9 +34,26 @@ public final class WildSpawns {
      * share a species id (the genome id), which reputation is tracked by.
      */
     public static Genome designFor(ServerLevel level, BlockPos pos, long seed) {
+        var player = playerDesign(level, pos, seed);
+        if (player.isPresent()) return player.get();
         var biome = level.getBiome(pos);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
         return designFor(level, biomeId, biome, Math.floorMod(seed, SPECIES_PER_BIOME));
+    }
+
+    /**
+     * Whether a herd is a player's design ({@link PlayerDesigns}). Only on the server thread: chunk generation
+     * spawns run on worker threads, where the species registry isn't safe to read, so those herds stay native.
+     */
+    public static java.util.Optional<Genome> playerDesign(ServerLevel level, BlockPos pos, long seed) {
+        var server = level.getServer();
+        if (server == null || !server.isSameThread()) return java.util.Optional.empty();
+        double chance = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.WILD_PLAYER_DESIGNS);
+        if (chance <= 0) return java.util.Optional.empty();
+        SpeciesRegistry registry = SpeciesRegistry.get(server);
+        var design = PlayerDesigns.pick(seed, chance, registry.all(), PartDataLoader.INSTANCE);
+        design.ifPresent(g -> registry.ensureWild(g, g.name())); // so the journal and reputation can name the wild line
+        return design;
     }
 
     /** Species number {@code index} (0 to SPECIES_PER_BIOME - 1) of a biome: the same design every time. */
@@ -41,7 +63,8 @@ public final class WildSpawns {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
-        return WildDesigns.generate(new Random(seed), common, nativeParts(biome), PartDataLoader.INSTANCE);
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index), common, nativeParts(biome),
+                PartDataLoader.INSTANCE);
     }
 
     /** The fossil parts native to a biome. */

@@ -72,8 +72,13 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** The Spit ability's glob (see form.SpitGlob). Sized and tracked like vanilla llama spit. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> SPIT = ENTITIES.register("spit",
+            () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
+                    .sized(0.25f, 0.25f).clientTrackingRange(4).updateInterval(10).build("spit"));
+
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
-            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS)));
+            () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS).noOcclusion()));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
@@ -124,6 +129,20 @@ public final class Primordia {
     public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
             dev.primordia.neoforge.team.KinshipCharmItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
+    /** What a creature egg will hatch into. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.neoforge.breeding.EggData>> EGG_DATA =
+            COMPONENTS.registerComponentType("egg", b -> b.persistent(dev.primordia.neoforge.breeding.EggData.CODEC)
+                    .networkSynchronized(dev.primordia.neoforge.breeding.EggData.STREAM));
+    public static final DeferredBlock<dev.primordia.neoforge.breeding.EggBlock> CREATURE_EGG = BLOCKS.register("creature_egg",
+            () -> new dev.primordia.neoforge.breeding.EggBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(0.5f).sound(SoundType.METAL)
+                    .noOcclusion()));
+    public static final DeferredItem<dev.primordia.neoforge.breeding.CreatureEggItem> CREATURE_EGG_ITEM = ITEMS.registerItem("creature_egg",
+            dev.primordia.neoforge.breeding.CreatureEggItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.breeding.EggBlockEntity>> EGG_ENTITY =
+            BLOCK_ENTITIES.register("creature_egg", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.breeding.EggBlockEntity::new, CREATURE_EGG.get()).build(null));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);
@@ -165,10 +184,12 @@ public final class Primordia {
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.social.Social.register();
+        dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.form.Stealth.register();
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
@@ -178,6 +199,7 @@ public final class Primordia {
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
+        dev.primordia.neoforge.wild.HerdNests.register(modBus);
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);

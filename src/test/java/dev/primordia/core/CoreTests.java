@@ -107,14 +107,17 @@ public final class CoreTests {
         dnaPerHourMeetsTargets();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
+        playerDesignsLiveWild();
         companionRules();
         bodyRules();
         animatorMatchesOldBehaviour();
         bodyGaps();
         armsMove();
         combatRules();
+        stealthRules();
         socialPath();
         stageGoal();
+        roamingGiants();
         editorManipulation();
         partHooks();
         creatureLoop();
@@ -124,6 +127,7 @@ public final class CoreTests {
         teams();
         meshLod();
         LookTests.run();
+        VoiceTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -792,7 +796,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 2,000 DNA (" + total + ")", total >= 1900 && total <= 2100);
+        check("all parts together cost about 2,000 DNA (" + total + ")", total >= 1900 && total <= 2250); // 0.15.0: spitter, padded legs and ears added
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -895,6 +899,95 @@ public final class CoreTests {
         Genome b = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         check("same seed gives the same design", a.parts().equals(b.parts()) && a.name().equals(b.name()));
         check("plain biomes still give valid creatures", dev.primordia.core.wild.WildDesigns.valid(a, lookup));
+        boolean plansDiffer = true, shapesDiffer = true, allPlansValid = true;
+        for (long world = 0; world < 50; world++) {
+            for (String biome : List.of("minecraft:plains", "minecraft:forest", "minecraft:badlands")) {
+                Set<Integer> plans = new java.util.HashSet<>();
+                Set<List<SpineSegment>> bodies = new java.util.HashSet<>();
+                for (int i = 0; i < 3; i++) {
+                    int plan = dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i);
+                    plans.add(plan);
+                    // Neighbouring seeds, as WildSpawns uses: they used to give every species one body length.
+                    // A plan sets the spine profile, so bodies differ in shape as well as size.
+                    Genome s = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(world * 31 + i), plan, common, List.of(), lookup);
+                    bodies.add(s.segments());
+                    allPlansValid &= dev.primordia.core.wild.WildDesigns.valid(s, lookup);
+                }
+                plansDiffer &= plans.size() == 3;
+                shapesDiffer &= bodies.size() == 3;
+            }
+        }
+        check("a biome's three species each get a different body plan", plansDiffer);
+        check("a biome's three species have different body shapes", shapesDiffer);
+        check("every body plan gives valid creatures", allPlansValid);
+        Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
+        java.util.Random legacy = new java.util.Random(7);
+        legacy.nextDouble();
+        legacy.nextDouble();
+        check("species keep their id from before body plans", old.id().equals(new UUID(legacy.nextLong(), legacy.nextLong())));
+    }
+
+    static void playerDesignsLiveWild() {
+        var starter = dev.primordia.core.progress.UnlockRule.STARTER;
+        var loot = new dev.primordia.core.progress.UnlockRule(dev.primordia.core.progress.UnlockRule.Type.LOOT, "minecraft:chests/desert_pyramid", 0.1);
+        PartDefinition leg = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, starter);
+        PartDefinition mouth = new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 4, 10, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2,
+                dev.primordia.core.progress.Diet.OMNIVORE, starter);
+        PartDefinition rare = new PartDefinition("primordia:spikes_rare", PartSlot.DETAIL, 6, 40, new Stats(0, 0, 2, 0, 0, 0), Set.of(), 0.2,
+                dev.primordia.core.progress.Diet.NONE, loot);
+        PartDefinition rareLeg = new PartDefinition("primordia:leg_rare", PartSlot.LEG, 8, 40, new Stats(2, 0.02, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, loot);
+        Map<String, PartDefinition> all = new java.util.HashMap<>();
+        for (PartDefinition d : List.of(leg, mouth, rare, rareLeg)) all.put(d.id(), d);
+        PartLookup lookup = PartLookup.of(all);
+        java.util.function.Function<List<PartDefinition>, Genome> body = parts -> {
+            Genome g = new Genome(Genome.CURRENT_FORMAT, java.util.UUID.randomUUID(), "Body", java.util.UUID.randomUUID(),
+                    List.of(new dev.primordia.core.genome.SpineSegment(0, 0.2, 0), new dev.primordia.core.genome.SpineSegment(0.5, 0.35, 0),
+                            new dev.primordia.core.genome.SpineSegment(1, 0.2, 0)), 1.2, List.of(),
+                    new dev.primordia.core.genome.Paint(0x806040, 0xc0a080, 0x202020, "solid"), 1, 0);
+            for (PartDefinition d : parts) g = dev.primordia.core.genome.GenomeEdits.addPart(g, d);
+            return g;
+        };
+        var P = dev.primordia.core.wild.PlayerDesigns.class;
+        java.util.UUID bob = java.util.UUID.randomUUID();
+        var land = dev.primordia.core.species.Species.founded(bob, body.apply(List.of(leg, leg, mouth, rare)), "Bobwalker", dev.primordia.core.stage.Stage.CREATURE);
+        var swimmer = dev.primordia.core.species.Species.founded(java.util.UUID.randomUUID(), body.apply(List.of(leg, leg, mouth)), "Pooler",
+                dev.primordia.core.stage.Stage.TIDE_POOL);
+        var rareOnly = dev.primordia.core.species.Species.founded(java.util.UUID.randomUUID(), body.apply(List.of(rareLeg, rareLeg, mouth)), "Rarelegs",
+                dev.primordia.core.stage.Stage.CREATURE);
+        var wildOne = dev.primordia.core.species.Species.wild(body.apply(List.of(leg, mouth)), "Murkin");
+
+        var cousin = dev.primordia.core.wild.PlayerDesigns.wildBody(land, lookup);
+        check("a land species can live wild", cousin.isPresent() && P != null);
+        check("its wild cousin drops loot-only parts", cousin.get().parts().stream().noneMatch(p -> p.partId().equals(rare.id()))
+                && cousin.get().parts().size() == land.body().parts().size() - 1);
+        check("its wild cousin is its own wild line, credited to the designer", !cousin.get().id().equals(land.id())
+                && cousin.get().id().equals(dev.primordia.core.wild.PlayerDesigns.wildId(land.id())) && cousin.get().author().equals(bob)
+                && cousin.get().name().equals("Bobwalker"));
+        check("tide pool species never spawn on land", dev.primordia.core.wild.PlayerDesigns.wildBody(swimmer, lookup).isEmpty());
+        check("a design that can't stand without rare parts doesn't spawn", dev.primordia.core.wild.PlayerDesigns.wildBody(rareOnly, lookup).isEmpty());
+        check("wild species aren't player designs", dev.primordia.core.wild.PlayerDesigns.wildBody(wildOne, lookup).isEmpty());
+
+        List<dev.primordia.core.species.Species> world = List.of(land, swimmer, rareOnly, wildOne);
+        int hits = 0;
+        boolean onlyLand = true, stable = true;
+        for (long seed = 0; seed < 2000; seed++) {
+            var a = dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.25, world, lookup);
+            var b = dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.25, world, lookup);
+            stable &= a.map(Genome::id).equals(b.map(Genome::id));
+            if (a.isPresent()) {
+                hits++;
+                onlyLand &= a.get().id().equals(dev.primordia.core.wild.PlayerDesigns.wildId(land.id()));
+            }
+        }
+        check("about a quarter of herds are player designs (" + hits + " of 2000)", hits > 400 && hits < 600);
+        check("only eligible designs are picked, the same for every herd member", onlyLand && stable);
+        check("0 turns player designs off", dev.primordia.core.wild.PlayerDesigns.pick(1, 0, world, lookup).isEmpty());
+        int maxed = 0;
+        for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
+        check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
+        check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
     }
 
     static void companionRules() {
@@ -926,8 +1019,18 @@ public final class CoreTests {
         var lunge = dev.primordia.core.companion.ActiveAbility.LUNGE;
         check("lunge needs bite", lunge.availableWith(Set.of("primordia:bite")) && !lunge.availableWith(Set.of()));
         check("cooldown counts down", lunge.cooldownLeft(100, 130) == 50 && lunge.cooldownLeft(100, 500) == 0);
-        check("three ability slots", dev.primordia.core.companion.ActiveAbility.slot(2).isPresent()
-                && dev.primordia.core.companion.ActiveAbility.slot(3).isEmpty());
+        check("four ability slots", dev.primordia.core.companion.ActiveAbility.slot(3).isPresent()
+                && dev.primordia.core.companion.ActiveAbility.slot(4).isEmpty());
+        var spit = dev.primordia.core.companion.ActiveAbility.SPIT;
+        check("spit needs a spit gland", spit.availableWith(Set.of(dev.primordia.core.companion.Abilities.SPIT_GLAND))
+                && !spit.availableWith(Set.of("primordia:bite")));
+        var C = dev.primordia.core.companion.CombatRules.class;
+        check("spit is weaker than a bite but never harmless", C != null
+                && dev.primordia.core.companion.CombatRules.spitDamage(1) == dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE
+                && dev.primordia.core.companion.CombatRules.spitDamage(10) < 10 * dev.primordia.core.companion.CombatRules.LUNGE_DAMAGE
+                && dev.primordia.core.companion.CombatRules.spitDamage(10) > dev.primordia.core.companion.CombatRules.spitDamage(4));
+        check("big bodies spit faster and further", dev.primordia.core.companion.CombatRules.spitSpeed(3)
+                > dev.primordia.core.companion.CombatRules.spitSpeed(0.5));
     }
 
     static void animatorMatchesOldBehaviour() {
@@ -1015,6 +1118,59 @@ public final class CoreTests {
     }
 
     // ---- combat feel ------------------------------------------------------------------------------------------
+
+    static void stealthRules() {
+        var R = dev.primordia.core.companion.StealthRules.class;
+        double small = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MIN_SCALE, 15, false);
+        double big = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, false);
+        check("small bodies hide better than big ones", small < big && R != null);
+        check("the dark helps you hide", dev.primordia.core.companion.StealthRules.visibility(2, 1, 3, false)
+                < dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
+        check("creeping shows more than keeping still", dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, true)
+                > dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
+        boolean bounded = true;
+        for (int lv = 0; lv <= 6; lv++) for (double sc = 0.1; sc < 3; sc += 0.1) for (int l = 0; l <= 15; l++) for (boolean m : new boolean[]{false, true}) {
+            double v = dev.primordia.core.companion.StealthRules.visibility(lv, sc, l, m);
+            bounded &= v >= 0.06 && v <= 0.6;
+        }
+        check("visibility stays between 6% and 60%", bounded);
+        boolean levelsHelp = true;
+        for (int lv = 1; lv < 5; lv++) levelsHelp &= dev.primordia.core.companion.StealthRules.visibility(lv + 1, 1, 15, false)
+                < dev.primordia.core.companion.StealthRules.visibility(lv, 1, 15, false);
+        check("each stealth level lets you get closer (Spore's Sneak 1 to 5)", levelsHelp);
+        check("stealth level is capped at 5", dev.primordia.core.companion.StealthRules.level(8) == 5 && dev.primordia.core.companion.StealthRules.level(0) == 0);
+        near("a zombie (35 range) spots a still, lit, normal-size level 1 hider at 14 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(1, 1, 15, false)), 14);
+        near("...and a level 5 hider at 5.25 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(5, 1, 15, false)), 5.25);
+        check("anything right next to you still notices", dev.primordia.core.companion.StealthRules.spotRange(16, 0.08) == 2.0);
+
+        var S = dev.primordia.core.companion.StealthRules.Change.class;
+        var s = new dev.primordia.core.companion.StealthRules.State();
+        long t = 1000;
+        int ticks = 0;
+        while (s.tick(true, true, false, t++) != dev.primordia.core.companion.StealthRules.Change.HIDDEN && ticks < 100) ticks++;
+        check("hides after the fade time", s.hidden() && ticks + 1 == dev.primordia.core.companion.StealthRules.FADE_TICKS && S != null);
+        check("standing up reveals", s.tick(true, false, false, t++) == dev.primordia.core.companion.StealthRules.Change.REVEALED);
+        check("standing up has no cooldown", !s.blocked(t));
+        var s2 = new dev.primordia.core.companion.StealthRules.State();
+        for (int i = 0; i < 10; i++) s2.tick(true, true, false, t);
+        check("sprinting breaks the fade", s2.tick(true, true, true, t) == dev.primordia.core.companion.StealthRules.Change.NONE && s2.fade() == 0);
+        check("no ability, no hiding", new dev.primordia.core.companion.StealthRules.State().tick(false, true, false, t)
+                == dev.primordia.core.companion.StealthRules.Change.NONE);
+        for (int i = 0; i < 40; i++) s.tick(true, true, false, t);
+        check("an ambush reveals", s.hidden() && s.reveal(dev.primordia.core.companion.StealthRules.Reveal.STRUCK, t) && !s.hidden());
+        int waited = 0;
+        while (s.tick(true, true, false, ++t) != dev.primordia.core.companion.StealthRules.Change.HIDDEN && waited < 1000) waited++;
+        check("after an ambush you wait out the cooldown before hiding again",
+                waited >= dev.primordia.core.companion.StealthRules.REVEAL_COOLDOWN_TICKS);
+        var s3 = new dev.primordia.core.companion.StealthRules.State();
+        s3.tick(true, true, false, t);
+        s3.reveal(dev.primordia.core.companion.StealthRules.Reveal.HURT, t);
+        check("getting hurt while fading blocks hiding for a while", s3.blocked(t + 1) && s3.fade() == 0);
+        check("an ambush beats a bite on its own", dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER
+                > dev.primordia.core.companion.CompanionRules.BITE_MULTIPLIER);
+    }
 
     static void combatRules() {
         var C = dev.primordia.core.companion.CombatRules.class;
@@ -1360,7 +1516,8 @@ public final class CoreTests {
         var known = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE, dev.primordia.core.companion.Abilities.SPRINT,
                 dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
                 dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
-                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES);
+                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES,
+                dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
@@ -1376,6 +1533,54 @@ public final class CoreTests {
     }
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
+
+    static void roamingGiants() {
+        var R = dev.primordia.core.progress.GiantRules.class;
+        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second.
+        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, 5);
+        check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
+        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, 5);
+        check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
+        double hit = dev.primordia.core.progress.StageGoals.afterArmour(dev.primordia.core.progress.GiantRules.ATTACK, 15, 0);
+        check("a giant's hit takes under a third of a 40-health player in iron (" + hit + ")", hit < 40 / 3.0);
+        check("a giant is much bigger than an apex but within vanilla's scale cap",
+                dev.primordia.core.progress.GiantRules.SCALE > dev.primordia.core.progress.StageGoals.Rank.APEX.scale
+                        && dev.primordia.core.progress.GiantRules.SCALE < 16);
+        check("a giant goes for a stranger close by", dev.primordia.core.progress.GiantRules.notices(false, false, 5));
+        check("it never notices a sneaking player", !dev.primordia.core.progress.GiantRules.notices(false, true, 2));
+        check("it lets players Allied with its species walk alongside", !dev.primordia.core.progress.GiantRules.notices(true, false, 2));
+        check("it ignores players further off", !dev.primordia.core.progress.GiantRules.notices(false, false, 20));
+        check("a giant can't be impressed", dev.primordia.core.progress.StageGoals.Rank.GIANT.impressGain == 0);
+        check("the giant rank keeps older ranks' save numbers", dev.primordia.core.progress.StageGoals.Rank.GIANT.ordinal() == 3
+                && dev.primordia.core.progress.StageGoals.Rank.of(3) == dev.primordia.core.progress.StageGoals.Rank.GIANT);
+        // Spawning: everything has to line up, and it stays rare.
+        check("a giant can appear for a level-2 creature in the overworld",
+                dev.primordia.core.progress.GiantRules.shouldSpawn(2, true, true, 0, false, false, 0.0));
+        check("never below level 2", !dev.primordia.core.progress.GiantRules.shouldSpawn(1, true, true, 0, false, false, 0.0));
+        check("never outside the overworld", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, false, true, 0, false, false, 0.0));
+        check("never for a Spawnling or a human", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, false, 0, false, false, 0.0));
+        check("never past the world cap", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true,
+                dev.primordia.core.progress.GiantRules.WORLD_CAP, false, false, 0.0));
+        check("never with one already nearby", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, true, false, 0.0));
+        check("never on cooldown", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, false, true, 0.0));
+        check("a failed roll means no giant", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, false, false, 0.99));
+        double perHour = 3600.0 * 20 / dev.primordia.core.progress.GiantRules.CHECK_TICKS * dev.primordia.core.progress.GiantRules.SPAWN_CHANCE;
+        check("about one to three giant rolls succeed per hour of play (" + perHour + ")", perHour >= 1 && perHour <= 3);
+        // Leaving.
+        long days = dev.primordia.core.progress.GiantRules.ROAM_TICKS;
+        check("a giant stays while its days last", !dev.primordia.core.progress.GiantRules.mayLeave(0, days - 1, false));
+        check("it never vanishes in front of a player", !dev.primordia.core.progress.GiantRules.mayLeave(0, days * 4, true));
+        check("it leaves once its days are up and nobody watches", dev.primordia.core.progress.GiantRules.mayLeave(0, days, false));
+        // Shake and directions.
+        check("the tremor reaches 24 blocks", dev.primordia.core.progress.GiantRules.TREMOR_RANGE == 24);
+        check("the shake is full at its feet and gone at range", dev.primordia.core.progress.GiantRules.shake(0.8, 0, 20) == 0.8
+                && dev.primordia.core.progress.GiantRules.shake(0.8, 20, 20) == 0
+                && dev.primordia.core.progress.GiantRules.shake(0.8, 5, 20) > dev.primordia.core.progress.GiantRules.shake(0.8, 15, 20));
+        check("directions: -z is north", dev.primordia.core.progress.GiantRules.direction(0, -10).equals("north"));
+        check("directions: +x is east", dev.primordia.core.progress.GiantRules.direction(10, 0).equals("east"));
+        check("directions: +x +z is south-east", dev.primordia.core.progress.GiantRules.direction(10, 10).equals("south-east"));
+        check("directions: -x -z is north-west", dev.primordia.core.progress.GiantRules.direction(-10, -10).equals("north-west"));
+    }
 
     static void stageGoal() {
         var G = dev.primordia.core.progress.StageGoals.class;

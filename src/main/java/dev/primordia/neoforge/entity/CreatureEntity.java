@@ -89,6 +89,9 @@ public class CreatureEntity extends TamableAnimal {
     private static final EntityDataAccessor<Long> GENOME_KEY =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.LONG);
 
+    /** How grown a hatchling is (0 to 1), synced so clients draw it at the right size. */
+    private static final EntityDataAccessor<Float> GROWTH =
+            SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DOWNED =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -107,6 +110,15 @@ public class CreatureEntity extends TamableAnimal {
     private Order order = Order.FOLLOW;
     /** Job, work spot and a gatherer's load (0.12.0). */
     public final dev.primordia.neoforge.work.WorkState work = new dev.primordia.neoforge.work.WorkState();
+    /** How close it is to its owner (0.13.0); see {@link Bonds}. */
+    public final dev.primordia.core.companion.Bond bond = new dev.primordia.core.companion.Bond();
+    /** What it carries for its owner: sneak and right-click it with an empty hand. */
+    public final net.minecraft.world.SimpleContainer pouch = new net.minecraft.world.SimpleContainer(dev.primordia.core.companion.Bond.POUCH_SLOTS) {
+        @Override
+        public boolean stillValid(Player p) {
+            return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
+        }
+    };
     private int downedTicks;
     private int befriendTries;
     private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
@@ -148,6 +160,7 @@ public class CreatureEntity extends TamableAnimal {
         super.defineSynchedData(builder);
         builder.define(GENOME_KEY, 0L);
         builder.define(DOWNED, false);
+        builder.define(GROWTH, 1.0f);
         builder.define(WISH_ICON, ItemStack.EMPTY);
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
@@ -205,6 +218,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
+    public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
+
+    /** The way a roaming giant is heading (not saved). */
+    public float giantHeading = Float.NaN;
+
     /** Makes this wild creature an alpha or apex: bigger and tougher, named for it, at full health. */
     public void setRank(dev.primordia.core.progress.StageGoals.Rank rank) {
         entityData.set(RANK, rank.ordinal());
@@ -253,9 +272,37 @@ public class CreatureEntity extends TamableAnimal {
         return Math.min(byLevel, dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK));
     }
 
+    /** The wild herd nest this creature was raised at (null if none): it stays near it and defends it. */
+    @Nullable private BlockPos homeNest;
+
+    @Nullable public BlockPos homeNest() { return homeNest; }
+
+    /** Makes this wild creature a member of the herd at {@code nest}: it wanders no further than the home radius. */
+    public void setHomeNest(@Nullable BlockPos nest) {
+        homeNest = nest == null ? null : nest.immutable();
+        if (homeNest != null) restrictTo(homeNest, dev.primordia.core.wild.HerdNestRules.HOME_RADIUS);
+        else clearRestriction();
+    }
+
+    /** True if this wild herd member stands its ground against {@code p} because its nest is close and p is unwelcome there. */
+    public boolean defendsHomeAgainst(LivingEntity e) {
+        if (homeNest == null || isTame() || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator()) return false;
+        if (!dev.primordia.core.wild.HerdNestRules.inTerritory(p.distanceToSqr(homeNest.getX() + 0.5, homeNest.getY(), homeNest.getZ() + 0.5))) return false;
+        return dev.primordia.neoforge.wild.HerdNests.welcome(p, dev.primordia.neoforge.social.Social.species(this))
+                == dev.primordia.core.wild.HerdNestRules.Welcome.DEFEND;
+    }
+
+    /** A befriended herd member leaves its nest behind and follows you. */
+    @Override
+    public void tame(Player player) {
+        super.tame(player);
+        if (homeNest != null) setHomeNest(null);
+    }
+
     /** How far this creature flees from a player, by that player's reputation with its species. */
     private boolean shouldFlee(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
+        if (defendsHomeAgainst(p)) return false; // no running from an intruder at the nest
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         return flee > 0 && distanceTo(p) < flee;
@@ -263,17 +310,20 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
     public boolean dominatedBy(LivingEntity e) {
-        return e instanceof Player p && !isTame() && !isAlpha() && !isApex()
+        return e instanceof Player p && !isTame() && !isAlpha() && !isApex() && !isGiant()
                 && dev.primordia.neoforge.progress.LoopGoals.bond(p, this) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED;
     }
 
     /** Meat-eaters attack players whose reputation with their species is low. */
-    private boolean attacksOnSight(LivingEntity e) {
+    public boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
         if (!isApex() && dominatedBy(p)) return false;
+        if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
-        if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
+        if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
+            return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
+        } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
         else if (level().dimensionType().hasSkyLight() && level().isNight()) {
@@ -295,10 +345,18 @@ public class CreatureEntity extends TamableAnimal {
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
         goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Player.class, e -> isWildHerbivore() || dominatedBy(e), 24.0f, 1.0, 1.3,
                 this::shouldFlee));
+        // Wild creatures run from a roaming giant (pack creatures stand by you).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, CreatureEntity.class, dev.primordia.core.progress.GiantRules.FLEE_RANGE, 1.1, 1.4,
+                e -> e instanceof CreatureEntity c && c.isGiant() && !isGiant() && !isTame()));
+        // Hatchlings keep away from monsters (Spore: babies flee danger and don't fight back).
+        goalSelector.addGoal(3, new AvoidEntityGoal<>(this, Monster.class, 10.0f, 1.0, 1.3, e -> isBaby()));
         goalSelector.addGoal(4, new WindupMeleeGoal(this, 1.2, true));
+        goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -312,12 +370,12 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> !isTame() && diet().eatsMeat() && !(e instanceof CreatureEntity)));
+                e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
     }
 
     private boolean isWildHerbivore() {
         // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
-        return !isTame() && !isApex() && genome != null && diet() == Diet.HERBIVORE
+        return !isTame() && !isApex() && !isGiant() && genome != null && diet() == Diet.HERBIVORE
                 && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
@@ -392,7 +450,8 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         Stats s = p.stats();
-        setBase(Attributes.MAX_HEALTH, isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER);
+        setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
+                * (isBaby() ? dev.primordia.core.breeding.BreedingRules.HATCHLING_HEALTH : 1.0));
         setBase(Attributes.MOVEMENT_SPEED, s.speed());
         setBase(Attributes.ATTACK_DAMAGE, s.attack());
         setBase(Attributes.ARMOR, s.defence());
@@ -410,8 +469,33 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
             setBase(Attributes.FOLLOW_RANGE, 24);
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT) {
+            // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
+            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
+            setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
+            setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
+            setBase(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+            setBase(Attributes.FOLLOW_RANGE, 20);
+            setBase(Attributes.STEP_HEIGHT, 1.5);
+            setBase(Attributes.MOVEMENT_SPEED, Math.max(0.2, Math.min(0.26, s.speed())));
         }
         setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
+        applyBond();
+    }
+
+    private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
+
+    /** Bond bonus to health and attack; call after the bond changes. */
+    public void applyBond() {
+        double b = isTame() ? bond.statBonus() : 0;
+        for (var attr : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+            var inst = getAttribute(attr);
+            if (inst == null) continue;
+            inst.removeModifier(BOND_ID);
+            if (b > 0) inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(BOND_ID, b,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
         setHealth(Math.min(getHealth(), getMaxHealth()));
     }
 
@@ -424,6 +508,7 @@ public class CreatureEntity extends TamableAnimal {
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
         if (GENOME_KEY.equals(key) && level().isClientSide) resolveClientGenome();
+        if (GROWTH.equals(key)) refreshDimensions();
     }
 
     private static Optional<Genome> decode(Tag tag) {
@@ -441,6 +526,8 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (isTame()) Bonds.save(this, tag, registryAccess());
+        if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
     }
 
     @Override
@@ -451,11 +538,13 @@ public class CreatureEntity extends TamableAnimal {
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
+        if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
         work.load(tag, registryAccess());
         if (tag.getInt("DownedTicks") > 0) {
             downedTicks = tag.getInt("DownedTicks");
             entityData.set(DOWNED, true);
         }
+        Bonds.load(this, tag, registryAccess());
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -482,11 +571,13 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
+            if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
             if (canBeImpressed()) impress.tick(this);
             if (isApex() && !isTame()) {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
             }
+            if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
     }
 
@@ -528,7 +619,7 @@ public class CreatureEntity extends TamableAnimal {
         var dir = t.position().subtract(position()).multiply(1, 0, 1).normalize();
         setDeltaMovement(dir.x * dev.primordia.core.progress.StageGoals.CHARGE_SPEED, 0.15, dir.z * dev.primordia.core.progress.StageGoals.CHARGE_SPEED);
         hurtMarked = true;
-        playSound(SoundEvents.RAVAGER_ROAR, 1.5f, 0.7f);
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
     }
 
     public boolean isCharging() { return chargeLeft > 0; }
@@ -689,7 +780,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
-        return true;
+        return !isGiant(); // a giant has no interest in your songs
     }
 
     /** Owned creatures never despawn, whoever is online. */
@@ -738,12 +829,39 @@ public class CreatureEntity extends TamableAnimal {
         return isDowned() ? (downedTicks + 19) / 20 : 0;
     }
 
+    // ---- voice: every sound the body makes comes from its mouth and size (see core.voice.Voice) -----------
+
+    @Override
+    public void playAmbientSound() {
+        if (!level().isClientSide && !isDowned()) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.IDLE);
+    }
+
+    /** Vanilla's default (80) makes a herd chatter constantly; this is about one idle sound per creature per 15 seconds. */
+    @Override
+    public int getAmbientSoundInterval() {
+        return 240;
+    }
+
+    @Override
+    protected void playHurtSound(net.minecraft.world.damagesource.DamageSource source) {
+        if (!level().isClientSide) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.HURT);
+    }
+
+    @Override
+    protected net.minecraft.sounds.SoundEvent getDeathSound() {
+        return null; // played by die(), in the creature's own voice
+    }
+
     /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
         if (!level().isClientSide && isTame() && !isDowned()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
+            if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
+                Bonds.heldOn(this);
+                return;
+            }
             entityData.set(DOWNED, true);
             downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
             setTarget(null);
@@ -754,7 +872,11 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
-        if (!level().isClientSide) work.dropCarried(this);
+        if (!level().isClientSide) {
+            work.dropCarried(this);
+            Bonds.dropPouch(this);
+            if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
+        }
         super.die(source);
     }
 
@@ -880,7 +1002,7 @@ public class CreatureEntity extends TamableAnimal {
         float width = (float) Math.min(2.0, Math.max(0.5, 2 * genome.maxRadius() + 0.3));
         float height = (float) Math.min(2.0, Math.max(0.4, rig().bodyHeight()
                 + genome.maxRadius()));
-        return net.minecraft.world.entity.EntityDimensions.scalable(width, height);
+        return net.minecraft.world.entity.EntityDimensions.scalable(width, height).scale(getAgeScale());
     }
 
     // ---- TamableAnimal -----------------------------------------------------------------------------------
@@ -907,6 +1029,10 @@ public class CreatureEntity extends TamableAnimal {
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
+        if (!level().isClientSide && tickCount % 20 == 0) {
+            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge());
+            if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
+        }
     }
 
     /**
@@ -916,6 +1042,13 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                if (player.isShiftKeyDown()) Bonds.openPouch(this, sp);
+                else Bonds.groom(this, sp);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         FoodProperties food = stack.get(DataComponents.FOOD);
         if (food == null || genome == null) return super.mobInteract(player, hand);
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return InteractionResult.PASS; // far too small to feed or befriend it
@@ -947,9 +1080,14 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(client);
         }
 
-        if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA; no breeding in v1
+        if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA and breeds
+        if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.breeding.Breeding.court(this, sp, stack)) {
+            return InteractionResult.SUCCESS;
+        }
         if (!client && player instanceof ServerPlayer sp) {
+            if (isBaby()) setAge(dev.primordia.core.breeding.BreedingRules.fedAge(getAge())); // feeding speeds growing up
             heal(food.nutrition());
+            Bonds.fed(this, sp, stack);
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
             stack.consume(1, player);
@@ -1035,6 +1173,43 @@ public class CreatureEntity extends TamableAnimal {
     @Nullable
     @Override
     public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob other) {
-        return null; // no breeding in v1
+        return null; // creatures lay eggs instead; see spawnChildFromBreeding
+    }
+
+    // ---- breeding and growing up ---------------------------------------------------------------------------
+
+    @Override
+    public boolean canMate(net.minecraft.world.entity.animal.Animal other) {
+        return other instanceof CreatureEntity c && dev.primordia.neoforge.breeding.Breeding.canMate(this, c);
+    }
+
+    /** Mating lays eggs rather than a live baby. */
+    @Override
+    public void spawnChildFromBreeding(ServerLevel level, net.minecraft.world.entity.animal.Animal partner) {
+        if (partner instanceof CreatureEntity c) dev.primordia.neoforge.breeding.Breeding.layEggs(level, this, c);
+    }
+
+    /** 0 = just hatched, 1 = grown. */
+    public float growth() {
+        return entityData.get(GROWTH);
+    }
+
+    /** Hatchlings start small and grow evenly (vanilla babies are a fixed half size). */
+    @Override
+    public float getAgeScale() {
+        return (float) dev.primordia.core.breeding.BreedingRules.sizeAt(growth());
+    }
+
+    /** Growing up restores full health and the right to fight. */
+    @Override
+    protected void ageBoundaryReached() {
+        super.ageBoundaryReached();
+        if (!level().isClientSide && genome != null) {
+            entityData.set(GROWTH, isBaby() ? 0f : 1f);
+            applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+            if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
+                owner.sendSystemMessage(Component.literal(getName().getString() + " has grown up.").withStyle(net.minecraft.ChatFormatting.GREEN));
+            }
+        }
     }
 }

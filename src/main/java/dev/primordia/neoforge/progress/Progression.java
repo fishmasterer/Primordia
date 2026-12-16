@@ -61,6 +61,7 @@ public final class Progression {
                 recentKills.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
+        Giants.register();
     }
 
     // ---- DNA ---------------------------------------------------------------------------------------------
@@ -140,8 +141,9 @@ public final class Progression {
         // Alphas and apexes always leave parts (see Goals).
         ServerPlayer credited = killer instanceof ServerPlayer sp ? sp
                 : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
-        if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex()) && credited != null) {
+        if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
             if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
+            else if (ranked.isGiant()) Giants.felled(credited, ranked);
             else Goals.alphaDealt(credited, ranked);
         } else if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
                 && (killer instanceof ServerPlayer || killer instanceof CreatureEntity)

@@ -1,0 +1,154 @@
+package dev.primordia.neoforge.wild;
+
+import dev.primordia.core.progress.CreatureGoals;
+import dev.primordia.core.social.Reputation;
+import dev.primordia.core.wild.HerdNestRules;
+import dev.primordia.core.wild.HerdNestRules.Welcome;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.progress.LoopGoals;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.List;
+
+/**
+ * Wild herd nests: every wild species has home nests out in the world (placed by world generation, see
+ * {@link HerdNestFeature}). The herd is raised there and stays near it. How it greets a player comes from
+ * {@link HerdNestRules#welcome}: near the nest of an Allied or Dominated species you and your pack heal, Wary and
+ * Hostile herds defend their nest, and the rest watch. Kept in its own package with its own registrations:
+ * {@code Primordia} calls {@link #register} once.
+ */
+public final class HerdNests {
+    private HerdNests() {}
+
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+    static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Primordia.MODID);
+    static final DeferredRegister<Feature<?>> FEATURES = DeferredRegister.create(Registries.FEATURE, Primordia.MODID);
+
+    public static final DeferredBlock<HerdNestBlock> HERD_NEST = BLOCKS.register("herd_nest",
+            () -> new HerdNestBlock(BlockBehaviour.Properties.of().strength(1.0f).sound(SoundType.GRASS).noOcclusion()));
+    public static final DeferredItem<BlockItem> HERD_NEST_ITEM = ITEMS.registerSimpleBlockItem("herd_nest", HERD_NEST);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<HerdNestBlockEntity>> HERD_NEST_ENTITY =
+            BLOCK_ENTITIES.register("herd_nest", () -> BlockEntityType.Builder.of(HerdNestBlockEntity::new, HERD_NEST.get()).build(null));
+    public static final DeferredHolder<Feature<?>, HerdNestFeature> HERD_NEST_FEATURE =
+            FEATURES.register("herd_nest", () -> new HerdNestFeature(NoneFeatureConfiguration.CODEC));
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        FEATURES.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.NATURAL_BLOCKS) e.accept(HERD_NEST_ITEM.get());
+        });
+    }
+
+    // ---- how a herd sees a player ---------------------------------------------------------------------------
+
+    public static Welcome welcome(ServerPlayer p, String species) {
+        if (species == null || species.isEmpty()) return Welcome.WATCH;
+        CreatureGoals.Bond bond = LoopGoals.bond(p, species);
+        return HerdNestRules.welcome(bond, Relations.band(p, species));
+    }
+
+    /** Wild members of a nest's herd that are alive and nearby. */
+    public static List<CreatureEntity> members(ServerLevel level, BlockPos nest) {
+        return level.getEntitiesOfClass(CreatureEntity.class, new AABB(nest).inflate(HerdNestRules.HOME_RADIUS + 16),
+                c -> c.isAlive() && !c.isTame() && nest.equals(c.homeNest()));
+    }
+
+    // ---- using a herd nest ----------------------------------------------------------------------------------
+
+    /** Right-click on a herd nest: who lives here and how they see you. */
+    public static void use(ServerPlayer p, HerdNestBlockEntity nest) {
+        if (!(nest.getLevel() instanceof ServerLevel level)) return;
+        nest.resolve(level);
+        String name = nest.speciesName();
+        if (!Forms.isEvolved(p)) {
+            p.displayClientMessage(Component.literal("A wild " + name + " nest. Hatch at a Nest of your own to deal with its herd."), true);
+            return;
+        }
+        Welcome w = welcome(p, nest.species());
+        Reputation.Band band = Relations.band(p, nest.species());
+        CreatureGoals.Bond bond = LoopGoals.bond(p, nest.species());
+        String seen = bond != CreatureGoals.Bond.NONE ? bond.displayName : band.displayName;
+        p.sendSystemMessage(Component.literal("The " + name + " nest (" + seen + "). ").withStyle(ChatFormatting.GOLD)
+                .append(Component.literal(HerdNestRules.describe(w)).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /** Near a nest that welcomes them and not hurt lately: the player and their pack heal. Returns true if it did. */
+    public static boolean rest(ServerPlayer p, HerdNestBlockEntity nest, ServerLevel level) {
+        if (p.isDeadOrDying() || welcome(p, nest.species()) != Welcome.REST || !HerdNestRules.canRest(sinceHurt(p))) return false;
+        if (p.distanceToSqr(nest.getBlockPos().getCenter()) > HerdNestRules.REST_RANGE * HerdNestRules.REST_RANGE) return false;
+        MobEffectInstance regen = p.getEffect(MobEffects.REGENERATION);
+        if (regen == null || regen.getDuration() < 30) p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 60, 0, true, true));
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(nest.getBlockPos()).inflate(HerdNestRules.REST_RANGE + 2),
+                c -> c.isAlive() && c.isOwnedBy(p) && HerdNestRules.canRest(sinceHurt(c)))) {
+            c.heal(1.0f);
+        }
+        return true;
+    }
+
+    private static int sinceHurt(net.minecraft.world.entity.LivingEntity e) {
+        return e.getLastHurtByMob() == null ? HerdNestRules.CALM_TICKS : e.tickCount - e.getLastHurtByMobTimestamp();
+    }
+
+    /** Marks a nest on every filled map the player carries, coloured by how its herd sees them. */
+    static void markMaps(ServerPlayer p, HerdNestBlockEntity nest) {
+        var type = switch (welcome(p, nest.species())) {
+            case REST -> MapDecorationTypes.GREEN_BANNER;
+            case DEFEND -> MapDecorationTypes.RED_BANNER;
+            case WATCH -> MapDecorationTypes.WHITE_BANNER;
+        };
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.is(Items.FILLED_MAP)) MapItemSavedData.addTargetDecoration(s, nest.getBlockPos(), "herd_nest_" + nest.getBlockPos().asLong(), type);
+        }
+    }
+
+    /** A player broke a herd nest: unless the species is Dominated, the herd turns on them and remembers it. */
+    static void wrecked(ServerPlayer p, HerdNestBlockEntity nest) {
+        if (!(nest.getLevel() instanceof ServerLevel level) || nest.species().isEmpty() || p.gameMode.isCreative()) return;
+        if (LoopGoals.bond(p, nest.species()) == CreatureGoals.Bond.DOMINATED) return; // they don't dare
+        Relations.changeStanding(p, nest.species(), HerdNestRules.WRECK_PENALTY);
+        for (CreatureEntity c : members(level, nest.getBlockPos())) {
+            c.setHomeNest(null);
+            c.setTarget(p);
+        }
+        p.sendSystemMessage(Component.literal("You wrecked the " + nest.speciesName() + " nest. The herd won't forget it.")
+                .withStyle(ChatFormatting.RED));
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        WorldClock.cooldowns().clearKind("herd_warn");
+    }
+}

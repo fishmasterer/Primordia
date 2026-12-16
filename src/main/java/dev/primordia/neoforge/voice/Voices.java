@@ -1,0 +1,97 @@
+package dev.primordia.neoforge.voice;
+
+import dev.primordia.core.voice.Voice;
+import dev.primordia.core.voice.Voice.Layer;
+import dev.primordia.core.voice.Voice.Utterance;
+import dev.primordia.core.social.Display;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.form.Forms;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.random.RandomGenerator;
+
+/**
+ * Plays a creature's {@link Voice} in the world: looks up the vanilla sounds, plays the first layer now and the
+ * later layers a few ticks on, following the creature if it moves.
+ */
+public final class Voices {
+    private Voices() {}
+
+    private record Pending(LivingEntity source, Layer layer, long at) {}
+
+    private static final List<Pending> pending = new ArrayList<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer().overworld().getGameTime()));
+    }
+
+    /** The voice of a player's creature body or a creature, at its current size. */
+    public static Voice.Profile profile(LivingEntity e) {
+        var genome = e instanceof Player p ? Forms.genome(p) : e instanceof CreatureEntity c ? c.genome() : Optional.<dev.primordia.core.genome.Genome>empty();
+        return genome.map(g -> Voice.of(g, PartDataLoader.INSTANCE, e.getScale())).orElseGet(() -> Voice.plain(e.getScale()));
+    }
+
+    public static void say(LivingEntity e, Utterance u) {
+        play(e, Voice.speak(profile(e), u, rng(e)));
+    }
+
+    /** A wild creature performing the display (or asking for the food) it wants. */
+    public static void ask(LivingEntity e, Optional<Display> wish) {
+        play(e, Voice.ask(profile(e), wish, rng(e)));
+    }
+
+    private static RandomGenerator rng(LivingEntity e) {
+        return new java.util.SplittableRandom(e.getRandom().nextLong());
+    }
+
+    private static void play(LivingEntity e, List<Layer> layers) {
+        if (!(e.level() instanceof ServerLevel level) || e.isSilent()) return;
+        long now = level.getServer().overworld().getGameTime();
+        for (Layer l : layers) {
+            if (l.delay() <= 0) emit(e, l);
+            else synchronized (pending) { pending.add(new Pending(e, l, now + l.delay())); }
+        }
+    }
+
+    private static void tick(long now) {
+        List<Pending> due = new ArrayList<>();
+        synchronized (pending) {
+            for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+                Pending p = it.next();
+                if (p.at() <= now) { due.add(p); it.remove(); }
+            }
+        }
+        for (Pending p : due) if (!p.source().isRemoved()) emit(p.source(), p.layer());
+    }
+
+    private static void emit(LivingEntity e, Layer l) {
+        SoundEvent sound = sound(l.sound());
+        if (sound == null || !(e.level() instanceof ServerLevel level)) return;
+        SoundSource source = e instanceof Player ? SoundSource.PLAYERS : e.getSoundSource();
+        level.playSound(null, e.getX(), e.getY(), e.getZ(), sound, source, l.volume(), l.pitch());
+    }
+
+    /** A vanilla sound by id, or null if this game has no such sound. */
+    public static SoundEvent sound(String id) {
+        ResourceLocation rl = ResourceLocation.tryParse(id);
+        return rl == null ? null : BuiltInRegistries.SOUND_EVENT.get(rl);
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        synchronized (pending) { pending.clear(); }
+    }
+}

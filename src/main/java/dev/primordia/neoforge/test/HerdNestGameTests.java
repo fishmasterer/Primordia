@@ -1,0 +1,154 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.progress.CreatureGoals;
+import dev.primordia.core.wild.HerdNestRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Journals;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.wild.HerdNestBlockEntity;
+import dev.primordia.neoforge.wild.HerdNests;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Optional;
+
+/** In-game checks for wild herd nests. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class HerdNestGameTests {
+    private HerdNestGameTests() {}
+
+    private static final BlockPos NEST = new BlockPos(3, 1, 3);
+
+    private static HerdNestBlockEntity nest(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        helper.setBlock(NEST, HerdNests.HERD_NEST.get());
+        HerdNestBlockEntity nest = (HerdNestBlockEntity) helper.getBlockEntity(NEST);
+        nest.resolve(helper.getLevel());
+        return nest;
+    }
+
+    /** A hatched player standing two blocks from the nest, who has met its species. */
+    private static ServerPlayer creature(GameTestHelper helper, HerdNestBlockEntity nest) {
+        HerdNests.reset();
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        dev.primordia.neoforge.form.Forms.set(p, Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 5.5)));
+        Journals.met(p, nest.species(), nest.speciesName());
+        return p;
+    }
+
+    private static void bond(ServerPlayer p, HerdNestBlockEntity nest, CreatureGoals.Bond bond) {
+        Journals.update(p, j -> j.withBond(nest.species(), bond));
+    }
+
+    /** The nest knows its species, raises members of it, and they stay home until befriended. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void nestRaisesAHerdThatStaysHome(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        helper.assertFalse(nest.species().isEmpty(), "The nest works out its species");
+        CreatureEntity c = nest.raise(helper.getLevel());
+        helper.assertTrue(c != null, "The nest raises a member");
+        helper.assertTrue(dev.primordia.neoforge.social.Social.species(c).equals(nest.species()), "The member is of the nest's species");
+        helper.assertTrue(nest.getBlockPos().equals(c.homeNest()) && c.hasRestriction()
+                && c.getRestrictRadius() == HerdNestRules.HOME_RADIUS, "The member stays near its nest");
+        helper.assertTrue(HerdNests.members(helper.getLevel(), nest.getBlockPos()).size() == 1, "One member counted");
+        // Saves and loads its home.
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.addAdditionalSaveData(tag);
+        CreatureEntity copy = Primordia.CREATURE.get().create(helper.getLevel());
+        copy.readAdditionalSaveData(tag);
+        helper.assertTrue(nest.getBlockPos().equals(copy.homeNest()), "The home nest is saved");
+        // Befriending frees it.
+        c.tame(helper.makeMockServerPlayerInLevel());
+        helper.assertTrue(c.homeNest() == null && !c.hasRestriction(), "A befriended member leaves its nest behind");
+        helper.succeed();
+    }
+
+    /** Near an Allied herd's nest you heal, but not while something is attacking you. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void alliedNestHeals(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        ServerPlayer p = creature(helper, nest);
+        helper.assertFalse(HerdNests.rest(p, nest, helper.getLevel()), "A stranger doesn't heal here");
+        bond(p, nest, CreatureGoals.Bond.ALLIED);
+        helper.assertTrue(HerdNests.rest(p, nest, helper.getLevel()) && p.hasEffect(MobEffects.REGENERATION), "An ally heals near the nest");
+        p.removeEffect(MobEffects.REGENERATION);
+        p.setLastHurtByMob(nest.raise(helper.getLevel()));
+        helper.assertFalse(HerdNests.rest(p, nest, helper.getLevel()), "No healing while under attack");
+        helper.succeed();
+    }
+
+    /** A Dominated herd's nest heals you too, and raises no more members while you're the one near it. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void dominatedNestEmptiesAndHeals(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        ServerPlayer p = creature(helper, nest);
+        bond(p, nest, CreatureGoals.Bond.DOMINATED);
+        helper.assertTrue(HerdNests.rest(p, nest, helper.getLevel()), "An emptied nest heals");
+        helper.assertFalse(HerdNestRules.shouldRaise(0, Long.MIN_VALUE / 2, 0, true), "An emptied nest raises no more");
+        helper.succeed();
+    }
+
+    /** A herd whose species distrusts you attacks you in its territory, plant-eaters included; neutral ones only watch. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void distrustfulHerdDefendsItsNest(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        ServerPlayer p = creature(helper, nest);
+        CreatureEntity c = nest.raise(helper.getLevel());
+        helper.assertFalse(c.defendsHomeAgainst(p), "A neutral herd only watches");
+        Relations.changeStanding(p, nest.species(), -60);
+        helper.assertTrue(c.defendsHomeAgainst(p), "A hostile herd defends its nest: standing " + Relations.standing(p, nest.species())
+                + " welcome " + HerdNests.welcome(p, nest.species()) + " dist " + p.distanceToSqr(nest.getBlockPos().getCenter()) + " home " + c.homeNest());
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 3.5)).add(30, 0, 0));
+        helper.assertFalse(c.defendsHomeAgainst(p), "Outside the territory it leaves you be");
+        helper.succeed();
+    }
+
+    /** Breaking a herd's nest costs standing with its species. */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void wreckingANestAngersTheHerd(GameTestHelper helper) {
+        HerdNestBlockEntity nest = nest(helper);
+        ServerPlayer p = creature(helper, nest);
+        int before = Relations.standing(p, nest.species());
+        HerdNests.HERD_NEST.get().playerWillDestroy(helper.getLevel(), nest.getBlockPos(), nest.getBlockState(), p);
+        helper.assertTrue(Relations.standing(p, nest.species()) == before + HerdNestRules.WRECK_PENALTY,
+                "Standing drops: " + before + " -> " + Relations.standing(p, nest.species()) + " species " + nest.species() + " creative " + p.isCreative());
+        helper.succeed();
+    }
+
+    /** World generation places a herd nest on open ground (the datapack feature loads and runs). */
+    @GameTest(template = "floor", batch = "herd_nest")
+    public static void worldGenerationPlacesANest(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+        var level = helper.getLevel();
+        var feature = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE)
+                .get(ResourceKey.create(Registries.CONFIGURED_FEATURE, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "herd_nest")));
+        helper.assertTrue(feature != null, "The herd nest feature is registered");
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 3));
+        boolean placed = feature.place(level, level.getChunkSource().getGenerator(), level.getRandom(), at);
+        int h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+        helper.assertTrue(placed, "The feature places on flat grass: at " + at + " height " + h + " below " + level.getBlockState(new BlockPos(at.getX(), h - 1, at.getZ())));
+        boolean found = false;
+        for (int y = 0; y < 4; y++) found |= helper.getBlockState(new BlockPos(3, y, 3)).is(HerdNests.HERD_NEST.get());
+        helper.assertTrue(found, "A herd nest stands in the middle");
+        helper.succeed();
+    }
+}

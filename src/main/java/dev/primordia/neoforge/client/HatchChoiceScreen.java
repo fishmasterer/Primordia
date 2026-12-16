@@ -29,9 +29,22 @@ public class HatchChoiceScreen extends Screen {
         Minecraft.getInstance().setScreen(new HatchChoiceScreen(msg));
     }
 
+    /** The two choices as focusable cards, so the keyboard and controllers can pick one. */
+    private final dev.primordia.neoforge.client.ui.FocusCard[] choices = new dev.primordia.neoforge.client.ui.FocusCard[2];
+
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        Tidepool.Rect f = frame();
+        for (int i = 0; i < 2; i++) {
+            boolean sea = i == 0;
+            choices[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(card(f, i),
+                    Component.literal(Tidepool.tr(sea ? "hatch.sea" : "hatch.land")), () -> {
+                PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea));
+                onClose();
+            }));
+            choices[i].active = !sea || msg.sea();
+        }
     }
 
     @Override
@@ -61,11 +74,13 @@ public class HatchChoiceScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("hatch.title"), f.cx(), f.y() + 4);
         List<String> tip = null;
+        int tipX = mouseX, tipY = mouseY;
         for (int i = 0; i < 2; i++) {
             boolean sea = i == 0;
             boolean enabled = !sea || msg.sea();
             Tidepool.Rect r = card(f, i);
-            boolean hot = enabled && r.contains(mouseX, mouseY);
+            boolean focused = choices[i].isFocused() && !r.contains(mouseX, mouseY);
+            boolean hot = enabled && (r.contains(mouseX, mouseY) || focused);
             if (hot) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
             else T.card(g, r.x(), r.y(), r.w(), r.h());
             if (!enabled) g.setColor(0.55f, 0.6f, 0.6f, 0.7f);
@@ -80,27 +95,10 @@ public class HatchChoiceScreen extends Screen {
                 g.drawString(font, part, r.cx() - font.width(part) / 2, y, T.cardMuted(), false);
                 y += 10;
             }
-            if (r.contains(mouseX, mouseY)) tip = List.of(title, Tidepool.tr(sea ? "hatch.sea.tip" : "hatch.land.tip"));
+            if (focused) { tipX = r.right() - 8; tipY = r.y() + 8; }
+            if (r.contains(mouseX, mouseY) || focused) tip = List.of(title, Tidepool.tr(sea ? "hatch.sea.tip" : "hatch.land.tip"));
         }
         Tidepool.centred(g, font, Tidepool.tr("hatch.foot"), f.cx(), f.bottom() - 18, T.text(), false);
-        if (tip != null) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
-            Tidepool.Rect f = frame();
-            for (int i = 0; i < 2; i++) {
-                boolean sea = i == 0;
-                if ((!sea || msg.sea()) && card(f, i).contains(mx, my)) {
-                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
-                    PacketDistributor.sendToServer(new HatchChoicePayload(msg.pos(), sea));
-                    onClose();
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(mx, my, button);
+        if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);
     }
 }

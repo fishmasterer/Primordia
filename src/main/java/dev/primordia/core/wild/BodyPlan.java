@@ -1,0 +1,61 @@
+package dev.primordia.core.wild;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+import java.util.SplittableRandom;
+
+/**
+ * A hand-made body plan for wild life, like the creature set a designer would author: the spine's profile and
+ * how many legs and extras it carries. A biome's species each get a different plan and are then dressed in that
+ * biome's parts and colours, so the few species living side by side read as different animals, not recolours.
+ *
+ * @param radii      body radius at evenly spaced points from tail (first) to head (last)
+ * @param pitches    spine bend in degrees at the same points
+ * @param minLength  shortest spine length
+ * @param maxLength  longest spine length
+ * @param minPairs   fewest leg pairs
+ * @param maxPairs   most leg pairs
+ * @param swimChance chance to go legless and finned when a fin is native to the biome
+ * @param extraChance chance for each native wing, detail and arm to be carried
+ * @param minScale   smallest part scale
+ * @param maxScale   largest part scale
+ */
+public record BodyPlan(String name, double[] radii, double[] pitches, double minLength, double maxLength,
+                       int minPairs, int maxPairs, double swimChance, double extraChance, double minScale, double maxScale) {
+
+    public static final List<BodyPlan> ALL = List.of(
+            // Long and low, three pairs of legs: a lizard or centipede.
+            new BodyPlan("crawler", new double[]{0.08, 0.18, 0.26, 0.26, 0.22, 0.18}, new double[]{0, -3, 0, 0, 3, 6},
+                    1.9, 2.6, 3, 3, 0.3, 0.5, 0.8, 1.0),
+            // Short, tall and upright on one pair of legs: a bird or small theropod.
+            new BodyPlan("runner", new double[]{0.1, 0.26, 0.34, 0.2}, new double[]{-10, -25, 40, 70},
+                    0.8, 1.2, 1, 1, 0.1, 0.6, 1.0, 1.3),
+            // Deep barrel body on two pairs of legs: a cow or deer.
+            new BodyPlan("grazer", new double[]{0.2, 0.42, 0.5, 0.4, 0.24}, new double[]{0, -5, 0, 5, 15},
+                    1.3, 1.8, 2, 2, 0.1, 0.5, 0.9, 1.15),
+            // Slim and straight: an eel or otter, happiest in the water.
+            new BodyPlan("swimmer", new double[]{0.08, 0.18, 0.24, 0.24, 0.18}, new double[]{0, 0, 0, 0, 0},
+                    1.7, 2.4, 1, 2, 0.9, 0.6, 0.8, 1.1),
+            // Round and short: a frog or bird chick.
+            new BodyPlan("hopper", new double[]{0.3, 0.5, 0.42, 0.26}, new double[]{20, 30, 35, 40},
+                    0.7, 1.0, 1, 2, 0.2, 0.4, 0.9, 1.2),
+            // Broad and heavy, built for armour: a tortoise or ankylosaur.
+            new BodyPlan("tank", new double[]{0.25, 0.55, 0.6, 0.48, 0.28}, new double[]{0, 0, -5, 0, 5},
+                    1.4, 1.9, 2, 3, 0.1, 0.9, 0.9, 1.1),
+            // Tiny and quick: a mouse or beetle.
+            new BodyPlan("critter", new double[]{0.1, 0.18, 0.2, 0.15}, new double[]{0, 0, 5, 10},
+                    0.6, 0.9, 2, 3, 0.2, 0.4, 0.6, 0.85));
+
+    /**
+     * The plan (index into {@link #ALL}) of a biome's species number {@code index}: a per-world, per-biome shuffle,
+     * so the species living side by side never share a plan.
+     */
+    public static int forSpecies(long worldSeed, String biomeId, int index) {
+        List<Integer> plans = new ArrayList<>();
+        for (int i = 0; i < ALL.size(); i++) plans.add(i);
+        Collections.shuffle(plans, new Random(new SplittableRandom(worldSeed ^ biomeId.hashCode()).nextLong()));
+        return plans.get(Math.floorMod(index, plans.size()));
+    }
+}

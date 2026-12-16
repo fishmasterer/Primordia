@@ -122,6 +122,7 @@ public final class ImpressEncounter {
         misses = 0;
         foodGiven = false;
         c.setTarget(null);
+        dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
         nextWish(c, now);
     }
 
@@ -130,6 +131,7 @@ public final class ImpressEncounter {
         wish = taste.nextWish(new java.util.Random(c.getRandom().nextLong()), foodGiven);
         wishEnds = now + SocialRules.WISH_TICKS;
         answered = false;
+        if (player != null) dev.primordia.neoforge.voice.Voices.ask(c, wish.display());
         sync(c, taste);
     }
 
@@ -146,7 +148,8 @@ public final class ImpressEncounter {
             rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain);
             misses = 0;
             answered = true;
-            level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 1.0f, 1.0f + rapport / 200f);
+            level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }
             wishEnds = Math.min(wishEnds, level.getGameTime() + 20); // a short pause, then the next wish
@@ -154,7 +157,7 @@ public final class ImpressEncounter {
             rapport += SocialRules.wrong(taste.dislike() == d);
             misses++;
             answered = true;
-            level.playSound(null, c.blockPosition(), SoundEvents.VILLAGER_NO, c.getSoundSource(), 0.8f, 1.2f);
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ANNOYED);
             if (failed(c, p, level.getGameTime())) return;
         }
         sync(c, taste);

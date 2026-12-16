@@ -25,6 +25,7 @@ public final class GenomeEdits {
             case ARM -> new PartPlacement(id, 0.75, 100, Vec3.ZERO, 1.0, true);
             // Horns and frills belong on the head (the look mounts details at 0.84 and up on it).
             case DETAIL -> id.endsWith("_horns") ? new PartPlacement(id, 0.9, 35, Vec3.ZERO, 1.0, true)
+                    : id.contains(":ears_") ? new PartPlacement(id, 0.88, 45, Vec3.ZERO, 1.0, true)
                     : id.endsWith("_frill") ? new PartPlacement(id, 0.86, 0, Vec3.ZERO, 1.0, false)
                     : new PartPlacement(id, 0.5, 0, Vec3.ZERO, 1.0, false);
             case BODY -> new PartPlacement(id, 0.5, 0, Vec3.ZERO, 1.0, false);

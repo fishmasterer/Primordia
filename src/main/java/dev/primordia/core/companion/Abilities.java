@@ -32,13 +32,17 @@ public final class Abilities {
     public static final String POUNCE = "primordia:pounce";
     /** Glowing eyes: notices you from further away at night (and lets a player see in the dark). */
     public static final String NIGHT_EYES = "primordia:night_eyes";
+    /** Padded feet: crouch to fade from sight; the first strike from hiding is an ambush. See {@link StealthRules}. */
+    public static final String STEALTH = "primordia:stealth";
+    /** Spitter mouth: a gland that lets you spit at things out of reach (the Spit key). */
+    public static final String SPIT_GLAND = "primordia:spit_gland";
 
-    /** Keys Z, X and C. */
-    public static final int KEYS = 3;
+    /** Keys Z, X, C and G. */
+    public static final int KEYS = 4;
 
     /** Effects the game knows how to run. The game layer adds its handlers here before data loads. */
     private static final Set<String> EFFECTS = new HashSet<>(Set.of(
-            ActiveAbility.LUNGE.effect, ActiveAbility.ROAR.effect, ActiveAbility.DASH.effect));
+            ActiveAbility.LUNGE.effect, ActiveAbility.ROAR.effect, ActiveAbility.DASH.effect, ActiveAbility.SPIT.effect));
 
     public static final ContentRegistry<AbilityDef> REGISTRY = new ContentRegistry<AbilityDef>("abilities")
             .builtin(BITE, AbilityDef.passive(BITE, "Bite", "Melee hits sometimes bite for extra damage."))
@@ -51,9 +55,12 @@ public final class Abilities {
             .builtin(TAIL_SWIPE, AbilityDef.passive(TAIL_SWIPE, "Tail swipe", "Attackers behind you get swiped away."))
             .builtin(POUNCE, AbilityDef.passive(POUNCE, "Pounce", "Crouch, then leap at a target a few blocks off."))
             .builtin(NIGHT_EYES, AbilityDef.passive(NIGHT_EYES, "Night eyes", "See in the dark and spot prey further at night."))
+            .builtin(STEALTH, AbilityDef.passive(STEALTH, "Stealth", "Crouch a moment to fade from sight; your first strike from hiding is an ambush."))
+            .builtin(SPIT_GLAND, AbilityDef.passive(SPIT_GLAND, "Spit gland", "Lets you spit at things out of reach."))
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))
+            .builtin(ActiveAbility.SPIT.id, active(ActiveAbility.SPIT, "Spit venom that poisons and slows, and knocks flyers down."))
             .validator(Abilities::validate);
 
     private static AbilityDef active(ActiveAbility a, String description) {

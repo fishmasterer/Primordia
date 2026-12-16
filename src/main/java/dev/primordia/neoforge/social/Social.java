@@ -73,11 +73,23 @@ public final class Social {
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
+        if (d == Display.CALL) packAnswers(p);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
                 c -> c.impress().includes(p))) {
             c.impress().answer(c, p, d, power);
         }
         return true;
+    }
+
+    /** Your pack answers your call in their own voices, one after another, so you can hear who is near. */
+    private static void packAnswers(ServerPlayer p) {
+        int i = 0;
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SocialRules.RANGE * 4),
+                c -> c.isTame() && c.isOwnedBy(p) && !c.isDowned())) {
+            int delay = 12 + 8 * i++;
+            p.server.tell(new net.minecraft.server.TickTask(p.server.getTickCount() + delay,
+                    () -> { if (c.isAlive()) dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CALL); }));
+        }
     }
 
     // ---- reputation and rewards ---------------------------------------------------------------------------
@@ -137,7 +149,7 @@ public final class Social {
      */
     public static int killed(ServerPlayer p, CreatureEntity c, int dna) {
         firstMeeting(p, c);
-        changeReputation(p, c, c.isAlpha() || c.isApex() ? Reputation.KILL_ALPHA : Reputation.KILL);
+        changeReputation(p, c, c.isAlpha() || c.isApex() || c.isGiant() ? Reputation.KILL_ALPHA : Reputation.KILL);
         Evolution.set(p, Evolution.get(p).addActs(0, 1));
         dev.primordia.neoforge.data.Journals.hunted(p, species(c), c.getName().getString());
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);

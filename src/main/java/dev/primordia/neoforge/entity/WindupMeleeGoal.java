@@ -47,7 +47,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         if (canPerformAttack(target)) {
             windup = CombatRules.WINDUP_TICKS;
             creature.setWindingUp(true);
-            mob.playSound(SoundEvents.RAVAGER_ROAR, 0.35f, 1.6f + mob.getRandom().nextFloat() * 0.3f);
+            dev.primordia.neoforge.voice.Voices.say(mob, dev.primordia.core.voice.Voice.Utterance.GROWL);
         }
     }
 }

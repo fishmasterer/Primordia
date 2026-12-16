@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.nest.MigrationRules;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.wild.HerdNestRules;
 
 import java.util.Map;
 import java.util.Random;
@@ -19,6 +20,7 @@ public final class NestTests {
         raidsFollowTheNightRules();
         raidersComeFromAngeredSpecies();
         rewardsFitTheDnaBudget();
+        herdNestsFollowTheCatalogue();
         System.out.println("Nest tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -101,6 +103,24 @@ public final class NestTests {
         double extra = RaidRules.dnaPerHour() + MigrationRules.dnaPerHour(8);
         check("migration and raids add 30 to 80 DNA an hour (" + extra + ")", extra >= 30 && extra <= 80);
         check("both raid routes pay the same", RaidRules.DEFENDED_DNA == RaidRules.CALMED_DNA);
+    }
+
+    static void herdNestsFollowTheCatalogue() {
+        check("allied herd heals you", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.ALLIED, dev.primordia.core.social.Reputation.Band.HOSTILE) == HerdNestRules.Welcome.REST);
+        check("dominated herd's nest heals you", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED, dev.primordia.core.social.Reputation.Band.NEUTRAL) == HerdNestRules.Welcome.REST);
+        check("friendly standing heals", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.FRIENDLY) == HerdNestRules.Welcome.REST);
+        check("neutral is watched", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.NEUTRAL) == HerdNestRules.Welcome.WATCH);
+        check("wary is attacked", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.WARY) == HerdNestRules.Welcome.DEFEND);
+        check("raises when short", HerdNestRules.shouldRaise(1, 0, HerdNestRules.RAISE_TICKS, false));
+        check("waits between members", !HerdNestRules.shouldRaise(1, 0, HerdNestRules.RAISE_TICKS - 1, false));
+        check("stops at herd size", !HerdNestRules.shouldRaise(HerdNestRules.HERD_SIZE, 0, 99999, false));
+        check("emptied nest raises none", !HerdNestRules.shouldRaise(0, 0, 99999, true));
+        check("no rest just after a hit", !HerdNestRules.canRest(10) && HerdNestRules.canRest(HerdNestRules.CALM_TICKS));
+        check("territory", HerdNestRules.inTerritory(9 * 9) && !HerdNestRules.inTerritory(11 * 11));
+        int[] seen = new int[3];
+        for (int x = -200; x < 200; x += 7) for (int z = -200; z < 200; z += 11) seen[HerdNestRules.speciesIndex(x, z, 3)]++;
+        check("nests spread over all three species", seen[0] > 100 && seen[1] > 100 && seen[2] > 100);
+        check("species fixed by spot", HerdNestRules.speciesIndex(40, -12, 3) == HerdNestRules.speciesIndex(40, -12, 3));
     }
 
     static void check(String name, boolean ok) {
