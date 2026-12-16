@@ -534,6 +534,7 @@ public class CreatureEntity extends TamableAnimal {
 
     private void applyStats(CreatureProfile p) {
         abilities = Set.copyOf(p.abilities());
+        if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
         Stats s = p.stats();
         setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
@@ -738,7 +739,11 @@ public class CreatureEntity extends TamableAnimal {
             if (isApex() && !isTame() && isAlive()) {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
-            } else clearApexBar(); // dying, or calmed and tamed: the fight is over
+            } else {
+                clearApexBar(); // dying, or calmed and tamed: the fight is over
+                // Horns and antlers give any wild body the charge (step 2), with the apex's tell and wall stun.
+                if (!isTame() && isAlive() && fight.has(dev.primordia.core.companion.MoveRules.Kind.CHARGE)) chargeTick();
+            }
             if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
     }
@@ -944,6 +949,19 @@ public class CreatureEntity extends TamableAnimal {
     /** Spit, Roar, Lunge, Dash, taking off, stealth: the moves its parts give it (server). */
     private final CreatureMoves moves = new CreatureMoves(this);
     private final CombatState combat = new CombatState(this);
+    private final PartMoves partMoves = new PartMoves(this);
+    /** Its moves and guarded sides, from its parts (server). */
+    private dev.primordia.core.companion.MoveRules.Body fight = dev.primordia.core.companion.MoveRules.Body.PLAIN;
+
+    /** Its moves and guarded sides, from its parts. */
+    public dev.primordia.core.companion.MoveRules.Body fight() { return fight; }
+
+    CreatureMoves moves() { return moves; }
+
+    PartMoves partMoves() { return partMoves; }
+
+    /** For a moment after a tail slam its rear is soft, armoured or not (server). */
+    public boolean rearExposed() { return partMoves.rearExposed(); }
 
     public boolean isGliding() { return entityData.get(GLIDING); }
 
@@ -986,6 +1004,7 @@ public class CreatureEntity extends TamableAnimal {
             setDeltaMovement(getDeltaMovement().x, -CompanionRules.GLIDE_MAX_FALL, getDeltaMovement().z);
         }
         combat.tick();
+        partMoves.tick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
         if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             LivingEntity owner = getOwner();
@@ -1030,13 +1049,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /**
      * The bite bonus is earned: bite parts hit harder when the target is open (a spent or stunned creature) or the
-     * hit comes from behind it. Shared by creatures and evolved players.
+     * hit lands on its soft side. Shared by creatures and evolved players.
      */
     public static double biteMultiplier(LivingEntity attacker, boolean hasBite, LivingEntity victim) {
         if (!hasBite) return 1;
-        boolean open = victim instanceof CreatureEntity c && c.isOpen();
-        var zone = dev.primordia.core.companion.MoveRules.zone(victim.yBodyRot, attacker.getX() - victim.getX(), attacker.getZ() - victim.getZ());
-        return dev.primordia.core.companion.MoveRules.biteMultiplier(true, open, zone);
+        return dev.primordia.core.companion.MoveRules.biteMultiplier(true, HitSides.of(victim, attacker.position()));
     }
 
     /** Without creature PvP (the default), pack creatures never fight players or other players' creatures. */
@@ -1251,12 +1268,15 @@ public class CreatureEntity extends TamableAnimal {
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        // A spent or stunned creature is open: every hit lands harder, with a crunch so you know you found it.
-        boolean open = !level().isClientSide && combat.open() && source.getEntity() instanceof LivingEntity
-                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY);
-        if (open) amount *= (float) dev.primordia.core.companion.MoveRules.OPEN_MULTIPLIER;
+        // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
+        // is open, guards off. Each has its own sound so you learn a body by fighting it.
+        var hit = level().isClientSide ? null : HitSides.of(this, source);
+        if (hit != null) amount *= (float) hit.multiplier;
         boolean hurt = super.hurt(source, amount);
-        if (hurt && open) openHitFeedback(source);
+        if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a
+                && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
+            partMoves.hitFromBehind();
         if (hurt) PartHooks.onHurt(this, abilities, source);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
@@ -1268,16 +1288,6 @@ public class CreatureEntity extends TamableAnimal {
             }
         }
         return hurt;
-    }
-
-    private void openHitFeedback(net.minecraft.world.damagesource.DamageSource source) {
-        if (!(level() instanceof ServerLevel sl)) return;
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_CRIT, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 0.8f);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BONE_BLOCK_BREAK, net.minecraft.sounds.SoundSource.HOSTILE, 1.0f, 0.7f);
-        sl.sendParticles(ParticleTypes.CRIT, getX(), getY(0.6), getZ(), 16, getBbWidth() * 0.3, 0.3, getBbWidth() * 0.3, 0.35);
-        if (source.getEntity() instanceof ServerPlayer p) {
-            dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.2));
-        }
     }
 
     @Override
@@ -1574,8 +1584,22 @@ public class CreatureEntity extends TamableAnimal {
 
     /** How many of this player's own creatures are in the loaded world (species and settlement members, and creatures living at a Nest, don't count). */
     public static int packSize(ServerPlayer player) {
-        return player.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack()).size();
+        // Loaded ones in every dimension, then the saved roster for the rest, so a companion parked on Stay far away
+        // (or in another dimension) still takes its slot and can't be used to befriend past the limit.
+        java.util.Set<java.util.UUID> counted = new java.util.HashSet<>();
+        for (ServerLevel level : player.server.getAllLevels()) {
+            for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
+                    c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack())) {
+                counted.add(c.getUUID());
+            }
+        }
+        int n = counted.size();
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(player.server).roster();
+        for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(player.getUUID()))) {
+            if (counted.contains(e.entity()) || e.state() != dev.primordia.core.ownership.Roster.State.UNLOADED || e.data() == null) continue;
+            if (dev.primordia.core.companion.Order.parse(e.data().getString("Order")).inPack()) n++;
+        }
+        return n;
     }
 
     /** Wild creatures get a design generated from the biome they spawn in. */

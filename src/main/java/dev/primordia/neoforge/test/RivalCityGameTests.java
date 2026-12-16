@@ -93,6 +93,22 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** Levelling takes a tall trunk out whole instead of cutting it and leaving the top floating. */
+    @GameTest(template = "floor", batch = "rival_city_lay")
+    public static void levellingTakesTreesOutWhole(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos base = helper.absolutePos(new BlockPos(1, 1, 1)).offset(5000, 0, 0);
+        level.getChunk(base.getX() >> 4, base.getZ() >> 4);
+        int y = base.getY() - 1;
+        for (int dy = 1; dy <= 18; dy++) level.setBlockAndUpdate(base.offset(0, dy - 1, 0), Blocks.SPRUCE_LOG.defaultBlockState());
+        RivalCityWorld.levelColumn(level, base.getX(), y, base.getZ(), Blocks.DIRT_PATH.defaultBlockState());
+        boolean gone = true;
+        for (int dy = 1; dy <= 18; dy++) if (!level.getBlockState(new BlockPos(base.getX(), y + dy, base.getZ())).isAir()) gone = false;
+        helper.assertTrue(gone, "The whole 18-block trunk is gone");
+        level.setBlockAndUpdate(new BlockPos(base.getX(), y, base.getZ()), Blocks.AIR.defaultBlockState());
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "rival_city_refuse")
     public static void aRivalCityRefusesWetClaimedOrBuiltGround(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -115,6 +131,15 @@ public final class RivalCityGameTests {
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.BUILT, "Someone's chest on its ground: refused");
         level.setBlockAndUpdate(chest, Blocks.AIR.defaultBlockState());
+
+        // A build with no chest in it, out where the city would only reach once it grows: a plank bridge.
+        int edge = RivalCityLayout.maxFootprint() - 2;
+        int bridgeY = top(level, c.x() + edge, c.z()) + 1;
+        for (int i = 0; i < RivalCityWorld.MADE_LIMIT + 2; i++)
+            level.setBlockAndUpdate(new BlockPos(c.x() + edge, bridgeY, c.z() - 5 + i), Blocks.OAK_PLANKS.defaultBlockState());
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.BUILT, "A plank bridge on the ground it would grow into: refused");
+        for (int i = 0; i < RivalCityWorld.MADE_LIMIT + 2; i++)
+            level.setBlockAndUpdate(new BlockPos(c.x() + edge, bridgeY, c.z() - 5 + i), Blocks.AIR.defaultBlockState());
 
         helper.assertTrue(!RivalCityData.get(server).get(c.id()).orElseThrow().placed(), "Nothing was laid");
         helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "Once the ground is clear, it is laid");

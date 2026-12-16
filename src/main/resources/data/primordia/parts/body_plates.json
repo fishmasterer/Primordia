@@ -16,5 +16,6 @@
   "type": "loot",
   "loot_table": "minecraft:chests/pillager_outpost",
   "chance": 0.5
- }
+ },
+ "guard": "front"
 }

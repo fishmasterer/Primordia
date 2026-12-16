@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Members tabs. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
-    private static final Theme T = Theme.CAMP;
+    private static final Theme T = Theme.TOTEM;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
     private static final int TAB_W = 58, ROW_H = 18;
@@ -121,7 +121,8 @@ public class TotemScreen extends Screen {
                     addRenderableWidget(TidepoolButton.of(Component.literal("-"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() - 1)), bx, y + 1, 20, 14).theme(T)).active = r.target() > 0;
                     addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1)), bx + 24, y + 1, 20, 14).theme(T));
                     if (totem.chief()) { // role mastery (0.17): DNA for a better role skill
-                        String label = r.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", r.nextMasteryDna());
+                        String label = r.nextMasteryDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town")
+                                : r.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", r.nextMasteryDna());
                         var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + r.role()),
                                 bx - 78, y + 1, 74, 14).theme(T));
                         m.active = r.nextMasteryDna() >= 0 && ClientState.dna() >= r.nextMasteryDna();
@@ -130,7 +131,11 @@ public class TotemScreen extends Screen {
                 y += ROW_H;
             }
             if (totem.chief()) { // kin training (0.17)
-                String label = tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained") : Tidepool.tr("tribe.train_kin", tabs.kinTier() + 1, tabs.nextKinDna());
+                // Tiers past the third are citizen training and open once the tribe founds a town (0.20).
+                String label = tabs.nextKinDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town")
+                        : tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained")
+                        : Tidepool.tr(tabs.kinTier() >= dev.primordia.core.tribe.TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin",
+                                tabs.kinTier() + 1, tabs.nextKinDna());
                 var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
                         .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
                 k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();

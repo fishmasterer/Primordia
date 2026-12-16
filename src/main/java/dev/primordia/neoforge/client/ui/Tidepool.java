@@ -121,6 +121,22 @@ public final class Tidepool {
         g.blitSprite(sprite("hud_panel"), x, y, w, h);
     }
 
+    /**
+     * A HUD plate in a stage's skin (tools/art/make_ui_contexts.py): {@code ""} the sea-stone plate (creature stage),
+     * {@code "pool"} wet rock and water, {@code "camp"} laced hide (tribe), {@code "town"} timber and iron.
+     */
+    public static void hudPanel(GuiGraphics g, String skin, int x, int y, int w, int h) {
+        g.blitSprite(sprite(skin.isEmpty() ? "hud_panel" : skin + "_hud"), x, y, w, h);
+    }
+
+    /** The combat ember rim, laid over a HUD plate of the same size while there is fighting to show. */
+    public static void hudAlert(GuiGraphics g, int x, int y, int w, int h) {
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        g.blitSprite(sprite("alert_hud"), x, y, w, h);
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+    }
+
     /** A title banner with scroll ends (min 34 x 18); the plate is the middle w - 20. */
     public static void banner(GuiGraphics g, int x, int y, int w, int h) {
         g.blitSprite(sprite("banner"), x, y, w, h);

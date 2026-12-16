@@ -622,7 +622,8 @@ public final class Tribes {
         List<dev.primordia.neoforge.network.TotemTabsPayload.Role> roles = new ArrayList<>();
         for (TribeRoles.RoleRow r : TribeRoles.rows(server, t.id()))
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
-                    TribeUpgradeData.of(server, t.id()).rank(r.role()), TribeUpgradeData.of(server, t.id()).nextMasteryDna(r.role())));
+                    TribeUpgradeData.of(server, t.id()).rank(r.role()),
+                    dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id()))));
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
         for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
         {
@@ -652,7 +653,8 @@ public final class Tribes {
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total(),
-                TribeUpgradeData.of(server, t.id()).kinTier(), TribeUpgradeData.of(server, t.id()).nextKinDna());
+                TribeUpgradeData.of(server, t.id()).kinTier(),
+                dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())));
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */

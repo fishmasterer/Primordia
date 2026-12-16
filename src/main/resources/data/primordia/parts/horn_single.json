@@ -15,5 +15,8 @@
  "display": {
   "type": "primordia:flare",
   "power": 1
- }
+ },
+ "moves": [
+  "primordia:charge"
+ ]
 }

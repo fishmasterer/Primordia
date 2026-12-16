@@ -100,7 +100,8 @@ public final class JournalGuide {
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
-                    "Levels, citizens, districts and landmarks turn a village into a town and then a city.")),
+                    "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
+                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.")),
             new Page("cities", "Rival cities", List.of(
                     "Use your Atlas to see the rival cities around your town: 7 for a solo player, 2 more for each extra team member. Sneak-use it to survey for a resource node, and claim one with a Claim Post.",
                     "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Kindred). Force: lay siege (Occupied).",

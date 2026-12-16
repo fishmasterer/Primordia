@@ -58,6 +58,11 @@ public final class TribeUpgradeData extends SavedData {
         return get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
     }
 
+    /** Whether the tribe has founded a town, which opens citizen training (0.20). */
+    public static boolean hasTown(MinecraftServer server, UUID tribe) {
+        return dev.primordia.neoforge.civ.TownSavedData.get(server).get(tribe).isPresent();
+    }
+
     void put(UUID tribe, TribeUpgrades.State s) {
         states.put(tribe, s);
         setDirty();
@@ -70,14 +75,15 @@ public final class TribeUpgradeData extends SavedData {
         Optional<Tribe> t = Tribes.ledBy(p);
         if (t.isEmpty()) return false;
         TribeUpgrades.State s = of(p.server, t.get().id());
-        var refusal = TribeUpgrades.kinRefusal(s, Evolution.get(p).dna());
+        var refusal = TribeUpgrades.kinRefusal(s, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
         if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextKinDna());
         pay(p, s.nextKinDna());
         TribeUpgrades.State after = s.trainKin();
         get(p.server).put(t.get().id(), after);
         for (ServerLevel level : p.server.getAllLevels()) for (TribeMember m : t.get().members())
             if (m.kin() && level.getEntity(m.id()) instanceof CreatureEntity c) applyKin(c, after);
-        p.sendSystemMessage(Component.literal("Kin training " + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
+        String kind = after.kinTier() > TribeUpgrades.TRIBE_KIN_TIERS ? "Citizen training " : "Kin training ";
+        p.sendSystemMessage(Component.literal(kind + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
                 + ": your kin now have " + Math.round((1 + dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(after)) * 100)
                 + "% of your body's health and attack.").withStyle(ChatFormatting.GOLD));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.4f);
@@ -89,7 +95,7 @@ public final class TribeUpgradeData extends SavedData {
         Optional<Tribe> t = Tribes.ledBy(p);
         if (t.isEmpty()) return false;
         TribeUpgrades.State s = of(p.server, t.get().id());
-        var refusal = TribeUpgrades.masteryRefusal(s, role, Evolution.get(p).dna());
+        var refusal = TribeUpgrades.masteryRefusal(s, role, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
         if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextMasteryDna(role));
         pay(p, s.nextMasteryDna(role));
         TribeUpgrades.State after = s.master(role);
@@ -110,6 +116,7 @@ public final class TribeUpgradeData extends SavedData {
             case TOP -> "Already at the top rank.";
             case NO_DNA -> "That needs " + cost + " DNA.";
             case NOT_A_ROLE -> "That isn't a tribe role.";
+            case NEEDS_TOWN -> "Found a town to train your citizens further.";
         };
         p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true);
         return false;

@@ -430,8 +430,13 @@ public final class Festivals {
         else Influence.tell(server, t, Component.literal("No city in range was watching. Meet your neighbours first.").withStyle(ChatFormatting.GRAY));
         if (s.grand != null) {
             Optional<RivalCity> c = data.get(s.grand);
-            boolean already = data.existing(s.grand, t.id()).map(CityStanding::holds).orElse(false);
-            if (c.isPresent() && !already && InfluenceRules.grandWin(true, s.guests.size(), stars)) {
+            Optional<CityStanding.Held> held = data.existing(s.grand, t.id()).flatMap(CityStanding::held);
+            // The festival's own gains may have carried it to 100 and joined it already: that is still tonight's win.
+            boolean joinedTonight = held.filter(h -> h.kind() == HeldKind.KINDRED && h.since() == online).isPresent();
+            boolean already = held.isPresent();
+            if (c.isPresent() && joinedTonight) {
+                hangBanner(server, t, s.stage, c.get());
+            } else if (c.isPresent() && !already && InfluenceRules.grandWin(true, s.guests.size(), stars)) {
                 int loyalty = data.existing(s.grand, t.id()).map(CityStanding::loyalty).orElse(InfluenceRules.GRAND_LOYALTY);
                 if (RivalCities.join(server, s.grand, t.id(), HeldKind.KINDRED, loyalty))
                     hangBanner(server, t, s.stage, c.get());
