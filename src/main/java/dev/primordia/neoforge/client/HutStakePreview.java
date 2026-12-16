@@ -25,8 +25,9 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The Hut Stake's and Building Plans' ghost outline (design list 06): while one is held, every block of the hut is outlined where
- * the player looks, green over clear ground and red where something built is in the way. The claim check happens on
+ * The Hut Stake's and Building Plans' ghost (design list 06): while one is held, the finished hut is drawn where the
+ * player looks as a see-through copy made of its real blocks ({@link GhostBlocks}), with a red box on any cell where
+ * something built is in the way. The claim check happens on
  * the server when the stake goes down. Placeholder look until the design thread's art lands: plain line boxes.
  *
  * <p>Holding a Hut Stake also shows gold markers on good spots around the Totem ({@link TribeHuts#suggestions});
@@ -51,6 +52,9 @@ public final class HutStakePreview {
         ItemStack held = mc.player.getMainHandItem();
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         List<BlockPos> cells;
+        Blueprint ghostBp;
+        BlockPos ghostOrigin;
+        int ghostTurns;
         List<BlockPos> spots = List.of();
         Blueprint spotBp = null;
         int spotTurns = 0;
@@ -61,13 +65,19 @@ public final class HutStakePreview {
             spots = suggestions(mc, s, bp.get());
             spotBp = bp.get();
             spotTurns = s.turns();
-            cells = TribeHuts.footprint(bp.get(), HutStakeItem.origin(hit.getBlockPos(), hit.getDirection(), mc.level, spots), s.turns());
+            ghostOrigin = HutStakeItem.origin(hit.getBlockPos(), hit.getDirection(), mc.level, spots);
+            ghostBp = bp.get();
+            ghostTurns = s.turns();
+            cells = TribeHuts.footprint(bp.get(), ghostOrigin, s.turns());
         } else if (held.getItem() instanceof dev.primordia.neoforge.work.BuildingPlansItem) {
             // Building Plans get the same ghost (0.16.0 playtest: they showed only corner sparkles after placing).
             Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(dev.primordia.neoforge.work.BuildingPlansItem.blueprintOf(held));
             if (bp.isEmpty() || mc.player.isShiftKeyDown()) return; // sneak-use cancels a plan instead
             BlockPos origin = hit.getDirection() == net.minecraft.core.Direction.UP ? hit.getBlockPos().above() : hit.getBlockPos().relative(hit.getDirection());
-            cells = TribeHuts.footprint(bp.get(), origin, dev.primordia.neoforge.work.Work.turnsToFace(mc.player.getDirection().getOpposite()));
+            ghostOrigin = origin;
+            ghostBp = bp.get();
+            ghostTurns = dev.primordia.neoforge.work.Work.turnsToFace(mc.player.getDirection().getOpposite());
+            cells = TribeHuts.footprint(bp.get(), origin, ghostTurns);
         } else return;
 
         PoseStack pose = e.getPoseStack();
@@ -84,14 +94,31 @@ public final class HutStakePreview {
             if (floor != null) LevelRenderer.renderLineBox(pose, lines, floor.setMaxY(spot.getY() + 0.06), 1.0f, 0.82f, 0.25f, 0.9f);
             LevelRenderer.renderLineBox(pose, lines, new AABB(spot).deflate(0.35, 0, 0.35).setMaxY(spot.getY() + 1.6), 1.0f, 0.82f, 0.25f, 0.95f);
         }
-        for (BlockPos p : cells) {
-            boolean clear = TribeHuts.clearable(mc.level.getBlockState(p));
-            // A blocked cell's box sits just outside the block in the way, so the block doesn't hide it.
-            if (clear) LevelRenderer.renderLineBox(pose, lines, new AABB(p).deflate(0.03), 0.35f, 0.95f, 0.45f, 0.55f);
-            else LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(0.02), 1.0f, 0.25f, 0.2f, 0.9f);
-        }
+        // Only cells where something built is in the way get a box now: red, just outside the block so it isn't hidden.
+        // Everything else shows as the finished building itself, see-through (GhostBlocks).
+        for (BlockPos p : cells)
+            if (!TribeHuts.clearable(mc.level.getBlockState(p)))
+                LevelRenderer.renderLineBox(pose, lines, new AABB(p).inflate(0.02), 1.0f, 0.25f, 0.2f, 0.9f);
         pose.popPose();
         buffers.endBatch(RenderType.lines());
+        GhostBlocks.render(pose, cam, ghosts(ghostBp, ghostOrigin, ghostTurns, mc, false), GhostBlocks.ALPHA);
+    }
+
+    /**
+     * The finished building's blocks at {@code origin}, turned. With {@code missingOnly}, blocks already right in the
+     * world are left out (a site under construction shows only what is still to come).
+     */
+    static List<GhostBlocks.Ghost> ghosts(Blueprint bp, BlockPos origin, int turns, Minecraft mc, boolean missingOnly) {
+        List<GhostBlocks.Ghost> out = new java.util.ArrayList<>();
+        for (Blueprint.Placement p : dev.primordia.neoforge.work.Building.steps(bp, turns)) {
+            if (p.isAir()) continue;
+            Optional<net.minecraft.world.level.block.state.BlockState> want = dev.primordia.neoforge.work.Building.stateOf(p.block());
+            if (want.isEmpty()) continue;
+            BlockPos at = origin.offset(p.x(), p.y(), p.z());
+            if (missingOnly && mc.level.getBlockState(at).is(want.get().getBlock())) continue;
+            out.add(new GhostBlocks.Ghost(at, want.get()));
+        }
+        return out;
     }
 
     // ---- suggested spots (cached: they only change when the ground or the stake does) ------------------------------
@@ -127,20 +154,11 @@ public final class HutStakePreview {
             if (site.origin().distToCenterSqr(cam) > SITE_RANGE * SITE_RANGE) continue;
             Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint());
             if (bp.isEmpty()) continue;
-            VertexConsumer lines = buffers.getBuffer(RenderType.lines());
-            pose.pushPose();
-            pose.translate(-cam.x, -cam.y, -cam.z);
             int top = site.origin().getY();
-            for (Blueprint.Placement p : dev.primordia.neoforge.work.Building.steps(bp.get(), site.turns())) {
-                if (p.isAir()) continue;
-                BlockPos at = site.origin().offset(p.x(), p.y(), p.z());
-                top = Math.max(top, at.getY());
-                Optional<net.minecraft.world.level.block.state.BlockState> want = dev.primordia.neoforge.work.Building.stateOf(p.block());
-                if (want.isEmpty() || mc.level.getBlockState(at).is(want.get().getBlock())) continue;
-                LevelRenderer.renderLineBox(pose, lines, new AABB(at).deflate(0.08), 0.45f, 0.8f, 1.0f, 0.45f);
-            }
-            pose.popPose();
-            buffers.endBatch(RenderType.lines());
+            for (Blueprint.Placement p : dev.primordia.neoforge.work.Building.steps(bp.get(), site.turns()))
+                if (!p.isAir()) top = Math.max(top, site.origin().getY() + p.y());
+            // The blocks still to place, as a fainter ghost of the finished hut.
+            GhostBlocks.render(pose, cam, ghosts(bp.get(), site.origin(), site.turns(), mc, true), GhostBlocks.ALPHA * 0.6f);
             String title = bp.get().name() + "  " + site.placed() + " / " + site.total();
             Vec3 at = Vec3.atBottomCenterOf(site.origin()).add(0, top - site.origin().getY() + 2.2, 0);
             label(e, mc, at, title, 0xFFFFFFFF);
