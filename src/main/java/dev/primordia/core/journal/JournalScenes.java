@@ -50,6 +50,15 @@ public final class JournalScenes {
     private static Step step(String caption, String sub, Prop... props) { return new Step(caption, sub, List.of(props)); }
 
     public static final List<Scene> SCENES = List.of(
+            new Scene("tidepool_grow", List.of(
+                    step("Eat plants or meat.", "Kelp and seagrass, or fish and micro-swimmers.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), item("minecraft:cod", Spot.RIGHT)),
+                    step("Every bite grows you.", "Five steps to full size.", you(Spot.MID), bar(0.6, Spot.ABOVE_MID)),
+                    step("Each step pays DNA.", "New swim parts open at your Nest.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), item("primordia:nest", Spot.RIGHT)),
+                    step("Your meals pick your mouth.", "Mostly plants, mostly meat, or a mix.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_LEFT), item("minecraft:salmon", Spot.ABOVE_RIGHT)))),
+            new Scene("tidepool_ashore", List.of(
+                    step("Grow to full size.", "All five growth steps.", you(Spot.LEFT), bar(1.0, Spot.ABOVE_LEFT)),
+                    step("Climb onto dry ground.", "Stay there a moment.", you(Spot.MID), item("minecraft:sand", Spot.RIGHT)),
+                    step("You crawl ashore.", "Legs, a land mouth and 60 DNA.", you(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
             new Scene("nest", List.of(
                     step("Break grass for seeds.", "You need 2 seeds and 2 sticks.", item("minecraft:short_grass", Spot.MID), item("minecraft:wheat_seeds", Spot.ABOVE_MID)),
                     step("Craft a Nest and place it.", "2 sticks and 2 seeds make one.", item("minecraft:stick", Spot.LEFT), item("minecraft:wheat_seeds", Spot.MID), item("primordia:nest", Spot.RIGHT)),

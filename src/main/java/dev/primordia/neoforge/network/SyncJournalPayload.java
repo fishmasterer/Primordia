@@ -102,6 +102,38 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             for (int i : new int[]{c.x(), c.y(), c.z()}) b.writeInt(i);
             b.writeBoolean(c.loaded());
         });
+        // Journal redesign: road rivals, the stage, the You card, the DNA ledger and the lessons done.
+        buf.writeCollection(r.rivals(), (b, rv) -> {
+            for (String t : new String[]{rv.name(), rv.state(), rv.route()}) b.writeUtf(t);
+            b.writeVarInt(rv.have());
+            b.writeVarInt(rv.need());
+        });
+        buf.writeUtf(s.stage());
+        JournalPages.YouCard you = s.you();
+        buf.writeUtf(you.name());
+        buf.writeUtf(you.sub());
+        buf.writeCollection(you.chips(), (b, c) -> {
+            for (String t : new String[]{c.icon(), c.label(), c.value()}) b.writeUtf(t);
+        });
+        buf.writeUtf(you.today());
+        buf.writeBoolean(you.alarm());
+        JournalPages.Ledger l = s.ledger();
+        buf.writeVarInt(l.spendable());
+        buf.writeVarInt(l.cheapest());
+        buf.writeCollection(l.affordable(), (b, buy) -> writeBuy(b, buy));
+        buf.writeBoolean(l.next() != null);
+        if (l.next() != null) writeBuy(buf, l.next());
+        buf.writeCollection(s.lessonsDone(), (b, id) -> b.writeUtf(id));
+    }
+
+    private static void writeBuy(FriendlyByteBuf b, JournalPages.Buy buy) {
+        b.writeUtf(buy.what());
+        b.writeVarInt(buy.cost());
+        b.writeBoolean(buy.open());
+    }
+
+    private static JournalPages.Buy readBuy(FriendlyByteBuf b) {
+        return new JournalPages.Buy(b.readUtf(), b.readVarInt(), b.readBoolean());
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -137,8 +169,18 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var companions = buf.readList(b -> new JournalPages.CompanionRow(b.readUtf(), b.readUtf(), body.decode(b), b.readUtf(), b.readUtf(),
                 b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                 b.readInt(), b.readInt(), b.readInt(), b.readBoolean()));
+        var rivals = buf.readList(b -> new JournalPages.Rival(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt()));
+        String current = buf.readUtf();
+        String youName = buf.readUtf(), youSub = buf.readUtf();
+        var chips = buf.readList(b -> new JournalPages.Chip(b.readUtf(), b.readUtf(), b.readUtf()));
+        var you = new JournalPages.YouCard(youName, youSub, chips, buf.readUtf(), buf.readBoolean());
+        int spendable = buf.readVarInt(), cheapest = buf.readVarInt();
+        var affordable = buf.readList(b -> readBuy(b));
+        JournalPages.Buy nextBuy = buf.readBoolean() ? readBuy(buf) : null;
+        var done = new java.util.HashSet<>(buf.readList(b -> b.readUtf()));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
-                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests, catalogue, companions);
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps, rivals), nests, catalogue, companions, current, you,
+                new JournalPages.Ledger(spendable, cheapest, affordable, nextBuy), done);
     }
 
     @Override

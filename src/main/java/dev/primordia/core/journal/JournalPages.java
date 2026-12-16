@@ -61,10 +61,18 @@ public final class JournalPages {
         public boolean atTop() { return nextLevelDna < 0; }
     }
 
-    /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
+    /**
+     * Everything the journal screen shows apart from the guide pages, built on the server and sent to the player.
+     *
+     * @param stage       the player's current stage id ({@code dev.primordia.core.stage.Stage}); the book's skin follows it
+     * @param you         the You page's card for stages other than Creature (a Spawnling, a tribe, a town), or {@link YouCard#NONE}
+     * @param ledger      what the DNA ledger page shows: DNA to spend and what it buys
+     * @param lessonsDone guide page ids the player has already done, for the ticks in the Guide
+     */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                            List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
-                           List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
+                           List<CatalogueEntry> catalogue, List<CompanionRow> companions, String stage, YouCard you,
+                           Ledger ledger, Set<String> lessonsDone) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -75,6 +83,16 @@ public final class JournalPages {
             nests = nests == null ? List.of() : List.copyOf(nests);
             catalogue = catalogue == null ? List.of() : List.copyOf(catalogue);
             companions = companions == null ? List.of() : List.copyOf(companions);
+            if (stage == null || stage.isEmpty()) stage = "creature";
+            if (you == null) you = YouCard.NONE;
+            if (ledger == null) ledger = Ledger.NONE;
+            lessonsDone = lessonsDone == null ? Set.of() : Set.copyOf(lessonsDone);
+        }
+
+        public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
+                        List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
+                        List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
+            this(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, "", YouCard.NONE, Ledger.NONE, Set.of());
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
@@ -88,32 +106,47 @@ public final class JournalPages {
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions, stage, you, ledger, lessonsDone);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions, stage, you, ledger, lessonsDone);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions, stage, you, ledger, lessonsDone);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions, stage, you, ledger, lessonsDone);
         }
 
         /** The same pages with the species catalogue. */
         public Snapshot withCatalogue(List<CatalogueEntry> entries) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions, stage, you, ledger, lessonsDone);
         }
 
         /** The same pages with the player's companions. */
         public Snapshot withCompanions(List<CompanionRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows, stage, you, ledger, lessonsDone);
+        }
+
+        /** The same pages for a player in this stage, with the You page's card for it. */
+        public Snapshot withStage(String stageId, YouCard card) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stageId, card, ledger, lessonsDone);
+        }
+
+        /** The same pages with the DNA ledger. */
+        public Snapshot withLedger(Ledger l) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, l, lessonsDone);
+        }
+
+        /** The same pages with the lessons already done. */
+        public Snapshot withLessonsDone(Set<String> done) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, companions, stage, you, ledger, done);
         }
 
         /** The met-species row for a catalogue entry, if the player has met it. */
@@ -121,6 +154,174 @@ public final class JournalPages {
             for (SpeciesRow r : species) if (r.id().equals(speciesId)) return java.util.Optional.of(r);
             return java.util.Optional.empty();
         }
+    }
+
+    // ---- the You page and the DNA ledger (journal redesign) --------------------------------------------------------
+
+    /**
+     * One stat chip on the You page: a 9x9 icon name ({@code Tidepool.icon}), a lang key under
+     * {@code primordia.ui.journal.chip.} and the value as shown ("9/12", "10s").
+     */
+    public record Chip(String icon, String label, String value) {}
+
+    /**
+     * The You page's card when "you" are more than a body (0.22): the name on the card (the Spawnling's, the tribe's,
+     * the town's), the line on the right of the name ("Dev, chief", "Village"), six chips, and today's line with
+     * whether it is an alarm (a raid on or due draws it as an ember card).
+     */
+    public record YouCard(String name, String sub, List<Chip> chips, String today, boolean alarm) {
+        public static final YouCard NONE = new YouCard("", "", List.of(), "", false);
+
+        public YouCard {
+            if (name == null) name = "";
+            if (sub == null) sub = "";
+            chips = chips == null ? List.of() : List.copyOf(chips);
+            if (today == null) today = "";
+        }
+
+        public boolean isEmpty() { return name.isEmpty() && chips.isEmpty(); }
+    }
+
+    /**
+     * One thing DNA buys on the ledger: a part id, or a lang key under {@code primordia.ui.journal.ledger.buy.}
+     * ("found_tribe"), its cost, and whether it can be bought now.
+     */
+    public record Buy(String what, int cost, boolean open) {}
+
+    /**
+     * The DNA ledger: DNA to spend, the cheapest found part not worn ({@code cheapest}, 0 for none), the found parts
+     * you can afford now (cheapest first, at most {@link #SHOWN}) and the next big cost ({@code next}, or null).
+     */
+    public record Ledger(int spendable, int cheapest, List<Buy> affordable, Buy next) {
+        public static final int SHOWN = 3;
+        public static final Ledger NONE = new Ledger(0, 0, List.of(), null);
+
+        public Ledger {
+            affordable = affordable == null ? List.of() : List.copyOf(affordable);
+        }
+    }
+
+    /**
+     * Builds the ledger. A part counts when it is found, not worn, and costs DNA; {@code next} is the stage's next big
+     * cost (founding a tribe), or null.
+     */
+    public static Ledger ledger(int spendable, Collection<PartDefinition> all, Set<String> unlocked, Set<String> worn, Buy next) {
+        List<Buy> buys = new ArrayList<>();
+        int cheapest = 0;
+        for (PartDefinition def : all) {
+            if (!unlocked.contains(def.id()) || worn.contains(def.id()) || def.cost() <= 0) continue;
+            if (cheapest == 0 || def.cost() < cheapest) cheapest = def.cost();
+            if (def.cost() <= spendable) buys.add(new Buy(def.id(), def.cost(), true));
+        }
+        buys.sort(Comparator.comparingInt(Buy::cost).reversed().thenComparing(Buy::what));
+        if (buys.size() > Ledger.SHOWN) buys = buys.subList(0, Ledger.SHOWN);
+        buys = new ArrayList<>(buys);
+        buys.sort(Comparator.comparingInt(Buy::cost).thenComparing(Buy::what));
+        return new Ledger(Math.max(0, spendable), cheapest, buys, next);
+    }
+
+    /** DNA sources the player has never earned from, in the order the ledger lists them ("Other" is left out). */
+    public static List<DnaSource> untried(Journal journal) {
+        List<DnaSource> out = new ArrayList<>();
+        for (DnaSource s : DnaSource.values()) if (s != DnaSource.OTHER && journal.dnaFrom(s) <= 0) out.add(s);
+        return out;
+    }
+
+    /** How many species "firsts" are left on the study ladders of the species met, and about how much DNA they pay. */
+    public record FirstsLeft(int count, int dna) {}
+
+    public static FirstsLeft firstsLeft(List<SpeciesRow> species) {
+        int n = 0, dna = 0;
+        for (SpeciesRow r : species) {
+            if (r.firstMetDay() < 0) continue;
+            for (var rung : dev.primordia.core.progress.StudyLadder.Rung.values()) {
+                if (dev.primordia.core.progress.StudyLadder.has(r.study(), rung)) continue;
+                n++;
+                dna += rung == dev.primordia.core.progress.StudyLadder.Rung.BOND ? dev.primordia.core.progress.CreatureGoals.BOND_DNA : rung.dna;
+            }
+        }
+        return new FirstsLeft(n, dna);
+    }
+
+    // ---- parts against the one you wear (journal redesign) ---------------------------------------------------------
+
+    /** One stat of a part against the worn part: the stat's name ("health"), and the difference. */
+    public record StatDelta(String stat, double delta) {
+        public boolean better() { return delta > 1e-6; }
+
+        public boolean worse() { return delta < -1e-6; }
+    }
+
+    /** The six stats in the order the journal shows them, as the Status screen's icon names. */
+    public static final List<String> STATS = List.of("health", "speed", "attack", "armour", "senses", "jump");
+
+    private static double[] statValues(dev.primordia.core.part.Stats s) {
+        return new double[]{s.health(), s.speed(), s.attack(), s.defence(), s.perception(), s.jump()};
+    }
+
+    /**
+     * A part's stats as differences from {@code worn} (the part you wear in that slot now), or as what it adds when
+     * the slot is empty. Stats that are the same on both are left out.
+     */
+    public static List<StatDelta> compare(PartDefinition part, java.util.Optional<PartDefinition> worn) {
+        double[] a = statValues(part.stats());
+        double[] b = worn.map(w -> statValues(w.stats())).orElse(new double[6]);
+        List<StatDelta> out = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            double d = a[i] - b[i];
+            if (Math.abs(d) > 1e-6) out.add(new StatDelta(STATS.get(i), d));
+        }
+        return out;
+    }
+
+    /** The part of the same kind you wear now (another mouth for a mouth), if any. The part itself doesn't count. */
+    public static java.util.Optional<PartDefinition> worn(PartDefinition part, Collection<PartDefinition> wearing) {
+        for (PartDefinition w : wearing)
+            if (!w.id().equals(part.id()) && w.slot().kind() == part.slot().kind()) return java.util.Optional.of(w);
+        return java.util.Optional.empty();
+    }
+
+    /**
+     * One plain sentence on what a part is for, built from its biggest stat, its diet and its first ability, so every
+     * part has one without hand writing ("A mouth for meat eaters that hits harder and gives you Bite."). A lang key
+     * {@code primordia.ui.journal.parts.blurb.<id>} can replace it.
+     */
+    public static String blurb(PartDefinition def) {
+        String kind = def.slot().displayName().toLowerCase(java.util.Locale.ROOT);
+        if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.EYES) kind = "pair of eyes";
+        StringBuilder s = new StringBuilder("aeiou".indexOf(kind.isEmpty() ? 'x' : kind.charAt(0)) >= 0 ? "An " : "A ").append(kind);
+        switch (def.diet()) {
+            case HERBIVORE -> s.append(" for plant eaters");
+            case CARNIVORE -> s.append(" for meat eaters");
+            case OMNIVORE -> s.append(" for eating anything");
+            default -> { }
+        }
+        double[] v = statValues(def.stats());
+        // Scale each stat to roughly comparable steps before picking the biggest.
+        double[] scale = {1 / 4.0, 1 / 0.02, 1 / 0.5, 1 / 1.0, 1 / 2.0, 1 / 0.05};
+        int best = -1;
+        double bestScore = 0;
+        for (int i = 0; i < 6; i++) {
+            double sc = Math.abs(v[i] * scale[i]);
+            if (sc > bestScore + 1e-9) { bestScore = sc; best = i; }
+        }
+        if (best >= 0) {
+            boolean up = v[best] > 0;
+            String[][] words = {{"adds health", "costs health"}, {"makes you faster", "slows you down"},
+                    {"hits harder", "hits softer"}, {"adds armour", "thins your armour"},
+                    {"sharpens your senses", "dulls your senses"}, {"jumps higher", "jumps lower"}};
+            s.append(" that ").append(words[best][up ? 0 : 1]);
+        }
+        List<String> abilities = new ArrayList<>(def.abilities());
+        java.util.Collections.sort(abilities);
+        if (!abilities.isEmpty()) {
+            String a = abilities.get(0);
+            String name = dev.primordia.core.companion.Abilities.REGISTRY.get(a).map(dev.primordia.core.companion.AbilityDef::name)
+                    .orElse(a.substring(a.indexOf(':') + 1).replace('_', ' '));
+            s.append(best >= 0 ? " and gives you " : " that gives you ").append(name);
+        }
+        if (best < 0 && abilities.isEmpty() && def.diet() == dev.primordia.core.progress.Diet.NONE) s.append(" for looks");
+        return s.append('.').toString();
     }
 
     /** How much the player knows of a species in the catalogue. */
@@ -173,21 +374,53 @@ public final class JournalPages {
     }
 
     /**
-     * The road out of the current stage for the You page: the stage, the stage it leads to, the steps that open it
-     * and, in the Tribe stage, the tribe's name and size. {@link #NONE} when the stage has no road (the last stage,
-     * or not hatched yet).
+     * One rival on the road: a rival tribe, or a rival city in the Civilization stage. {@code state} is "won",
+     * "friendly", "wary" or "hostile" for a tribe; for a city "partner", "kindred", "occupied", "joined", "met" or
+     * "unknown". {@code route} is the route won by or furthest along ("raid", "trade", "trials"), or empty.
      */
-    public record StageRoad(String stage, String next, String tribe, int members, List<RoadStep> steps) {
+    public record Rival(String name, String state, String route, int have, int need) {
+        public Rival {
+            if (name == null) name = "";
+            if (state == null) state = "";
+            if (route == null) route = "";
+        }
+
+        public boolean won() {
+            return switch (state) {
+                case "won", "partner", "kindred", "occupied", "joined" -> true;
+                default -> false;
+            };
+        }
+    }
+
+    /**
+     * The road out of the current stage for the You page: the stage, the stage it leads to, the steps that open it,
+     * the tribe's or town's name and size, and the rivals on the way. {@link #NONE} when the stage has no road (not
+     * hatched yet).
+     */
+    public record StageRoad(String stage, String next, String tribe, int members, List<RoadStep> steps, List<Rival> rivals) {
         public static final StageRoad NONE = new StageRoad("", "", "", 0, List.of());
 
         public StageRoad {
             if (tribe == null) tribe = "";
             steps = List.copyOf(steps);
+            rivals = rivals == null ? List.of() : List.copyOf(rivals);
+        }
+
+        public StageRoad(String stage, String next, String tribe, int members, List<RoadStep> steps) {
+            this(stage, next, tribe, members, steps, List.of());
         }
 
         public boolean isEmpty() { return steps.isEmpty(); }
 
         public boolean ready() { return !steps.isEmpty() && steps.stream().allMatch(RoadStep::done); }
+
+        /** Tide Pool to Creature: the five growth steps, then crawling ashore at full size. */
+        public static StageRoad tidePool(int step, int steps) {
+            return new StageRoad("tide_pool", "creature", "", 0, List.of(
+                    new RoadStep("tide_pool.grow", Math.min(step, steps), steps),
+                    new RoadStep("tide_pool.ashore", 0, 1)));
+        }
 
         /** Creature to Tribe: the top evolution level, and the badlands apex befriended or defeated. */
         public static StageRoad creature(int level, int maxLevel, boolean apexDealt) {
@@ -198,9 +431,23 @@ public final class JournalPages {
 
         /** Tribe to Civilization: every rival tribe won, and the tribe grown to {@code townMembers} at least once. */
         public static StageRoad tribe(String name, int members, int rivalsWon, int rivalsTotal, int peak, int townMembers) {
+            return tribe(name, members, rivalsWon, rivalsTotal, peak, townMembers, List.of());
+        }
+
+        public static StageRoad tribe(String name, int members, int rivalsWon, int rivalsTotal, int peak, int townMembers, List<Rival> rivals) {
             return new StageRoad("tribe", "civilization", name, members, List.of(
                     new RoadStep("tribe.rivals", Math.min(rivalsWon, Math.max(rivalsTotal, 1)), Math.max(rivalsTotal, 1)),
-                    new RoadStep("tribe.members", Math.min(peak, townMembers), townMembers)));
+                    new RoadStep("tribe.members", Math.min(peak, townMembers), townMembers)), rivals);
+        }
+
+        /**
+         * The Civilization stage: the rival cities won, and the town grown from village ({@code size} 0) to city (2).
+         * The Voyage beyond is not built yet, so this road shows the way without opening anything.
+         */
+        public static StageRoad civilization(String town, int citizens, int size, int citiesWon, int citiesTotal, List<Rival> cities) {
+            return new StageRoad("civilization", "voyage", town, citizens, List.of(
+                    new RoadStep("civilization.cities", Math.min(citiesWon, Math.max(citiesTotal, 1)), Math.max(citiesTotal, 1)),
+                    new RoadStep("civilization.size", Math.min(size, 2), 2)), cities);
         }
     }
 
