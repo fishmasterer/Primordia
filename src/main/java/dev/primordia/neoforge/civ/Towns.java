@@ -204,7 +204,7 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of());
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "");
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
@@ -217,7 +217,7 @@ public final class Towns {
                 for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
-                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth);
+                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings));
         }
         Net.send(p, msg);
     }
@@ -411,9 +411,27 @@ public final class Towns {
     }
 
     /** The town's size from its level, citizens, districts and landmarks (districts and landmarks come with buildings). */
+    /** One line on what the town's buildings do: districts, extra citizens, the Granary and cheer. */
+    static String cityLine(MinecraftServer server, Town town, int rings) {
+        var placed = TownSavedData.get(server).buildings(town.id());
+        if (placed.isEmpty()) return "No buildings yet. Take a Blueprint to plan the first House.";
+        List<String> parts = new ArrayList<>();
+        var districts = dev.primordia.core.civ.TownEffects.districts(placed);
+        if (!districts.isEmpty()) parts.add("Districts: " + String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList()));
+        int built = (int) placed.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count();
+        parts.add(built + " built, " + (placed.size() - built) + " going up");
+        int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
+        if (extra > 0) parts.add("+" + extra + " citizens");
+        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
+        int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
+        if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
+        return String.join(" · ", parts);
+    }
+
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
-        return new dev.primordia.core.civ.CitySize.State(town.level(), citizens, 0, 0);
+        return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
+                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())), 0);
     }
 
     public static dev.primordia.core.civ.CitySize size(MinecraftServer server, Town town) {

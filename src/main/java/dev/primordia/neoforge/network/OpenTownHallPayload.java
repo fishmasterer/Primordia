@@ -25,7 +25,7 @@ import java.util.List;
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
-                                  List<Good> goods, int level, String size, String nextSize, List<Check> growth)
+                                  List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city)
         implements CustomPacketPayload {
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
@@ -65,6 +65,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         b.writeUtf(m.size);
         b.writeUtf(m.nextSize);
         writeChecks(b, m.growth);
+        b.writeUtf(m.city);
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -97,7 +98,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         int level = b.readVarInt();
         String size = b.readUtf(), nextSize = b.readUtf();
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, readChecks(b));
+                level, size, nextSize, readChecks(b), b.readUtf());
     }
 
     @Override

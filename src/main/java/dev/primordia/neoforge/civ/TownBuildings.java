@@ -59,21 +59,35 @@ public final class TownBuildings {
      * Where the holder's town plan is: the Hall and how many plot rings its size reaches. Written by the server while
      * the leader holds it, so the client can snap the ghost to plots without asking.
      */
-    public record Plan(BlockPos hall, int rings, List<Long> taken) {
+    public record Plan(BlockPos hall, int rings, List<Long> taken, List<String> kinds) {
         public static final com.mojang.serialization.Codec<Plan> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("hall").forGetter(Plan::hall),
                 com.mojang.serialization.Codec.INT.fieldOf("rings").forGetter(Plan::rings),
-                com.mojang.serialization.Codec.LONG.listOf().fieldOf("taken").forGetter(Plan::taken)
+                com.mojang.serialization.Codec.LONG.listOf().fieldOf("taken").forGetter(Plan::taken),
+                com.mojang.serialization.Codec.STRING.listOf().optionalFieldOf("kinds", List.of()).forGetter(Plan::kinds)
         ).apply(i, Plan::new));
         public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Plan> STREAM = net.minecraft.network.codec.StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Plan::hall,
                 net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Plan::rings,
                 net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::taken,
+                net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::kinds,
                 Plan::new);
 
         /** Whether a plot already has a building. */
         public boolean isTaken(CityPlan.Plot p) {
             return taken.contains(key(p));
+        }
+
+        /** The buildings in the order placed, for the links shown on the ghost. */
+        public List<TownBuilding.Placed> placed() {
+            List<TownBuilding.Placed> out = new java.util.ArrayList<>();
+            for (int i = 0; i < taken.size() && i < kinds.size(); i++) {
+                long k = taken.get(i);
+                CityPlan.Plot plot = new CityPlan.Plot(CityPlan.Quarter.values()[(int) (k >> 16)], (int) (k >> 8) & 0xFF, (int) k & 0xFF);
+                int at = i;
+                TownBuilding.byId(kinds.get(i)).ifPresent(kind -> out.add(new TownBuilding.Placed(kind, plot, new UUID(0, at), true)));
+            }
+            return out;
         }
     }
 
@@ -90,6 +104,7 @@ public final class TownBuildings {
             if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(TOWN_BLUEPRINT.get());
         });
         WorldClock.every(100, TownBuildings::checkFinished);
+        WorldClock.every(100, TownStreetLayer::lay);
     }
 
     /** A plot as one number, for the item's taken list. */
@@ -107,8 +122,10 @@ public final class TownBuildings {
         Optional<Town> town = Towns.ledBy(p);
         if (town.isEmpty()) return Optional.empty();
         Town t = town.get();
-        List<Long> taken = TownSavedData.get(p.server).buildings(t.id()).stream().map(b -> key(b.plot())).toList();
-        return Optional.of(new Plan(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), Towns.size(p.server, t).rings, taken));
+        var built = TownSavedData.get(p.server).buildings(t.id());
+        List<Long> taken = built.stream().map(b -> key(b.plot())).toList();
+        List<String> kinds = built.stream().map(b -> b.kind().id).toList();
+        return Optional.of(new Plan(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), Towns.size(p.server, t).rings, taken, kinds));
     }
 
     /** The plot at a block, relative to a Hall, for a grid of {@code rings} rings. */

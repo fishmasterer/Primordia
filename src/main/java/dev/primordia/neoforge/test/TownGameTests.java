@@ -239,4 +239,46 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_effects")
+    public static void finishedBuildingsRaiseTheCapsAndStreetsAreLaid(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        Town town = Towns.found(p, hall, "Capford").orElseThrow();
+        var data = TownSavedData.get(p.server);
+        var server = p.server;
+        int food = dev.primordia.neoforge.tribe.Tribes.foodCap(server, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow());
+
+        var plotA = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 0, 0);
+        var plotB = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
+        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plotA, UUID.randomUUID(), false));
+        helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id()) == dev.primordia.core.tribe.TribeRules.MAX_MEMBERS, "A house going up adds nothing");
+        var house = data.buildings(tribe.id()).get(0);
+        data.putBuilding(tribe.id(), house.finished());
+        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plotB, UUID.randomUUID(), true));
+        int max = dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id());
+        helper.assertTrue(max == dev.primordia.core.tribe.TribeRules.MAX_MEMBERS + 4, "A finished house adds 4 to the ceiling");
+        Tribe t = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(t.cap(max) == t.cap(dev.primordia.core.tribe.TribeRules.MAX_MEMBERS) + 4, "The population cap is 4 higher");
+        helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.foodCap(server, t) == 2 * food, "The granary doubles the food store");
+        helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.storeFood(server, tribe.id(), 3 * food) == 2 * food - t.food(), "Food fills to the doubled cap");
+        helper.assertTrue(Towns.sizeState(server, town).districts() == 1, "One district named and built");
+
+        BlockPos street = HALL.offset(5, -1, 0);
+        helper.setBlock(street, Blocks.GRASS_BLOCK);
+        helper.setBlock(street.above(), Blocks.SHORT_GRASS);
+        BlockPos planks = HALL.offset(5, -1, 1);
+        helper.setBlock(planks, Blocks.OAK_PLANKS);
+        for (int y = 1; y < 8; y++) { helper.setBlock(street.above(y + 1), Blocks.AIR); helper.setBlock(planks.above(y), Blocks.AIR); }
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, max));
+        dev.primordia.neoforge.civ.TownStreetLayer.layFor(server, town, 400);
+        helper.assertBlockPresent(Blocks.DIRT_PATH, street);
+        helper.assertBlockPresent(Blocks.AIR, street.above());
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, planks);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }

@@ -62,7 +62,7 @@ public final class TribeHud {
         var raid = RivalRaids.view(p.server, t.id());
         String raidLine = !raid.incoming() ? "" : "Raid! The " + raid.rival() + " come from the " + compass(raid.bearing())
                 + (raid.secondsLeft() > 0 ? " in " + raid.secondsLeft() + "s" : "");
-        return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers()), t.food(), t.foodCap(), t.starving(), strip,
+        return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers(p.server, t.id())), t.food(), Tribes.foodCap(p.server, t), t.starving(), strip,
                 TribeRoles.order(p.server, t.id()).id(), raidLine, town ? goods(p, t) : List.of());
     }
 

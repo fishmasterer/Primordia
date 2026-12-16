@@ -106,6 +106,17 @@ public final class Tribes {
         return TribeRules.MAX_MEMBERS;
     }
 
+    /** The tribe's member ceiling with its town's finished Houses. */
+    public static int maxMembers(MinecraftServer server, UUID tribeId) {
+        return TribeRules.MAX_MEMBERS + dev.primordia.core.civ.TownEffects.extraCitizens(
+                dev.primordia.neoforge.civ.TownSavedData.get(server).buildings(tribeId));
+    }
+
+    /** The food store's cap with the town's Granary. */
+    public static int foodCap(MinecraftServer server, Tribe t) {
+        return dev.primordia.core.civ.TownEffects.foodCap(t.foodCap(), dev.primordia.neoforge.civ.TownSavedData.get(server).buildings(t.id()));
+    }
+
     public static Optional<Tribe> ledBy(ServerPlayer p) {
         return TribeSavedData.get(p.server).ledBy(p.getUUID());
     }
@@ -356,9 +367,9 @@ public final class Tribes {
         for (Tribe t : data.all()) {
             ServerLevel level = levelOf(server, t);
             if (level == null || !level.isLoaded(totemPos(t)) || !totemStands(level, t)) continue;
-            if (!t.freeHatchDue(level.getGameTime(), maxMembers()) || t.copy().body() == null) continue;
+            if (!t.freeHatchDue(level.getGameTime(), maxMembers(server, t.id())) || t.copy().body() == null) continue;
             CreatureEntity kin = spawnKin(level, t);
-            if (kin != null) data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers()));
+            if (kin != null) data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
         }
     }
 
@@ -468,7 +479,7 @@ public final class Tribes {
 
     /** Food points the tribe's store still has room for. */
     public static int foodRoom(MinecraftServer server, UUID tribeId) {
-        return TribeSavedData.get(server).get(tribeId).map(t -> t.foodCap() - t.food()).orElse(0);
+        return TribeSavedData.get(server).get(tribeId).map(t -> foodCap(server, t) - t.food()).orElse(0);
     }
 
     /**
@@ -508,7 +519,7 @@ public final class Tribes {
         TribeSavedData data = TribeSavedData.get(server);
         Optional<Tribe> t = data.get(tribeId);
         if (t.isEmpty()) return 0;
-        Tribe.Stored s = t.get().storeFood(points);
+        Tribe.Stored s = t.get().storeFood(points, foodCap(server, t.get()));
         if (s.accepted() > 0) data.put(s.tribe());
         return s.accepted();
     }
@@ -555,7 +566,7 @@ public final class Tribes {
             boolean chief = t.chief().equals(p.getUUID());
             boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
             String refusal = !chief ? "Only the chief can hatch kin."
-                    : t.paidHatchRefusal(evo.dna(), maxMembers(), hearthbound).map(Tribes::hatchRefusal).orElse("");
+                    : t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound).map(Tribes::hatchRefusal).orElse("");
             List<dev.primordia.neoforge.network.OpenTotemPayload.Member> members = new ArrayList<>();
             for (TribeMember m : t.members()) {
                 var e = level.getEntity(m.id());
@@ -565,7 +576,7 @@ public final class Tribes {
             }
             StageGoals.Style s = t.copy().effectiveStyle();
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
-                    evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers()), t.food(), t.foodCap(), t.starving(),
+                    evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
                     chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE);
         }
@@ -724,7 +735,7 @@ public final class Tribes {
         Tribe t = found.get();
         boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
         EvolutionData evo = Evolution.get(p);
-        Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(), hearthbound);
+        Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound);
         ServerLevel level = levelOf(p.server, t);
         if (r.isPresent() || level == null || t.copy().body() == null) {
             r.ifPresent(x -> p.sendSystemMessage(Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
@@ -733,7 +744,7 @@ public final class Tribes {
         CreatureEntity kin = spawnKin(level, t);
         if (kin == null) return false;
         Evolution.set(p, evo.withDna(evo.dna() - TribeRules.HATCH_DNA));
-        data.put(t.hatchPaid(kin.getUUID(), maxMembers(), hearthbound));
+        data.put(t.hatchPaid(kin.getUUID(), maxMembers(p.server, t.id()), hearthbound));
         return true;
     }
 
