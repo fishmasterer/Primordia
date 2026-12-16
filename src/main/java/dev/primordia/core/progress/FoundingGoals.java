@@ -1,0 +1,86 @@
+package dev.primordia.core.progress;
+
+import dev.primordia.core.progress.CreatureGoals.Goal;
+import dev.primordia.core.tribe.TribeRules;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The step from creature to tribe on the goal tracker: what to gather, craft and place once the creature stage is
+ * done, then the tribe's first goals once it is founded. Pure numbers, so the core tests can check them.
+ *
+ * <p>Spore shows the way to the next stage the whole time and, when it comes, offers it as a choice with a last chance
+ * to change the body (Spore wiki, "Creature Stage" and "Tribal Stage"). Primordia's Tribe is entered by an act (placing
+ * and using a Totem), so the tracker walks the player through that act one visible step at a time instead of leaving
+ * them at "Ready for the Tribe stage".
+ */
+public final class FoundingGoals {
+    private FoundingGoals() {}
+
+    /** The Totem recipe: 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (data/primordia/recipe/totem.json). */
+    public static final int LOGS = 3, BONE_BLOCKS = 2, FEATHERS = 2;
+
+    /**
+     * What the tracker needs to know about a player who has finished the creature stage.
+     *
+     * @param totemPlaced     they placed a Totem that is not founded yet
+     * @param affordableParts parts their DNA could buy at the Nest now (the "last changes" nudge)
+     */
+    public record Prep(boolean hasNest, int strippedLogs, int boneBlocks, int feathers, boolean hasCard,
+                       boolean hasTotem, boolean totemPlaced, int dna, int affordableParts) {}
+
+    public static List<Goal> goals(Prep p) {
+        List<Goal> out = new ArrayList<>();
+        if (!p.hasNest()) out.add(new Goal("Place a Nest: your tribe grows beside it", 0, 0));
+        if (p.totemPlaced()) {
+            out.add(new Goal("Use your Totem to found the tribe", 0, 0));
+        } else if (p.hasTotem()) {
+            out.add(new Goal("Place the Totem near your Nest", 0, 0));
+        } else {
+            boolean gathered = true;
+            if (p.strippedLogs() < LOGS) {
+                out.add(new Goal("Gather stripped logs for a Totem", p.strippedLogs(), LOGS));
+                gathered = false;
+            }
+            if (p.boneBlocks() < BONE_BLOCKS) {
+                out.add(new Goal("Gather bone blocks for a Totem", p.boneBlocks(), BONE_BLOCKS));
+                gathered = false;
+            }
+            if (p.feathers() < FEATHERS) {
+                out.add(new Goal("Gather feathers for a Totem", p.feathers(), FEATHERS));
+                gathered = false;
+            }
+            if (!p.hasCard()) {
+                out.add(new Goal("Make a Species Card (paper, ink sac)", 0, 0));
+                gathered = false;
+            }
+            if (gathered) out.add(new Goal("Craft a Totem", 0, 0));
+        }
+        if (p.dna() < TribeRules.FOUNDING_DNA) out.add(new Goal("Save DNA to found a tribe", p.dna(), TribeRules.FOUNDING_DNA));
+        if (p.affordableParts() > 0) out.add(new Goal("Last changes at the Nest: kin hatch with your body", 0, 0));
+        return cap(out);
+    }
+
+    /** Members the second and third rival tribes wait for (Tribe spec, "The goal: rival tribes"). */
+    public static final int RIVALS_AT = 8;
+    /** Days of upkeep the tracker asks the store to hold before it stops nagging. */
+    public static final int FOOD_DAYS = 2;
+
+    /** What the tracker needs to know about a chief's tribe. */
+    public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {}
+
+    public static List<Goal> tribeGoals(TribeState t) {
+        List<Goal> out = new ArrayList<>();
+        if (t.starving()) out.add(new Goal("Feed the Totem: hungry kin will leave", 0, 0));
+        if (t.freeHatchesLeft()) out.add(new Goal("Your first kin are hatching", t.kin(), TribeRules.FREE_KIN));
+        int want = Math.max(1, t.upkeepPerDay() * FOOD_DAYS);
+        if (!t.starving() && t.food() < want) out.add(new Goal("Stock the Totem with food", t.food(), want));
+        if (t.population() < RIVALS_AT) out.add(new Goal("Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
+        return cap(out);
+    }
+
+    private static List<Goal> cap(List<Goal> out) {
+        return out.size() > CreatureGoals.SHOWN ? List.copyOf(out.subList(0, CreatureGoals.SHOWN)) : out;
+    }
+}

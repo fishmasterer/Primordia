@@ -68,7 +68,8 @@ public final class LoopGoals {
     }
 
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
-        if (!inCreatureStage(p)) return List.of();
+        if (!inCreatureStage(p)) return FoundingSteps.tribeGoals(p);
+        if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return FoundingSteps.foundingGoals(p);
         return CreatureGoals.goals(snapshot(p));
     }
 
