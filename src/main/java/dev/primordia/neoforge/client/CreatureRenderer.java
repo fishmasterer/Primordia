@@ -120,6 +120,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             poseStack.translate(0, -mid, 0);
         }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) renderHeldItem(living, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && !c.tribeTool().isEmpty())
+            renderTribeTool(c, genome, rig, pose, motion, attack, poseStack, buffers, packedLight);
         // Rig +x is the creature's right, which is -x in Minecraft's frame: mirror. The render type has no
         // back-face culling, so the flipped winding is harmless.
         poseStack.scale(-1, 1, 1);
@@ -234,6 +236,49 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
                 net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, poseStack, buffers, entity.level(), light,
                 net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        poseStack.popPose();
+    }
+
+    /**
+     * A tribe member's role tool (design list, "Members"): the basket or pack sits on the back, the shield on the left
+     * flank, and the mallet or spear is held where the creature holds items, unless it already holds one.
+     */
+    static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
+                                CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, entity.tribeTool());
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
+        if (item == net.minecraft.world.item.Items.AIR) return;
+        var stack = new net.minecraft.world.item.ItemStack(item);
+        String tool = entity.tribeTool();
+        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear");
+        if (held && !entity.getMainHandItem().isEmpty()) return;
+        double r = genome.maxRadius();
+        poseStack.pushPose();
+        if (held) {
+            BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+            Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
+            poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
+            poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+            poseStack.mulPose(Axis.YP.rotationDegrees(180));
+            poseStack.scale(0.7f, 0.7f, 0.7f);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
+                    net.minecraft.world.item.ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, false, poseStack, buffers, entity.level(), light,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        } else if (tool.equals("tribe_shield")) {
+            poseStack.translate(r + 0.03, pose.bodyHeight(), 0);
+            poseStack.mulPose(Axis.YP.rotationDegrees(90));
+            poseStack.scale(0.6f, 0.6f, 0.6f);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
+                    net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, buffers, entity.level(), light,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        } else {
+            poseStack.translate(0, pose.bodyHeight() + r + 0.12, -r * 0.3);
+            poseStack.scale(0.55f, 0.55f, 0.55f);
+            net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(entity, stack,
+                    net.minecraft.world.item.ItemDisplayContext.FIXED, false, poseStack, buffers, entity.level(), light,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, entity.getId());
+        }
         poseStack.popPose();
     }
 

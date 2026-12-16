@@ -258,12 +258,13 @@ public final class TribeWorkGameTests {
 
         targets(helper, t, Roles.GUARD, 1);
         TribeRoles.recheck(server, t);
-        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "No guards before a Watch Post");
+        helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE) && kin.get(0).tribeTool().isEmpty(), "No guards, and no tools, before a Watch Post");
         double before = TribeRoles.skill(kin.get(0), Roles.GUARD);
         TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false)));
         TribeHuts.finish(server, t, new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, o.id(), false));
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GUARD) && kin.get(0).work.job() == Job.GUARD, "A finished Watch Post unlocks guards");
         helper.assertTrue(TribeRoles.skill(kin.get(0), Roles.GUARD) > before, "and its shields help them");
+        helper.assertTrue(kin.get(0).tribeTool().equals("tribe_shield"), "The guard carries the shield: " + kin.get(0).tribeTool());
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
         helper.assertTrue(now.finishedHuts() == 1 && TribeHuts.cards(server, t.id()).get(2).built() == 1, "Counted as built");
         cleanUp(helper, now);

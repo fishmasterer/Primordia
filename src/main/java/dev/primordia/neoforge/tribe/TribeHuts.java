@@ -95,6 +95,12 @@ public final class TribeHuts {
     public static final DeferredItem<HutStakeItem> HUT_STAKE = ITEMS.registerItem("hut_stake", HutStakeItem::new,
             new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
+    /** The role tools, visual only: drawn on members, never given to players (design list, "Tribal tools and items"). */
+    static {
+        for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack"))
+            ITEMS.registerSimpleItem(tool, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    }
+
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         COMPONENTS.register(modBus);

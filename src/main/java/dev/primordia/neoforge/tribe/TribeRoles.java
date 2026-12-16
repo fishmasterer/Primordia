@@ -235,8 +235,19 @@ public final class TribeRoles {
                 updated = updated.withRole(m.id(), role);
             }
             applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK ? role : Roles.IDLE, Tribes.totemPos(t));
+            loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
         }
         if (updated != t) TribeSavedData.get(server).put(updated);
+    }
+
+    /**
+     * The tool a member shows: its role's tool once a hut stocks it (Spore's tool huts). Companions keep their own look
+     * and carry only the hunter's spear or the guard's shield (design list, "Members").
+     */
+    public static String toolFor(String role, boolean kin, TribeWork w) {
+        if (!w.hasTool(role)) return "";
+        if (!kin && !role.equals(Roles.HUNTER) && !role.equals(Roles.GUARD)) return "";
+        return HutKind.toolOf(role);
     }
 
     /** The creature job behind a role: builders build plans, guards hold a post at the Totem, the rest use TribeGoals. */

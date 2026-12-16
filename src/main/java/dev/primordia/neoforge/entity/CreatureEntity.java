@@ -132,6 +132,9 @@ public class CreatureEntity extends TamableAnimal {
     /** True while winding up a strike at a player: readable on the client (particles, pose). */
     private static final EntityDataAccessor<Boolean> WINDUP =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
+    private static final EntityDataAccessor<String> TRIBE_TOOL =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
@@ -165,6 +168,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
         builder.define(WINDUP, false);
+        builder.define(TRIBE_TOOL, "");
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -177,6 +181,12 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
+
+    public String tribeTool() { return entityData.get(TRIBE_TOOL); }
+
+    public void setTribeTool(String tool) {
+        if (!tool.equals(tribeTool())) entityData.set(TRIBE_TOOL, tool);
+    }
 
     public int rapport() { return entityData.get(RAPPORT); }
 
@@ -534,6 +544,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
     }
@@ -544,6 +555,7 @@ public class CreatureEntity extends TamableAnimal {
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
         if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
