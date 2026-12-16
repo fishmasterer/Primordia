@@ -93,7 +93,7 @@ public final class CreatureGoals {
     public static List<Goal> goals(Snapshot s) {
         List<Goal> out = new ArrayList<>();
         if (StageGoals.complete(s.level(), s.apexDealt())) {
-            out.add(new Goal("Creature stage complete!", 0, 0));
+            out.add(new Goal("Ready for the Tribe stage", 0, 0));
             return out;
         }
         if (!s.hasNest()) out.add(new Goal("Place a Nest to call home", 0, 0));

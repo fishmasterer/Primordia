@@ -99,6 +99,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Genome result = new Genome(base.format(), base.id(), proposed.name(), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
                 proposed.paint(), base.generation() + 1, base.dnaSpent() + cost);
+        if (cost > 0) dev.primordia.neoforge.progress.DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.EVOLVE);
         return new Validated(new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : "Body updated.", cost), result);
     }
 

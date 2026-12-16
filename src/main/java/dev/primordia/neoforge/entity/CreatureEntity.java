@@ -248,7 +248,8 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Pack size allowed by your evolution level, never above the server's cap. */
     public static int packLimit(ServerPlayer player) {
-        int byLevel = dev.primordia.core.progress.DnaRewards.packSlots(dev.primordia.neoforge.data.Evolution.get(player).level());
+        int byLevel = dev.primordia.core.progress.DnaRewards.packSlots(dev.primordia.neoforge.data.Evolution.get(player).level())
+                + dev.primordia.core.progress.Instincts.bonusPackSlots(dev.primordia.neoforge.progress.LoopGoals.bondedCount(player));
         return Math.min(byLevel, dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.MAX_PACK));
     }
 
@@ -275,6 +276,13 @@ public class CreatureEntity extends TamableAnimal {
         if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
+        else if (level().dimensionType().hasSkyLight() && level().isNight()) {
+            // Predators are bolder at night: further on wary or hostile players, and close up on neutral ones.
+            range = band == dev.primordia.core.social.Reputation.Band.NEUTRAL
+                    ? (dev.primordia.core.progress.Instincts.feared(dev.primordia.neoforge.progress.LoopGoals.bondedCount(p)) ? 0
+                            : dev.primordia.core.progress.Instincts.NIGHT_NEUTRAL_RANGE)
+                    : range * dev.primordia.core.progress.Instincts.NIGHT_RANGE;
+        }
         return range > 0 && distanceTo(p) < range;
     }
 

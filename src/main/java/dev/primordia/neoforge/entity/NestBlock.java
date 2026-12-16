@@ -98,6 +98,7 @@ public class NestBlock extends BaseEntityBlock {
             return ItemInteractionResult.CONSUME;
         }
         stack.consume(1, sp);
+        dev.primordia.neoforge.progress.DailyInstincts.record(sp, dev.primordia.core.progress.Instincts.Kind.FEED_NEST);
         level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.6f, 1.2f);
         sp.displayClientMessage(Component.literal("Nest food: " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY), true);
         return ItemInteractionResult.CONSUME;
