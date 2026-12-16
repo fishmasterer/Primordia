@@ -69,7 +69,8 @@ public final class Journals {
         return JournalPages.snapshot(get(p), d.lifetimeDna(), dev.primordia.neoforge.faction.Relations.speciesStandings(p), PartDataLoader.INSTANCE.all().values(), d.unlockedParts())
                 .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p))
                 .withGoal(goalPlace(p))
-                .withRoad(road(p));
+                .withRoad(road(p))
+                .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p));
     }
 
     /** Where the Goal Scent would lead now, for the You page's compass (only in the Creature stage, where the scent works). */

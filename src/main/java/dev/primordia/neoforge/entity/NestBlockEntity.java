@@ -38,6 +38,8 @@ public class NestBlockEntity extends BlockEntity {
     /** Extra herd room earned by founding this Nest on a migration. */
     private int extraHerd;
     private final ListTag herd = new ListTag();
+    /** Creatures told to live around this Nest (the whistle's Nest order). They roam outside, unlike the herd. */
+    private final java.util.Map<UUID, String> residents = new java.util.LinkedHashMap<>();
 
     public NestBlockEntity(BlockPos pos, BlockState state) {
         super(Primordia.NEST_ENTITY.get(), pos, state);
@@ -103,6 +105,40 @@ public class NestBlockEntity extends BlockEntity {
     public void addHerdCapacity(int extra) {
         extraHerd += Math.max(0, extra);
         setChanged();
+    }
+
+    public int residentCount() { return residents.size(); }
+
+    /** How many creatures can live around this Nest: as many as can wait inside it. */
+    public int residentCapacity() { return herdCapacity(); }
+
+    public boolean hasResident(UUID id) { return residents.containsKey(id); }
+
+    /** Names of the creatures living here, in the order they came. */
+    public java.util.List<String> residentNames() { return java.util.List.copyOf(residents.values()); }
+
+    /** Lets a creature live here. False if there's no room (a creature already living here always fits). */
+    public boolean addResident(UUID id, String name) {
+        if (!residents.containsKey(id) && residents.size() >= residentCapacity()) return false;
+        if (!name.equals(residents.put(id, name))) setChanged();
+        return true;
+    }
+
+    /** Keeps the journal's list of Nests current (see NestLedger). */
+    @Override
+    public void setChanged() {
+        super.setChanged();
+        if (level != null && !level.isClientSide) dev.primordia.neoforge.nest.NestLedger.record(this);
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !level.isClientSide) dev.primordia.neoforge.nest.NestLedger.record(this);
+    }
+
+    public void removeResident(UUID id) {
+        if (residents.remove(id) != null) setChanged();
     }
 
     /** Sends a creature to wait here. False if the herd is full. */
@@ -175,6 +211,14 @@ public class NestBlockEntity extends BlockEntity {
         tag.putInt("Food", food);
         tag.putInt("ExtraHerd", extraHerd);
         tag.put("Herd", herd.copy());
+        ListTag ids = new ListTag();
+        ListTag names = new ListTag();
+        residents.forEach((id, name) -> {
+            ids.add(net.minecraft.nbt.NbtUtils.createUUID(id));
+            names.add(net.minecraft.nbt.StringTag.valueOf(name));
+        });
+        tag.put("Residents", ids);
+        tag.put("ResidentNames", names);
     }
 
     @Override
@@ -186,5 +230,8 @@ public class NestBlockEntity extends BlockEntity {
         extraHerd = tag.getInt("ExtraHerd");
         herd.clear();
         herd.addAll(tag.getList("Herd", Tag.TAG_COMPOUND));
+        residents.clear();
+        ListTag ids = tag.getList("Residents", Tag.TAG_INT_ARRAY), names = tag.getList("ResidentNames", Tag.TAG_STRING);
+        for (int i = 0; i < ids.size(); i++) residents.put(net.minecraft.nbt.NbtUtils.loadUUID(ids.get(i)), i < names.size() ? names.getString(i) : "");
     }
 }

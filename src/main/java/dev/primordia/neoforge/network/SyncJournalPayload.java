@@ -73,6 +73,13 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeVarInt(st.have());
             b.writeVarInt(st.need());
         });
+        buf.writeCollection(s.nests(), (b, nr) -> {
+            b.writeUtf(nr.dimension());
+            for (int i : new int[]{nr.x(), nr.y(), nr.z()}) b.writeInt(i);
+            b.writeBoolean(nr.home());
+            for (int i : new int[]{nr.food(), nr.foodCapacity(), nr.waiting(), nr.waitCapacity(), nr.residentCapacity()}) b.writeVarInt(i);
+            b.writeCollection(nr.residents(), (bb, n) -> bb.writeUtf(n));
+        });
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -95,8 +102,16 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         String stageId = buf.readUtf(), next = buf.readUtf(), tribe = buf.readUtf();
         int members = buf.readVarInt();
         var steps = buf.readList(b -> new JournalPages.RoadStep(b.readUtf(), b.readVarInt(), b.readVarInt()));
+
+        var nests = buf.readList(b -> {
+            String dim = b.readUtf();
+            int x = b.readInt(), y = b.readInt(), z = b.readInt();
+            boolean home = b.readBoolean();
+            int food = b.readVarInt(), foodCap = b.readVarInt(), waiting = b.readVarInt(), waitCap = b.readVarInt(), resCap = b.readVarInt();
+            return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
+        });
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
-                new JournalPages.StageRoad(stageId, next, tribe, members, steps));
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests);
     }
 
     @Override

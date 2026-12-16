@@ -62,7 +62,8 @@ public class CallHornItem extends Item {
         }
         int answered = 0;
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(PACK_RANGE),
-                c -> c.isAlive() && c.isTame() && !c.isDowned() && c.groupOwner().isEmpty() && Teams.allied(c, p))) {
+                c -> c.isAlive() && c.isTame() && !c.isDowned() && c.groupOwner().isEmpty() && Teams.allied(c, p)
+                        && c.order().inPack())) { // creatures living at a Nest keep guarding it
             if (c.isOwnedBy(p)) c.setOrder(Order.FOLLOW);
             c.getNavigation().moveTo(p, 1.3);
             answered++;

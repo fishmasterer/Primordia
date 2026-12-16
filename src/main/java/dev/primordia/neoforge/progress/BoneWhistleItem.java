@@ -22,7 +22,8 @@ import java.util.List;
 
 /**
  * Gives orders to your creatures. Right-click in the air: every creature of yours within 24 blocks switches to
- * the next order (follow, stay, hunt). Right-click a creature: only that one switches.
+ * the next order (follow, stay, hunt). Right-click a creature: only that one switches, and its cycle also has
+ * "live at the Nest" (see {@link dev.primordia.neoforge.entity.NestKeeping}), so you choose who stays home.
  */
 public class BoneWhistleItem extends Item {
     public static final double RANGE = 24;
@@ -42,15 +43,17 @@ public class BoneWhistleItem extends Item {
                     new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned()
                             // Your pack only: tribe members take the tribe order (sneak-use) instead. A Stay meant for
                             // the pack froze every builder in the village (0.16.0 playtest).
-                            && c.groupOwner().isEmpty());
+                            && c.groupOwner().isEmpty()
+                            // Creatures living at your Nest are only called back one at a time, by clicking them.
+                            && c.order().inPack());
             if (mine.isEmpty()) {
                 sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
             } else {
                 // Everyone switches to the order after the nearest creature's, so a mixed group gets in step.
                 CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
-                Order next = nearest.order().next();
+                Order next = nearest.order().groupNext();
                 mine.forEach(c -> c.setOrder(next));
-                announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next);
+                announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next, "");
             }
             player.getCooldowns().addCooldown(this, 10);
         }
@@ -86,28 +89,59 @@ public class BoneWhistleItem extends Item {
             sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
                     0.8f, 0.8f + job.ordinal() * 0.2f);
         } else if (player instanceof ServerPlayer sp) {
-            Order next = c.order().next();
-            c.setOrder(next);
-            announce(sp, c.getName().getString(), next);
+            whistleAt(sp, c);
         }
         return InteractionResult.sidedSuccess(player.level().isClientSide);
     }
 
-    private static void announce(ServerPlayer sp, String who, Order o) {
+    /** One creature's next order: follow, stay, hunt, then live at your Nest, then back to following you. */
+    public static void whistleAt(ServerPlayer sp, CreatureEntity c) {
+        String name = c.getName().getString();
+        if (c.order() == Order.NEST) {
+            // Back into the pack, if there's a slot for it.
+            int max = CreatureEntity.packLimit(sp);
+            if (CreatureEntity.packSize(sp) >= max) {
+                sp.displayClientMessage(Component.literal("Your pack is full (" + max + "), so " + name + " stays at the Nest.")
+                        .withStyle(ChatFormatting.GRAY), true);
+                return;
+            }
+            c.setOrder(Order.FOLLOW);
+            announce(sp, name, Order.FOLLOW, "");
+            return;
+        }
+        Order next = c.order().next();
+        if (next == Order.NEST) {
+            String why = dev.primordia.neoforge.entity.NestKeeping.send(sp, c);
+            if (why != null) { // no Nest to go to: the cycle carries on to following
+                c.setOrder(Order.FOLLOW);
+                announce(sp, name, Order.FOLLOW, " (can't live at the Nest: " + why + ")");
+                return;
+            }
+        } else c.setOrder(next);
+        announce(sp, name, next, "");
+    }
+
+    private static void announce(ServerPlayer sp, String who, Order o, String note) {
         String what = switch (o) {
             case FOLLOW -> "follow you";
             case STAY -> "stay here";
             case HUNT -> "hunt hostile mobs";
+            case NEST -> "live at your Nest and guard it";
         };
-        sp.displayClientMessage(Component.literal(who + ": " + what).withStyle(ChatFormatting.GOLD), true);
+        sp.displayClientMessage(Component.literal(who + ": " + what + note).withStyle(ChatFormatting.GOLD), true);
         sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS,
-                0.8f, o == Order.FOLLOW ? 1.0f : o == Order.STAY ? 0.7f : 1.4f);
+                0.8f, switch (o) {
+                    case FOLLOW -> 1.0f;
+                    case STAY -> 0.7f;
+                    case HUNT -> 1.4f;
+                    case NEST -> 0.55f;
+                });
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.literal("Right-click: switch your creatures' order").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Follow → Stay → Hunt").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.literal("Follow → Stay → Hunt (one creature: → Live at your Nest)").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Work → Rally → Defend (Rally: the whole tribe follows you)").withStyle(ChatFormatting.DARK_GRAY));
