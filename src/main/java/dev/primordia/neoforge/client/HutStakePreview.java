@@ -143,6 +143,16 @@ public final class HutStakePreview {
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, (bp.map(Blueprint::sizeY).orElse(3)) + 0.8, 0),
                 ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.wealth > 0 ? ", " + kind.wealth + " wealth" : "")
                         : plan.isTaken(plot.get()) ? "This plot is built on" : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
+        if (!ok) return;
+        var placed = plan.placed();
+        double y = (bp.map(Blueprint::sizeY).orElse(3)) + 0.5;
+        String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).displayName + " district";
+        label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
+        for (var link : dev.primordia.core.civ.TownEffects.links(placed, plot.get(), kind, plan.rings())) {
+            y -= 0.3;
+            label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), (link.cheer() > 0 ? "+" : "") + link.cheer() + " cheer: " + link.text(),
+                    link.cheer() > 0 ? 0xFF8CE08C : 0xFFFF8060);
+        }
     }
 
     /**

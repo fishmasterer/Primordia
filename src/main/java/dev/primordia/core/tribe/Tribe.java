@@ -90,7 +90,12 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
     public record Stored(Tribe tribe, int accepted) {}
 
     public Stored storeFood(int points) {
-        int take = Math.max(0, Math.min(points, foodCap() - food));
+        return storeFood(points, foodCap());
+    }
+
+    /** As {@link #storeFood(int)}, under a cap a town's Granary raised. */
+    public Stored storeFood(int points, int cap) {
+        int take = Math.max(0, Math.min(points, cap - food));
         return new Stored(with(food + take, members, freeHatched, nextFreeHatch, starvingDays), take);
     }
 

@@ -17,6 +17,8 @@ public final class CivTests {
         citySizes();
         cityPlan();
         townBuildings();
+        townEffects();
+        townStreets();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -165,6 +167,52 @@ public final class CivTests {
                 dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 29, 0).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT
                         && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.MARKET, plot, 2, none, 99, 9).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT);
         check("finishing keeps the plot and order", taken.get(0).finished().done() && taken.get(0).finished().plot().equals(plot.get()));
+    }
+
+    static void townEffects() {
+        dev.primordia.core.civ.CityPlan.Plot a = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 0, 0);
+        dev.primordia.core.civ.CityPlan.Plot b = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
+        dev.primordia.core.civ.CityPlan.Plot c = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST, 0, 0);
+        var house = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, a, java.util.UUID.randomUUID(), true);
+        var granaryUp = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, c, java.util.UUID.randomUUID(), false);
+        var list = java.util.List.of(house, granaryUp);
+        check("a finished house adds 4 citizens", dev.primordia.core.civ.TownEffects.extraCitizens(list) == 4);
+        check("a granary still going up does nothing", dev.primordia.core.civ.TownEffects.foodCap(300, list) == 300);
+        check("a finished granary doubles the food store", dev.primordia.core.civ.TownEffects.foodCap(300, java.util.List.of(house, granaryUp.finished())) == 600);
+        check("the first building names its quarter",
+                dev.primordia.core.civ.TownEffects.districts(list).get(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST) == dev.primordia.core.civ.TownBuilding.District.HEARTH
+                        && dev.primordia.core.civ.TownEffects.districts(list).size() == 2);
+        check("only districts with a finished building count for the size gate", dev.primordia.core.civ.TownEffects.namedDistricts(list) == 1);
+        var temple = dev.primordia.core.civ.TownEffects.links(list, b, dev.primordia.core.civ.TownBuilding.TEMPLE, 2);
+        check("a temple next to a home: +1 cheer", temple.size() == 1 && temple.get(0).cheer() == 1);
+        var noisy = dev.primordia.core.civ.TownEffects.links(java.util.List.of(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, a, java.util.UUID.randomUUID(), true)),
+                b, dev.primordia.core.civ.TownBuilding.HOUSE, 2);
+        check("a home next to the Workshop, in the Works district: -2", noisy.stream().mapToInt(dev.primordia.core.civ.TownEffects.Link::cheer).sum() == -2);
+        var withTemple = java.util.List.of(house, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.TEMPLE, b, java.util.UUID.randomUUID(), true));
+        check("cheer sums the finished buildings' links", dev.primordia.core.civ.TownEffects.cheer(withTemple, 2) == 1);
+        check("the tribe's cap is unchanged without houses", dev.primordia.core.tribe.TribeRules.populationCap(2, 14) == 14
+                && dev.primordia.core.tribe.TribeRules.populationCap(0, 14) == 6);
+        check("houses lift the cap above 14, on top of the dens", dev.primordia.core.tribe.TribeRules.populationCap(2, 22) == 22
+                && dev.primordia.core.tribe.TribeRules.populationCap(1, 18) == 14);
+        check("a lower max still clamps", dev.primordia.core.tribe.TribeRules.populationCap(2, 8) == 8);
+    }
+
+    static void townStreets() {
+        var cells = dev.primordia.core.civ.TownStreets.cells(2);
+        check("streets start next to the plaza", Math.max(Math.abs(cells.get(0)[0]), Math.abs(cells.get(0)[1])) == dev.primordia.core.civ.CityPlan.PLAZA + 1);
+        boolean allRoads = true;
+        for (int[] c : cells) {
+            var part = dev.primordia.core.civ.CityPlan.partAt(c[0], c[1], 2);
+            allRoads &= part == dev.primordia.core.civ.CityPlan.Part.AVENUE || part == dev.primordia.core.civ.CityPlan.Part.STREET;
+        }
+        check("only avenues and streets are laid", allRoads && !cells.isEmpty());
+        check("a city has more street than a village", dev.primordia.core.civ.TownStreets.cells(4).size() > cells.size());
+        check("dirt, gravel, stone", dev.primordia.core.civ.TownStreets.block(dev.primordia.core.civ.TownStreets.tier(dev.primordia.core.civ.CitySize.VILLAGE)).equals("minecraft:dirt_path")
+                && dev.primordia.core.civ.TownStreets.block(dev.primordia.core.civ.TownStreets.tier(dev.primordia.core.civ.CitySize.CITY)).equals("minecraft:stone_bricks"));
+        check("grass becomes a street", dev.primordia.core.civ.TownStreets.replaces("minecraft:grass_block", 0));
+        check("a path is upgraded, never downgraded", dev.primordia.core.civ.TownStreets.replaces("minecraft:dirt_path", 1)
+                && !dev.primordia.core.civ.TownStreets.replaces("minecraft:gravel", 0));
+        check("a player's planks are left alone", !dev.primordia.core.civ.TownStreets.replaces("minecraft:oak_planks", 2));
     }
 
     static void check(String name, boolean ok) {

@@ -160,7 +160,7 @@ public final class TribeRoles {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
-        data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers())));
+        data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
         return true;
     }
 

@@ -84,9 +84,13 @@ public final class TribeRules {
         return out;
     }
 
-    /** Population cap for this many finished Dens, never above {@code maxMembers}. */
+    /**
+     * Population cap for this many finished Dens, never above {@code maxMembers}. A {@code maxMembers} over
+     * {@link #MAX_MEMBERS} is the town's Houses: that extra is added on top of the Dens' cap.
+     */
     public static int populationCap(int dens, int maxMembers) {
-        return Math.min(BASE_POPULATION + POPULATION_PER_DEN * Math.max(0, Math.min(dens, MAX_DENS)), maxMembers);
+        int dened = Math.min(BASE_POPULATION + POPULATION_PER_DEN * Math.max(0, Math.min(dens, MAX_DENS)), Math.min(maxMembers, MAX_MEMBERS));
+        return dened + Math.max(0, maxMembers - MAX_MEMBERS);
     }
 
     public static int populationCap(int dens) {

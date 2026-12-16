@@ -246,7 +246,7 @@ public final class RivalCamps {
         Optional<Tribe> found = TribeSavedData.get(server).get(r.tribe());
         if (found.isEmpty()) return 0;
         Tribe t = found.get();
-        int room = r.survivorsJoining(t.cap(Tribes.maxMembers()) - t.population());
+        int room = r.survivorsJoining(t.cap(Tribes.maxMembers(server, t.id())) - t.population());
         int joined = 0;
         for (UUID id : List.copyOf(shown.getOrDefault(r.id(), List.of()))) {
             if (joined >= room) break;
@@ -258,7 +258,7 @@ public final class RivalCamps {
             c.setTarget(null);
             c.tame(chief);
             Ownership.assign(c, Owner.settlement(t.id()));
-            t = t.join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers());
+            t = t.join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers(server, t.id()));
             ours.remove(id);
             joined++;
         }
