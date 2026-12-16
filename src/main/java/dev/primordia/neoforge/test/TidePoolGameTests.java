@@ -201,8 +201,11 @@ public final class TidePoolGameTests {
         ServerPlayer p = spawnling(helper);
         var cod = helper.spawn(net.minecraft.world.entity.EntityType.COD, new BlockPos(3, 1, 3));
         cod.hurt(helper.getLevel().damageSources().magic(), 1);
+        long hurtMeat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, cod.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
+        helper.assertTrue(hurtMeat == 0, "Hurting a cod sheds no meat (no hit-and-release farming): " + hurtMeat);
+        cod.hurt(helper.getLevel().damageSources().magic(), 100);
         long meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, cod.getBoundingBox().inflate(3), DriftMorsel::isMeat).size();
-        helper.assertTrue(meat >= 1, "A hurt cod sheds meat near a Spawnling: " + meat);
+        helper.assertTrue(meat >= 1, "A killed cod leaves meat near a Spawnling: " + meat);
         helper.succeed();
     }
 
@@ -287,7 +290,9 @@ public final class TidePoolGameTests {
         helper.runAfterDelay(80, () -> {
             float before = p.getHealth();
             p.hurt(p.damageSources().mobAttack(puffer), 2);
-            helper.assertTrue(before - p.getHealth() == 4, "A sting hurts double: " + (before - p.getHealth()));
+            float expected = Math.min(4, p.getMaxHealth() * 0.4f);
+            helper.assertTrue(Math.abs(before - p.getHealth() - expected) < 0.01,
+                    "A sting hurts double, capped at 40% of health: " + (before - p.getHealth()));
             helper.succeed();
         });
     }
@@ -352,6 +357,26 @@ public final class TidePoolGameTests {
         helper.assertTrue(Stages.allows(p, Feature.LAND_EDITOR) && Stages.allows(p, Feature.PACK), "Land systems open up");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "At least full Spawnling size");
         helper.assertTrue(p.getArmorValue() >= 0 && p.getMaxHealth() > TidePool.health(5) - 1, "Land stats apply");
+        helper.succeed();
+    }
+
+    /** A Spawnling can't bite land creatures (no risk-free part farming), and full grown, food pays no DNA. */
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void spawnlingsCantFarmLandOrFullSize(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        var land = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        land.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        land.setNoAi(true);
+        float hp = land.getHealth();
+        land.hurt(helper.getLevel().damageSources().playerAttack(p), 2);
+        helper.assertTrue(land.getHealth() == hp, "A Spawnling's bite does nothing to a land creature");
+        var d = TidePool.data(p);
+        TidePool.set(p, d.withGrowth(dev.primordia.core.tidepool.TidePoolRules.fullGrowth()));
+        int before = dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna();
+        DriftFood.eat(p, false);
+        DriftFood.eat(p, true);
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna() == before, "Full grown, Drift Food pays no DNA");
         helper.succeed();
     }
 }

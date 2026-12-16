@@ -659,7 +659,8 @@ public final class CreatureGameTests {
         helper.setBlock(new BlockPos(3, 1, 2), Primordia.NEST.get());
         var ok = SaveGenomePayload.applySelfEdit(p, withLeg);
         helper.assertTrue(ok.ok(), "Edit at the Nest should work: " + ok.message());
-        helper.assertTrue(Evolution.get(p).dna() == 500 - ok.cost(), "DNA should be charged");
+        int dna = Evolution.get(p).dna(); // an "Evolve" Daily Instinct may pay a little back
+        helper.assertTrue(dna == 500 - ok.cost() || dna == 500 - ok.cost() + dev.primordia.core.progress.Instincts.INSTINCT_DNA, "DNA should be charged: " + dna);
         helper.assertTrue(dev.primordia.neoforge.form.Forms.abilities(p).contains("primordia:sprint"), "Fast legs should give sprint");
         Genome now = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
         int mouth = -1;
