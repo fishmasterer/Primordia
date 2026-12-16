@@ -137,4 +137,78 @@ public final class GoodsGameTests {
         helper.assertBlockPresent(Blocks.AIR, AT);
         helper.succeed();
     }
+
+    // ---- co-op pack keeping (Feeding Trough, Scent Post, Call Horn) ---------------------------------------
+
+    private static void clear(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+    }
+
+    private static dev.primordia.neoforge.entity.CreatureEntity petOf(GameTestHelper helper, ServerPlayer owner) {
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        c.tame(owner);
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner.getUUID()));
+        return c;
+    }
+
+    /** A hurt pack creature eats from its keeper's trough and heals; a stranger's creature doesn't. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void feedingTroughFeedsTheKeepersPack(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer keeper = player(helper), stranger = player(helper);
+        helper.setBlock(AT, Goods.FEEDING_TROUGH.get());
+        var trough = (dev.primordia.neoforge.goods.FeedingTroughBlockEntity) helper.getBlockEntity(AT);
+        trough.keepers().set(keeper);
+        trough.setItem(0, new ItemStack(Items.BREAD, 4));
+        trough.setItem(1, new ItemStack(Items.COOKED_BEEF, 4));
+        var mine = petOf(helper, keeper);
+        var theirs = petOf(helper, stranger);
+        mine.setHealth(mine.getMaxHealth() / 2);
+        theirs.setHealth(theirs.getMaxHealth() / 2);
+        float before = mine.getHealth();
+        int ate = trough.feed();
+        helper.assertTrue(ate == 1 && mine.getHealth() > before, "The keeper's creature ate and healed (ate " + ate + ")");
+        helper.assertTrue(theirs.getHealth() == theirs.getMaxHealth() / 2, "A stranger's creature didn't eat");
+        helper.assertTrue(trough.countItem(Items.BREAD) + trough.countItem(Items.COOKED_BEEF) == 7, "One item was eaten");
+        helper.assertTrue(!trough.stillValid(stranger), "A stranger can't open it");
+        helper.assertTrue(!trough.canTakeItemThroughFace(0, trough.getItem(0), Direction.DOWN)
+                && trough.canPlaceItemThroughFace(2, new ItemStack(Items.APPLE), Direction.UP)
+                && !trough.canPlaceItemThroughFace(2, new ItemStack(Items.STONE), Direction.UP), "Hoppers add food only, never take");
+        helper.succeed();
+    }
+
+    /** Strangers inside the radius are told whose ground it is, once a minute; the keeper's side isn't. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void scentPostWarnsStrangers(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer keeper = player(helper), stranger = player(helper);
+        keeper.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
+        stranger.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        helper.setBlock(AT, Goods.SCENT_POST.get());
+        var post = (dev.primordia.neoforge.goods.ScentPostBlockEntity) helper.getBlockEntity(AT);
+        post.mark(keeper);
+        helper.assertTrue(post.check(helper.getLevel()) >= 1, "The stranger is warned (other test players nearby may be too)");
+        helper.assertTrue(post.check(helper.getLevel()) == 0, "Not again right away");
+        helper.assertTrue(post.friendly(keeper) && !post.friendly(stranger), "Only the keeper's side is at home");
+        var state = helper.getBlockState(AT);
+        helper.assertTrue(state.getDestroyProgress(stranger, helper.getLevel(), helper.absolutePos(AT)) == 0.0f, "A stranger can't break it");
+        helper.succeed();
+    }
+
+    /** The horn brings the pack to follow and names the right direction. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void callHornRalliesThePack(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer p = player(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
+        var pet = petOf(helper, p);
+        pet.setOrder(dev.primordia.core.companion.Order.STAY);
+        int n = dev.primordia.neoforge.goods.CallHornItem.call(p);
+        helper.assertTrue(n == 1 && pet.order() == dev.primordia.core.companion.Order.FOLLOW, "The pack answers and follows");
+        helper.assertTrue(p.hasEffect(MobEffects.GLOWING), "The caller glows so teammates can find them");
+        helper.assertTrue(dev.primordia.neoforge.goods.CallHornItem.compass(new net.minecraft.world.phys.Vec3(10, 0, -10)).equals("north-east")
+                && dev.primordia.neoforge.goods.CallHornItem.compass(new net.minecraft.world.phys.Vec3(0, 0, 5)).equals("south"), "Compass words");
+        helper.succeed();
+    }
 }

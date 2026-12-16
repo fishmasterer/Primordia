@@ -25,7 +25,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.UUID;
 
 /**
- * Things players make for each other (0.17): the Gift Bundle, the Barter Stump and the Feast Cake. They are how
+ * Things players make for each other (0.17): the Gift Bundle, the Barter Stump and the Feast Cake, plus
+ * co-op pack keeping: the Feeding Trough, the Scent Post and the Call Horn. They are how
  * two players, or two players' tribes, deal with each other without fighting: gifts and trades raise the
  * relations meter between them, and a shared feast heals everyone's pack. Kept in its own package with its own
  * registrations; {@code Primordia} calls {@link #register} once.
@@ -67,15 +68,39 @@ public final class Goods {
     public static final DeferredItem<BlockItem> FEAST_CAKE_ITEM = ITEMS.registerItem("feast_cake",
             p -> new BlockItem(FEAST_CAKE.get(), p), new Item.Properties().stacksTo(1));
 
+    public static final DeferredBlock<FeedingTroughBlock> FEEDING_TROUGH = BLOCKS.register("feeding_trough",
+            () -> new FeedingTroughBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.0f, 1200.0f)
+                    .sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredItem<BlockItem> FEEDING_TROUGH_ITEM = ITEMS.registerSimpleBlockItem("feeding_trough", FEEDING_TROUGH);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<FeedingTroughBlockEntity>> FEEDING_TROUGH_ENTITY =
+            BLOCK_ENTITIES.register("feeding_trough", () -> BlockEntityType.Builder.of(FeedingTroughBlockEntity::new, FEEDING_TROUGH.get()).build(null));
+
+    public static final DeferredBlock<ScentPostBlock> SCENT_POST = BLOCKS.register("scent_post",
+            () -> new ScentPostBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.5f, 1200.0f)
+                    .sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredItem<BlockItem> SCENT_POST_ITEM = ITEMS.registerSimpleBlockItem("scent_post", SCENT_POST);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<ScentPostBlockEntity>> SCENT_POST_ENTITY =
+            BLOCK_ENTITIES.register("scent_post", () -> BlockEntityType.Builder.of(ScentPostBlockEntity::new, SCENT_POST.get()).build(null));
+
+    public static final DeferredItem<CallHornItem> CALL_HORN = ITEMS.registerItem("call_horn", CallHornItem::new,
+            new Item.Properties().stacksTo(1));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         COMPONENTS.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(BARTER_STUMP_ITEM.get());
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+                e.accept(BARTER_STUMP_ITEM.get());
+                e.accept(FEEDING_TROUGH_ITEM.get());
+                e.accept(SCENT_POST_ITEM.get());
+            }
             else if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(FEAST_CAKE_ITEM.get());
-            else if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(GIFT_BUNDLE.get());
+            else if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(GIFT_BUNDLE.get());
+                e.accept(CALL_HORN.get());
+            }
         });
     }
 }
