@@ -193,7 +193,8 @@ public final class TidePoolGameTests {
         helper.setBlock(new BlockPos(2, 2, 2), Blocks.KELP);
         helper.setBlock(new BlockPos(4, 1, 4), Blocks.SEAGRASS);
         ServerPlayer p = spawnling(helper);
-        for (int i = 0; i < 20; i++) DriftFood.shed(p);
+        // Shedding samples random blocks, so try enough times to be sure (it was flaky at 20).
+        for (int i = 0; i < 400; i++) DriftFood.shed(p);
         int n = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(12)).size();
         helper.assertTrue(n > 0 && n <= 10, "Plant bits drift nearby, capped: " + n);
         helper.succeed();

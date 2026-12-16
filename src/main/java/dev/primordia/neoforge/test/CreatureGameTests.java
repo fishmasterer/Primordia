@@ -285,7 +285,8 @@ public final class CreatureGameTests {
         helper.assertTrue(spikes.unlock().type() == UnlockRule.Type.LOOT
                 && spikes.unlock().where().equals("minecraft:chests/desert_pyramid"), "Spikes unlock: " + spikes.unlock());
         var fresh = EvolutionData.forNewPlayer();
-        helper.assertTrue(fresh.unlockedParts().equals(Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic")),
+        helper.assertTrue(fresh.unlockedParts().equals(Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic",
+                "primordia:ears_round", "primordia:ears_long", "primordia:ears_pointed")),
                 "New player parts: " + fresh.unlockedParts());
         helper.succeed();
     }
