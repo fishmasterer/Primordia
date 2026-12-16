@@ -44,6 +44,17 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
                 p.speciesMet(), p.befriended(), p.hunted(), p.partsFound(), p.partsTotal()};
         for (int i : ints) buf.writeVarInt(i);
         buf.writeDouble(p.progress());
+        var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
+        buf.writeCollection(s.lineage(), (b, r) -> {
+            b.writeUtf(r.stage());
+            b.writeUtf(r.mark());
+            b.writeUtf(r.effect());
+            b.writeUtf(r.detail());
+            b.writeVarLong(r.day());
+            b.writeVarInt(r.generation());
+            body.encode(b, r.body());
+        });
+        buf.writeUtf(s.lean());
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -59,7 +70,9 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         for (int k = 0; k < i.length; k++) i[k] = buf.readVarInt();
         double progress = buf.readDouble();
         var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
-        return new JournalPages.Snapshot(species, parts, dna, p);
+        var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
+        var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
+        return new JournalPages.Snapshot(species, parts, dna, p, lineage, buf.readUtf());
     }
 
     @Override

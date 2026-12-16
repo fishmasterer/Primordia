@@ -14,17 +14,24 @@ import java.util.function.UnaryOperator;
  *
  * @param completed ids of finished stages (see {@link dev.primordia.core.stage.Stage})
  * @param creature  creature-stage progress
+ * @param lineage   one row per finished stage, for the Lineage page and the next stage's mark (0.17)
  */
-public record StageProgress(Set<String> completed, CreatureProgress creature) {
-    public static final StageProgress NEW = new StageProgress(Set.of(), CreatureProgress.NEW);
+public record StageProgress(Set<String> completed, CreatureProgress creature, List<LineageEntry> lineage) {
+    public static final StageProgress NEW = new StageProgress(Set.of(), CreatureProgress.NEW, List.of());
 
     public static final Codec<StageProgress> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).optionalFieldOf("completed", Set.of()).forGetter(StageProgress::completed),
-            CreatureProgress.CODEC.optionalFieldOf("creature", CreatureProgress.NEW).forGetter(StageProgress::creature)
+            CreatureProgress.CODEC.optionalFieldOf("creature", CreatureProgress.NEW).forGetter(StageProgress::creature),
+            LineageEntry.CODEC.listOf().optionalFieldOf("lineage", List.of()).forGetter(StageProgress::lineage)
     ).apply(i, StageProgress::new));
 
     public StageProgress {
         completed = Set.copyOf(completed);
+        lineage = List.copyOf(lineage);
+    }
+
+    public StageProgress(Set<String> completed, CreatureProgress creature) {
+        this(completed, creature, List.of());
     }
 
     public boolean finished(String stage) {
@@ -32,10 +39,18 @@ public record StageProgress(Set<String> completed, CreatureProgress creature) {
     }
 
     public StageProgress withCompleted(Set<String> c) {
-        return new StageProgress(c, creature);
+        return new StageProgress(c, creature, lineage);
     }
 
     public StageProgress updateCreature(UnaryOperator<CreatureProgress> change) {
-        return new StageProgress(completed, change.apply(creature));
+        return new StageProgress(completed, change.apply(creature), lineage);
+    }
+
+    /** Adds a Lineage row unless that stage already has one (the first finish is the one history keeps). */
+    public StageProgress withLineage(LineageEntry e) {
+        if (lineage.stream().anyMatch(x -> x.stage().equals(e.stage()))) return this;
+        List<LineageEntry> out = new java.util.ArrayList<>(lineage);
+        out.add(e);
+        return new StageProgress(completed, creature, out);
     }
 }

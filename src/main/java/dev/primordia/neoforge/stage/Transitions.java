@@ -82,8 +82,9 @@ public final class Transitions {
     /** Crawling ashore: a title, a splash, and every wild creature nearby turns to look at the newcomer. */
     static void crawledAshore(ServerPlayer p) {
         String name = Forms.genome(p).map(g -> g.name()).filter(s -> !s.isBlank()).orElse("Your kind");
-        title(p, Component.literal("You crawled ashore").withStyle(ChatFormatting.GOLD),
-                Component.literal(name + " walks on land for the first time"));
+        String mark = Lineage.rows(p).stream().filter(r -> r.stage().equals(Stage.TIDE_POOL))
+                .map(r -> ", a " + r.mark().displayName).findFirst().orElse("");
+        title(p, Component.literal("You crawled ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.3, p.getZ(), 60, 1.2, 0.3, 1.2, 0.2);
         level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.8, 0.4, 0.8, 0.05);

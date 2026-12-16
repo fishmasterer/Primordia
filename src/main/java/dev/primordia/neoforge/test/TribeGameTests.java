@@ -144,6 +144,11 @@ public final class TribeGameTests {
         helper.assertTrue(founded.isPresent(), "Founded");
         Tribe tribe = founded.get();
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.stage.Transitions.READY), "Finishing the creature stage gives its advancement");
+        var lineage = dev.primordia.neoforge.stage.Lineage.rows(p);
+        helper.assertTrue(lineage.size() == 2 && lineage.get(0).mark() == dev.primordia.core.lineage.LineageRules.Mark.LANDBORN
+                && lineage.get(1).stage().equals(Stage.CREATURE), "A land hatchling is Landborn, then gets its Creature mark: " + lineage);
+        helper.assertTrue(dev.primordia.neoforge.stage.Lineage.active(p).filter(m -> m.stage.equals(Stage.CREATURE)).isPresent(),
+                "In the Tribe the Creature mark is live");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.stage.Transitions.FOUNDED)
                 && dev.primordia.neoforge.stage.Transitions.ringRunning(), "Founding gives its advancement and runs the claim ring");
         dev.primordia.neoforge.stage.Transitions.tribeDone(p);

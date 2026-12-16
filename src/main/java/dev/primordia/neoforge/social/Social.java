@@ -127,6 +127,8 @@ public final class Social {
     private static void firstMeeting(ServerPlayer p, CreatureEntity c) {
         if (!Relations.hasMet(p, species(c))) {
             Progression.giveDna(p, SocialRules.NEW_SPECIES_DNA, "new species: " + c.getName().getString());
+            int start = dev.primordia.neoforge.stage.Lineage.firstMeetingStanding(p, c.diet());
+            if (start > 0) Relations.changeStanding(p, species(c), start); // a Grazer is welcome among plant-eaters
         }
         dev.primordia.neoforge.data.Journals.met(p, species(c), c.getName().getString());
     }

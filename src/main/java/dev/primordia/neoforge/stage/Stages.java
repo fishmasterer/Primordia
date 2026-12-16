@@ -28,6 +28,7 @@ public final class Stages {
 
     public static void register() {
         Transitions.register();
+        Lineage.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) {
                 recordSpecies(p);
