@@ -89,6 +89,18 @@ public final class TribeGameTests {
             Claims.ownerAt(helper.getLevel().getServer(), dim, b)
                     .ifPresent(o -> Claims.unclaim(helper.getLevel().getServer(), Claims.chunk(dim, b), o));
         }
+        // Founding also treats other tribes' future land and rival camps as taken. Other tests' leftover records near
+        // here (test spots are random each run) made founding flaky with CLAIM_TAKEN, so clear them too.
+        var server = helper.getLevel().getServer();
+        String d = dim.location().toString();
+        for (Tribe o : java.util.List.copyOf(TribeSavedData.get(server).all()))
+            if (o.totem().dim().equals(d) && Math.abs(o.totem().x() - at.getX()) <= 128 && Math.abs(o.totem().z() - at.getZ()) <= 128) {
+                dev.primordia.neoforge.tribe.Rivals.forget(server, o.id());
+                TribeSavedData.get(server).remove(o.id());
+            }
+        for (var r : java.util.List.copyOf(dev.primordia.neoforge.tribe.RivalSavedData.get(server).all()))
+            if (r.camp().dim().equals(d) && Math.abs(r.camp().x() - at.getX()) <= 64 && Math.abs(r.camp().z() - at.getZ()) <= 64)
+                dev.primordia.neoforge.tribe.Rivals.forget(server, r.tribe());
     }
 
     /** Tribes and their land outlive a test, so each test cleans up after itself. */
