@@ -56,7 +56,11 @@ public final class TribeHud {
         for (CreatureEntity c : near.subList(0, Math.min(TribeHudPayload.STRIP, near.size())))
             strip.add(new TribeHudPayload.Member(c.getId(), t.find(c.getUUID()).map(TribeMember::kin).orElse(true),
                     Math.round(c.getHealth()), Math.round(c.getMaxHealth()), c.isDowned()));
-        return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers()), t.food(), t.foodCap(), t.starving(), strip);
+        var raid = RivalRaids.view(p.server, t.id());
+        String raidLine = !raid.incoming() ? "" : "Raid! The " + raid.rival() + " come from the " + compass(raid.bearing())
+                + (raid.secondsLeft() > 0 ? " in " + raid.secondsLeft() + "s" : "");
+        return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers()), t.food(), t.foodCap(), t.starving(), strip,
+                TribeRoles.order(p.server, t.id()).id(), raidLine);
     }
 
     /** The nearest tribe whose Totem is within range and that the player may live in (a teammate's). */
@@ -72,5 +76,11 @@ public final class TribeHud {
             }
         }
         return Optional.ofNullable(best);
+    }
+
+    /** "north", "south-east" and so on from a bearing in degrees clockwise from north. */
+    static String compass(float bearing) {
+        String[] dirs = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+        return dirs[Math.round(((bearing % 360) + 360) % 360 / 45f) % 8];
     }
 }
