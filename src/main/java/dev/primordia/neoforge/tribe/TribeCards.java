@@ -69,6 +69,8 @@ public final class TribeCards extends SavedData {
         Optional<TribeCard> card = TribeCard.decide(RivalView.routesRecord(Rivals.of(server, t.id())));
         card.ifPresent(c -> {
             get(server).put(t.chief(), h.award(c, t.id()));
+            ServerLevel level = Tribes.levelOf(server, t);
+            if (level != null) Tribes.members(level, t, CreatureEntity::celebrate); // every rival won: the tribe cheers
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null) chief.sendSystemMessage(Component.literal("Your tribe is " + c.displayName + ". New ability at the Totem: "
                     + c.ability + ". " + c.effect).withStyle(ChatFormatting.GOLD));
@@ -92,6 +94,7 @@ public final class TribeCards extends SavedData {
                     p.sendSystemMessage(Component.literal("The Totem's food store is full.").withStyle(ChatFormatting.GRAY));
                     return false;
                 }
+                forMembers(level, t, totem, CreatureEntity::playEat); // the feast
             }
             case FRIENDLY -> {
                 forMembers(level, t, totem, c -> c.addEffect(new MobEffectInstance(MobEffects.REGENERATION, TribeCard.ABILITY_TICKS / 2, 1)));
@@ -101,6 +104,7 @@ public final class TribeCards extends SavedData {
                 }
             }
         }
+        if (card != TribeCard.INDUSTRIOUS) forMembers(level, t, totem, CreatureEntity::celebrate);
         get(p.server).put(p.getUUID(), h.used(day));
         p.sendSystemMessage(Component.literal(card.ability + "! " + card.effect).withStyle(ChatFormatting.GOLD));
         return true;
