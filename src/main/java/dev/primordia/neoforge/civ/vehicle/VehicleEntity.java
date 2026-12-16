@@ -1,0 +1,435 @@
+package dev.primordia.neoforge.civ.vehicle;
+
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.core.civ.vehicle.VehicleRules;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * A vehicle built at a Vehicle Workshop (research 9.6): a box-mesh entity whose stats all come from its design's
+ * parts. The first rider drives it (W and S for speed, A and D to turn), the rest ride along; sneak-use opens the
+ * hold. Only members of the town that built it may board or open it. Anyone may damage it, and a wreck drops half its
+ * materials and its cargo.
+ *
+ * <p>It reports what it does through {@link dev.primordia.api.event.VehicleEvent}: arriving on a rival city's land
+ * (Trade), a crewed ram against a gate, and a crewed catapult's hits on wall posts (Force). It never breaks a block.
+ */
+public class VehicleEntity extends LivingEntity {
+    private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
+    /** Entity event: the catapult threw. */
+    static final byte EVENT_THROW = 61;
+
+    private VehicleDesign design = VehicleDesign.starter(VehicleLooks.DEFAULT);
+    private VehicleRules.Stats stats = VehicleRules.stats(design);
+    @Nullable private UUID town;
+    private final SimpleContainer hold = new SimpleContainer(VehicleRules.MAX_HOLD);
+    private VehicleRules.Ground ground = VehicleRules.Ground.ROUGH;
+    /** Server: the rival city whose land it is on, for {@code Arrived}. */
+    @Nullable private UUID onCity;
+    private int reload;
+    /** Client: ticks since the catapult last threw, for the arm. */
+    public int sinceThrow = 100;
+
+    public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
+        super(type, level);
+        applyStats(false);
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return LivingEntity.createLivingAttributes()
+                .add(Attributes.MAX_HEALTH, 20)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
+                .add(Attributes.STEP_HEIGHT, 0.6);
+    }
+
+    // ---- design -----------------------------------------------------------------------------------------------
+
+    public VehicleDesign design() {
+        return design;
+    }
+
+    public VehicleRules.Stats stats() {
+        return stats;
+    }
+
+    @Nullable
+    public UUID town() {
+        return town;
+    }
+
+    /** The hold: the first {@link #holdSlots()} slots are usable. */
+    public SimpleContainer hold() {
+        return hold;
+    }
+
+    public int holdSlots() {
+        return VehicleRules.holdSlots(stats.cargo());
+    }
+
+    /** Sets the design (server), with full hull when {@code fresh}. */
+    public void setDesign(VehicleDesign d, @Nullable UUID town, boolean fresh) {
+        this.town = town;
+        entityData.set(DATA_DESIGN, d.encode());
+        design = d;
+        applyStats(fresh);
+    }
+
+    private void applyStats(boolean fresh) {
+        stats = VehicleRules.stats(design);
+        var hp = getAttribute(Attributes.MAX_HEALTH);
+        if (hp != null) hp.setBaseValue(stats.hull());
+        var step = getAttribute(Attributes.STEP_HEIGHT);
+        if (step != null) step.setBaseValue(stats.stepHeight());
+        if (fresh) setHealth(stats.hull());
+        refreshDimensions();
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        super.defineSynchedData(b);
+        b.define(DATA_DESIGN, "");
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_DESIGN.equals(key)) VehicleDesign.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
+            design = d;
+            applyStats(false);
+        });
+    }
+
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        return switch (design == null ? VehiclePart.CART : design.chassis()) {
+            case WAGON -> EntityDimensions.scalable(2.2f, 1.3f);
+            case SKIFF -> EntityDimensions.scalable(1.6f, 0.8f);
+            case BARGE -> EntityDimensions.scalable(2.6f, 0.9f);
+            default -> EntityDimensions.scalable(1.6f, 1.1f);
+        };
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putString("Design", design.encode());
+        if (town != null) tag.putUUID("Town", town);
+        NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
+        for (int i = 0; i < items.size(); i++) items.set(i, hold.getItem(i));
+        CompoundTag h = new CompoundTag();
+        ContainerHelper.saveAllItems(h, items, registryAccess());
+        tag.put("Hold", h);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        VehicleDesign.decode(tag.getString("Design")).ifPresent(d -> {
+            design = d;
+            entityData.set(DATA_DESIGN, d.encode());
+            applyStats(false);
+        });
+        town = tag.hasUUID("Town") ? tag.getUUID("Town") : null;
+        super.readAdditionalSaveData(tag);
+        NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag.getCompound("Hold"), items, registryAccess());
+        for (int i = 0; i < items.size(); i++) hold.setItem(i, items.get(i));
+    }
+
+    // ---- riding -----------------------------------------------------------------------------------------------
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!isAlive()) return InteractionResult.PASS;
+        if (level().isClientSide) return InteractionResult.SUCCESS;
+        ServerPlayer sp = (ServerPlayer) player;
+        if (!Vehicles.mayUse(sp, this)) {
+            sp.displayClientMessage(Component.literal("This vehicle belongs to another town.").withStyle(ChatFormatting.RED), true);
+            return InteractionResult.CONSUME;
+        }
+        if (player.isSecondaryUseActive()) {
+            openHold(sp);
+            return InteractionResult.CONSUME;
+        }
+        if (!canAddPassenger(player)) {
+            sp.displayClientMessage(Component.literal("No free seat."), true);
+            return InteractionResult.CONSUME;
+        }
+        player.startRiding(this);
+        if (getFirstPassenger() == player && !VehicleRules.canDrive(design, player.getBbHeight()))
+            sp.displayClientMessage(Component.literal("Too heavy for you to pull. A large body or a Spring engine can drive it.")
+                    .withStyle(ChatFormatting.GOLD), true);
+        return InteractionResult.CONSUME;
+    }
+
+    void openHold(ServerPlayer p) {
+        int rows = holdSlots() / 9;
+        if (rows == 0) {
+            p.displayClientMessage(Component.literal("This vehicle has no hold. Add a cargo crate or use a bigger chassis."), true);
+            return;
+        }
+        MenuType<ChestMenu> type = switch (rows) {
+            case 1 -> MenuType.GENERIC_9x1;
+            case 2 -> MenuType.GENERIC_9x2;
+            case 3 -> MenuType.GENERIC_9x3;
+            case 4 -> MenuType.GENERIC_9x4;
+            case 5 -> MenuType.GENERIC_9x5;
+            default -> MenuType.GENERIC_9x6;
+        };
+        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(type, id, inv, hold, rows) {
+            @Override
+            public boolean stillValid(Player who) {
+                return isAlive() && who.distanceToSqr(VehicleEntity.this) < 64;
+            }
+        }, Component.literal(design.name() + " hold")));
+    }
+
+    @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        return getPassengers().size() < stats.seats();
+    }
+
+    @Nullable
+    @Override
+    public LivingEntity getControllingPassenger() {
+        return getFirstPassenger() instanceof Player p ? p : null;
+    }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
+        int i = Math.max(0, getPassengers().indexOf(passenger));
+        var f = dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis());
+        // Driver at the front, then pairs behind.
+        double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
+        double x = i == 0 ? 0 : (i % 2 == 1 ? -0.35 : 0.35);
+        double y = design.chassis().domain == VehiclePart.Domain.SEA ? f.deck() * 0.5 : f.deck() + 0.1;
+        return new Vec3(x, y, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
+    }
+
+    private float lastYaw;
+
+    @Override
+    protected void positionRider(Entity passenger, MoveFunction move) {
+        super.positionRider(passenger, move);
+        float turned = getYRot() - lastYaw;
+        if (turned != 0 && passenger != getControllingPassenger()) {
+            passenger.setYRot(passenger.getYRot() + turned);
+            passenger.setYHeadRot(passenger.getYHeadRot() + turned);
+        }
+    }
+
+    @Override
+    protected Vec3 getRiddenInput(Player p, Vec3 in) {
+        return new Vec3(p.xxa, 0, p.zza);
+    }
+
+    @Override
+    protected void tickRidden(Player p, Vec3 in) {
+        if (!VehicleRules.canDrive(design, p.getBbHeight())) return;
+        float rate = design.chassis().heavy() ? 2.5f : 4f;
+        if (in.z < 0) rate = -rate; // reversing steers the other way, like a cart
+        float yaw = getYRot() - (float) in.x * rate;
+        setYRot(yaw);
+        yBodyRot = yaw;
+        yHeadRot = yaw;
+        p.setYBodyRot(yaw);
+    }
+
+    @Override
+    protected float getRiddenSpeed(Player p) {
+        return 0;
+    }
+
+    @Override
+    public void travel(Vec3 input) {
+        if (!isControlledByLocalInstance() || !isAlive()) return;
+        boolean sea = design.chassis().domain == VehiclePart.Domain.SEA;
+        double target = 0;
+        if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
+            double perTick = VehicleRules.speedOn(design, ground) / 20.0;
+            if (input.z > 0) target = perTick;
+            else if (input.z < 0) target = -perTick * 0.35;
+        }
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        Vec3 v = getDeltaMovement();
+        double along = v.x * fwd.x + v.z * fwd.z;
+        double accel = design.chassis().heavy() ? 0.012 : 0.02;
+        double next = along + Mth.clamp(target - along, -accel * 2, accel);
+        if (target == 0) next *= 0.85;
+        double vy = v.y;
+        if (isInWater()) {
+            double depth = getFluidHeight(FluidTags.WATER);
+            if (sea) vy = vy * 0.6 + (depth - 0.25) * 0.08;
+            else vy = vy * 0.8 - 0.01;
+        } else {
+            vy = (vy - 0.08) * 0.98;
+        }
+        setDeltaMovement(fwd.x * next, vy, fwd.z * next);
+        move(MoverType.SELF, getDeltaMovement());
+        if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+    }
+
+    /** What it stands or floats on now. */
+    VehicleRules.Ground sampleGround() {
+        if (isInWater()) {
+            return level().getBiome(blockPosition()).is(BiomeTags.IS_OCEAN) ? VehicleRules.Ground.OPEN_SEA : VehicleRules.Ground.RIVER;
+        }
+        if (!onGround()) return ground;
+        BlockPos below = getBlockPosBelowThatAffectsMyMovement();
+        boolean road = level().getBlockState(below).is(Vehicles.ROAD) || level().getBlockState(below.above()).is(Vehicles.ROAD)
+                || level().getBlockState(blockPosition()).is(Vehicles.ROAD);
+        return road ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
+    }
+
+    public VehicleRules.Ground ground() {
+        return ground;
+    }
+
+    @Override
+    public void tick() {
+        lastYaw = getYRot();
+        super.tick();
+        if (tickCount % 5 == 0) ground = sampleGround();
+        if (level().isClientSide) {
+            sinceThrow++;
+            return;
+        }
+        if (reload > 0) reload--;
+        if ((tickCount + getId()) % 20 == 0) Vehicles.secondTick((ServerLevel) level(), this);
+        if (stats.catapult() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
+            if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
+            else reload = 20;
+        }
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == EVENT_THROW) sinceThrow = 0;
+        else super.handleEntityEvent(id);
+    }
+
+    @Nullable UUID onCity() {
+        return onCity;
+    }
+
+    void setOnCity(@Nullable UUID city) {
+        onCity = city;
+    }
+
+    // ---- damage and the wreck ---------------------------------------------------------------------------------
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
+                || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
+        if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
+        return super.hurt(source, amount);
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return false;
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return false;
+    }
+
+    @Override
+    public void die(DamageSource source) {
+        if (!level().isClientSide && !isRemoved() && !dead) Vehicles.wrecked((ServerLevel) level(), this);
+        super.die(source);
+    }
+
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, DamageSource source) {}
+
+    @Override
+    protected void tickDeath() {
+        if (!level().isClientSide && !isRemoved()) remove(RemovalReason.KILLED);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reason.shouldDestroy() && town != null)
+            VehicleSavedData.get(((ServerLevel) level()).getServer()).removeVehicle(town, getUUID());
+        super.remove(reason);
+    }
+
+    // ---- LivingEntity's equipment (vehicles have none) --------------------------------------------------------
+
+    @Override
+    public Iterable<ItemStack> getArmorSlots() {
+        return List.of();
+    }
+
+    @Override
+    public ItemStack getItemBySlot(EquipmentSlot slot) {
+        return ItemStack.EMPTY;
+    }
+
+    @Override
+    public void setItemSlot(EquipmentSlot slot, ItemStack stack) {}
+
+    @Override
+    public HumanoidArm getMainArm() {
+        return HumanoidArm.RIGHT;
+    }
+
+    @Override
+    public boolean shouldShowName() {
+        return false;
+    }
+
+    /** The vehicle's design name, for chat and the hold's title. */
+    public Optional<String> label() {
+        return Optional.of(design.name());
+    }
+}
