@@ -1,0 +1,67 @@
+package dev.primordia.core.tribe;
+
+import dev.primordia.core.claim.ChunkRef;
+import dev.primordia.core.claim.Claimant;
+
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * The checks for founding a tribe. The Totem goes down uncarved after {@link #placeRefusal}; founding happens on its
+ * screen after {@link #foundRefusal}, which adds the DNA cost. Each refusal is one chat line naming the rule.
+ */
+public final class Founding {
+    private Founding() {}
+
+    /** Why a Totem can't be placed or a tribe founded, in the order they are checked. */
+    public enum Refusal {
+        /** The creature stage isn't finished (level 5 and the apex). */
+        GATE,
+        /** The player already leads a tribe. */
+        HAS_TRIBE,
+        /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
+        NO_NEST,
+        /** The full-size claim would overlap land a non-teammate holds. */
+        CLAIM_TAKEN,
+        /** The full-size claim would cover a non-teammate's Nest or tide pool. */
+        COVERS_HOME,
+        /** Not enough DNA (founding only). */
+        NO_DNA
+    }
+
+    /**
+     * What the world looks like around the Totem.
+     *
+     * @param creatureDone whether the player finished the creature stage
+     * @param leadsTribe   whether they lead a tribe already
+     * @param nestInRange  whether a Nest they may use (own or a teammate's) is within range, same dimension
+     * @param owners       who holds a chunk, if anyone
+     * @param friendly     whether a holder is the player or a teammate (their claims may overlap)
+     * @param strangerHome whether a chunk holds a non-teammate's Nest or tide pool
+     */
+    public record Site(boolean creatureDone, boolean leadsTribe, boolean nestInRange,
+                       Function<ChunkRef, Optional<Claimant>> owners, Predicate<Claimant> friendly,
+                       Predicate<ChunkRef> strangerHome) {}
+
+    /** Checks for placing the uncarved Totem. Overlap is checked at the grown claim size, so growth never collides. */
+    public static Optional<Refusal> placeRefusal(Site s, String dim, int x, int z) {
+        if (!s.creatureDone()) return Optional.of(Refusal.GATE);
+        if (s.leadsTribe()) return Optional.of(Refusal.HAS_TRIBE);
+        if (!s.nestInRange()) return Optional.of(Refusal.NO_NEST);
+        for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN)) {
+            Optional<Claimant> o = s.owners().apply(c);
+            if (o.isPresent() && !s.friendly().test(o.get())) return Optional.of(Refusal.CLAIM_TAKEN);
+        }
+        for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN))
+            if (s.strangerHome().test(c)) return Optional.of(Refusal.COVERS_HOME);
+        return Optional.empty();
+    }
+
+    /** Checks for founding from the Totem screen: everything again (the world may have changed), then the DNA. */
+    public static Optional<Refusal> foundRefusal(Site s, String dim, int x, int z, int dna) {
+        Optional<Refusal> r = placeRefusal(s, dim, x, z);
+        if (r.isPresent()) return r;
+        return dna < TribeRules.FOUNDING_DNA ? Optional.of(Refusal.NO_DNA) : Optional.empty();
+    }
+}
