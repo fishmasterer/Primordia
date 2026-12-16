@@ -23,6 +23,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         rivalCities();
+        rivalCityLayout();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -334,6 +335,51 @@ public final class CivTests {
         check("three wants, never local; the speciality is local", b1.wants().size() == 3 && !b1.wants().contains("minecraft:sand")
                 && b1.speciality().equals("minecraft:sand"));
         check("names and traits come from the seed", RivalCityRules.name(5).equals(RivalCityRules.name(5)) && RivalCityRules.trait(5) == RivalCityRules.trait(5));
+    }
+
+    static void rivalCityLayout() {
+        var V = dev.primordia.core.civ.CitySize.VILLAGE;
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        var C = dev.primordia.core.civ.CitySize.CITY;
+        check("walls by size: none, palisade, stone", RivalCityLayout.Wall.of(V) == RivalCityLayout.Wall.NONE
+                && RivalCityLayout.Wall.of(T) == RivalCityLayout.Wall.PALISADE && RivalCityLayout.Wall.of(C) == RivalCityLayout.Wall.STONE);
+        check("a village covers its grid, a walled city its wall", RivalCityLayout.footprint(V) == 18 && RivalCityLayout.footprint(C) == 32
+                && RivalCityLayout.maxFootprint() == 32);
+        check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(17, 0, V).isEmpty());
+        int r = RivalCityLayout.wallRing(T);
+        check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE
+                && RivalCityLayout.wallAt(1, -r, T).orElseThrow() == RivalCityLayout.WallPart.GATE
+                && RivalCityLayout.wallAt(r, 5, T).orElseThrow() == RivalCityLayout.WallPart.WALL && RivalCityLayout.wallAt(r - 1, 5, T).isEmpty());
+        var cells = RivalCityLayout.wallCells(T);
+        check("the wall ring is closed, each cell once", cells.size() == 8 * r
+                && cells.stream().map(java.util.Arrays::toString).distinct().count() == cells.size());
+        check("gates: 3 wide on each of 4 sides", cells.stream().filter(c -> RivalCityLayout.wallAt(c[0], c[1], T).orElseThrow() == RivalCityLayout.WallPart.GATE).count() == 12);
+        var first4 = RivalCityLayout.PLOT_ORDER.subList(0, 4);
+        check("the first buildings ring the plaza, one per quarter", first4.stream().allMatch(p -> p.ring() == 0)
+                && first4.stream().map(dev.primordia.core.civ.CityPlan.Plot::quarter).distinct().count() == 4);
+        check("every plot once, inner rings first", RivalCityLayout.PLOT_ORDER.size() == 64
+                && RivalCityLayout.PLOT_ORDER.stream().distinct().count() == 64 && RivalCityLayout.PLOT_ORDER.get(63).ring() == 3);
+        check("a village's buildings fit its grid", RivalCityLayout.PLOT_ORDER.subList(0, 16).stream().allMatch(p -> p.ring() < V.rings));
+        check("the market keeper's plot is the market's", RivalCityLayout.plotOf(java.util.List.of(TownBuilding.HOUSE, TownBuilding.MARKET), TownBuilding.MARKET)
+                .orElseThrow().equals(RivalCityLayout.PLOT_ORDER.get(1)));
+
+        java.util.List<RivalCityLayout.Sample> flat = new java.util.ArrayList<>();
+        for (int[] o : RivalCityLayout.sampleOffsets(18)) flat.add(new RivalCityLayout.Sample(o[0], o[1], 64 + Math.floorMod(o[0], 3), false));
+        check("gently rolling dry ground fits", RivalCityLayout.judge(flat) == RivalCityLayout.Site.GOOD && RivalCityLayout.plazaY(flat) >= 64);
+        check("the samples reach every edge and the plaza", RivalCityLayout.sampleOffsets(18).stream().anyMatch(o -> o[0] == 18 && o[1] == 18)
+                && RivalCityLayout.sampleOffsets(18).stream().anyMatch(o -> o[0] == 0 && o[1] == 0));
+        var pond = new java.util.ArrayList<>(flat);
+        pond.add(new RivalCityLayout.Sample(0, 0, 63, true));
+        check("water on the plaza is wet", RivalCityLayout.judge(pond) == RivalCityLayout.Site.WET);
+        var marsh = new java.util.ArrayList<RivalCityLayout.Sample>();
+        for (var s : flat) marsh.add(new RivalCityLayout.Sample(s.dx(), s.dz(), s.y(), Math.abs(s.dx()) > 10 && s.dz() > 0));
+        check("a marshy footprint is wet", RivalCityLayout.judge(marsh) == RivalCityLayout.Site.WET);
+        var hill = new java.util.ArrayList<RivalCityLayout.Sample>();
+        for (var s : flat) hill.add(new RivalCityLayout.Sample(s.dx(), s.dz(), 64 + s.dx(), false));
+        check("a hillside is steep", RivalCityLayout.judge(hill) == RivalCityLayout.Site.STEEP);
+        var peak = new java.util.ArrayList<RivalCityLayout.Sample>();
+        for (var s : flat) peak.add(new RivalCityLayout.Sample(s.dx(), s.dz(), s.dx() == 0 && s.dz() == 0 ? 80 : 64, false));
+        check("the plaza sits at its middle height, not a peak", RivalCityLayout.plazaY(peak) == 64);
     }
 
     private static RivalCity city(int level, RivalTrait trait) {

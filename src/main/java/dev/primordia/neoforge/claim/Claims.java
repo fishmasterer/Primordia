@@ -297,6 +297,8 @@ public final class Claims {
         ClaimAction action = level.getBlockEntity(pos) instanceof Container ? ClaimAction.OPEN_CONTAINERS : ClaimAction.USE;
         // Sneaking with an item skips the block, as in vanilla; the item use is then a placement check.
         boolean usesBlock = !(p.isSecondaryUseActive() && !p.getItemInHand(e.getHand()).isEmpty());
+        // A claim's own functional blocks (a rival city's Hall) run their own checks.
+        if (level.getBlockState(pos).getBlock() instanceof ClaimExempt) usesBlock = false;
         if (usesBlock && denied(p, level.dimension(), pos, action)) {
             e.setUseBlock(TriState.FALSE);
         }

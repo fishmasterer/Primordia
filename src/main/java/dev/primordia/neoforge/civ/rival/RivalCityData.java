@@ -39,6 +39,8 @@ public final class RivalCityData extends SavedData {
     private final Map<String, Long> wantFilled = new HashMap<>();
     /** The online day a town's mop-up countdown started, and the threshold fixed then. */
     private final Map<UUID, long[]> mopUp = new HashMap<>();
+    /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
+    private final Map<UUID, int[]> shown = new HashMap<>();
 
     public static RivalCityData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -113,6 +115,25 @@ public final class RivalCityData extends SavedData {
         setDirty();
     }
 
+    /** Buildings placed and the wall built for a city: {placed, wall ordinal}. */
+    public int[] shown(UUID city) {
+        return shown.getOrDefault(city, new int[]{0, 0}).clone();
+    }
+
+    public void setShown(UUID city, int placed, int wall) {
+        shown.put(city, new int[]{placed, wall});
+        setDirty();
+    }
+
+    /** A city is gone (tests): its record, its standings, its place on every Atlas. */
+    public void forgetCity(UUID city) {
+        cities.remove(city);
+        standings.values().removeIf(s -> s.city().equals(city));
+        atlas.values().forEach(l -> l.remove(city));
+        shown.remove(city);
+        setDirty();
+    }
+
     /** A town is gone: its Atlas and standings go; the cities stay for others. */
     public void forgetTown(UUID town) {
         atlas.remove(town);
@@ -144,6 +165,9 @@ public final class RivalCityData extends SavedData {
         CompoundTag mu = new CompoundTag();
         mopUp.forEach((town, v) -> mu.putLongArray(town.toString(), v));
         tag.put("MopUp", mu);
+        CompoundTag sh = new CompoundTag();
+        shown.forEach((city, v) -> sh.putIntArray(city.toString(), v));
+        tag.put("Shown", sh);
         tag.putInt("Version", 1);
         return tag;
     }
@@ -168,6 +192,8 @@ public final class RivalCityData extends SavedData {
         for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
         CompoundTag mu = tag.getCompound("MopUp");
         for (String k : mu.getAllKeys()) d.mopUp.put(UUID.fromString(k), mu.getLongArray(k));
+        CompoundTag sh = tag.getCompound("Shown");
+        for (String k : sh.getAllKeys()) if (sh.getIntArray(k).length == 2) d.shown.put(UUID.fromString(k), sh.getIntArray(k));
         return d;
     }
 
