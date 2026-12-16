@@ -49,7 +49,7 @@ public final class WorkOrder {
         this.blueprint = blueprint;
         this.dimension = dimension;
         this.x = x; this.y = y; this.z = z;
-        this.turns = Math.floorMod(turns, 4);
+        this.turns = Blueprint.orientation(turns); // quarter turns, plus Blueprint.MIRROR when flipped
         this.free = free;
         this.cursor = Math.max(0, cursor);
         this.status = status;
@@ -97,6 +97,26 @@ public final class WorkOrder {
         status = Status.DONE;
         waitingFor = "";
         return Optional.empty();
+    }
+
+    /** How far past the first open step a builder looks for a step no one else is on. */
+    public static final int SHARE_WINDOW = 12;
+
+    /**
+     * As {@link #next(List, Predicate)}, but skips steps another builder is already on ({@code taken}), looking up to
+     * {@link #SHARE_WINDOW} open steps ahead, so builders sharing an order work side by side instead of on one block.
+     * When every step in reach is taken it returns the first one anyway.
+     */
+    public Optional<Integer> next(List<Blueprint.Placement> steps, Predicate<Blueprint.Placement> settled, java.util.function.IntPredicate taken) {
+        Optional<Integer> first = next(steps, settled);
+        if (first.isEmpty() || !taken.test(first.get())) return first;
+        int seen = 0;
+        for (int i = first.get() + 1; i < steps.size() && seen < SHARE_WINDOW; i++) {
+            if (settled.test(steps.get(i))) continue;
+            if (!taken.test(i)) return Optional.of(i);
+            seen++;
+        }
+        return first;
     }
 
     /** A builder did step {@code index}. */

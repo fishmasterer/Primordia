@@ -223,6 +223,7 @@ public final class Primordia {
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
         dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
+        dev.primordia.neoforge.tribe.TribePaint.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
@@ -324,6 +325,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openEditor(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TeamInfoPayload.TYPE, dev.primordia.neoforge.network.TeamInfoPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.teamInfo(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TribeViewPayload.TYPE, dev.primordia.neoforge.network.TribeViewPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tribeView(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TribeHudPayload.TYPE, dev.primordia.neoforge.network.TribeHudPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tribeHud(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TotemActionPayload.TYPE, dev.primordia.neoforge.network.TotemActionPayload.STREAM_CODEC,

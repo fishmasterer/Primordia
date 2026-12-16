@@ -1,0 +1,60 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.neoforge.Primordia;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Server → client, when it changes (checked every two seconds): every tribe in the player's dimension as its Totem,
+ * land and colours, which tint hut paint and Totems; and the huts the player's own tribe is building, whose ghost
+ * stays up over the site until they are done.
+ */
+public record TribeViewPayload(List<Look> looks, List<Site> sites) implements CustomPacketPayload {
+    public static final Type<TribeViewPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_view"));
+    public static final int MAX = 64;
+
+    /** A tribe: its Totem, how far its land reaches (blocks, flat) and its species' base and accent colours. */
+    public record Look(UUID tribe, BlockPos totem, int reach, int base, int accent) {}
+
+    /** A hut being built: blueprint, origin, orientation, blocks placed of all, and the item it is stopped for. */
+    public record Site(String blueprint, BlockPos origin, int turns, int placed, int total, String waitingFor) {}
+
+    public static final StreamCodec<FriendlyByteBuf, TribeViewPayload> STREAM_CODEC = StreamCodec.of((b, m) -> {
+        b.writeVarInt(m.looks.size());
+        for (Look l : m.looks) {
+            UUIDUtil.STREAM_CODEC.encode(b, l.tribe);
+            b.writeBlockPos(l.totem);
+            b.writeVarInt(l.reach);
+            b.writeInt(l.base);
+            b.writeInt(l.accent);
+        }
+        b.writeVarInt(m.sites.size());
+        for (Site s : m.sites) {
+            b.writeUtf(s.blueprint);
+            b.writeBlockPos(s.origin);
+            b.writeVarInt(s.turns);
+            b.writeVarInt(s.placed);
+            b.writeVarInt(s.total);
+            b.writeUtf(s.waitingFor);
+        }
+    }, b -> {
+        int n = Math.min(b.readVarInt(), MAX);
+        List<Look> looks = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) looks.add(new Look(UUIDUtil.STREAM_CODEC.decode(b), b.readBlockPos(), b.readVarInt(), b.readInt(), b.readInt()));
+        int k = Math.min(b.readVarInt(), MAX);
+        List<Site> sites = new ArrayList<>(k);
+        for (int i = 0; i < k; i++) sites.add(new Site(b.readUtf(), b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readUtf()));
+        return new TribeViewPayload(looks, sites);
+    });
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+}

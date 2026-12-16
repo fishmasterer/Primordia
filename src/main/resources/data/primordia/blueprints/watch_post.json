@@ -7,7 +7,9 @@
     "S": "minecraft:oak_slab[type=bottom]",
     "F": "minecraft:oak_fence",
     "T": "minecraft:torch",
-    ".": "minecraft:air"
+    ".": "minecraft:air",
+    "D": "primordia:painted_planks",
+    "N": "primordia:tribe_pennant"
   },
   "layers": [
     [
@@ -53,11 +55,11 @@
       "FFFFF"
     ],
     [
-      "T...T",
+      "N...T",
       ".....",
       ".....",
       ".....",
-      "T...T"
+      "T...N"
     ]
   ]
 }

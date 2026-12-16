@@ -1,0 +1,50 @@
+{
+  "name": "Larder",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "D": "primordia:painted_planks",
+    "B": "minecraft:barrel[facing=up]",
+    "H": "minecraft:hay_block[axis=y]",
+    "F": "minecraft:spruce_fence",
+    "S": "minecraft:spruce_slab[type=bottom]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "L...L",
+      ".....",
+      "HBHBH",
+      ".....",
+      "L...L"
+    ],
+    [
+      "F...F",
+      ".....",
+      ".....",
+      ".....",
+      "F...F"
+    ],
+    [
+      "DDDDD",
+      ".....",
+      ".....",
+      ".....",
+      "DDDDD"
+    ],
+    [
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS"
+    ],
+    [
+      "  N  ",
+      "     ",
+      "     ",
+      "     ",
+      "  N  "
+    ]
+  ]
+}

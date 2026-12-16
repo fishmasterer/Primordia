@@ -31,8 +31,10 @@ public final class DevShots {
     static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip tribe}, with the HUD showing. */
     static final boolean CRAWL = "crawl".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
+    static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
     static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS;
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -67,6 +69,10 @@ public final class DevShots {
         }
         if (CRAWL) {
             crawl(mc, c);
+            return;
+        }
+        if (HUTS) {
+            huts(mc, c);
             return;
         }
         if (GOODS) {
@@ -243,6 +249,108 @@ public final class DevShots {
             case 370 -> mc.stop();
             default -> { }
         }
+    }
+
+    static java.util.UUID hutTribe;
+
+    static dev.primordia.core.genome.Genome painted(dev.primordia.core.genome.Genome g, int base, int accent) {
+        return new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(),
+                new dev.primordia.core.genome.Paint(base, accent, g.paint().detail(), g.paint().pattern()), g.generation(), g.dnaSpent());
+    }
+
+    static void huts(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        var uuid = mc.player.getUUID();
+        java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> onServer = job -> {
+            if (server != null) server.execute(() -> {
+                var sp = server.getPlayerList().getPlayer(uuid);
+                if (sp != null) job.accept(sp);
+            });
+        };
+        switch (tick) {
+            case 40 -> {
+                mc.options.hideGui = true;
+                c.sendCommand("time set 6000");
+                c.sendCommand("kill @e[type=!player]");
+                c.sendCommand("tp @s 0 -56 16 180 18");
+            }
+            case 60 -> onServer.accept(sp -> {
+                var level = sp.serverLevel();
+                var totem = new net.minecraft.core.BlockPos(0, -60, 0);
+                var block = dev.primordia.neoforge.Primordia.TOTEM.get();
+                level.setBlock(totem, block.defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+                level.setBlock(totem.above(), block.defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                        net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+                var body = painted(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(sp.getUUID()), 0xD9682B, 0x2BB3A6);
+                hutTribe = java.util.UUID.randomUUID();
+                var t = new dev.primordia.core.tribe.Tribe(hutTribe, sp.getUUID(), "Shots Tribe",
+                        new dev.primordia.core.tribe.Tribe.Totem(level.dimension().location().toString(), 0, -60, 0),
+                        new dev.primordia.core.tribe.ChiefCopy(body, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(),
+                                dev.primordia.core.progress.StageGoals.Style.KINDRED),
+                        500, java.util.List.of(), 0, 0, 0, dev.primordia.core.tribe.TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 0);
+                dev.primordia.neoforge.tribe.TribeSavedData.get(server).put(t);
+                var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, hutTribe);
+                for (var ch : dev.primordia.core.tribe.TribeRules.claimChunks(t.totem().dim(), 0, 0, 1))
+                    dev.primordia.neoforge.claim.Claims.claim(server, ch, land, 0, sp.getUUID());
+                if (level.getBlockEntity(totem) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be) be.setTribe(hutTribe);
+                // Finished huts in three styles, and a fourth being built.
+                put(level, "primordia:den", -8, -1, 1);
+                put(level, "primordia:den_lodge", 8, -1, 3 | dev.primordia.core.work.Blueprint.MIRROR);
+                put(level, "primordia:watch_post_stilts", 8, -10, 0);
+                var stake = new dev.primordia.neoforge.tribe.TribeHuts.Stake("larder", hutTribe, 0, 1);
+                dev.primordia.neoforge.tribe.TribeHuts.stake(sp, stake, new net.minecraft.core.BlockPos(-8, -60, -10)).ifPresent(o -> {
+                    var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();
+                    var steps = dev.primordia.neoforge.work.Building.steps(bp, o.turns());
+                    for (int i = 0; i < steps.size() * 2 / 5; i++)
+                        dev.primordia.neoforge.work.Building.step(level, o, i, steps.get(i), dev.primordia.core.work.MaterialStore.FREE, sp);
+                    o.waitFor("minecraft:oak_planks");
+                });
+                var builder = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                if (builder != null) {
+                    builder.setGenome(body);
+                    builder.moveTo(-4.5, -60, -6.5, 210, 0);
+                    builder.setNoAi(true);
+                    level.addFreshEntity(builder);
+                    builder.setWaitingFor("minecraft:oak_planks");
+                }
+            });
+            case 200 -> shot(mc, "huts-1-village-in-species-colours");
+            case 210 -> onServer.accept(sp -> dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(hutTribe).ifPresent(t ->
+                    dev.primordia.neoforge.tribe.TribeSavedData.get(server).put(t.withCopy(t.copy().withBody(
+                            painted(t.copy().body(), 0x6A3FB5, 0xF2D13A), t.copy().diet(), t.copy().abilityTags())))));
+            case 300 -> shot(mc, "huts-2-repainted-at-the-nest");
+            case 310 -> onServer.accept(sp -> {
+                var item = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.TribeHuts.HUT_STAKE.get());
+                item.set(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get(), new dev.primordia.neoforge.tribe.TribeHuts.Stake("den", hutTribe, 0, 2));
+                sp.getInventory().setItem(sp.getInventory().selected, item);
+                sp.teleportTo(sp.serverLevel(), 0.5, -46, 18, java.util.Set.of(), 180, 40);
+            });
+            case 400 -> shot(mc, "huts-3-stake-with-suggested-spots");
+            case 410 -> onServer.accept(sp -> {
+                if (sp.serverLevel().getBlockEntity(new net.minecraft.core.BlockPos(0, -60, 0)) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity be)
+                    dev.primordia.neoforge.tribe.Tribes.openScreen(sp, be);
+            });
+            case 430 -> {
+                mc.options.hideGui = false;
+                if (mc.screen instanceof TotemScreen ts) {
+                    try {
+                        var f = TotemScreen.class.getDeclaredField("tab");
+                        f.setAccessible(true);
+                        f.setInt(ts, 3);
+                        ts.resize(mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+                    } catch (ReflectiveOperationException ignored) { }
+                }
+            }
+            case 470 -> shot(mc, "huts-4-huts-tab-styles");
+            case 480 -> mc.stop();
+            default -> { }
+        }
+    }
+
+    static void put(net.minecraft.server.level.ServerLevel level, String blueprint, int x, int z, int turns) {
+        dev.primordia.neoforge.work.Blueprints.get(blueprint).ifPresent(bp ->
+                dev.primordia.neoforge.work.Building.placeAll(level, bp, new net.minecraft.core.BlockPos(x, -60, z), turns));
     }
 
     static void shot(Minecraft mc, String name) {

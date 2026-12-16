@@ -74,19 +74,33 @@ public final class TribeHuts {
     static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
     static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Primordia.MODID);
 
-    /** What a Hut Stake is for: the hut, the tribe and how far it is turned. */
-    public record Stake(String hut, UUID tribe, int turns) {
+    /**
+     * What a Hut Stake is for: the hut, the tribe, how it is set ({@code turns}: quarter turns plus
+     * {@link Blueprint#MIRROR} when flipped) and which of the hut's styles. Stakes from before styles read as style 0.
+     */
+    public record Stake(String hut, UUID tribe, int turns, int style) {
         public static final com.mojang.serialization.Codec<Stake> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 com.mojang.serialization.Codec.STRING.fieldOf("hut").forGetter(Stake::hut),
                 UUIDUtil.CODEC.fieldOf("tribe").forGetter(Stake::tribe),
-                com.mojang.serialization.Codec.INT.fieldOf("turns").forGetter(Stake::turns)
+                com.mojang.serialization.Codec.INT.fieldOf("turns").forGetter(Stake::turns),
+                com.mojang.serialization.Codec.INT.optionalFieldOf("style", 0).forGetter(Stake::style)
         ).apply(i, Stake::new));
         public static final StreamCodec<io.netty.buffer.ByteBuf, Stake> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Stake::hut, UUIDUtil.STREAM_CODEC, Stake::tribe, ByteBufCodecs.VAR_INT, Stake::turns, Stake::new);
+                ByteBufCodecs.STRING_UTF8, Stake::hut, UUIDUtil.STREAM_CODEC, Stake::tribe, ByteBufCodecs.VAR_INT, Stake::turns,
+                ByteBufCodecs.VAR_INT, Stake::style, Stake::new);
+
+        public Stake(String hut, UUID tribe, int turns) { this(hut, tribe, turns, 0); }
 
         public Optional<HutKind> kind() { return HutKind.parse(hut); }
 
-        public Stake turned() { return new Stake(hut, tribe, (turns + 1) % 4); }
+        /** The blueprint of the chosen style. */
+        public Optional<Blueprint> blueprint() { return kind().flatMap(k -> Blueprints.get(k.style(style).blueprint())); }
+
+        /** A quarter turn clockwise; a flip stays flipped. */
+        public Stake turned() { return new Stake(hut, tribe, (Blueprint.quarterTurns(turns) + 1) % 4 | turns & Blueprint.MIRROR, style); }
+
+        /** Flipped left to right, or back. */
+        public Stake flipped() { return new Stake(hut, tribe, turns ^ Blueprint.MIRROR, style); }
     }
 
     public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<Stake>> STAKE =
@@ -116,9 +130,15 @@ public final class TribeHuts {
         return Blueprints.get(k.blueprint());
     }
 
-    /** One card of the Huts tab. */
+    /** One card of the Huts tab. {@code need} and {@code missing} are the first style's; each style has its own list. */
     public record HutCard(String hut, String title, String effect, int built, int limit, int food,
-                          Map<String, Integer> need, Map<String, Integer> missing, Optional<String> refusal) {}
+                          Map<String, Integer> need, Map<String, Integer> missing, Optional<String> refusal, List<StyleCard> styles) {}
+
+    /**
+     * One style of a hut: its name and materials as the stores pay for them (hut paint counted as oak planks), with how
+     * many of each the stores hold now.
+     */
+    public record StyleCard(String name, Map<String, Integer> need, Map<String, Integer> have, Map<String, Integer> missing) {}
 
     /** The hut being built, for the strip under the cards. */
     public record HutProgress(String hut, UUID order, int placed, int total, int builders, String waitingFor) {}
@@ -131,9 +151,21 @@ public final class TribeHuts {
         Map<String, Integer> have = level == null ? Map.of() : stock(level, t.get());
         List<HutCard> out = new ArrayList<>();
         for (HutKind k : HutKind.values()) {
-            Map<String, Integer> need = blueprint(k).map(Blueprint::cost).map(TreeMap::new).orElse(new TreeMap<>());
+            List<StyleCard> styles = new ArrayList<>();
+            for (HutKind.Style st : k.styles()) {
+                Optional<Blueprint> bp = Blueprints.get(st.blueprint());
+                if (bp.isEmpty()) continue;
+                Map<String, Integer> need = HutRules.paidWith(bp.get().cost());
+                Map<String, Integer> held = new TreeMap<>();
+                for (String id : need.keySet()) {
+                    String sub = HutRules.substitute(id);
+                    held.put(id, have.getOrDefault(id, 0) + (sub == null ? 0 : have.getOrDefault(sub, 0)));
+                }
+                styles.add(new StyleCard(st.name(), need, held, HutRules.missing(need, have)));
+            }
+            Map<String, Integer> need = styles.isEmpty() ? new TreeMap<>() : styles.get(0).need();
             out.add(new HutCard(k.id(), k.title(), k.effect(), w.built(k), k.limit(), k.food(), need,
-                    HutRules.missing(need, have), HutRules.planRefusal(w.huts(), k, t.get().food()).map(TribeHuts::describe)));
+                    HutRules.missing(need, have), HutRules.planRefusal(w.huts(), k, t.get().food()).map(TribeHuts::describe), styles));
         }
         return out;
     }
@@ -145,7 +177,7 @@ public final class TribeHuts {
         if (p.isEmpty()) return Optional.empty();
         var board = WorkData.get(server).board();
         Optional<WorkOrder> o = board.get(p.get().order());
-        int total = blueprint(p.get().kind()).map(bp -> bp.cells().size()).orElse(0);
+        int total = o.flatMap(x -> Blueprints.get(x.blueprint())).or(() -> blueprint(p.get().kind())).map(bp -> bp.cells().size()).orElse(0);
         return Optional.of(new HutProgress(p.get().kind().id(), p.get().order(), o.map(WorkOrder::placed).orElse(0), total,
                 board.workersOn(p.get().order()), o.map(WorkOrder::waitingFor).orElse("")));
     }
@@ -250,6 +282,102 @@ public final class TribeHuts {
                 c -> clearable(level.getBlockState(new BlockPos(c[0], c[1], c[2]))));
     }
 
+    // ---- suggested spots ----------------------------------------------------------------------------------------
+
+    /** Suggested spots sit on rings this far from the Totem, eight to a ring. */
+    static final int[] RINGS = {7, 9, 11};
+    /** At most this many suggestions show. */
+    public static final int MAX_SUGGESTIONS = 4;
+    /** Aiming this close (blocks, flat) to a suggestion snaps the stake onto it. */
+    public static final double SNAP = 2.5;
+
+    /**
+     * Good spots for a hut around the Totem, as Spore's tribes set their huts around the chief's: on rings around
+     * the Totem, where every block of the hut is clear natural ground and most of its floor stands on solid ground,
+     * away from the Totem, from {@code taken} (other plans' origins) and from each other. Same answer on the client
+     * (the gold markers) and the server (the snap), as both only read the blocks.
+     */
+    public static List<BlockPos> suggestions(net.minecraft.world.level.Level level, BlockPos totem, Blueprint bp, int turns, List<BlockPos> taken) {
+        List<BlockPos> out = new ArrayList<>();
+        int reach = Math.max(bp.sizeX(), bp.sizeZ()) + 1;
+        for (int r : RINGS) {
+            for (int a = 0; a < 8 && out.size() < MAX_SUGGESTIONS; a++) {
+                double ang = Math.PI / 4 * a + (r == RINGS[1] ? Math.PI / 8 : 0);
+                int x = totem.getX() + (int) Math.round(r * Math.cos(ang)), z = totem.getZ() + (int) Math.round(r * Math.sin(ang));
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+                if (Math.abs(y - totem.getY()) > 4) continue;
+                BlockPos at = new BlockPos(x, y, z);
+                if (near(at, out, reach) || near(at, taken, reach)) continue;
+                if (fits(level, bp, at, turns)) out.add(at);
+            }
+        }
+        return out;
+    }
+
+    private static boolean near(BlockPos p, List<BlockPos> others, int d) {
+        for (BlockPos o : others) if (Math.abs(o.getX() - p.getX()) < d && Math.abs(o.getZ() - p.getZ()) < d) return true;
+        return false;
+    }
+
+    /** Every cell clear, none of it over liquid, and at least three in four floor cells on solid ground. */
+    static boolean fits(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns) {
+        int floor = 0, solid = 0;
+        for (BlockPos p : footprint(bp, origin, turns)) {
+            if (!level.isLoaded(p)) return false;
+            BlockState s = level.getBlockState(p);
+            if (!clearable(s) || !s.getFluidState().isEmpty()) return false;
+            if (p.getY() == origin.getY()) {
+                floor++;
+                BlockState under = level.getBlockState(p.below());
+                if (under.isSolid() && under.getFluidState().isEmpty()) solid++;
+            }
+        }
+        return floor > 0 && solid * 4 >= floor * 3;
+    }
+
+    /** The suggestion the player aims at, if one is within {@link #SNAP} blocks of the aimed origin. */
+    public static Optional<BlockPos> snap(BlockPos aimed, List<BlockPos> suggestions) {
+        BlockPos best = null;
+        double bestD = SNAP * SNAP;
+        for (BlockPos s : suggestions) {
+            double dx = s.getX() - aimed.getX(), dz = s.getZ() - aimed.getZ();
+            if (dx * dx + dz * dz <= bestD && Math.abs(s.getY() - aimed.getY()) <= 2) {
+                best = s;
+                bestD = dx * dx + dz * dz;
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
+    /** Server side: the suggestions for a stake, other open plans of the world counted as taken. */
+    public static List<BlockPos> suggestions(ServerLevel level, Stake s) {
+        Optional<Tribe> t = TribeSavedData.get(level.getServer()).get(s.tribe());
+        Optional<Blueprint> bp = s.blueprint();
+        if (t.isEmpty() || bp.isEmpty() || !level.dimension().location().toString().equals(t.get().totem().dim())) return List.of();
+        List<BlockPos> taken = new ArrayList<>();
+        for (WorkOrder o : WorkData.get(level.getServer()).board().all())
+            if (o.status().open()) taken.add(new BlockPos(o.x(), o.y(), o.z()));
+        return suggestions(level, Tribes.totemPos(t.get()), bp.get(), s.turns(), taken);
+    }
+
+    /** One hut being built, for the ghost that stays up over the site. */
+    public record Site(String blueprint, BlockPos origin, int turns, int placed, int total, String waitingFor) {}
+
+    /** A tribe's open hut orders. */
+    public static List<Site> sites(MinecraftServer server, Tribe t) {
+        List<Site> out = new ArrayList<>();
+        var board = WorkData.get(server).board();
+        for (HutPlan h : TribeRoles.work(server, t).huts()) {
+            if (h.done()) continue;
+            Optional<WorkOrder> o = board.get(h.order());
+            if (o.isEmpty() || !o.get().status().open()) continue;
+            int total = Blueprints.get(o.get().blueprint()).map(bp -> bp.cells().size()).orElse(0);
+            out.add(new Site(o.get().blueprint(), new BlockPos(o.get().x(), o.get().y(), o.get().z()), o.get().turns(),
+                    o.get().placed(), total, o.get().waitingFor()));
+        }
+        return out;
+    }
+
     // ---- planning -----------------------------------------------------------------------------------------------
 
     /** Only the chief plans huts (spec, "Teams"). */
@@ -262,18 +390,25 @@ public final class TribeHuts {
      * can't be planned now.
      */
     public static boolean plan(ServerPlayer p, UUID tribe, String hutId) {
+        return plan(p, tribe, hutId, 0);
+    }
+
+    /** "Plan" with a style picked on the card. */
+    public static boolean plan(ServerPlayer p, UUID tribe, String hutId, int style) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         Optional<HutKind> k = HutKind.parse(hutId);
-        if (t.isEmpty() || k.isEmpty() || !mayPlan(p, t.get()) || blueprint(k.get()).isEmpty()) return false;
+        if (t.isEmpty() || k.isEmpty() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
         Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food());
         if (no.isPresent()) {
             p.sendSystemMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));
             return false;
         }
         ItemStack stake = new ItemStack(HUT_STAKE.get());
-        stake.set(STAKE.get(), new Stake(k.get().id(), tribe, 0));
+        int st = k.get().styles().indexOf(k.get().style(style));
+        stake.set(STAKE.get(), new Stake(k.get().id(), tribe, 0, st));
         if (!p.getInventory().add(stake)) p.drop(stake, false);
-        p.sendSystemMessage(Component.literal("Hut Stake: " + k.get().title() + ". Sneak-use to turn, use on the ground to confirm.")
+        p.sendSystemMessage(Component.literal("Hut Stake: " + k.get().title() + " (" + k.get().style(st).name()
+                + "). Sneak-use to turn, use at the sky to flip, use on the ground to confirm. Gold markers show good spots.")
                 .withStyle(ChatFormatting.GOLD));
         return true;
     }
@@ -287,7 +422,7 @@ public final class TribeHuts {
             p.displayClientMessage(Component.literal("Only the chief plans huts").withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
-        Optional<Blueprint> bp = blueprint(k.get());
+        Optional<Blueprint> bp = s.blueprint();
         if (bp.isEmpty()) return Optional.empty();
         ServerLevel level = p.serverLevel();
         TribeWorkData data = TribeWorkData.get(p.server);
@@ -298,7 +433,7 @@ public final class TribeHuts {
             p.displayClientMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.get().id()), k.get().blueprint(), level.dimension().location().toString(),
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.get().id()), k.get().style(s.style()).blueprint(), level.dimension().location().toString(),
                 origin.getX(), origin.getY(), origin.getZ(), s.turns(), false);
         if (WorkData.get(p.server).board().add(o, MIN_SPACING).isPresent()) {
             p.displayClientMessage(Component.literal("Another plan starts right here").withStyle(ChatFormatting.RED), true);
@@ -308,7 +443,7 @@ public final class TribeHuts {
         TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
         level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
-        int total = bp.get().cost().values().stream().mapToInt(Integer::intValue).sum();
+        int total = HutRules.paidWith(bp.get().cost()).values().stream().mapToInt(Integer::intValue).sum();
         p.sendSystemMessage(Component.literal(k.get().title() + " staked. Builders take its " + total
                 + " blocks from the Totem's stores; planks also pay for slabs and fences.").withStyle(ChatFormatting.GOLD));
         return Optional.of(o);

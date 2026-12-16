@@ -1,0 +1,58 @@
+{
+  "name": "Watch Post",
+  "palette": {
+    "C": "minecraft:cobblestone",
+    "D": "primordia:painted_planks",
+    "A": "minecraft:ladder[facing=south]",
+    "P": "minecraft:oak_planks",
+    "S": "minecraft:oak_slab[type=bottom]",
+    "F": "minecraft:oak_fence",
+    "T": "minecraft:torch",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      " CCC ",
+      "C.A.C",
+      "C...C",
+      "C...C",
+      " C.C "
+    ],
+    [
+      " DDD ",
+      "D.A.D",
+      "D...D",
+      "D...D",
+      " D.D "
+    ],
+    [
+      " DDD ",
+      "D.A.D",
+      "D...D",
+      "D...D",
+      " DDD "
+    ],
+    [
+      "SSPSS",
+      "SSASS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS"
+    ],
+    [
+      "FFFFF",
+      "F...F",
+      "F...F",
+      "F...F",
+      "FFFFF"
+    ],
+    [
+      "N...T",
+      ".....",
+      ".....",
+      ".....",
+      "T...N"
+    ]
+  ]
+}
