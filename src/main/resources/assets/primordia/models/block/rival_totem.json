@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "primordia:block/rival_totem_top",
+    "side": "primordia:block/rival_totem"
+  }
+}

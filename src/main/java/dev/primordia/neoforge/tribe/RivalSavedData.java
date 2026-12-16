@@ -1,0 +1,172 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.saveddata.SavedData;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Every rival tribe in the world ({@code primordia_rivals}), by rival id, plus DNA owed to chiefs who were offline
+ * when a rival was won. Kept apart from {@link TribeSavedData} so the player's tribe record stays unchanged.
+ */
+public final class RivalSavedData extends SavedData {
+    public static final String NAME = "primordia_rivals";
+    public static final Factory<RivalSavedData> FACTORY = new Factory<>(RivalSavedData::new, RivalSavedData::load, null);
+
+    private final Map<UUID, RivalTribe> rivals = new LinkedHashMap<>();
+    private final Map<UUID, Integer> owedDna = new HashMap<>();
+
+    public static RivalSavedData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    public Optional<RivalTribe> get(UUID id) {
+        return Optional.ofNullable(rivals.get(id));
+    }
+
+    /** A tribe's rivals in the order they appeared. */
+    public List<RivalTribe> of(UUID tribe) {
+        List<RivalTribe> out = new ArrayList<>();
+        for (RivalTribe r : rivals.values()) if (r.tribe().equals(tribe)) out.add(r);
+        out.sort((a, b) -> Integer.compare(a.index(), b.index()));
+        return out;
+    }
+
+    public List<RivalTribe> all() {
+        return List.copyOf(rivals.values());
+    }
+
+    /** The rival whose camp Totem stands at this block, if any. */
+    public Optional<RivalTribe> at(String dim, int x, int y, int z) {
+        for (RivalTribe r : rivals.values()) {
+            Tribe.Totem c = r.camp();
+            if (c.dim().equals(dim) && c.x() == x && c.y() == y && c.z() == z) return Optional.of(r);
+        }
+        return Optional.empty();
+    }
+
+    public void put(RivalTribe r) {
+        rivals.put(r.id(), r);
+        setDirty();
+    }
+
+    /** Drops every rival of a tribe that no longer exists. */
+    public void forgetTribe(UUID tribe) {
+        if (rivals.values().removeIf(r -> r.tribe().equals(tribe))) setDirty();
+    }
+
+    public void owe(UUID player, int dna) {
+        owedDna.merge(player, dna, Integer::sum);
+        setDirty();
+    }
+
+    public int takeOwed(UUID player) {
+        Integer v = owedDna.remove(player);
+        if (v != null) setDirty();
+        return v == null ? 0 : v;
+    }
+
+    // ---- saving -----------------------------------------------------------------------------------------------
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (RivalTribe r : rivals.values()) list.add(write(r));
+        tag.put("Rivals", list);
+        ListTag owed = new ListTag();
+        owedDna.forEach((p, n) -> {
+            CompoundTag o = new CompoundTag();
+            o.putUUID("Player", p);
+            o.putInt("Dna", n);
+            owed.add(o);
+        });
+        tag.put("Owed", owed);
+        tag.putInt("Version", 1);
+        return tag;
+    }
+
+    public static RivalSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+        RivalSavedData d = new RivalSavedData();
+        for (Tag t : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
+            RivalTribe r = read((CompoundTag) t);
+            if (r != null) d.rivals.put(r.id(), r);
+        }
+        for (Tag t : tag.getList("Owed", Tag.TAG_COMPOUND)) {
+            CompoundTag o = (CompoundTag) t;
+            if (o.hasUUID("Player")) d.owedDna.put(o.getUUID("Player"), o.getInt("Dna"));
+        }
+        return d;
+    }
+
+    static CompoundTag write(RivalTribe r) {
+        CompoundTag c = new CompoundTag();
+        c.putUUID("Id", r.id());
+        c.putUUID("Tribe", r.tribe());
+        c.putInt("Index", r.index());
+        c.putString("Name", r.name());
+        c.putLong("Seed", r.seed());
+        c.putUUID("Species", r.species());
+        c.putString("Diet", r.diet().name());
+        c.putInt("Colour", r.colour());
+        c.putString("Dim", r.camp().dim());
+        c.putIntArray("Camp", new int[]{r.camp().x(), r.camp().y(), r.camp().z()});
+        c.putInt("Members", r.members());
+        c.putInt("Size", r.size());
+        c.putInt("Food", r.food());
+        c.putBoolean("Totem", r.totemStanding());
+        c.putLong("ChiefDownUntil", r.chiefDownUntil());
+        c.putInt("Goodwill", r.goodwill());
+        c.putIntArray("Raid", new int[]{r.raid().guardsDefeated(), r.raid().chiefDefeats()});
+        CompoundTag trade = new CompoundTag();
+        trade.putInt("Deliveries", r.trade().deliveries());
+        trade.putLong("LastDay", r.trade().lastDay());
+        trade.putInt("Missed", r.trade().missedInARow());
+        trade.putBoolean("Started", r.trade().started());
+        c.put("Trade", trade);
+        c.putInt("TrialsPassed", r.trials().passed());
+        c.putLong("TrialDay", r.trials().lastDay());
+        r.wonBy().ifPresent(w -> c.putString("WonBy", w.name()));
+        return c;
+    }
+
+    static RivalTribe read(CompoundTag c) {
+        if (!c.hasUUID("Id") || !c.hasUUID("Tribe") || !c.hasUUID("Species")) return null;
+        int[] pos = c.getIntArray("Camp");
+        if (pos.length != 3) return null;
+        Diet diet;
+        try {
+            diet = Diet.valueOf(c.getString("Diet"));
+        } catch (IllegalArgumentException e) {
+            diet = Diet.OMNIVORE;
+        }
+        int[] raid = c.getIntArray("Raid");
+        CompoundTag tr = c.getCompound("Trade");
+        Optional<RivalTribe.Route> won = Optional.empty();
+        if (c.contains("WonBy")) {
+            try {
+                won = Optional.of(RivalTribe.Route.valueOf(c.getString("WonBy")));
+            } catch (IllegalArgumentException ignored) {
+            }
+        }
+        return new RivalTribe(c.getUUID("Id"), c.getUUID("Tribe"), c.getInt("Index"), c.getString("Name"), c.getLong("Seed"),
+                c.getUUID("Species"), diet, c.getInt("Colour"), new Tribe.Totem(c.getString("Dim"), pos[0], pos[1], pos[2]),
+                c.getInt("Members"), c.getInt("Size"), c.getInt("Food"), c.getBoolean("Totem"), c.getLong("ChiefDownUntil"),
+                c.getInt("Goodwill"), raid.length == 2 ? new RivalTribe.Raid(raid[0], raid[1]) : RivalTribe.Raid.NONE,
+                new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
+                        tr.getInt("Missed"), tr.getBoolean("Started")),
+                new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialDay") ? c.getLong("TrialDay") : -1), won);
+    }
+}
