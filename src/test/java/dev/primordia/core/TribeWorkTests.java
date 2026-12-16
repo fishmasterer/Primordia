@@ -155,11 +155,17 @@ public final class TribeWorkTests {
         TribeWork staked = w.withHut(new HutPlan(HutKind.WATCH_POST, post, false));
         check("a staked hut stocks no tools yet", !staked.hasTool(Roles.GUARD) && staked.built(HutKind.WATCH_POST) == 0);
         TribeWork up = staked.withHut(new HutPlan(HutKind.WATCH_POST, post, true));
-        check("a finished Watch Post stocks spears and shields", up.hasTool(Roles.GUARD) && up.hasTool(Roles.HUNTER) && !up.hasTool(Roles.BUILDER)
+        check("a finished Watch Post stocks spears and shields", up.hasTool(Roles.GUARD) && up.hasTool(Roles.HUNTER) && !up.hasTool(Roles.TRADER)
                 && up.huts().size() == 1);
         check("and unlocks guards", new Unlocks(Diet.OMNIVORE, up.built(HutKind.WATCH_POST), 0).unlocked(Roles.GUARD));
         check("a cancelled hut goes", staked.withoutHut(post).huts().isEmpty());
         check("every role has a tool hut", RoleSkills.ROLES.stream().allMatch(r -> HutKind.stocking(r).isPresent() && !HutKind.toolOf(r).isEmpty()));
+        check("tribes start with a tool by diet (Spore)", TribeWork.fresh(UUID.randomUUID(), Diet.CARNIVORE).hasTool(Roles.HUNTER)
+                && TribeWork.fresh(UUID.randomUUID(), Diet.HERBIVORE).hasTool(Roles.GATHERER)
+                && w.hasTool(Roles.BUILDER) && !w.hasTool(Roles.GATHERER) && !w.hasTool(Roles.HUNTER));
+        check("every starting tool is for a role the diet unlocks", java.util.Arrays.stream(Diet.values())
+                .allMatch(d -> new Unlocks(d, 0, 0).unlocked(HutKind.startingRole(d))));
+        check("old saves start with none", !new TribeWork(UUID.randomUUID(), Map.of(), TribeOrder.WORK, List.of()).hasTool(Roles.GATHERER));
         check("hut ids parse", HutKind.parse("primordia:watch_post").orElseThrow() == HutKind.WATCH_POST && HutKind.parse("x").isEmpty());
 
         var t = TribeTests.fresh(100);
