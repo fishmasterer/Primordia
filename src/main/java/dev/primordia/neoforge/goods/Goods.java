@@ -26,7 +26,8 @@ import java.util.UUID;
 
 /**
  * Things players make for each other (0.17): the Gift Bundle, the Barter Stump and the Feast Cake, plus
- * co-op pack keeping: the Feeding Trough, the Scent Post and the Call Horn. They are how
+ * co-op pack keeping: the Feeding Trough, the Scent Post and the Call Horn, and tribal identity: the Hide Drum
+ * and the Species Banner. They are how
  * two players, or two players' tribes, deal with each other without fighting: gifts and trades raise the
  * relations meter between them, and a shared feast heals everyone's pack. Kept in its own package with its own
  * registrations; {@code Primordia} calls {@link #register} once.
@@ -85,6 +86,16 @@ public final class Goods {
     public static final DeferredItem<CallHornItem> CALL_HORN = ITEMS.registerItem("call_horn", CallHornItem::new,
             new Item.Properties().stacksTo(1));
 
+    public static final DeferredItem<HideDrumItem> HIDE_DRUM = ITEMS.registerItem("hide_drum", HideDrumItem::new,
+            new Item.Properties().stacksTo(1));
+
+    public static final DeferredBlock<SpeciesBannerBlock> SPECIES_BANNER = BLOCKS.register("species_banner",
+            () -> new SpeciesBannerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(1.0f, 1200.0f)
+                    .sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredItem<BlockItem> SPECIES_BANNER_ITEM = ITEMS.registerSimpleBlockItem("species_banner", SPECIES_BANNER);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SpeciesBannerBlockEntity>> SPECIES_BANNER_ENTITY =
+            BLOCK_ENTITIES.register("species_banner", () -> BlockEntityType.Builder.of(SpeciesBannerBlockEntity::new, SPECIES_BANNER.get()).build(null));
+
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
@@ -95,11 +106,13 @@ public final class Goods {
                 e.accept(BARTER_STUMP_ITEM.get());
                 e.accept(FEEDING_TROUGH_ITEM.get());
                 e.accept(SCENT_POST_ITEM.get());
+                e.accept(SPECIES_BANNER_ITEM.get());
             }
             else if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(FEAST_CAKE_ITEM.get());
             else if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(GIFT_BUNDLE.get());
                 e.accept(CALL_HORN.get());
+                e.accept(HIDE_DRUM.get());
             }
         });
     }

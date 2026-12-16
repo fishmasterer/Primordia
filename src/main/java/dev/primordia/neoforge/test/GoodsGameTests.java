@@ -211,4 +211,34 @@ public final class GoodsGameTests {
                 && dev.primordia.neoforge.goods.CallHornItem.compass(new net.minecraft.world.phys.Vec3(0, 0, 5)).equals("south"), "Compass words");
         helper.succeed();
     }
+
+    // ---- tribal identity (Hide Drum, Species Banner) ------------------------------------------------------
+
+    /** The banner takes its placer's creature colours, and only their side can take it down. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void speciesBannerFliesTheSpeciesColours(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer p = player(helper), stranger = player(helper);
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(body));
+        helper.setBlock(AT, Goods.SPECIES_BANNER.get());
+        var banner = (dev.primordia.neoforge.goods.SpeciesBannerBlockEntity) helper.getBlockEntity(AT);
+        banner.raise(p);
+        helper.assertTrue(banner.base() == (body.paint().base() & 0xFFFFFF) && banner.accent() == (body.paint().accent() & 0xFFFFFF),
+                "The cloth takes the creature's body and accent colours");
+        helper.assertTrue(helper.getBlockState(AT).getDestroyProgress(stranger, helper.getLevel(), helper.absolutePos(AT)) == 0.0f,
+                "A stranger can't take it down");
+        helper.succeed();
+    }
+
+    /** A rival hears one drum performance a day from each player. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void hideDrumPerformsOnceADay(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        java.util.UUID rival = java.util.UUID.randomUUID();
+        helper.assertTrue(dev.primordia.neoforge.goods.HideDrumItem.perform(p, rival), "The first performance counts");
+        helper.assertTrue(!dev.primordia.neoforge.goods.HideDrumItem.perform(p, rival), "A second one the same day doesn't");
+        helper.assertTrue(dev.primordia.neoforge.goods.HideDrumItem.perform(p, java.util.UUID.randomUUID()), "Another rival can still hear it");
+        helper.succeed();
+    }
 }

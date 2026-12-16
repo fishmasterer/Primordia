@@ -282,6 +282,15 @@ public final class Rivals {
             return true;
         }
         if (RivalTrials.offer(p, r, held)) return true;
+        if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
+            // A performance: once a day, as warm as a large gift.
+            if (dev.primordia.neoforge.goods.HideDrumItem.perform(p, r.id())) {
+                RivalTribe.Outcome o = r.gift();
+                apply(p.server, r, new RivalTribe.Outcome(o.rival(), dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER, o.dna()), "");
+                p.displayClientMessage(Component.literal("The " + r.name() + " dance to your drum."), true);
+            }
+            return true;
+        }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
             // A Gift Bundle counts each food item in it as a gift, up to a few.
             int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD);

@@ -35,6 +35,17 @@ public final class PrimordiaClient {
      * The Totem's painted parts are grey in the textures: tintindex 0 is the paint (band, face paint, crest), 1 the
      * eye glow. Default tribe teal for now; swap in the tribe's own colours here once the client knows them.
      */
+    /** Species Banner cloth: tintindex 0 is the species' body colour, 1 its accent (from the placer's paint). */
+    @SubscribeEvent
+    public static void bannerColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
+        event.register((state, level, pos, tint) -> {
+            if (level != null && pos != null && level.getBlockEntity(pos) instanceof dev.primordia.neoforge.goods.SpeciesBannerBlockEntity be)
+                return 0xFF000000 | (tint == 1 ? be.accent() : be.base());
+            return 0xFF000000 | (tint == 1 ? dev.primordia.neoforge.goods.SpeciesBannerBlockEntity.DEFAULT_ACCENT
+                    : dev.primordia.neoforge.goods.SpeciesBannerBlockEntity.DEFAULT_BASE);
+        }, dev.primordia.neoforge.goods.Goods.SPECIES_BANNER.get());
+    }
+
     @SubscribeEvent
     public static void totemColours(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block event) {
         event.register((state, level, pos, tint) -> tint == 1 ? 0xFF7FF0E0 : 0xFF3C8D93, Primordia.TOTEM.get());
