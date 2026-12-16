@@ -44,6 +44,19 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     public static final Theme CAMP = new Theme("camp", 0xFF2E1C10, 0xFF6B4A2E, 0xFF7A2E1E, 0xFF1F7F73,
             0xFF3A2414, 0xFF9C7A56, 0xFFF6E2B8, 0xFF2E1C10, 0xFF6B4A2E, 0xFF7A2E1E);
 
+    /** Totem: carved pole wood with a painted triangle band and eye bosses. */
+    public static final Theme TOTEM = new Theme("totem", 0xFFF3E2C2, 0xFFC2A27E, 0xFFE8B04A, 0xFF7FE3D4,
+            0xFF1A0E08, 0xFF3E2614, 0xFFF3E2C2, 0xFFF3E2C2, 0xFFC2A27E, 0xFF8E6440);
+    /** Town Hall: dressed sandstone, brass trim, a civic navy plate. */
+    public static final Theme HALL = new Theme("hall", 0xFF2E261A, 0xFF6E604A, 0xFF2D4A7A, 0xFF1F8A7C,
+            0xFF2A2216, 0xFFCFC2A2, 0xFFF3E2C2, 0xFF2E261A, 0xFF6E604A, 0xFF9C8A66);
+    /** Vehicle workshop: blueprint paper with white drafting rules. */
+    public static final Theme DRAFT = new Theme("draft", 0xFFEAF3FC, 0xFF9CC0E4, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF0E2A4C, 0xFF173E6C, 0xFF16365E, 0xFFEAF3FC, 0xFF9CC0E4, 0xFF8FB4DC);
+    /** Atlas: map vellum with contour lines and a scale-bar border. */
+    public static final Theme ATLAS = new Theme("atlas", 0xFF3A2A18, 0xFF7A6448, 0xFF2F6E8A, 0xFF1F8A7C,
+            0xFF3A2A18, 0xFFD8C8A2, 0xFFF3E6C6, 0xFF3A2A18, 0xFF7A6448, 0xFFA8916A);
+
     /** The sprite name for a part of this skin, e.g. {@code part("card")} → {@code "pool_card"}. */
     public String part(String part) {
         return prefix.isEmpty() ? part : prefix + "_" + part;

@@ -755,4 +755,6 @@ if __name__ == "__main__":
     make_ui_ornate.run()
     import make_ui_themes
     make_ui_themes.run()
+    import make_ui_contexts
+    make_ui_contexts.run()
     print("wrote", OUT)
