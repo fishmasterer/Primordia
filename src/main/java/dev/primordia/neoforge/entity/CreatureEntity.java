@@ -582,6 +582,7 @@ public class CreatureEntity extends TamableAnimal {
         if (isDowned()) {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
+            if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
             if (--downedTicks <= 0) {
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
