@@ -245,6 +245,7 @@ public class EditorScreen extends Screen {
             String label = prettyName(def.id());
             Button b = tb(Component.literal(label), btn -> {
                         draft = GenomeEdits.addPart(draft, def);
+                        if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
                         selected = draft.parts().size() - 1;
                         vertebra = -1;
                         rebuildWidgets();
@@ -1138,5 +1139,13 @@ public class EditorScreen extends Screen {
         if (a < 247.5) return Tidepool.tr("angle.lower_left");
         if (a < 292.5) return Tidepool.tr("angle.left");
         return Tidepool.tr("angle.upper_left");
+    }
+
+    /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */
+    private void callOut(String mouthId) {
+        var t = dev.primordia.core.voice.Voice.timbre(mouthId);
+        var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.parse(t.call()));
+        if (sound != null && minecraft != null) minecraft.getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, Math.max(0.5f, Math.min(2.0f, t.callPitch())), 0.8f));
     }
 }

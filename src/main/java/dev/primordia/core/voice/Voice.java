@@ -8,20 +8,24 @@ import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.social.Display;
 
 import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.random.RandomGenerator;
 
 /**
- * A creature's voice, built from its body: the mouth picks the timbre (a beak chirps, fangs snarl, a crusher
- * rumbles), size sets the pitch (big bodies are low), the species id nudges it so every species sounds a little
- * its own, and other parts add a layer on top (wings flap, quills rattle, glowing eyes chime).
- *
- * <p>Sounds are vanilla sound ids played with pitch and volume changes, so no new audio assets are needed. The
- * Minecraft side only looks the ids up and plays them; everything that decides what is heard lives here.
+ * A creature's voice, built from its body. What other games do, and what is copied here:
+ * <ul>
+ *   <li>The mouth sets the voice, and a second, different mouth mixes its voice in. In the original creature
+ *       game "most of the sounds associated with the creatures are based on the type of mouth", and "you can
+ *       make interesting sounds by combining different kinds of mouths" (Mix, "The Magical World of Spore").</li>
+ *   <li>Small bodies sound higher. Vanilla Minecraft already does this: baby animals' voices play at about 1.5
+ *       instead of 1.0 ({@code LivingEntity.getVoicePitch}). Here the pitch follows body scale instead.</li>
+ *   <li>Every repeat wobbles a little, as vanilla's voice pitch does, so calls never sound copied.</li>
+ *   <li>A wild creature performs the display it wants to see, so you can copy it by ear as well as by eye.</li>
+ * </ul>
+ * Sounds are vanilla sound ids played with new pitch and volume: no new audio and nothing from other games.
+ * The Minecraft side only looks the ids up and plays them; everything that decides what is heard lives here.
  */
 public final class Voice {
     private Voice() {}
@@ -30,12 +34,14 @@ public final class Voice {
     public enum Utterance {
         /** Now and then, when nothing is happening. */
         IDLE,
-        /** The Call display, and a wild creature asking for one. */
+        /** The Call display; also a wild creature asking for one, and a pack answering your call. */
         CALL,
-        /** The Roar ability, an apex charging, a threat. */
+        /** The Roar ability, an apex charging. */
         ROAR,
         /** A short warning before a bite. */
         GROWL,
+        /** A questioning sound when an Impress encounter starts. */
+        CURIOUS,
         /** A display it liked. */
         HAPPY,
         /** A display it didn't want. */
@@ -47,29 +53,21 @@ public final class Voice {
     /** One sound to play: a vanilla sound id at a volume and pitch, after {@code delay} ticks. */
     public record Layer(String sound, float volume, float pitch, int delay) {}
 
-    /**
-     * The sound set of one mouth family. Pitches are multipliers on top of the body's own pitch.
-     */
+    /** The sound set of one mouth family. Pitches are multipliers on top of the body's own pitch. */
     public record Timbre(String name, String idle, String call, String roar, String growl, String hurt, String death,
-                         float callPitch, float roarPitch) {}
-
-    /** A part that adds a sound to some utterances. */
-    public record Accent(String sound, float volume, float pitch, List<Utterance> on) {
-        public Accent { on = List.copyOf(on); }
+                         float callPitch, float roarPitch) {
+        List<String> sounds() { return List.of(idle, call, roar, growl, hurt, death); }
     }
 
-    /** A creature's voice: its timbre, its base pitch and up to {@link #MAX_ACCENTS} accent layers. */
-    public record Profile(Timbre timbre, float pitch, List<Accent> accents) {
-        public Profile { accents = List.copyOf(accents); }
-    }
+    /** A creature's voice: its main timbre, an optional second one from another kind of mouth, and its pitch. */
+    public record Profile(Timbre timbre, Optional<Timbre> second, float pitch) {}
 
-    public static final int MAX_ACCENTS = 2;
-    /** Pitch limits Minecraft accepts (0.5 to 2.0), kept a little inside so variation never clips. */
+    /** Pitch limits Minecraft accepts. */
     public static final float MIN_PITCH = 0.5f, MAX_PITCH = 2.0f;
-    /** A species' signature: its id moves the pitch by up to this much either way. */
-    public static final float SPECIES_SPREAD = 0.08f;
-    /** Each utterance wobbles by up to this much either way, so repeats don't sound copied. */
-    public static final float JITTER = 0.05f;
+    /** Each utterance wobbles by up to this much either way (vanilla voices wobble by up to 0.2). */
+    public static final float JITTER = 0.1f;
+    /** How loud a second mouth's voice is under the first. */
+    public static final float SECOND_VOLUME = 0.45f;
 
     // ---- timbres (one per mouth) -------------------------------------------------------------------------
 
@@ -107,140 +105,80 @@ public final class Voice {
         return MOUTHS.getOrDefault(mouthId, CRITTER);
     }
 
-    // ---- accents (other parts) ---------------------------------------------------------------------------
-
-    private static final List<Utterance> SHOW = List.of(Utterance.CALL, Utterance.ROAR);
-    private static final List<Utterance> THREAT = List.of(Utterance.ROAR, Utterance.GROWL);
-
-    public static final Accent RATTLE = new Accent("minecraft:entity.skeleton.ambient", 0.5f, 1.6f, THREAT);
-    public static final Accent FLARE = new Accent("minecraft:item.armor.equip_elytra", 0.8f, 1.3f, SHOW);
-    public static final Accent FLAP = new Accent("minecraft:entity.phantom.flap", 0.7f, 1.0f, SHOW);
-    public static final Accent CHIME = new Accent("minecraft:block.amethyst_block.chime", 0.8f, 1.2f, List.of(Utterance.CALL, Utterance.HAPPY));
-    public static final Accent SPLASH = new Accent("minecraft:entity.dolphin.splash", 0.5f, 1.0f, List.of(Utterance.CALL));
-    public static final Accent CLACK = new Accent("minecraft:entity.goat.ram_impact", 0.6f, 1.1f, List.of(Utterance.ROAR));
-    public static final Accent CLANK = new Accent("minecraft:item.armor.equip_chain", 0.6f, 0.8f, List.of(Utterance.ROAR, Utterance.HURT));
-    public static final Accent THUD = new Accent("minecraft:entity.iron_golem.step", 0.7f, 0.8f, List.of(Utterance.ROAR));
-
-    private static final Map<String, Accent> PART_ACCENTS = Map.ofEntries(
-            Map.entry("primordia:spikes_back", RATTLE),
-            Map.entry("primordia:detail_quills", RATTLE),
-            Map.entry("primordia:detail_frill", FLARE),
-            Map.entry("primordia:detail_horns", CLACK),
-            Map.entry("primordia:detail_tail_club", THUD),
-            Map.entry("primordia:eyes_glow", CHIME),
-            Map.entry("primordia:body_plates", CLANK),
-            Map.entry("primordia:body_shell", CLANK));
-
-    /** The accent a part adds, if any. Wings and fins from add-ons still flap or splash. */
-    public static Optional<Accent> accent(String partId, PartSlot slot) {
-        Accent a = PART_ACCENTS.get(partId);
-        if (a != null) return Optional.of(a);
-        if (slot == null) return Optional.empty();
-        return switch (slot.kind()) {
-            case WING -> Optional.of(FLAP);
-            case FIN -> Optional.of(SPLASH);
-            default -> Optional.empty();
-        };
-    }
-
     // ---- profile ---------------------------------------------------------------------------------------
 
     /**
      * Base pitch for a body of this scale (1.0 is the starter size): bigger is lower, by the inverse square root,
-     * so a creature twice as big is about a fifth lower, not half.
+     * so a creature at half size sounds about like a vanilla baby (1.4) and one at double size about 0.7.
      */
     public static float sizePitch(double scale) {
-        double s = Math.max(0.1, scale);
-        return clamp((float) (1.0 / Math.sqrt(s)), 0.6f, 1.8f);
-    }
-
-    /** A species' fixed pitch nudge from its id, between -{@link #SPECIES_SPREAD} and +{@link #SPECIES_SPREAD}. */
-    public static float speciesNudge(long seed) {
-        long h = seed * 0x9E3779B97F4A7C15L;
-        h ^= h >>> 31;
-        double unit = (h >>> 11) / (double) (1L << 53); // 0..1
-        return (float) ((unit * 2 - 1) * SPECIES_SPREAD);
+        return clamp((float) (1.0 / Math.sqrt(Math.max(0.1, scale))), 0.6f, 1.8f);
     }
 
     /** The voice of a body at a scale. */
     public static Profile of(Genome g, PartLookup parts, double scale) {
-        Timbre timbre = CHITTER;
-        // The mouth on the spine's end wins, then the biggest one; the order of the part list is the tie-break.
-        PartPlacement mouth = null;
-        Map<Accent, Integer> weight = new LinkedHashMap<>();
+        // Mouths in order: the one furthest forward on the spine first, the bigger one on a tie.
+        List<PartPlacement> mouths = new ArrayList<>();
         for (PartPlacement p : g.parts()) {
-            Optional<PartDefinition> def = parts.get(p.partId());
-            PartSlot slot = def.map(PartDefinition::slot).orElse(null);
-            if (slot != null && slot.kind() == PartSlot.Kind.MOUTH) {
-                if (mouth == null || p.seg() > mouth.seg() || (p.seg() == mouth.seg() && p.scale() > mouth.scale())) mouth = p;
-                continue;
-            }
-            accent(p.partId(), slot).ifPresent(a -> weight.merge(a, p.instances(), Integer::sum));
+            if (parts.get(p.partId()).map(PartDefinition::slot).map(s -> s.kind() == PartSlot.Kind.MOUTH).orElse(false)) mouths.add(p);
         }
-        if (mouth != null) timbre = timbre(mouth.partId());
-        List<Accent> accents = new ArrayList<>(weight.keySet());
-        accents.sort(Comparator.comparingInt((Accent a) -> -weight.get(a))); // stable: placement order breaks ties
-        if (accents.size() > MAX_ACCENTS) accents = accents.subList(0, MAX_ACCENTS);
-        long seed = g.id().getMostSignificantBits() ^ g.id().getLeastSignificantBits();
-        float pitch = clamp(sizePitch(scale) * (1 + speciesNudge(seed)), MIN_PITCH, MAX_PITCH);
-        return new Profile(timbre, pitch, accents);
+        mouths.sort((a, b) -> a.seg() != b.seg() ? Double.compare(b.seg(), a.seg()) : Double.compare(b.scale(), a.scale()));
+        Timbre first = mouths.isEmpty() ? CHITTER : timbre(mouths.get(0).partId());
+        Optional<Timbre> second = mouths.stream().map(p -> timbre(p.partId())).filter(t -> t != first).findFirst();
+        return new Profile(first, second, sizePitch(scale));
     }
 
-    /** A body with no genome yet (a plain player, a creature before it loads): the critter voice at a size. */
+    /** A body with no genome yet (a creature before it loads): the critter voice at a size. */
     public static Profile plain(double scale) {
-        return new Profile(CRITTER, sizePitch(scale), List.of());
+        return new Profile(CRITTER, Optional.empty(), sizePitch(scale));
     }
 
     // ---- what is heard ---------------------------------------------------------------------------------
 
-    /** The layers to play for an utterance. The voice comes first; accents follow a moment later. */
+    /** The layers to play for an utterance. */
     public static List<Layer> speak(Profile v, Utterance u, RandomGenerator rng) {
-        Timbre t = v.timbre();
-        float jitter = 1 + (float) ((rng.nextDouble() * 2 - 1) * JITTER);
-        float base = v.pitch() * jitter;
-        List<Layer> out = new ArrayList<>();
-        switch (u) {
-            case IDLE -> out.add(layer(t.idle(), 0.6f, base, 0));
-            case CALL -> {
-                out.add(layer(t.call(), 1.0f, base * t.callPitch(), 0));
-                // A second, higher answer note makes it read as a call, not a grunt.
-                out.add(layer(t.idle(), 0.5f, base * t.callPitch() * 1.25f, 6));
-            }
-            case ROAR -> out.add(layer(t.roar(), 1.2f, base * t.roarPitch(), 0));
-            case GROWL -> out.add(layer(t.growl(), 0.45f, base * 0.85f, 0));
-            case HAPPY -> {
-                out.add(layer(t.idle(), 0.8f, base * 1.3f, 0));
-                out.add(layer(t.idle(), 0.6f, base * 1.5f, 4));
-            }
-            case ANNOYED -> out.add(layer(t.growl(), 0.7f, base * 0.8f, 0));
-            case HURT -> out.add(layer(t.hurt(), 1.0f, base, 0));
-            case DEATH -> out.add(layer(t.death(), 1.0f, base * 0.9f, 0));
-        }
-        for (Accent a : v.accents()) {
-            if (!a.on().contains(u)) continue;
-            out.add(layer(a.sound(), a.volume(), a.pitch() * jitter, 3));
+        float base = v.pitch() * (1 + (float) ((rng.nextDouble() * 2 - 1) * JITTER));
+        List<Layer> out = new ArrayList<>(voice(v.timbre(), u, base, 1.0f));
+        // A second kind of mouth joins in on the loud utterances, quieter and a moment later.
+        if (v.second().isPresent() && (u == Utterance.CALL || u == Utterance.ROAR || u == Utterance.HURT)) {
+            for (Layer l : voice(v.second().get(), u, base, SECOND_VOLUME)) out.add(new Layer(l.sound(), l.volume(), l.pitch(), l.delay() + 3));
         }
         return out;
     }
 
+    private static List<Layer> voice(Timbre t, Utterance u, float base, float vol) {
+        return switch (u) {
+            case IDLE -> List.of(layer(t.idle(), 0.6f * vol, base, 0));
+            // A second, higher note makes it read as a call, not a grunt.
+            case CALL -> List.of(layer(t.call(), vol, base * t.callPitch(), 0), layer(t.idle(), 0.5f * vol, base * t.callPitch() * 1.25f, 6));
+            case ROAR -> List.of(layer(t.roar(), 1.2f * vol, base * t.roarPitch(), 0));
+            case GROWL -> List.of(layer(t.growl(), 0.45f * vol, base * 0.85f, 0));
+            // Rising, like a question.
+            case CURIOUS -> List.of(layer(t.idle(), 0.7f * vol, base, 0), layer(t.idle(), 0.6f * vol, base * 1.3f, 5));
+            case HAPPY -> List.of(layer(t.idle(), 0.8f * vol, base * 1.3f, 0), layer(t.idle(), 0.6f * vol, base * 1.5f, 4));
+            case ANNOYED -> List.of(layer(t.growl(), 0.7f * vol, base * 0.8f, 0));
+            case HURT -> List.of(layer(t.hurt(), vol, base, 0));
+            case DEATH -> List.of(layer(t.death(), vol, base * 0.9f, 0));
+        };
+    }
+
+    /** The display sounds (the same as the player's own displays) a wild creature makes when it wants one. */
+    public static final String DANCE_SOUND = "minecraft:block.note_block.basedrum", FLARE_SOUND = "minecraft:item.armor.equip_elytra",
+            GLOW_SOUND = "minecraft:block.amethyst_block.chime", SNIFF_SOUND = "minecraft:entity.fox.sniff";
+
     /**
-     * What a wild creature does to ask for a display, so the wish reads without the icon: it calls for a call,
-     * stomps for a dance, rustles for a flare and chimes for a glow. An empty display is a wish for food: a sniff.
+     * What a wild creature does to ask for a display: it performs it, so you can copy it by ear. It calls in its
+     * own voice for a call, stomps for a dance, rustles for a flare and chimes for a glow. An empty wish is food:
+     * it sniffs.
      */
     public static List<Layer> ask(Profile v, Optional<Display> wish, RandomGenerator rng) {
-        if (wish.isEmpty()) {
-            List<Layer> out = new ArrayList<>(speak(v, Utterance.IDLE, rng));
-            out.add(layer("minecraft:entity.fox.sniff", 0.8f, v.pitch(), 8));
-            return out;
-        }
         float p = v.pitch();
+        if (wish.isEmpty()) return List.of(layer(SNIFF_SOUND, 0.8f, p, 0), layer(SNIFF_SOUND, 0.8f, p, 6));
         return switch (wish.get()) {
             case CALL -> speak(v, Utterance.CALL, rng);
-            case DANCE -> List.of(layer("minecraft:block.note_block.basedrum", 0.9f, p, 0),
-                    layer("minecraft:block.note_block.basedrum", 0.9f, p, 5),
-                    layer("minecraft:block.note_block.basedrum", 0.9f, p * 1.2f, 10));
-            case FLARE -> List.of(layer(FLARE.sound(), 0.8f, FLARE.pitch(), 0), layer(v.timbre().idle(), 0.5f, p, 4));
-            case GLOW -> List.of(layer(CHIME.sound(), 0.8f, 1.0f, 0), layer(CHIME.sound(), 0.6f, 1.5f, 5));
+            case DANCE -> List.of(layer(DANCE_SOUND, 0.9f, p, 0), layer(DANCE_SOUND, 0.9f, p, 5), layer(DANCE_SOUND, 0.9f, p * 1.2f, 10));
+            case FLARE -> List.of(layer(FLARE_SOUND, 0.8f, 1.3f, 0));
+            case GLOW -> List.of(layer(GLOW_SOUND, 0.8f, 1.0f, 0), layer(GLOW_SOUND, 0.6f, 1.5f, 5));
         };
     }
 
@@ -255,10 +193,8 @@ public final class Voice {
     /** Every sound id this class can ask for, so a game test can check each one exists in the game. */
     public static List<String> allSounds() {
         List<String> out = new ArrayList<>();
-        for (Timbre t : TIMBRES) out.addAll(List.of(t.idle(), t.call(), t.roar(), t.growl(), t.hurt(), t.death()));
-        for (Accent a : List.of(RATTLE, FLARE, FLAP, CHIME, SPLASH, CLACK, CLANK, THUD)) out.add(a.sound());
-        out.add("minecraft:entity.fox.sniff");
-        out.add("minecraft:block.note_block.basedrum");
+        for (Timbre t : TIMBRES) out.addAll(t.sounds());
+        out.addAll(List.of(DANCE_SOUND, FLARE_SOUND, GLOW_SOUND, SNIFF_SOUND));
         return out.stream().distinct().toList();
     }
 }

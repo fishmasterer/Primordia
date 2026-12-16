@@ -165,6 +165,7 @@ public final class Primordia {
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.social.Social.register();
+        dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();

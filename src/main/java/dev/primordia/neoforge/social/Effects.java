@@ -15,7 +15,7 @@ final class Effects {
         double x = p.getX(), y = p.getY() + p.getBbHeight() * 0.8, z = p.getZ();
         switch (d) {
             case CALL -> {
-                level.playSound(null, p.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 1.0f, 0.8f + p.getRandom().nextFloat() * 0.6f);
+                dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.CALL);
                 level.sendParticles(ParticleTypes.NOTE, x, y + 0.4, z, 3, 0.3, 0.2, 0.3, 1.0);
             }
             case DANCE -> {

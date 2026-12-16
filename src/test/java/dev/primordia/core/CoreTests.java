@@ -124,6 +124,7 @@ public final class CoreTests {
         teams();
         meshLod();
         LookTests.run();
+        VoiceTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
