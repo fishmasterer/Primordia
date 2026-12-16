@@ -134,8 +134,9 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
             ItemStack stack = t.items.get(i);
             int value = Tribes.foodValue(stack);
             if (value <= 0) continue;
-            while (!stack.isEmpty() && Tribes.foodRoom(server.getServer(), t.tribe) >= value) {
-                Tribes.storeFood(server.getServer(), t.tribe, value);
+            // Hopper food counts toward the daily intake cap; what doesn't fit waits in the store for tomorrow.
+            while (!stack.isEmpty() && Tribes.foodRoom(server.getServer(), t.tribe) >= value
+                    && Tribes.feedTotem(server.getServer(), t.tribe, value) > 0) {
                 stack.shrink(1);
             }
             t.setChanged();

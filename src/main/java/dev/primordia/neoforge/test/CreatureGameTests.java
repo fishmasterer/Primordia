@@ -566,6 +566,14 @@ public final class CreatureGameTests {
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // creature credit needs a hatched player (0.16.3)
         Evolution.set(player, new EvolutionData(0, Set.of()));
         boolean meat = wild.diet().eatsMeat();
+        // A mouthless design (random, now and then) can't be fed at all, which made this flaky: roll again until one can.
+        for (int i = 0; i < 20 && wild.diet() == dev.primordia.core.progress.Diet.NONE; i++) {
+            wild.discard();
+            wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
+                    net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        }
+        // The chance rises with each failed try and is certain by the 8th.
         for (int i = 0; i < 10 && !wild.isTame(); i++) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE));
             wild.mobInteract(player, InteractionHand.MAIN_HAND);
@@ -1277,16 +1285,25 @@ public final class CreatureGameTests {
         helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
     }
 
-    @GameTest(template = "floor", batch = "moves", timeoutTicks = 120)
+    // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
+    // stopping can clear it): both made it flaky in 0.16.7 runs.
+    @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
     public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
         clearArena(helper);
-        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(3, y, 0), net.minecraft.world.level.block.Blocks.STONE);
+        // A 3 by 3 ledge with the hunter in the middle: on a 1-block pillar its melee goal could step it off before its
+        // every-5-ticks tactics check saw the drop.
+        for (int x = 2; x <= 4; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 4; y++)
+            helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
         CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
-        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 0.5)));
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 1.5)));
         c.setNoAi(false);
-        c.setTarget(dummyAt(helper, 12));
+        var prey = dummyAt(helper, 12);
+        c.setTarget(prey);
         boolean[] glided = new boolean[1];
-        helper.onEachTick(() -> { if (c.isGliding()) glided[0] = true; });
+        helper.onEachTick(() -> {
+            if (c.isGliding()) glided[0] = true;
+            if (c.getTarget() == null) c.setTarget(prey); // a target goal stopping can clear it; this test is about the glide
+        });
         helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off"));
     }
 
@@ -1629,6 +1646,27 @@ public final class CreatureGameTests {
         helper.assertFalse(dev.primordia.neoforge.progress.Goals.useStyleAbility(p), "Then it cools down");
         wild.calm(100);
         helper.assertTrue(wild.isCalm(), "Lullaby Call's calm holds");
+        helper.succeed();
+    }
+
+    /** 0.17: growth steps between levels 4 and 5 bring the ability early, it follows the lean, and add hearts. */
+    @GameTest(template = "floor", batch = "goal")
+    public static void growthStepsBringStyleAndHearts(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        Evolution.set(p, new EvolutionData(0, Set.of()).addActs(0, 10));
+        dev.primordia.neoforge.progress.Goals.reset();
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], "test");
+        double baseHealth = p.getMaxHealth();
+        helper.assertTrue(Evolution.get(p).goals().style().isEmpty(), "No style at level 4");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[0] - dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], "test");
+        helper.assertTrue(p.getMaxHealth() >= baseHealth + 2 || baseHealth >= 60, "Step 1 adds a heart (" + baseHealth + " to " + p.getMaxHealth() + ")");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 500, "test");
+        helper.assertTrue(Evolution.get(p).level() == dev.primordia.core.progress.DnaRewards.MAX_LEVEL - 1, "Still level 4");
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.HUNTER, "Step 2 brings the Hunter style");
+        Evolution.set(p, Evolution.get(p).addActs(60, 0));
+        dev.primordia.neoforge.progress.Goals.followLean(p);
+        helper.assertTrue(Evolution.get(p).goals().parsedStyle() == dev.primordia.core.progress.StageGoals.Style.KINDRED, "The style follows a new lean");
         helper.succeed();
     }
 

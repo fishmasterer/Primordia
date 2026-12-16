@@ -208,7 +208,9 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "tide_pool")
+    // Its own batch: since 0.16.5 the cap scales per Spawnling nearby, so other tide pool tests' Spawnlings next door
+    // raised it to 20 now and then.
+    @GameTest(template = "floor", batch = "tide_pool_kelp")
     public static void kelpShedsPlantBits(GameTestHelper helper) {
         pool(helper);
         helper.setBlock(new BlockPos(2, 1, 2), Blocks.KELP_PLANT);

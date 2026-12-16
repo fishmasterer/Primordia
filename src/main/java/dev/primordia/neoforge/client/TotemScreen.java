@@ -31,6 +31,13 @@ public class TotemScreen extends Screen {
     /** The Disband button was clicked once; the next click disbands. */
     private boolean confirmDisband;
     private EditBox name;
+    /** The style picked on each hut card, by hut id; kept while the game runs. */
+    private static final java.util.Map<String, Integer> STYLE = new java.util.HashMap<>();
+
+    private static int styleOf(dev.primordia.neoforge.network.TotemTabsPayload.Hut h) {
+        int n = Math.max(1, h.styles().size());
+        return Math.floorMod(STYLE.getOrDefault(h.hut(), 0), n);
+    }
 
     public TotemScreen(OpenTotemPayload totem) {
         super(Component.literal("Totem"));
@@ -121,9 +128,15 @@ public class TotemScreen extends Screen {
             int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
             for (int i = 0; i < tabs.huts().size(); i++) {
                 var h = tabs.huts().get(i);
-                var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")), b -> send(TotemActionPayload.PLAN_HUT, h.hut()))
+                var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")),
+                                b -> send(TotemActionPayload.PLAN_HUT, h.hut() + "#" + styleOf(h)))
                         .bounds(x + i * (cw + 6) + 6, top + 104, cw - 12, Tidepool.BUTTON_H).theme(T).primary().build());
                 plan.active = h.refusal().isEmpty();
+                if (h.styles().size() > 1) {
+                    int cx = x + i * (cw + 6);
+                    addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> STYLE.put(h.hut(), styleOf(h) - 1), cx + 6, top + 49, 14, 12).theme(T));
+                    addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> STYLE.put(h.hut(), styleOf(h) + 1), cx + cw - 20, top + 49, 14, 12).theme(T));
+                }
             }
             if (!tabs.building().isEmpty())
                 addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.hut_cancel"), b -> send(TotemActionPayload.CANCEL_HUT, ""),
@@ -159,6 +172,7 @@ public class TotemScreen extends Screen {
         else if (tab == 3) renderHuts(g, f);
         else renderRivals(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        if (totem.founded() && tab == 3) hutTooltip(g, f, mouseX, mouseY);
     }
 
     // ---- Found a tribe ----------------------------------------------------------------------------------------
@@ -289,22 +303,51 @@ public class TotemScreen extends Screen {
             g.drawString(font, Tidepool.tr("tribe.hut_built", h.built(), h.limit()), cx + 6, top + 18, T.cardText(), false);
             int ly = top + 30;
             for (var line : font.split(Component.literal(h.effect()), cw - 12)) {
-                if (ly > top + 54) break;
+                if (ly > top + 39) break;
                 g.drawString(font, line, cx + 6, ly, T.cardMuted(), false);
                 ly += 9;
             }
+            String missing = h.missing();
+            if (!h.styles().isEmpty()) {
+                var st = h.styles().get(styleOf(h));
+                Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("tribe.hut_style", st.name()), cw - 44), cx + cw / 2, top + 51, T.cardText(), false);
+                missing = st.missing();
+            }
             g.drawString(font, Tidepool.tr("tribe.hut_food", h.food()), cx + 6, top + 66, T.cardText(), false);
-            String lack = h.missing().isEmpty() ? Tidepool.tr("tribe.hut_stocked") : Tidepool.tr("tribe.hut_missing", h.missing());
+            String lack = missing.isEmpty() ? Tidepool.tr("tribe.hut_stocked") : Tidepool.tr("tribe.hut_missing", missing);
             ly = top + 78;
             for (var line : font.split(Component.literal(lack), cw - 12)) {
                 if (ly > top + 87) break;
-                g.drawString(font, line, cx + 6, ly, h.missing().isEmpty() ? Tidepool.GOOD : T.cardMuted(), false);
+                g.drawString(font, line, cx + 6, ly, missing.isEmpty() ? Tidepool.GOOD : Tidepool.BAD, false);
                 ly += 9;
             }
             if (!h.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, h.refusal(), cw - 12), cx + 6, top + 94, Tidepool.BAD, false);
         }
         String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
         g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
+    }
+
+    /** Hovering a hut card's food and stores lines lists every material of the picked style: in stores / needed. */
+    private void hutTooltip(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+        if (my < top + 62 || my > top + 100) return;
+        for (int i = 0; i < tabs.huts().size(); i++) {
+            int cx = x + i * (cw + 6);
+            if (mx < cx || mx > cx + cw) continue;
+            var h = tabs.huts().get(i);
+            if (h.styles().isEmpty()) return;
+            var st = h.styles().get(styleOf(h));
+            java.util.List<Component> lines = new java.util.ArrayList<>();
+            lines.add(Component.literal(h.title() + ", " + st.name()));
+            lines.add(Component.literal(Tidepool.tr("tribe.hut_materials")).withStyle(net.minecraft.ChatFormatting.GRAY));
+            for (var m : st.mats()) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(m.item()));
+                lines.add(Component.literal(Math.min(m.have(), m.need()) + " / " + m.need() + "  ").append(Component.translatable(item.getDescriptionId()))
+                        .withStyle(m.have() >= m.need() ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED));
+            }
+            g.renderComponentTooltip(font, lines, mx, my);
+            return;
+        }
     }
 
     /** Room the three route how-to lines take above the tab's footer. */

@@ -19,7 +19,7 @@ import java.util.Optional;
  * @param effect   one line for the Huts tab
  */
 public enum HutKind {
-    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+3 members, kin hatch here"),
+    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
     LARDER("larder", "Larder", 1, 40, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
     WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early");
 
@@ -43,8 +43,32 @@ public enum HutKind {
     public List<String> tools() { return tools; }
     public String effect() { return effect; }
 
-    /** The blueprint id: {@code primordia:<id>}. */
+    /** The blueprint id of the first style: {@code primordia:<id>}. */
     public String blueprint() { return "primordia:" + id; }
+
+    /** A look a hut can be built in: its blueprint and the name the Huts tab shows. */
+    public record Style(String blueprint, String name) {}
+
+    /**
+     * The styles the chief picks from on the Huts tab, the first being the default. All of a hut's styles have the
+     * same footprint, so the choice changes the look and the materials, never the effect.
+     */
+    public List<Style> styles() {
+        return switch (this) {
+            case DEN -> List.of(new Style("primordia:den", "Round"), new Style("primordia:den_lodge", "Lodge"),
+                    new Style("primordia:den_dome", "Hay dome"));
+            case LARDER -> List.of(new Style("primordia:larder", "Open store"), new Style("primordia:larder_cellar", "Stone cellar"),
+                    new Style("primordia:larder_racks", "Drying racks"));
+            case WATCH_POST -> List.of(new Style("primordia:watch_post", "Crow's nest"), new Style("primordia:watch_post_stilts", "Stilts"),
+                    new Style("primordia:watch_post_stone", "Stone tower"));
+        };
+    }
+
+    /** Style {@code i}, the first one when out of range. */
+    public Style style(int i) {
+        List<Style> all = styles();
+        return i >= 0 && i < all.size() ? all.get(i) : all.get(0);
+    }
 
     /** The tool a role carries, for the render layer and the tooltip. */
     public static String toolOf(String role) {

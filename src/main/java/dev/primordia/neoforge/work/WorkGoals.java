@@ -28,7 +28,9 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 /** The goals that run a creature's job. Added by {@link CreatureEntity#registerGoals}. */
 public final class WorkGoals {
@@ -113,6 +115,9 @@ public final class WorkGoals {
         return c.getServer() != null && OwnershipRules.allied(mine.get(), o.owner(), Ownership.world(c.getServer()));
     }
 
+    /** Which step each builder is on, by order: builders sharing an order pick different steps. */
+    private static final Map<UUID, Map<UUID, Integer>> ON_STEP = new java.util.concurrent.ConcurrentHashMap<>();
+
     static final class BuildGoal extends Goal {
         private final CreatureEntity c;
         private WorkOrder order;
@@ -158,11 +163,20 @@ public final class WorkGoals {
 
         @Override
         public void stop() {
+            if (order != null) leaveStep();
+            c.setWaitingFor("");
             if (c.getServer() != null) board().release(c.getUUID());
             c.getNavigation().stop();
             c.setActivity(dev.primordia.core.anim.Activity.NONE);
             order = null;
             target = null;
+        }
+
+        private void leaveStep() {
+            Map<UUID, Integer> on = ON_STEP.get(order.id());
+            if (on == null) return;
+            on.remove(c.getUUID());
+            if (on.isEmpty()) ON_STEP.remove(order.id());
         }
 
         @Override
@@ -174,6 +188,7 @@ public final class WorkGoals {
             BlockPos origin = new BlockPos(order.x(), order.y(), order.z());
             if (order.status() == WorkOrder.Status.WAITING) {
                 c.setActivity(dev.primordia.core.anim.Activity.NONE);
+                c.setWaitingFor(order.waitingFor());
                 if (distTo(c, origin) > 6) walkTo(c, origin, 4);
                 if (--recheck <= 0) {
                     recheck = 40;
@@ -183,15 +198,19 @@ public final class WorkGoals {
                 }
                 return;
             }
+            c.setWaitingFor("");
             List<Blueprint.Placement> steps = Building.steps(blueprint, order.turns());
             if (target == null || index < 0 || index >= steps.size() || Building.settled(level, order, steps.get(index))) {
-                Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p));
+                Map<UUID, Integer> others = ON_STEP.computeIfAbsent(order.id(), k -> new java.util.concurrent.ConcurrentHashMap<>());
+                others.remove(c.getUUID());
+                Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i));
                 WorkData.get(c.getServer()).setDirty();
                 if (next.isEmpty()) {
                     if (order.status() == WorkOrder.Status.DONE) Building.finished(level, order, blueprint.name());
                     return;
                 }
                 index = next.get();
+                others.put(c.getUUID(), index);
                 target = Building.posOf(order, steps.get(index));
                 stand = standFor(level, c, target);
                 stuck = 0;

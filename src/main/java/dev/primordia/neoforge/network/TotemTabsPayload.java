@@ -23,8 +23,18 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
     /** A role row: whether it is open yet (else {@code hint} says how), the target count and how many hold it. */
     public record Role(String role, boolean unlocked, String hint, int target, int count) {}
 
-    /** A hut card: built of limit, the food it costs, what the stores still lack, and why it can't be planned now. */
-    public record Hut(String hut, String title, String effect, int built, int limit, int food, String missing, String refusal) {}
+    /**
+     * A hut card: built of limit, the food it costs, what the stores still lack for the first style, why it can't be
+     * planned now, and its styles.
+     */
+    public record Hut(String hut, String title, String effect, int built, int limit, int food, String missing, String refusal,
+                      List<Style> styles) {}
+
+    /** A hut style: its name, what the stores lack for it, and its full material list. */
+    public record Style(String name, String missing, List<Mat> mats) {}
+
+    /** One material: the item id, how many the Totem's stores hold and how many the hut takes. */
+    public record Mat(String item, int have, int need) {}
 
     /**
      * A rival row; {@code route} is empty before any route is started, {@code hidden} until it is found out, and
@@ -46,6 +56,10 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         list(b, m.huts, h -> {
             b.writeUtf(h.hut); b.writeUtf(h.title); b.writeUtf(h.effect); b.writeVarInt(h.built); b.writeVarInt(h.limit);
             b.writeVarInt(h.food); b.writeUtf(h.missing); b.writeUtf(h.refusal);
+            list(b, h.styles, st -> {
+                b.writeUtf(st.name); b.writeUtf(st.missing);
+                list(b, st.mats, x -> { b.writeUtf(x.item); b.writeVarInt(x.have); b.writeVarInt(x.need); });
+            });
         });
         b.writeUtf(m.building);
         list(b, m.rivals, r -> {
@@ -62,7 +76,8 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         int idle = b.readVarInt();
         List<Role> roles = list(b, x -> new Role(b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readVarInt()));
         List<Hut> huts = list(b, x -> new Hut(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
-                b.readUtf(), b.readUtf()));
+                b.readUtf(), b.readUtf(), list(b, y -> new Style(b.readUtf(), b.readUtf(),
+                        list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));
         String building = b.readUtf();
         List<Rival> rivals = list(b, x -> new Rival(b.readUtf(), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(),
                 b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf()));

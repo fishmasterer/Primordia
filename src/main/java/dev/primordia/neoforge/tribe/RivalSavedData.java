@@ -158,6 +158,7 @@ public final class RivalSavedData extends SavedData {
         trade.putLong("LastDay", r.trade().lastDay());
         trade.putInt("Missed", r.trade().missedInARow());
         trade.putBoolean("Started", r.trade().started());
+        trade.putLong("LastTick", r.trade().lastTick());
         c.put("Trade", trade);
         c.putInt("TrialsPassed", r.trials().passed());
         c.putLong("TrialDay", r.trials().lastDay());
@@ -189,7 +190,7 @@ public final class RivalSavedData extends SavedData {
                 c.getInt("Members"), c.getInt("Size"), c.getInt("Food"), c.getBoolean("Totem"), c.getLong("ChiefDownUntil"),
                 c.getInt("Goodwill"), raid.length == 2 ? new RivalTribe.Raid(raid[0], raid[1]) : RivalTribe.Raid.NONE,
                 new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
-                        tr.getInt("Missed"), tr.getBoolean("Started")),
+                        tr.getInt("Missed"), tr.getBoolean("Started"), tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE),
                 new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialDay") ? c.getLong("TrialDay") : -1), won);
     }
 }

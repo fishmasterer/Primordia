@@ -22,10 +22,17 @@ public final class TribeRules {
     /** Population cap before any Den. */
     public static final int BASE_POPULATION = 6;
     /** Each finished Den adds this much, up to {@link #MAX_DENS}. */
-    public static final int POPULATION_PER_DEN = 3;
+    public static final int POPULATION_PER_DEN = 4;
     public static final int MAX_DENS = 2;
-    /** The hard cap whatever the huts give (server config tribe.maxMembers). */
-    public static final int MAX_MEMBERS = 12;
+    /** The hard cap whatever the huts give (server config tribe.maxMembers): 6 + 4 + 4, main's town size. */
+    public static final int MAX_MEMBERS = 14;
+    /**
+     * Members a tribe must have reached, at least once, to be ready to found a town (matches Simulation.TIER_UP_POP).
+     * The 14 latches: losing members afterwards does not undo it.
+     */
+    public static final int TOWN_MEMBERS = 14;
+    /** Population milestones that pay the chief DNA once per tribe (spec, "DNA in the tribe stage"). */
+    public static final int MILESTONE_MEMBERS = 8, MILESTONE_DNA = 100, TOWN_MEMBERS_DNA = 150;
 
     /** Free kin after founding, hatched one at a time. */
     public static final int FREE_KIN = 4;
@@ -42,6 +49,40 @@ public final class TribeRules {
 
     /** Claim radius in chunks around the Totem's chunk: 3x3, then 5x5 from the second finished hut. */
     public static final int CLAIM_RADIUS = 1, CLAIM_RADIUS_GROWN = 2, HUTS_TO_GROW_CLAIM = 2;
+
+    /**
+     * Food points a tribe takes in a day from food put on or into the Totem by hand or by hopper: one day's upkeep per
+     * member, never less than {@link #INTAKE_FLOOR_MEMBERS} members' worth. Gatherers', hunters' and trade food is not
+     * counted. Like the Civilization Town Chest's intake cap, it stops a vanilla food farm from replacing the tribe's
+     * work; extra food waits in the Totem's store for the next day.
+     */
+    public static int dailyIntakeCap(int population) {
+        return UPKEEP_PER_MEMBER * Math.max(INTAKE_FLOOR_MEMBERS, population);
+    }
+
+    public static final int INTAKE_FLOOR_MEMBERS = 4;
+
+    /** Intake room left today, given what was taken in already on {@code intakeDay} (another day starts at 0). */
+    public static int intakeRoom(int population, long today, long intakeDay, int takenOnIntakeDay) {
+        int taken = intakeDay == today ? takenOnIntakeDay : 0;
+        return Math.max(0, dailyIntakeCap(population) - taken);
+    }
+
+    /** A population milestone: reaching {@code members} pays the chief {@code dna}, once. */
+    public record Milestone(int members, int dna) {}
+
+    public static final List<Milestone> MILESTONES = List.of(new Milestone(MILESTONE_MEMBERS, MILESTONE_DNA),
+            new Milestone(TOWN_MEMBERS, TOWN_MEMBERS_DNA));
+
+    /**
+     * The milestones a tribe whose most members at once is {@code peak} has earned and not been paid for, smallest
+     * first. {@code paid} is the largest milestone already paid to this chief (0 for none), on any tribe they led.
+     */
+    public static List<Milestone> milestonesDue(int paid, int peak) {
+        List<Milestone> out = new ArrayList<>();
+        for (Milestone m : MILESTONES) if (m.members() > paid && peak >= m.members()) out.add(m);
+        return out;
+    }
 
     /** Population cap for this many finished Dens, never above {@code maxMembers}. */
     public static int populationCap(int dens, int maxMembers) {

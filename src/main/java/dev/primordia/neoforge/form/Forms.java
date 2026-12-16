@@ -227,7 +227,9 @@ public final class Forms {
         CreatureProfile profile = StatCalculator.profile(g.get(), PartDataLoader.INSTANCE);
         Stats s = profile.stats();
         BodyFit fit = fit(g.get());
-        modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health(), 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
+        // Growth steps between levels 4 and 5 add up to two hearts, inside the 60 cap.
+        int growth = dev.primordia.core.progress.DnaRewards.growthHealth(dev.primordia.neoforge.data.Evolution.get(p).lifetimeDna());
+        modifier(p, Attributes.MAX_HEALTH, "health", clamp(s.health() + growth, 8, 60) - 20, AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.MOVEMENT_SPEED, "speed", clamp(s.speed() * fit.speedMultiplier() / 0.22 - 1, -0.4, 0.6), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         applyGear(p, s);
         modifier(p, Attributes.JUMP_STRENGTH, "jump", clamp(s.jump() + fit.jumpBonus() - 0.42, -0.1, 0.5), AttributeModifier.Operation.ADD_VALUE);

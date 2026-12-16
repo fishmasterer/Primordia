@@ -89,6 +89,18 @@ public final class TribeGameTests {
             Claims.ownerAt(helper.getLevel().getServer(), dim, b)
                     .ifPresent(o -> Claims.unclaim(helper.getLevel().getServer(), Claims.chunk(dim, b), o));
         }
+        // Founding also treats other tribes' future land and rival camps as taken. Other tests' leftover records near
+        // here (test spots are random each run) made founding flaky with CLAIM_TAKEN, so clear them too.
+        var server = helper.getLevel().getServer();
+        String d = dim.location().toString();
+        for (Tribe o : java.util.List.copyOf(TribeSavedData.get(server).all()))
+            if (o.totem().dim().equals(d) && Math.abs(o.totem().x() - at.getX()) <= 128 && Math.abs(o.totem().z() - at.getZ()) <= 128) {
+                dev.primordia.neoforge.tribe.Rivals.forget(server, o.id());
+                TribeSavedData.get(server).remove(o.id());
+            }
+        for (var r : java.util.List.copyOf(dev.primordia.neoforge.tribe.RivalSavedData.get(server).all()))
+            if (r.camp().dim().equals(d) && Math.abs(r.camp().x() - at.getX()) <= 64 && Math.abs(r.camp().z() - at.getZ()) <= 64)
+                dev.primordia.neoforge.tribe.Rivals.forget(server, r.tribe());
     }
 
     /** Tribes and their land outlive a test, so each test cleans up after itself. */
@@ -250,6 +262,33 @@ public final class TribeGameTests {
             for (int i = 0; i < t.getContainerSize(); i++)
                 if (t.getItem(i).is(net.minecraft.world.item.Items.OAK_PLANKS)) planks += t.getItem(i).getCount();
             helper.assertTrue(planks == 3, "Planks went into the stores: " + planks);
+            cleanUp(helper, now);
+            helper.succeed();
+        });
+    }
+
+    /** A food farm can't feed a tribe on its own: the Totem takes a day's upkeep per member, the rest waits in its store. */
+    @GameTest(template = "floor", batch = "tribe_intake", timeoutTicks = 200)
+    public static void totemTakesADailyIntakeOfFarmFood(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        // The record alone: this test is about the Totem's store, not founding's land checks.
+        BlockPos at = helper.absolutePos(TOTEM);
+        Tribe tribe = Tribe.found(java.util.UUID.randomUUID(), p.getUUID(), "Intake Tribe",
+                new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(),
+                        dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0);
+        TribeSavedData.get(p.server).put(tribe);
+        t.setTribe(tribe.id());
+        int cap = TribeRules.dailyIntakeCap(tribe.population());
+        t.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 64));
+        helper.runAfterDelay(100, () -> {
+            Tribe now = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+            int taken = now.food() - tribe.food();
+            helper.assertTrue(taken <= cap && taken > cap - 6, "The Totem took one day's intake (" + cap + "): " + taken);
+            helper.assertTrue(t.getItem(0).getCount() == 64 - taken / 6, "The rest of the bread waits in the store: " + t.getItem(0).getCount());
+            helper.assertTrue(Tribes.intakeRoom(p.server, tribe.id()) < 6, "No room left today");
+            helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 10) == 10, "Members' gathering is not capped");
             cleanUp(helper, now);
             helper.succeed();
         });

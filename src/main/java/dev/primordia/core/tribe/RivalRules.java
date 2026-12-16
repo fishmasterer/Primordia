@@ -25,22 +25,30 @@ public final class RivalRules {
     public static final int STEAL_FOOD = 20, REGROW_FOOD = 40;
 
     // ---- trade ---------------------------------------------------------------------------------------------
-    /** Deliveries that make an ally, and days in a row without one before a delivery is lost. */
-    public static final int ALLY_DELIVERIES = 10, MISSED_DAYS_TO_SLIP = 2;
+    /** Deliveries that make an ally: about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS}. */
+    public static final int ALLY_DELIVERIES = 6;
+    /** At most one delivery counts every 5 minutes; extras are thanks, not progress. */
+    public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
     /** Food points a day a won trade route adds to the tribe. */
     public static final int ROUTE_FOOD_PER_DAY = 15;
     /**
-     * Food points a Trader takes from the tribe's store for one day's delivery. Traders set out once the day is
-     * {@link #TRADER_LEAVES} ticks old, one rival each, and never to a hostile one (Civilization's trade caravans: a
-     * route costs goods, and you can't trade with someone you're at war with).
+     * Food points a Trader takes from the tribe's store for one delivery. Traders set out by day whenever a route's
+     * next delivery can count, one rival each, and never to a hostile one (Civilization's trade caravans: a route
+     * costs goods, and you can't trade with someone you're at war with).
      */
     public static final int DELIVERY_FOOD = 10;
-    public static final long TRADER_LEAVES = 6000;
     /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES }
 
     // ---- the chief's trials ---------------------------------------------------------------------------------
     public static final int TRIALS_TO_WIN = 3;
+    /** One trial per half day (10 minutes), so three passed take about 25 minutes per rival. */
+    public static final long TRIAL_PERIOD_TICKS = 12_000;
+
+    /** Which half day a day time falls in: the unit the trials count in (one per period, the trial rotating each). */
+    public static long trialPeriod(long dayTime) {
+        return Math.floorDiv(dayTime, TRIAL_PERIOD_TICKS);
+    }
     /** Seconds to stand through a bluff charge without striking, and how far the chief may back off. */
     public static final int BLUFF_SECONDS = 20;
     public static final double BLUFF_RANGE = 16;
@@ -145,7 +153,7 @@ public final class RivalRules {
         return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
     }
 
-    /** The trial the rival chief sets on {@code day}: suited to its species, so a no-mouth rival never asks for food. */
+    /** The trial the rival chief sets in half-day {@code day} ({@link #trialPeriod}): suited to its species, so a no-mouth rival never asks for food. */
     public static Trial trialOn(Diet diet, long seed, long day) {
         List<Trial> list = diet == Diet.NONE ? List.of(Trial.DEFEAT_ALPHA, Trial.STAND_GROUND) : List.of(Trial.values());
         return list.get((int) Math.floorMod(day * 7 + seed, (long) list.size()));

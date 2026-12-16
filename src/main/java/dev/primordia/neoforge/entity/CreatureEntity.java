@@ -135,6 +135,9 @@ public class CreatureEntity extends TamableAnimal {
     /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
     private static final EntityDataAccessor<String> TRIBE_TOOL =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
+    /** The item a builder is stopped for (an item id), "" when it isn't waiting: drawn over its head. */
+    private static final EntityDataAccessor<String> WAITING_FOR =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     /** What the creature is busy with, for animation ({@link dev.primordia.core.anim.Activity}). */
     private static final EntityDataAccessor<Byte> ACTIVITY =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BYTE);
@@ -177,6 +180,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RANK, 0);
         builder.define(WINDUP, false);
         builder.define(TRIBE_TOOL, "");
+        builder.define(WAITING_FOR, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
     }
@@ -193,6 +197,13 @@ public class CreatureEntity extends TamableAnimal {
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
 
     public String tribeTool() { return entityData.get(TRIBE_TOOL); }
+
+    /** The item this builder is stopped for, "" when it isn't. */
+    public String waitingFor() { return entityData.get(WAITING_FOR); }
+
+    public void setWaitingFor(String itemId) {
+        if (!itemId.equals(waitingFor())) entityData.set(WAITING_FOR, itemId);
+    }
 
     public void setTribeTool(String tool) {
         if (!tool.equals(tribeTool())) entityData.set(TRIBE_TOOL, tool);

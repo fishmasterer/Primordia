@@ -1,0 +1,36 @@
+package dev.primordia.neoforge.network;
+
+import dev.primordia.core.civ.TownRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Towns;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+
+/**
+ * Client → server from the Town Hall screen: one action at the Hall at {@code pos}, with {@code text} for a name. The
+ * server checks range, the gate and who may do it.
+ */
+public record TownHallActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
+    public static final int FOUND = 0, RENAME = 1;
+    public static final Type<TownHallActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_hall_action"));
+    public static final StreamCodec<ByteBuf, TownHallActionPayload> STREAM_CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, TownHallActionPayload::pos,
+            ByteBufCodecs.VAR_INT, TownHallActionPayload::action,
+            ByteBufCodecs.stringUtf8(TownRules.MAX_NAME), TownHallActionPayload::text,
+            TownHallActionPayload::new);
+
+    @Override
+    public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+    public static void handle(TownHallActionPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            if (ctx.player() instanceof ServerPlayer p) Towns.action(p, msg.pos(), msg.action(), msg.text());
+        });
+    }
+}

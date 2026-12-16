@@ -14,10 +14,11 @@ import java.util.UUID;
  * @param freeHatched  free kin hatched so far (of {@link TribeRules#FREE_KIN})
  * @param nextFreeHatch game time of the next free hatch
  * @param finishedHuts every finished hut, for the claim size
+ * @param peak         the most members the tribe has had at once; it never goes down, so the town goal's 14 latches
  */
 public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy copy, int food, List<TribeMember> members,
                     int dens, int larders, int finishedHuts, int freeHatched, long nextFreeHatch, int starvingDays,
-                    long foundedDay, long joinCounter) {
+                    long foundedDay, long joinCounter, int peak) {
     /** Where the Totem stands. */
     public record Totem(String dim, int x, int y, int z) {}
 
@@ -25,6 +26,20 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         members = List.copyOf(members);
         if (name == null || name.isBlank()) name = "Tribe";
         food = Math.max(0, food);
+        peak = Math.max(peak, members.size());
+    }
+
+    /** A tribe whose peak is its current population (records from before 0.16.6, and tests). */
+    public Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy copy, int food, List<TribeMember> members,
+                 int dens, int larders, int finishedHuts, int freeHatched, long nextFreeHatch, int starvingDays,
+                 long foundedDay, long joinCounter) {
+        this(id, chief, name, totem, copy, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
+                starvingDays, foundedDay, joinCounter, 0);
+    }
+
+    /** Whether the tribe has reached the town's {@link TribeRules#TOWN_MEMBERS} at least once. */
+    public boolean reachedTownSize() {
+        return peak >= TribeRules.TOWN_MEMBERS;
     }
 
     /** A new tribe at founding, with the first free hatch due {@link TribeRules#FREE_HATCH_TICKS} from now. */
@@ -108,7 +123,7 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         List<TribeMember> m = new ArrayList<>(members);
         m.add(new TribeMember(member, kind, "idle", joinCounter + 1));
         return new Tribe(id, chief, name, totem, copy, food, m, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
-                starvingDays, foundedDay, joinCounter + 1);
+                starvingDays, foundedDay, joinCounter + 1, peak);
     }
 
     public Tribe leave(UUID member) {
@@ -153,35 +168,35 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
     public Tribe takeFood(int points) {
         int left = Math.max(0, food - Math.max(0, points));
         return new Tribe(id, chief, name, totem, copy, left, members, dens, larders, finishedHuts, freeHatched,
-                nextFreeHatch, starvingDays, foundedDay, joinCounter);
+                nextFreeHatch, starvingDays, foundedDay, joinCounter, peak);
     }
 
     public Tribe withCopy(ChiefCopy c) {
         return new Tribe(id, chief, name, totem, c, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
-                starvingDays, foundedDay, joinCounter);
+                starvingDays, foundedDay, joinCounter, peak);
     }
 
     public Tribe withName(String n) {
         return new Tribe(id, chief, n, totem, copy, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
-                starvingDays, foundedDay, joinCounter);
+                starvingDays, foundedDay, joinCounter, peak);
     }
 
     public Tribe withTotem(Totem t) {
         return new Tribe(id, chief, name, t, copy, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
-                starvingDays, foundedDay, joinCounter);
+                starvingDays, foundedDay, joinCounter, peak);
     }
 
     /** A hut finished: Dens raise the cap, a Larder the food cap, and every hut counts toward the claim size. */
     public Tribe withHutFinished(HutKind k) {
         return new Tribe(id, chief, name, totem, copy, food, members, dens + (k == HutKind.DEN ? 1 : 0),
-                larders + (k == HutKind.LARDER ? 1 : 0), finishedHuts + 1, freeHatched, nextFreeHatch, starvingDays, foundedDay, joinCounter);
+                larders + (k == HutKind.LARDER ? 1 : 0), finishedHuts + 1, freeHatched, nextFreeHatch, starvingDays, foundedDay, joinCounter, peak);
     }
 
     /** A finished hut was wrecked: its bonus (den room, larder store, claim count) stops until it is repaired. */
     public Tribe withHutLost(HutKind k) {
         return new Tribe(id, chief, name, totem, copy, food, members, Math.max(0, dens - (k == HutKind.DEN ? 1 : 0)),
                 Math.max(0, larders - (k == HutKind.LARDER ? 1 : 0)), Math.max(0, finishedHuts - 1), freeHatched, nextFreeHatch,
-                starvingDays, foundedDay, joinCounter);
+                starvingDays, foundedDay, joinCounter, peak);
     }
 
     /** The tribe after paying food (never below 0). */
@@ -202,7 +217,14 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         return changed ? with(food, m, freeHatched, nextFreeHatch, starvingDays) : this;
     }
 
+    /** The same tribe with its peak raised to at least {@code p} (the peak never goes down). */
+    public Tribe withPeak(int p) {
+        if (p <= peak) return this;
+        return new Tribe(id, chief, name, totem, copy, food, members, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
+                starvingDays, foundedDay, joinCounter, p);
+    }
+
     private Tribe with(int f,List<TribeMember> m, int free, long nextFree, int starving) {
-        return new Tribe(id, chief, name, totem, copy, f, m, dens, larders, finishedHuts, free, nextFree, starving, foundedDay, joinCounter);
+        return new Tribe(id, chief, name, totem, copy, f, m, dens, larders, finishedHuts, free, nextFree, starving, foundedDay, joinCounter, peak);
     }
 }

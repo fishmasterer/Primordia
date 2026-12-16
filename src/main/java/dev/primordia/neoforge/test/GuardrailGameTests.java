@@ -64,7 +64,7 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void traderCarriesOneDeliveryADay(GameTestHelper helper) {
+    public static void traderCarriesOneDeliveryEveryFiveMinutes(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tradingTribe(helper, 50);
         RivalTribe r = Rivals.appear(server, t).get(0);
@@ -75,7 +75,7 @@ public final class GuardrailGameTests {
         int food = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
         helper.assertTrue(food == 50 - RivalRules.DELIVERY_FOOD, "the run cost food, store " + food);
         Rivals.traderRuns(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
-        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one a day");
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one every 5 minutes");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food, "no second charge");
         cleanUp(helper, t);
         helper.succeed();
@@ -94,25 +94,25 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void handCarriedAskCountsOnceADay(GameTestHelper helper) {
+    public static void handCarriedAskCountsOnceEveryFiveMinutes(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.BEEF)), "beef is meat");
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.WOOD, new ItemStack(Items.OAK_LOG)), "a log is wood");
         helper.assertFalse(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.WHEAT)), "wheat isn't meat");
         Tribe t = tradingTribe(helper, 0);
         RivalTribe r = Rivals.appear(server, t).get(0);
-        helper.assertTrue(Rivals.deliver(server, r.id()), "first delivery today counts");
-        helper.assertFalse(Rivals.deliver(server, r.id()), "a second one today doesn't");
+        helper.assertTrue(Rivals.deliver(server, r.id()), "the first delivery counts");
+        helper.assertFalse(Rivals.deliver(server, r.id()), "a second one within 5 minutes doesn't");
         cleanUp(helper, t);
         helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void tenDeliveriesWinTheTradeRoute(GameTestHelper helper) {
+    public static void sixDeliveriesWinTheTradeRoute(GameTestHelper helper) {
         RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
         RivalTribe.Outcome o = null;
-        for (int day = 1; day <= RivalRules.ALLY_DELIVERIES; day++) { o = r.deliver(day); r = o.rival(); }
+        for (int i = 1; i <= RivalRules.ALLY_DELIVERIES; i++) { o = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); r = o.rival(); }
         helper.assertTrue(r.wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "trade route won");
         helper.succeed();
     }

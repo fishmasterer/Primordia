@@ -104,13 +104,13 @@ public final class Blueprint {
     }
 
     /**
-     * The order a builder works in, turned {@code quarterTurns} times clockwise (seen from above): first clear
+     * The order a builder works in, set in {@code orientation} ({@link #orient}): first clear
      * everything that should be air, top down; then solid blocks bottom up; then blocks that hang on others
      * (torches, doors, ladders, lanterns, carpets...), bottom up. Within a layer, row by row, so a builder sweeps.
      */
-    public List<Placement> buildOrder(int quarterTurns) {
+    public List<Placement> buildOrder(int orientation) {
         List<Placement> turned = new ArrayList<>(cells.size());
-        for (Placement p : cells) turned.add(turn(p, quarterTurns));
+        for (Placement p : cells) turned.add(orient(p, orientation));
         Comparator<Placement> sweep = Comparator.<Placement>comparingInt(p -> p.z).thenComparingInt(p -> p.x);
         List<Placement> air = new ArrayList<>(), solid = new ArrayList<>(), attached = new ArrayList<>();
         for (Placement p : turned) (p.isAir() ? air : isAttached(p.id()) ? attached : solid).add(p);
@@ -157,6 +157,48 @@ public final class Blueprint {
     }
 
     private static final String[] HORIZONTAL = {"north", "east", "south", "west"};
+
+    /** An orientation: quarter turns clockwise in the low two bits, plus {@link #MIRROR} for a left-right flip. */
+    public static final int MIRROR = 4;
+
+    /** Quarter turns of an orientation, 0..3. */
+    public static int quarterTurns(int orientation) { return orientation & 3; }
+
+    /** Is the blueprint flipped left to right in this orientation? */
+    public static boolean mirrored(int orientation) { return (orientation & MIRROR) != 0; }
+
+    /** An orientation kept in range 0..7. */
+    public static int orientation(int o) { return Math.floorMod(o, 8); }
+
+    /**
+     * Places a cell in an orientation: first flipped left to right (x → -x) if {@link #mirrored}, then turned. A
+     * flip swaps east and west in {@code facing} and fence sides, door hinges, stair corners and sign rotation.
+     */
+    public static Placement orient(Placement p, int orientation) {
+        Placement q = mirrored(orientation) ? new Placement(-p.x, p.y, p.z, mirrorStates(p.block)) : p;
+        return turn(q, quarterTurns(orientation));
+    }
+
+    static String mirrorStates(String block) {
+        if (block.indexOf('[') < 0) return block;
+        Map<String, String> out = new LinkedHashMap<>();
+        for (var e : states(block).entrySet()) {
+            String k = e.getKey(), v = e.getValue();
+            switch (k) {
+                case "facing" -> v = v.equals("east") ? "west" : v.equals("west") ? "east" : v;
+                case "east" -> k = "west";
+                case "west" -> k = "east";
+                case "hinge", "type" -> v = v.equals("left") ? "right" : v.equals("right") ? "left" : v;
+                case "shape" -> v = v.endsWith("_left") ? v.replace("_left", "_right") : v.endsWith("_right") ? v.replace("_right", "_left") : v;
+                case "rotation" -> {
+                    try { v = Integer.toString(Math.floorMod(16 - Integer.parseInt(v), 16)); } catch (NumberFormatException ignored) {}
+                }
+                default -> {}
+            }
+            out.put(k, v);
+        }
+        return withStates(blockId(block), out);
+    }
 
     /** Turns a cell's offset and its facing/axis states. Clockwise seen from above: north → east, (x, z) → (-z, x). */
     public static Placement turn(Placement p, int quarterTurns) {

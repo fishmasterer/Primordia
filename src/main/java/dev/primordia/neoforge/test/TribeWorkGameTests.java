@@ -191,6 +191,48 @@ public final class TribeWorkGameTests {
                 new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id()));
     }
 
+    /** A hut staked in its second style, turned once and flipped, is ordered and shown as that style (the cellar fits under the test's roof). */
+    @GameTest(template = "floor", batch = "tribe_huts")
+    public static void hutStylesAndFlips(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
+        claim(helper, t);
+        Tribes.storeFood(server, t.id(), 100);
+        BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
+        TribeHuts.Stake stake = new TribeHuts.Stake("larder", t.id(), 0, 1).turned().flipped();
+        helper.assertTrue(stake.turns() == (1 | dev.primordia.core.work.Blueprint.MIRROR), "Turned once and flipped: " + stake.turns());
+        helper.assertTrue(stake.turned().turns() == (2 | dev.primordia.core.work.Blueprint.MIRROR), "Turning keeps the flip");
+
+        var cards = TribeHuts.cards(server, t.id());
+        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == 3), "Every hut offers three styles");
+        helper.assertTrue(cards.stream().flatMap(c -> c.styles().stream()).noneMatch(st -> st.need().containsKey("primordia:painted_planks")),
+                "Hut paint is listed as the oak planks that pay for it");
+
+        var order = TribeHuts.stake(chief, stake, origin);
+        helper.assertTrue(order.isPresent(), "Staked");
+        helper.assertTrue(order.get().blueprint().equals("primordia:larder_cellar") && order.get().turns() == stake.turns(),
+                "The order is the Stone cellar, flipped: " + order.get().blueprint() + " " + order.get().turns());
+        var cellar = dev.primordia.neoforge.work.Blueprints.get("primordia:larder_cellar").orElseThrow();
+        helper.assertTrue(TribeHuts.progress(server, t.id()).map(p -> p.total() == cellar.cells().size()).orElse(false), "Progress counts the cellar's blocks");
+        var sites = TribeHuts.sites(server, t);
+        helper.assertTrue(sites.size() == 1 && sites.get(0).blueprint().equals("primordia:larder_cellar") && sites.get(0).origin().equals(origin),
+                "The site is sent for the ghost");
+
+        // Every block of a flipped cellar lands; its walls are hut paint.
+        dev.primordia.neoforge.work.Building.placeAll(helper.getLevel(), cellar, origin, stake.turns());
+        int painted = 0;
+        for (BlockPos p : TribeHuts.footprint(cellar, origin, stake.turns()))
+            if (helper.getLevel().getBlockState(p).is(dev.primordia.neoforge.tribe.TribePaint.PAINTED_PLANKS.get())) painted++;
+        helper.assertTrue(painted >= 10, "The cellar's walls are painted: " + painted);
+
+        TribeHuts.cancel(chief, t.id(), order.get().id());
+        unclaim(helper, t);
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void hutStakeChecksGroundFoodAndClaim(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

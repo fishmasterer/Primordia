@@ -57,11 +57,11 @@ public final class Building {
     private static final Map<String, Optional<BlockState>> STATES = new ConcurrentHashMap<>();
     private static final Map<Blueprint, List<Blueprint.Placement>[]> ORDERS = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
 
-    /** The steps of an order's blueprint, turned. Empty if the blueprint is gone (datapack removed). */
+    /** The steps of an order's blueprint, turned (and flipped, see {@link Blueprint#orient}). Empty if the blueprint is gone (datapack removed). */
     @SuppressWarnings("unchecked")
     public static List<Blueprint.Placement> steps(Blueprint bp, int turns) {
-        List<Blueprint.Placement>[] byTurn = ORDERS.computeIfAbsent(bp, b -> new List[4]);
-        int t = Math.floorMod(turns, 4);
+        List<Blueprint.Placement>[] byTurn = ORDERS.computeIfAbsent(bp, b -> new List[8]);
+        int t = Blueprint.orientation(turns);
         if (byTurn[t] == null) byTurn[t] = bp.buildOrder(t);
         return byTurn[t];
     }
@@ -148,7 +148,7 @@ public final class Building {
         if (!o.free() && cost != Items.AIR) {
             String id = itemId(cost);
             if (store.take(id, 1) < 1) {
-                o.waitFor(id);
+                o.waitFor(dev.primordia.core.tribe.HutRules.paidWith(id));
                 return StepResult.NEEDS_MATERIAL;
             }
         }

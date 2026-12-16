@@ -62,6 +62,7 @@ public final class HutRules {
      * costed in planks: a store short of slabs or fences can pay with planks instead ({@link #substitute}).
      */
     public static Map<String, Integer> missing(Map<String, Integer> need, Map<String, Integer> have) {
+        need = paidWith(need);
         Map<String, Integer> left = new TreeMap<>(have);
         Map<String, Integer> shortBy = new TreeMap<>();
         // Exact items first, so planks go to planks before they stand in for slabs.
@@ -84,11 +85,29 @@ public final class HutRules {
         return out;
     }
 
+    /** Hut paint (Painted Planks, Tribe Pennant): no one has them in stock, so builders always pay with oak planks. */
+    public static final java.util.Set<String> PAINTED = java.util.Set.of("primordia:painted_planks", "primordia:tribe_pennant");
+    private static final List<String> WOODS = List.of("oak", "spruce", "birch", "jungle", "acacia", "dark_oak", "mangrove", "cherry", "bamboo");
+
+    /** What the stores actually hand over for this item: oak planks for hut paint, else the item itself. */
+    public static String paidWith(String itemId) {
+        return PAINTED.contains(itemId) ? "minecraft:oak_planks" : itemId;
+    }
+
+    /** A material list with hut paint counted as the oak planks that pay for it. Sorted by id. */
+    public static Map<String, Integer> paidWith(Map<String, Integer> need) {
+        Map<String, Integer> out = new TreeMap<>();
+        for (var e : need.entrySet()) out.merge(paidWith(e.getKey()), e.getValue(), Integer::sum);
+        return out;
+    }
+
     /**
      * The material a builder cuts this part from: wooden slabs and fences come from planks of the same wood, as the
      * design list asks, so the Stores never need crafted parts. Null when there is none.
      */
     public static String substitute(String itemId) {
+        if (PAINTED.contains(itemId)) return "minecraft:oak_planks";
+        if (itemId.endsWith("_stairs") && WOODS.stream().anyMatch(w -> itemId.equals("minecraft:" + w + "_stairs"))) return itemId.replace("_stairs", "_planks");
         if (itemId.endsWith("_slab") && !itemId.contains("stone") && !itemId.contains("brick")) return itemId.replace("_slab", "_planks");
         if (itemId.endsWith("_fence") && !itemId.contains("nether_brick")) return itemId.replace("_fence", "_planks");
         return null;

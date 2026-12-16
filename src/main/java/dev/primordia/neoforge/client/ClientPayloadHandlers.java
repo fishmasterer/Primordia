@@ -86,12 +86,20 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.tribe = msg);
     }
 
+    public static void tribeView(dev.primordia.neoforge.network.TribeViewPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientTribes.update(msg));
+    }
+
     public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.tabs = msg);
     }
 
     public static void openTotem(dev.primordia.neoforge.network.OpenTotemPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.open(msg));
+    }
+
+    public static void openTownHall(dev.primordia.neoforge.network.OpenTownHallPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TownHallScreen.open(msg));
     }
 
     public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
