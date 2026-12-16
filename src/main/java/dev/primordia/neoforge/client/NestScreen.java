@@ -38,9 +38,19 @@ public class NestScreen extends Screen {
     private static final Theme T = Theme.NEST;
     private static final int CARD_TITLE = 0xFF6A2410;
 
+    /** Evolve and Call out as focusable cards, so the keyboard and controllers can reach them. */
+    private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[2];
+
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+        for (int i = 0; i < 2; i++) {
+            int action = i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CALL_OUT;
+            actions[i] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, i),
+                    Component.literal(Tidepool.tr(i == 0 ? "nest.evolve" : "nest.call")),
+                    () -> PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), action))));
+        }
     }
 
     @Override
@@ -91,11 +101,14 @@ public class NestScreen extends Screen {
                 new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
 
         List<String> tip = null;
+        int tipX = mouseX, tipY = mouseY;
         Card[] cards = cards();
         for (int i = 0; i < cards.length; i++) {
             Card c = cards[i];
             Tidepool.Rect r = cardRect(f, i);
-            boolean hot = c.action && c.enabled && r.contains(mouseX, mouseY);
+            if (i < 2) actions[i].active = c.enabled;
+            boolean focused = i < 2 && actions[i].isFocused() && !r.contains(mouseX, mouseY);
+            boolean hot = c.action && c.enabled && (r.contains(mouseX, mouseY) || focused);
             if (hot) T.cardSelected(g, r.x(), r.y(), r.w(), r.h());
             else T.card(g, r.x(), r.y(), r.w(), r.h());
             if (!c.enabled) g.setColor(0.55f, 0.6f, 0.6f, 0.7f);
@@ -113,7 +126,8 @@ public class NestScreen extends Screen {
                 String hint = c.enabled ? Tidepool.tr("click") : "";
                 g.drawString(font, hint, r.right() - 6 - font.width(hint), r.bottom() - 11, T.cardMuted(), false);
             }
-            if (r.contains(mouseX, mouseY)) {
+            if (r.contains(mouseX, mouseY) || focused) {
+                if (focused) { tipX = r.right() - 8; tipY = r.y() + 8; }
                 tip = switch (i) {
                     case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
                     case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.herd(), nest.herdCapacity()));
@@ -124,23 +138,6 @@ public class NestScreen extends Screen {
         }
         String foot = Tidepool.tr("nest.pack", nest.pack(), nest.packLimit());
         Tidepool.centred(g, font, foot, f.cx(), f.bottom() - 20, T.text(), false);
-        if (tip != null) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-    }
-
-    @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button == 0) {
-            Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
-            Card[] cards = cards();
-            for (int i = 0; i < 2; i++) {
-                if (cards[i].enabled && cardRect(f, i).contains(mx, my)) {
-                    Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                            net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
-                    PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CALL_OUT));
-                    return true;
-                }
-            }
-        }
-        return super.mouseClicked(mx, my, button);
+        if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);
     }
 }

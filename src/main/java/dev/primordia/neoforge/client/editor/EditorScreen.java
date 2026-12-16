@@ -627,12 +627,12 @@ public class EditorScreen extends Screen {
         CreatureRig.Motion motion;
         if (pen) {
             Stats st = StatCalculator.profile(draft, PartDataLoader.INSTANCE).stats();
-            int fwd = (held.contains(GLFW.GLFW_KEY_W) || held.contains(GLFW.GLFW_KEY_UP) ? 1 : 0)
-                    - (held.contains(GLFW.GLFW_KEY_S) || held.contains(GLFW.GLFW_KEY_DOWN) ? 1 : 0);
-            int turn = (held.contains(GLFW.GLFW_KEY_A) || held.contains(GLFW.GLFW_KEY_LEFT) ? 1 : 0)
-                    - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) ? 1 : 0);
+            int fwd = (held.contains(GLFW.GLFW_KEY_W) || held.contains(GLFW.GLFW_KEY_UP) || padFwd > 0 ? 1 : 0)
+                    - (held.contains(GLFW.GLFW_KEY_S) || held.contains(GLFW.GLFW_KEY_DOWN) || padFwd < 0 ? 1 : 0);
+            int turn = (held.contains(GLFW.GLFW_KEY_A) || held.contains(GLFW.GLFW_KEY_LEFT) || padTurn > 0 ? 1 : 0)
+                    - (held.contains(GLFW.GLFW_KEY_D) || held.contains(GLFW.GLFW_KEY_RIGHT) || padTurn < 0 ? 1 : 0);
             double v = Math.max(0.02, st.speed()) * TestPen.BLOCKS_PER_SPEED;
-            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE), st.speed(), st.jump(), rig.plan().frequency(v));
+            penState.update(dt, fwd, turn, held.contains(GLFW.GLFW_KEY_SPACE) || padJump, st.speed(), st.jump(), rig.plan().frequency(v));
             motion = new CreatureRig.Motion(penState.cycle, time, -0.35 * penState.turnRate, penState.moving ? 1 : 0,
                     1, penState.airborne() ? 1 : 0, 0, 0, 0, 0);
         } else {
@@ -1097,6 +1097,55 @@ public class EditorScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    // ---- controller hooks ----------------------------------------------------------------------------------
+    // Called by the optional Controlify bridge (dev.primordia.neoforge.compat.controlify). Nothing here refers to
+    // Controlify, so the editor works the same without it.
+
+    /** Test pen walking from a stick: -1..1 forward and turn (left is positive), plus jump. */
+    private int padFwd, padTurn;
+    private boolean padJump;
+
+    public boolean inTestPen() {
+        return pen;
+    }
+
+    public void padWalk(int forward, int turn, boolean jump) {
+        padFwd = forward;
+        padTurn = turn;
+        padJump = jump;
+    }
+
+    public void padLeaveTestPen() {
+        if (pen) { padWalk(0, 0, false); togglePen(); }
+    }
+
+    /** Turns and tilts the preview by these many degrees. */
+    public void padOrbit(double dYaw, double dPitch) {
+        yaw += (float) dYaw;
+        pitch = (float) Math.max(-60, Math.min(80, pitch + dPitch));
+    }
+
+    public void padZoom(double factor) {
+        zoom = (float) Math.max(0.4, Math.min(3, zoom * factor));
+    }
+
+    /** Selects the next (+1) or previous (-1) part on the body, as clicking it in the preview would. */
+    public void padCycleSelection(int dir) {
+        int n = draft.parts().size();
+        if (pen || n == 0) return;
+        selected = selected < 0 || vertebra >= 0 ? (dir > 0 ? 0 : n - 1) : Math.floorMod(selected + dir, n);
+        vertebra = -1;
+        rebuildWidgets();
+    }
+
+    public void padUndo() {
+        if (!pen) undo();
+    }
+
+    public void padRedo() {
+        if (!pen) redo();
     }
 
     // ---- text helpers ------------------------------------------------------------------------------------

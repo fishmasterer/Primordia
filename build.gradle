@@ -46,6 +46,13 @@ neoForge {
     }
 }
 
+// Optional Controlify support (controller bindings and screen navigation). Compile-only: Primordia never needs it
+// at runtime, and the bridge in dev.primordia.neoforge.compat.controlify only loads when Controlify is installed.
+repositories { mavenCentral() }
+dependencies {
+    compileOnly("dev.isxander:controlify:${controlify_version}") { transitive = false }
+}
+
 // GeckoLib arrives in M1b with the first part models:
 // repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
 // dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }

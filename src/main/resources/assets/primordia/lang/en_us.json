@@ -280,5 +280,7 @@
  "block.primordia.herd_nest": "Wild Herd Nest",
 
  "block.primordia.creature_egg": "Creature Egg",
- "item.primordia.creature_egg": "Creature Egg"
+ "item.primordia.creature_egg": "Creature Egg",
+ "controlify.binding.primordia.editor_zoom_in": "Editor: zoom in",
+ "controlify.binding.primordia.editor_zoom_out": "Editor: zoom out"
 }
