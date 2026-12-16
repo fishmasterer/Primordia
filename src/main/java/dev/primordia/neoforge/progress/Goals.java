@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -109,14 +108,18 @@ public final class Goals {
         giveLairMap(player);
     }
 
-    /** Finds the nearest badlands, remembers it as this player's lair and hands over a map marked with it. */
+    /**
+     * Finds the nearest apex biome (badlands, jungle or snowy peaks), remembers it as this player's lair and hands
+     * over a map marked with it.
+     */
     public static boolean giveLairMap(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        var found = level.findClosestBiome3d(b -> b.is(BiomeTags.IS_BADLANDS), player.blockPosition(), 6400, 32, 64);
+        var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null, player.blockPosition(), 6400, 32, 64);
         if (found == null) {
-            player.displayClientMessage(Component.literal("The fossil shows a lair map, but no badlands are near enough."), true);
+            player.displayClientMessage(Component.literal("The fossil shows a lair map, but no apex lands are near enough."), true);
             return false;
         }
+        ApexDesigns.Lair kind = ApexDesigns.Lair.of(found.getSecond());
         BlockPos lair = found.getFirst();
         EvolutionData d = Evolution.get(player);
         Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ())));
@@ -125,7 +128,7 @@ public final class Goals {
                 net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Apex Lair Map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        player.sendSystemMessage(Component.literal("Inside the fossil: a map to an apex lair in the badlands.").withStyle(ChatFormatting.GOLD));
+        player.sendSystemMessage(Component.literal("Inside the fossil: a map to an apex lair in " + kind.where + ".").withStyle(ChatFormatting.GOLD));
         return true;
     }
 
@@ -145,16 +148,21 @@ public final class Goals {
         buildLair(level, centre);
         CreatureEntity apex = Primordia.CREATURE.get().create(level);
         if (apex == null) return;
-        apex.setGenome(ApexDesigns.badlands(level));
+        apex.setGenome(ApexDesigns.forLair(level, centre));
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
         player.sendSystemMessage(Component.literal("Something huge stirs in the lair...").withStyle(ChatFormatting.RED));
     }
 
-    /** A ring of bones and red terracotta around a cleared floor. Only replaces air and plants. */
+    /** A ring of bones and the biome's own stone around a cleared floor. Only replaces air and plants. */
     static void buildLair(ServerLevel level, BlockPos centre) {
         int r = StageGoals.LAIR_RADIUS;
+        ApexDesigns.Lair kind = ApexDesigns.Lair.of(level.getBiome(centre));
+        var ring = kind == ApexDesigns.Lair.JUNGLE ? Blocks.MOSSY_COBBLESTONE.defaultBlockState()
+                : kind == ApexDesigns.Lair.SNOWY ? Blocks.PACKED_ICE.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState();
+        var floorPatch = kind == ApexDesigns.Lair.JUNGLE ? Blocks.ROOTED_DIRT.defaultBlockState()
+                : kind == ApexDesigns.Lair.SNOWY ? Blocks.SNOW_BLOCK.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState();
         for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) {
             double d = Math.sqrt(x * x + z * z);
             if (d > r + 0.5) continue;
@@ -166,9 +174,9 @@ public final class Goals {
             }
             if (d > r - 1) {
                 boolean bone = Math.floorMod(x * 7 + z * 3, 4) == 0;
-                level.setBlock(floor.above(), bone ? Blocks.BONE_BLOCK.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState(), 3);
+                level.setBlock(floor.above(), bone ? Blocks.BONE_BLOCK.defaultBlockState() : ring, 3);
             } else if (level.getRandom().nextInt(9) == 0) {
-                level.setBlock(floor, Blocks.COARSE_DIRT.defaultBlockState(), 3);
+                level.setBlock(floor, floorPatch, 3);
             }
         }
     }
@@ -246,6 +254,7 @@ public final class Goals {
     /** Every couple of seconds per player. */
     public static void tick(ServerPlayer player) {
         lairTick(player);
+        Giants.playerTick(player);
         LoopGoals.tick(player);
     }
 
@@ -253,6 +262,7 @@ public final class Goals {
     public static void reset() {
         LoopGoals.reset();
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
+        Giants.reset();
     }
 
 }

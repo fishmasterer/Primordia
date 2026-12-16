@@ -205,6 +205,13 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
+    public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
+
+    /** Giant state that doesn't need saving: the stomp's cooldown and wind-up, and the way it is heading. */
+    public int giantStompCooldown = dev.primordia.core.progress.GiantRules.STOMP_COOLDOWN_TICKS, giantStompWindup;
+    public float giantHeading = Float.NaN;
+
     /** Makes this wild creature an alpha or apex: bigger and tougher, named for it, at full health. */
     public void setRank(dev.primordia.core.progress.StageGoals.Rank rank) {
         entityData.set(RANK, rank.ordinal());
@@ -262,7 +269,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
     public boolean dominatedBy(LivingEntity e) {
-        return e instanceof Player p && !isTame() && !isAlpha() && !isApex()
+        return e instanceof Player p && !isTame() && !isAlpha() && !isApex() && !isGiant()
                 && dev.primordia.neoforge.progress.LoopGoals.bond(p, this) == dev.primordia.core.progress.CreatureGoals.Bond.DOMINATED;
     }
 
@@ -272,7 +279,9 @@ public class CreatureEntity extends TamableAnimal {
         if (!isApex() && dominatedBy(p)) return false;
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
-        if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
+        if (isGiant()) { // a giant tramples any stranger who comes close; only friends of its species walk alongside
+            range = band == dev.primordia.core.social.Reputation.Band.ALLIED ? 0 : dev.primordia.core.progress.GiantRules.TERRITORY;
+        } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
         return range > 0 && distanceTo(p) < range;
@@ -291,6 +300,7 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
@@ -304,12 +314,12 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> !isTame() && diet().eatsMeat() && !(e instanceof CreatureEntity)));
+                e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
     }
 
     private boolean isWildHerbivore() {
         // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
-        return !isTame() && !isApex() && genome != null && diet() == Diet.HERBIVORE
+        return !isTame() && !isApex() && !isGiant() && genome != null && diet() == Diet.HERBIVORE
                 && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
@@ -402,6 +412,16 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.StageGoals.APEX_TOUGHNESS);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.9);
             setBase(Attributes.FOLLOW_RANGE, 24);
+        } else if (rank == dev.primordia.core.progress.StageGoals.Rank.GIANT) {
+            // Like the apex, a giant's numbers are fixed rather than part-based (see GiantRules).
+            setBase(Attributes.MAX_HEALTH, dev.primordia.core.progress.GiantRules.HEALTH);
+            setBase(Attributes.ATTACK_DAMAGE, dev.primordia.core.progress.GiantRules.ATTACK);
+            setBase(Attributes.ARMOR, dev.primordia.core.progress.GiantRules.ARMOUR);
+            setBase(Attributes.ARMOR_TOUGHNESS, dev.primordia.core.progress.GiantRules.TOUGHNESS);
+            setBase(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+            setBase(Attributes.FOLLOW_RANGE, 20);
+            setBase(Attributes.STEP_HEIGHT, 1.5);
+            setBase(Attributes.MOVEMENT_SPEED, Math.max(0.2, Math.min(0.26, s.speed())));
         }
         setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
         setHealth(Math.min(getHealth(), getMaxHealth()));
@@ -479,12 +499,17 @@ public class CreatureEntity extends TamableAnimal {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
             }
+            if (isGiant() && !isTame()) {
+                if (tickCount % 10 == 0) apexBarTick();
+                dev.primordia.neoforge.progress.Giants.tick(this);
+            }
         }
     }
 
     private void apexBarTick() {
         if (apexBar == null) {
-            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(), net.minecraft.world.BossEvent.BossBarColor.RED,
+            apexBar = new net.minecraft.server.level.ServerBossEvent(getName(),
+                    isGiant() ? net.minecraft.world.BossEvent.BossBarColor.PURPLE : net.minecraft.world.BossEvent.BossBarColor.RED,
                     net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_10);
         }
         apexBar.setProgress(getHealth() / getMaxHealth());
@@ -680,7 +705,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
-        return true;
+        return !isGiant(); // a giant has no interest in your songs
     }
 
     /** Owned creatures never despawn, whoever is online. */

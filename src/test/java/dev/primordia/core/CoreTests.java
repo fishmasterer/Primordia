@@ -115,6 +115,7 @@ public final class CoreTests {
         combatRules();
         socialPath();
         stageGoal();
+        roamingGiants();
         editorManipulation();
         partHooks();
         creatureLoop();
@@ -1342,6 +1343,50 @@ public final class CoreTests {
     }
 
     // ---- 0.10.0 creature-stage goal ------------------------------------------------------------------------
+
+    static void roamingGiants() {
+        var R = dev.primordia.core.progress.GiantRules.class;
+        // Fight: a level-3 player in iron (sword 6, body bonus 1) with a pack of two hitting 5 a second.
+        double iron = dev.primordia.core.progress.GiantRules.fightSeconds(6 + 1, 0.625, 2, 5);
+        check("a giant in iron with a pack takes 30 to 75 s (" + (int) iron + ")", iron >= 30 && iron <= 75 && R != null);
+        double apex = dev.primordia.core.progress.StageGoals.apexFightSeconds(6 + 1, 0.625, 2, 5);
+        check("a giant is a smaller fight than the apex (" + (int) iron + " < " + (int) apex + ")", iron < apex);
+        double stomp = dev.primordia.core.progress.GiantRules.ATTACK * dev.primordia.core.progress.GiantRules.STOMP_DAMAGE;
+        check("a stomp takes under a third of a 40-health player in iron (" + dev.primordia.core.progress.StageGoals.afterArmour(stomp, 15, 0) + ")",
+                dev.primordia.core.progress.StageGoals.afterArmour(stomp, 15, 0) < 40 / 3.0);
+        check("a giant is much bigger than an apex but within vanilla's scale cap",
+                dev.primordia.core.progress.GiantRules.SCALE > dev.primordia.core.progress.StageGoals.Rank.APEX.scale
+                        && dev.primordia.core.progress.GiantRules.SCALE < 16);
+        check("a giant can't be impressed", dev.primordia.core.progress.StageGoals.Rank.GIANT.impressGain == 0);
+        check("the giant rank keeps older ranks' save numbers", dev.primordia.core.progress.StageGoals.Rank.GIANT.ordinal() == 3
+                && dev.primordia.core.progress.StageGoals.Rank.of(3) == dev.primordia.core.progress.StageGoals.Rank.GIANT);
+        // Spawning: everything has to line up, and it stays rare.
+        check("a giant can appear for a level-2 creature in the overworld",
+                dev.primordia.core.progress.GiantRules.shouldSpawn(2, true, true, 0, false, false, 0.0));
+        check("never below level 2", !dev.primordia.core.progress.GiantRules.shouldSpawn(1, true, true, 0, false, false, 0.0));
+        check("never outside the overworld", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, false, true, 0, false, false, 0.0));
+        check("never for a Spawnling or a human", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, false, 0, false, false, 0.0));
+        check("never past the world cap", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true,
+                dev.primordia.core.progress.GiantRules.WORLD_CAP, false, false, 0.0));
+        check("never with one already nearby", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, true, false, 0.0));
+        check("never on cooldown", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, false, true, 0.0));
+        check("a failed roll means no giant", !dev.primordia.core.progress.GiantRules.shouldSpawn(5, true, true, 0, false, false, 0.99));
+        double perHour = 3600.0 * 20 / dev.primordia.core.progress.GiantRules.CHECK_TICKS * dev.primordia.core.progress.GiantRules.SPAWN_CHANCE;
+        check("about one to three giant rolls succeed per hour of play (" + perHour + ")", perHour >= 1 && perHour <= 3);
+        // Leaving.
+        long days = dev.primordia.core.progress.GiantRules.ROAM_TICKS;
+        check("a giant stays while its days last", !dev.primordia.core.progress.GiantRules.mayLeave(0, days - 1, false));
+        check("it never vanishes in front of a player", !dev.primordia.core.progress.GiantRules.mayLeave(0, days * 4, true));
+        check("it leaves once its days are up and nobody watches", dev.primordia.core.progress.GiantRules.mayLeave(0, days, false));
+        // Shake and directions.
+        check("the shake is full at its feet and gone at range", dev.primordia.core.progress.GiantRules.shake(0.8, 0, 20) == 0.8
+                && dev.primordia.core.progress.GiantRules.shake(0.8, 20, 20) == 0
+                && dev.primordia.core.progress.GiantRules.shake(0.8, 5, 20) > dev.primordia.core.progress.GiantRules.shake(0.8, 15, 20));
+        check("directions: -z is north", dev.primordia.core.progress.GiantRules.direction(0, -10).equals("north"));
+        check("directions: +x is east", dev.primordia.core.progress.GiantRules.direction(10, 0).equals("east"));
+        check("directions: +x +z is south-east", dev.primordia.core.progress.GiantRules.direction(10, 10).equals("south-east"));
+        check("directions: -x -z is north-west", dev.primordia.core.progress.GiantRules.direction(-10, -10).equals("north-west"));
+    }
 
     static void stageGoal() {
         var G = dev.primordia.core.progress.StageGoals.class;
