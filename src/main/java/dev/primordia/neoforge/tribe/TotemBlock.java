@@ -5,6 +5,7 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.stage.Stages;
 import net.minecraft.ChatFormatting;
@@ -100,7 +101,14 @@ public class TotemBlock extends BaseEntityBlock {
         if (ctx.getPlayer() instanceof ServerPlayer p && level instanceof ServerLevel server) {
             Optional<Tribe> led = Tribes.ledBy(p);
             if (led.isPresent()) {
-                if (!inLand(server, led.get(), pos)) {
+                // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
+                if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
+                    p.sendSystemMessage(Component.literal("Your tribe's Totem still stands. Break it first to move it.").withStyle(ChatFormatting.RED));
+                    return null;
+                }
+                boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
+                        && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
+                if (!inLand(server, led.get(), pos) && !nearOld) {
                     p.sendSystemMessage(Component.literal("Your tribe's Totem must stand on its own land.").withStyle(ChatFormatting.RED));
                     return null;
                 }
