@@ -192,8 +192,11 @@ public final class CreatureLook {
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
             List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
             for (double ex : xs) {
-                int col = (int) Math.round(headW / 2.0 - ex - 2), row = (int) Math.round(headH / 2.0 - e[1] - 2.5);
-                eyeRects.add(new int[]{col, row, 4, 5, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0});
+                // The socket ring hugs the eye's own size (the basic eye is 6x6, older sheets 4x5).
+                GeoModel.Cube ec = used.get(p.partId()).geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+                int ew = ec == null ? 4 : (int) ec.size().x(), eh = ec == null ? 5 : (int) ec.size().y();
+                int col = (int) Math.round(headW / 2.0 - ex - ew / 2.0), row = (int) Math.round(headH / 2.0 - e[1] - eh / 2.0);
+                eyeRects.add(new int[]{col, row, ew, eh, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0});
             }
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
@@ -388,7 +391,11 @@ public final class CreatureLook {
                         : sniff > 0.5 ? Quirks.Eye.HALF
                         : Quirks.Eye.OPEN;
                 int[] stride = frameStride(art);
-                int row = pupilRow < pupilRows(art) ? pupilRow : 0;
+                int rows = pupilRows(art);
+                int row = pupilRow < rows ? pupilRow : 0;
+                // Sheets with several eye styles stack them in threes (round, bar, slit pupils); the placement's
+                // shape picks the style.
+                if (rows >= 6 && rows % 3 == 0) row += Math.min(eyeStyle(p.shape()), rows / 3 - 1) * 3;
                 double du = expr.ordinal() * stride[0], dv = row * stride[1];
                 double sin = Math.sin(Math.toRadians(p.angleDeg()));
                 if (stalked(art)) {
@@ -413,6 +420,10 @@ public final class CreatureLook {
                     eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, p.scale());
                 } else {
                     double side = sin >= 0 ? 1 : -1;
+                    // A pair never merges into one dark band across a small face: big eyes move apart until a
+                    // pixel of face shows between them (they may wrap past the face's edge, as cartoon eyes do).
+                    GeoModel.Cube ec = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+                    if (p.mirror() && ec != null && ec.size().x() >= 6) ex = Math.max(ex, ec.size().x() * LocomotionLook.size(p.scale()) / 2 + 0.5);
                     eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, p.scale());
                     if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, p.scale());
                 }
@@ -524,6 +535,17 @@ public final class CreatureLook {
         return Math.max(1, 1 + (art.geo().textureHeight() - bottom) / s[1]);
     }
 
+    /** Eye styles on sheets that hold them, in sheet order. */
+    public static final int EYE_ROUND = 0, EYE_ALMOND = 1, EYE_SLEEPY = 2, EYE_BEADY = 3;
+
+    /** The eye style an eye placement's shape asks for: wide is almond, short is sleepy, narrow is beady. */
+    public static int eyeStyle(dev.primordia.core.genome.PartShape shape) {
+        if (shape.width() >= 1.2) return EYE_ALMOND;
+        if (shape.length() <= 0.8) return EYE_SLEEPY;
+        if (shape.width() <= 0.8) return EYE_BEADY;
+        return EYE_ROUND;
+    }
+
     /** Eyes on spring stalks stand on top of the head rather than sitting in its front face. */
     static boolean stalked(PartArt art) {
         return art.geo().bones().stream().anyMatch(b -> b.name().startsWith("spring_"));
@@ -604,7 +626,7 @@ public final class CreatureLook {
     static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel) {
         double mouthTop = mouthModel ? -headH / 2.0 + 3 : -headH / 2.0 + 1;
         double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
-        double ex = Math.min(headW / 2.0 - 2, Math.max(2.5, headW / 2.0 * 0.62));
+        double ex = Math.min(headW / 2.0 - 2, Math.max(3, headW / 2.0 * 0.6));
         return new double[]{ex, ey};
     }
 

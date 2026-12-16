@@ -145,6 +145,7 @@ final class BodyPainter {
             int c0 = e[0], r0 = e[1], w = e[2], h = e[3];
             boolean inside = x >= c0 && x < c0 + w && y >= r0 && y < r0 + h;
             if (inside) return null;
+            if (w >= 6) continue; // big outlined eyes carry their own rim; a socket ring reads as glasses
             boolean ring = x >= c0 - 1 && x <= c0 + w && y >= r0 - 1 && y <= r0 + h;
             boolean corner = (x == c0 - 1 || x == c0 + w) && (y == r0 - 1 || y == r0 + h);
             if (ring && !corner && y > r0 - 1) return new int[]{BASE, Ramp.SHADOW};

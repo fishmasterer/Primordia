@@ -125,34 +125,72 @@ def write_geo(folder, data):
 
 
 # ---------------------------------------------------------------- eyes_basic
-# One 4x5x2 eye cube, 1 px proud of the head. Its box UV block is 12x7 px; the sheet holds 5 expression
-# frames across (open, half, closed, happy, angry) and 3 pupil rows down (round, bar for grazers, slit for
-# hunters). Frame f, row r = the block shifted by (12 f, 7 r). Only the lid line and pupil move.
-EYE_W, EYE_H, EYE_D = 4, 5, 2
+# A 6x6 eye drawn only on the front face of a 6x6x1 cube that stands 1 px proud of the head, so it reads as a
+# big painted eye with its own outline (Cobblemon-style), not a little box. Corners are clear, so each style has
+# its own silhouette. The sheet holds 5 expression frames across (open, half, closed, happy, angry) and, down,
+# 4 styles (round, almond, sleepy, beady) x 3 pupils (round, bar for grazers, slit for hunters).
+# Frame f, style s, pupil r = the 12x6 block shifted by (12 f, 6 (3 s + r)). The look picks the style from the
+# eye placement's shape: wide = almond, short = sleepy, narrow = beady.
+EYE_W, EYE_H, EYE_D = 6, 6, 1
 BLOCK_W, BLOCK_H = 2 * EYE_D + 2 * EYE_W, EYE_D + EYE_H
+EYE_STYLES = ["round", "almond", "sleepy", "beady"]
 
-W, S, I, i, P, H, L, K = "W", "S", "I", "i", "P", "H", "L", "K"  # sclera, skin, iris light, iris dark, pupil, catchlight, lid, lash
-# Front faces are drawn as seen from the front of the creature's right eye; column 0 is the outer side.
-PUPILS = {
-    "round": ["LLLL", "WHIW", "IPPI", "IPPI", "WiiW"],
-    "bar":   ["LLLL", "WHIW", "IPPI", "IiiI", "WiiW"],
-    "slit":  ["LLLL", "WHPW", "IIPI", "IIPI", "WiPW"],
+# Drawn as the creature's right eye seen from the front: column 0 is the outer side, column 5 the nose side.
+# K outline, W white, I iris (accent), i iris shadow, P pupil, H catchlight, L lid (body colour), . clear.
+EYE_SHAPES = {
+    "round":  [".KKKK.", "KIPHIK", "KIPPIK", "KiPPiK", "KWIIWK", ".KKKK."],
+    "almond": ["......", ".KKKK.", "KPPHPK", "KiPPiK", ".KIIK.", "..KK.."],
+    "sleepy": ["......", ".LLLL.", "LKKKKL", "KPPHPK", "KiIIiK", ".KKKK."],
+    "beady":  ["......", "..PP..", ".PHPP.", ".PPPP.", "..PP..", "......"],
 }
+W, S, I, i, P, H, L, K = "W", "S", "I", "i", "P", "H", "L", "K"
 
 
-def eye_frame(base, frame):
-    rows = [list(r) for r in base]
+def eye_pupil(rows, pupil, style):
+    rows = [list(r) for r in rows]
+    if style in ("round", "beady") or pupil == "round":  # big glossy eyes keep their round pupil
+        return rows
+    cells = [(y, x) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "P"]
+    if pupil == "bar":  # a horizontal bar: only the top row of the pupil stays dark
+        top = min(y for y, _ in cells)
+        for y, x in cells:
+            if y != top:
+                rows[y][x] = "i"
+    else:  # slit: one tall dark column
+        col = max(x for _, x in cells)
+        for y, x in cells:
+            if x != col:
+                rows[y][x] = "I"
+        ys = [y for y, x in cells if x == col]
+        for y in (min(ys) - 1, max(ys) + 1):
+            if 0 <= y < len(rows) and rows[y][col] in "IiW":
+                rows[y][col] = "P"
+    return rows
+
+
+def eye_frame(rows, frame):
+    rows = [list(r) for r in rows]
+    filled = [y for y, r in enumerate(rows) if any(c != "." for c in r)]
     if frame == "half":
-        rows[1] = list("LLLL")
+        for y in filled[:2]:
+            rows[y] = ["L" if c != "." else "." for c in rows[y]]
     elif frame == "closed":
-        rows = [list("SSSS"), list("SSSS"), list("SSSS"), list("KKKK"), list("SSSS")]
+        mid = filled[len(filled) // 2]
+        rows = [["K" if (y == mid and c != ".") else "." for c in r] for y, r in enumerate(rows)]
     elif frame == "happy":
-        rows = [list("SSSS"), list("SSSS"), list("SKKS"), list("KSSK"), list("SSSS")]
+        mid = filled[len(filled) // 2]
+        xs = [x for x, c in enumerate(rows[mid]) if c != "."] or [1, 3]
+        out = [["."] * len(r) for r in rows]
+        for x in range(xs[0], xs[-1] + 1):
+            edge = x in (xs[0], xs[-1])
+            out[mid if edge else mid - 1][x] = "K"
+        rows = out
     elif frame == "angry":
-        # Lid slants down toward the nose (column 3 is the inner side).
-        rows[1][2] = "L"
-        rows[1][3] = "L"
-        rows[2][3] = "L"
+        # The lid slants down toward the nose (column 5 is the inner side).
+        rows[filled[0]] = ["L" if c != "." else "." for c in rows[filled[0]]]
+        for x in (3, 4, 5):
+            if rows[filled[1]][x] != ".":
+                rows[filled[1]][x] = "L"
     return rows
 
 
@@ -166,33 +204,34 @@ def paint_eye_face(sheet, x0, y0, rows):
                 sheet.fixed(px, py, PUPIL)
             elif c == "H":
                 sheet.fixed(px, py, (HI, HI, HI))
+            elif c == "K":  # the outline takes the creature's darkest colour, like tinted line art
+                sheet.grey(px, py, DEEP, DETAIL)
             elif c == "I":  # irises take the bright accent colour, so every species has its own eye colour
                 sheet.grey(px, py, LIGHT, ACCENT)
             elif c == "i":
                 sheet.grey(px, py, MID, ACCENT)
             elif c == "L":
-                sheet.grey(px, py, SHADOW, BASE)
-            elif c == "K":
-                sheet.grey(px, py, DEEP, BASE)
-            else:  # skin (closed lid)
                 sheet.grey(px, py, MID, BASE)
 
 
 def eyes_basic():
-    sheet = Sheet(64, 32)
-    for r, pupil in enumerate(["round", "bar", "slit"]):
-        for f, frame in enumerate(["open", "half", "closed", "happy", "angry"]):
-            u, v = f * BLOCK_W, r * BLOCK_H
-            paint_cube(sheet, u, v, EYE_W, EYE_H, EYE_D, BASE)
-            x0, y0, _, _ = faces(u, v, EYE_W, EYE_H, EYE_D)["north"]
-            paint_eye_face(sheet, x0, y0, eye_frame(PUPILS[pupil], frame))
+    sheet = Sheet(128, BLOCK_H * 3 * len(EYE_STYLES))
+    for s, style in enumerate(EYE_STYLES):
+        for r, pupil in enumerate(["round", "bar", "slit"]):
+            base = eye_pupil(EYE_SHAPES[style], pupil, style)
+            for f, frame in enumerate(["open", "half", "closed", "happy", "angry"]):
+                u, v = f * BLOCK_W, (s * 3 + r) * BLOCK_H
+                x0, y0, _, _ = faces(u, v, EYE_W, EYE_H, EYE_D)["north"]
+                paint_eye_face(sheet, x0, y0, eye_frame(base, frame))
     folder = os.path.join(ROOT, "eyes_basic")
     sheet.save(folder)
-    write_geo(folder, geo("eyes_basic", 64, 32, [
+    data = geo("eyes_basic", 128, sheet.h, [
         {"name": "socket", "pivot": [0, 0, 0]},
         {"name": "eye", "parent": "socket", "pivot": [0, 0, 0],
-         "cubes": [cube([-2, -2.5, -1], [EYE_W, EYE_H, EYE_D], [0, 0])]},
-    ]))
+         "cubes": [cube([-3, -3, -1], [EYE_W, EYE_H, EYE_D], [0, 0])]},
+    ])
+    data["minecraft:geometry"][0]["description"]["primordia:frames"] = [BLOCK_W, BLOCK_H]
+    write_geo(folder, data)
 
 
 # ---------------------------------------------------------------- mouth_basic

@@ -4,6 +4,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.genome.PartShape;
 import dev.primordia.core.genome.SpineSegment;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
@@ -97,7 +98,19 @@ public final class WildDesigns {
             int e = g.parts().size() - 1;
             PartPlacement p = g.parts().get(e);
             p = GenomeEdits.withMirror(GenomeEdits.withAngle(p, cyclops ? 0 : range(v, -45, 75)), !cyclops);
+            // One of the eye styles (see CreatureLook.eyeStyle): round, almond (wide), sleepy (short), beady (narrow).
+            PartShape[] styles = {PartShape.DEFAULT, PartShape.DEFAULT.withWidth(1.3), PartShape.DEFAULT.withLength(0.7),
+                    PartShape.DEFAULT.withWidth(0.7)};
+            p = new PartPlacement(p.partId(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), styles[v.nextInt(styles.length)]);
             g = GenomeEdits.setPart(g, e, p);
+        }
+        // Ears (starter head shapes) give most species their own silhouette, set wide or close, upright or tilted.
+        PartDefinition ears = pick(v, pool.stream().filter(d -> d.id().contains(":ears_")).toList(), PartSlot.DETAIL);
+        if (ears != null && v.nextDouble() < 0.8) {
+            g = GenomeEdits.addPart(g, ears);
+            int e = g.parts().size() - 1;
+            PartPlacement p = g.parts().get(e);
+            g = GenomeEdits.setPart(g, e, GenomeEdits.withAngle(GenomeEdits.withSeg(p, range(v, 0.86, 0.93)), range(v, 25, 60)));
         }
         for (PartSlot extra : List.of(PartSlot.WING, PartSlot.DETAIL, PartSlot.ARM)) {
             PartDefinition d = pick(v, nativeParts, extra);
@@ -107,7 +120,7 @@ public final class WildDesigns {
         List<PartPlacement> scaled = new ArrayList<>();
         for (PartPlacement p : g.parts()) {
             boolean isEyes = eyes != null && p.partId().equals(eyes.id());
-            scaled.add(GenomeEdits.withScale(p, isEyes ? range(v, 0.7, 1.5) : range(v, body.minScale(), body.maxScale())));
+            scaled.add(GenomeEdits.withScale(p, isEyes ? range(v, 0.75, 1.3) : range(v, body.minScale(), body.maxScale())));
         }
         g = g.withParts(scaled);
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
