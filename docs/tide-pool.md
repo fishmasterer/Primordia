@@ -40,6 +40,25 @@ At full size, two seconds on dry ground crawls you ashore. Side fins become padd
 Spawnling ate: a swim mouth of that diet is kept, otherwise it becomes the grazer, fangs or basic mouth. Everything
 else carries over. The land body becomes the species' founder body, and the stage moves to creature.
 
+## A new generation
+
+A creature-stage player can go back to the sea. The Nest screen's **New Generation** card (click twice to confirm)
+lays their body as an egg in the pool by their own Nest, and they hatch as a fed Spawnling of the same species, one
+generation on, with the species' colours. They grow up through the Tide Pool as usual and, at full size, crawl ashore
+back into their own body. If what they ate points to a different diet, its mouth becomes the plain mouth of that diet
+(and is unlocked). They keep their level, goals, DNA and unlocks, and earn the usual Tide Pool DNA. Their pack waits
+in the Nest (or stays put if the Nest is full), since Spawnlings can't lead one. If the pool is gone when they
+respawn, they go straight back to their own body. The species record stays a land species with its land body
+throughout. Server config `newGenerations` (default on) turns it off.
+
+| Rule | From |
+| --- | --- |
+| Starting a new generation at your Nest, hatching fed as offspring, the pack staying yours | Spore, creature stage: mating at the nest leads to the editor, offspring hatch with a full hunger bar, and the pack still follows after you hatch ([Spore wiki](https://spore.fandom.com/wiki/Creature_Stage)) |
+| What the young eat sets the diet | The Isle (Evrima): hatchlings inherit the diet of whoever feeds them ([nesting guide](https://www.theisle-game.com/en/info/nesting-guide)) |
+| Only the Nest's owner starts one there | The Isle and Path of Titans: the nest owner accepts or invites who hatches ([Path of Titans nesting](https://pathoftitans.com/blog/nesting-released)) |
+
+The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no pack here (`StageRules`).
+
 ## Sharing the world with other stages
 
 - `StageRules.allows(stage, feature)` is the one place that says which systems a stage has. Spawnlings get the

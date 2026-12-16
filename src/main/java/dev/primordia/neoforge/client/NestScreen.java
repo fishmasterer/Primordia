@@ -15,11 +15,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.List;
 
 /**
- * The Nest screen: a hub of four large action cards around your creature. Evolve opens the editor; Call Out brings a
- * waiting creature into your pack; Food Store and Home explain what the Nest does for you.
+ * The Nest screen: a hub of large action cards around your creature. Evolve opens the editor; Call Out brings a
+ * waiting creature into your pack; Food Store and Home explain what the Nest does for you; New Generation (below your
+ * creature) hatches you again as a Spawnling in the pool by the Nest, after a second click to confirm.
  */
 public class NestScreen extends Screen {
     private OpenNestPayload nest;
+    /** When the New Generation card was first clicked; a second click within {@link #CONFIRM_MS} starts it. */
+    private long armedAt;
+    private static final int CONFIRM_MS = 4000;
+    private static final int W = 348, H = 250;
 
     private record Card(String icon, String title, String line, boolean action, boolean enabled) {}
 
@@ -60,11 +65,18 @@ public class NestScreen extends Screen {
                 new Card("nest_call", Tidepool.tr("nest.call"), nest.herd() == 0 ? Tidepool.tr("nest.call.none") : room ? Tidepool.tr("nest.call.waiting", nest.herd()) : Tidepool.tr("nest.call.full"),
                         true, nest.herd() > 0 && room),
                 new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
-                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), false, true)};
+                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), false, true),
+                new Card("nest_sea", Tidepool.tr("nest.sea"), !nest.seaBlocked().isEmpty() ? Tidepool.tr(nest.seaBlocked())
+                        : armed() ? Tidepool.tr("nest.sea.confirm") : Tidepool.tr("nest.sea.line"), true, nest.seaBlocked().isEmpty())};
+    }
+
+    private boolean armed() {
+        return armedAt != 0 && System.currentTimeMillis() - armedAt < CONFIRM_MS;
     }
 
     private Tidepool.Rect cardRect(Tidepool.Rect f, int i) {
         int cw = 112, ch = 52;
+        if (i == 4) return new Tidepool.Rect(f.cx() - cw / 2, f.y() + 26 + 2 * (ch + 8), cw, ch); // under the creature
         int x = i % 2 == 0 ? f.x() + 12 : f.right() - 12 - cw;
         int y = f.y() + 26 + (i / 2) * (ch + 8);
         return new Tidepool.Rect(x, y, cw, ch);
@@ -73,13 +85,13 @@ public class NestScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+        Tidepool.Rect f = Tidepool.frame(width, height, W, H);
         T.panel(g, f);
         String title = Tidepool.fit(font, nest.owner().isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.title", nest.owner()), 150);
         T.titlePlate(g, font, title, f.cx(), f.y() + 4);
 
         // Your creature in the middle, on a floor disc.
-        int px0 = f.cx() - 52, py0 = f.y() + 26, px1 = f.cx() + 52, py1 = f.bottom() - 30;
+        int px0 = f.cx() - 52, py0 = f.y() + 26, px1 = f.cx() + 52, py1 = f.y() + 26 + 2 * 60 - 4;
         // A soft hollow in the lining for the creature to stand in.
         int hy = py1 - 12;
         for (int k = 0; k < 8; k++) {
@@ -110,7 +122,7 @@ public class NestScreen extends Screen {
                 }
             }
             if (c.action) {
-                String hint = c.enabled ? Tidepool.tr("click") : "";
+                String hint = c.enabled ? Tidepool.tr(i == 4 && armed() ? "nest.sea.again" : "click") : "";
                 g.drawString(font, hint, r.right() - 6 - font.width(hint), r.bottom() - 11, T.cardMuted(), false);
             }
             if (r.contains(mouseX, mouseY)) {
@@ -118,6 +130,9 @@ public class NestScreen extends Screen {
                     case 0 -> List.of(c.title, Tidepool.tr("nest.evolve.tip"));
                     case 1 -> List.of(c.title, Tidepool.tr("nest.call.tip"), Tidepool.tr("nest.call.tip2", nest.pack(), nest.packLimit(), nest.herd(), nest.herdCapacity()));
                     case 2 -> List.of(c.title, Tidepool.tr("nest.food.tip"), Tidepool.tr("nest.food.tip2"));
+                    case 4 -> nest.seaBlocked().isEmpty()
+                            ? List.of(c.title, Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))
+                            : List.of(c.title, Tidepool.tr(nest.seaBlocked()), Tidepool.tr("nest.sea.tip"));
                     default -> List.of(c.title, Tidepool.tr("nest.home.tip"), Tidepool.tr("nest.home.tip2"));
                 };
             }
@@ -130,12 +145,23 @@ public class NestScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
-            Tidepool.Rect f = Tidepool.frame(width, height, 348, 190);
+            Tidepool.Rect f = Tidepool.frame(width, height, W, H);
             Card[] cards = cards();
-            for (int i = 0; i < 2; i++) {
+            for (int i : new int[]{0, 1, 4}) {
                 if (cards[i].enabled && cardRect(f, i).contains(mx, my)) {
                     Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                             net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+                    if (i == 4) {
+                        // A new generation can't be undone until it grows up: the first click only arms it.
+                        if (!armed()) {
+                            armedAt = System.currentTimeMillis();
+                            return true;
+                        }
+                        armedAt = 0;
+                        PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), NestActionPayload.NEW_GENERATION));
+                        onClose();
+                        return true;
+                    }
                     PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), i == 0 ? NestActionPayload.EVOLVE : NestActionPayload.CALL_OUT));
                     return true;
                 }

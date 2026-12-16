@@ -3,6 +3,7 @@ package dev.primordia.neoforge.tidepool;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tidepool.NewGeneration;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.SwimToLand;
 import dev.primordia.core.tidepool.TidePoolRules;
@@ -154,6 +155,61 @@ public final class TidePool {
         return true;
     }
 
+    // ---- a new generation ----------------------------------------------------------------------------------------
+
+    /**
+     * Why this player can't start a new generation at this Nest ({@link NewGeneration#blocked}), as a lang key under
+     * {@code primordia.ui.}; empty if they can.
+     */
+    public static String newGenerationBlocked(ServerPlayer p, dev.primordia.neoforge.entity.NestBlockEntity nest) {
+        return NewGeneration.blocked(enabled(), dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.NEW_GENERATIONS),
+                Forms.isEvolved(p) ? Forms.get(p).stage() : Stage.NONE, nest.isOwner(p),
+                findPool(p.serverLevel(), nest.getBlockPos()).isPresent());
+    }
+
+    /**
+     * A new generation ({@link NewGeneration}): the player's land body is kept as the parent, and they hatch as a
+     * Spawnling of the same species in the pool by their Nest. Their pack goes to wait in the Nest (or stays put
+     * where it is, if the Nest is full), since Spawnlings can't lead one. False, with nothing changed, if
+     * {@link #newGenerationBlocked} says no.
+     */
+    public static boolean startNewGeneration(ServerPlayer p, dev.primordia.neoforge.entity.NestBlockEntity nest) {
+        if (!newGenerationBlocked(p, nest).isEmpty()) return false;
+        Optional<BlockPos> pool = findPool(p.serverLevel(), nest.getBlockPos());
+        PlayerForm form = Forms.get(p);
+        Genome parent = form.genome().orElseThrow();
+        int waiting = 0, staying = 0;
+        for (CreatureEntity c : p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
+                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(p))) {
+            if (nest.store(c)) waiting++;
+            else {
+                c.setOrder(dev.primordia.core.companion.Order.STAY);
+                staying++;
+            }
+        }
+        Genome hatchling = NewGeneration.hatchling(parent);
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(hatchling), Stage.TIDE_POOL, form.speciesId(), form.founderGenome()));
+        set(p, SpawnlingData.NONE.withPool(Optional.of(GlobalPos.of(p.serverLevel().dimension(), pool.get()))).withParent(Optional.of(parent)));
+        EvolutionData d = Evolution.get(p);
+        for (String part : SwimParts.unlockedAt(0)) d = d.unlock(part);
+        Evolution.set(p, d);
+        p.getFoodData().setFoodLevel(20); // a hatchling starts fed, as offspring do in Spore
+        p.setRespawnPosition(p.serverLevel().dimension(), nest.getBlockPos().above(), p.getYRot(), true, false);
+        Stages.recordSpecies(p); // the species stays a creature species and keeps its body; see SpeciesBook.player
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        Forms.sync(p);
+        syncProgress(p);
+        swimTo(p, pool.get());
+        p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
+        p.sendSystemMessage(Component.literal("Generation " + hatchling.generation() + " of your species hatched in the pool. Grow to full size and crawl ashore to take back your body.")
+                .withStyle(ChatFormatting.AQUA));
+        if (waiting + staying > 0) p.sendSystemMessage(Component.literal(waiting > 0 && staying == 0 ? "Your pack waits in the Nest."
+                : waiting == 0 ? "Your pack stays where it is until you return." : waiting + " of your pack wait in the Nest; the rest stay where they are.")
+                .withStyle(ChatFormatting.GRAY));
+        return true;
+    }
+
     private static void swimTo(ServerPlayer p, BlockPos pos) {
         p.teleportTo(p.serverLevel(), pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, p.getYRot(), p.getXRot());
     }
@@ -163,6 +219,20 @@ public final class TidePool {
      * the sea and hatches on land as a normal starter instead, keeping what it unlocked.
      */
     static void fallBackToLand(ServerPlayer p) {
+        Optional<Genome> parent = data(p).parent();
+        if (parent.isPresent()) {
+            // A new generation whose pool is gone: it never grew up, so the parent's body simply carries on.
+            PlayerForm form = Forms.get(p);
+            set(p, SpawnlingData.NONE);
+            p.setData(Primordia.FORM, new PlayerForm(parent, Stage.CREATURE, form.speciesId(), form.founderGenome()));
+            Stages.recordSpecies(p);
+            Forms.applyStats(p);
+            p.refreshDimensions();
+            Forms.sync(p);
+            syncProgress(p);
+            p.sendSystemMessage(Component.literal("Your pool is gone, so you are back in your own body.").withStyle(ChatFormatting.YELLOW));
+            return;
+        }
         set(p, SpawnlingData.NONE);
         p.setData(Primordia.FORM, PlayerForm.HUMAN);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
@@ -316,6 +386,7 @@ public final class TidePool {
      */
     public static boolean crawlAshore(ServerPlayer p) {
         if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
+        if (data(p).newGeneration()) return grownUp(p);
         PlayerForm form = Forms.get(p);
         Genome swim = form.genome().orElseThrow();
         SpawnlingData d = data(p);
@@ -337,6 +408,35 @@ public final class TidePool {
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 0.8f);
         p.sendSystemMessage(Component.literal("You crawled ashore as a " + dietWord(land) + ". Visit your Nest to evolve your new body.")
                 .withStyle(ChatFormatting.GREEN));
+        return true;
+    }
+
+    /**
+     * A new generation at full size crawls ashore into its parent's body ({@link NewGeneration#grownUp}). It earns the
+     * crawl-out DNA; the species' founder and records are left alone, and the player returns to the creature stage
+     * with everything they had there.
+     */
+    private static boolean grownUp(ServerPlayer p) {
+        PlayerForm form = Forms.get(p);
+        SpawnlingData d = data(p);
+        Genome parent = d.parent().orElseThrow();
+        Genome land = NewGeneration.grownUp(parent, form.genome().orElseThrow(), d.food(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        dev.primordia.neoforge.progress.Progression.giveDna(p, TidePoolRules.CRAWL_OUT_DNA, DNA_ASHORE);
+        EvolutionData ev = Evolution.get(p);
+        for (String part : SwimToLand.partsAdded(parent, land)) ev = ev.unlock(part);
+        Evolution.set(p, ev);
+        p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), form.founderGenome()));
+        set(p, SpawnlingData.NONE);
+        Stages.completeCurrent(p); // the Tide Pool is already finished: this only moves them back to their land stage
+        Stages.recordSpecies(p);
+        Forms.applyStats(p);
+        p.refreshDimensions();
+        Forms.sync(p);
+        syncProgress(p);
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 0.8f);
+        boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
+        p.sendSystemMessage(Component.literal("Generation " + land.generation() + " crawled ashore in your old body"
+                + (newMouth ? ", now a " + dietWord(land) + "." : ".") + " Any pack you left waits at your Nest.").withStyle(ChatFormatting.GREEN));
         return true;
     }
 
