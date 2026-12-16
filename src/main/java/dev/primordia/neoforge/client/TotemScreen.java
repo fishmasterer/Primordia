@@ -25,6 +25,8 @@ public class TotemScreen extends Screen {
 
     private OpenTotemPayload totem;
     private int tab;
+    /** The Disband button was clicked once; the next click disbands. */
+    private boolean confirmDisband;
     private EditBox name;
 
     public TotemScreen(OpenTotemPayload totem) {
@@ -86,6 +88,18 @@ public class TotemScreen extends Screen {
             name.setValue(typed);
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
                     f.right() - 12 - 60, f.bottom() - 30, 60).theme(T));
+            int bx = f.x() + 12;
+            if (totem.card().held()) {
+                var use = addRenderableWidget(TidepoolButton.tide(Component.literal(totem.card().ability()), b -> send(TotemActionPayload.ABILITY, ""))
+                        .bounds(bx, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());
+                use.active = totem.card().ready();
+                bx += 104;
+            }
+            // Two clicks, as disbanding cannot be undone.
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr(confirmDisband ? "tribe.disband_confirm" : "tribe.disband"), b -> {
+                if (confirmDisband) send(TotemActionPayload.DISBAND, "");
+                else { confirmDisband = true; rebuildWidgets(); }
+            }, bx, f.bottom() - 30, confirmDisband ? 110 : 70).theme(T));
         }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
                 tx, f.y() + 22, 70, TAB_H).theme(T));
@@ -176,6 +190,11 @@ public class TotemScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.ability", totem.ability()), half - 12), x + 6, top + 30, T.cardMuted(), false);
         g.drawString(font, Tidepool.tr("tribe.founded_day", totem.foundedDay() + 1), x + 6, top + 50, T.cardText(), false);
         if (totem.freeLeft() > 0) g.drawString(font, Tidepool.tr("tribe.free_left", totem.freeLeft()), x + 6, top + 62, T.cardText(), false);
+        var card = totem.card();
+        if (card.held()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.card", card.name(), card.ability()), half - 12), x + 6, top + 74, T.head(), false);
+            g.drawString(font, Tidepool.fit(font, card.ready() ? card.effect() : Tidepool.tr("tribe.card_used"), half - 12), x + 6, top + 84, T.cardMuted(), false);
+        }
 
         int rx = x + half + 8;
         T.card(g, rx, top, half, 96);

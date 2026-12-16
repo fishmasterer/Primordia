@@ -215,7 +215,7 @@ public final class TribeGameTests {
         hopper.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 3));
         helper.runAfterDelay(120, () -> {
             Tribe now = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
-            helper.assertTrue(now.food() == tribe.food() + 10, "Two bread went into the tribe's food: " + now.food());
+            helper.assertTrue(now.food() == tribe.food() + 12, "Two bread (6 each) went into the tribe's food: " + now.food());
             int planks = 0;
             for (int i = 0; i < t.getContainerSize(); i++)
                 if (t.getItem(i).is(net.minecraft.world.item.Items.OAK_PLANKS)) planks += t.getItem(i).getCount();
@@ -223,5 +223,36 @@ public final class TribeGameTests {
             cleanUp(helper, now);
             helper.succeed();
         });
+    }
+
+    @GameTest(template = "floor", batch = "tribe_disband", timeoutTicks = 100)
+    public static void disbandingLeavesARuinAndAllowsANewTribe(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.tame(p);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        Tribe tribe = Tribes.found(p, t, "Short Lived").orElseThrow();
+        helper.assertTrue(tribe.has(pet.getUUID()), "The pet joined");
+        Evolution.set(p, Evolution.get(p).withDna(TribeRules.FOUNDING_DNA + 10));
+
+        // Minecraft's hunger sets the food's worth: a steak feeds a tribe far more than rotten flesh.
+        int steak = Tribes.foodValue(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF));
+        int flesh = Tribes.foodValue(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ROTTEN_FLESH));
+        helper.assertTrue(steak == 10 && flesh == 1, "Steak 10, rotten flesh 1: " + steak + ", " + flesh);
+
+        Tribes.action(p, helper.absolutePos(TOTEM), dev.primordia.neoforge.network.TotemActionPayload.DISBAND, "");
+        helper.assertTrue(TribeSavedData.get(p.server).get(tribe.id()).isEmpty() && !Tribes.leadsTribe(p), "The tribe is gone");
+        helper.assertTrue(pet.groupOwner().isEmpty() && pet.isOwnedBy(p), "The companion went back to the chief's pack");
+        helper.assertFalse(helper.getBlockState(TOTEM).getValue(TotemBlock.CARVED), "The Totem stands, uncarved, as a ruin");
+        helper.assertTrue(Claims.ownerAt(p.server, helper.getLevel().dimension(), helper.absolutePos(TOTEM)).isEmpty(), "Its land is free");
+        helper.assertTrue(Stages.current(p).equals(Stage.TRIBE), "The stage stays");
+        helper.assertTrue(Stages.allows(p, StageRules.Feature.NEST_RAIDS), "Without a tribe, Nest raids are back");
+        helper.assertTrue(Tribes.foundingRefusal(p, t).isEmpty(), "The old chief may found again at the ruin: " + Tribes.foundingRefusal(p, t));
+        Tribe again = Tribes.found(p, t, "Second Try").orElseThrow();
+        helper.assertTrue(Tribes.leadsTribe(p) && !again.id().equals(tribe.id()), "A new tribe");
+        cleanUp(helper, again);
+        helper.succeed();
     }
 }

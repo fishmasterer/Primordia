@@ -29,6 +29,7 @@ public final class TribeTests {
         freeKinThenPaid();
         upkeepAndHunger();
         chiefCopy();
+        cardsAndFoodValue();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -153,6 +154,36 @@ public final class TribeTests {
         Tribe other = fresh(0);
         Tribe edited = t.withCopy(t.copy().withBody(null, Diet.CARNIVORE, Set.of()));
         check("one tribe's edit leaves another's copy", other.copy().diet() == Diet.OMNIVORE && edited.copy().diet() == Diet.CARNIVORE);
+    }
+
+    static void cardsAndFoodValue() {
+        java.util.Map<dev.primordia.core.tribe.RivalTribe.Route, Integer> w = new java.util.EnumMap<>(dev.primordia.core.tribe.RivalTribe.Route.class);
+        check("no wins, no card", dev.primordia.core.tribe.TribeCard.decide(w).isEmpty());
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("mostly raids is Aggressive", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 1);
+        check("an even split is Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.clear();
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3);
+        check("all trials is Friendly", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY);
+
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        var h = dev.primordia.core.tribe.TribeCard.Held.NONE;
+        check("nothing held pays DNA", h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID) && !h.mayUse(0));
+        h = h.award(dev.primordia.core.tribe.TribeCard.AGGRESSIVE, first);
+        check("awarded once per tribe", h.awarded(first) && !h.awarded(second));
+        check("an earned card's route pays no DNA again", !h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID)
+                && h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.TRADE));
+        check("ability once a day", h.mayUse(3) && !h.used(3).mayUse(3) && h.used(3).mayUse(4));
+        h = h.award(dev.primordia.core.tribe.TribeCard.FRIENDLY, second);
+        check("a new tribe's card is active, both kept", h.active().orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY
+                && h.earned().size() == 2 && h.awarded(second));
+
+        check("steak 10, bread 6", TribeRules.foodValue(8, 12.8f, false) == 10 && TribeRules.foodValue(5, 6f, false) == 6);
+        check("rotten flesh is worth 1", TribeRules.foodValue(4, 0.8f, true) == 1);
+        check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
     }
 
     static void check(String name, boolean ok) {

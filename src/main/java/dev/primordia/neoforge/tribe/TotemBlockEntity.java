@@ -10,7 +10,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
@@ -133,10 +132,10 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         if (t.tribe == null || level.getGameTime() % FOOD_SWEEP != 0 || !(level instanceof ServerLevel server)) return;
         for (int i = 0; i < SIZE; i++) {
             ItemStack stack = t.items.get(i);
-            FoodProperties food = stack.getFoodProperties(null);
-            if (stack.isEmpty() || food == null || food.nutrition() <= 0) continue;
-            while (!stack.isEmpty() && Tribes.foodRoom(server.getServer(), t.tribe) >= food.nutrition()) {
-                Tribes.storeFood(server.getServer(), t.tribe, food.nutrition());
+            int value = Tribes.foodValue(stack);
+            if (value <= 0) continue;
+            while (!stack.isEmpty() && Tribes.foodRoom(server.getServer(), t.tribe) >= value) {
+                Tribes.storeFood(server.getServer(), t.tribe, value);
                 stack.shrink(1);
             }
             t.setChanged();

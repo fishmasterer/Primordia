@@ -322,6 +322,7 @@ public final class Tribes {
             // No member is lost while the tribe is away: it eats only while its chief is on and its Totem is loaded.
             ServerLevel here = levelOf(server, t);
             if (server.getPlayerList().getPlayer(t.chief()) == null || here == null || !here.isLoaded(totemPos(t))) continue;
+            TribeCards.check(server, t);
             Tribe.Dusk d = t.dusk();
             data.put(d.tribe());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
@@ -337,7 +338,47 @@ public final class Tribes {
         }
     }
 
+    // ---- disbanding --------------------------------------------------------------------------------------------
+
+    /**
+     * Ends a tribe, like abandoning a fort in Dwarf Fortress: its kin go wild and its companions back to the chief's pack, its land is released and its rivals
+     * forgotten, but the Totem stays where it stood, uncarved, with whatever its stores held. Its old chief may found
+     * again there or elsewhere, paying the founding DNA again. Their stage and their cards stay.
+     */
+    public static void disband(MinecraftServer server, Tribe t) {
+        TribeSavedData.get(server).remove(t.id());
+        ServerLevel level = levelOf(server, t);
+        if (level != null) {
+            for (TribeMember m : t.members()) {
+                if (!(level.getEntity(m.id()) instanceof CreatureEntity c)) continue;
+                if (m.kin()) turnWild(c);
+                else c.setGroupOwner(null); // a companion goes back to the chief's pack
+            }
+            BlockPos pos = totemPos(t); // members not loaded turn wild when they load (checkMembership)
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof TotemBlockEntity totem
+                    && totem.tribe().filter(t.id()::equals).isPresent()) {
+                totem.setTribe(null);
+                TotemBlock.carve(level, pos, false);
+            }
+        }
+        Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
+        // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
+        RivalSavedData.get(server).forgetTribe(t.id()); // their camps stay standing as ruins
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + " has disbanded. Its Totem stands as a ruin; "
+                + "found a new tribe there or anywhere for " + TribeRules.FOUNDING_DNA + " DNA.").withStyle(ChatFormatting.GOLD));
+    }
+
     // ---- food -------------------------------------------------------------------------------------------------
+
+    /** Food points one item is worth to a tribe ({@link TribeRules#foodValue}); 0 if it isn't food. */
+    public static int foodValue(net.minecraft.world.item.ItemStack stack) {
+        net.minecraft.world.food.FoodProperties food = stack.getFoodProperties(null);
+        if (stack.isEmpty() || food == null) return 0;
+        boolean harmful = food.effects().stream().anyMatch(e -> e.effect().getEffect().value().getCategory()
+                == net.minecraft.world.effect.MobEffectCategory.HARMFUL);
+        return TribeRules.foodValue(food.nutrition(), food.saturation(), harmful);
+    }
 
     /** Food points the tribe's store still has room for. */
     public static int foodRoom(MinecraftServer server, UUID tribeId) {
@@ -377,6 +418,7 @@ public final class Tribes {
         EvolutionData evo = Evolution.get(p);
         StageGoals.Style style = StageGoals.Style.parse(evo.goals().style());
         Optional<Tribe> tribe = totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id));
+        tribe.ifPresent(t -> TribeCards.check(p.server, t));
         dev.primordia.neoforge.network.OpenTotemPayload msg;
         if (tribe.isEmpty()) {
             String body = Forms.get(p).genome().map(Genome::name).orElse("Your");
@@ -391,7 +433,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of());
+                    true, 0, 0, List.of(), cardView(p));
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -408,9 +450,16 @@ public final class Tribes {
             StageGoals.Style s = t.copy().effectiveStyle();
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers()), t.food(), t.foodCap(), t.starving(),
-                    TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members);
+                    TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE);
         }
         if (p.connection.hasChannel(msg)) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg); // test players have no client
+    }
+
+    static dev.primordia.neoforge.network.OpenTotemPayload.Card cardView(ServerPlayer p) {
+        dev.primordia.core.tribe.TribeCard.Held h = TribeCards.of(p.server, p.getUUID());
+        return h.active().map(c -> new dev.primordia.neoforge.network.OpenTotemPayload.Card(c.displayName, c.ability, c.effect,
+                h.mayUse(WorldClock.day(p.server)))).orElse(dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE);
     }
 
     static String hatchRefusal(Tribe.HatchRefusal r) {
@@ -446,6 +495,15 @@ public final class Tribes {
                             st.dimension(), st.x(), st.y(), st.z())));
                 });
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.ABILITY -> totem.tribe()
+                    .flatMap(id -> TribeSavedData.get(p.server).get(id))
+                    .ifPresent(t -> TribeCards.use(p, t, (ServerLevel) p.level(), pos));
+            case dev.primordia.neoforge.network.TotemActionPayload.DISBAND -> {
+                totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
+                        .filter(t -> t.chief().equals(p.getUUID())).ifPresent(t -> disband(p.server, t));
+                p.closeContainer();
+                return;
+            }
             default -> { return; }
         }
         openScreen(p, totem);
