@@ -24,6 +24,7 @@ public final class CivTests {
         claimNodes();
         rivalCities();
         rivalCityLayout();
+        atlasView();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -380,6 +381,37 @@ public final class CivTests {
         var peak = new java.util.ArrayList<RivalCityLayout.Sample>();
         for (var s : flat) peak.add(new RivalCityLayout.Sample(s.dx(), s.dz(), s.dx() == 0 && s.dz() == 0 ? 80 : 64, false));
         check("the plaza sits at its middle height, not a peak", RivalCityLayout.plazaY(peak) == 64);
+    }
+
+    static void atlasView() {
+        boolean inside = true, same = true;
+        for (int k = 0; k < 200; k++) {
+            var id = new java.util.UUID(k * 7919L, k * 104729L);
+            int[] c = AtlasView.rumourCentre(id, 1000, -400);
+            inside &= Math.hypot(c[0] - 1000, c[1] + 400) <= AtlasView.RUMOUR_WIDTH / 2.0 - 4;
+            same &= java.util.Arrays.equals(c, AtlasView.rumourCentre(id, 1000, -400));
+        }
+        check("a rumour's ring always holds the city", inside);
+        check("and is drawn the same every time", same);
+        check("the map reaches the farthest city, at least 256", AtlasView.radius(0, 0, java.util.List.of(new int[]{100, 0})) == 256
+                && AtlasView.radius(0, 0, java.util.List.of(new int[]{1150, 0})) >= 1150 + 64);
+        check("compass words, north is -z", AtlasView.direction(0, -10).equals("north") && AtlasView.direction(10, 10).equals("south-east")
+                && AtlasView.direction(-10, 0).equals("west"));
+        check("hostile caps loyalty at 50", AtlasView.loyaltyCap(-60, false).value() == 50);
+        check("held by another town: the card says why it won't join", AtlasView.loyaltyCap(0, true).why().contains("at war"));
+
+        RivalCity c = city(1, RivalTrait.MARTIAL);
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withLoyalty(30).logged(1, 12, "a Feast", false)
+                .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
+        var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true, false);
+        var card = AtlasView.card(c, s, 0, 0, 7, standing, false, java.util.Map.of("minecraft:sand", "Sand"));
+        check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
+        check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
+        check("relation with every modifier beside it", card.contains("Relation -13") && card.contains("  -10 Martial")
+                && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
+        check("loyalty with its cap and the log", card.stream().anyMatch(l -> l.startsWith("Your loyalty 30/100"))
+                && card.contains("  +12 a Feast"));
+        check("a line per route, without bookkeeping keys", card.contains("Trade: deliveries 2") && card.contains("Force: not started"));
     }
 
     private static RivalCity city(int level, RivalTrait trait) {

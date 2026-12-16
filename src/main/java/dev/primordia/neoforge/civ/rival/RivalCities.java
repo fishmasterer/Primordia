@@ -134,6 +134,9 @@ public final class RivalCities {
         int[] first = RivalCityRules.candidate(seed, band, k, town.hall().x(), town.hall().z());
         for (int n = 0; n < 8; n++) {
             int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
+            // A re-pick stays in its band, so distance keeps meaning difficulty.
+            double d = Math.hypot(xz[0] - town.hall().x(), xz[1] - town.hall().z());
+            if (RivalCityRules.bandAt(d).filter(band::equals).isEmpty()) continue;
             if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(xz);
         }
         return Optional.empty();
@@ -208,6 +211,14 @@ public final class RivalCities {
         if (town.isEmpty()) return;
         RivalCityData data = RivalCityData.get(p.server);
         String dim = p.level().dimension().location().toString();
+        // Other teams' towns: met the same way, and then shown on the Atlas.
+        for (Town other : TownSavedData.get(p.server).all()) {
+            if (other.id().equals(town.get().id()) || !other.hall().dim().equals(dim)) continue;
+            double ox = p.getX() - other.hall().x(), oz = p.getZ() - other.hall().z();
+            if (ox * ox + oz * oz <= (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE && data.meetTown(town.get().id(), other.id()))
+                p.sendSystemMessage(Component.literal("You have come upon " + other.name() + ", another team's town. It is on your Atlas now.")
+                        .withStyle(ChatFormatting.GOLD));
+        }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         for (UUID id : data.atlas(town.get().id())) {
             Optional<RivalCity> c = data.get(id);
@@ -319,7 +330,7 @@ public final class RivalCities {
         return RivalCityRules.standing(c.trait(), near, false);
     }
 
-    static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
+    public static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
         for (CityStanding s : RivalCityData.get(server).standingsOf(city))
             if (!s.town().equals(town) && s.holds() && !Relations.atWar(server, Side.town(town), Side.town(s.town()))) return true;
         return false;

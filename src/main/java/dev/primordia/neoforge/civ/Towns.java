@@ -333,6 +333,11 @@ public final class Towns {
         if (!p.getInventory().add(post)) p.drop(post, false);
         p.sendSystemMessage(Component.literal("And a Claim Post: place it on a resource node (ore underground, farmland, a river crossing or a coast) to bring in goods every day.")
                 .withStyle(ChatFormatting.YELLOW));
+        // The Atlas comes with the Hall too: the rival cities around the town, rumoured until met.
+        net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
+        if (!p.getInventory().add(atlas)) p.drop(atlas, false);
+        p.sendSystemMessage(Component.literal("And an Atlas: rival cities have settled around you. Use it to see them, rumoured until you meet them; sneak-use it to survey for nodes.")
+                .withStyle(ChatFormatting.YELLOW));
         return Optional.of(town);
     }
 

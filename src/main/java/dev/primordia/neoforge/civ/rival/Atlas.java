@@ -1,0 +1,158 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.ClaimNodes;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.faction.Side;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.ClaimPosts;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.network.OpenAtlasPayload;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The Atlas (rival cities foundation design): a held map of the town's world. It shows everything and orders
+ * nothing. The first comes with the Town Hall; more are crafted from a map and a compass. Only a town's members can
+ * read one.
+ */
+public final class Atlas {
+    private Atlas() {}
+
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+
+    public static final DeferredItem<AtlasItem> ATLAS = ITEMS.register("atlas", () -> new AtlasItem(new Item.Properties().stacksTo(1)));
+
+    public static void register(IEventBus modBus) {
+        ITEMS.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ATLAS.get());
+        });
+    }
+
+    public static ItemStack stack() {
+        return new ItemStack(ATLAS.get());
+    }
+
+    static final String NO_TOWN = "The Atlas maps a town's world. Found a town, or join one, to read it.";
+
+    /** Opens the map for a member of a town. */
+    public static void open(ServerPlayer p) {
+        Optional<OpenAtlasPayload> view = view(p);
+        if (view.isEmpty()) {
+            p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
+            return;
+        }
+        PacketDistributor.sendToPlayer(p, view.get());
+    }
+
+    /** What the Atlas shows a player: their town's map, or empty if they belong to no town. */
+    public static Optional<OpenAtlasPayload> view(ServerPlayer p) {
+        Optional<Town> found = RivalCities.townOf(p.server, p.getUUID());
+        if (found.isEmpty()) return Optional.empty();
+        Town t = found.get();
+        var server = p.server;
+        RivalCityData data = RivalCityData.get(server);
+        TownSavedData towns = TownSavedData.get(server);
+        long online = towns.onlineDays(t.id());
+        String dim = t.hall().dim();
+        int hx = t.hall().x(), hz = t.hall().z();
+        Map<String, String> names = new HashMap<>();
+        for (String g : RivalCityRules.GOODS) names.put(g, RivalCityWorld.itemName(g));
+
+        List<OpenAtlasPayload.City> cities = new ArrayList<>();
+        List<int[]> points = new ArrayList<>();
+        for (UUID id : data.atlas(t.id())) {
+            Optional<RivalCity> oc = data.get(id);
+            if (oc.isEmpty() || !oc.get().dim().equals(dim)) continue;
+            RivalCity c = oc.get();
+            CityStanding s = data.standing(id, t.id(), online);
+            points.add(new int[]{c.x(), c.z()});
+            if (!s.met()) {
+                int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
+                cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, "", c.colour(),
+                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it.")));
+                continue;
+            }
+            int meter = Relations.get(server, Side.town(t.id()), Side.city(id)).meter();
+            var standing = RivalCities.standing(server, c, t);
+            int relation = RivalCityRules.relation(meter, standing);
+            boolean blocked = RivalCities.heldByAnotherNotAtWar(server, id, t.id());
+            AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
+            cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
+                    s.loyalty(), cap.value(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
+                    AtlasView.card(c, s, hx, hz, meter, standing, blocked, names)));
+        }
+
+        List<OpenAtlasPayload.Post> posts = new ArrayList<>();
+        for (ClaimNodes.Post post : towns.posts(t.id())) {
+            if (!post.dim().equals(dim)) continue;
+            int left = (int) Math.max(0, ClaimNodes.FADE_DAYS - (online - post.lastVisit()));
+            posts.add(new OpenAtlasPayload.Post(post.x(), post.z(), post.kind().displayName,
+                    ClaimNodes.dailyYield(post.kind(), post.distanceTo(hx, hz)), left));
+            points.add(new int[]{post.x(), post.z()});
+        }
+        List<OpenAtlasPayload.Node> nodes = new ArrayList<>();
+        for (RivalCityData.Node n : data.nodes(t.id()))
+            if (n.dim().equals(dim)) nodes.add(new OpenAtlasPayload.Node(n.x(), n.z(), ClaimNodes.Kind.byId(n.kind()).map(k -> k.displayName).orElse(n.kind())));
+        List<OpenAtlasPayload.OtherTown> others = new ArrayList<>();
+        for (UUID other : data.metTowns(t.id()))
+            towns.get(other).filter(o -> o.hall().dim().equals(dim)).ifPresent(o -> {
+                var stance = Relations.get(server, Side.town(t.id()), Side.town(o.id())).stance();
+                others.add(new OpenAtlasPayload.OtherTown(o.name(), o.hall().x(), o.hall().z(), stance.name().toLowerCase()));
+                points.add(new int[]{o.hall().x(), o.hall().z()});
+            });
+        boolean here = p.level().dimension().location().toString().equals(dim);
+        if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
+        int radius = AtlasView.radius(hx, hz, points);
+        return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
+                p.getYRot(), cities, posts, nodes, others));
+    }
+
+    /** Sneak-use: survey the ground here as a Claim Post would; a hit is marked for the whole town. */
+    public static Optional<ClaimNodes.Kind> survey(ServerPlayer p) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty()) {
+            p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
+            return Optional.empty();
+        }
+        ServerLevel level = p.serverLevel();
+        BlockPos at = p.blockPosition();
+        ClaimNodes.Survey s = ClaimPosts.survey(level, at);
+        Optional<ClaimNodes.Kind> kind = ClaimNodes.classify(s);
+        if (kind.isEmpty()) {
+            p.displayClientMessage(Component.literal(ClaimNodes.missing(s)).withStyle(ChatFormatting.GRAY), true);
+            return kind;
+        }
+        RivalCityData.get(p.server).addNode(t.get().id(), new RivalCityData.Node(level.dimension().location().toString(), at.getX(), at.getZ(), kind.get().id));
+        level.playSound(null, at, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        p.sendSystemMessage(Component.literal(kind.get().displayName + " found and marked on your town's Atlas. A Claim Post here would bring in "
+                + ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z()))
+                + " " + kind.get().good.name().toLowerCase() + " a day.").withStyle(ChatFormatting.GOLD));
+        return kind;
+    }
+}
