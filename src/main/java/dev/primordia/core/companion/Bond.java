@@ -26,6 +26,9 @@ public final class Bond {
     public static final long GROOM_COOLDOWN_TICKS = 6000; // 5 minutes
     /** Food: any meal it eats, and more for its favourite. */
     public static final int FOOD_GAIN = 1, FAVOURITE_GAIN = 3;
+    /** Meals that build bond per in-game day; more feed it but add no bond. */
+    public static final int MEALS_PER_DAY = 2;
+    public static final long DAY_TICKS = 24000;
     /** A WALK want is answered by travelling this far (straight line) from where it was asked, like ARK's walk. */
     public static final double WALK_DISTANCE = 20;
     /** Time near its owner: this much every interval. */
@@ -83,6 +86,9 @@ public final class Bond {
 
     private int value;
     private long lastGroom = Long.MIN_VALUE / 2;
+    /** The in-game day of the last meals that counted, and how many counted that day. */
+    private long mealDay = Long.MIN_VALUE;
+    private int mealsToday;
     private double walkX, walkZ;
     private long togetherTicks;
     private Want want;
@@ -129,7 +135,22 @@ public final class Bond {
     /** A meal from the owner. Returns the bond gained. Also answers a FAVOURITE want. */
     public int fed(String itemId, long now) {
         boolean fav = !favourite.isEmpty() && favourite.equals(itemId);
-        return gain((fav ? FAVOURITE_GAIN : FOOD_GAIN) + (fav ? answer(Want.FAVOURITE, now) : 0));
+        int request = fav ? answer(Want.FAVOURITE, now) : 0;
+        // 0.16.3, after Stardew Valley's gift limit (two gifts a week, one a day): only the first meals of a day build
+        // bond, so feeding can't be spammed to the top. A requested favourite still counts in full.
+        long day = Math.floorDiv(now, DAY_TICKS);
+        if (day != mealDay) { mealDay = day; mealsToday = 0; }
+        int meal = 0;
+        if (mealsToday < MEALS_PER_DAY) {
+            mealsToday++;
+            meal = fav ? FAVOURITE_GAIN : FOOD_GAIN;
+        }
+        return gain(meal + request);
+    }
+
+    /** Whether today's bond-building meals are used up. */
+    public boolean fullToday(long now) {
+        return Math.floorDiv(now, DAY_TICKS) == mealDay && mealsToday >= MEALS_PER_DAY;
     }
 
     /** Where it is now; answers a WALK want once it is far enough from where it asked. Returns the bond gained. */
@@ -213,7 +234,8 @@ public final class Bond {
 
     /** Plain fields for the entity's NBT: value, lastGroom, togetherTicks, wantUntil, nextWant, walkX, walkZ. */
     public long[] saveTimes() {
-        return new long[] {value, lastGroom, togetherTicks, wantUntil, nextWant, Double.doubleToLongBits(walkX), Double.doubleToLongBits(walkZ)};
+        return new long[] {value, lastGroom, togetherTicks, wantUntil, nextWant, Double.doubleToLongBits(walkX), Double.doubleToLongBits(walkZ),
+                mealDay, mealsToday};
     }
 
     public void load(long[] t, String wantId, String favourite) {
@@ -225,6 +247,10 @@ public final class Bond {
             nextWant = t[4];
             walkX = Double.longBitsToDouble(t[5]);
             walkZ = Double.longBitsToDouble(t[6]);
+        }
+        if (t.length >= 9) {
+            mealDay = t[7];
+            mealsToday = (int) t[8];
         }
         want = Want.parse(wantId == null ? "" : wantId);
         setFavourite(favourite);

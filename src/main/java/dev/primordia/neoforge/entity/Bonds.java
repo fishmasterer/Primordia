@@ -53,7 +53,10 @@ public final class Bonds {
         Bond.Want want = c.bond.want();
         int gained = c.bond.fed(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), c.level().getGameTime());
         boolean fav = c.bond.favourite().equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        after(c, p, gained, fav ? c.getName().getString() + " loves that" : "Fed " + c.getName().getString(),
+        String fedLine = gained == 0 && c.bond.fullToday(c.level().getGameTime())
+                ? c.getName().getString() + " has had its meals for today; come back tomorrow for more bond"
+                : fav ? c.getName().getString() + " loves that" : "Fed " + c.getName().getString();
+        after(c, p, gained, fedLine,
                 want == Bond.Want.FAVOURITE && c.bond.want() == null);
     }
 
