@@ -78,7 +78,7 @@ public final class JournalGuide {
                     "Win each rival your own way: raid it, trade with it, or beat its trials.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use this book to open it. You: your creature and what to do next. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
+                    "Press [key:journal] or use this book to open it. You: your creature and what to do next. Pack: your companions. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
 
     public static Page page(String id) {
         for (Page p : PAGES) if (p.id().equals(id)) return p;

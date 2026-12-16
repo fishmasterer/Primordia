@@ -72,7 +72,8 @@ public final class Journals {
                 .withGoal(goalPlace(p))
                 .withRoad(road(p))
                 .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p))
-                .withCatalogue(catalogue(p));
+                .withCatalogue(catalogue(p))
+                .withCompanions(companions(p));
     }
 
     /** Native designs by world seed, biome and index; each is generated once (they never change for a world). */
@@ -137,6 +138,54 @@ public final class Journals {
     }
 
     /** Where the Goal Scent would lead now, for the You page's compass (only in the Creature stage, where the scent works). */
+    /**
+     * The player's own companions, loaded or not, from the ownership roster: live values for those in a loaded chunk,
+     * their last saved form for the rest.
+     */
+    public static List<JournalPages.CompanionRow> companions(ServerPlayer p) {
+        var rows = new java.util.ArrayList<JournalPages.CompanionRow>();
+        var listed = new java.util.HashSet<java.util.UUID>();
+        // Loaded ones near the player first (a fresh tame is only in the roster once it has been unloaded).
+        for (var c : p.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(dev.primordia.neoforge.entity.CreatureEntity.class),
+                c -> c.isAlive() && c.isTame() && c.groupOwner().isEmpty() && c.isOwnedBy(p))) {
+            if (listed.add(c.getUUID())) rows.add(liveRow(c));
+        }
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server).roster();
+        for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(p.getUUID()))) {
+            if (!listed.add(e.entity())) continue;
+            ServerLevel level = null;
+            for (ServerLevel l : p.server.getAllLevels())
+                if (l.dimension().location().toString().equals(e.dimension())) level = l;
+            var live = level == null ? null : level.getEntity(e.entity());
+            if (live instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isAlive()) {
+                rows.add(liveRow(c));
+                continue;
+            }
+            var tag = e.data() == null ? new net.minecraft.nbt.CompoundTag() : e.data();
+            var bond = new dev.primordia.core.companion.Bond();
+            var b = tag.getCompound("PrimordiaBond");
+            bond.load(b.getLongArray("Times"), b.getString("Want"), b.getString("Favourite"));
+            java.util.Optional<dev.primordia.core.genome.Genome> body = tag.contains("Genome")
+                    ? GenomeCodecs.GENOME.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Genome")).result() : java.util.Optional.empty();
+            rows.add(new JournalPages.CompanionRow(e.entity().toString(), e.name(), body,
+                    dev.primordia.core.companion.Order.parse(tag.getString("Order")).id(),
+                    dev.primordia.core.work.Job.parse(tag.getString("Job")).id(), -1, -1, tag.getInt("DownedTicks") > 0,
+                    bond.value(), bond.wantId(), 0, bond.favourite(), e.dimension(), (int) Math.floor(e.x()), (int) Math.floor(e.y()),
+                    (int) Math.floor(e.z()), false));
+        }
+        rows.sort(JournalPages.CompanionRow.ORDER);
+        return rows;
+    }
+
+    private static JournalPages.CompanionRow liveRow(dev.primordia.neoforge.entity.CreatureEntity c) {
+        long now = c.level().getGameTime();
+        var want = c.bond.want();
+        return new JournalPages.CompanionRow(c.getUUID().toString(), c.getName().getString(), c.genome(), c.order().id(),
+                c.work.job().id(), c.getHealth(), c.getMaxHealth(), c.isDowned(), c.bond.value(), want == null ? "" : want.id(),
+                (int) (c.bond.wantTicksLeft(now) / 20), c.bond.favourite(), c.level().dimension().location().toString(),
+                c.getBlockX(), c.getBlockY(), c.getBlockZ(), true);
+    }
+
     static JournalPages.GoalPlace goalPlace(ServerPlayer p) {
         String tracking = dev.primordia.neoforge.progress.GoalScent.tracked(p);
         var tracked = dev.primordia.neoforge.progress.GoalScent.trackedTarget(p);

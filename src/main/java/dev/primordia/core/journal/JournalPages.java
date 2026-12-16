@@ -64,7 +64,7 @@ public final class JournalPages {
     /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                            List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road, List<NestRow> nests,
-                           List<CatalogueEntry> catalogue) {
+                           List<CatalogueEntry> catalogue, List<CompanionRow> companions) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
@@ -74,40 +74,46 @@ public final class JournalPages {
             if (road == null) road = StageRoad.NONE;
             nests = nests == null ? List.of() : List.copyOf(nests);
             catalogue = catalogue == null ? List.of() : List.copyOf(catalogue);
+            companions = companions == null ? List.of() : List.copyOf(companions);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
-            this(species, parts, dna, progress, List.of(), "", GoalPlace.NONE, StageRoad.NONE, List.of(), List.of());
+            this(species, parts, dna, progress, List.of(), "", GoalPlace.NONE, StageRoad.NONE, List.of(), List.of(), List.of());
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
                         List<LineageRow> lineage, String lean) {
-            this(species, parts, dna, progress, lineage, lean, GoalPlace.NONE, StageRoad.NONE, List.of(), List.of());
+            this(species, parts, dna, progress, lineage, lean, GoalPlace.NONE, StageRoad.NONE, List.of(), List.of(), List.of());
         }
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road, nests, catalogue, companions);
         }
 
         /** The same pages with the place of the current goal, for the You page's compass. */
         public Snapshot withGoal(GoalPlace place) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road, nests, catalogue, companions);
         }
 
         /** The same pages with the road out of the current stage. */
         public Snapshot withRoad(StageRoad stageRoad) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad, nests, catalogue, companions);
         }
 
         /** The same pages with the player's Nests. */
         public Snapshot withNests(List<NestRow> rows) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, rows, catalogue, companions);
         }
 
         /** The same pages with the species catalogue. */
         public Snapshot withCatalogue(List<CatalogueEntry> entries) {
-            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries);
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, entries, companions);
+        }
+
+        /** The same pages with the player's companions. */
+        public Snapshot withCompanions(List<CompanionRow> rows) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, road, nests, catalogue, rows);
         }
 
         /** The met-species row for a catalogue entry, if the player has met it. */
@@ -261,9 +267,7 @@ public final class JournalPages {
 
         /** Eight-point direction from (px, pz) toward the Nest, north being -z: "north", "south-east", ... */
         public String directionFrom(double px, double pz) {
-            double dx = x + 0.5 - px, dz = z + 0.5 - pz;
-            double deg = (Math.toDegrees(Math.atan2(dx, -dz)) + 360 + 22.5) % 360;
-            return new String[]{"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"}[(int) (deg / 45)];
+            return direction(x + 0.5 - px, z + 0.5 - pz);
         }
     }
 
@@ -357,5 +361,29 @@ public final class JournalPages {
         String s = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
         s = s.replace('_', ' ').replace('/', ' ').trim();
         return s.isEmpty() ? id : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    /**
+     * One of the player's companions (pack members and Nest residents), for the Companions page. {@code health} and
+     * {@code maxHealth} are -1 when the creature is far away and not loaded. {@code wantSecs} is how long its care
+     * request still waits.
+     */
+    public record CompanionRow(String id, String name, java.util.Optional<dev.primordia.core.genome.Genome> body, String order, String job,
+                               float health, float maxHealth, boolean downed, int bond, String want, int wantSecs, String favourite,
+                               String dimension, int x, int y, int z, boolean loaded) {
+        public dev.primordia.core.companion.Bond.Tier tier() { return dev.primordia.core.companion.Bond.Tier.of(bond); }
+
+        public boolean inPack() { return dev.primordia.core.companion.Order.parse(order).inPack(); }
+
+        /** Pack first, then Nest residents; within each, closest bond first, then by name. */
+        public static final Comparator<CompanionRow> ORDER = Comparator.comparing((CompanionRow r) -> !r.inPack())
+                .thenComparing(Comparator.comparingInt(CompanionRow::bond).reversed())
+                .thenComparing(CompanionRow::name);
+    }
+
+    /** Eight-point direction of an offset, north being -z: "north", "south_east", ... */
+    public static String direction(double dx, double dz) {
+        double deg = (Math.toDegrees(Math.atan2(dx, -dz)) + 360 + 22.5) % 360;
+        return new String[]{"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"}[(int) (deg / 45) % 8];
     }
 }

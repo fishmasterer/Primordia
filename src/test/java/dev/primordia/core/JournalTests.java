@@ -32,6 +32,7 @@ public final class JournalTests {
         goalPlaceSaysWhere();
         youPageKeysExist();
         catalogueShowsOnlyWhatYouKnow();
+        companionsSortPackFirst();
         everyLessonHasAScene();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -254,6 +255,17 @@ public final class JournalTests {
         for (String k : List.of("you.tab", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
             keys.add("journal." + k);
         for (String k : keys) check("lang has " + k, lang.contains("\"primordia.ui." + k + "\""));
+    }
+
+    static void companionsSortPackFirst() {
+        java.util.function.BiFunction<String, String, JournalPages.CompanionRow> row = (name, order) -> new JournalPages.CompanionRow(name, name,
+                java.util.Optional.empty(), order, "idle", -1, -1, false, name.length() * 10, "", 0, "", "minecraft:overworld", 0, 0, 0, false);
+        var rows = new java.util.ArrayList<>(List.of(row.apply("Nester", "nest"), row.apply("Al", "follow"), row.apply("Bobby", "stay")));
+        rows.sort(JournalPages.CompanionRow.ORDER);
+        check("pack before Nest residents, closest bond first",
+                rows.get(0).name().equals("Bobby") && rows.get(1).name().equals("Al") && rows.get(2).name().equals("Nester"));
+        check("bond tiers", row.apply("Al", "follow").tier() == dev.primordia.core.companion.Bond.Tier.FAMILIAR);
+        check("directions", JournalPages.direction(0, -5).equals("north") && JournalPages.direction(5, 5).equals("south_east"));
     }
 
     static void catalogueShowsOnlyWhatYouKnow() {
