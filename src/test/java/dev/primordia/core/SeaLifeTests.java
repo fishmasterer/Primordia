@@ -50,7 +50,9 @@ public final class SeaLifeTests {
 
     static void theGulperStaysBigger() {
         check("the Gulper is bigger than a full-grown Spawnling", Kind.GULPER.height > TidePoolRules.height(TidePoolRules.STEPS));
-        check("the Gulper hunts at every step", Kind.GULPER.chases(0) && Kind.GULPER.chases(TidePoolRules.STEPS));
+        check("the Gulper hunts Spawnlings from its own step on, never a hatchling",
+                !Kind.GULPER.chases(0) && !Kind.GULPER.chases(3) && Kind.GULPER.chases(4) && Kind.GULPER.chases(TidePoolRules.STEPS));
+        check("a Lurkjaw leaves Spawnlings below its step alone", !Kind.LURKJAW.chases(2) && Kind.LURKJAW.chases(3));
         check("it only turns up late", Kind.GULPER.fromStep >= 4);
         check("Needlemaws still behave as before", MicroSwimmers.hunts(3) && !MicroSwimmers.hunts(4));
         check("Needlemaws flee once outgrown", Kind.HUNTER.flees(4) && !Kind.HUNTER.flees(3));

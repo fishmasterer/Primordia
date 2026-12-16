@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -419,7 +420,8 @@ public class MicroSwimmer extends CreatureEntity {
         ServerLevel level = p.serverLevel();
         int step = TidePool.data(p).step();
         List<MicroSwimmer> near = level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(24), m -> !m.isMate());
-        if (near.size() >= MicroSwimmers.maxNearby(step)) return;
+        // Friends swimming together each keep their own share of life around them.
+        if (near.size() >= TidePoolRules.sharedCap(MicroSwimmers.maxNearby(step), TidePool.spawnlingsNear(p, 24))) return;
         var rng = p.getRandom();
         var jr = new java.util.Random(rng.nextLong());
         Kind kind = MicroSwimmers.roll(step, jr);

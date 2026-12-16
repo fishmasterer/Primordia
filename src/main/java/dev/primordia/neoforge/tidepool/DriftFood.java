@@ -85,7 +85,9 @@ public final class DriftFood {
     public static void shed(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         int nearby = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4)).size();
-        if (nearby >= MAX_NEARBY) return;
+        int friends = TidePool.spawnlingsNear(p, SHED_RANGE + 4);
+        int cap = TidePoolRules.sharedCap(MAX_NEARBY, friends);
+        if (nearby >= cap) return;
         var rng = p.getRandom();
         BlockPos at = p.blockPosition();
         java.util.List<BlockPos> plants = new java.util.ArrayList<>();
@@ -93,14 +95,14 @@ public final class DriftFood {
             BlockPos b = at.offset(rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE, rng.nextInt(SHED_BELOW + 3) - SHED_BELOW, rng.nextInt(2 * SHED_RANGE + 1) - SHED_RANGE);
             if (level.getFluidState(b).is(FluidTags.WATER) && isFoodPlant(level.getBlockState(b))) plants.add(b);
         }
-        int n = Math.min(FeedingSpots.bedShed(plants.size()), MAX_NEARBY - nearby);
+        int n = Math.min(FeedingSpots.bedShed(plants.size()), cap - nearby);
         for (int i = 0; i < n; i++)
             spawn(level, Vec3.atCenterOf(plants.get(i)).add(rng.nextDouble() * 0.4 - 0.2, 0.2, rng.nextDouble() * 0.4 - 0.2), false);
         if (n > 0) return;
         // Open water: plankton, and never too little of it. Like the cell stage's sea of floating plant bits, a
         // Spawnling far above the seabed (a deep or wide ocean) always has a few bits within reach.
         int plantBits = level.getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(SHED_RANGE + 4), m -> !m.isMeat()).size();
-        if (rng.nextDouble() >= FeedingSpots.planktonChance(plantBits)) return;
+        if (rng.nextDouble() >= FeedingSpots.planktonChance(plantBits / Math.max(1, friends))) return;
         for (int i = 0; i < 8; i++) {
             BlockPos b = at.offset(rng.nextInt(9) - 4, rng.nextInt(3) - 1, rng.nextInt(9) - 4);
             if (!level.getFluidState(b).is(FluidTags.WATER)) continue;
@@ -130,7 +132,14 @@ public final class DriftFood {
         }
         if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p)
                 && !TidePoolRules.fullSize(TidePool.data(p).growth()))
+        {
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
+            // Hunting together pays: teammates' Spawnlings close by get an assist share.
+            for (ServerPlayer o : p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(TidePoolRules.HUNT_SHARE_RANGE),
+                    o -> o != p && TidePool.isSpawnling(o) && !TidePoolRules.fullSize(TidePool.data(o).growth())
+                            && dev.primordia.neoforge.team.Teams.allied(p, o)))
+                Progression.giveDna(o, TidePoolRules.huntAssist(m.kind().dna), TidePool.DNA_HUNT);
+        }
     }
 
     private static boolean bleeds(LivingEntity v) {

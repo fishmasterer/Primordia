@@ -74,6 +74,7 @@ public final class TidePoolTests {
         microSwimmersAreValidSwimBodies();
         spawnlingsLookAndSoundTheirOwn();
         moistureCantBeGamed();
+        friendsKeepTheirShare();
         newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
@@ -275,6 +276,12 @@ public final class TidePoolTests {
         check("about a third are hunters (" + hunters + ")", hunters > 80 && hunters < 160);
         check("hunters chase small spawnlings only", dev.primordia.core.tidepool.MicroSwimmers.hunts(3) && !dev.primordia.core.tidepool.MicroSwimmers.hunts(4));
         check("hunters are bigger than grazers", dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER.height > dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER.height);
+    }
+
+    static void friendsKeepTheirShare() {
+        check("caps grow with each Spawnling in the water", TidePoolRules.sharedCap(10, 1) == 10 && TidePoolRules.sharedCap(10, 3) == 30
+                && TidePoolRules.sharedCap(10, 0) == 10);
+        check("a teammate's assist is half a kill's DNA, rounded up", TidePoolRules.huntAssist(9) == 5 && TidePoolRules.huntAssist(6) == 3);
     }
 
     static void moistureCantBeGamed() {

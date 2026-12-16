@@ -158,7 +158,8 @@ public final class TidePoolGameTests {
         });
     }
 
-    @GameTest(template = "floor", batch = "tide_pool")
+    // Own batches: the lost-pool search reaches into neighbouring tests' pools.
+    @GameTest(template = "floor", batch = "tide_pool_gone_a")
     public static void respawnInThePoolOrOnLandIfItIsGone(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
@@ -298,7 +299,7 @@ public final class TidePoolGameTests {
         a.hurt(big.damageSources().playerAttack(big), 100);
         helper.assertTrue(!a.isAlive() && Evolution.get(big).dna() == bigDna, "A land player gets nothing for a micro-swimmer");
         MicroSwimmer b = micro(helper, MicroSwimmers.Kind.GRAZER);
-        b.setHealth(1); // a Spawnling's bite is its own size, so finish a worn-down one
+        b.setHealth(0.5f); // a Spawnling's bite is its own size, so finish a worn-down one (some designs carry a point of armour)
         b.hurt(small.damageSources().playerAttack(small), 100);
         helper.assertTrue(!b.isAlive(), "The Spawnling's bite killed it");
         helper.assertTrue(Evolution.get(small).dna() == smallDna + MicroSwimmers.Kind.GRAZER.dna, "The Spawnling earns hunt DNA: "
@@ -461,6 +462,32 @@ public final class TidePoolGameTests {
     }
 
     @GameTest(template = "floor", batch = "tide_pool")
+    public static void twoTeamedSpawnlingsPlayTogether(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer a = spawnling(helper);
+        ServerPlayer b = player(helper);
+        ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+        charm.interactLivingEntity(a, b, net.minecraft.world.InteractionHand.MAIN_HAND);
+        charm.interactLivingEntity(b, a, net.minecraft.world.InteractionHand.MAIN_HAND);
+        try {
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(a, b), "Teamed");
+            helper.assertTrue(TidePool.startInSea(b, helper.absolutePos(NEST)), "The friend hatches too");
+            helper.assertTrue(TidePool.data(a).pool().equals(TidePool.data(b).pool()), "Teammates share a pool");
+            b.moveTo(a.position());
+            helper.assertTrue(TidePool.spawnlingsNear(a, 8) == 2, "Both count towards the food and life caps");
+            Forms.knockDownForTest(b);
+            helper.assertTrue(Forms.isDowned(b), "Knocked down");
+            TidePool.reviveByTouch(a, 20);
+            helper.assertTrue(Forms.isDowned(b), "Not yet: it takes two seconds of touch");
+            TidePool.reviveByTouch(a, 20);
+            helper.assertFalse(Forms.isDowned(b), "Revived by touch, no food needed");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(a);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
     public static void callingAMateLetsYouEvolveOnce(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
@@ -613,7 +640,7 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "tide_pool")
+    @GameTest(template = "floor", batch = "tide_pool_gone_b")
     public static void newGenerationWithoutAPoolReturnsToItsBody(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = landOwner(helper);

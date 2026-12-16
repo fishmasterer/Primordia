@@ -95,6 +95,10 @@ public final class FeedingSpot {
         SPOTS.put(p.getUUID(), s);
         double sense = Forms.get(p).genome().map(FeedingSpots::senseRange).orElse(FeedingSpots.SENSE_BASE);
         if (s.pos.distanceTo(p.position()) <= sense) glow(level, p, s);
+        // Teammates see your spot too, so you can feed together instead of swimming off toward nothing.
+        for (ServerPlayer o : level.players())
+            if (o != p && TidePool.isSpawnling(o) && dev.primordia.neoforge.team.Teams.allied(p, o) && s.pos.distanceTo(o.position()) <= sense)
+                glow(level, o, s);
     }
 
     /** The spot's glow, sent to its own Spawnling with the long-distance flag so it shows from afar. */

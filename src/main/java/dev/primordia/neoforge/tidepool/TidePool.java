@@ -190,6 +190,10 @@ public final class TidePool {
     /** Hatches the player as a Spawnling in the water by the Nest at {@code nest}. False if there is no water. */
     public static boolean startInSea(ServerPlayer p, BlockPos nest) {
         Optional<BlockPos> pool = findPool(p.serverLevel(), nest);
+        // A teammate already in the sea near this Nest: hatch into their pool, so friends start (and respawn) together.
+        Optional<GlobalPos> team = teamPool(p);
+        if (team.isPresent() && team.get().dimension() == p.serverLevel().dimension()
+                && team.get().pos().closerThan(nest, TidePoolRules.TEAM_POOL_RANGE)) pool = Optional.of(team.get().pos());
         if (pool.isEmpty()) return false;
         Genome g = SwimParts.starter(p.getUUID(), p.getName().getString());
         p.setData(Primordia.FORM, new PlayerForm(Optional.of(g), Stage.TIDE_POOL, Optional.of(g.id()), Optional.of(g)));
@@ -352,6 +356,7 @@ public final class TidePool {
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isSpawnling(p) || p.isSpectator() || p.getAbilities().invulnerable) return;
         Mates.tick(p);
+        if (p.tickCount % 10 == 0) reviveByTouch(p, 10);
         SpawnlingData d = data(p);
         boolean wet = p.isInWaterOrBubble();
         if (wet) p.setAirSupply(p.getMaxAirSupply());
@@ -365,7 +370,7 @@ public final class TidePool {
             set(p, d);
             if (m % 20 == 0 || m == TidePoolRules.MOISTURE_MAX) syncProgress(p);
         }
-        if (m == 0) {
+        if (m == 0 && !Forms.isDowned(p)) {
             washBack(p);
             return;
         }
@@ -427,9 +432,18 @@ public final class TidePool {
         }
         BlockPos at = pool.get().pos();
         if (!isWater(level, at)) {
-            // The saved spot was filled in, drained or griefed: look for water nearby before giving up.
+            // The saved spot was filled in, drained or griefed: look for water nearby, then further out, then a
+            // teammate's pool, before giving up. Another player draining your pool never ends your stage.
             Optional<BlockPos> near = findPool(level, at, POOL_RESEARCH);
+            if (near.isEmpty()) near = findPool(level, at, TidePoolRules.SEA_START_RANGE * 2);
             if (near.isEmpty()) {
+                Optional<GlobalPos> team = teamPool(p);
+                if (team.isPresent()) {
+                    level = p.server.getLevel(team.get().dimension());
+                    near = Optional.of(team.get().pos());
+                }
+            }
+            if (near.isEmpty() || level == null) {
                 fallBackToLand(p);
                 return;
             }
@@ -480,6 +494,46 @@ public final class TidePool {
         dev.primordia.neoforge.form.EditorSafety.opened(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.OpenEditorPayload(p.getId()));
         return true;
+    }
+
+    /** Spawnlings within {@code range} blocks of this one, itself included. */
+    public static int spawnlingsNear(ServerPlayer p, double range) {
+        return p.serverLevel().getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(range), TidePool::isSpawnling).size();
+    }
+
+    /** A pool (still water) of an online teammate's Spawnling, if any. */
+    static Optional<GlobalPos> teamPool(ServerPlayer p) {
+        for (ServerPlayer o : p.server.getPlayerList().getPlayers()) {
+            if (o == p || !isSpawnling(o) || !dev.primordia.neoforge.team.Teams.allied(p, o)) continue;
+            Optional<GlobalPos> pool = data(o).pool();
+            if (pool.isEmpty()) continue;
+            ServerLevel l = p.server.getLevel(pool.get().dimension());
+            if (l != null && isWater(l, pool.get().pos())) return pool;
+        }
+        return Optional.empty();
+    }
+
+    /** Ticks each pair (helper, downed) has spent touching, for revive by touch. */
+    private static final java.util.Map<java.util.UUID, Integer> touching = new java.util.HashMap<>();
+
+    /**
+     * Revive by touch: Spawnlings carry no food to feed a downed teammate, so staying pressed against it for two
+     * seconds brings it back instead. Public for game tests (mock players aren't ticked).
+     */
+    public static void reviveByTouch(ServerPlayer helper, int ticks) {
+        if (Forms.isDowned(helper)) return;
+        for (ServerPlayer o : helper.serverLevel().getEntitiesOfClass(ServerPlayer.class, helper.getBoundingBox().inflate(TidePoolRules.REVIVE_TOUCH_RANGE),
+                o -> o != helper && isSpawnling(o) && Forms.isDowned(o) && dev.primordia.neoforge.team.Teams.allied(helper, o))) {
+            int t = touching.merge(o.getUUID(), ticks, Integer::sum);
+            if (t >= TidePoolRules.REVIVE_TOUCH_TICKS) {
+                touching.remove(o.getUUID());
+                Forms.revive(o, helper);
+                helper.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, o.getX(), o.getY() + 0.2, o.getZ(), 4, 0.2, 0.2, 0.2, 0);
+            } else if (t == ticks) {
+                helper.displayClientMessage(Component.literal("Stay close to revive " + o.getName().getString() + "...").withStyle(ChatFormatting.GREEN), true);
+            }
+            return;
+        }
     }
 
     /** How far around a lost pool spot to look for its water again. */

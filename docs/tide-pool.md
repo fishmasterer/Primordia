@@ -136,3 +136,16 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
 - **Lost pool spot:** if the saved pool block isn't water at respawn, it looks for water within 6 blocks first.
 - **The bite cap covers arrows and tridents** a Spawnling shoots or throws.
 - **Small ones:** returning from the End puts a Spawnling back in its pool; dying costs 20 growth (never a step).
+
+## Playing together (from Fable's multiplayer review)
+
+- **Caps per Spawnling:** drift food and micro-swimmer caps multiply by the Spawnlings in the same water, as
+  Minecraft's per-player mob caps do, so friends don't split one share.
+- **Predators skip hatchlings:** a predator never chases a Spawnling below the step where it first appears, so a
+  grown friend's Lurkjaws and Gulper leave a hatchling alone.
+- **Revive by touch:** a downed teamed Spawnling is revived by a teammate's Spawnling staying against it for two
+  seconds (Spawnlings carry no food to feed it).
+- **Pools:** a teammate already in the sea within 32 blocks of your Nest shares their pool with you. A filled-in
+  pool is searched for within 6, then 24 blocks, then a teammate's pool, before the stage ever ends on land.
+- **Shared rewards:** teammates see each other's blooms and carcasses, and teamed Spawnlings within 16 blocks of a
+  kill get half its hunt DNA.

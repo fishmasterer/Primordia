@@ -303,7 +303,8 @@ public final class Forms {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
-                if (left % 100 == 0) p.displayClientMessage(Component.literal("You're down. A teammate can feed you to revive you ("
+                if (left % 100 == 0) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
+                        ? "You're down. A teammate can swim up to you to revive you (" : "You're down. A teammate can feed you to revive you (")
                         + left / 20 + "s)").withStyle(ChatFormatting.RED), true);
             }
             return;
@@ -424,7 +425,8 @@ public final class Forms {
         sync(p);
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()
-                    + " is down! Feed them within " + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
+                    + (dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p) ? " is down! Swim up to them within " : " is down! Feed them within ")
+                    + ticks / 20 + " seconds to revive them.").withStyle(ChatFormatting.RED));
         }
     }
 

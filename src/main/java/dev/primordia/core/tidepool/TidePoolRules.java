@@ -85,6 +85,31 @@ public final class TidePoolRules {
         return Math.max(growthFor(step(growth)), growth - DEATH_GROWTH_LOSS);
     }
 
+    // ---- playing together ------------------------------------------------------------------------------
+    /*
+     * The pool's food and life are spawned around each Spawnling. Without care, friends swimming together split
+     * one Spawnling's share. As Minecraft did with per-player mob caps in 1.18, caps count per Spawnling nearby.
+     */
+    /** A cap for {@code spawnlings} Spawnlings in the same water (at least one). */
+    public static int sharedCap(int base, int spawnlings) {
+        return base * Math.max(1, spawnlings);
+    }
+
+    /** Teammates within this many blocks of a kill get an assist share of its DNA. */
+    public static final double HUNT_SHARE_RANGE = 16;
+
+    /** A teammate's assist share of a kill's DNA: half, rounded up. */
+    public static int huntAssist(int dna) {
+        return (dna + 1) / 2;
+    }
+
+    /** Revive by touch: a teammate staying this close to a downed Spawnling for this long brings it back. */
+    public static final double REVIVE_TOUCH_RANGE = 1.2;
+    public static final int REVIVE_TOUCH_TICKS = 40;
+
+    /** A teammate's pool this close to your Nest is shared, so friends hatch and respawn together. */
+    public static final int TEAM_POOL_RANGE = 32;
+
     /** How far from a Nest the water for a sea start may be, in blocks. */
     public static final int SEA_START_RANGE = 12;
     /** How many water blocks a sea start needs around the start point, so it is a pool and not a puddle. */

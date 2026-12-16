@@ -85,6 +85,8 @@ public final class MicroSwimmers {
 
         /** Whether it chases or strikes a Spawnling at this growth step. */
         public boolean chases(int spawnlingStep) {
+            // Never a Spawnling too small for its own step: a grown friend's predators don't wreck a hatchling.
+            if (spawnlingStep < fromStep) return false;
             return switch (role) {
                 case HUNTER, AMBUSH -> spawnlingStep < fearsStep;
                 case APEX -> true;
