@@ -30,6 +30,7 @@ public final class TribeTests {
         upkeepAndHunger();
         chiefCopy();
         cardsAndFoodValue();
+        foundingSteps();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -193,5 +194,27 @@ public final class TribeTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** The tracker walks a finished creature to a founded tribe, one visible step at a time. */
+    static void foundingSteps() {
+        var none = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, false, 500, 0);
+        var g = dev.primordia.core.progress.FoundingGoals.goals(none);
+        check("nothing gathered: the materials first " + g, g.size() == 3 && g.get(0).text().contains("stripped logs") && g.get(0).need() == 3);
+        var gathered = new dev.primordia.core.progress.FoundingGoals.Prep(true, 3, 2, 2, true, false, false, 500, 0);
+        check("all gathered: craft", dev.primordia.core.progress.FoundingGoals.goals(gathered).get(0).text().equals("Craft a Totem"));
+        var holding = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, true, false, 500, 0);
+        check("holding a Totem: place it", dev.primordia.core.progress.FoundingGoals.goals(holding).get(0).text().startsWith("Place the Totem"));
+        var placed = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, true, 120, 2);
+        var gp = dev.primordia.core.progress.FoundingGoals.goals(placed);
+        check("placed: use it, save DNA, last edit " + gp, gp.get(0).text().startsWith("Use your Totem") && gp.get(1).need() == TribeRules.FOUNDING_DNA
+                && gp.get(2).text().startsWith("Last changes"));
+        var noNest = new dev.primordia.core.progress.FoundingGoals.Prep(false, 3, 2, 2, true, false, false, 500, 0);
+        check("no Nest: that first", dev.primordia.core.progress.FoundingGoals.goals(noNest).get(0).text().startsWith("Place a Nest"));
+        var fresh = new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 20, 18, false, true);
+        var tg = dev.primordia.core.progress.FoundingGoals.tribeGoals(fresh);
+        check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
+        var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
+        check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
     }
 }

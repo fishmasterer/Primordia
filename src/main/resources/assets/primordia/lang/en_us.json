@@ -138,6 +138,7 @@
  "primordia.ui.status.style.acts": "Friendly acts %s, hunts %s",
  "primordia.ui.status.style.fixed": "Fixed at level %s.",
  "primordia.ui.status.goal.done": "Ready to found a tribe",
+ "primordia.ui.status.goal.next": "Ready to found a tribe. Next: %s",
  "primordia.ui.status.goal": "Stage goal: level %s and the badlands apex%s",
  "primordia.ui.editor.title_self": "Evolve your body",
  "primordia.ui.editor.title": "Creature editor",
