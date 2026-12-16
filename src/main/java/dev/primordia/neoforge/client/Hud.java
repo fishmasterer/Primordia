@@ -84,65 +84,84 @@ public final class Hud {
 
     // ---- goal tracker --------------------------------------------------------------------------------------
 
-    static final int GOALS_W = 150;
+    static final int GOALS_W = 118;
 
-    /** Right edge, a third of the way down (clear of status effects): your next goals, with progress bars. */
+    /**
+     * One small card at the right edge: the next goal and its progress (0.15.0). Spore shows a single bar toward
+     * the next stage rather than a quest list, so the HUD carries only the top goal; the rest, and the daily
+     * instincts, live in the journal's Goals tab. A finished instinct shows a short pop-up under the card.
+     */
     static void goals(GuiGraphics g, Font font, int w, int h) {
-        // A light objective tracker (after WoW's and Skyrim's): no stone plate, so it reads apart from the pack
-        // roster; long lines wrap to two; what doesn't fit points to the journal's Goals tab, which lists it all.
-        int bottom = h - 64; // keep clear of chat, hearts and the hotbar
-        int y = Math.max(28, h / 4);
-        Counter hidden = new Counter();
-        y = tracker(g, font, w, y, bottom, Tidepool.tr("hud.goals"), ClientState.hud.goals(), false, hidden);
-        tracker(g, font, w, y + 6, bottom, Tidepool.tr("hud.today"), ClientState.hud.today(), true, hidden);
-        if (hidden.n > 0) {
-            String more = Tidepool.tr("hud.more", hidden.n, ClientJournal.keyName("journal"));
-            g.drawString(font, more, w - GOALS_W - 2, Math.min(bottom, hidden.at) + 1, Tidepool.MUTED, true);
-        }
+        int y = Math.max(30, h / 5);
+        var list = ClientState.hud.goals();
+        if (!list.isEmpty()) y = tracker(g, font, w, y, list.get(0), list.size() - 1);
+        instinctPopup(g, font, w, y + 4);
     }
 
-    private static final class Counter { int n, at; }
-
-    /** One tracker section; returns its bottom edge. Goals have gold diamonds, instincts green check boxes. */
-    static int tracker(GuiGraphics g, Font font, int w, int y, int bottom, String title, java.util.List<HudStatePayload.Goal> goals,
-                       boolean instincts, Counter hidden) {
-        if (goals.isEmpty()) return y;
-        int x = w - GOALS_W - 4, textW = GOALS_W - 14;
-        int accent = instincts ? Tidepool.GOOD : Tidepool.SAND;
-        if (y + 12 > bottom) { hidden.n += goals.size(); hidden.at = y; return y; }
-        // Header: title over a short accent rule, on a soft shade that fades to the left.
-        g.fillGradient(x - 6, y - 2, x + GOALS_W, y + 11, 0x00000000, 0x66000000);
-        g.drawString(font, title, x, y, accent, true);
-        g.fill(x, y + 10, x + font.width(title), y + 11, accent);
-        int ty = y + 15;
-        for (var goal : goals) {
-            String[] lines = wrap2(font, goal.text(), textW);
-            int n = lines[1].isEmpty() ? 1 : 2;
-            boolean bar = goal.need() > 1 || !instincts && goal.need() > 0;
-            int rowH = n * 10 + (bar ? 6 : 0) + 3;
-            if (ty + rowH > bottom) { hidden.n++; hidden.at = ty; continue; }
-            boolean done = instincts && goal.have() >= goal.need();
-            g.fillGradient(x - 6, ty - 2, x + GOALS_W, ty + rowH - 2, 0x00000000, 0x55000000);
-            if (instincts) { // a check box
-                g.fill(x, ty + 1, x + 7, ty + 8, 0xFF0B1719);
-                g.fill(x + 1, ty + 2, x + 6, ty + 7, done ? Tidepool.GOOD : 0xFF24363A);
-            } else { // a gold diamond
-                g.fill(x + 3, ty + 1, x + 4, ty + 8, Tidepool.GILT);
-                g.fill(x + 1, ty + 3, x + 6, ty + 6, Tidepool.GILT);
-                g.fill(x + 2, ty + 2, x + 5, ty + 7, Tidepool.GILT);
-            }
-            for (int i = 0; i < n; i++)
-                g.drawString(font, lines[i], x + 11, ty + i * 10, done ? Tidepool.GOOD : Tidepool.TEXT, true);
-            if (bar) {
-                double frac = Math.min(1, goal.have() / (double) goal.need());
-                String num = Math.min(goal.have(), goal.need()) + "/" + goal.need();
-                int by = ty + n * 10;
-                Tidepool.bar(g, x + 11, by, textW - font.width(num) - 4, frac, done ? Tidepool.GOOD : instincts ? Tidepool.GOOD : Tidepool.DNA);
-                g.drawString(font, num, x + GOALS_W - font.width(num) - 2, by - 2, Tidepool.MUTED, true);
-            }
-            ty += rowH;
+    /** The next-goal card; returns its bottom edge. */
+    static int tracker(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal, int more) {
+        int x = w - GOALS_W - 4, pad = 4, textW = GOALS_W - 2 * pad;
+        String[] lines = wrap2(font, goal.text(), textW);
+        int n = lines[1].isEmpty() ? 1 : 2;
+        boolean bar = goal.need() > 0;
+        int hgt = pad + 9 + n * 10 + (bar ? 5 : 0) + (more > 0 ? 9 : 0) + pad - 1;
+        // A subtle backing so it reads over snow and sand, with a thin gold edge on the left.
+        g.fill(x, y, x + GOALS_W, y + hgt, 0x8C0B1214);
+        g.fill(x, y, x + 1, y + hgt, Tidepool.GILT);
+        int ty = y + pad;
+        g.pose().pushPose();
+        g.pose().translate(x + pad, ty, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, Tidepool.tr("hud.goals"), 0, 0, Tidepool.SAND, false);
+        if (bar) {
+            String num = Tidepool.number(Math.min(goal.have(), goal.need())) + " / " + Tidepool.number(goal.need());
+            g.drawString(font, num, (int) ((textW) / 0.75f) - font.width(num), 0, Tidepool.MUTED, false);
         }
-        return ty;
+        g.pose().popPose();
+        ty += 9;
+        for (int i = 0; i < n; i++) g.drawString(font, lines[i], x + pad, ty + i * 10, Tidepool.TEXT, true);
+        ty += n * 10;
+        if (bar) {
+            Tidepool.bar(g, x + pad, ty, textW, Math.min(1, goal.have() / (double) goal.need()), Tidepool.DNA);
+            ty += 5;
+        }
+        if (more > 0) {
+            g.pose().pushPose();
+            g.pose().translate(x + pad, ty + 1, 0);
+            g.pose().scale(0.75f, 0.75f, 1);
+            g.drawString(font, Tidepool.tr("hud.more", more, ClientJournal.keyName("journal")), 0, 0, Tidepool.MUTED, false);
+            g.pose().popPose();
+        }
+        return y + hgt;
+    }
+
+    // ---- instinct pop-up -----------------------------------------------------------------------------------
+
+    private static java.util.Set<String> instinctsDone;
+    private static String popupText;
+    private static long popupUntil;
+
+    /** Watches today's instincts and shows "Instinct done" for a few seconds when one completes. */
+    static void instinctPopup(GuiGraphics g, Font font, int w, int y) {
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (var i : ClientState.hud.today()) if (i.need() > 0 && i.have() >= i.need()) done.add(i.text());
+        if (instinctsDone != null) {
+            for (String t : done) if (!instinctsDone.contains(t)) { popupText = t; popupUntil = System.currentTimeMillis() + 4500; }
+        }
+        instinctsDone = done;
+        long left = popupUntil - System.currentTimeMillis();
+        if (popupText == null || left <= 0) return;
+        float alpha = Math.min(1f, left / 600f);
+        int a = (int) (alpha * 0x8C) << 24, ta = Math.max(4, (int) (alpha * 255)) << 24;
+        int x = w - GOALS_W - 4, textW = GOALS_W - 8;
+        g.fill(x, y, x + GOALS_W, y + 22, a | 0x0B1214);
+        g.fill(x, y, x + 1, y + 22, ta | (Tidepool.GOOD & 0xFFFFFF));
+        g.pose().pushPose();
+        g.pose().translate(x + 4, y + 3, 0);
+        g.pose().scale(0.75f, 0.75f, 1);
+        g.drawString(font, Tidepool.tr("hud.instinct_done"), 0, 0, ta | (Tidepool.GOOD & 0xFFFFFF), false);
+        g.pose().popPose();
+        g.drawString(font, Tidepool.fit(font, popupText, textW), x + 4, y + 11, ta | (Tidepool.TEXT & 0xFFFFFF), true);
     }
 
     /** Up to two lines at word breaks; the second ends in "..." if the text is longer still. */
@@ -164,8 +183,8 @@ public final class Hud {
 
     static void roster(GuiGraphics g, Font font, Minecraft mc) {
         HudStatePayload hud = ClientState.hud;
-        int limit = Math.max(hud.packLimit(), hud.pack().size());
-        if (limit == 0) return;
+        // No pack yet: no empty "Free slot" panels (0.15.0); the roster appears with your first ally.
+        if (hud.pack().isEmpty()) return;
         int x = ROSTER_X, y = ROSTER_Y;
         Tidepool.hudPanel(g, x, y, 64, 13);
         Tidepool.gem(g, "sand", x + 3, y + 3);
