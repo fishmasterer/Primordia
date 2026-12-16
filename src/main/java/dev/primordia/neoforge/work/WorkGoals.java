@@ -44,9 +44,10 @@ public final class WorkGoals {
         goals.addGoal(PRIORITY, new BuildGoal(c));
         goals.addGoal(PRIORITY, new GatherGoal(c));
         goals.addGoal(PRIORITY, new GuardPostGoal(c));
+        goals.addGoal(3, new dev.primordia.neoforge.civ.war.GuardPosts.KitGoal(c)); // above plain melee: watchers hold, wardens block
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> isWorking(c, Job.GUARD) && !(e instanceof Creeper)
-                        && c.work.post().map(p -> e.blockPosition().closerThan(p, JobRules.GUARD_RADIUS)).orElse(false)));
+                        && c.work.post().map(p -> e.blockPosition().closerThan(p, dev.primordia.neoforge.civ.war.GuardPosts.leash(c))).orElse(false)));
     }
 
     /** Has this job, belongs to someone, and isn't told to stay or knocked down. */
@@ -377,7 +378,7 @@ public final class WorkGoals {
             if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
             BlockPos post = c.work.post().get();
             // A target that has led the guard too far away is dropped.
-            if (c.getTarget() != null && distTo(c, post) > JobRules.GUARD_RADIUS + 4) c.setTarget(null);
+            if (c.getTarget() != null && distTo(c, post) > dev.primordia.neoforge.civ.war.GuardPosts.leash(c) + 4) c.setTarget(null);
             return c.getTarget() == null;
         }
 
