@@ -10,8 +10,12 @@ Usage: python3 tools/art/make_tribe.py   (from the repository root)
 """
 import json
 import os
+import sys
 
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tribe_icons  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(HERE, "..", "..", "src", "main", "resources")
@@ -381,118 +385,7 @@ def upper_model(carved, raid=False):
     return {"parent": "minecraft:block/block", "render_type": "minecraft:cutout", "textures": tex, "elements": els}
 
 
-# Items --------------------------------------------------------------------------------------------------------------
-def totem_item():
-    # The Totem as an icon: the carved post with its glowing eyes, teal band, tusks and the feather crest.
-    return grid([
-        "......oHo.......",
-        ".....oHWQo......",
-        "......oWo.......",
-        "...kkkkkkkkk....",
-        "...kllmmmmsk....",
-        "...kTTmmmTTk....",
-        "...kTHmmmHTk....",
-        "...kmmlmsmmk....",
-        "..oWkpWpWpkWo...",
-        "...kmmmmmmsk....",
-        "...ktTtTtTtk....",
-        "...kmmmmmmsk....",
-        "...kqQqQqQqk....",
-        "...klmmmmmsk....",
-        "..KDDDDDDDDDK...",
-        "..KKKKKKKKKKK...",
-    ], pal(WOOD, DARK, BONE, OCHRE, MOUTH, TEAL))
-
-
-def tribe_basket():
-    # A woven gatherer's basket with a handle, holding berries and a wheat ear.
-    return grid([
-        "................",
-        ".....oooooo.....",
-        "....o......o....",
-        "...o..rRg...o...",
-        "...o.rRRgg..o...",
-        "..oooRRoogooo...",
-        "..oyYyYyYyYyo...",
-        "..oYnYnYnYnYo...",
-        "..oyYyYyYyYyo...",
-        "..onYnYnYnYno...",
-        "...oyYyYyYyo....",
-        "...onYnYnYno....",
-        "....oyYyYyo.....",
-        "....oooooo......",
-        "................",
-        "................",
-    ], {"o": "4A2E14", "y": "E2B866", "Y": "B8893A", "n": "7A5422", "r": "C2283A", "R": "8A1A2A", "g": "D9AE3A"})
-
-
-def tribe_mallet():
-    # A builder's stone mallet: a lashed stone head on a wooden haft. Held like a tool.
-    return grid([
-        "........oooo....",
-        ".......ohhsso...",
-        "......ohhsssSo..",
-        ".....ohssssSSo..",
-        "....ohsssSSSo...",
-        "....oosSSSSo....",
-        "...oyooSSSo.....",
-        "..olyo.ooo......",
-        ".olmo...........",
-        "olmo............",
-        "lmo.............",
-        "mo..............",
-        "o...............",
-        "................",
-        "................",
-        "................",
-    ], {"o": "33302C", "h": "C8C8C0", "s": "9A9A94", "S": "6E6E6A", "y": "C9772E",
-        "l": "B88C5A", "m": "8A6440"})
-
-
-def tribe_spear():
-    # A hunter's spear: a knapped bone point lashed to a long shaft with an ochre binding.
-    return grid([
-        "............ooo.",
-        "...........oHWo.",
-        "..........oHWxo.",
-        ".........oWWxo..",
-        "........ooxxo...",
-        ".......oQqoo....",
-        "......olQo......",
-        ".....olmo.......",
-        "....olmo........",
-        "...olmo.........",
-        "..olmo..........",
-        ".olmo...........",
-        "olmo............",
-        "omo.............",
-        "oo..............",
-        "................",
-    ], pal(BONE, OCHRE, {"l": "B88C5A", "m": "8A6440"}))
-
-
-def tribe_shield():
-    # A guard's round hide shield on a wicker frame, a bone boss in the middle.
-    return grid([
-        "................",
-        ".....oooooo.....",
-        "...ooAAAAaaoo...",
-        "..oAhhhhhhhaao..",
-        "..oAhhhhhhhhao..",
-        ".oAhhhhHHhhhhao.",
-        ".oAhhhHWWHhhhao.",
-        ".oAhhhHWWHhhhao.",
-        ".oAhhhhHHhhhhao.",
-        ".oAhhhhhhhhhhao.",
-        "..oahhhhhhhhao..",
-        "..oaahhhhhhaao..",
-        "...ooaaaaaaoo...",
-        ".....oooooo.....",
-        "................",
-        "................",
-    ], {"o": "3E2716", "A": "A87A48", "a": "7A5530", "h": "C99A6A", "H": "A87A48", "W": "EDE3C8"})
-
-
+# Items (icons are drawn in tribe_icons.py) ----------------------------------------------------------------------
 def tribe_beads():
     # Atlas for the companion collar: bone bead (0,0)-(2,2), teal bead (2,0)-(4,2), cord (4,0)-(6,1).
     img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
@@ -536,131 +429,7 @@ def mantle_model():
             "display": {"gui": {"rotation": [20, 200, 0], "scale": [0.9, 0.9, 0.9]}}}
 
 
-def pad(rows):
-    rows = [r.ljust(16, ".")[:16] for r in rows]
-    return rows + ["." * 16] * (16 - len(rows))
-
-
-def tribe_pack():
-    # A trader's pack: a hide bundle tied with cord, slung from a carrying pole.
-    return grid(pad([
-        "oo..............",
-        "obo.............",
-        ".obo............",
-        "..obooooooo.....",
-        "...obyYyYyYoo...",
-        "...oyYyYyYyYyo..",
-        "...oYyCcYyYyYo..",
-        "...oyYcCyYyYyo..",
-        "...oYyYyYyYyYo..",
-        "...oyYyYyYyYyo..",
-        "....oYyYyYyYo...",
-        ".....ooooooo....",
-    ]), {"o": "3E2716", "b": "8A6440", "y": "C99A6A", "Y": "A87A48", "c": "5CE1CF", "C": "1B7F73"})
-
-
-def tribe_fishing_spear():
-    # A three-pronged bone fishing spear on a long shaft, with a teal cord.
-    return grid(pad([
-        "..........o.o.o.",
-        "..........WoWoWo",
-        "..........WoWoW.",
-        "...........WWW..",
-        "..........oWxo..",
-        ".........otTo...",
-        "........olmo....",
-        ".......olmo.....",
-        "......olmo......",
-        ".....olmo.......",
-        "....olmo........",
-        "...olmo.........",
-        "..olmo..........",
-        ".olmo...........",
-        "olmo............",
-        "oo..............",
-    ]), pal(BONE, TEAL, {"l": "B88C5A", "m": "8A6440"}))
-
-
-def tribe_healer_staff():
-    # A healer's staff: a crooked branch topped with a bundle of herbs and a glowing seed.
-    return grid(pad([
-        "..........ooo...",
-        ".........ogGgo..",
-        "........ogTGGgo.",
-        "........oGgGgGo.",
-        ".........ogGgo..",
-        "........oyoo....",
-        ".......oyYo.....",
-        "......olmo......",
-        ".....olmo.......",
-        ".....olo........",
-        "....olmo........",
-        "...olmo.........",
-        "..olmo..........",
-        ".olmo...........",
-        "olmo............",
-        "oo..............",
-    ]), {"o": "2E2416", "g": "3C8C50", "G": "7BD389", "T": "B4F5EC", "y": "E9C46A", "Y": "B08030",
-         "l": "B88C5A", "m": "8A6440"})
-
-
-def gift_bundle():
-    # A gift for a rival tribe: food wrapped in a broad leaf, tied with a teal cord and a feather.
-    return grid(pad([
-        "................",
-        "......oo..oHo...",
-        ".....oTTooWHo...",
-        "....oTttTooWo...",
-        "...ooooTooooo...",
-        "..oGgGgGgGgGgo..",
-        ".oGgGgrRgGgGgGo.",
-        ".oGGgGgRrgGgGgo.",
-        ".ogGgGgGgGgGgGo.",
-        ".oGgGgGgGgGgGgo.",
-        "..ogGgGgGgGgGo..",
-        "...oggggggggo...",
-        "....oooooooo....",
-    ]), {"o": "1E3418", "G": "7BB85A", "g": "4E8A3A", "T": "5CE1CF", "t": "1B7F73", "r": "C2283A", "R": "8A1A2A",
-         "W": "EDE3C8", "H": "FBF6E6"})
-
-
-def berry_cake():
-    # Tribe food: a pressed cake of berries and seeds, the plant-eater's ration.
-    return grid(pad([
-        "................",
-        "................",
-        "................",
-        "....oooooooo....",
-        "...oyYrYyYrYo...",
-        "..oyrRyYyrRyYo..",
-        "..oYyYyRyYyYyo..",
-        "..onYyYyYyrYno..",
-        "..onnnnnnnnnno..",
-        "..onNnNnNnNnno..",
-        "...oooooooooo...",
-    ]), {"o": "3E2214", "y": "D9B070", "Y": "B88A4A", "r": "C2283A", "R": "7A1A2A", "n": "8A5A2E", "N": "6A4222"})
-
-
-def smoked_meat():
-    # Tribe food: strips of smoked meat on a bone skewer, the meat-eater's ration.
-    return grid(pad([
-        "................",
-        "...........oo...",
-        "..........oWHo..",
-        ".........oWWo...",
-        "....ooooWWo.....",
-        "...oRrRrWoo.....",
-        "..oRrRrWrRo.....",
-        "..orRrWRrRo.....",
-        "..oRrWrRrRo.....",
-        "...oWRrRro......",
-        "..oWWoooo.......",
-        ".oWWo...........",
-        ".ooo............",
-    ]), pal(BONE, {"o": "3A1A12", "R": "8E3B2A", "r": "B85A3A"}))
-
-
-# Rival tribes: their own totem art (a pale bone-painted post with a scowl) and the route and trial glyphs.
+# Rival totem block textures: a pale bone-painted post with a red scowl, unlike your carved wood one.
 RIVAL = {"o": "2A1A10", "k": "4A2E18", "w": "D9CCB0", "W": "EDE3C8", "x": "A8916A", "r": "B8452E", "R": "7A2A1E",
          "p": "5A2133", "e": "FFD07A"}
 
@@ -691,118 +460,10 @@ def rival_totem_top():
     for y in range(16):
         for x in range(16):
             d = ((x - 7.5) ** 2 + (y - 7.5) ** 2) ** 0.5
-            c = RIVAL["k"] if x in (0, 15) or y in (0, 15) else RIVAL["r"] if 2.5 < d < 4 else RIVAL["w"] if int(d) % 2 else RIVAL["x"]
+            edge = x in (0, 15) or y in (0, 15)
+            c = RIVAL["k"] if edge else RIVAL["r"] if 2.5 < d < 4 else RIVAL["w"] if int(d) % 2 else RIVAL["x"]
             img.putpixel((x, y), hexc(c))
     return img
-
-
-def rival_totem_item():
-    return grid(pad([
-        "................",
-        "....kkkkkkkk....",
-        "....kwwwwwwk....",
-        "....krrwwrrk....",
-        "....keowwoek....",
-        "....kwwxxwwk....",
-        "....kopWpWok....",
-        "....kpppppok....",
-        "....kWpWpWok....",
-        "....kwwwwwwk....",
-        "....krRrRrRk....",
-        "....kwwwwwwk....",
-        "....kwwwwwwk....",
-        "...kkkkkkkkkk...",
-        "...kkkkkkkkkk...",
-    ]), RIVAL)
-
-
-GLYPH_EXTRA = {"e": "FFD07A", "h": "F08A80", "H": "E5646B", "n": "C2283A", "r": "B8452E", "p": "5A2133", "R": "8E3B2A"}
-
-TRIBE_GLYPHS = {
-    "rival_friendly": pad([  # an open hand, palm out
-        ".....oo.oo......", "....ogwogwo.....", "..oo.ow.ow.oo...", ".ogwoow.ow.ogwo.", ".owwoowwowwowwo.",
-        ".owwwwwwwwwwwwo.", "..owwwwwwwwwwWo.", "oo.owwwwwwwwWo..", "owwowwwwwwwWo...", ".owwwwwwwwWWo...",
-        "..owwwwwwWWo....", "...owwwWWWo.....", "....ooooooo....."]),
-    "rival_wary": pad([  # a narrowed eye
-        "................", "................", "................", "....oooooooo....", "..ooyyyyyyyyoo..",
-        ".oyyyyoooyyyyyo.", "oyyyyoSSSoyyyyyo", ".oyyyyoooyyyyyo.", "..ooyyyyyyyyoo..", "....oooooooo....",
-        "................", "....o..o..o.....", ]),
-    "rival_hostile": pad([  # crossed spears
-        "ww............ww", "wWo..........oWw", ".oWo........oWo.", "..obo......obo..", "...obo....obo...",
-        "....obo..obo....", ".....oboobo.....", "......obbo......", "......obbo......", ".....oboobo.....",
-        "....obo..obo....", "...obo....obo...", "..obo......obo..", ".obo........obo.", "obo..........obo",
-        "oo............oo"]),
-    "route_raid": pad([  # a burning torch
-        "......o.o.......", ".....onho.o.....", "....onhhHnho....", "....nhyyhHno....", "....nhyeyhno....",
-        ".....nhyyhn.....", "......oHHo......", "......obbo......", "......obBo......", "......obBo......",
-        "......obBo......", "......obBo......", "......obBo......", "......oBBo......", "......oooo......"]),
-    "route_trade": pad([  # two arrows passing a bundle
-        "..........oo....", "..........oyo...", ".ooooooooooyyo..", ".oyyyyyyyyyyyyo.", ".ooooooooooyyo..",
-        "..........oyo...", "....oooooooo....", "...obbbbbbbbo...", "...obBbbbbBbo...", "...obbbbbbbbo...",
-        "....oooooooo....", "...oo...........", "..ogo...........", ".oggooooooooooo.", "oggggggggggggggo",
-        ".oggooooooooooo.", "..ogo...........", "...oo..........."][:16]),
-    "route_trials": pad([  # a claw mark under a feather: earned respect
-        ".......oo.......", "......oWWo......", ".....oWwWWo.....", ".....oWwyWo.....", ".....oWwWWo.....",
-        "......oWWo......", ".......oo.......", "..o....o....o...", ".oyo..oyo..oyo..", ".oyo..oyo..oyo..",
-        "..oyo..oyo..oyo.", "..oyo..oyo..oyo.", "...oyo..oyo..oyo", "...oo...oo...oo."]),
-    "trial_food": pad([  # a berry and a drumstick
-        "................", "...oo...........", "..oGgo.....ooo..", ".oooGoo...owWo..", "ornnnnno..oWo...",
-        "ornhnnno.oRro...", "onnnnnno.oRrRo..", ".onnnno.oRrRro..", "..oooo..oRrRro..", "........oRrRo...",
-        ".........oooo..."]),
-    "trial_alpha": pad([  # a big horned skull: the alpha threatening the camp
-        "oo............oo", "owo..........owo", ".owo........owo.", "..owoooooooowo..", "...owwwwwwwwo...",
-        "..owwwwwwwwwwo..", "..owooowwooowo..", "..owoeowwoeowo..", "..owooowwooowo..", "..owwwwooowwwo...",
-        "...owwwwwwwwo...", "....owowowowo...", ".....ooooooo...."]),
-    "trial_bluff": pad([  # standing firm: a shield against a charge
-        "..........oo....", "...oooo..oHHo...", "..obbbbo.oHHo...", ".obwwwbBo.oo....", ".obwWWwBo.oo....",
-        ".obwWWwBo.oo....", ".obbwwbBo.oo....", "..obbbBo........", "...obBo....oo...", "....oo....oHHo..",
-        "...........oo..."]),
-    "rival_won": pad([  # the rival's totem with a green tick
-        "....oooooo......", "....owwwwo......", "....oroorо......".replace("о", "o"), "....owwwwo......",
-        "....opWpWo......", "....owwwwo......", "....orrrro...oo.", "....owwwwo..ogo.", "....owwwwo.ogo..",
-        "...oooooooogo...", "...o.oggoogo....", "......ogggo.....", ".......ogo......", "........o......."]),
-}
-
-
-# UI sprites (9x9 icons, 16x16 glyphs) -------------------------------------------------------------------------------
-UI = {"o": "0B1316", "w": "EDE3C8", "W": "B8A784", "b": "B08452", "B": "7A5430", "y": "E9C46A", "Y": "B08030",
-      "s": "A0A0A0", "S": "646468", "r": "D76248", "R": "963828", "u": "70AAE8", "U": "3C6EB4", "g": "7BD389",
-      "G": "3C8C50", "c": "5CE1CF", "C": "288C82"}
-
-ICONS = {
-    "role_gatherer": ["..ooooo..", ".o.....o.", "ooooooooo", "oyYyYyYyo", "oYyYyYyYo", "oyYyYyYyo",
-                      ".oYyYyYo.", "..ooooo..", "........."],
-    "role_builder": [".ooooo...", "osssSSo..", "osssSSo..", ".ooboo...", "...obo...", "...obo...", "...oBo...",
-                     "...oBo...", "...ooo..."],
-    "role_hunter": ["......oo.", ".....owwo", "....owWo.", "...obBo..", "..obBo...", ".obBo....", "obBo.....",
-                    "oBo......", ".o......."],
-    "role_guard": [".ooooooo.", "obbbbbBBo", "obwwwwbBo", "obwWWwbBo", "obbwwbbBo", ".obbbbBo.", "..obbBo..",
-                   "...oBo...", "....o...."],
-    "role_trader": ["oo.......", "obo..ooo.", ".obooyYyo", "..obyYyYo", "...oyYyYo", "...oYyYyo", "....oooo.",
-                    ".........", "........."],
-    "role_idle": [".........", "..ooooo..", ".oWWWWWo.", ".oWwwwWo.", ".oWwwwWo.", ".oWWWWWo.", "..ooooo..",
-                  ".........", "........."],
-    "food": ["...oo....", "..oGgo...", ".oooGoo..", "orrrrrRo.", "orwrrrRo.", "orrrrrRo.", "oRrrrRRo.",
-             ".oRRRRo..", "..oooo..."],
-}
-
-GLYPHS = {
-    "order_work": [
-        "................", "..oooooo........", ".osssssSo.......", ".osssssSo.......", "..oooobo........",
-        ".....obo..oo....", ".....obo.oyyo...", ".....obo.oyYo...", ".....obo..oo....", ".....obo..oo....",
-        ".....oBo.oGGo...", ".....oBo.oGgo...", ".....oBo..oo....", ".....ooo........", "................",
-        "................"],
-    "order_rally": [
-        ".......oo.......", "......owwo......", ".....owwwWo.....", "....owwwwWWo....", "...ooooWWoooo...",
-        "......oWWo......", "......oWWo......", "..oo..oWWo..oo..", ".owwo.oWWo.owwo.", "owwWWooWWoowwWWo",
-        ".oWWo.oWWo.oWWo.", "..oo..oWWo..oo..", "......oWWo......", "......oooo......", "................",
-        "................"],
-    "order_defend": [
-        ".oooooooooooooo.", "obbbbbbbbbbbbBBo", "obbbwwwwwwwwbBBo", "obbwwWWWWWWwwbBo", "obbwWWccccWWwbBo",
-        "obbwWccCCccWwbBo", "obbwWcCCCCcWwbBo", ".obbwWccccWwbBo.", ".obbwWWWWWWwbBo.", "..obbwwwwwwbBo..",
-        "..obbbbbbbbbBo..", "...obbbbbbBBo...", "....obbbbBBo....", ".....obbBBo.....", "......oBBo......",
-        ".......oo......."],
-}
 
 
 # Hut blueprints (data/primordia/blueprints) -------------------------------------------------------------------------
@@ -875,13 +536,9 @@ def main():
     for name, m in models.items():
         save_json(m, ASSETS, "models", "block", name + ".json")
 
-    items = {"totem": totem_item(), "tribe_basket": tribe_basket(), "tribe_mallet": tribe_mallet(),
-             "tribe_spear": tribe_spear(), "tribe_shield": tribe_shield(), "tribe_pack": tribe_pack(),
-             "tribe_fishing_spear": tribe_fishing_spear(), "tribe_healer_staff": tribe_healer_staff(),
-             "gift_bundle": gift_bundle(), "berry_cake": berry_cake(), "smoked_meat": smoked_meat(),
-             "rival_totem": rival_totem_item(), "tribe_beads": tribe_beads()}
-    for name, img in items.items():
-        save_png(img, "textures", "item", name + ".png")
+    for name, fn in tribe_icons.ITEMS.items():
+        save_png(fn(), "textures", "item", name + ".png")
+    save_png(tribe_beads(), "textures", "item", "tribe_beads.png")
     save_json({"parent": "minecraft:item/generated", "textures": {"layer0": "primordia:item/totem"}},
               ASSETS, "models", "item", "totem.json")
     for name in ("tribe_basket", "tribe_shield", "tribe_pack", "gift_bundle", "berry_cake", "smoked_meat",
@@ -894,15 +551,15 @@ def main():
     save_json(collar_model(), ASSETS, "models", "item", "tribe_collar.json")
     save_json(mantle_model(), ASSETS, "models", "item", "chief_mantle.json")
 
-    for name, rows in ICONS.items():
-        save_png(grid(rows, UI, 9), "textures", "gui", "sprites", "tidepool", "icon_" + name + ".png")
-    for name, rows in GLYPHS.items():
-        save_png(grid(rows, UI), "textures", "gui", "sprites", "tidepool", name + ".png")
+    for name, fn in tribe_icons.UI_ICONS.items():
+        save_png(fn(), "textures", "gui", "sprites", "tidepool", "icon_" + name + ".png")
+    for name, fn in tribe_icons.UI_GLYPHS.items():
+        save_png(fn(), "textures", "gui", "sprites", "tidepool", name + ".png")
 
     save_png(rival_totem(), "textures", "block", "rival_totem.png")
     save_png(rival_totem_top(), "textures", "block", "rival_totem_top.png")
-    for name, rows in TRIBE_GLYPHS.items():
-        save_png(grid(rows, dict(UI, **GLYPH_EXTRA)), "textures", "gui", "sprites", "tribe", name + ".png")
+    for name, fn in tribe_icons.TRIBE_GLYPHS.items():
+        save_png(fn(), "textures", "gui", "sprites", "tribe", name + ".png")
 
     for name, bp in BLUEPRINTS.items():
         save_json(bp, RES, "data", "primordia", "blueprints", name + ".json")
