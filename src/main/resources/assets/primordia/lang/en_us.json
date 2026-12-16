@@ -524,6 +524,7 @@
   "primordia.ui.town.today": "Today %s of %s",
   "block.primordia.town_chest": "Town Chest",
   "block.primordia.claim_post": "Claim Post",
+  "block.primordia.rival_hall": "Rival Hall",
   "item.primordia.claim_post.tip": "Place on a resource node near ore, farmland, a river or a coast. Town leaders only.",
   "container.primordia.town_chest": "Town Chest"
 }

@@ -88,7 +88,10 @@ public final class TownGameTests {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
         TownSavedData.get(server).remove(t.id());
-        dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetTown(t.id());
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        // Test towns' rings go too, so no test city is ever laid over the test grid.
+        for (UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
+        rivals.forgetTown(t.id());
     }
 
     @GameTest(template = "floor", batch = "town_found")

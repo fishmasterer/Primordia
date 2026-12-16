@@ -16,6 +16,8 @@ public record Claimant(String kind, UUID id) {
     public static final String SPECIES = "species";
     /** A tribe camp or town (both are settlements in the ownership model). */
     public static final String SETTLEMENT = "settlement";
+    /** A rival city's own land (rival cities foundation design): nobody may break or build there. */
+    public static final String CITY = "city";
 
     public Claimant {
         if (kind == null || kind.isBlank() || kind.indexOf('/') >= 0) throw new IllegalArgumentException("bad claimant kind: " + kind);

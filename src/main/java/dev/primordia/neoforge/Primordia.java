@@ -248,6 +248,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.TownGoodsMap.register(modBus);
         dev.primordia.neoforge.civ.TownBuildings.register(modBus);
         dev.primordia.neoforge.civ.ClaimPosts.register(modBus);
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);

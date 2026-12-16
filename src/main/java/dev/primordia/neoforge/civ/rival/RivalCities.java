@@ -139,16 +139,39 @@ public final class RivalCities {
         return Optional.empty();
     }
 
-    /** Spaced from cities, Town Halls and rival camps; not ocean or river (by the noise biome); not claimed. */
+    /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */
+    public static final int VILLAGE_BUFFER = 128, TOTEM_BUFFER = 32;
+
     static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z) {
+        return fits(server, level, dim, x, z, null);
+    }
+
+    /**
+     * Spaced from other cities, Town Halls, rival camps and Totems; not ocean or river (by the noise biome); no claim
+     * on the ground a full-grown city would cover; not near a vanilla village. {@code self} is a city being moved.
+     */
+    static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self) {
         List<int[]> cities = new ArrayList<>(), halls = new ArrayList<>(), camps = new ArrayList<>();
-        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim)) cities.add(new int[]{c.x(), c.z()});
+        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim) && !c.id().equals(self)) cities.add(new int[]{c.x(), c.z()});
         for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
         for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
         if (!RivalCityRules.spaced(x, z, cities, halls, camps)) return false;
+        for (var t : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all())
+            if (t.totem().dim().equals(dim) && Math.hypot(t.totem().x() - x, t.totem().z() - z) < TOTEM_BUFFER + dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()) return false;
         Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
         if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
-        return Claims.ownerAt(server, level.dimension(), new BlockPos(x, 64, z)).isEmpty();
+        var claim = Claims.map(server);
+        for (var ch : RivalCityWorld.chunks(dim, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()))
+            if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
+        return !nearVillage(level, x, z);
+    }
+
+    /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no chunks load). */
+    static boolean nearVillage(ServerLevel level, int x, int z) {
+        if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
+        BlockPos at = new BlockPos(x, 64, z);
+        BlockPos v = level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, at, VILLAGE_BUFFER / 16 + 1, false);
+        return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < VILLAGE_BUFFER;
     }
 
     /** A new city: a wild species native to its site, its trait, name and starting state from the seed. */
