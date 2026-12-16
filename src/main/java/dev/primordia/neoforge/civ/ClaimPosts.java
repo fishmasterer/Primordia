@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
@@ -20,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -132,7 +132,7 @@ public final class ClaimPosts {
         ClaimNodes.Post post = new ClaimNodes.Post(UUID.randomUUID(), dim, pos.getX(), pos.getY(), pos.getZ(), kind.get(), day, own);
         data.putPost(town.id(), post);
         int y = ClaimNodes.dailyYield(kind.get(), post.distanceTo(town.hall().x(), town.hall().z()));
-        level.playSound(null, pos, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         p.sendSystemMessage(Component.literal(kind.get().displayName + " claimed for " + town.name() + ": " + y + " "
                 + kind.get().good.name().toLowerCase() + " a day, 1 wealth upkeep. Visit within " + ClaimNodes.FADE_DAYS
                 + " days you play or it fades.").withStyle(ChatFormatting.GOLD));

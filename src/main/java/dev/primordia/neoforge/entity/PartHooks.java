@@ -1,10 +1,10 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CompanionRules;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
@@ -44,7 +44,7 @@ public final class PartHooks {
                 attacker.hurt(victim.damageSources().mobAttack(victim), CompanionRules.TAIL_SWIPE_DAMAGE);
                 attacker.knockback(CompanionRules.TAIL_SWIPE_KNOCKBACK, victim.getX() - attacker.getX(), victim.getZ() - attacker.getZ());
                 attacker.hurtMarked = true;
-                level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 0.9f, 0.7f);
+                level.playSound(null, victim.getX(), victim.getY(), victim.getZ(), PrimordiaSounds.HIT_SWIPE.get(), SoundSource.HOSTILE, 0.9f, 0.7f);
                 level.sendParticles(ParticleTypes.SWEEP_ATTACK, attacker.getX(), attacker.getY(0.5), attacker.getZ(), 1, 0, 0, 0, 0);
             }
         }

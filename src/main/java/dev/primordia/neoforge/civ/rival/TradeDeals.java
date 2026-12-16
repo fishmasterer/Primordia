@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -15,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
@@ -192,7 +192,7 @@ public final class TradeDeals {
             towns.putLedger(town.id(), towns.ledger(town.id()).receive(Resource.WEALTH, price));
             return false;
         }
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1, 1);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
         return true;
     }
 

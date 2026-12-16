@@ -1,11 +1,11 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -41,7 +41,7 @@ public class CreatureEggItem extends Item {
         if (!level.isClientSide) {
             level.setBlock(pos, state, 3);
             if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, ctx.getPlayer());
-            level.playSound(null, pos, SoundEvents.SNIFFER_EGG_PLOP, SoundSource.BLOCKS, 1.0f, 1.0f);
+            level.playSound(null, pos, PrimordiaSounds.EGG_LAY.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
             if (ctx.getPlayer() != null) {
                 ctx.getPlayer().displayClientMessage(Component.literal("The egg will hatch in about "
                         + BreedingRules.INCUBATION_TICKS / 1200 + " minutes, or half that on moss or next to a Nest or fire."), true);

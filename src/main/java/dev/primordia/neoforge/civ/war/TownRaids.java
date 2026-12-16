@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
@@ -38,7 +39,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
@@ -276,7 +276,7 @@ public final class TownRaids {
             return Optional.empty();
         }
         active.put(t.id(), r);
-        level.get().playSound(null, hall(t), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4, 1.0f);
+        level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
         Sieges.tell(server, t, Component.literal(count + " raiders from " + c.name() + " come for your square!").withStyle(ChatFormatting.RED));
         return Optional.of(r);
     }

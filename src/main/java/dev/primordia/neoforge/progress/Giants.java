@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.GiantRules;
 import dev.primordia.core.progress.StageGoals;
@@ -14,7 +15,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -156,7 +156,7 @@ public final class Giants {
     /** A heavy footstep, felt by players nearby. */
     static void step(CreatureEntity giant, ServerLevel level) {
         // Volume 3 carries about 48 blocks: you hear it coming before you see it.
-        level.playSound(null, giant.blockPosition(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 3.0f, 0.45f);
+        level.playSound(null, giant.blockPosition(), PrimordiaSounds.GIANT_STEP.get(), SoundSource.HOSTILE, 3.0f, 0.45f);
         for (ServerPlayer p : level.getPlayers(p -> p.distanceToSqr(giant) <= GiantRules.TREMOR_RANGE * GiantRules.TREMOR_RANGE)) {
             double s = GiantRules.shake(GiantRules.STEP_SHAKE, p.distanceTo(giant), GiantRules.TREMOR_RANGE);
             if (s > 0.02) Net.send(p, CombatFeedbackPayload.shake(s));
@@ -249,7 +249,7 @@ public final class Giants {
         int bones = GiantRules.BONES_MIN + giant.getRandom().nextInt(GiantRules.BONES_MAX - GiantRules.BONES_MIN + 1);
         giant.spawnAtLocation(new ItemStack(Items.BONE, bones));
         giant.spawnAtLocation(new ItemStack(Items.BONE_BLOCK, 2));
-        player.serverLevel().playSound(null, giant.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 0.8f);
+        player.serverLevel().playSound(null, giant.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         player.sendSystemMessage(Component.literal("You felled the " + giant.getName().getString() + "!").withStyle(ChatFormatting.GOLD));
     }
 

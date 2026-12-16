@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
 import net.minecraft.ChatFormatting;
@@ -7,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -125,7 +125,7 @@ public class NestBlock extends BaseEntityBlock {
         }
         stack.consume(1, sp);
         dev.primordia.neoforge.progress.DailyInstincts.record(sp, dev.primordia.core.progress.Instincts.Kind.FEED_NEST);
-        level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.6f, 1.2f);
+        level.playSound(null, pos, PrimordiaSounds.EAT.get(), SoundSource.BLOCKS, 0.6f, 1.2f);
         sp.displayClientMessage(Component.literal("Nest food: " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY), true);
         return ItemInteractionResult.CONSUME;
     }
@@ -254,7 +254,7 @@ public class NestBlock extends BaseEntityBlock {
     public static void hatchOnLand(ServerPlayer sp, BlockPos pos) {
         sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
         hatch(sp);
-        sp.serverLevel().playSound(null, pos, SoundEvents.TURTLE_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
+        sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
         sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
                 .withStyle(ChatFormatting.GREEN));
         giveJournal(sp);

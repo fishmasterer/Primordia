@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.CreatureTactics;
 import dev.primordia.core.companion.CreatureTactics.Move;
@@ -9,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -121,7 +121,7 @@ final class CreatureMoves {
     private void spit(LivingEntity t) {
         float damage = (float) CombatRules.spitDamage(c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         SpitGlob.launchAt(c, t, damage, CombatRules.spitSpeed(c.getScale()));
-        c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.HOSTILE, 1.0f,
+        c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(c.getScale())));
     }
 
@@ -168,7 +168,7 @@ final class CreatureMoves {
         c.setDeltaMovement(flat.x * speed, 0.3, flat.z * speed);
         c.hurtMarked = true;
         lungeUntil = now + CombatRules.LUNGE_WINDOW_TICKS;
-        c.playSound(SoundEvents.GOAT_LONG_JUMP, 0.9f, 1.1f);
+        c.playSound(PrimordiaSounds.LEAP.get(), 0.9f, 1.1f);
     }
 
     private void lungeTick(LivingEntity t, long now) {
@@ -185,7 +185,7 @@ final class CreatureMoves {
         c.setLastHurtMob(t);
         Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
         t.knockback(CombatRules.LUNGE_KNOCKBACK, -dir.x, -dir.z);
-        c.playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.9f);
+        c.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
     }
@@ -212,7 +212,7 @@ final class CreatureMoves {
         c.hurtMarked = true;
         c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false));
         dodgeUntil = now + CombatRules.DASH_DODGE_TICKS;
-        c.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 0.7f, 1.6f);
+        c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 0.7f, 1.6f);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CLOUD, c.getX(), c.getY() + 0.1, c.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
@@ -243,7 +243,7 @@ final class CreatureMoves {
         c.hurtMarked = true;
         glideTo = to;
         c.setGliding(true);
-        c.playSound(SoundEvents.PHANTOM_FLAP, 0.8f, 1.2f);
+        c.playSound(PrimordiaSounds.WING_BEAT.get(), 0.8f, 1.2f);
     }
 
     /** A pack member with wings leaps off a ledge to reach its owner below instead of walking the long way. */
@@ -289,7 +289,7 @@ final class CreatureMoves {
             // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
             c.removeEffect(MobEffects.INVISIBILITY);
             if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
-            c.playSound(SoundEvents.SWEET_BERRY_BUSH_BREAK, 1.0f, 0.8f);
+            c.playSound(PrimordiaSounds.AMBUSH_RUSTLE.get(), 1.0f, 0.8f);
             ((ServerLevel) c.level()).sendParticles(ParticleTypes.POOF, c.getX(), c.getY(0.5), c.getZ(), 10, 0.3, 0.3, 0.3, 0.02);
         }
         stalking = stalk;

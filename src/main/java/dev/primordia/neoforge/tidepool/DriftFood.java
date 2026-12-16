@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.FoodLog;
@@ -15,7 +16,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -157,7 +157,7 @@ public final class DriftFood {
         dev.primordia.neoforge.data.Journals.foundPart(p, part.get(), dev.primordia.core.journal.PartFind.SWIMMER);
         p.sendSystemMessage(Component.translatable("primordia.tidepool.found_part",
                 Component.literal(Progression.prettyPart(part.get())).withStyle(ChatFormatting.YELLOW), m.kind().name).withStyle(ChatFormatting.AQUA));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.8f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.5f, 1.8f);
     }
 
     private static boolean bleeds(LivingEntity v) {
@@ -199,7 +199,7 @@ public final class DriftFood {
         FoodLog food = d.food().eat(meat);
         TidePool.set(p, d.withGrowth(after).withFood(food));
         p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.25f, 1.9f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EAT.get(), SoundSource.PLAYERS, 0.25f, 1.9f);
         // Food pays no DNA (TidePoolRules.PLANT_DNA and MEAT_DNA are 0): growth steps, kills and crawling ashore do.
         if (!TidePoolRules.fullSize(before) && (meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA) > 0)
             Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
@@ -217,7 +217,7 @@ public final class DriftFood {
         Forms.applyStats(p);
         p.refreshDimensions();
         Forms.sync(p);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.6f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         if (step >= TidePoolRules.STEPS) {
             p.sendSystemMessage(Component.literal("You're full grown! Swim to a beach and crawl ashore to become a creature.")
                     .withStyle(ChatFormatting.AQUA));

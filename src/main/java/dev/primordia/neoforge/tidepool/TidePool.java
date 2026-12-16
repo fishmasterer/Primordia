@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
@@ -22,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
@@ -207,7 +207,7 @@ public final class TidePool {
         Forms.sync(p);
         syncProgress(p);
         swimTo(p, pool.get());
-        p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
+        p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
         p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (V) and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
@@ -259,7 +259,7 @@ public final class TidePool {
         Forms.sync(p);
         syncProgress(p);
         swimTo(p, pool.get());
-        p.serverLevel().playSound(null, pool.get(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.6f);
+        p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
         p.sendSystemMessage(Component.literal("Generation " + hatchling.generation() + " of your species hatched in the pool. Grow to full size and crawl ashore to take back your body.")
                 .withStyle(ChatFormatting.AQUA));
         if (waiting + staying > 0) p.sendSystemMessage(Component.literal(waiting > 0 && staying == 0 ? "Your pack waits in the Nest."
@@ -567,7 +567,7 @@ public final class TidePool {
         if (p.isPassenger()) p.stopRiding();
         afterRespawn(p, false);
         if (isSpawnling(p)) {
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, 0.8f, 1.6f);
+            p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TIDE_SPLASH.get(), SoundSource.PLAYERS, 0.8f, 1.6f);
             p.displayClientMessage(Component.literal("You dried out and washed back to your pool.").withStyle(ChatFormatting.AQUA), true);
         }
         syncProgress(p);
@@ -603,7 +603,7 @@ public final class TidePool {
         p.refreshDimensions();
         Forms.sync(p);
         syncProgress(p);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 0.8f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         p.sendSystemMessage(Component.literal("You crawled ashore as a " + dietWord(land) + ". Visit your Nest to evolve your new body.")
                 .withStyle(ChatFormatting.GREEN));
         return true;
@@ -631,7 +631,7 @@ public final class TidePool {
         p.refreshDimensions();
         Forms.sync(p);
         syncProgress(p);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 0.8f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
         p.sendSystemMessage(Component.literal("Generation " + land.generation() + " crawled ashore in your old body"
                 + (newMouth ? ", now a " + dietWord(land) + "." : ".") + " Any pack you left waits at your Nest.").withStyle(ChatFormatting.GREEN));
@@ -735,7 +735,7 @@ public final class TidePool {
                 f -> !(f instanceof net.minecraft.world.entity.animal.TropicalFish) && !(f instanceof net.minecraft.world.entity.animal.Pufferfish))) {
             fish.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
             p.hurt(p.damageSources().mobAttack(fish), SNAP_DAMAGE);
-            p.serverLevel().playSound(null, fish.blockPosition(), SoundEvents.FOX_BITE, SoundSource.HOSTILE, 0.5f, 1.6f);
+            p.serverLevel().playSound(null, fish.blockPosition(), PrimordiaSounds.TIDE_BITE.get(), SoundSource.HOSTILE, 0.5f, 1.6f);
             return;
         }
     }

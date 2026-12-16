@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.faction.RelationLedger;
@@ -27,7 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.LivingEntity;
@@ -245,7 +245,7 @@ public final class Alliances {
             int before = RivalBonds.armsLevel(a.weapons());
             data.put(r.id(), a.withWeapons(a.weapons() + 1));
             int level = RivalBonds.armsLevel(a.weapons() + 1);
-            p.level().playSound(null, p.blockPosition(), SoundEvents.ARMOR_EQUIP_IRON.value(), SoundSource.NEUTRAL, 0.8f, 1.0f);
+            p.level().playSound(null, p.blockPosition(), PrimordiaSounds.ALLIANCE.get(), SoundSource.NEUTRAL, 0.8f, 1.0f);
             int toNext = RivalBonds.WEAPONS_PER_LEVEL - (a.weapons() + 1) % RivalBonds.WEAPONS_PER_LEVEL;
             p.displayClientMessage(Component.literal(level > before
                     ? "The " + r.name() + " are better armed: level " + level + " of " + RivalBonds.MAX_ARMS + "."
@@ -255,7 +255,7 @@ public final class Alliances {
         if (held.get(net.minecraft.core.component.DataComponents.FOOD) != null) {
             held.shrink(1);
             change(server, r, RivalRules.METER_GIFT);
-            p.level().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            p.level().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Component.literal("The " + r.name() + " accept your gift."), true);
             return true;
         }
@@ -474,7 +474,7 @@ public final class Alliances {
                 data.put(ally.id(), a.called(today, by.map(RivalTribe::id)));
                 chief.sendSystemMessage(Component.literal("The " + ally.name() + " are under attack by "
                         + by.map(b -> "the " + b.name()).orElse("a wild alpha") + ". Reach their camp before dusk.").withStyle(ChatFormatting.GOLD));
-                chief.serverLevel().playSound(null, chief.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 0.6f, 1.3f);
+                chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.NEUTRAL, 0.6f, 1.3f);
                 anyOpen = true;
                 break;
             }

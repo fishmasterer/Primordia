@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.progress.UnlockRule;
@@ -14,7 +15,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -105,7 +105,7 @@ public final class Progression {
             player.sendSystemMessage(Component.literal("Growth step " + step + " of " + dev.primordia.core.progress.DnaRewards.GROWTH_STEPS + "! ")
                     .withStyle(ChatFormatting.GOLD)
                     .append(Component.literal("New: " + String.join(", ", perks) + ".").withStyle(ChatFormatting.GRAY)));
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.3f);
+            player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1.3f);
             Goals.onGrowthStep(player, step);
         }
         if (after > before) {
@@ -113,7 +113,7 @@ public final class Progression {
             player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal(perks.isEmpty() ? "" : "New: " + String.join(", ", perks) + ".")
                             .withStyle(ChatFormatting.GRAY)));
-            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+            player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
         }
         player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
@@ -138,7 +138,7 @@ public final class Progression {
         player.sendSystemMessage(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked",
                         Component.literal(prettyPart(found)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN)
                 .append(Component.translatable("primordia.part.unlocked.where").withStyle(ChatFormatting.GRAY)));
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.6f, 1.4f);
+        player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
         return true;
     }
 

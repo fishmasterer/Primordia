@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.StealthRules;
 import dev.primordia.core.companion.StealthRules.Change;
@@ -11,7 +12,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -101,7 +101,7 @@ public final class Stealth {
         double vis = StealthRules.visibility(level(p), p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), moving);
         lastVisibility.put(id, vis);
         if (c == Change.HIDDEN) {
-            p.playNotifySound(SoundEvents.FOX_SNIFF, SoundSource.PLAYERS, 0.4f, 0.7f);
+            p.playNotifySound(PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);
             p.displayClientMessage(Component.literal("Hidden. Your next strike is an ambush.").withStyle(ChatFormatting.GRAY), true);
             shakeOffHunters(p, vis);
         } else if (p.tickCount % 10 == 0) {
@@ -140,7 +140,7 @@ public final class Stealth {
             ServerLevel level = attacker.serverLevel();
             var v = e.getEntity();
             level.sendParticles(ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 18, 0.3, 0.3, 0.3, 0.35);
-            level.playSound(null, v.getX(), v.getY(), v.getZ(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1.0f, 0.8f);
+            level.playSound(null, v.getX(), v.getY(), v.getZ(), PrimordiaSounds.HIT_AMBUSH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             attacker.displayClientMessage(Component.literal("Ambush!").withStyle(ChatFormatting.GOLD), true);
         }
         if (e.getEntity() instanceof ServerPlayer victim && isHidden(victim) && e.getSource().getEntity() != null) {

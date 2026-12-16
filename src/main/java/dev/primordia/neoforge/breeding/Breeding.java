@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
 import dev.primordia.core.genome.Genome;
@@ -9,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -77,7 +77,7 @@ public final class Breeding {
         a.resetLove();
         b.resetLove();
         level.broadcastEntityEvent(a, (byte) 18);
-        a.playSound(SoundEvents.SNIFFER_EGG_PLOP, 1.0f, 1.0f);
+        a.playSound(PrimordiaSounds.EGG_LAY.get(), 1.0f, 1.0f);
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
             level.addFreshEntity(new ExperienceOrb(level, a.getX(), a.getY(), a.getZ(), a.getRandom().nextInt(7) + 1));
         }

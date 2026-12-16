@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.war.GuardRules;
@@ -28,7 +29,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -237,7 +237,7 @@ public final class GuardPosts {
     }
 
     static void changed(ServerPlayer p, BlockPos pos, GuardPostBlock.Hung hung) {
-        p.serverLevel().playSound(null, pos, SoundEvents.ARMOR_EQUIP_GENERIC.value(), SoundSource.BLOCKS, 1, 1);
+        p.serverLevel().playSound(null, pos, PrimordiaSounds.GUARD_POST.get(), SoundSource.BLOCKS, 1, 1);
         describe(p, pos);
     }
 
@@ -513,7 +513,7 @@ public final class GuardPosts {
         a.setBaseDamage(c.distanceTo(t) < 4 ? 1.0 : 2.5);
         a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
         c.level().addFreshEntity(a);
-        c.level().playSound(null, c.blockPosition(), SoundEvents.SKELETON_SHOOT, SoundSource.HOSTILE, 1, 1);
+        c.level().playSound(null, c.blockPosition(), PrimordiaSounds.GUARD_SHOOT.get(), SoundSource.HOSTILE, 1, 1);
     }
 
     /** For tests: whether a guard has used its one recovery, and is waiting to get up. */

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -11,7 +12,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -149,7 +149,7 @@ public final class TribeGoals {
         CARRIED.remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
             Tribes.storeFood(c.getServer(), t.id(), load);
-            c.level().playSound(null, totem, SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.NEUTRAL, 0.6f, 1.0f);
+            c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
         }
         return true;
     }
@@ -207,7 +207,7 @@ public final class TribeGoals {
         else if (b instanceof SweetBerryBushBlock) level.setBlock(pos, s.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_ALL);
         else if (CaveVines.hasGlowBerries(s)) level.setBlock(pos, s.setValue(CaveVines.BERRIES, false), Block.UPDATE_ALL);
         else level.destroyBlock(pos, false, by);
-        level.playSound(null, pos, SoundEvents.CROP_BREAK, SoundSource.NEUTRAL, 0.8f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.TRIBE_HARVEST.get(), SoundSource.NEUTRAL, 0.8f, 1.0f);
     }
 
     /** Herbivores gather in full, omnivores at 80% (spec); carnivores gather at half (invented, test at checkpoint). */
@@ -316,7 +316,7 @@ public final class TribeGoals {
             if (foraging) {
                 USED.computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
                 level.playSound(null, target, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
-                        ? SoundEvents.FISHING_BOBBER_SPLASH : SoundEvents.GRASS_BREAK, SoundSource.NEUTRAL, 0.6f, 1.0f);
+                        ? PrimordiaSounds.TRIBE_FISH.get() : PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
                 carry(c, Math.max(1, (int) Math.round(value * skill)));
                 target = carried(c) >= TribeWorkRules.CARRY_FOOD ? target : find();
                 return;

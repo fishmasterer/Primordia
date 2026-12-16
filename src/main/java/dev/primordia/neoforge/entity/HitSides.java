@@ -1,11 +1,11 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.HitKind;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -48,16 +48,16 @@ public final class HitSides {
         double x = victim.getX(), y = victim.getY(0.6), z = victim.getZ(), w = victim.getBbWidth() * 0.3;
         switch (hit) {
             case GUARDED -> {
-                sl.playSound(null, x, y, z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.35f, 1.7f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_GUARDED.get(), SoundSource.HOSTILE, 0.35f, 1.7f);
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, x, y, z, 10, w, 0.25, w, 0.25);
             }
             case SOFT -> {
-                sl.playSound(null, x, y, z, SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.HOSTILE, 1.0f, 0.7f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_SOFT.get(), SoundSource.HOSTILE, 1.0f, 0.7f);
                 sl.sendParticles(ParticleTypes.CRIT, x, y, z, 10, w, 0.25, w, 0.25);
             }
             case OPEN -> {
-                sl.playSound(null, x, y, z, SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.HOSTILE, 1.0f, 0.8f);
-                sl.playSound(null, x, y, z, SoundEvents.BONE_BLOCK_BREAK, SoundSource.HOSTILE, 1.0f, 0.7f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.HIT_OPEN.get(), SoundSource.HOSTILE, 1.0f, 0.8f);
+                sl.playSound(null, x, y, z, PrimordiaSounds.BONE_CRACK.get(), SoundSource.HOSTILE, 1.0f, 0.7f);
                 sl.sendParticles(ParticleTypes.CRIT, x, y, z, 16, w, 0.3, w, 0.35);
                 if (source.getEntity() instanceof ServerPlayer p)
                     dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.2));
