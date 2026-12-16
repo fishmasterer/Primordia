@@ -561,6 +561,7 @@ public final class CreatureGameTests {
                 net.minecraft.world.entity.MobSpawnType.NATURAL, null);
         helper.assertTrue(wild.genome().isPresent() && !wild.isTame(), "Wild creature should get a design");
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // creature credit needs a hatched player (0.16.3)
         Evolution.set(player, new EvolutionData(0, Set.of()));
         boolean meat = wild.diet().eatsMeat();
         for (int i = 0; i < 10 && !wild.isTame(); i++) {
@@ -1481,6 +1482,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "goal")
     public static void alphaSampleFirstTimePerSpecies(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()))); // creature credit needs a hatched player (0.16.3)
         CreatureEntity alpha = wildNear(helper);
         var parts = new java.util.ArrayList<>(PartDataLoader.INSTANCE.all().values().stream()
                 .filter(d -> d.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.FOSSIL).toList());

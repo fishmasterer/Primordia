@@ -55,6 +55,23 @@ public final class LoopGameTests {
         return false;
     }
 
+    /** 0.15.7: a human gets no parts, and a stranger can't hurt another player's pack (creature PvP is off). */
+    @GameTest(template = "floor", batch = "loop")
+    public static void humansGetNoPartsAndPacksAreProtected(GameTestHelper helper) {
+        ServerPlayer human = player(helper);
+        helper.assertTrue(!dev.primordia.neoforge.progress.Progression.unlockPart(human, "primordia:mouth_spitter"), "A human unlocks no parts");
+        ServerPlayer owner = creature(helper);
+        CreatureEntity pet = wild(helper, Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()), 3);
+        pet.tame(owner);
+        float before = pet.getHealth();
+        pet.hurt(human.damageSources().playerAttack(human), 4);
+        helper.assertTrue(pet.getHealth() == before, "A stranger can't hurt someone's pack");
+        pet.invulnerableTime = 0;
+        pet.hurt(owner.damageSources().playerAttack(owner), 4);
+        helper.assertTrue(pet.getHealth() < before, "Its owner still can");
+        helper.succeed();
+    }
+
     /** 0.15.6: while the self-editor is open, mobs can't target or hurt you; saving ends it. */
     @GameTest(template = "floor", batch = "loop")
     public static void safeWhileEditing(GameTestHelper helper) {
