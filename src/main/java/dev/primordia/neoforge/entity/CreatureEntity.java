@@ -107,6 +107,15 @@ public class CreatureEntity extends TamableAnimal {
     private Order order = Order.FOLLOW;
     /** Job, work spot and a gatherer's load (0.12.0). */
     public final dev.primordia.neoforge.work.WorkState work = new dev.primordia.neoforge.work.WorkState();
+    /** How close it is to its owner (0.13.0); see {@link Bonds}. */
+    public final dev.primordia.core.companion.Bond bond = new dev.primordia.core.companion.Bond();
+    /** What it carries for its owner: sneak and right-click it with an empty hand. */
+    public final net.minecraft.world.SimpleContainer pouch = new net.minecraft.world.SimpleContainer(dev.primordia.core.companion.Bond.POUCH_SLOTS) {
+        @Override
+        public boolean stillValid(Player p) {
+            return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
+        }
+    };
     private int downedTicks;
     private int befriendTries;
     private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
@@ -404,6 +413,21 @@ public class CreatureEntity extends TamableAnimal {
             setBase(Attributes.FOLLOW_RANGE, 24);
         }
         setBase(Attributes.SCALE, isTame() ? 1.0 : rank.scale);
+        applyBond();
+    }
+
+    private static final ResourceLocation BOND_ID = ResourceLocation.fromNamespaceAndPath("primordia", "bond");
+
+    /** Bond bonus to health and attack; call after the bond changes. */
+    public void applyBond() {
+        double b = isTame() ? bond.statBonus() : 0;
+        for (var attr : java.util.List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
+            var inst = getAttribute(attr);
+            if (inst == null) continue;
+            inst.removeModifier(BOND_ID);
+            if (b > 0) inst.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(BOND_ID, b,
+                    net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
         setHealth(Math.min(getHealth(), getMaxHealth()));
     }
 
@@ -433,6 +457,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (isTame()) Bonds.save(this, tag, registryAccess());
     }
 
     @Override
@@ -448,6 +473,7 @@ public class CreatureEntity extends TamableAnimal {
             downedTicks = tag.getInt("DownedTicks");
             entityData.set(DOWNED, true);
         }
+        Bonds.load(this, tag, registryAccess());
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -474,6 +500,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
+            if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
             impress.tick(this);
             if (isApex() && !isTame()) {
                 if (tickCount % 10 == 0) apexBarTick();
@@ -575,6 +602,10 @@ public class CreatureEntity extends TamableAnimal {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
             if (--downedTicks <= 0) {
+                if (bond.trySelfRevive(level().getGameTime())) { // Devoted: it gets back up for you, once a day
+                    Bonds.selfRevive(this);
+                    return;
+                }
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -731,7 +762,7 @@ public class CreatureEntity extends TamableAnimal {
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             entityData.set(DOWNED, true);
-            downedTicks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
+            downedTicks = (int) (dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20 * bond.reviveMultiplier());
             setTarget(null);
             getNavigation().stop();
             if (getOwner() instanceof ServerPlayer owner) {
@@ -740,7 +771,10 @@ public class CreatureEntity extends TamableAnimal {
             }
             return;
         }
-        if (!level().isClientSide) work.dropCarried(this);
+        if (!level().isClientSide) {
+            work.dropCarried(this);
+            Bonds.dropPouch(this);
+        }
         super.die(source);
     }
 
@@ -803,6 +837,14 @@ public class CreatureEntity extends TamableAnimal {
         getNavigation().stop();
         fallDistance = 0;
         teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
+    }
+
+    /** Gets up from downed at revive health (no message). */
+    void standUp() {
+        entityData.set(DOWNED, false);
+        downedTicks = 0;
+        setHealth((float) (getMaxHealth() * CompanionRules.REVIVE_HEALTH));
+        level().broadcastEntityEvent(this, (byte) 7);
     }
 
     private void revive(Player by) {
@@ -901,6 +943,13 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                if (player.isShiftKeyDown()) Bonds.openPouch(this, sp);
+                else Bonds.groom(this, sp);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         FoodProperties food = stack.get(DataComponents.FOOD);
         if (food == null || genome == null) return super.mobInteract(player, hand);
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return InteractionResult.PASS; // far too small to feed or befriend it
@@ -935,6 +984,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!isOwnedBy(player)) return InteractionResult.PASS; // only the owner feeds for DNA; no breeding in v1
         if (!client && player instanceof ServerPlayer sp) {
             heal(food.nutrition());
+            Bonds.fed(this, sp, stack);
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
             stack.consume(1, player);

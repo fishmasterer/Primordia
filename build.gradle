@@ -156,3 +156,10 @@ tasks.register('workTests', JavaExec) {
     mainClass = 'dev.primordia.core.WorkTests'
 }
 tasks.named('check') { dependsOn 'workTests' }
+tasks.register('bondTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free companion bond tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BondTests'
+}
+tasks.named('check') { dependsOn 'bondTests' }
