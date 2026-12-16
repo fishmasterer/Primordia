@@ -182,11 +182,13 @@ public final class RivalCityWorld {
     @Nullable
     public static RivalCityLayout.Site lay(ServerLevel level, RivalCity c) {
         MinecraftServer server = level.getServer();
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS)) return null;
         CitySize size = c.size();
         int half = RivalCityLayout.footprint(size);
-        if (!loaded(level, c.x(), c.z(), half)) return null;
-        Claimant me = claimant(c.id());
         int max = RivalCityLayout.maxFootprint();
+        // All the ground it can ever grow into: it claims that much now, so later plots never meet a player's build.
+        if (!loaded(level, c.x(), c.z(), max)) return null;
+        Claimant me = claimant(c.id());
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) {
             Optional<Claimant> owner = Claims.map(server).ownerAt(ch);
             if (owner.isPresent() && !owner.get().equals(me)) return RivalCityLayout.Site.CLAIMED;
@@ -196,7 +198,7 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(samples);
         if (site != RivalCityLayout.Site.GOOD) return site;
         int y = RivalCityLayout.plazaY(samples);
-        if (built(level, c.x(), c.z(), half, y)) return RivalCityLayout.Site.BUILT;
+        if (built(level, c.x(), c.z(), max, y) || madeBlocks(level, c.x(), c.z(), max, y) >= MADE_LIMIT) return RivalCityLayout.Site.BUILT;
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
@@ -278,11 +280,20 @@ public final class RivalCityWorld {
         }
     }
 
-    /** Sets the top of a column to {@code top} at {@code y}: clears what stands above, fills a dip below with dirt. */
-    static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top) {
+    /**
+     * Sets the top of a column to {@code top} at {@code y}: clears what stands above, fills a dip below with dirt.
+     * A tree trunk is taken out whole, not cut at the clearing's height, and its leaves are told so they decay
+     * instead of floating.
+     */
+    public static void levelColumn(ServerLevel level, int x, int y, int z, BlockState top) {
         for (int dy = 1; dy <= 10; dy++) {
             BlockPos at = new BlockPos(x, y + dy, z);
             if (!level.getBlockState(at).isAir()) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        for (int dy = 11; dy <= 10 + TRUNK_ABOVE; dy++) {
+            BlockPos at = new BlockPos(x, y + dy, z);
+            if (!level.getBlockState(at).is(net.minecraft.tags.BlockTags.LOGS)) break;
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         }
         level.setBlock(new BlockPos(x, y, z), top, Block.UPDATE_CLIENTS);
         for (int dy = 1; dy <= 8; dy++) {
@@ -342,6 +353,43 @@ public final class RivalCityWorld {
 
     /** Block entities only searched this far above or below the plaza. */
     static final int BUILT_DEPTH = 16;
+    /** How far above the cleared ten blocks a trunk is still followed (giant spruce and jungle trees). */
+    static final int TRUNK_ABOVE = 30;
+    /** This many player-made blocks on the surface and the site counts as built: a farm, a road, a bridge, a wall. */
+    public static final int MADE_LIMIT = 8;
+
+    /**
+     * Counts player-made blocks on the surface of a square (the top block of each column and the two below it, near
+     * the plaza's height): planks, cobblestone, bricks, glass, fences, walls, doors, rails, wool, paths and farmland.
+     * Builds with no chest in them have no block entity for {@link #built} to see. A vanilla village counts too,
+     * which is right: a rival city shouldn't flatten one either.
+     */
+    static int madeBlocks(ServerLevel level, int cx, int cz, int half, int y) {
+        int n = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = cx - half; x <= cx + half; x++)
+            for (int z = cz - half; z <= cz + half; z++) {
+                int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+                if (Math.abs(top - y) > BUILT_DEPTH) continue;
+                for (int dy = 0; dy < 3; dy++) {
+                    if (made(level.getBlockState(at.set(x, top - dy, z)))) {
+                        if (++n >= MADE_LIMIT) return n;
+                        break;
+                    }
+                }
+            }
+        return n;
+    }
+
+    static boolean made(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.WOODEN_SLABS)
+                || s.is(net.minecraft.tags.BlockTags.WOODEN_STAIRS) || s.is(net.minecraft.tags.BlockTags.FENCES)
+                || s.is(net.minecraft.tags.BlockTags.FENCE_GATES) || s.is(net.minecraft.tags.BlockTags.WALLS)
+                || s.is(net.minecraft.tags.BlockTags.DOORS) || s.is(net.minecraft.tags.BlockTags.RAILS)
+                || s.is(net.minecraft.tags.BlockTags.WOOL) || s.is(Blocks.FARMLAND) || s.is(Blocks.DIRT_PATH)
+                || s.is(Blocks.COBBLESTONE) || s.is(Blocks.STONE_BRICKS) || s.is(Blocks.BRICKS)
+                || s.is(Blocks.GLASS) || s.is(Blocks.GLASS_PANE) || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.CRAFTING_TABLE);
+    }
 
     static boolean natural(net.minecraft.world.level.block.entity.BlockEntity e) {
         return e instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity
