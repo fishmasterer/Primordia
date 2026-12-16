@@ -24,8 +24,9 @@ import java.util.UUID;
 /**
  * What a Town Chest does with its items. Food goes into the tribe's food store at its hunger value and counts toward
  * the tribe's daily food intake, exactly as on the Totem, so a town has one food value. Items in the
- * {@code primordia:town_goods} data map become materials or wealth in the town's ledger, up to
- * {@link TownGoods#dailyCap}. Everything else, and whatever is over today's cap, stays in the chest.
+ * {@code primordia:town_goods} data map become materials or wealth in the town's ledger: at full value up to
+ * {@link TownGoods#dailyCap}, then at a quarter of their value up to {@link TownGoods#overflowCap}. Everything else,
+ * and whatever is past both, stays in the chest.
  *
  * <p>Every Town Chest on a town's land feeds the same ledger and shares the same cap, so a second chest is a
  * convenience, never a way round the cap.
@@ -48,9 +49,15 @@ public final class TownChests {
         return TribeSavedData.get(server).get(town).map(Tribe::population).orElse(0);
     }
 
-    /** How much more of {@code good} the town's chests may take in today. */
+    /** Players in the town leader's team, the leader included (the cap grows with co-op, {@link TownGoods#coop}). */
+    public static int players(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).get(town)
+                .map(t -> dev.primordia.neoforge.team.Teams.roster(server).membersWith(t.leader()).size()).orElse(1);
+    }
+
+    /** How much more of {@code good} the town's chests may take in today at full value. */
     public static int room(MinecraftServer server, UUID town, Resource good) {
-        return TownSavedData.get(server).ledger(town).room(good, citizens(server, town), WorldClock.day(server));
+        return TownSavedData.get(server).ledger(town).room(good, citizens(server, town), players(server, town), WorldClock.day(server));
     }
 
     /** Converts what it can of the chest's items. Returns whether anything changed. */
@@ -61,18 +68,17 @@ public final class TownChests {
         UUID id = town.get().id();
         TownSavedData data = TownSavedData.get(server);
         long today = WorldClock.day(server);
-        int citizens = citizens(server, id);
+        int citizens = citizens(server, id), players = players(server, id);
         TownGoods.Ledger ledger = data.ledger(id), before = ledger;
         boolean changed = false;
         for (ItemStack stack : chest.slots()) {
             if (stack.isEmpty()) continue;
             Optional<TownGoods.Value> value = TownGoodsMap.of(stack);
             if (value.isPresent()) {
-                Resource good = value.get().good();
-                TownGoods.Converted c = TownGoods.convert(value.get(), stack.getCount(), ledger.room(good, citizens, today));
-                if (c.itemsUsed() == 0) continue;
-                stack.shrink(c.itemsUsed());
-                ledger = ledger.takeIn(good, c.added(), today);
+                TownGoods.Intake in = TownGoods.intake(ledger, value.get(), stack.getCount(), citizens, players, today);
+                if (in.itemsUsed() == 0) continue;
+                stack.shrink(in.itemsUsed());
+                ledger = in.ledger();
                 changed = true;
                 continue;
             }
