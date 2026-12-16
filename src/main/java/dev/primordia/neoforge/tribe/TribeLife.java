@@ -1,0 +1,438 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.anim.Activity;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeLifeRules;
+import dev.primordia.core.tribe.TribeLifeRules.Phase;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.voice.Voice;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.voice.Voices;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Tribe life between jobs, so a camp looks lived in: the dusk gathering at the hearth with dancing, eating and a drum,
+ * sleeping round the fire at night, idle members chatting, hatchlings playing tag, and a cheer when the chief comes
+ * home. The rules and the games they come from are in {@link TribeLifeRules}. Nothing here is saved, and none of it
+ * changes food, DNA or work numbers: only workers' time at the dusk gathering (about two minutes a day).
+ */
+public final class TribeLife {
+    private TribeLife() {}
+
+    /** The gathering outranks jobs (5) like the evening bell does for villagers; orders (3) and fighting (4) win. */
+    static final int GATHER_PRIORITY = 4, FREE_PRIORITY = 6;
+    /** How far from the Totem a campfire counts as the tribe's hearth. */
+    static final int HEARTH_RANGE = 10;
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+    }
+
+    public static void add(CreatureEntity c, GoalSelector goals) {
+        goals.addGoal(GATHER_PRIORITY, new GatherGoal(c));
+        goals.addGoal(FREE_PRIORITY, new SleepGoal(c));
+        goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
+        goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
+    }
+
+    // ---- shared -----------------------------------------------------------------------------------------------
+
+    /** A member free for camp life: in a tribe on the Work order, standing, not picked to follow, not fighting. */
+    static Optional<Tribe> free(CreatureEntity c) {
+        if (c.getTarget() != null || c.isOrderedToSit() || TribeGoals.follows(c)) return Optional.empty();
+        return TribeGoals.tribe(c).filter(t -> TribeGoals.order(c, t) == TribeOrder.WORK);
+    }
+
+    static Phase phase(CreatureEntity c) {
+        return TribeLifeRules.phase(c.level().getDayTime());
+    }
+
+    static int indexOf(Tribe t, UUID member) {
+        List<TribeMember> ms = t.members();
+        for (int i = 0; i < ms.size(); i++) if (ms.get(i).id().equals(member)) return i;
+        return 0;
+    }
+
+    private record Hearth(BlockPos pos, long found) {}
+    private static final Map<UUID, Hearth> HEARTHS = new HashMap<>();
+
+    /** The tribe's hearth: the nearest campfire to the Totem within {@link #HEARTH_RANGE}, else the Totem. Rechecked every 10 seconds. */
+    static BlockPos hearth(ServerLevel level, Tribe t) {
+        long now = level.getGameTime();
+        Hearth h = HEARTHS.get(t.id());
+        if (h != null && now - h.found() < 200) return h.pos();
+        BlockPos totem = Tribes.totemPos(t);
+        BlockPos pos = BlockPos.findClosestMatch(totem, HEARTH_RANGE, 4, p -> level.getBlockState(p).getBlock() instanceof CampfireBlock)
+                .map(BlockPos::immutable).orElse(totem);
+        HEARTHS.put(t.id(), new Hearth(pos, now));
+        return pos;
+    }
+
+    static Vec3 around(BlockPos centre, int index, int count, double radius) {
+        double[] o = TribeLifeRules.ringSlot(index, count, radius);
+        return new Vec3(centre.getX() + 0.5 + o[0], centre.getY(), centre.getZ() + 0.5 + o[1]);
+    }
+
+    static void moveTo(CreatureEntity c, Vec3 at, double speed) {
+        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(at.x, at.y, at.z, speed);
+    }
+
+    static double flat(CreatureEntity c, Vec3 at) {
+        double dx = c.getX() - at.x, dz = c.getZ() - at.z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** canUse runs every other tick; a goal waits this many calls between its checks (about half a second). */
+    abstract static class Slow extends Goal {
+        final CreatureEntity c;
+        private int wait;
+
+        Slow(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        boolean slow() {
+            if (--wait > 0) return true;
+            wait = 5 + c.getRandom().nextInt(3);
+            return false;
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void stop() {
+            c.getNavigation().stop();
+            c.setActivity(Activity.NONE);
+        }
+    }
+
+    // ---- dusk gathering ---------------------------------------------------------------------------------------
+
+    /** Last tick a drum beat or tune note was played, by tribe, so a ring of members plays each beat once. */
+    private static final Map<UUID, Long> DRUMMED = new HashMap<>();
+    static final float[] PENTATONIC = {0, 2, 4, 7, 9, 12};
+
+    static final class GatherGoal extends Slow {
+        GatherGoal(CreatureEntity c) { super(c); }
+
+        @Override
+        public boolean canUse() {
+            return !slow() && phase(c) == Phase.GATHER && free(c).isPresent();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return phase(c) == Phase.GATHER && free(c).isPresent();
+        }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> ot = free(c);
+            if (ot.isEmpty()) return;
+            Tribe t = ot.get();
+            ServerLevel level = (ServerLevel) c.level();
+            BlockPos hearth = hearth(level, t);
+            int n = t.members().size(), i = indexOf(t, c.getUUID());
+            Vec3 slot = around(hearth, i, n, TribeLifeRules.ringRadius(n));
+            Vec3 fire = Vec3.atBottomCenterOf(hearth);
+            if (flat(c, slot) > 1.5) {
+                moveTo(c, slot, 1.0);
+                c.setActivity(Activity.NONE);
+                return;
+            }
+            c.getNavigation().stop();
+            c.getLookControl().setLookAt(fire.x, fire.y + 0.5, fire.z);
+            light(level, hearth);
+            long now = level.getGameTime();
+            Activity a = TribeLifeRules.atHearth(i, now);
+            if (a == Activity.CELEBRATE && c.activity() != Activity.CELEBRATE && i % 3 == 0) Voices.say(c, Voice.Utterance.IDLE);
+            c.setActivity(a);
+            if (TribeLifeRules.eatsAt(i, now)) c.playEat();
+            music(level, t, hearth, now);
+        }
+    }
+
+    /** The first member to reach an unlit campfire hearth lights it. */
+    static void light(ServerLevel level, BlockPos hearth) {
+        BlockState s = level.getBlockState(hearth);
+        if (s.getBlock() instanceof CampfireBlock && !s.getValue(CampfireBlock.LIT) && CampfireBlock.canLight(s)) {
+            level.setBlock(hearth, s.setValue(BlockStateProperties.LIT, true), 11);
+            level.playSound(null, hearth, SoundEvents.FLINTANDSTEEL_USE, SoundSource.NEUTRAL, 0.8f, 1.0f);
+        }
+    }
+
+    /** The drum, and every other bar a few notes of a pentatonic tune; played once per tick for the whole ring. */
+    static void music(ServerLevel level, Tribe t, BlockPos hearth, long now) {
+        int beat = TribeLifeRules.drum(now);
+        if (beat == 0 || Long.valueOf(now).equals(DRUMMED.get(t.id()))) return;
+        DRUMMED.put(t.id(), now);
+        level.playSound(null, hearth, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.RECORDS, beat == 2 ? 0.9f : 0.6f, beat == 2 ? 0.7f : 0.85f);
+        // A different tune each bar, from the tick and the tribe, so two nights never sound alike.
+        long bar = now / 40;
+        if (bar % 2 == 0) {
+            int note = (int) Math.floorMod(bar * 31 + now * 7 + t.id().getLeastSignificantBits(), (long) PENTATONIC.length);
+            float pitch = (float) Math.pow(2, (PENTATONIC[note] - 6) / 12.0);
+            level.playSound(null, hearth, SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.RECORDS, 0.4f, pitch);
+        }
+    }
+
+    // ---- night ------------------------------------------------------------------------------------------------
+
+    /** Idle members and hatchlings sleep round the hearth at night; members with jobs keep working. */
+    static final class SleepGoal extends Slow {
+        SleepGoal(CreatureEntity c) { super(c); }
+
+        boolean sleeper() {
+            if (phase(c) != Phase.NIGHT) return false;
+            Optional<Tribe> t = free(c);
+            return t.isPresent() && (c.isBaby() || TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE));
+        }
+
+        @Override
+        public boolean canUse() { return !slow() && sleeper(); }
+
+        @Override
+        public boolean canContinueToUse() { return sleeper() && c.getLastHurtByMobTimestamp() < c.tickCount - 100; }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> ot = free(c);
+            if (ot.isEmpty()) return;
+            Tribe t = ot.get();
+            int n = t.members().size(), i = indexOf(t, c.getUUID());
+            Vec3 bed = around(hearth((ServerLevel) c.level(), t), i, n, TribeLifeRules.sleepRadius(n));
+            if (flat(c, bed) > 1.5 && c.activity() != Activity.REST) {
+                moveTo(c, bed, 0.9);
+                return;
+            }
+            c.getNavigation().stop();
+            c.setActivity(Activity.REST);
+        }
+    }
+
+    // ---- day --------------------------------------------------------------------------------------------------
+
+    /** Who is chatting with whom (both ways), so two members never pick the same partner. */
+    static final Map<UUID, UUID> CHATTING = new HashMap<>();
+
+    static boolean idleAdult(CreatureEntity o) {
+        return o.isAlive() && !o.isBaby() && !o.isDowned() && o.getTarget() == null && o.activity() == Activity.NONE
+                && o.getNavigation().isDone() && !CHATTING.containsKey(o.getUUID());
+    }
+
+    /** An idle adult goes over to another and they chatter for a few seconds, sometimes ending in a happy hop. */
+    static final class ChatGoal extends Slow {
+        private CreatureEntity partner;
+        private int walk, talk;
+        private boolean done;
+
+        ChatGoal(CreatureEntity c) { super(c); }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || c.isBaby() || phase(c) != Phase.DAY || CHATTING.containsKey(c.getUUID())) return false;
+            if (c.getRandom().nextInt(TribeLifeRules.CHAT_ODDS) != 0) return false;
+            Optional<Tribe> t = free(c);
+            if (t.isEmpty()) return false;
+            CreatureEntity best = null;
+            double bestD = Double.MAX_VALUE;
+            for (CreatureEntity o : c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(16),
+                    o -> o != c && t.get().has(o.getUUID()) && idleAdult(o))) {
+                double d = o.distanceToSqr(c);
+                if (d < bestD) { best = o; bestD = d; }
+            }
+            if (best == null) return false;
+            partner = best;
+            return true;
+        }
+
+        @Override
+        public void start() {
+            walk = talk = 0;
+            done = false;
+            CHATTING.put(c.getUUID(), partner.getUUID());
+            CHATTING.put(partner.getUUID(), c.getUUID());
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return partner != null && partner.isAlive() && partner.getTarget() == null && !done && walk < 200
+                    && free(c).isPresent() && phase(c) == Phase.DAY;
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            if (partner != null) {
+                CHATTING.remove(partner.getUUID());
+                partner = null;
+            }
+            CHATTING.remove(c.getUUID());
+        }
+
+        @Override
+        public void tick() {
+            c.getLookControl().setLookAt(partner, 30, 30);
+            if (c.distanceTo(partner) > 2.2) {
+                moveTo(c, partner.position(), 0.9);
+                walk++; // a partner that keeps wandering off ends it
+                return;
+            }
+            c.getNavigation().stop();
+            partner.getNavigation().stop();
+            partner.getLookControl().setLookAt(c, 30, 30);
+            if (talk % 40 == 5) Voices.say((talk / 40) % 2 == 0 ? c : partner, Voice.Utterance.IDLE); // taking turns
+            if (++talk >= TribeLifeRules.CHAT_TICKS) {
+                if (c.getRandom().nextInt(3) == 0) {
+                    c.celebrate();
+                    partner.celebrate();
+                }
+                done = true;
+            }
+        }
+    }
+
+    /** Who tagged whom last (tagged → tagger, with the tick), so a tagged hatchling chases back at once. */
+    private record Tag(UUID by, long at) {}
+    private static final Map<UUID, Tag> TAGGED = new HashMap<>();
+
+    /** Hatchlings play tag: chase another hatchling (or a grown member), tag it with a hop, run off, get chased back. */
+    static final class PlayGoal extends Slow {
+        private CreatureEntity it;
+        private int time, flee;
+        private Vec3 away;
+
+        PlayGoal(CreatureEntity c) { super(c); }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || !c.isBaby() || phase(c) != Phase.DAY) return false;
+            Optional<Tribe> t = free(c);
+            if (t.isEmpty()) return false;
+            Tag tag = TAGGED.remove(c.getUUID());
+            if (tag != null && c.level().getGameTime() - tag.at() < 60 && c.level() instanceof ServerLevel sl
+                    && sl.getEntity(tag.by()) instanceof CreatureEntity back) {
+                it = back;
+                return true;
+            }
+            if (c.getRandom().nextInt(TribeLifeRules.PLAY_ODDS) != 0) return false;
+            CreatureEntity baby = null, grown = null;
+            for (CreatureEntity o : c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(16),
+                    o -> o != c && o.isAlive() && t.get().has(o.getUUID()))) {
+                if (o.isBaby() && (baby == null || o.distanceToSqr(c) < baby.distanceToSqr(c))) baby = o;
+                else if (!o.isBaby() && o.distanceTo(c) < 10 && (grown == null || o.distanceToSqr(c) < grown.distanceToSqr(c))) grown = o;
+            }
+            it = baby != null ? baby : grown;
+            return it != null;
+        }
+
+        @Override
+        public void start() {
+            time = 0;
+            flee = 0;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return it != null && it.isAlive() && time < TribeLifeRules.PLAY_TICKS && phase(c) == Phase.DAY && free(c).isPresent();
+        }
+
+        @Override
+        public void stop() {
+            super.stop();
+            it = null;
+        }
+
+        @Override
+        public void tick() {
+            time++;
+            if (flee > 0) {
+                flee--;
+                moveTo(c, away, 1.3);
+                if (flee == 0 && !it.isBaby()) time = TribeLifeRules.PLAY_TICKS; // grown-ups don't chase back
+                return;
+            }
+            c.getLookControl().setLookAt(it, 30, 30);
+            if (c.distanceTo(it) > 1.6) {
+                moveTo(c, it.position(), 1.35);
+                return;
+            }
+            // Tag! Both hop, and this one runs off the other way.
+            c.celebrate();
+            it.celebrate();
+            Voices.say(c, Voice.Utterance.IDLE);
+            if (it.isBaby()) TAGGED.put(it.getUUID(), new Tag(c.getUUID(), c.level().getGameTime()));
+            Vec3 d = c.position().subtract(it.position()).multiply(1, 0, 1);
+            d = d.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : d.normalize();
+            away = c.position().add(d.scale(6));
+            flee = 40;
+        }
+    }
+
+    // ---- coming home ------------------------------------------------------------------------------------------
+
+    /** Ticks each tribe's chief has been away. Not saved: after a restart the first homecoming is quiet. */
+    static final Map<UUID, Integer> AWAY = new HashMap<>();
+
+    static void tick(MinecraftServer server) {
+        if (server.getTickCount() % 20 != 0) return;
+        for (Tribe t : TribeSavedData.get(server).all()) {
+            ServerLevel level = Tribes.levelOf(server, t);
+            if (level == null) continue;
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            boolean online = chief != null && chief.level() == level;
+            double d = online ? Math.sqrt(chief.distanceToSqr(Vec3.atBottomCenterOf(Tribes.totemPos(t)))) : Double.MAX_VALUE;
+            int was = AWAY.getOrDefault(t.id(), 0);
+            if (TribeLifeRules.welcomes(was, online, d)) welcome(level, t, chief);
+            AWAY.put(t.id(), TribeLifeRules.away(was, online, d, 20));
+        }
+    }
+
+    /** Members near the chief turn, cheer and call; a few of them call out, not all at once. */
+    static void welcome(ServerLevel level, Tribe t, ServerPlayer chief) {
+        int calls = 0;
+        boolean any = false;
+        for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(chief.blockPosition()).inflate(24),
+                c -> t.has(c.getUUID()) && !c.isDowned() && c.getTarget() == null)) {
+            any = true;
+            c.getLookControl().setLookAt(chief, 30, 30);
+            c.celebrate();
+            if (calls++ < 3) Voices.say(c, Voice.Utterance.CALL);
+        }
+        if (any) chief.displayClientMessage(Component.literal("The " + t.name() + " welcome you home.").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** For game tests. */
+    static void forget(UUID tribe) {
+        AWAY.remove(tribe);
+        HEARTHS.remove(tribe);
+        DRUMMED.remove(tribe);
+    }
+}

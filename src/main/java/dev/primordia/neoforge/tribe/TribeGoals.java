@@ -62,6 +62,7 @@ public final class TribeGoals {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
         NeoForge.EVENT_BUS.addListener(TribeGoals::died);
+        TribeLife.register(); // camp life: the dusk gathering, sleep, chats, play, the welcome home
         // Gatherers walk the fields they farm, so tribe members never trample farmland.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && c.groupOwner().isPresent()) e.setCanceled(true);
@@ -73,6 +74,7 @@ public final class TribeGoals {
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
+        TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
     }

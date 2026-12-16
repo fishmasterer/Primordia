@@ -186,6 +186,13 @@ tasks.register('tribeWorkTests', JavaExec) {
     mainClass = 'dev.primordia.core.TribeWorkTests'
 }
 tasks.named('check') { dependsOn 'tribeWorkTests' }
+tasks.register('tribeLifeTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tribe camp life tests (dusk gathering, sleep, drum, welcome home).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TribeLifeTests'
+}
+tasks.named('check') { dependsOn 'tribeLifeTests' }
 tasks.register('seaLifeTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free sea life tests: micro-swimmers by growth step, feeding spots and seabed flora.'
@@ -224,3 +231,12 @@ tasks.register('breedingTests', JavaExec) {
     mainClass = 'dev.primordia.core.BreedingTests'
 }
 tasks.named('check') { dependsOn 'breedingTests' }
+
+// ./gradlew tribeLifePreview -Pout=/tmp/tribe-life   (a tribe camp before and after camp life, software rasteriser)
+tasks.register('tribeLifePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders a tribe camp at dusk before and after camp life, and by day (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TribeLifePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/tribe-life"]
+}
