@@ -7,6 +7,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -513,10 +514,11 @@ public final class CreatureLook {
             if (brace != null && threat) add(bp, brace.sampleFraction(attack), 1);
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            pose(out, art, turned(f, p.shape()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false));
+            double grow = def.slot().is(PartSlot.DETAIL) ? PartTiers.lookScale(p.partId(), false) : 1;
+            pose(out, art, turned(f, p.shape()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
-                pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false));
+                pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
             drawn.add(i);
         }

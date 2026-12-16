@@ -131,6 +131,7 @@ public final class CoreTests {
         creatureLoop();
         lineageMarks();
         partTiers();
+        partCategories();
         tribeUpgrades();
         sculpting();
         movementFeel();
@@ -1955,16 +1956,16 @@ public final class CoreTests {
         lines.putAll(dev.primordia.core.part.PartTiers.expand(shell, 3));
         lines.putAll(dev.primordia.core.part.PartTiers.expand(PARTS.get("primordia:arm_grasper").orElseThrow(), 1));
         PartLookup tiers = PartLookup.of(lines);
-        check("three tiers per line", lines.containsKey("primordia:arm_claw_t2") && lines.containsKey("primordia:arm_claw_t3")
-                && !lines.containsKey("primordia:arm_grasper_t2"));
-        PartDefinition t2 = lines.get("primordia:arm_claw_t2"), t3 = lines.get("primordia:arm_claw_t3");
-        check("tier ids parse", dev.primordia.core.part.PartTiers.tierOf("primordia:arm_claw_t3") == 3
-                && dev.primordia.core.part.PartTiers.baseOf("primordia:arm_claw_t3").equals("primordia:arm_claw")
+        check("three tiers per line", lines.containsKey("primordia:arm_claw_2") && lines.containsKey("primordia:arm_claw_3")
+                && !lines.containsKey("primordia:arm_grasper_2"));
+        PartDefinition t2 = lines.get("primordia:arm_claw_2"), t3 = lines.get("primordia:arm_claw_3");
+        check("tier ids parse", dev.primordia.core.part.PartTiers.tierOf("primordia:arm_claw_3") == 3
+                && dev.primordia.core.part.PartTiers.baseOf("primordia:arm_claw_3").equals("primordia:arm_claw")
                 && dev.primordia.core.part.PartTiers.tierOf("primordia:mouth_tusks") == 1);
         check("higher tiers hit harder", t2.stats().attack() > claw.stats().attack() && t3.stats().attack() > t2.stats().attack());
-        check("same complexity, dearer DNA", t3.complexity() == claw.complexity() && t2.cost() > claw.cost() && t3.cost() > t2.cost());
-        check("drawbacks don't grow", lines.get("primordia:body_shell_t3").stats().speed() == -0.01
-                && lines.get("primordia:body_shell_t3").stats().defence() > 4);
+        check("one complexity a tier, dearer DNA", t3.complexity() == claw.complexity() + 2 && t2.cost() > claw.cost() && t3.cost() > t2.cost());
+        check("drawbacks don't grow", lines.get("primordia:body_shell_3").stats().speed() == -0.01
+                && lines.get("primordia:body_shell_3").stats().defence() > 4);
         check("tiers keep abilities and moves", t3.abilities().equals(claw.abilities()) && t3.slot() == claw.slot());
         check("a tier is refined, not dug up", t2.unlock().type() == dev.primordia.core.progress.UnlockRule.Type.REFINE
                 && t2.unlock().where().equals("primordia:arm_claw") && t2.unlock().hint().equals("Find arm claw again"));
@@ -1973,12 +1974,12 @@ public final class CoreTests {
         java.util.Set<String> have = new java.util.HashSet<>();
         var find = (java.util.function.Function<String, String>) id -> dev.primordia.core.part.PartTiers.onFind(id, have, tiers).orElse("none");
         check("first find is tier I", find.apply("primordia:arm_claw").equals("primordia:arm_claw"));
-        check("a tier III sample with nothing owned still gives tier I", find.apply("primordia:arm_claw_t3").equals("primordia:arm_claw"));
+        check("a tier III sample with nothing owned still gives tier I", find.apply("primordia:arm_claw_3").equals("primordia:arm_claw"));
         have.add("primordia:arm_claw");
-        check("a repeat find refines to II", find.apply("primordia:arm_claw").equals("primordia:arm_claw_t2"));
-        have.add("primordia:arm_claw_t2");
-        check("then to III", find.apply("primordia:arm_claw").equals("primordia:arm_claw_t3"));
-        have.add("primordia:arm_claw_t3");
+        check("a repeat find refines to II", find.apply("primordia:arm_claw").equals("primordia:arm_claw_2"));
+        have.add("primordia:arm_claw_2");
+        check("then to III", find.apply("primordia:arm_claw").equals("primordia:arm_claw_3"));
+        have.add("primordia:arm_claw_3");
         check("a full line gives nothing", find.apply("primordia:arm_claw").equals("none")
                 && !dev.primordia.core.part.PartTiers.worthFinding("primordia:arm_claw", have, tiers));
         have.add("primordia:arm_grasper");
@@ -1986,7 +1987,7 @@ public final class CoreTests {
 
         // Ability levels follow the best tier on the body.
         Genome one = genome(List.of(place("primordia:arm_claw", 0.8, 90, 1, true), place("primordia:mouth_crusher", 1, 0, 1, false)));
-        Genome best = genome(List.of(place("primordia:arm_claw", 0.8, 90, 1, true), place("primordia:arm_claw_t3", 0.6, 90, 1, true)));
+        Genome best = genome(List.of(place("primordia:arm_claw", 0.8, 90, 1, true), place("primordia:arm_claw_3", 0.6, 90, 1, true)));
         PartLookup both = id -> tiers.get(id).or(() -> PARTS.get(id));
         check("tier I gives level 1", StatCalculator.profile(one, both).level("primordia:dig") == 1
                 && StatCalculator.profile(one, both).level("primordia:bite") == 1
@@ -1995,16 +1996,58 @@ public final class CoreTests {
         check("levels shorten cooldowns and add power", dev.primordia.core.part.PartTiers.cooldownShare(3) < dev.primordia.core.part.PartTiers.cooldownShare(1)
                 && Math.abs(dev.primordia.core.part.PartTiers.power(2) - 1.2) < 1e-9 && dev.primordia.core.part.PartTiers.power(9) == dev.primordia.core.part.PartTiers.power(3));
 
-        // Every real part file has three tiers: 73 lines make about Spore's 228 parts.
+        // Every stat part has three tiers; ears, antennae, barbels, eyes and head and torso forms have none (tiers spec).
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             var all = files.filter(f -> f.toString().endsWith(".json")).toList();
-            long tiered = all.stream().filter(f -> {
-                try { return jsonInt(java.nio.file.Files.readString(f), "tiers") == 3; } catch (java.io.IOException e) { return false; }
-            }).count();
-            check("every part file has three tiers (" + tiered + " of " + all.size() + ")", tiered == all.size() && all.size() * 3 >= 200);
+            var looks = java.util.regex.Pattern.compile("(antennae|detail_antennae|chin_barbels|ear_plates|ears_.*|eyes_.*|head_.*|torso_.*)\\.json");
+            boolean right = true;
+            int tiered = 0;
+            for (var f : all) {
+                int t;
+                try { t = jsonInt(java.nio.file.Files.readString(f), "tiers"); } catch (java.io.IOException e) { t = -1; }
+                boolean look = looks.matcher(f.getFileName().toString()).matches();
+                right &= look ? t == 0 : t == 3;
+                if (t == 3) tiered++;
+            }
+            check("stat parts have three tiers, looks and forms none (" + tiered + " of " + all.size() + ")", right && tiered >= 50);
         } catch (java.io.IOException e) {
             check("part files readable", false);
         }
+    }
+
+    static void partCategories() {
+        var C = dev.primordia.core.part.PartCategories.Category.class;
+        var cat = (java.util.function.Function<String, dev.primordia.core.part.PartCategories.Category>) id ->
+                dev.primordia.core.part.PartCategories.of(PARTS.get(id).orElseThrow());
+        check("mouths, legs, arms, wings and fins by slot", cat.apply("primordia:mouth_crusher") == dev.primordia.core.part.PartCategories.Category.MOUTHS
+                && cat.apply("primordia:leg_fast") == dev.primordia.core.part.PartCategories.Category.LEGS
+                && cat.apply("primordia:arm_claw") == dev.primordia.core.part.PartCategories.Category.ARMS
+                && cat.apply("primordia:wing_membrane") == dev.primordia.core.part.PartCategories.Category.WINGS_FINS
+                && cat.apply("primordia:fin_tail") == dev.primordia.core.part.PartCategories.Category.WINGS_FINS);
+        check("spikes with only defence are armour", cat.apply("primordia:spikes_back") == dev.primordia.core.part.PartCategories.Category.ARMOUR);
+        PartDefinition horn = new PartDefinition("primordia:horn_single", PartSlot.DETAIL, 5, 35, new Stats(0, 0, 2, 0, 0, 0), Set.of(), 0.4);
+        PartDefinition ears = new PartDefinition("primordia:ears_long", PartSlot.DETAIL, 2, 5, new Stats(0, 0, 0, 0, 1, 0), Set.of(), 0.3);
+        PartDefinition dome = new PartDefinition("primordia:head_dome", PartSlot.DETAIL, 6, 40, new Stats(0, 0, 0, 2, 0, 0), Set.of(), 0.3);
+        check("a horn is a weapon, ears are senses, a head form is body", dev.primordia.core.part.PartCategories.of(horn) == dev.primordia.core.part.PartCategories.Category.WEAPONS
+                && dev.primordia.core.part.PartCategories.of(ears) == dev.primordia.core.part.PartCategories.Category.SENSES
+                && dev.primordia.core.part.PartCategories.of(dome) == dev.primordia.core.part.PartCategories.Category.BODY);
+        List<PartDefinition> all = new ArrayList<>();
+        for (String id : List.of("primordia:leg_stout", "primordia:leg_fast", "primordia:mouth_crusher", "primordia:spikes_back", "primordia:wing_membrane"))
+            all.add(PARTS.get(id).orElseThrow());
+        all.add(horn);
+        java.util.function.Function<String, String> name = id -> id.substring(id.indexOf(':') + 1).replace('_', ' ');
+        check("all shows everything", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.ALL, "", "", name).size() == all.size());
+        check("legs shows the two legs", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.LEGS, "", "", name).size() == 2);
+        check("search finds by name, any case", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.ALL, "", "CRUSH", name).size() == 1);
+        check("the ability filter keeps parts that give it", dev.primordia.core.part.PartCategories.filter(all, dev.primordia.core.part.PartCategories.Category.ALL, "primordia:sprint", "", name)
+                .equals(List.of(PARTS.get("primordia:leg_fast").orElseThrow())));
+        check("abilities listed for the filter", dev.primordia.core.part.PartCategories.abilities(all).contains("primordia:glide"));
+        check("every category has a title", java.util.Arrays.stream(C.getEnumConstants()).allMatch(c -> !c.title.isEmpty()));
+        String lang;
+        try { lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json")); }
+        catch (java.io.IOException e) { lang = ""; }
+        final String l = lang;
+        check("every category name is in the lang file", java.util.Arrays.stream(C.getEnumConstants()).allMatch(c -> l.contains("\"primordia.ui." + c.key() + "\"")));
     }
 
     static void lineageMarks() {

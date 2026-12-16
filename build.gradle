@@ -268,6 +268,7 @@ tasks.register('redesignPreview', JavaExec) {
     description = 'Renders the redesigned parts and sample creatures to PNG (software rasteriser).'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'dev.primordia.core.RedesignPreview'
+    systemProperty 'primordia.cols', project.findProperty('cols') ?: '4'
     args = [project.findProperty('parts') ?: 'src/main/resources/assets/primordia/parts', project.findProperty('out') ?: "${buildDir}/redesign/renders",
             project.findProperty('only') ?: '']
 }
