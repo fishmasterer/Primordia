@@ -1,0 +1,168 @@
+package dev.primordia.core;
+
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehicleMesh;
+import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.civ.vehicle.VehicleRules.Ground;
+
+import java.util.List;
+
+import static dev.primordia.core.civ.vehicle.VehiclePart.*;
+
+/** Dependency-free checks for Civilization vehicles ({@code core.civ.vehicle}). Run with {@code ./gradlew vehicleTests}. */
+public final class VehicleTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        validation();
+        stats();
+        ground();
+        looksChangeNoStat();
+        costAndWreck();
+        encoding();
+        siege();
+        mesh();
+        System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
+        return new VehicleDesign("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+    }
+
+    static void validation() {
+        check("the starter cart is valid", VehicleRules.valid(VehicleDesign.starter(VehicleLooks.DEFAULT)));
+        check("light chassis have 2 slots, heavy 4", VehicleRules.slots(CART) == 2 && VehicleRules.slots(SKIFF) == 2
+                && VehicleRules.slots(WAGON) == 4 && VehicleRules.slots(BARGE) == 4);
+        check("a third part on a cart is refused", !VehicleRules.valid(d(CART, WHEELS, CARGO_CRATE, CARGO_CRATE)));
+        check("a land vehicle needs wheels or legs", !VehicleRules.valid(d(CART, CARGO_CRATE)));
+        check("not both wheels and legs", !VehicleRules.valid(d(WAGON, WHEELS, LEGS)));
+        check("a boat needs a sail or oars", !VehicleRules.valid(d(SKIFF, CARGO_CRATE)) && VehicleRules.valid(d(SKIFF, SAIL)));
+        check("a boat may have a sail and oars", VehicleRules.valid(d(BARGE, SAIL, OARS, CARGO_CRATE)));
+        check("no wheels on a boat, no sail on a cart", !VehicleRules.valid(d(SKIFF, WHEELS)) && !VehicleRules.valid(d(CART, WHEELS, SAIL)));
+        check("rams and catapults are land parts", !VehicleRules.valid(d(BARGE, OARS, RAM)) && !VehicleRules.valid(d(BARGE, OARS, CATAPULT)));
+        check("a ram or a catapult, not both", !VehicleRules.valid(d(WAGON, WHEELS, RAM, CATAPULT, SPRING_ENGINE)));
+        check("one ram per vehicle", !VehicleRules.valid(d(WAGON, WHEELS, RAM, RAM)));
+        check("a light chassis needs no engine", !VehicleRules.valid(d(CART, WHEELS, SPRING_ENGINE)));
+        check("plating stacks", VehicleRules.valid(d(WAGON, WHEELS, RAM, IRON_PLATING, IRON_PLATING).withParts(List.of(WHEELS, RAM, IRON_PLATING, IRON_PLATING))));
+        check("a chassis isn't a part", !VehicleRules.valid(d(WAGON, WHEELS, CART)));
+        check("switching to a boat swaps wheels for oars", d(CART, WHEELS, CARGO_CRATE).withChassis(SKIFF).parts().equals(List.of(OARS, CARGO_CRATE)));
+        check("switching to a light chassis drops what doesn't fit", VehicleRules.valid(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE).withChassis(CART)));
+    }
+
+    static void stats() {
+        var cart = VehicleRules.stats(d(CART, WHEELS));
+        check("a cart runs 6 with cargo 8 and 20 hull", cart.speed() == 6 && cart.cargo() == 8 && cart.hull() == 20);
+        var wagon = VehicleRules.stats(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE));
+        check("a cargo wagon: 4 speed, 24 + 3 x 8 = 48 cargo", wagon.speed() == 4 && wagon.cargo() == 48);
+        check("a skiff with a sail: 8, +2 at sea", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10 && VehicleRules.stats(d(SKIFF, SAIL)).speed() == 8);
+        check("crates cap a skiff's sea speed at 6", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10
+                && VehicleRules.stats(new VehicleDesign("x", SKIFF, List.of(SAIL, CARGO_CRATE), VehicleLooks.DEFAULT)).seaSpeed() == 6);
+        check("cargo vehicles stay at 6 or under", VehicleRules.stats(d(SKIFF, OARS, CARGO_CRATE)).speed() <= VehicleRules.CARGO_SPEED_CAP);
+        var plated = VehicleRules.stats(d(WAGON, WHEELS, RAM, IRON_PLATING, DIAMOND_PLATING));
+        check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 2);
+        check("never slower than 1", VehicleRules.stats(d(WAGON, LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING, IRON_PLATING)
+                .withParts(List.of(LEGS, IRON_PLATING, IRON_PLATING, IRON_PLATING))).speed() >= VehicleRules.MIN_SPEED * VehicleRules.LEGS_FACTOR);
+        check("legs: three-quarter speed and a 1-block step", VehicleRules.stats(d(CART, LEGS)).speed() == 4.5 && VehicleRules.stats(d(CART, LEGS)).stepHeight() == 1.0
+                && VehicleRules.stats(d(CART, WHEELS)).stepHeight() < 1);
+        check("heavy chassis need a pull unless engined", wagon.needsPull() && !VehicleRules.stats(d(WAGON, WHEELS, SPRING_ENGINE)).needsPull()
+                && !cart.needsPull());
+        check("a large body can pull a wagon, a small one can't", VehicleRules.canDrive(d(WAGON, WHEELS), 2.0) && !VehicleRules.canDrive(d(WAGON, WHEELS), 1.0)
+                && VehicleRules.canDrive(d(WAGON, WHEELS, SPRING_ENGINE), 0.6) && VehicleRules.canDrive(d(CART, WHEELS), 0.5));
+        check("seats: 2 light, 4 heavy, oars take one", cart.seats() == 2 && wagon.seats() == 4 && VehicleRules.stats(d(BARGE, OARS)).seats() == 3);
+        check("build time: 2 minutes light, 4 heavy", cart.buildTicks() == 2400 && wagon.buildTicks() == 4800);
+        check("hold slots round cargo up to rows", VehicleRules.holdSlots(8) == 9 && VehicleRules.holdSlots(24) == 27
+                && VehicleRules.holdSlots(0) == 0 && VehicleRules.holdSlots(64) == 54);
+        check("jobs show in the stats", VehicleRules.stats(d(CART, WHEELS, RAM)).ram() && VehicleRules.stats(d(CART, WHEELS, CATAPULT)).catapult()
+                && VehicleRules.stats(d(CART, WHEELS, BANNER_MAST)).bannerMast());
+    }
+
+    static void ground() {
+        var cart = d(CART, WHEELS);
+        check("wheels: full on roads, half off them", VehicleRules.speedOn(cart, Ground.ROAD) == 6 && VehicleRules.speedOn(cart, Ground.ROUGH) == 3);
+        check("legs ignore the ground", VehicleRules.speedOn(d(CART, LEGS), Ground.ROUGH) == VehicleRules.speedOn(d(CART, LEGS), Ground.ROAD));
+        check("a sail helps at sea, not in rivers", VehicleRules.speedOn(d(SKIFF, SAIL), Ground.OPEN_SEA) == 10 && VehicleRules.speedOn(d(SKIFF, SAIL), Ground.RIVER) == 8);
+        check("oars are steady on any water", VehicleRules.speedOn(d(SKIFF, OARS), Ground.OPEN_SEA) == VehicleRules.speedOn(d(SKIFF, OARS), Ground.RIVER));
+        check("a beached boat crawls, a cart wades", VehicleRules.speedOn(d(SKIFF, OARS), Ground.ROUGH) < 1 && VehicleRules.speedOn(cart, Ground.RIVER) == 1.5);
+        check("a cart on a road is slower than a horse and a boat", VehicleRules.speedOn(cart, Ground.ROAD) < 8);
+    }
+
+    static void looksChangeNoStat() {
+        var plain = d(WAGON, WHEELS, RAM, CARGO_CRATE);
+        var dressed = plain.withLooks(new VehicleLooks(0x123456, 0xABCDEF, false, VehicleLooks.Trim.FIGUREHEAD)).withName("Gatebreaker");
+        check("paint, crest, trim and name change no stat", VehicleRules.stats(plain).equals(VehicleRules.stats(dressed)));
+        check("a trim costs a little", VehicleRules.cost(dressed).getOrDefault("#minecraft:planks", 0) == VehicleRules.cost(plain).get("#minecraft:planks") + 2);
+    }
+
+    static void costAndWreck() {
+        var cart = VehicleDesign.starter(VehicleLooks.DEFAULT);
+        var cost = VehicleRules.cost(cart);
+        check("the starter cart costs 20 planks, 12 sticks and 2 chests", cost.get("#minecraft:planks") == 20 && cost.get("minecraft:stick") == 12
+                && cost.get("minecraft:chest") == 2 && cost.size() == 3);
+        var wreck = VehicleRules.wreck(cart);
+        check("a wreck returns half, rounded down", wreck.get("#minecraft:planks") == 10 && wreck.get("minecraft:stick") == 6 && wreck.get("minecraft:chest") == 1);
+        check("a single banner is lost in a wreck", !VehicleRules.wreck(d(CART, WHEELS, BANNER_MAST)).containsKey("#minecraft:banners"));
+        check("a catapult needs redstone, plating diamonds", VehicleRules.cost(d(CART, WHEELS, CATAPULT)).containsKey("minecraft:redstone")
+                && VehicleRules.cost(d(WAGON, WHEELS, DIAMOND_PLATING)).get("minecraft:diamond") == 4);
+    }
+
+    static void encoding() {
+        var d = new VehicleDesign("Gate|breaker§", WAGON, List.of(WHEELS, RAM, IRON_PLATING), new VehicleLooks(0x112233, 0xFFEEDD, false, VehicleLooks.Trim.LANTERN));
+        check("names drop separators and formatting", d.name().equals("Gatebreaker"));
+        check("a design survives encode and decode", VehicleDesign.decode(d.encode()).orElseThrow().equals(d));
+        check("an empty part list survives", VehicleDesign.decode(d(SKIFF).encode()).orElseThrow().parts().isEmpty());
+        check("junk decodes to nothing", VehicleDesign.decode("v1|x|nope||0|0|0|none").isEmpty() && VehicleDesign.decode("garbage").isEmpty()
+                && VehicleDesign.decode("v1|x|cart|cart|0|0|0|none").isEmpty() && VehicleDesign.decode("v1|x|cart|wheels|zz|0|0|none").isEmpty());
+        check("long names are cut to 24", new VehicleDesign("x".repeat(40), CART, List.of(WHEELS), null).name().length() == VehicleDesign.MAX_NAME);
+        check("a blank name becomes Vehicle", new VehicleDesign("  ", CART, List.of(WHEELS), null).name().equals("Vehicle"));
+    }
+
+    static void siege() {
+        check("a ram opens a palisade in 30 seconds, stone in 60", SiegeHooks.gateSeconds(RivalCityLayout.Wall.PALISADE, true) == 30
+                && SiegeHooks.gateSeconds(RivalCityLayout.Wall.STONE, true) == 60);
+        check("on foot it takes 2 and 4 minutes", SiegeHooks.gateSeconds(RivalCityLayout.Wall.PALISADE, false) == 120
+                && SiegeHooks.gateSeconds(RivalCityLayout.Wall.STONE, false) == 240);
+        check("a ram fills the gate meter four times as fast", Math.abs(SiegeHooks.gateFillPerSecond(RivalCityLayout.Wall.STONE, true)
+                - 4 * SiegeHooks.gateFillPerSecond(RivalCityLayout.Wall.STONE, false)) < 1e-9);
+        check("a catapult hit ducks a guard 8 seconds, every 5", SiegeHooks.CATAPULT_SUPPRESS_TICKS == 160 && SiegeHooks.CATAPULT_RELOAD_TICKS == 100);
+        check("a village has no wall posts and no gate", SiegeHooks.wallPosts(CitySize.VILLAGE).isEmpty()
+                && SiegeHooks.gateTouched(CitySize.VILLAGE, -100, -100, 100, 100) == null);
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        check("a town has 12 wall posts, all on its wall", SiegeHooks.wallPosts(CitySize.TOWN).size() == 12
+                && SiegeHooks.wallPosts(CitySize.TOWN).stream().allMatch(p -> RivalCityLayout.wallAt(p[0], p[1], CitySize.TOWN).orElse(null) == RivalCityLayout.WallPart.WALL));
+        check("a ram outside the north gate touches it", SiegeHooks.gateTouched(CitySize.TOWN, -0.8, -r - 2.6, 0.8, -r - 0.6) != null);
+        check("a ram 3 blocks out does not", SiegeHooks.gateTouched(CitySize.TOWN, -0.8, -r - 5, 0.8, -r - 3) == null);
+        check("a ram against plain wall does not", SiegeHooks.gateTouched(CitySize.TOWN, 6, -r - 2.6, 7.6, -r - 0.6) == null);
+        int[] t = SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 12);
+        check("a catapult 12 out targets a gate-side post", t != null && Math.abs(t[0]) == 2 && t[1] == -r);
+        check("a catapult 20 out is out of range", SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 20) == null);
+    }
+
+    static void mesh() {
+        var ram = VehicleMesh.pieces(d(WAGON, WHEELS, RAM, IRON_PLATING), 0, false, 0);
+        var plain = VehicleMesh.pieces(d(WAGON, WHEELS), 0, false, 0);
+        check("a ram and plating are drawn in iron", ram.stream().filter(p -> p.role() == VehicleMesh.Role.IRON).count()
+                > plain.stream().filter(p -> p.role() == VehicleMesh.Role.IRON).count());
+        check("the ram reaches past the bow", ram.stream().anyMatch(p -> p.z() > VehicleMesh.frame(WAGON).hl()));
+        var crest = VehicleMesh.pieces(d(SKIFF, SAIL), 0, false, 0);
+        var noCrest = VehicleMesh.pieces(d(SKIFF, SAIL).withLooks(new VehicleLooks(0, 0, false, VehicleLooks.Trim.NONE)), 0, false, 0);
+        check("the crest shows on the sail only when set", crest.stream().anyMatch(p -> p.role() == VehicleMesh.Role.CREST)
+                && noCrest.stream().noneMatch(p -> p.role() == VehicleMesh.Role.CREST));
+        check("legs move while it moves", !VehicleMesh.pieces(d(CART, LEGS), 3, true, 0).equals(VehicleMesh.pieces(d(CART, LEGS), 3, false, 0)));
+        check("every box has size", VehicleMesh.pieces(d(BARGE, SAIL, OARS, BANNER_MAST, CARGO_CRATE), 0, false, 0).stream()
+                .allMatch(p -> p.hx() > 0 && p.hy() > 0 && p.hz() > 0));
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+}

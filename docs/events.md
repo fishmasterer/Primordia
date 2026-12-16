@@ -20,6 +20,10 @@ are the stable surface; the services below are the supported entry points into t
 | `PlayerProgressEvent.DnaGain` | a player is about to earn DNA (before team sharing) | `setAmount`, or cancel |
 | `PlayerProgressEvent.StageCompleted` | a player finished a stage | no |
 | `PlayerProgressEvent.MigrationCompleted` | a Nest migration finished | no |
+| `VehicleEvent.Built` / `Wrecked` | a Workshop finished a vehicle / a vehicle was wrecked | no |
+| `VehicleEvent.Arrived` | a vehicle entered a rival city's land (once per entry) | no |
+| `VehicleEvent.RamAtGate` | once a second while a crewed ram touches a city gate, with the gate-meter fill rate | no |
+| `VehicleEvent.CatapultHit` | a parked, crewed catapult hit a wall post (the guard there ducks for the given ticks) | no |
 
 ## Land claims (`dev.primordia.neoforge.claim.Claims`)
 

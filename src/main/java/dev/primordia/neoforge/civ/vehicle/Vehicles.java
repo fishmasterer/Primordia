@@ -1,0 +1,457 @@
+package dev.primordia.neoforge.civ.vehicle;
+
+import dev.primordia.api.event.VehicleEvent;
+import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.form.Forms;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Civilization vehicles, server side (research 9.6 and 14.3; win-routes 4.3): the Vehicle Workshop, building,
+ * the daily upkeep, the Banner mast's pull, and the siege reports of rams and catapults. The rules are in
+ * {@code core.civ.vehicle}.
+ *
+ * <p>For other systems: {@link #cargoCapacity}, {@link VehicleEntity#hold()} and {@link VehicleEvent}.
+ */
+public final class Vehicles {
+    private Vehicles() {}
+
+    static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, Primordia.MODID);
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+    static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Primordia.MODID);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<VehicleEntity>> VEHICLE = ENTITIES.register("vehicle",
+            () -> EntityType.Builder.<VehicleEntity>of(VehicleEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 1.1f).clientTrackingRange(10).build("vehicle"));
+    public static final DeferredBlock<VehicleWorkshopBlock> WORKSHOP = BLOCKS.register("vehicle_workshop",
+            () -> new VehicleWorkshopBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5f).sound(SoundType.WOOD)));
+    public static final DeferredItem<BlockItem> WORKSHOP_ITEM = ITEMS.registerSimpleBlockItem("vehicle_workshop", WORKSHOP);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VehicleWorkshopBlockEntity>> WORKSHOP_ENTITY =
+            BLOCK_ENTITIES.register("vehicle_workshop", () -> BlockEntityType.Builder.of(VehicleWorkshopBlockEntity::new, WORKSHOP.get()).build(null));
+
+    /** Ground wheels run full speed on: paths, gravel, stone and rails (data/primordia/tags/block/vehicle_roads.json). */
+    public static final TagKey<Block> ROAD = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_roads"));
+
+    /** Players stand this close to a Workshop to use it. */
+    static final double REACH = 8;
+
+    /** Towns whose vehicle upkeep was short today: their Workshops won't start a build until the next day pays. */
+    private static final Map<UUID, Long> unpaid = new HashMap<>();
+
+    public static void register(IEventBus modBus) {
+        ENTITIES.register(modBus);
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        modBus.addListener((EntityAttributeCreationEvent e) -> e.put(VEHICLE.get(), VehicleEntity.createAttributes().build()));
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(WORKSHOP_ITEM.get());
+        });
+        modBus.addListener(Vehicles::payloads);
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> unpaid.clear());
+    }
+
+    private static void payloads(RegisterPayloadHandlersEvent e) {
+        var r = e.registrar("1");
+        r.playToClient(WorkshopPayloads.Open.TYPE, WorkshopPayloads.Open.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.VehicleClient.open(msg));
+        r.playToServer(WorkshopPayloads.Action.TYPE, WorkshopPayloads.Action.STREAM_CODEC, WorkshopPayloads.Action::handle);
+    }
+
+    // ---- for other systems ------------------------------------------------------------------------------------
+
+    /** The item slots a vehicle's hold has (0 for no hold, or for anything that isn't a vehicle). */
+    public static int cargoCapacity(net.minecraft.world.entity.Entity e) {
+        return e instanceof VehicleEntity v ? v.holdSlots() : 0;
+    }
+
+    /** Whether a player may board, drive and open this vehicle: a member of its town, or anyone for a townless one. */
+    public static boolean mayUse(ServerPlayer p, VehicleEntity v) {
+        if (v.town() == null) return true;
+        return RivalCities.townOf(p.server, p.getUUID()).map(t -> t.id().equals(v.town())).orElse(false);
+    }
+
+    /** Whether a town has a finished Workshop building. */
+    public static boolean hasWorkshop(MinecraftServer server, UUID town) {
+        for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town)) if (b.kind() == TownBuilding.WORKSHOP && b.done()) return true;
+        return false;
+    }
+
+    // ---- the Workshop -----------------------------------------------------------------------------------------
+
+    static final String NO_TOWN = "Vehicles are built for a town. Found a town, or join one, first.";
+    static final String NO_WORKSHOP = "Your town needs a finished Workshop building (place one with a Town Blueprint) before this can build.";
+
+    /** Why this player can't use the Workshop, if they can't. */
+    static Optional<String> refusal(ServerPlayer p) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        if (t.isEmpty()) return Optional.of(NO_TOWN);
+        if (!hasWorkshop(p.server, t.get().id())) return Optional.of(NO_WORKSHOP);
+        return Optional.empty();
+    }
+
+    public static void openWorkshop(ServerPlayer p, BlockPos pos) {
+        Optional<String> no = refusal(p);
+        if (no.isPresent()) {
+            p.displayClientMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED), false);
+            return;
+        }
+        PacketDistributor.sendToPlayer(p, view(p, pos));
+    }
+
+    /** What the Workshop screen opens with. */
+    static WorkshopPayloads.Open view(ServerPlayer p, BlockPos pos) {
+        UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
+        List<String> book = new ArrayList<>();
+        for (VehicleDesign d : VehicleSavedData.get(p.server).book(town)) book.add(d.encode());
+        VehicleDesign start = book.isEmpty() ? VehicleDesign.starter(speciesLooks(p)) : VehicleDesign.decode(book.get(0)).orElseThrow();
+        String building = "";
+        int left = 0;
+        if (p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be && be.building().isPresent()) {
+            building = be.building().get().name();
+            left = (int) Math.min(Integer.MAX_VALUE, be.remaining(p.level().getGameTime()));
+        }
+        String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
+        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status);
+    }
+
+    /** The species' colours as a vehicle's starting paint. */
+    static VehicleLooks speciesLooks(Player p) {
+        return Forms.genome(p).map(g -> new VehicleLooks(g.paint().base(), g.paint().accent(), true, VehicleLooks.Trim.NONE))
+                .orElse(VehicleLooks.DEFAULT);
+    }
+
+    static boolean unpaidToday(MinecraftServer server, UUID town) {
+        Long day = unpaid.get(town);
+        return day != null && day == dev.primordia.neoforge.clock.WorldClock.day(server);
+    }
+
+    /** A Workshop screen action. Everything is checked again here. */
+    static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
+        if (p.distanceToSqr(pos.getCenter()) > REACH * REACH) return;
+        if (!(p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be)) return;
+        Optional<String> no = refusal(p);
+        if (no.isPresent()) {
+            p.displayClientMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED), false);
+            return;
+        }
+        Optional<VehicleDesign> d = VehicleDesign.decode(encoded);
+        if (d.isEmpty()) return;
+        UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
+        List<String> problems = VehicleRules.problems(d.get());
+        if (!problems.isEmpty()) {
+            p.displayClientMessage(Component.literal(problems.get(0)).withStyle(ChatFormatting.RED), false);
+            return;
+        }
+        VehicleSavedData data = VehicleSavedData.get(p.server);
+        if (action == WorkshopPayloads.Action.SAVE) {
+            data.saveDesign(town, d.get());
+            p.displayClientMessage(Component.literal("Saved \"" + d.get().name() + "\" to your town's blueprint book."), true);
+            return;
+        }
+        if (action != WorkshopPayloads.Action.BUILD) return;
+        Optional<String> why = startBuild(p, be, town, d.get());
+        if (why.isPresent()) {
+            p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
+            return;
+        }
+        data.saveDesign(town, d.get());
+        int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
+        p.displayClientMessage(Component.literal("Building \"" + d.get().name() + "\": ready in " + minutes + " minutes, in front of the Workshop.")
+                .withStyle(ChatFormatting.GREEN), false);
+        p.level().playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+    }
+
+    /** Takes the materials and starts the build, or says why not. */
+    public static Optional<String> startBuild(ServerPlayer p, VehicleWorkshopBlockEntity be, UUID town, VehicleDesign d) {
+        if (be.building().isPresent()) return Optional.of("This Workshop is already building \"" + be.building().get().name() + "\".");
+        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Put wealth in the Town Chest; builds resume tomorrow.");
+        Map<String, Integer> cost = VehicleRules.cost(d);
+        if (!p.getAbilities().instabuild) {
+            for (var e : cost.entrySet())
+                if (count(p, e.getKey()) < e.getValue())
+                    return Optional.of("Not enough " + itemWords(e.getKey()) + ": " + count(p, e.getKey()) + " of " + e.getValue() + ".");
+            for (var e : cost.entrySet()) take(p, e.getKey(), e.getValue());
+        }
+        be.start(d, town, p.getUUID(), p.level().getGameTime() + VehicleRules.stats(d).buildTicks());
+        return Optional.empty();
+    }
+
+    /** How many items a player carries that match an id or {@code #tag}. */
+    public static int count(Player p, String key) {
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (matches(s, key)) n += s.getCount();
+        return n;
+    }
+
+    static void take(Player p, String key, int n) {
+        for (ItemStack s : p.getInventory().items) {
+            if (n <= 0) return;
+            if (!matches(s, key)) continue;
+            int t = Math.min(n, s.getCount());
+            s.shrink(t);
+            n -= t;
+        }
+    }
+
+    public static boolean matches(ItemStack s, String key) {
+        if (s.isEmpty()) return false;
+        if (key.startsWith("#")) return s.is(TagKey.create(Registries.ITEM, ResourceLocation.parse(key.substring(1))));
+        return BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals(key);
+    }
+
+    /** "planks" for {@code #minecraft:planks}, "iron ingot" for {@code minecraft:iron_ingot}. */
+    public static String itemWords(String key) {
+        String id = key.startsWith("#") ? key.substring(1) : key;
+        int c = id.indexOf(':');
+        return (c >= 0 ? id.substring(c + 1) : id).replace('_', ' ');
+    }
+
+    /** What a wreck drops for a cost line: the item, or a plain member of the tag. */
+    static Item representative(String key) {
+        return switch (key) {
+            case "#minecraft:planks" -> Items.OAK_PLANKS;
+            case "#minecraft:logs" -> Items.OAK_LOG;
+            case "#minecraft:wool" -> Items.WHITE_WOOL;
+            case "#minecraft:banners" -> Items.WHITE_BANNER;
+            default -> key.startsWith("#") ? Items.AIR : BuiltInRegistries.ITEM.get(ResourceLocation.parse(key));
+        };
+    }
+
+    /** A finished build: the vehicle is set down in front of the Workshop. */
+    static void finish(ServerLevel level, BlockPos workshop, VehicleDesign d, @Nullable UUID town, @Nullable UUID builder) {
+        Direction facing = level.getBlockState(workshop).getOptionalValue(VehicleWorkshopBlock.FACING).orElse(Direction.NORTH);
+        VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
+        if (v == null) return;
+        if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
+        level.playSound(null, workshop, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
+        if (p != null) p.displayClientMessage(Component.literal("\"" + d.name() + "\" is ready at the Workshop.").withStyle(ChatFormatting.GREEN), false);
+        NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
+    }
+
+    /** Puts a vehicle on the ground (or the water) at a spot. */
+    @Nullable
+    public static VehicleEntity spawn(ServerLevel level, BlockPos near, VehicleDesign d, @Nullable UUID town, float yaw) {
+        VehicleEntity v = VEHICLE.get().create(level);
+        if (v == null) return null;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, near.getX(), near.getZ());
+        if (Math.abs(y - near.getY()) > 6) y = near.getY();
+        v.setDesign(d, town, true);
+        v.moveTo(near.getX() + 0.5, y, near.getZ() + 0.5, yaw, 0);
+        v.setYBodyRot(yaw);
+        v.setYHeadRot(yaw);
+        level.addFreshEntity(v);
+        return v;
+    }
+
+    /** A wreck: half the materials and all the cargo drop where it stood. */
+    public static void wrecked(ServerLevel level, VehicleEntity v) {
+        for (var e : VehicleRules.wreck(v.design()).entrySet()) {
+            Item item = representative(e.getKey());
+            int left = e.getValue();
+            while (item != Items.AIR && left > 0) {
+                int n = Math.min(left, item.getDefaultMaxStackSize());
+                v.spawnAtLocation(new ItemStack(item, n));
+                left -= n;
+            }
+        }
+        for (int i = 0; i < v.hold().getContainerSize(); i++) {
+            ItemStack s = v.hold().removeItemNoUpdate(i);
+            if (!s.isEmpty()) v.spawnAtLocation(s);
+        }
+        level.playSound(null, v.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.9f);
+        level.sendParticles(ParticleTypes.CLOUD, v.getX(), v.getY() + 0.5, v.getZ(), 20, 0.8, 0.4, 0.8, 0.02);
+        NeoForge.EVENT_BUS.post(new VehicleEvent.Wrecked(v, v.town()));
+    }
+
+    // ---- once a second: arriving, the ram ---------------------------------------------------------------------
+
+    static void secondTick(ServerLevel level, VehicleEntity v) {
+        MinecraftServer server = level.getServer();
+        Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), v.blockPosition());
+        UUID city = owner.filter(o -> Claimant.CITY.equals(o.kind())).map(Claimant::id).orElse(null);
+        if (city != null && !city.equals(v.onCity())) {
+            Player driver = v.getControllingPassenger() instanceof Player p ? p : null;
+            NeoForge.EVENT_BUS.post(new VehicleEvent.Arrived(v, v.town(), city, driver));
+        }
+        v.setOnCity(city);
+        ram(level, v);
+    }
+
+    /** Placed rival cities in this level near a point (within their wall plus {@code margin}), not held by this town. */
+    static List<RivalCity> citiesNear(ServerLevel level, double x, double z, int margin, @Nullable UUID town) {
+        List<RivalCity> out = new ArrayList<>();
+        String dim = level.dimension().location().toString();
+        RivalCityData data = RivalCityData.get(level.getServer());
+        for (RivalCity c : data.all()) {
+            if (!c.placed() || !c.dim().equals(dim)) continue;
+            int reach = RivalCityLayout.footprint(c.size()) + margin;
+            if (Math.abs(x - c.x()) > reach || Math.abs(z - c.z()) > reach) continue;
+            if (town != null && data.existing(c.id(), town).map(CityStanding::holds).orElse(false)) continue;
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** A crewed ram's report, once a second. Returns whether it was against a gate. */
+    public static boolean ram(ServerLevel level, VehicleEntity v) {
+        if (!v.stats().ram() || v.getControllingPassenger() == null) return false;
+        AABB box = v.getBoundingBox();
+        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), 4, v.town())) {
+            CitySize size = c.size();
+            int[] gate = SiegeHooks.gateTouched(size, box.minX - c.x(), box.minZ - c.z(), box.maxX - c.x(), box.maxZ - c.z());
+            if (gate == null) continue;
+            RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
+            BlockPos at = new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
+            level.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.8f);
+            level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 8, 0.4, 0.5, 0.4, 0.1);
+            NeoForge.EVENT_BUS.post(new VehicleEvent.RamAtGate(v, v.town(), c.id(), at, wall.name(),
+                    SiegeHooks.gateFillPerSecond(wall, true)));
+            return true;
+        }
+        return false;
+    }
+
+    /** A crewed, parked catapult lobs at the nearest wall post in range. Returns whether it threw. */
+    public static boolean throwCatapult(ServerLevel level, VehicleEntity v) {
+        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), SiegeHooks.CATAPULT_RANGE, v.town())) {
+            int[] post = SiegeHooks.catapultTarget(c.size(), v.getX() - c.x(), v.getZ() - c.z());
+            if (post == null) continue;
+            int px = c.x() + post[0], pz = c.z() + post[1];
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
+            BlockPos at = new BlockPos(px, top, pz);
+            level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
+            level.playSound(null, v.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 1.2f, 0.5f);
+            // The stone's arc, then a puff on the post. No block is changed.
+            for (int i = 1; i <= 8; i++) {
+                double t = i / 8.0;
+                double x = v.getX() + (px + 0.5 - v.getX()) * t, z = v.getZ() + (pz + 0.5 - v.getZ()) * t;
+                double y = v.getY() + 1.5 + (top - v.getY() - 1.5) * t + 4 * t * (1 - t) * 3;
+                level.sendParticles(ParticleTypes.SMOKE, x, y, z, 1, 0, 0, 0, 0);
+            }
+            level.sendParticles(ParticleTypes.EXPLOSION, px + 0.5, top + 0.5, pz + 0.5, 1, 0, 0, 0, 0);
+            level.playSound(null, at, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.6f, 1.4f);
+            NeoForge.EVENT_BUS.post(new VehicleEvent.CatapultHit(v, v.town(), c.id(), at, SiegeHooks.CATAPULT_SUPPRESS_TICKS));
+            return true;
+        }
+        return false;
+    }
+
+    // ---- each day: upkeep and the Banner mast -----------------------------------------------------------------
+
+    static void newDay(MinecraftServer server) {
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        VehicleSavedData data = VehicleSavedData.get(server);
+        TownSavedData towns = TownSavedData.get(server);
+        for (Town t : towns.all()) payUpkeep(server, t, data, towns, day);
+        bannerMasts(server);
+    }
+
+    /** One day's upkeep for a town's vehicles. Returns whether it was paid. */
+    public static boolean payUpkeep(MinecraftServer server, Town t, VehicleSavedData data, TownSavedData towns, long day) {
+        int n = data.fleet(t.id()).size();
+        if (n == 0) return true;
+        var ledger = towns.ledger(t.id());
+        var paid = ledger.spend(Map.of(Resource.WEALTH, (long) n * VehicleRules.UPKEEP_WEALTH));
+        if (paid == ledger) {
+            unpaid.put(t.id(), day);
+            ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+            if (leader != null) leader.sendSystemMessage(Component.literal("Vehicle upkeep unpaid today (" + n + " wealth for "
+                    + n + " vehicles): your Workshops won't start a build until it is.").withStyle(ChatFormatting.GRAY));
+            return false;
+        }
+        unpaid.remove(t.id());
+        towns.putLedger(t.id(), paid);
+        return true;
+    }
+
+    /** Each town's parked Banner masts: +3 loyalty a day to each city within 64 blocks, once per town and city. */
+    public static void bannerMasts(MinecraftServer server) {
+        Set<String> done = new HashSet<>();
+        for (ServerLevel level : server.getAllLevels())
+            for (VehicleEntity v : level.getEntities(VEHICLE.get(), e -> e.stats().bannerMast())) bannerMast(level, v, done);
+    }
+
+    /** One parked Banner mast's day. Returns the loyalty it added. {@code done} holds the town and city pairs already paid. */
+    public static int bannerMast(ServerLevel level, VehicleEntity v, Set<String> done) {
+        if (!v.stats().bannerMast() || v.town() == null || v.getControllingPassenger() != null) return 0;
+        int added = 0;
+        for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), BANNER_RANGE, v.town())) {
+            double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
+            if (edge > BANNER_RANGE || !done.add(v.town() + "/" + c.id())) continue;
+            added += RivalCities.addLoyalty(level.getServer(), c.id(), v.town(), BANNER_LOYALTY, LoyaltySource.BANNER_MAST, false);
+        }
+        return added;
+    }
+
+    /** Banner mast: loyalty a day, and how far from a city's edge it reaches (research 9.6). */
+    public static final int BANNER_LOYALTY = 3, BANNER_RANGE = 64;
+}
