@@ -55,6 +55,20 @@ public final class LoopGameTests {
         return false;
     }
 
+    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold hay, a stick or an egg. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void recipesUnlockInTheRecipeBook(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        for (var recipe : server.getRecipeManager().getRecipes()) {
+            var id = recipe.id();
+            if (!id.getNamespace().equals(Primordia.MODID)) continue;
+            var adv = server.getAdvancements().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "recipes/misc/" + id.getPath()));
+            helper.assertTrue(adv != null, "No recipe-book unlock for " + id);
+            helper.assertTrue(adv.value().rewards().recipes().contains(id), "Unlock doesn't grant " + id);
+        }
+        helper.succeed();
+    }
+
     /** 0.15.2: an unhatched (human) player earns no DNA and doesn't use up a biome's discovery bonus. */
     @GameTest(template = "floor", batch = "loop")
     public static void humansEarnNoDna(GameTestHelper helper) {
