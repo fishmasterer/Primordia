@@ -74,12 +74,18 @@ public final class FoundingGoals {
      * @param dens        finished Dens
      * @param peak        the most members it has had ({@link dev.primordia.core.tribe.Tribe#peak})
      * @param rivalsWon   rival tribes won so far, of {@code rivalsTotal}
+     * @param nextRival   the scouts' word on the nearest rival not yet won ("the Mossback Tribe, about 230 blocks
+     *                    north-east"), or empty when every rival that has settled is won
      */
     public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
-                             int cap, int dens, int peak, int rivalsWon, int rivalsTotal) {
+                             int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival) {
         /** A new tribe's state: no Dens, no rivals yet. */
         public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {
-            this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, TribeRules.BASE_POPULATION, 0, population, 0, 0);
+            this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, TribeRules.BASE_POPULATION, 0, population, 0, 0, "");
+        }
+
+        public TribeState {
+            if (nextRival == null) nextRival = "";
         }
     }
 
@@ -102,9 +108,13 @@ public final class FoundingGoals {
         int target = t.population() < RIVALS_AT ? RIVALS_AT : TribeRules.TOWN_MEMBERS;
         if (!sized && t.population() >= t.cap() && t.cap() < target && t.dens() < TribeRules.MAX_DENS)
             out.add(new Goal("Build a Den: room for " + TribeRules.POPULATION_PER_DEN + " more", t.dens(), TribeRules.MAX_DENS));
-        if (t.population() < RIVALS_AT && !sized) out.add(new Goal("Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
-        if (t.rivalsTotal() > 0 && !rivalsDone)
-            out.add(new Goal("Win the rival tribes: raid, trade or trials", t.rivalsWon(), t.rivalsTotal()));
+        // The scouts point at the next rival; with none left to win, more settle once the tribe reaches 8.
+        if (!rivalsDone && !t.nextRival().isEmpty())
+            out.add(new Goal("Win " + t.nextRival(), t.rivalsWon(), t.rivalsTotal()));
+        if (t.population() < RIVALS_AT && !sized)
+            out.add(new Goal(t.nextRival().isEmpty() && t.rivalsWon() > 0
+                    ? "Grow the tribe to " + RIVALS_AT + ": more rival tribes will settle nearby"
+                    : "Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
         if (t.population() >= RIVALS_AT && !sized)
             out.add(new Goal("Grow the tribe to " + TribeRules.TOWN_MEMBERS, t.population(), TribeRules.TOWN_MEMBERS));
         return cap(out);

@@ -129,7 +129,8 @@ public final class FoundingSteps {
         return FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
                 TribeRules.UPKEEP_PER_MEMBER * t.population(), t.starving(),
                 t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers()),
-                t.cap(Tribes.maxMembers()), t.dens(), t.peak(), board.won(), board.total()));
+                t.cap(Tribes.maxMembers()), t.dens(), t.peak(), board.won(), board.total(),
+                dev.primordia.neoforge.tribe.Rivals.nextRivalWords(p.server, t)));
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {

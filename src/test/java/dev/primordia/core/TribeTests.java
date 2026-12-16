@@ -228,17 +228,22 @@ public final class TribeTests {
         check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
         var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
         check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
-        var full = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 3);
+        var full = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 3, "the Mossback Tribe, about 230 blocks north-east");
         var fg = dev.primordia.core.progress.FoundingGoals.tribeGoals(full);
-        check("full at 6: build a Den first " + fg, fg.get(0).text().startsWith("Build a Den") && fg.get(1).need() == 8);
-        var mid = new dev.primordia.core.progress.FoundingGoals.TribeState(8, 9, 200, 54, false, false, 10, 1, 9, 1, 3);
+        check("full at 6: build a Den, then the scouted rival, then grow " + fg, fg.get(0).text().startsWith("Build a Den")
+                && fg.get(1).text().equals("Win the Mossback Tribe, about 230 blocks north-east") && fg.get(2).need() == 8);
+        var mid = new dev.primordia.core.progress.FoundingGoals.TribeState(8, 9, 200, 54, false, false, 10, 1, 9, 1, 3, "the Mossback Tribe, about 230 blocks north-east");
         var mg = dev.primordia.core.progress.FoundingGoals.tribeGoals(mid);
         check("past 8: rivals and 14 members " + mg, mg.size() == 2 && mg.get(0).have() == 1 && mg.get(0).need() == 3
                 && mg.get(1).need() == TribeRules.TOWN_MEMBERS);
-        var latched = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 2, 3);
+        var latched = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 2, 3, "the Mossback Tribe, about 230 blocks north-east");
         var lg = dev.primordia.core.progress.FoundingGoals.tribeGoals(latched);
-        check("14 latched: only the last rival is left " + lg, lg.size() == 1 && lg.get(0).text().startsWith("Win the rival"));
-        var ready = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 3, 3);
+        check("14 latched: only the last rival is left " + lg, lg.size() == 1 && lg.get(0).text().startsWith("Win the Mossback"));
+        var ready = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 3, 3, "");
+        var waiting = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 10, 1, 6, 1, 3, "");
+        var wg = dev.primordia.core.progress.FoundingGoals.tribeGoals(waiting);
+        check("first rival won, under 8: grow, and more rivals come " + wg, wg.size() == 1
+                && wg.get(0).text().contains("more rival tribes will settle") && wg.get(0).need() == 8);
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
     }
 }

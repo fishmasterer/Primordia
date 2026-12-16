@@ -459,6 +459,18 @@ public final class Primordia {
                 }))
                 .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
                         dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
+                // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
+                .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var led = dev.primordia.neoforge.tribe.Tribes.ledBy(player);
+                    if (led.isEmpty()) {
+                        c.getSource().sendFailure(Component.literal("You lead no tribe"));
+                        return 0;
+                    }
+                    int n = dev.primordia.neoforge.tribe.Rivals.appearAll(player.server, led.get()).size();
+                    c.getSource().sendSuccess(() -> Component.literal(n + " rival tribes have settled"), false);
+                    return n;
+                })))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

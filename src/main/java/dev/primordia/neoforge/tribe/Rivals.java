@@ -138,7 +138,7 @@ public final class Rivals {
         boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day
         for (Tribe t : TribeSavedData.get(server).all()) {
             appear(server, t);
-            handCompasses(server, t);
+            scoutReports(server, t);
             if (tradeHour) traderRuns(server, t);
         }
         for (RivalTribe r : data.all()) {
@@ -150,9 +150,17 @@ public final class Rivals {
 
     /** Adds the rivals a tribe of this size should have and returns the full list. */
     public static List<RivalTribe> appear(MinecraftServer server, Tribe t) {
+        return appear(server, t, RivalRules.due(config, t.population()));
+    }
+
+    /** Test command ({@code /primordia rivals appear}): every rival settles now, whatever the tribe's size. */
+    public static List<RivalTribe> appearAll(MinecraftServer server, Tribe t) {
+        return appear(server, t, config.count());
+    }
+
+    static List<RivalTribe> appear(MinecraftServer server, Tribe t, int due) {
         RivalSavedData data = RivalSavedData.get(server);
         List<RivalTribe> have = data.of(t.id());
-        int due = RivalRules.due(config, t.population());
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null) return have;
         while (have.size() < due) {
@@ -578,39 +586,45 @@ public final class Rivals {
         }).orElse("");
     }
 
-    /** Player data key: the rivals whose compass this chief has been given. */
+    /** Player data key: the rivals this chief's scouts have reported (the key is from when they were compasses). */
     static final String COMPASSES_GIVEN = "primordia_rival_compasses";
 
     /**
-     * Gives the online chief a compass to each rival camp they haven't had one for (rivals from before 0.16.2 too),
-     * so the camps can be found without the Totem screen (0.16.0 playtest: "it does not say where to go"). A
-     * lodestone-style compass, as vanilla points players at a spot.
+     * The scouts' report: once per rival, the online chief hears which way and how far its camp lies from the Totem
+     * (rivals from before 0.16.2 too). No compass or coordinates (0.17.4 playtest: the glowing compass felt like
+     * hand-holding); the goal tracker keeps the nearest unwon rival's direction ({@link #nextRivalWords}).
      */
-    static void handCompasses(MinecraftServer server, Tribe t) {
+    static void scoutReports(MinecraftServer server, Tribe t) {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief == null) return;
-        // Under PlayerPersisted, which survives death, so a respawn doesn't hand them out again.
+        // Under PlayerPersisted, which survives death, so a respawn doesn't report them again.
         var persisted = chief.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
         var given = persisted.getList(COMPASSES_GIVEN, net.minecraft.nbt.Tag.TAG_STRING);
         java.util.Set<String> have = new java.util.HashSet<>();
         for (int i = 0; i < given.size(); i++) have.add(given.getString(i));
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
             if (r.won() || have.contains(r.id().toString())) continue;
-            ServerLevel level = levelOf(server, r.camp().dim());
-            if (level == null) continue;
-            int y = r.placed() ? r.camp().y() : t.totem().y();
-            net.minecraft.world.item.ItemStack compass = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
-            compass.set(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER, new net.minecraft.world.item.component.LodestoneTracker(
-                    Optional.of(net.minecraft.core.GlobalPos.of(level.dimension(), new BlockPos(r.camp().x(), y, r.camp().z()))), false));
-            compass.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME,
-                    Component.literal("Way to the " + r.name()).withStyle(ChatFormatting.GOLD).withStyle(s -> s.withItalic(false)));
-            if (!chief.getInventory().add(compass)) chief.drop(compass, false);
             given.add(net.minecraft.nbt.StringTag.valueOf(r.id().toString()));
-            chief.sendSystemMessage(Component.literal("The " + r.name() + "'s camp is " + distanceWords(t, r) + " of your Totem, at "
-                    + r.camp().x() + ", " + r.camp().z() + ". Your new compass points the way.").withStyle(ChatFormatting.GOLD));
+            chief.sendSystemMessage(Component.literal("Your scouts report: the " + r.name() + " have made camp "
+                    + distanceWords(t, r) + " of your Totem.").withStyle(ChatFormatting.GOLD));
         }
         persisted.put(COMPASSES_GIVEN, given);
         chief.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);
+    }
+
+    /**
+     * The goal tracker's pointer to the nearest rival not yet won, from the Totem: "the Mossback Tribe, about 230
+     * blocks north-east". Empty when every rival that has settled is won.
+     */
+    public static String nextRivalWords(MinecraftServer server, Tribe t) {
+        RivalTribe best = null;
+        double bestD = Double.MAX_VALUE;
+        for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
+            if (r.won()) continue;
+            double d = Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z());
+            if (d < bestD) { bestD = d; best = r; }
+        }
+        return best == null ? "" : "the " + best.name() + ", " + distanceWords(t, best);
     }
 
     static String distanceWords(Tribe t, RivalTribe r) {
