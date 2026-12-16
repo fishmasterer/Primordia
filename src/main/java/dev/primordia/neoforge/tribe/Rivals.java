@@ -312,6 +312,7 @@ public final class Rivals {
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());
         RivalTribe.Route route = o.rival().wonBy().orElseThrow();
         boolean pays = paysWinDna(server, tribe.get().chief(), route);
+        TribeCards.check(server, tribe.get()); // after the DNA check: the last win awards the tribe's card at once
         if (chief == null) {
             if (pays) data.owe(tribe.get().chief(), o.dna());
             return;
@@ -333,11 +334,10 @@ public final class Rivals {
 
     /**
      * Whether a win on {@code route} pays DNA: not if the player already earned that route's card on an earlier tribe,
-     * so disbanding and re-founding can't farm DNA. Stub until TribeCards lands; then this calls
-     * {@code TribeCards.paysWinDna(server, player, route)}.
+     * so disbanding and re-founding can't farm DNA ({@link TribeCards#paysWinDna}).
      */
     static boolean paysWinDna(MinecraftServer server, UUID player, RivalTribe.Route route) {
-        return true;
+        return TribeCards.paysWinDna(server, player, route);
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------

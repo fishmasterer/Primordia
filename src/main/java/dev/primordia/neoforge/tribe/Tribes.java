@@ -133,7 +133,7 @@ public final class Tribes {
             if (Math.abs(centre.x() - c.x()) <= TribeRules.CLAIM_RADIUS_GROWN && Math.abs(centre.z() - c.z()) <= TribeRules.CLAIM_RADIUS_GROWN)
                 return Optional.of(new Claimant(Claimant.SETTLEMENT, t.id()));
         }
-        return Optional.empty();
+        return Rivals.reservedBy(server, c); // a rival's camp is no place to found
     }
 
     static boolean friendly(MinecraftServer server, UUID player, Claimant owner) {
@@ -363,7 +363,7 @@ public final class Tribes {
         }
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
-        RivalSavedData.get(server).forgetTribe(t.id()); // their camps stay standing as ruins
+        Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + " has disbanded. Its Totem stands as a ruin; "
                 + "found a new tribe there or anywhere for " + TribeRules.FOUNDING_DNA + " DNA.").withStyle(ChatFormatting.GOLD));
