@@ -36,6 +36,28 @@ public final class Ramp {
         return out;
     }
 
+    /**
+     * A colour at a fractional step, rounded to the nearest half step: whole steps are the ramp's own colours and
+     * half steps are mixed from their two neighbours, which gives nine tones per colour for shading and hide texture.
+     */
+    public static int tone(int[] ramp, double t) {
+        t = Math.round(clamp(t, 0, DEEP) * 2) / 2.0;
+        int i = (int) Math.floor(t);
+        if (i >= DEEP || t == i) return ramp[Math.min(DEEP, i)];
+        int a = ramp[i], b = ramp[i + 1];
+        return ((((a >> 16) & 255) + ((b >> 16) & 255)) / 2 << 16) | ((((a >> 8) & 255) + ((b >> 8) & 255)) / 2 << 8)
+                | (((a & 255) + (b & 255)) / 2);
+    }
+
+    /** The fractional step for a painted grey: the five levels map to whole steps, greys between them to fractions. */
+    public static double toneOf(int grey) {
+        if (grey >= GREYS[0]) return 0;
+        for (int i = 0; i < DEEP; i++) {
+            if (grey >= GREYS[i + 1]) return i + (double) (GREYS[i] - grey) / (GREYS[i] - GREYS[i + 1]);
+        }
+        return DEEP;
+    }
+
     /** The colour at full value, for glow accents. */
     public static int glow(int rgb) {
         double[] hsv = hsv(rgb);

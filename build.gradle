@@ -271,3 +271,11 @@ tasks.register('redesignPreview', JavaExec) {
     args = [project.findProperty('parts') ?: 'src/main/resources/assets/primordia/parts', project.findProperty('out') ?: "${buildDir}/redesign/renders",
             project.findProperty('only') ?: '']
 }
+// ./gradlew closeSheet -Pout=/tmp/close.png   (four wild species close up, to review skin textures)
+tasks.register('closeSheet', JavaExec) {
+    group = 'verification'
+    description = 'Renders four wild species close up to a PNG (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CloseSheet'
+    args = [project.findProperty('out') ?: "${buildDir}/close.png"]
+}
