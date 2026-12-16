@@ -497,9 +497,13 @@ public final class TownGameTests {
         UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
         var city = data.get(cityId).orElseThrow();
         city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        // A Builder: a Hermit would refuse the route at a neutral relation, and other traits change the numbers.
+        city = new dev.primordia.core.civ.rival.RivalCity(city.id(), city.name(), city.species(), city.colour(), dev.primordia.core.civ.rival.RivalTrait.BUILDER,
+                city.dim(), city.x(), city.y(), city.z(), city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(),
+                0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met());
         data.put(city);
         towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 200));
-        dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 0, 100); // a rail: 3 a day
 
         dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, cityId, town.id(), 30, "test");
@@ -695,6 +699,15 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared");
         p.moveTo(helper.absoluteVec(new Vec3(1, 1, 9)));
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.6);
+        // Out of the square, the meter drains, unless a crewed catapult watches it.
+        dev.primordia.neoforge.civ.war.Sieges.catapultWatching(server, cityId);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        var watched = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
+        helper.assertTrue(Math.abs(watched.meter() - 0.6) < 1e-9, "A watching catapult stops the drain: " + watched.meter());
+        dev.primordia.neoforge.civ.war.Sieges.forTestsExpireCatapult(cityId);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
+        helper.assertTrue(watched.meter() < 0.6, "Without it the meter drains");
         dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.6);
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, false);
         var siege = dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).orElseThrow();
