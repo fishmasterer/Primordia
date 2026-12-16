@@ -13,6 +13,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue SCOREBOARD_TEAMS;
     public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
+    public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -25,6 +26,9 @@ public final class PrimordiaConfig {
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
         DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive before dying.")
                 .defineInRange("downedSeconds", 30, 5, 300);
+        WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later),",
+                "never spawned near their own players. 0 turns it off.")
+                .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, 1.0);
         SPEC = b.build();
     }
 
