@@ -612,7 +612,8 @@ public final class TownGameTests {
         // The city stands here as a bare village (no wall, nothing to build), its plaza on the test floor.
         BlockPos centre = helper.absolutePos(new BlockPos(3, 0, 3));
         var city = data.get(cityId).orElseThrow();
-        city = city.grown(1, 4, java.util.List.of(), dev.primordia.core.sim.Stockpile.EMPTY.add(dev.primordia.core.sim.Resource.WEALTH, 100))
+        city = withTrait(city, dev.primordia.core.civ.rival.RivalTrait.BUILDER) // no trait twist: the plain siege
+                .grown(1, 4, java.util.List.of(), dev.primordia.core.sim.Stockpile.EMPTY.add(dev.primordia.core.sim.Resource.WEALTH, 100))
                 .at(centre.getX(), centre.getY(), centre.getZ());
         data.put(city);
         data.setShown(cityId, 0, 0);
@@ -668,12 +669,15 @@ public final class TownGameTests {
         var s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50,
                 "It joins as Occupied at 50");
-        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth + (city.trait() == dev.primordia.core.civ.rival.RivalTrait.HERMIT ? 0 : 20),
-                "A fifth of its wealth (none from a Hermit): " + wealth + " -> " + towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH)
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth + 20,
+                "A fifth of its wealth: " + wealth + " -> " + towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH)
                         + ", city has " + data.get(cityId).map(x -> x.amount(dev.primordia.core.sim.Resource.WEALTH)).orElse(-1L));
         helper.assertTrue(s.noVisitorsUntil() > towns.onlineDays(town.id()), "No visitors for a while");
         helper.assertTrue(!level.getBlockState(banner).is(dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get()), "The banner comes down");
         helper.assertTrue(guards.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The garrison stands down");
+        helper.assertTrue(dev.primordia.neoforge.claim.Claims.relation(server, p.getUUID(),
+                dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(cityId)) == dev.primordia.core.claim.Relation.MEMBER,
+                "The occupier may work the city's land (guard posts)");
 
         cleanUp(helper, tribe);
         helper.succeed();
@@ -691,7 +695,7 @@ public final class TownGameTests {
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
         BlockPos centre = helper.absolutePos(new BlockPos(3, 0, 3));
-        data.put(data.get(cityId).orElseThrow().grown(1, 4, java.util.List.of(), dev.primordia.core.sim.Stockpile.EMPTY)
+        data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).grown(1, 4, java.util.List.of(), dev.primordia.core.sim.Stockpile.EMPTY)
                 .at(centre.getX(), centre.getY(), centre.getZ()));
         data.setShown(cityId, 0, 0);
         BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
@@ -752,6 +756,78 @@ public final class TownGameTests {
         helper.assertBlockPresent(Blocks.DIRT_PATH, tree);
         helper.assertBlockPresent(Blocks.AIR, tree.above(1));
         helper.assertBlockPresent(Blocks.AIR, tree.above(2));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+    static dev.primordia.core.civ.rival.RivalCity withTrait(dev.primordia.core.civ.rival.RivalCity c, dev.primordia.core.civ.rival.RivalTrait trait) {
+        return new dev.primordia.core.civ.rival.RivalCity(c.id(), c.name(), c.species(), c.colour(), trait, c.dim(), c.x(), c.y(), c.z(),
+                c.ringLevel(), c.level(), c.citizens(), c.buildings(), c.stock(), 0, 0, 0, -1, c.wants(), c.speciality(), c.wantsDay(), c.lastDay(), c.met());
+    }
+
+    /** Each trait defends its way: a Merchant hires guards and pays you to leave, a Devout city's second bell, a Martial sally. */
+    @GameTest(template = "floor", batch = "town_siege_traits", timeoutTicks = 200)
+    public static void citiesDefendByTheirTrait(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos centre = helper.absolutePos(new BlockPos(3, 0, 3));
+        BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        java.util.function.BiFunction<Integer, dev.primordia.core.civ.rival.RivalTrait, UUID> besiege = (i, trait) -> {
+            UUID id = ring.get(i);
+            // One city at a time on the test floor: the ones before are moved far off.
+            for (int k = 0; k < i; k++) data.get(ring.get(k)).ifPresent(o -> data.put(o.at(o.x() + 20000, o.y(), o.z())));
+            data.put(withTrait(data.get(id).orElseThrow(), trait).grown(1, 4, List.of(), dev.primordia.core.sim.Stockpile.EMPTY.add(W, 100))
+                    .at(centre.getX(), centre.getY(), centre.getZ()));
+            data.setShown(id, 0, 0);
+            helper.setBlock(new BlockPos(1, 1, 6), dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get().defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared on a " + trait);
+            p.moveTo(centre.getX() + 0.5, centre.getY() + 1, centre.getZ() + 0.5);
+            dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, id, true);
+            dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, id, true);
+            return id;
+        };
+
+        // A Merchant hires 2 guards (20 wealth), and at half meter pays a fifth of its wealth for you to leave.
+        UUID merchant = besiege.apply(0, dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
+        int base = dev.primordia.core.civ.war.SiegeRules.defending(data.get(merchant).orElseThrow().guards(dev.primordia.neoforge.clock.WorldClock.day(server)), 0);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsGarrison(merchant) == base + 2
+                && data.get(merchant).orElseThrow().amount(W) == 80, "Two hired guards, for 20 wealth");
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "No offer before half meter");
+        for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
+        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, merchant, 0.499);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, merchant, true);
+        long wealth = towns.ledger(town.id()).amount(W);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "The pay-off is taken");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) == wealth + 16 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
+                && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "16 wealth, the siege over, the city not won");
+
+        // A Devout city rings its second bell at three quarters: its downed guards rise.
+        UUID devout = besiege.apply(1, dev.primordia.core.civ.rival.RivalTrait.DEVOUT);
+        var guards = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, devout);
+        for (var g : guards) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
+        dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, devout, 0.749);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, devout, true);
+        helper.assertTrue(guards.stream().noneMatch(dev.primordia.neoforge.entity.CreatureEntity::isDowned), "The second bell gets them up");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, devout);
+
+        // A Martial city sallies for the banner: standing by it 5 seconds knocks it down.
+        UUID martial = besiege.apply(2, dev.primordia.core.civ.rival.RivalTrait.MARTIAL);
+        var sally = dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, martial).stream()
+                .filter(g -> g.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(banner)) < 40).limit(2).toList();
+        helper.assertTrue(!sally.isEmpty(), "A sally comes out");
+        sally.get(0).teleportTo(banner.getX() + 1.5, banner.getY(), banner.getZ() + 0.5);
+        for (int i = 0; i < 5 && dev.primordia.neoforge.civ.war.Sieges.on(server, martial).isPresent(); i++)
+            dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, martial, true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, martial).isEmpty(), "The banner is down and the siege over");
+        helper.assertTrue(!level.getBlockState(banner).is(dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get()), "No banner");
+
         cleanUp(helper, tribe);
         helper.succeed();
     }

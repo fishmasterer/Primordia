@@ -294,6 +294,14 @@ public final class RivalCityRules {
      * route delivered in the last {@link #PARTNER_CUT_DAYS} days.
      */
     public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning) {
+        return onlineDay(s, onlineDay, visited, routeRunning, false);
+    }
+
+    /** Guards an Occupied city needs posted on its land to calm it, and what they give a day (win-routes 4.6). */
+    public static final int GUARDS_TO_HOLD = 2, GUARDED = 5;
+
+    /** {@link #onlineDay(CityStanding, long, boolean, boolean)}, with whether {@link #GUARDS_TO_HOLD} guards stand posted there. */
+    public static CityStanding onlineDay(CityStanding s, long onlineDay, boolean visited, boolean routeRunning, boolean guarded) {
         if (onlineDay <= s.lastDecayDay()) return s;
         CityStanding n = s.decayedTo(onlineDay);
         if (s.held().isEmpty()) {
@@ -315,7 +323,9 @@ public final class RivalCityRules {
             default -> {}
         }
         if (visited) delta += VISIT;
-        if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta, delta > 0 ? "your visit" : "unrest", false);
+        if (guarded && h.kind() == HeldKind.OCCUPIED) delta += GUARDED;
+        if (delta != 0) n = n.withLoyalty(s.loyalty() + delta).logged(onlineDay, delta,
+                delta > 0 ? (visited ? "your visit" : "your guards keep order") : "unrest", false);
         if (n.loyalty() < REBEL_BELOW && h.kind() == HeldKind.OCCUPIED) {
             n = n.withHeld(Optional.empty()).withLoyalty(REBEL_STAYS).logged(onlineDay, 0, "it rebelled", false);
         }
