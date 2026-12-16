@@ -33,7 +33,14 @@ public final class TribeWorkData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
 
+    /** Tribes loaded from a save made before starting tools; they get theirs on first use. */
+    private final java.util.Set<UUID> noStartTool = new java.util.HashSet<>();
+
     public TribeWork of(Tribe t) {
+        if (noStartTool.remove(t.id())) {
+            TribeWork old = work.get(t.id());
+            if (old != null) put(new TribeWork(old.tribe(), old.targets(), old.order(), old.huts(), HutKind.startingRole(t.copy().diet())));
+        }
         return work.computeIfAbsent(t.id(), id -> TribeWork.fresh(id, t.copy().diet()));
     }
 
@@ -61,6 +68,7 @@ public final class TribeWorkData extends SavedData {
                 huts.add(ht);
             }
             c.put("Huts", huts);
+            c.putString("StartTool", w.startTool());
             list.add(c);
         }
         tag.put("Work", list);
@@ -82,7 +90,9 @@ public final class TribeWorkData extends SavedData {
                 if (!ht.hasUUID("Order")) continue;
                 HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"))));
             }
-            d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts));
+            d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
+                    c.getString("StartTool")));
+            if (!c.contains("StartTool")) d.noStartTool.add(c.getUUID("Tribe"));
         }
         return d;
     }

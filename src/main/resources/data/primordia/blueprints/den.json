@@ -3,38 +3,53 @@
   "palette": {
     "L": "minecraft:spruce_log[axis=y]",
     "P": "minecraft:oak_planks",
-    "S": "minecraft:oak_slab[type=bottom]",
+    "R": "minecraft:spruce_slab[type=top]",
     "H": "minecraft:hay_block[axis=y]",
+    "F": "minecraft:spruce_fence",
     ".": "minecraft:air"
   },
   "layers": [
     [
-      "LP.PL",
+      " P.P ",
+      "L...L",
       "P...P",
-      "P...P",
-      "P...P",
-      "LPPPL"
+      "L...L",
+      " PPP "
     ],
     [
-      "LP.PL",
-      "P...P",
+      " P.P ",
+      "L...L",
       "P....",
-      "P...P",
-      "LPPPL"
+      "L...L",
+      " PPP "
     ],
     [
-      "LPPPL",
-      "P...P",
-      "P...P",
-      "P...P",
-      "LPPPL"
+      " RRR ",
+      "R...R",
+      "R...R",
+      "R...R",
+      " RRR "
     ],
     [
-      "SSSSS",
-      "SHHHS",
-      "SHHHS",
-      "SHHHS",
-      "SSSSS"
+      "     ",
+      " HHH ",
+      " HHH ",
+      " HHH ",
+      "     "
+    ],
+    [
+      "     ",
+      "     ",
+      "  H  ",
+      "     ",
+      "     "
+    ],
+    [
+      "     ",
+      "     ",
+      "  F  ",
+      "     ",
+      "     "
     ]
   ]
 }

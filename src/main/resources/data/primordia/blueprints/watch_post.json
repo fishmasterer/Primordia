@@ -4,47 +4,60 @@
     "L": "minecraft:spruce_log[axis=y]",
     "P": "minecraft:oak_planks",
     "A": "minecraft:ladder[facing=north]",
-    "F": "minecraft:oak_fence[north=true,south=true]",
-    "E": "minecraft:oak_fence[east=true,west=true]",
     "S": "minecraft:oak_slab[type=bottom]",
+    "F": "minecraft:oak_fence",
     "T": "minecraft:torch",
     ".": "minecraft:air"
   },
   "layers": [
     [
-      "LAL",
-      ".P.",
-      "L.L"
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
     ],
     [
-      "LAL",
-      ".P.",
-      "L.L"
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
     ],
     [
-      "LAL",
-      ".P.",
-      "L.L"
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
     ],
     [
-      "LAL",
-      ".P.",
-      "L.L"
+      "     ",
+      " LAL ",
+      " .P. ",
+      " L.L ",
+      "     "
     ],
     [
-      "L.L",
-      "PPP",
-      "LPL"
+      "SSSSS",
+      "SLALS",
+      "SSPSS",
+      "SLSLS",
+      "SSSSS"
     ],
     [
-      "L.L",
-      "F.F",
-      "LEL"
+      "FFFFF",
+      "F...F",
+      "F...F",
+      "F...F",
+      "FFFFF"
     ],
     [
-      "T.T",
-      "SSS",
-      "SSS"
+      "T...T",
+      ".....",
+      ".....",
+      ".....",
+      "T...T"
     ]
   ]
 }

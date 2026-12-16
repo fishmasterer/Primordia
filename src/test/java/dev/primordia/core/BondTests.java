@@ -52,6 +52,11 @@ public final class BondTests {
         b.setFavourite("minecraft:apple");
         check("favourite", b.fed("minecraft:apple", 0) == Bond.FAVOURITE_GAIN);
         check("other food", b.fed("minecraft:bread", 0) == Bond.FOOD_GAIN);
+        check("a third meal the same day adds no bond (0.16.3)", b.fed("minecraft:bread", 10) == 0 && b.fullToday(10));
+        check("meals count again the next day", b.fed("minecraft:bread", Bond.DAY_TICKS + 5) == Bond.FOOD_GAIN);
+        Bond saved = new Bond();
+        saved.load(b.saveTimes(), "", "");
+        check("the meal count is saved", saved.fed("minecraft:bread", Bond.DAY_TICKS + 6) == Bond.FOOD_GAIN && saved.fullToday(Bond.DAY_TICKS + 6));
         check("herbivore picks plants", Bond.favouriteChoices(Diet.HERBIVORE).contains("minecraft:apple")
                 && !Bond.favouriteChoices(Diet.HERBIVORE).contains("minecraft:beef"));
         check("omnivore picks both", Bond.favouriteChoices(Diet.OMNIVORE).contains("minecraft:beef")

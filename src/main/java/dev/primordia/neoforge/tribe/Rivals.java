@@ -179,15 +179,23 @@ public final class Rivals {
                 RivalRules.size(config, index));
     }
 
-    /** Builds the camp (placeholder: the rival Totem and a barrel food store) once its chunk is loaded. */
+    /**
+     * Builds the camp once its chunk is loaded: the {@code primordia:rival_camp} blueprint (a cleared ground, two thatched
+     * huts, a fire and food stores, like a Spore tribal village) around the rival Totem, turned by the rival's index so
+     * camps don't all face the same way. Without the blueprint, just the Totem and a barrel.
+     */
+    static final String CAMP_BLUEPRINT = "primordia:rival_camp";
+
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
         ServerLevel level = levelOf(server, r.camp().dim());
         if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, r.camp().x(), r.camp().z());
         BlockPos at = new BlockPos(r.camp().x(), y, r.camp().z());
+        var camp = dev.primordia.neoforge.work.Blueprints.get(CAMP_BLUEPRINT);
+        if (camp.isPresent()) dev.primordia.neoforge.work.Building.placeAll(level, camp.get(), at, Math.floorMod(r.id().hashCode(), 4));
         level.setBlockAndUpdate(at, Primordia.RIVAL_TOTEM.get().defaultBlockState());
         BlockPos store = at.east(2);
-        if (level.getBlockState(store).canBeReplaced()) level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
+        if (camp.isEmpty() && level.getBlockState(store).canBeReplaced()) level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
         return r.placedAt(y);
     }
 
