@@ -32,6 +32,7 @@ public final class TownSavedData extends SavedData {
 
     private final Map<UUID, Town> towns = new LinkedHashMap<>();
     private final Map<UUID, TownGoods.Ledger> ledgers = new LinkedHashMap<>();
+    private final Map<UUID, List<dev.primordia.core.civ.TownBuilding.Placed>> buildings = new LinkedHashMap<>();
 
     public static TownSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -56,13 +57,35 @@ public final class TownSavedData extends SavedData {
     }
 
     public void remove(UUID id) {
-        boolean gone = towns.remove(id) != null;
+        boolean gone = towns.remove(id) != null | buildings.remove(id) != null;
         if (ledgers.remove(id) != null || gone) setDirty();
     }
 
     /** The town's goods ledger (empty for a town that has none yet). */
     public TownGoods.Ledger ledger(UUID town) {
         return ledgers.getOrDefault(town, TownGoods.Ledger.EMPTY);
+    }
+
+    /** The town's buildings, planned and finished, in the order they were placed. */
+    public List<dev.primordia.core.civ.TownBuilding.Placed> buildings(UUID town) {
+        return List.copyOf(buildings.getOrDefault(town, List.of()));
+    }
+
+    public void addBuilding(UUID town, dev.primordia.core.civ.TownBuilding.Placed b) {
+        buildings.computeIfAbsent(town, k -> new java.util.ArrayList<>()).add(b);
+        setDirty();
+    }
+
+    /** Replaces the building with the same work order. */
+    public void putBuilding(UUID town, dev.primordia.core.civ.TownBuilding.Placed b) {
+        var list = buildings.get(town);
+        if (list == null) return;
+        for (int i = 0; i < list.size(); i++) if (list.get(i).order().equals(b.order())) { list.set(i, b); setDirty(); }
+    }
+
+    public void removeBuilding(UUID town, UUID order) {
+        var list = buildings.get(town);
+        if (list != null && list.removeIf(b -> b.order().equals(order))) setDirty();
     }
 
     public void putLedger(UUID town, TownGoods.Ledger ledger) {
@@ -78,6 +101,21 @@ public final class TownSavedData extends SavedData {
         ListTag books = new ListTag();
         ledgers.forEach((id, l) -> books.add(writeLedger(id, l)));
         tag.put("Ledgers", books);
+        ListTag built = new ListTag();
+        buildings.forEach((id, placed) -> {
+            for (var b : placed) {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Town", id);
+                c.putString("Kind", b.kind().id);
+                c.putString("Quarter", b.plot().quarter().name());
+                c.putInt("Ex", b.plot().ex());
+                c.putInt("Ez", b.plot().ez());
+                c.putUUID("Order", b.order());
+                c.putBoolean("Done", b.done());
+                built.add(c);
+            }
+        });
+        tag.put("Buildings", built);
         tag.putInt("Version", 2);
         return tag;
     }
@@ -91,6 +129,15 @@ public final class TownSavedData extends SavedData {
         for (Tag t : tag.getList("Ledgers", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
             if (c.hasUUID("Town")) d.ledgers.put(c.getUUID("Town"), readLedger(c));
+        }
+        for (Tag t : tag.getList("Buildings", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            var kind = dev.primordia.core.civ.TownBuilding.byId(c.getString("Kind"));
+            dev.primordia.core.civ.CityPlan.Quarter q;
+            try { q = dev.primordia.core.civ.CityPlan.Quarter.valueOf(c.getString("Quarter")); } catch (IllegalArgumentException e) { continue; }
+            if (kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Order")) continue;
+            d.buildings.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.TownBuilding.Placed(kind.get(),
+                    new dev.primordia.core.civ.CityPlan.Plot(q, c.getInt("Ex"), c.getInt("Ez")), c.getUUID("Order"), c.getBoolean("Done")));
         }
         return d;
     }

@@ -361,6 +361,17 @@ public final class Towns {
                         s.dimension(), s.x(), s.y(), s.z())));
                 openScreen(p, hall);
             }
+            case TownHallActionPayload.BLUEPRINT -> {
+                // One Town Blueprint for the leader; another only if they have none.
+                if (hall.town().isEmpty() || ledBy(p).filter(t -> t.id().equals(hall.town().get())).isEmpty()) return;
+                if (p.getInventory().countItem(TownBuildings.TOWN_BLUEPRINT.get()) > 0) {
+                    p.displayClientMessage(Component.literal("You already carry a Town Blueprint.").withStyle(ChatFormatting.GRAY), true);
+                    return;
+                }
+                net.minecraft.world.item.ItemStack bp = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
+                TownBuildings.planOf(p).ifPresent(plan -> bp.set(TownBuildings.PLAN.get(), plan));
+                if (!p.getInventory().add(bp)) p.drop(bp, false);
+            }
             case TownHallActionPayload.RING -> {
                 if (hall.town().isPresent() && ledBy(p).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
             }

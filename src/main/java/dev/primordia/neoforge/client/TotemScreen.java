@@ -184,7 +184,10 @@ public class TotemScreen extends Screen {
         else if (tab == 3) renderHuts(g, f);
         else renderRivals(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        if (totem.founded() && tab == 3) hutTooltip(g, f, mouseX, mouseY);
+        if (totem.founded() && tab == 3) {
+            hutPreview(g, f, mouseX, mouseY);
+            hutTooltip(g, f, mouseX, mouseY);
+        }
     }
 
     // ---- Found a tribe ----------------------------------------------------------------------------------------
@@ -339,6 +342,35 @@ public class TotemScreen extends Screen {
         }
         String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
         g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
+    }
+
+    /** Turn the player dragged into the hut preview, kept while the screen is open. */
+    private float hutYaw;
+
+    /**
+     * Hovering the top of a hut card (its name, effect and style) shows the finished hut in the picked style, in 3D,
+     * beside the card (Sky: "show a preview of how the actual building will look like first"). It turns slowly.
+     */
+    private void hutPreview(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = Math.max(1, tabs.huts().size()), cw = (f.w() - 24 - (n - 1) * 6) / n;
+        if (my < top || my > top + 62) return;
+        for (int i = 0; i < tabs.huts().size(); i++) {
+            int cx = x + i * (cw + 6);
+            if (mx < cx || mx > cx + cw) continue;
+            var h = tabs.huts().get(i);
+            var kind = java.util.Arrays.stream(dev.primordia.core.tribe.HutKind.values()).filter(k -> k.id().equals(h.hut())).findFirst();
+            if (kind.isEmpty()) return;
+            var bp = dev.primordia.neoforge.work.Blueprints.get(kind.get().style(styleOf(h)).blueprint());
+            if (bp.isEmpty()) return;
+            int pw = 130, ph = 120;
+            int px = cx + cw + 4 + pw > width ? cx - pw - 4 : cx + cw + 4, py = Math.max(4, Math.min(height - ph - 4, my - ph / 2));
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 300);
+            T.card(g, px, py, pw, ph);
+            BlueprintPreview.render(g, bp.get(), px + 4, py + 4, pw - 8, ph - 8, BlueprintPreview.yaw(hutYaw));
+            g.pose().popPose();
+            return;
+        }
     }
 
     /** Hovering a hut card's food and stores lines lists every material of the picked style: in stores / needed. */

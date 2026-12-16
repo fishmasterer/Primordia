@@ -203,4 +203,40 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_blueprint")
+    public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Plotsby").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos hallAt = helper.absolutePos(HALL);
+        BlockPos ground = hallAt.offset(7, 0, 7);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground).isEmpty(), "Empty stockpile: refused");
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 31, 0));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, hallAt.offset(5, 0, 7)).isEmpty(), "A street is not a plot");
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground);
+        helper.assertTrue(order.isPresent(), "A house on the first plot is planned");
+        helper.assertTrue(order.get().free() && order.get().blueprint().equals("primordia:town_house"), "A free order for the town house");
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 1, "30 materials were paid");
+        var placed = data.buildings(tribe.id());
+        helper.assertTrue(placed.size() == 1 && placed.get(0).plot().ex() == 0 && placed.get(0).plot().ez() == 0, "The plot is recorded");
+        BlockPos o = new BlockPos(order.get().x(), order.get().y(), order.get().z());
+        helper.assertTrue(o.equals(hallAt.offset(8, 0, 8)), "The house stands on the plot's centre");
+
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground.offset(1, 0, 1)).isEmpty(), "The plot is taken");
+        var round = TownSavedData.get(p.server).buildings(tribe.id());
+        helper.assertTrue(round.size() == 1 && !round.get(0).done(), "Still one building, not done");
+
+        order.get().cancel();
+        dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        helper.assertTrue(data.buildings(tribe.id()).isEmpty(), "A cancelled order frees the plot");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }
