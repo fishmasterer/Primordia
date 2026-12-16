@@ -1,0 +1,175 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.progress.DnaRewards;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.stage.StageRules;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.entity.NestBlockEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.TotemBlock;
+import dev.primordia.neoforge.tribe.TotemBlockEntity;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.Optional;
+
+/** Founding a tribe at a Totem, its first kin and its food (Tribe stage, part 1). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TribeGameTests {
+    private TribeGameTests() {}
+
+    private static final BlockPos NEST = new BlockPos(1, 1, 1), TOTEM = new BlockPos(4, 1, 4);
+
+    /** A hatched player with a Nest of their own. {@code ready}: level 5, apex dealt, the creature stage finished. */
+    private static ServerPlayer player(GameTestHelper helper, boolean ready) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        NestBlock.hatch(p);
+        helper.setBlock(NEST, Primordia.NEST.get());
+        ((NestBlockEntity) helper.getBlockEntity(NEST)).claim(p);
+        if (ready) {
+            EvolutionData d = Evolution.get(p).addDna(DnaRewards.nextLevelDna(DnaRewards.MAX_LEVEL - 1));
+            Evolution.set(p, d.withGoals(d.goals().withApexDealt()).withDna(TribeRules.FOUNDING_DNA + 10));
+            Stages.checkCreatureGoal(p);
+        }
+        return p;
+    }
+
+    /** An uncarved Totem raised by {@code p}, as placing the item leaves it. */
+    private static TotemBlockEntity totem(GameTestHelper helper, ServerPlayer p) {
+        helper.setBlock(TOTEM, Primordia.TOTEM.get().defaultBlockState());
+        helper.setBlock(TOTEM.above(), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
+        TotemBlockEntity t = (TotemBlockEntity) helper.getBlockEntity(TOTEM);
+        t.setPlacer(p.getUUID());
+        return t;
+    }
+
+    // Founding refuses land that would cover another player's Nest, so the tests that found run in batches of their own.
+
+    /** Hands any Nest left within the 5x5-chunk land by earlier tests to {@code p}, so founding isn't refused for it. */
+    private static void ownNestsAround(GameTestHelper helper, ServerPlayer p) {
+        BlockPos at = helper.absolutePos(TOTEM);
+        var lo = new net.minecraft.world.level.ChunkPos(at.offset(-40, 0, -40));
+        var hi = new net.minecraft.world.level.ChunkPos(at.offset(40, 0, 40));
+        for (int x = lo.x; x <= hi.x; x++) for (int z = lo.z; z <= hi.z; z++) {
+            if (!helper.getLevel().hasChunk(x, z)) continue;
+            for (var be : helper.getLevel().getChunk(x, z).getBlockEntities().values())
+                if (be instanceof NestBlockEntity n && !n.isOwner(p)) n.claim(p);
+        }
+    }
+
+    /** Tribes and their land outlive a test, so each test cleans up after itself. */
+    private static void cleanUp(GameTestHelper helper, Tribe t) {
+        var server = helper.getLevel().getServer();
+        Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
+        TribeSavedData.get(server).remove(t.id());
+    }
+
+    @GameTest(template = "floor", batch = "tribe_found", timeoutTicks = 200)
+    public static void foundingATribe(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        NestBlockEntity nest = (NestBlockEntity) helper.getBlockEntity(NEST);
+        nest.addFood(50);
+        CreatureEntity pet = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.tame(p);
+        helper.assertTrue(Stages.readyToEnter(p) && Stages.current(p).equals(Stage.CREATURE), "Ready, but still a creature");
+        TotemBlockEntity t = totem(helper, p);
+        int dna = Evolution.get(p).dna();
+        ownNestsAround(helper, p); // other tests' Nests can be left nearby
+
+        helper.assertTrue(Tribes.foundingRefusal(p, t).isEmpty(), "Every rule met: " + Tribes.foundingRefusal(p, t));
+        Optional<Tribe> founded = Tribes.found(p, t, "Test Tribe");
+        helper.assertTrue(founded.isPresent(), "Founded");
+        Tribe tribe = founded.get();
+        helper.assertTrue(Evolution.get(p).dna() == dna - TribeRules.FOUNDING_DNA, "300 DNA taken");
+        helper.assertTrue(Stages.current(p).equals(Stage.TRIBE) && Tribes.leadsTribe(p), "Now a chief in the tribe stage");
+        helper.assertFalse(Stages.allows(p, StageRules.Feature.NEST_RAIDS), "Tribe raids replace Nest raids");
+        helper.assertTrue(Stages.allows(p, StageRules.Feature.PACK) && Stages.allows(p, StageRules.Feature.TRIBE_CHIEF), "Keeps the pack, leads the tribe");
+        helper.assertTrue(helper.getBlockState(TOTEM).getValue(TotemBlock.CARVED) && helper.getBlockState(TOTEM.above()).getValue(TotemBlock.CARVED), "Totem carved");
+        helper.assertTrue(tribe.has(pet.getUUID()) && pet.groupOwner().isPresent(), "The pack joined as companions");
+        helper.assertTrue(tribe.food() == 50 && nest.food() == 0, "The Nest's food moved to the Totem: " + tribe.food());
+        helper.assertTrue(Claims.ownerAt(p.server, helper.getLevel().dimension(), helper.absolutePos(TOTEM))
+                .filter(new Claimant(Claimant.SETTLEMENT, tribe.id())::equals).isPresent(), "The tribe claims its land");
+        helper.assertTrue(pet.isOwnedBy(p), "The chief still leads the companion");
+
+        // The first free kin: make the timer due and let the tribe check it.
+        var data = TribeSavedData.get(p.server);
+        Tribe due = data.get(tribe.id()).orElseThrow();
+        data.put(new Tribe(due.id(), due.chief(), due.name(), due.totem(), due.copy(), due.food(), due.members(), due.dens(), due.larders(),
+                due.finishedHuts(), due.freeHatched(), helper.getLevel().getGameTime(), due.starvingDays(), due.foundedDay(), due.joinCounter()));
+        helper.runAfterDelay(40, () -> {
+            Tribe now = data.get(tribe.id()).orElseThrow();
+            helper.assertTrue(now.kinCount() == 1 && now.freeHatched() == 1, "One free kin hatched: " + now.kinCount());
+            var kinId = now.members().stream().filter(m -> m.kin()).findFirst().orElseThrow().id();
+            helper.assertTrue(helper.getLevel().getEntity(kinId) instanceof CreatureEntity kin && kin.groupOwner().isPresent() && kin.isOwnedBy(p),
+                    "The kin belongs to the tribe and answers its chief");
+            helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 1_000) == TribeRules.BASE_FOOD_CAP - 50, "Food fills to the cap");
+            cleanUp(helper, now);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tribe")
+    public static void foundingNeedsTheGate(GameTestHelper helper) {
+        ServerPlayer p = player(helper, false);
+        Evolution.set(p, Evolution.get(p).withDna(1_000));
+        TotemBlockEntity t = totem(helper, p);
+        helper.assertTrue(Tribes.found(p, t, null).isEmpty(), "Refused before the creature stage is done");
+        helper.assertTrue(Evolution.get(p).dna() == 1_000 && !Tribes.leadsTribe(p), "Nothing taken");
+        helper.assertFalse(helper.getBlockState(TOTEM).getValue(TotemBlock.CARVED), "Still uncarved");
+        helper.assertTrue(Stages.current(p).equals(Stage.CREATURE), "Still a creature");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe")
+    public static void foundingNeedsDna(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        Evolution.set(p, Evolution.get(p).withDna(TribeRules.FOUNDING_DNA - 1));
+        TotemBlockEntity t = totem(helper, p);
+        helper.assertTrue(Tribes.found(p, t, null).isEmpty() && !Tribes.leadsTribe(p), "Refused without 300 DNA");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tribe_dusk", timeoutTicks = 100)
+    public static void tribesEatAtDusk(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        helper.assertTrue(Tribes.foundingRefusal(p, t).isEmpty(), "Every rule met: " + Tribes.foundingRefusal(p, t));
+        Tribe tribe = Tribes.found(p, t, null).orElseThrow();
+        var server = p.server;
+        Tribes.storeFood(server, tribe.id(), 100);
+        CreatureEntity a = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        a.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        var data = TribeSavedData.get(server);
+        data.put(data.get(tribe.id()).orElseThrow().join(a.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS));
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.WorldClockEvent.NightFell(server, 1));
+        Tribe after = data.get(tribe.id()).orElseThrow();
+        helper.assertTrue(after.food() == 100 - TribeRules.UPKEEP_PER_MEMBER, "One member ate 6 at dusk: " + after.food());
+        cleanUp(helper, after);
+        helper.succeed();
+    }
+}
