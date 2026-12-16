@@ -129,6 +129,20 @@ public final class Primordia {
     public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
             dev.primordia.neoforge.team.KinshipCharmItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
+    /** What a creature egg will hatch into. */
+    public static final DeferredHolder<net.minecraft.core.component.DataComponentType<?>, net.minecraft.core.component.DataComponentType<dev.primordia.neoforge.breeding.EggData>> EGG_DATA =
+            COMPONENTS.registerComponentType("egg", b -> b.persistent(dev.primordia.neoforge.breeding.EggData.CODEC)
+                    .networkSynchronized(dev.primordia.neoforge.breeding.EggData.STREAM));
+    public static final DeferredBlock<dev.primordia.neoforge.breeding.EggBlock> CREATURE_EGG = BLOCKS.register("creature_egg",
+            () -> new dev.primordia.neoforge.breeding.EggBlock(BlockBehaviour.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.SAND).strength(0.5f).sound(SoundType.METAL)
+                    .noOcclusion()));
+    public static final DeferredItem<dev.primordia.neoforge.breeding.CreatureEggItem> CREATURE_EGG_ITEM = ITEMS.registerItem("creature_egg",
+            dev.primordia.neoforge.breeding.CreatureEggItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.breeding.EggBlockEntity>> EGG_ENTITY =
+            BLOCK_ENTITIES.register("creature_egg", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
+                    .of(dev.primordia.neoforge.breeding.EggBlockEntity::new, CREATURE_EGG.get()).build(null));
+
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
             LOOT_MODIFIERS.register("part_samples", () -> PartSampleLootModifier.CODEC);

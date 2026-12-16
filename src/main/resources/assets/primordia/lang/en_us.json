@@ -277,5 +277,8 @@
  "entity.primordia.spit": "Spit",
  "entity.primordia.micro_swimmer": "Micro-swimmer",
  "primordia.ui.editor.title_swim": "Swim Editor",
- "block.primordia.herd_nest": "Wild Herd Nest"
+ "block.primordia.herd_nest": "Wild Herd Nest",
+
+ "block.primordia.creature_egg": "Creature Egg",
+ "item.primordia.creature_egg": "Creature Egg"
 }

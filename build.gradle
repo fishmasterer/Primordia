@@ -172,3 +172,11 @@ tasks.register('wildSheet', JavaExec) {
     mainClass = 'dev.primordia.core.WildSheet'
     args = [project.findProperty('out') ?: "${buildDir}/wild.png", project.findProperty('seed') ?: '20261216']
 }
+
+tasks.register('breedingTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free breeding, egg and growth tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BreedingTests'
+}
+tasks.named('check') { dependsOn 'breedingTests' }
