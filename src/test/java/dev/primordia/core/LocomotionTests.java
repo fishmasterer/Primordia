@@ -34,10 +34,10 @@ final class LocomotionTests {
         return y;
     }
 
-    /** The club's 6x5x5 px mass. */
+    /** The club's 7x6x7 px mass. */
     static Vec3 club(List<OrientedBox> bs) {
         double px = 1 / 16.0;
-        return bs.stream().filter(b -> Math.abs(b.hx() - 3 * px) < 1e-6 && Math.abs(b.hy() - 2.5 * px) < 1e-6 && Math.abs(b.hz() - 2.5 * px) < 1e-6)
+        return bs.stream().filter(b -> Math.abs(b.hx() - 3.5 * px) < 1e-6 && Math.abs(b.hy() - 3 * px) < 1e-6 && Math.abs(b.hz() - 3.5 * px) < 1e-6)
                 .findFirst().orElseThrow().center();
     }
 

@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/torso_ruff",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 30,
+ "reach": 0.35,
+ "stats": {
+  "health": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_snowy"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

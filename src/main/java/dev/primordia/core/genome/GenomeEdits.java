@@ -5,6 +5,7 @@ import dev.primordia.core.part.PartDefinition;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** Pure edit operations the creature editor applies to its draft genome. Each returns a new genome. */
 public final class GenomeEdits {
@@ -13,9 +14,50 @@ public final class GenomeEdits {
     public static final double MIN_LENGTH = 0.6, MAX_LENGTH = 2.6;
     public static final double MIN_RADIUS = 0.15, MAX_RADIUS = 0.6;
 
+    /**
+     * Where each redesigned head, back, tail, body-form and eye part sits when first added: {seg, angle, mirror (1 or 0),
+     * roll}. The part art was drawn for these spots (tools/art/redesign); ram horns need their roll to stand upright.
+     */
+    private static final Map<String, double[]> HOME = Map.ofEntries(
+            Map.entry("detail_horns", new double[]{0.9, 38, 1, 0}),
+            Map.entry("horns_ram", new double[]{0.87, 80, 1, -80}),
+            Map.entry("detail_antlers", new double[]{0.9, 36, 1, 0}),
+            Map.entry("horn_single", new double[]{0.98, 0, 0, 0}),
+            Map.entry("ears_pointed", new double[]{0.88, 42, 1, 0}),
+            Map.entry("ears_round", new double[]{0.88, 48, 1, 0}),
+            Map.entry("ears_long", new double[]{0.88, 40, 1, 0}),
+            Map.entry("ear_plates", new double[]{0.87, 44, 1, 0}),
+            Map.entry("antennae", new double[]{0.93, 30, 1, 0}),
+            Map.entry("detail_frill", new double[]{0.84, 0, 0, 0}),
+            Map.entry("detail_crest", new double[]{0.92, 0, 0, 0}),
+            Map.entry("brow_ridges", new double[]{0.97, 0, 0, 0}),
+            Map.entry("cheek_spines", new double[]{0.88, 100, 1, 0}),
+            Map.entry("chin_barbels", new double[]{0.9, 180, 0, 0}),
+            Map.entry("spikes_back", new double[]{0.5, 0, 0, 0}),
+            Map.entry("detail_quills", new double[]{0.6, 0, 0, 0}),
+            Map.entry("body_plates", new double[]{0.5, 0, 0, 0}),
+            Map.entry("back_ridge", new double[]{0.5, 34, 1, 0}),
+            Map.entry("shoulder_spurs", new double[]{0.66, 68, 1, 0}),
+            Map.entry("tail_fins", new double[]{0, 0, 0, 0}),
+            Map.entry("tail_blade", new double[]{0, 0, 0, 0}),
+            Map.entry("detail_tail_club", new double[]{0, 0, 0, 0}),
+            Map.entry("head_cowl", new double[]{0.93, 0, 0, 0}),
+            Map.entry("head_dome", new double[]{0.92, 0, 0, 0}),
+            Map.entry("head_jowls", new double[]{0.9, 115, 1, 0}),
+            Map.entry("head_casque", new double[]{0.93, 0, 0, 0}),
+            Map.entry("torso_keel", new double[]{0.62, 180, 0, 0}),
+            Map.entry("torso_hump", new double[]{0.64, 0, 0, 0}),
+            Map.entry("torso_shell", new double[]{0.48, 0, 0, 0}),
+            Map.entry("torso_segments", new double[]{0.3, 0, 0, 0}),
+            Map.entry("torso_ruff", new double[]{0.74, 0, 0, 0}),
+            Map.entry("torso_belly", new double[]{0.45, 180, 0, 0}));
+
     /** Where a freshly added part goes, by slot: legs mirrored at the sides, mouth at the head, and so on. */
     public static PartPlacement defaultPlacement(PartDefinition def, Genome g) {
         String id = def.id();
+        double[] home = HOME.get(id.substring(id.indexOf(':') + 1));
+        if (home != null) return new PartPlacement(id, home[0], home[1], Vec3.ZERO, 1.0, home[2] > 0,
+                home[3] == 0 ? PartShape.DEFAULT : PartShape.DEFAULT.withRoll(home[3]));
         return switch (def.slot().kind()) {
             case LEG -> new PartPlacement(id, freeLegSpot(g), 90, Vec3.ZERO, 1.0, true);
             case MOUTH -> new PartPlacement(id, 1.0, 0, Vec3.ZERO, 1.0, false);
@@ -89,7 +131,7 @@ public final class GenomeEdits {
         double k = current <= 0 ? 1 : r / current;
         List<SpineSegment> segs = g.segments().stream()
                 .map(s -> new SpineSegment(s.t(), s.radius() * k, s.pitchDeg())).toList();
-        return new Genome(g.format(), g.id(), g.name(), g.author(), segs, len, g.parts(), g.paint(), g.generation(), g.dnaSpent());
+        return new Genome(g.format(), g.id(), g.name(), g.author(), segs, len, g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
     /** Spine length after dragging an end: {@code factor} times the current length, within limits. */
@@ -111,7 +153,7 @@ public final class GenomeEdits {
             double k = i == nearest ? factor : Math.abs(i - nearest) == 1 ? 1 + (factor - 1) * 0.35 : 1;
             segs.add(new SpineSegment(s.t(), clamp(s.radius() * k, MIN_RADIUS, MAX_RADIUS), s.pitchDeg()));
         }
-        return new Genome(g.format(), g.id(), g.name(), g.author(), segs, g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent());
+        return new Genome(g.format(), g.id(), g.name(), g.author(), segs, g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
     // ---- vertebrae: the spine's control points ----------------------------------------------------------
@@ -194,14 +236,14 @@ public final class GenomeEdits {
     }
 
     public static Genome withPaint(Genome g, Paint paint) {
-        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent());
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), paint, g.generation(), g.dnaSpent(), g.build());
     }
 
     public static Genome withName(Genome g, String name) {
         String n = name == null ? "" : name.strip();
         if (n.isEmpty()) n = g.name();
         if (n.length() > 24) n = n.substring(0, 24);
-        return new Genome(g.format(), g.id(), n, g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent());
+        return new Genome(g.format(), g.id(), n, g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }

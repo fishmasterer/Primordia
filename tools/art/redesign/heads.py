@@ -104,6 +104,7 @@ def mouth_fangs():
               lambda j, n: horn(), sign=-1)
         p.box("jaw", [s * 1.5 - 0.5, -0.5, -10], [1, 2, 1], horn())
     p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.3, [-42, 0, 0]), (0.42, [-42, 0, 0]), (0.5, [3, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]})
+    p.clip("idle", 0.9, {"jaw": [(0, [0, 0, 0]), (0.2, [-26, 0, 0]), (0.27, [2, 0, 0]), (0.34, [0, 0, 0]), (0.5, [-12, 0, 0]), (0.56, [1, 0, 0]), (0.62, [0, 0, 0]), (0.9, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.4, "mouths", view="mouth", diet="CARNIVORE")
 
 
@@ -121,6 +122,7 @@ def mouth_crusher():
         p.box("jaw", [s * 3.5 - 1, 0, -5], [2, 3, 1], horn())                  # corner tusk
         p.box("jaw", [s * 1.2 - 0.5, 0, -5], [1, 2, 1], horn())
     p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.32, [-30, 0, 0]), (0.44, [-30, 0, 0]), (0.5, [4, 0, 0]), (0.6, [0, 0, 0]), (1, [0, 0, 0])]})
+    p.clip("idle", 1.6, {"jaw": [(0, [0, 0, 0]), (0.2, [-6, 5, 0]), (0.45, [-4, -5, 0]), (0.7, [-6, 5, 0]), (0.95, [-4, -5, 0]), (1.2, [-3, 3, 0]), (1.4, [0, 0, 0]), (1.6, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.3, "mouths", view="mouth", diet="CARNIVORE")
 
 
@@ -145,6 +147,7 @@ def mouth_beak():
     p.box("jaw", [-2, -2, -5], [4, 2, 6], sh(DETAIL, lambda f, x, y, fw, fh: fix(MOUTH) if f == "up" else None))
     p.box("jaw", [-1, -1.5, -7], [2, 1, 3], horn())
     p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.3, [-32, 0, 0]), (0.45, [-32, 0, 0]), (0.52, [2, 0, 0]), (0.6, [0, 0, 0]), (1, [0, 0, 0])]})
+    p.clip("idle", 0.6, {"jaw": [(0, [0, 0, 0]), (0.08, [-14, 0, 0]), (0.14, [0, 0, 0]), (0.24, [-14, 0, 0]), (0.3, [0, 0, 0]), (0.6, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.35, "mouths", view="mouth", diet="HERBIVORE")
 
 
@@ -162,6 +165,7 @@ def mouth_filter():
         chain(p, f"feeler{s}_", "socket", (s * 5, 0.5, -3), [(3, 1, 1, [-15, 0, s * 18]), (3, 1, 1, [30, 0, 0])],
               lambda j, n: sh(DETAIL), sign=-1)
     p.clip("idle", 2.0, {"jaw": [(0, [0, 0, 0]), (0.5, [-14, 0, 0]), (1.0, [-14, 0, 0]), (1.5, [0, 0, 0]), (2.0, [0, 0, 0])]})
+    p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.35, [-26, 0, 0]), (0.5, [-26, 0, 0]), (0.62, [2, 0, 0]), (0.75, [0, 0, 0]), (1.0, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.3, "mouths", view="mouth", diet="HERBIVORE")
 
 
@@ -180,6 +184,7 @@ def mouth_tusks():
               lambda j, n: hornmid() if j == 0 else horn())
         p.box("socket", [s * 2.5 - 0.5, -1.5, -6], [1, 2, 1], horn())
     p.clip("bite", 1.0, {"jaw": [(0, [0, 0, 0]), (0.3, [-24, 0, 0]), (0.44, [-24, 0, 0]), (0.5, [3, 0, 0]), (0.58, [0, 0, 0]), (1, [0, 0, 0])]})
+    p.clip("idle", 1.2, {"jaw": [(0, [0, 0, 0]), (0.2, [-8, 0, 0]), (0.4, [4, 0, 0]), (0.6, [-8, 0, 0]), (0.8, [4, 0, 0]), (1.0, [0, 0, 0]), (1.2, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.4, "mouths", view="mouth", diet="OMNIVORE")
 
 
@@ -200,6 +205,7 @@ def mouth_spitter():
     p.box("sac", [-2.5, -5, -2.5], [5, 3, 4], sh(ACCENT, lambda f, x, y, fw, fh: grey(HI, DETAIL) if (x * 3 + y * 5) % 7 == 0 else None))
     p.clip("bite", 1.0, {"spout": [(0, [0, 0, 0]), (0.25, [8, 0, 0]), (0.4, [-14, 0, 0]), (0.6, [0, 0, 0]), (1, [0, 0, 0])],
                          "sac": [(0, [0, 0, 0]), (0.25, [-12, 0, 0]), (0.4, [10, 0, 0]), (0.6, [0, 0, 0]), (1, [0, 0, 0])]})
+    p.clip("idle", 2.0, {"sac": [(0, [0, 0, 0]), (0.6, [-8, 0, 0]), (1.0, [-8, 0, 0]), (1.6, [0, 0, 0]), (2.0, [0, 0, 0])]})  # kept from the old part
     finish(p, "MOUTH", 0.35, "mouths", view="mouth", diet="OMNIVORE")
 
 

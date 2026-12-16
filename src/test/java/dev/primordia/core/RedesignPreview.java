@@ -75,7 +75,7 @@ public final class RedesignPreview {
     static void load(Path dir, Path existing) throws IOException {
         Map<String, PartDefinition> defs = new HashMap<>();
         Map<String, PartArt> arts = new HashMap<>();
-        for (String line : Files.readAllLines(dir.resolve("manifest.tsv"))) {
+        for (String line : Files.readAllLines(Files.exists(dir.resolve("manifest.tsv")) ? dir.resolve("manifest.tsv") : Path.of("build/redesign/manifest.tsv"))) {
             if (line.isBlank() || line.startsWith("#")) continue;
             String[] f = line.split("\t");
             Entry e = new Entry(f[0], slot(f[1]), Double.parseDouble(f[2]), Diet.valueOf(f[3]), f[4], Double.parseDouble(f[5]),
@@ -151,7 +151,7 @@ public final class RedesignPreview {
     static Genome mannequin(Entry e, Paint paint) {
         List<PartPlacement> list = new ArrayList<>();
         boolean leg = e.slot.is(PartSlot.LEG), mouth = e.slot.is(PartSlot.MOUTH);
-        String legId = leg ? e.id : "leg_runner";
+        String legId = leg ? e.id : "leg_fast";
         list.add(p(legId, 0.26, 90, true));
         list.add(p(legId, 0.66, 90, true));
         list.add(p(mouth ? e.id : "mouth_basic", 1.0, 0, false));
@@ -223,7 +223,7 @@ public final class RedesignPreview {
 
     // ------------------------------------------------------------------------------------------ sample creatures
 
-    record Sample(String file, String name, String blurb, Genome genome, double dist, double height, boolean flies, CreatureLook.Build build) {}
+    record Sample(String file, String name, String blurb, Genome genome, double dist, double height, boolean flies, dev.primordia.core.genome.BodyBuild build) {}
 
     static Genome genome(String name, double length, List<SpineSegment> spine, Paint paint, List<PartPlacement> list) {
         return new Genome(Genome.CURRENT_FORMAT, new UUID(name.hashCode(), 11), name, new UUID(3, 4), spine, length, list, paint, 1, 0);
@@ -236,9 +236,9 @@ public final class RedesignPreview {
                 genome("Night glider", 2.3, List.of(new SpineSegment(0, 0.09, 8), new SpineSegment(0.25, 0.2, -4), new SpineSegment(0.55, 0.31, 0),
                                 new SpineSegment(0.78, 0.17, 40), new SpineSegment(0.9, 0.2, 6), new SpineSegment(1, 0.1, -6)),
                         new Paint(0x2A2E38, 0x475674, 0x7FC8A9, "solid"), List.of(
-                                p("leg_runner", 0.27, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)), p("leg_runner", 0.63, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)),
+                                p("leg_fast", 0.27, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)), p("leg_fast", 0.63, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)),
                                 p("mouth_fangs", 1.0, 0, false),
-                                p("eyes_slit", 0.95, 15, true),
+                                p("eyes_basic", 0.92, 40, true),
                                 p("head_cowl", 0.93, 0, false),
                                 p("ear_plates", 0.86, 42, true),
                                 p("cheek_spines", 0.88, 100, true),
@@ -247,7 +247,7 @@ public final class RedesignPreview {
                                 p("spikes_back", 0.5, 0, false),
                                 p("spikes_back", 0.24, 0, false, 0.75, PartShape.DEFAULT),
                                 p("shoulder_spurs", 0.66, 62, true),
-                                p("tail_fins", 0.0, 0, false))), 7.4, 1.05, true, new CreatureLook.Build(0.72, 1.25, 0.8)));
+                                p("tail_fins", 0.0, 0, false))), 7.4, 1.05, true, new dev.primordia.core.genome.BodyBuild(0.72, 1.25, 0.8)));
         // 2. Massive and short: a barrel body under a shell and a shoulder hump, a huge wide head with jowls and small eyes.
         out.add(new Sample("sample-2-ridgeback", "Ridgeback", "armoured horned grazer",
                 genome("Ridgeback", 2.0, List.of(new SpineSegment(0, 0.2, -4), new SpineSegment(0.28, 0.5, -4), new SpineSegment(0.58, 0.6, 0),
@@ -255,7 +255,7 @@ public final class RedesignPreview {
                         new Paint(0x6B5B45, 0xC2B089, 0x7A3324, "solid"), List.of(
                                 p("leg_armored", 0.26, 90, true), p("leg_armored", 0.66, 90, true),
                                 p("mouth_beak", 1.0, 0, false, 1.25, PartShape.DEFAULT),
-                                p("eyes_hooded", 0.95, 30, true, 0.75, PartShape.DEFAULT),
+                                p("eyes_basic", 0.92, 40, true),
                                 p("brow_ridges", 0.97, 0, false, 1, shape(1, 1.5, 0, 0, 0, 0)),
                                 p("head_jowls", 0.9, 115, true, 1.25, PartShape.DEFAULT),
                                 p("horns_ram", 0.87, 80, true, 1.25, shape(1, 1, 0, 0, 0, ENTRIES.get("horns_ram").roll)),
@@ -265,7 +265,7 @@ public final class RedesignPreview {
                                 p("torso_shell", 0.4, 0, false, 1.25, PartShape.DEFAULT),
                                 p("torso_belly", 0.45, 180, false, 1.25, PartShape.DEFAULT),
                                 p("shoulder_spurs", 0.68, 75, true),
-                                p("detail_tail_club", 0.0, 0, false, 1.25, PartShape.DEFAULT))), 7.4, 1.05, false, new CreatureLook.Build(1.3, 1.0, 1.1)));
+                                p("detail_tail_club", 0.0, 0, false, 1.25, PartShape.DEFAULT))), 7.4, 1.05, false, new dev.primordia.core.genome.BodyBuild(1.3, 1.0, 1.1)));
         // 3. Low behind, upright in front: a ringed hindbody on six legs, a reared chest with scythe arms, a small swept head.
         out.add(new Sample("sample-3-scythe-stalker", "Scythe stalker", "six-legged ambusher",
                 genome("Scythe stalker", 2.4, List.of(new SpineSegment(0, 0.08, 6), new SpineSegment(0.2, 0.25, 0), new SpineSegment(0.42, 0.28, 0),
@@ -275,13 +275,13 @@ public final class RedesignPreview {
                                 p("leg_insect", 0.16, 90, true), p("leg_insect", 0.34, 90, true), p("leg_insect", 0.52, 90, true),
                                 p("arm_scythe", 0.74, 105, true, 1.2, PartShape.DEFAULT),
                                 p("mouth_mandibles", 1.0, 0, false),
-                                p("eyes_cluster", 0.95, 5, true),
+                                p("eyes_basic", 0.92, 40, true),
                                 p("head_casque", 0.93, 0, false),
                                 p("antennae", 0.95, 40, true),
                                 p("cheek_spines", 0.88, 100, true),
                                 p("torso_segments", 0.3, 0, false),
                                 p("detail_quills", 0.62, 0, false, 1.25, PartShape.DEFAULT),
-                                p("tail_blade", 0.0, 0, false))), 7.4, 1.1, false, new CreatureLook.Build(0.6, 1.0, 0.8)));
+                                p("tail_blade", 0.0, 0, false))), 7.4, 1.1, false, new dev.primordia.core.genome.BodyBuild(0.6, 1.0, 0.8)));
         return out;
     }
 
@@ -297,13 +297,12 @@ public final class RedesignPreview {
                 s.flies ? new CreatureRig.Motion(0, 1.07, 0, 0, 1, 1, 0, 0, 0, 1) : new CreatureRig.Motion(0, 3.0, 0, 0)};
         String[] views = {"standing", "walking, from the side", s.flies ? "wings spread" : "from behind"};
         int boxes = 0;
-        CreatureLook.form = s.build;
+        Genome built = s.genome.withBuild(s.build);
         for (int i = 0; i < 3; i++) {
             r.clear(0x9CC7F0, 0xD7E8F7, cams[i]);
             bigGround(r, cams[i]);
-            boxes = Math.max(boxes, draw(r, cams[i], s.genome, motions[i], 0, 1.0));
+            boxes = Math.max(boxes, draw(r, cams[i], built, motions[i], 0, 1.0));
         }
-        CreatureLook.form = CreatureLook.Build.DEFAULT;
         int placed = s.genome.parts().size();
         BufferedImage bi = new BufferedImage(r.w, r.h + top, BufferedImage.TYPE_INT_RGB);
         var gfx = bi.createGraphics();
@@ -328,7 +327,7 @@ public final class RedesignPreview {
     }
 
     public static void main(String[] args) throws IOException {
-        Path dir = Path.of(args.length > 0 ? args[0] : "build/redesign/parts");
+        Path dir = Path.of(args.length > 0 ? args[0] : "src/main/resources/assets/primordia/parts");
         File out = new File(args.length > 1 ? args[1] : "build/redesign/renders");
         String only = args.length > 2 ? args[2] : "";
         out.mkdirs();

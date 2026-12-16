@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/torso_keel",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 3,
+ "cost": 25,
+ "reach": 0.3,
+ "stats": {
+  "speed": 0.01
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_ocean"
+ }
+}

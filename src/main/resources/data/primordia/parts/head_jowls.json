@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/head_jowls",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 3,
+ "cost": 20,
+ "reach": 0.25,
+ "stats": {
+  "health": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_floral"
+ }
+}

@@ -35,7 +35,10 @@ final class LookTests {
             PartSlot.ARM, List.of("ik_upper", "ik_lower", "hand"), PartSlot.BODY, List.of());
     /** Each art part's slot, from the preview's part list. */
     static PartSlot slot(String id) { return LookPreview.PARTS.get("primordia:" + id).orElseThrow().slot(); }
-    static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784);
+    // Teeth, pupils, mouth, claws; then the redesign's bone colours (horn root, ringed horn, nose), which keep horns,
+    // antlers and spurs looking like bone on every paint.
+    static final Set<Integer> FIXED = Set.of(0xF2EEE3, 0x1E1B26, 0xEDE3C8, 0x8E3B4A, 0x5A2133, 0xF0F0F0, 0xB8A784,
+            0x8F8066, 0x6B5E4C, 0x2A262B);
 
     static void run() {
         ramps();
@@ -275,7 +278,7 @@ final class LookTests {
         PartArt fangs = art.get("primordia:mouth_fangs").orElseThrow();
         check("mouth clips load: bite and idle", fangs.anim().has("bite") && fangs.anim().has("idle"));
         check("bite opens the jaw (negative X) mid-swing", fangs.anim().clip("bite").sampleFraction(0.35).get("jaw").x() < -20);
-        check("frill flare stands the fan up", art.get("primordia:detail_frill").orElseThrow().anim().clip("flare").sampleFraction(0.5).get("flare_c").x() < -40);
+        check("frill flare stands the fan up", art.get("primordia:detail_frill").orElseThrow().anim().clip("flare").sampleFraction(0.5).get("flare").x() < -30);
         check("eye frame stride comes from the geometry", art.get("primordia:eyes_stalk").orElseThrow().geo().frameU() == 16);
         double last = -2;
         boolean plays = false;

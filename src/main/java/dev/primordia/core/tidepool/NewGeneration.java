@@ -53,7 +53,7 @@ public final class NewGeneration {
     public static Genome hatchling(Genome parent) {
         Genome s = SwimParts.starter(parent.author(), parent.name());
         return new Genome(s.format(), parent.id(), parent.name(), parent.author(), s.segments(), s.spineLength(), s.parts(),
-                parent.paint(), parent.generation() + 1, 0);
+                parent.paint(), parent.generation() + 1, 0, parent.build());
     }
 
     /**
@@ -78,6 +78,6 @@ public final class NewGeneration {
             out.add(p);
         }
         return new Genome(parent.format(), parent.id(), parent.name(), parent.author(), parent.segments(), parent.spineLength(),
-                out, parent.paint(), Math.max(parent.generation() + 1, swim.generation()), parent.dnaSpent());
+                out, parent.paint(), Math.max(parent.generation() + 1, swim.generation()), parent.dnaSpent(), parent.build());
     }
 }

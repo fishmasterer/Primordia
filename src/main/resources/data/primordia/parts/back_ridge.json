@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/back_ridge",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 35,
+ "reach": 0.3,
+ "stats": {
+  "defence": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_taiga"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

@@ -1,0 +1,14 @@
+{
+ "model": "primordia:parts/brow_ridges",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 2,
+ "cost": 10,
+ "reach": 0.15,
+ "stats": {
+  "defence": 1
+ },
+ "unlock": {
+  "type": "starter"
+ }
+}

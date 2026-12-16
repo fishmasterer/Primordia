@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/tail_blade",
+ "slot": "detail",
+ "socket": "spine_end",
+ "complexity": 7,
+ "cost": 60,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2
+ },
+ "abilities": [
+  "primordia:tail_swipe"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_savanna"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

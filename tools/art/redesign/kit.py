@@ -17,7 +17,9 @@ from make_head_parts import Part, shade, horn, grey, fix, HORN_SH  # noqa: E402,
 from make_parts import HI, LIGHT, MID, SHADOW, DEEP, BASE, ACCENT, DETAIL, TOOTH, MOUTH, MOUTH_DEEP  # noqa: E402,F401
 from make_locomotion import plane  # noqa: E402
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "..", "..", "build", "redesign", "parts")
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "..")
+OUT = os.path.join(ROOT, "src", "main", "resources", "assets", "primordia", "parts")
+MANIFEST_FILE = os.path.join(ROOT, "build", "redesign", "manifest.tsv")
 H.ROOT = OUT
 MANIFEST = []
 SIDES = ("north", "south", "east", "west")
@@ -30,7 +32,8 @@ def finish(p, slot, reach, category, seg=0.5, angle=0, mirror=False, view="body"
 
 
 def write_manifest():
-    with open(os.path.join(OUT, "manifest.tsv"), "w") as f:
+    os.makedirs(os.path.dirname(MANIFEST_FILE), exist_ok=True)
+    with open(MANIFEST_FILE, "w") as f:
         f.write("\n".join(MANIFEST) + "\n")
 
 

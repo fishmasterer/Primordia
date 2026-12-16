@@ -4,6 +4,7 @@ import dev.primordia.core.anim.BodyMesher;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.PartDefinition;
@@ -104,23 +105,12 @@ public final class CreatureLook {
 
     // ------------------------------------------------------------------------------------------ building
 
-    /**
-     * Design prototype (part redesign review): the build of the body kit. {@code depth} is the torso's height over its
-     * width against the default (below 1 a low, wide body; above 1 a tall, narrow one); {@code headWide} and
-     * {@code headTall} scale the head box. The default changes nothing. A real version would carry these in the genome.
-     */
-    public record Build(double depth, double headWide, double headTall) {
-        public static final Build DEFAULT = new Build(1, 1, 1);
-    }
-
-    /** The build used by {@link #build}; only the review renderer sets it. */
-    public static volatile Build form = Build.DEFAULT;
-
     public static CreatureLook build(Genome g, PartLookup parts, CreatureRig rig, ArtLookup art) {
         double len = g.spineLength();
-        Build form = CreatureLook.form;
+        // The body build: a deeper torso is taller and narrower for the same girth; the head scales on its own.
+        BodyBuild form = g.build();
         double fw = 1 / Math.sqrt(form.depth()), fh = Math.sqrt(form.depth());
-        int minHead = form == Build.DEFAULT ? 10 : 8;
+        int minHead = form.isDefault() ? 10 : 8;
         boolean shaggy = g.parts().stream().anyMatch(p -> p.partId().endsWith("body_fur"));
 
         // Kit sizes, from the rig's radius at a few points. Chest is the reference mass.

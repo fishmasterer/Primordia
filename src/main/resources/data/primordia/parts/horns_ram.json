@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/horns_ram",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 45,
+ "reach": 0.4,
+ "stats": {
+  "attack": 1,
+  "defence": 2
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_hill"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

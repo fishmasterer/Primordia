@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/ear_plates",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 25,
+ "reach": 0.3,
+ "stats": {
+  "perception": 2,
+  "defence": 1
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_mountain"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

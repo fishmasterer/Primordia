@@ -935,7 +935,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 2,550 DNA (" + total + ")", total >= 2400 && total <= 2700); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts
+        check("all parts together cost about 3,250 DNA (" + total + ")", total >= 3100 && total <= 3400); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.

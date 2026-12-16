@@ -1,0 +1,14 @@
+{
+ "model": "primordia:parts/torso_belly",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 2,
+ "cost": 15,
+ "reach": 0.2,
+ "stats": {
+  "health": 2
+ },
+ "unlock": {
+  "type": "starter"
+ }
+}

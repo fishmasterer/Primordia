@@ -101,7 +101,7 @@ public final class Inheritance {
         }
 
         Genome child = new Genome(Genome.CURRENT_FORMAT, a.id(), a.name(), a.author(), spine.segments(), spine.spineLength(),
-                childParts, paint, Math.max(a.generation(), b.generation()), 0);
+                childParts, paint, Math.max(a.generation(), b.generation()), 0, blend(a.build(), b.build(), rng));
 
         Genome valid = child;
         while (!WildDesigns.valid(valid, parts) && valid.parts().size() > 1) {
@@ -110,10 +110,20 @@ public final class Inheritance {
         if (!WildDesigns.valid(valid, parts)) {
             Genome parent = rng.nextBoolean() ? a : b;
             valid = new Genome(Genome.CURRENT_FORMAT, a.id(), a.name(), a.author(), parent.segments(), parent.spineLength(),
-                    parent.parts(), parent.paint(), child.generation(), 0);
+                    parent.parts(), parent.paint(), child.generation(), 0, parent.build());
             mutations.clear();
         }
         return new Offspring(valid, mutations);
+    }
+
+    /** A child's build lies somewhere between its parents', each number on its own. */
+    static dev.primordia.core.genome.BodyBuild blend(dev.primordia.core.genome.BodyBuild a, dev.primordia.core.genome.BodyBuild b, RandomGenerator rng) {
+        return new dev.primordia.core.genome.BodyBuild(mix(a.depth(), b.depth(), rng), mix(a.headWide(), b.headWide(), rng),
+                mix(a.headTall(), b.headTall(), rng));
+    }
+
+    private static double mix(double x, double y, RandomGenerator rng) {
+        return x == y ? x : x + (y - x) * rng.nextDouble();
     }
 
     private static int pickOf(int x, int y, RandomGenerator rng) {

@@ -22,9 +22,9 @@ def leg_stout():
     finish(p, "LEG", 0.85, "legs", view="side")
 
 
-def leg_runner():
+def leg_fast():
     """A runner (redraws leg_fast): a deep haunch, a thin shin with a hock spur, a raised heel and three long clawed toes."""
-    p = Part("leg_runner")
+    p = Part("leg_fast")
     k = leg_bones(p, (3, 7, 4), (2, 7, 2))
     p.box("ik_upper", [-2, -4, -2.5], [4, 4, 5], sh(BASE))                      # haunch
     p.box("ik_lower", [-0.5, k - 3, 0.5], [1, 2, 2], horn(), rotation=[35, 0, 0], pivot=[0, k - 1, 1])  # hock spur
@@ -53,7 +53,7 @@ def leg_armored():
     p.box("ik_upper", [1.5, -3, -3], [2, 3, 6], sh(ACCENT))                     # upper plate
     p.box("ik_upper", [1.5, -6, -2.5], [2, 3, 5], dark(ACCENT))                 # lower plate tucked under it
     p.box("ik_lower", [-1, k - 1.5, -4], [2, 2, 2], horn(), rotation=[-30, 0, 0], pivot=[0, k, -2])  # knee spike
-    p.box("ik_lower", [-1.5, k - 6, -3], [3, 4, 1], sh(ACCENT))                 # shin guard
+    p.box("ik_lower", [-1.5, k - 4, -3], [3, 2, 1], sh(ACCENT))                 # shin guard, clear of the ground
     p.box("ik_foot", [-3, 0, -3], [6, 2, 6], under(BASE, ACCENT))
     for x in (-3, -1, 1):
         p.box("ik_foot", [x, 0, -4], [2, 2, 1], horn())
@@ -78,7 +78,7 @@ def leg_strider():
 
 
 def leg_paddle():
-    """A swimmer's leg: short and thick, a fringe fin down the shin, and a wide webbed foot with three toe rays."""
+    """A swimmer's leg: short and thick, a fringe fin behind the thigh, and a wide webbed foot with three toe rays."""
     p = Part("leg_paddle")
     k = leg_bones(p, (4, 5, 4), (3, 5, 3))
 
@@ -86,7 +86,7 @@ def leg_paddle():
         if a > 1 + (b * 2) // nb + (b % 2):
             return None
         return (LIGHT if a == 0 else MID, ACCENT)
-    p.box("ik_lower", [0, k - 5, 1.5], [0, 5, 4], pl(fringe))
+    p.box("ik_upper", [0, -4, 2], [0, 4, 3], pl(fringe))                       # on the thigh: a bent shin never digs it into the ground
 
     def web(a, b, na, nb):
         # a: x from the inner edge, b: z from the front. Toe rays fan from the back middle to the front edge.
@@ -395,5 +395,5 @@ def fin_side():
     finish(p, "FIN", 0.4, "tail", 0.6, 95, True)
 
 
-ALL = [leg_stout, leg_runner, leg_jumper, leg_armored, leg_strider, leg_paddle, leg_padded, leg_talon, leg_insect,
+ALL = [leg_stout, leg_fast, leg_jumper, leg_armored, leg_strider, leg_paddle, leg_padded, leg_talon, leg_insect,
        arm_claw, arm_pincer, arm_grasper, arm_scythe, wing_membrane, wing_feather, wing_stub, fin_dorsal, fin_side]

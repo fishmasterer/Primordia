@@ -5,7 +5,7 @@
    "description": {
     "identifier": "geometry.primordia.fin_tail",
     "texture_width": 64,
-    "texture_height": 32,
+    "texture_height": 64,
     "visible_bounds_width": 2,
     "visible_bounds_height": 2,
     "visible_bounds_offset": [
@@ -36,16 +36,32 @@
        "origin": [
         -1.5,
         -1.5,
-        -2
+        -3.0
        ],
        "size": [
         3,
         3,
-        2
+        3
        ],
        "uv": [
-        0,
-        0
+        24,
+        32
+       ]
+      },
+      {
+       "origin": [
+        -1.0,
+        -1.0,
+        -5.0
+       ],
+       "size": [
+        2,
+        2,
+        3
+       ],
+       "uv": [
+        36,
+        32
        ]
       }
      ]
@@ -56,22 +72,74 @@
      "pivot": [
       0,
       0,
-      -1
+      -4
      ],
      "cubes": [
       {
        "origin": [
-        0,
-        -6.5,
-        -9
+        0.0,
+        -9.0,
+        -16.0
        ],
        "size": [
         0,
-        13,
-        8
+        20,
+        12
        ],
        "uv": [
-        10,
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        -0.5,
+        -18.0
+       ],
+       "size": [
+        1,
+        1,
+        14
+       ],
+       "uv": [
+        24,
+        0
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -4.0
+       ],
+       "rotation": [
+        45.0,
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -0.5,
+        -0.5,
+        -15.0
+       ],
+       "size": [
+        1,
+        1,
+        11
+       ],
+       "uv": [
+        0,
+        32
+       ],
+       "pivot": [
+        0.0,
+        0.0,
+        -4.0
+       ],
+       "rotation": [
+        -45.0,
+        0,
         0
        ]
       }

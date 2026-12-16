@@ -165,7 +165,7 @@ public final class WildDesigns {
         List<PartPlacement> parts = new ArrayList<>();
         for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * 0.9));
         return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * 0.9, parts,
-                g.paint(), g.generation(), g.dnaSpent());
+                g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
     private static double range(RandomGenerator rng, double lo, double hi) {

@@ -73,7 +73,7 @@ public final class PlayerDesigns {
         if (kept.isEmpty()) return Optional.empty();
         Genome g = new Genome(body.format(), wildId(s.id()), s.name().isBlank() ? body.name() : s.name(),
                 s.founder().orElse(WildDesigns.WILD), body.segments(), body.spineLength(), kept, body.paint(),
-                body.generation(), 0);
+                body.generation(), 0, body.build());
         return WildDesigns.valid(g, lookup) ? Optional.of(g) : Optional.empty();
     }
 
