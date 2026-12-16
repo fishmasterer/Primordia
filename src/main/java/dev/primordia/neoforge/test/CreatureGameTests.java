@@ -954,6 +954,62 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- stealth (padded feet) -----------------------------------------------------------------------------
+
+    @GameTest(template = "floor")
+    public static void stealthHidesAndShakesOffHunters(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:leg_padded");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.has(p, dev.primordia.core.companion.Abilities.STEALTH), "Padded feet grant stealth");
+        Zombie near = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 5));
+        Zombie far = helper.spawn(EntityType.ZOMBIE, new BlockPos(3, 1, 26));
+        near.setTarget(p);
+        far.setTarget(p);
+        double before = p.getVisibilityPercent(far);
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.Stealth.isHidden(p), "Crouching long enough hides you");
+        double after = p.getVisibilityPercent(far);
+        helper.assertTrue(after <= before * dev.primordia.core.companion.StealthRules.visibility(dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, true) + 1e-6,
+                "Hidden, mobs see you from much closer: " + before + " -> " + after);
+        helper.assertTrue(far.getTarget() == null, "A far hunter loses track of a hidden player");
+        helper.assertTrue(near.getTarget() == p, "A hunter right next to you still has you");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void stealthAmbushHitsHarderOnce(GameTestHelper helper) {
+        ServerPlayer p = fighter(helper, "primordia:leg_padded");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        var first = helper.spawn(EntityType.PIG, new BlockPos(3, 1, 5));
+        var second = helper.spawn(EntityType.PIG, new BlockPos(4, 1, 5));
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        float hp1 = first.getHealth(), hp2 = second.getHealth();
+        first.hurt(p.damageSources().playerAttack(p), 2);
+        helper.assertFalse(dev.primordia.neoforge.form.Stealth.isHidden(p), "Striking reveals you");
+        second.hurt(p.damageSources().playerAttack(p), 2);
+        float ambush = hp1 - first.getHealth(), plain = hp2 - second.getHealth();
+        helper.assertTrue(Math.abs(ambush - 2 * dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER) < 1e-3,
+                "The first strike from hiding is an ambush, dealt " + ambush);
+        helper.assertTrue(Math.abs(plain - 2) < 1e-3, "Only the first strike is an ambush, dealt " + plain);
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor")
+    public static void stealthNeedsPaddedFeetAndBreaksOnAbilities(GameTestHelper helper) {
+        ServerPlayer plain = fighter(helper, "primordia:spikes_back");
+        dev.primordia.neoforge.form.Stealth.resetForTest(plain);
+        helper.assertFalse(dev.primordia.neoforge.form.Forms.has(plain, dev.primordia.core.companion.Abilities.STEALTH), "No padded feet, no stealth");
+        ServerPlayer p = fighter(helper, "primordia:leg_padded", "primordia:spikes_back");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        dev.primordia.neoforge.form.Stealth.hideForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 1), "Roar fires");
+        helper.assertFalse(dev.primordia.neoforge.form.Stealth.isHidden(p), "Using an ability key reveals you");
+        dev.primordia.neoforge.form.Stealth.resetForTest(p);
+        helper.succeed();
+    }
+
     // ---- 0.12.0 no-frustration: readable wind-ups --------------------------------------------------------
     // Mock players count as creative and can't be hurt, so a still pig stands in for the target.
 

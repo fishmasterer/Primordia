@@ -92,6 +92,7 @@ public final class ActiveAbilities {
             return false;
         }
         used.put(ability.id, now);
+        Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
         if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.put(p.getUUID(), ability);
         run.accept(p, now);
         return true;
