@@ -1,0 +1,289 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.nest.RaidRules;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.RivalRaidRules;
+import dev.primordia.core.tribe.RivalRaidView;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Night raids on a tribe by its hostile rivals, built like the 0.11.0 Nest raids ({@code nest.Raids}): announced 30 s
+ * ahead, 4 to 6 raiders led by an alpha come from the rival's side, go for the Totem, and take 15% of the food if
+ * they reach it. Defeating them pays 50 DNA. Raiders are the rival's own members, so each one killed is a guard
+ * defeated. Iron golems treat them as enemies. They never target Spawnlings (group-owned creatures can't).
+ */
+public final class RivalRaids {
+    private RivalRaids() {}
+
+    /** Server switch for tribe raids (spec: server config tribe.raids). */
+    public static boolean enabled = true;
+    static final String TAG_RAID = "PrimordiaRivalRaid";
+
+    public enum Outcome { DEFENDED, FOOD_TAKEN, GAVE_UP, CALLED_OFF }
+
+    /** One raid on one tribe. */
+    public static final class Raid {
+        public final UUID tribe, rival;
+        final String name;
+        final int count;
+        final long arriveAt;
+        final List<CreatureEntity> raiders = new ArrayList<>();
+        Optional<Outcome> outcome = Optional.empty();
+
+        Raid(UUID tribe, UUID rival, String name, int count, long arriveAt) {
+            this.tribe = tribe;
+            this.rival = rival;
+            this.name = name;
+            this.count = count;
+            this.arriveAt = arriveAt;
+        }
+
+        public boolean spawned() { return !raiders.isEmpty(); }
+    }
+
+    private static final Map<UUID, Raid> active = new HashMap<>();
+    private static final Set<UUID> raiderIds = new HashSet<>();
+    /** tribe → the last day it rolled, so each night rolls once. */
+    private static final Map<UUID, Long> rolled = new HashMap<>();
+
+    static void register() {
+        WorldClock.every(20, RivalRaids::nightlyRoll);
+        WorldClock.every(10, RivalRaids::tickAll);
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (e.getLevel().isClientSide()) return;
+            if (e.getEntity().getPersistentData().getBoolean(TAG_RAID) && !raiderIds.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            // Raiders count as enemies for iron golems, so a tribe next to a village is defended by its golems.
+            if (e.getEntity() instanceof IronGolem g)
+                g.targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(g, CreatureEntity.class, 10, true, false, RivalRaids::isRaider));
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            active.clear();
+            raiderIds.clear();
+            rolled.clear();
+        });
+    }
+
+    public static boolean isRaider(LivingEntity e) {
+        return e.getPersistentData().getBoolean(TAG_RAID);
+    }
+
+    public static Optional<Raid> raidOn(UUID tribe) {
+        return Optional.ofNullable(active.get(tribe));
+    }
+
+    /** The HUD's raid banner for a tribe. */
+    public static RivalRaidView view(MinecraftServer server, UUID tribe) {
+        Raid r = active.get(tribe);
+        if (r == null) return RivalRaidView.NONE;
+        Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
+        Optional<RivalTribe> rv = RivalSavedData.get(server).get(r.rival);
+        if (t.isEmpty() || rv.isEmpty()) return RivalRaidView.NONE;
+        int secs = (int) Math.max(0, (r.arriveAt - WorldClock.now(server)) / 20);
+        return new RivalRaidView(true, r.name, secs, RivalRaidView.bearing(t.get().totem().x(), t.get().totem().z(),
+                rv.get().camp().x(), rv.get().camp().z()));
+    }
+
+    static void nightlyRoll(MinecraftServer server) {
+        long dayTime = WorldClock.dayTime(server);
+        if (!RaidRules.isNight(dayTime)) return;
+        long today = RaidRules.day(dayTime);
+        RivalSavedData data = RivalSavedData.get(server);
+        for (Tribe t : TribeSavedData.get(server).all()) {
+            if (active.containsKey(t.id()) || rolled.getOrDefault(t.id(), -1L) == today) continue;
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            double dist = chief == null || !chief.level().dimension().location().toString().equals(t.totem().dim()) ? Double.MAX_VALUE
+                    : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
+            if (dist > RivalRaidRules.CHIEF_RANGE) continue; // roll later tonight, if the chief comes home
+            rolled.put(t.id(), today);
+            if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
+            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()), r -> Rivals.meter(server, r));
+            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale())) continue;
+            start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS);
+            data.raided(t.id(), today);
+        }
+    }
+
+    /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
+    public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
+        int count = RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()));
+        Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
+        active.put(tribe.id(), raid);
+        ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
+        if (chief != null) {
+            chief.sendSystemMessage(Component.literal("The " + rival.name() + " are coming to raid your Totem! ").withStyle(ChatFormatting.RED)
+                    .append(Component.literal("They arrive in " + warningTicks / 20 + " s.").withStyle(ChatFormatting.GRAY)));
+            chief.serverLevel().playSound(null, chief.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.8f, 1.1f);
+        }
+        return raid;
+    }
+
+    static void tickAll(MinecraftServer server) {
+        for (Raid r : List.copyOf(active.values())) tick(server, r);
+    }
+
+    static void tick(MinecraftServer server, Raid r) {
+        Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe);
+        Optional<RivalTribe> rival = RivalSavedData.get(server).get(r.rival);
+        ServerLevel level = t.map(tr -> Tribes.levelOf(server, tr)).orElse(null);
+        ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
+        if (t.isEmpty() || rival.isEmpty() || rival.get().won() || level == null || chief == null || chief.level() != level) {
+            end(server, r, Outcome.CALLED_OFF);
+            return;
+        }
+        Vec3 centre = Vec3.atBottomCenterOf(Tribes.totemPos(t.get()));
+        if (chief.position().distanceTo(centre) > RivalRaidRules.CHIEF_RANGE) { end(server, r, Outcome.CALLED_OFF); return; }
+        long now = WorldClock.now(server);
+        if (!r.spawned()) {
+            if (now >= r.arriveAt) spawn(level, t.get(), rival.get(), r);
+            if (!r.spawned() && now >= r.arriveAt) end(server, r, Outcome.CALLED_OFF);
+            return;
+        }
+        List<CreatureEntity> alive = new ArrayList<>();
+        for (CreatureEntity c : r.raiders) {
+            if (c.isAlive() && !c.isRemoved()) alive.add(c);
+            else if (c.getRemovalReason() != null && !c.getRemovalReason().shouldDestroy()) { end(server, r, Outcome.CALLED_OFF); return; }
+        }
+        if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
+        if (now > r.arriveAt + RivalRaidRules.GIVE_UP_TICKS) { end(server, r, Outcome.GAVE_UP); return; }
+        Tribe tribe = t.get();
+        for (CreatureEntity c : alive) {
+            if (c.position().distanceToSqr(centre) <= RivalRaidRules.REACH * RivalRaidRules.REACH) {
+                end(server, r, Outcome.FOOD_TAKEN);
+                return;
+            }
+            if (c.getTarget() == null) {
+                LivingEntity target = nearestTarget(level, c, tribe);
+                if (target != null) c.setTarget(target);
+                else if (c.getNavigation().isDone()) c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
+            }
+        }
+    }
+
+    /** The chief or a tribe member close by; never a Spawnling. */
+    static LivingEntity nearestTarget(ServerLevel level, CreatureEntity raider, Tribe tribe) {
+        AABB box = raider.getBoundingBox().inflate(RivalRaidRules.AGGRO_RANGE);
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator()))
+            if (RivalRules.mayTarget(Stages.isSpawnling(p), p.getUUID().equals(tribe.chief()), false)) return p;
+        for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.has(m.getUUID())))
+            return m;
+        return null;
+    }
+
+    static void spawn(ServerLevel level, Tribe t, RivalTribe rival, Raid r) {
+        Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(rival.species()).map(s -> s.body());
+        if (body.isEmpty()) return;
+        var rng = level.getRandom();
+        double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
+        for (int i = 0; i < r.count; i++) {
+            double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
+            double dist = RivalRaidRules.SPAWN_MIN + rng.nextDouble() * (RivalRaidRules.SPAWN_MAX - RivalRaidRules.SPAWN_MIN);
+            int x = t.totem().x() + (int) Math.round(Math.cos(angle) * dist), z = t.totem().z() + (int) Math.round(Math.sin(angle) * dist);
+            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) continue;
+            c.setGenome(body.get());
+            c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            c.setGroupOwner(Owner.settlement(rival.id()));
+            c.setPersistenceRequired();
+            c.getPersistentData().putBoolean(TAG_RAID, true);
+            c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival.id());
+            if (i == 0) {
+                c.setCustomName(Component.literal(rival.name() + " alpha").withStyle(ChatFormatting.GOLD));
+                c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RivalRaidRules.GIVE_UP_TICKS + 200, 0, false, false));
+            }
+            raiderIds.add(c.getUUID());
+            RivalCamps.adopt(c);
+            if (!level.addFreshEntity(c)) { raiderIds.remove(c.getUUID()); continue; }
+            c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+            r.raiders.add(c);
+        }
+    }
+
+    /** A raider died: the rival loses that member. */
+    static void raiderDied(MinecraftServer server, CreatureEntity c) {
+        raiderIds.remove(c.getUUID());
+        RivalCamps.rivalOf(c).ifPresent(id -> Rivals.guardDefeated(server, id));
+    }
+
+    static void end(MinecraftServer server, Raid r, Outcome outcome) {
+        r.outcome = Optional.of(outcome);
+        active.remove(r.tribe);
+        Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe);
+        ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
+        switch (outcome) {
+            case DEFENDED -> {
+                if (chief != null) {
+                    chief.sendSystemMessage(Component.literal("Your tribe beat off the " + r.name + " raiders.").withStyle(ChatFormatting.GREEN));
+                    Progression.giveDna(chief, RivalRaidRules.DEFENDED_DNA, "defended the tribe");
+                }
+            }
+            case FOOD_TAKEN -> {
+                int food = t.map(Tribe::food).orElse(0);
+                int taken = t.isEmpty() ? 0 : Tribes.takeFood(server, r.tribe, RivalRaidRules.foodTaken(food));
+                RivalSavedData.get(server).get(r.rival).ifPresent(rv -> RivalSavedData.get(server).put(rv.gather(taken)));
+                if (chief != null) chief.sendSystemMessage(Component.literal(taken > 0
+                        ? "The " + r.name + " raiders reached your Totem and carried off " + taken + " food."
+                        : "The " + r.name + " raiders reached your Totem, found no food and left.").withStyle(ChatFormatting.RED));
+            }
+            case GAVE_UP -> {
+                if (chief != null) chief.sendSystemMessage(Component.literal("The " + r.name + " raiders give up and head home.").withStyle(ChatFormatting.GRAY));
+            }
+            case CALLED_OFF -> {
+            }
+        }
+        for (CreatureEntity c : r.raiders) {
+            raiderIds.remove(c.getUUID());
+            RivalCamps.disown(c);
+            if (c.isAlive() && !c.isRemoved()) {
+                if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+                c.discard();
+            }
+        }
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        active.clear();
+        raiderIds.clear();
+        rolled.clear();
+    }
+}

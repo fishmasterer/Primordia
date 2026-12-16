@@ -1,0 +1,288 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.RivalRaidRules;
+import dev.primordia.core.tribe.RivalRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.stage.Stages;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A rival camp's members and chief as creatures, shown only while a player is near (like off-screen groups: the
+ * record in {@link RivalSavedData} is the truth, entities are a view of it). Guards defend the camp from the rival's
+ * own tribe when the rival is hostile or was struck; they never go after Spawnlings or creature-stage passers-by
+ * ({@link RivalRules#mayTarget}). A guard's death is a guard defeated; the chief's death is the chief defeated.
+ */
+public final class RivalCamps {
+    private RivalCamps() {}
+
+    public static final int SHOW_RANGE = 48, HIDE_RANGE = 80, DISPLAY_CAP = 6, PERIOD = 20;
+    static final String TAG_RIVAL = "PrimordiaRival", TAG_CHIEF = "PrimordiaRivalChief";
+    static final ResourceLocationHolder CHIEF_HEALTH = new ResourceLocationHolder("rival_chief_health");
+
+    /** rival id → entity uuids shown now (chief first if shown). */
+    private static final Map<UUID, List<UUID>> shown = new HashMap<>();
+    /** Every rival entity we spawned, so stray saved copies are dropped when their chunk loads. */
+    private static final Set<UUID> ours = new HashSet<>();
+    /** Players who struck a rival's member: the rival may fight back at them. rival → players */
+    private static final Map<UUID, Set<UUID>> struckBy = new HashMap<>();
+
+    static void register() {
+        WorldClock.every(PERIOD, RivalCamps::tick);
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && e.getEntity() instanceof CreatureEntity c && rivalOf(c).isPresent()
+                    && !ours.contains(c.getUUID())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener(RivalCamps::died);
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && e.getSource().getEntity() instanceof ServerPlayer p)
+                rivalOf(c).ifPresent(id -> {
+                    struckBy.computeIfAbsent(id, k -> new HashSet<>()).add(p.getUUID());
+                    RivalTrials.struck(p, id);
+                });
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            shown.clear();
+            ours.clear();
+            struckBy.clear();
+        });
+    }
+
+    public static Optional<UUID> rivalOf(Entity e) {
+        CompoundTag t = e.getPersistentData();
+        return t.hasUUID(TAG_RIVAL) ? Optional.of(t.getUUID(TAG_RIVAL)) : Optional.empty();
+    }
+
+    public static boolean isChief(Entity e) {
+        return e.getPersistentData().getBoolean(TAG_CHIEF);
+    }
+
+    /** The rival's chief entity, if shown. */
+    @Nullable
+    public static CreatureEntity chief(MinecraftServer server, UUID rival) {
+        for (UUID id : shown.getOrDefault(rival, List.of()))
+            if (find(server, id) instanceof CreatureEntity c && isChief(c) && c.isAlive()) return c;
+        return null;
+    }
+
+    static void tick(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
+        for (RivalTribe r : RivalSavedData.get(server).all()) {
+            ServerLevel level = Rivals.levelOf(server, r.camp().dim());
+            if (level == null || !r.placed()) continue;
+            Vec3 camp = Vec3.atBottomCenterOf(campPos(r));
+            boolean active = shown.containsKey(r.id());
+            boolean near = !r.won() && playerWithin(level, camp, active ? HIDE_RANGE : SHOW_RANGE) && level.isLoaded(campPos(r));
+            if (!near) {
+                if (active) hide(server, r.id());
+                continue;
+            }
+            show(level, r, now);
+            defend(server, level, r, camp);
+        }
+    }
+
+    static BlockPos campPos(RivalTribe r) {
+        return new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+    }
+
+    /** Spawns the chief (if home) and up to {@link #DISPLAY_CAP} guards, topping up to the record's count. */
+    static void show(ServerLevel level, RivalTribe r, long now) {
+        List<UUID> list = shown.computeIfAbsent(r.id(), k -> new ArrayList<>());
+        list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity c) || !c.isAlive());
+        int guards = 0;
+        boolean chief = false;
+        for (UUID id : list) {
+            if (find(level.getServer(), id) instanceof CreatureEntity c && isChief(c)) chief = true;
+            else guards++;
+        }
+        if (!chief && r.chiefHome(now)) spawn(level, r, true);
+        for (int i = guards; i < Math.min(DISPLAY_CAP, r.members()); i++) if (spawn(level, r, false) == null) break;
+        // More shown than the record holds (members lost off-screen): send the extras home.
+        while (guards > r.members() && !list.isEmpty()) {
+            UUID id = list.remove(list.size() - 1);
+            Entity e = find(level.getServer(), id);
+            if (e != null && !isChief(e)) { e.discard(); guards--; }
+        }
+    }
+
+    @Nullable
+    static CreatureEntity spawn(ServerLevel level, RivalTribe r, boolean chief) {
+        Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(r.species()).map(s -> s.body());
+        if (body.isEmpty()) return null;
+        RandomSource rng = level.getRandom();
+        int x = r.camp().x() + rng.nextInt(11) - 5, z = r.camp().z() + rng.nextInt(11) - 5;
+        if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        if (c == null) return null;
+        c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360f, 0);
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
+        c.setGenome(body.get());
+        c.setGroupOwner(Owner.settlement(r.id())); // no settlement record: nobody commands it, and stage safety applies
+        c.setPersistenceRequired();
+        c.getPersistentData().putUUID(TAG_RIVAL, r.id());
+        if (chief) {
+            c.getPersistentData().putBoolean(TAG_CHIEF, true);
+            c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
+            var health = c.getAttribute(Attributes.MAX_HEALTH);
+            if (health != null && !health.hasModifier(CHIEF_HEALTH.id()))
+                health.addPermanentModifier(new AttributeModifier(CHIEF_HEALTH.id(), 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            c.setHealth(c.getMaxHealth());
+        }
+        c.restrictTo(campPos(r), 16);
+        ours.add(c.getUUID());
+        if (!level.addFreshEntity(c)) {
+            ours.remove(c.getUUID());
+            return null;
+        }
+        c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // after joining: keeps plant-eaters from fleeing
+        shown.computeIfAbsent(r.id(), k -> new ArrayList<>()).add(c.getUUID());
+        return c;
+    }
+
+    static void hide(MinecraftServer server, UUID rival) {
+        for (UUID id : shown.getOrDefault(rival, List.of())) {
+            Entity e = find(server, id);
+            ours.remove(id);
+            if (e != null) e.discard();
+        }
+        shown.remove(rival);
+    }
+
+    /** Guards turn on the rival's own tribe near the camp while it is hostile, and on anyone who struck them. */
+    static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
+        boolean hostile = RivalRules.raids(Rivals.meter(server, r));
+        if (RivalTrials.bluffing(r.id())) return; // a bluff charge never turns into a fight
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
+        Set<UUID> struck = struckBy.getOrDefault(r.id(), Set.of());
+        AABB box = new AABB(camp, camp).inflate(RivalRaidRules.AGGRO_RANGE + 4);
+        LivingEntity target = null;
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator())) {
+            boolean inTribe = tribe.map(t -> t.chief().equals(p.getUUID())).orElse(false) && hostile;
+            if (RivalRules.mayTarget(Stages.isSpawnling(p), inTribe, struck.contains(p.getUUID()))) { target = p; break; }
+        }
+        if (target == null && hostile && tribe.isPresent()) {
+            for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.get().has(m.getUUID()))) {
+                target = m;
+                break;
+            }
+        }
+        if (target == null) return;
+        for (UUID id : shown.getOrDefault(r.id(), List.of()))
+            if (find(server, id) instanceof CreatureEntity c && c.isAlive() && c.getTarget() == null) c.setTarget(target);
+    }
+
+    static void died(LivingDeathEvent e) {
+        if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
+        Optional<UUID> rival = rivalOf(c);
+        if (rival.isEmpty() || !ours.remove(c.getUUID())) return;
+        List<UUID> list = shown.get(rival.get());
+        if (list != null) list.remove(c.getUUID());
+        MinecraftServer server = c.getServer();
+        if (server == null) return;
+        if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
+        else if (RivalRaids.isRaider(c)) RivalRaids.raiderDied(server, c);
+        else Rivals.guardDefeated(server, rival.get());
+    }
+
+    /** A rival entity spawned elsewhere (a raider): let it join the world. */
+    static void adopt(CreatureEntity c) {
+        ours.add(c.getUUID());
+    }
+
+    static void disown(CreatureEntity c) {
+        ours.remove(c.getUUID());
+    }
+
+    /**
+     * After a raid win, the camp's survivors still standing join the chief's tribe as companions, up to its room.
+     * Their record count goes to zero either way.
+     */
+    static int survivorsJoin(MinecraftServer server, RivalTribe r, ServerPlayer chief) {
+        Optional<Tribe> found = TribeSavedData.get(server).get(r.tribe());
+        if (found.isEmpty()) return 0;
+        Tribe t = found.get();
+        int room = r.survivorsJoining(t.cap(Tribes.maxMembers()) - t.population());
+        int joined = 0;
+        for (UUID id : List.copyOf(shown.getOrDefault(r.id(), List.of()))) {
+            if (joined >= room) break;
+            if (!(find(server, id) instanceof CreatureEntity c) || !c.isAlive() || isChief(c)) continue;
+            c.getPersistentData().remove(TAG_RIVAL);
+            c.removeTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+            c.setCustomName(null);
+            c.clearRestriction();
+            c.setTarget(null);
+            c.tame(chief);
+            Ownership.assign(c, Owner.settlement(t.id()));
+            t = t.join(c.getUUID(), TribeMember.Kind.COMPANION, Tribes.maxMembers());
+            ours.remove(id);
+            joined++;
+        }
+        TribeSavedData.get(server).put(t);
+        hide(server, r.id());
+        return joined;
+    }
+
+    // ---- helpers ----------------------------------------------------------------------------------------------
+
+    @Nullable
+    static Entity find(MinecraftServer server, UUID id) {
+        for (ServerLevel l : server.getAllLevels()) {
+            Entity e = l.getEntity(id);
+            if (e != null) return e;
+        }
+        return null;
+    }
+
+    static boolean playerWithin(ServerLevel level, Vec3 at, int range) {
+        double r2 = (double) range * range;
+        for (ServerPlayer p : level.players()) if (p.position().distanceToSqr(at) <= r2) return true;
+        return false;
+    }
+
+    /** A namespaced id for an attribute modifier. */
+    record ResourceLocationHolder(String path) {
+        net.minecraft.resources.ResourceLocation id() {
+            return net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, path);
+        }
+    }
+}

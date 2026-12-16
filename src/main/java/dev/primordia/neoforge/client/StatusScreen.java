@@ -192,8 +192,16 @@ public class StatusScreen extends Screen {
         String goal;
         int goalColour;
         if (StageGoals.complete(lv, ClientState.apexDealt())) {
-            goal = Tidepool.tr("status.goal.done");
+            // Point at the next founding step from the tracker, so "ready" always says what to do.
+            var steps = ClientState.hud.goals();
+            goal = steps.isEmpty() ? Tidepool.tr("status.goal.done") : Tidepool.tr("status.goal.next", steps.get(0).text());
             goalColour = 0xFF4FA25E;
+            if (!steps.isEmpty() && mouseX >= x + 12 && mouseX < x + w - 12 && mouseY >= fy - 2 && mouseY < fy + 10) {
+                List<String> lines = new ArrayList<>();
+                lines.add(Tidepool.tr("status.goal.done"));
+                for (var st : steps) lines.add(st.need() > 0 ? st.text() + " " + st.have() + "/" + st.need() : st.text());
+                tip = lines;
+            }
         } else {
             goal = Tidepool.tr("status.goal", DnaRewards.MAX_LEVEL + (lv >= DnaRewards.MAX_LEVEL ? " ✔" : ""),
                     ClientState.apexDealt() ? " ✔" : "");

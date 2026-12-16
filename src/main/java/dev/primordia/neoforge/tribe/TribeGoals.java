@@ -1,0 +1,472 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeOrder;
+import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.ownership.Ownership;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.Chicken;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.animal.Rabbit;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CaveVines;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.SweetBerryBushBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * What tribe members do beyond the creature jobs (Tribe spec, "Roles" and "Orders"). Gatherers harvest ripe crops and
+ * berries around the Totem and replant them; hunters hunt food animals above the breeding floor; both carry food home
+ * and hand it in at the Totem. Rally makes members follow the chief and fight what the chief hits; Defend sends them
+ * to the Totem to fight anything hostile in the claim. Role goals run only under the Work order.
+ */
+public final class TribeGoals {
+    private TribeGoals() {}
+
+    /** Above the creature jobs (5) and following (6); below fighting (4) so a member defends itself first. */
+    static final int ORDER_PRIORITY = 3, ROLE_PRIORITY = 5;
+
+    /** Food a member is carrying home, by member. Lost if the member unloads, which costs little. */
+    static final Map<UUID, Integer> CARRIED = new HashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
+        NeoForge.EVENT_BUS.addListener(TribeGoals::died);
+        // Gatherers walk the fields they farm, so tribe members never trample farmland.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.BlockEvent.FarmlandTrampleEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && c.groupOwner().isPresent()) e.setCanceled(true);
+        });
+    }
+
+    public static void add(CreatureEntity c, GoalSelector goals, GoalSelector targets) {
+        goals.addGoal(ORDER_PRIORITY, new RallyGoal(c));
+        goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
+        targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
+                e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
+    }
+
+    // ---- shared -----------------------------------------------------------------------------------------------
+
+    /** The member's tribe, checked cheaply first, and only for working, standing members. */
+    static Optional<Tribe> tribe(CreatureEntity c) {
+        if (c.groupOwner().isEmpty() || c.isDowned() || !(c.level() instanceof ServerLevel)) return Optional.empty();
+        return TribeRoles.tribeOf(c);
+    }
+
+    static TribeOrder order(CreatureEntity c, Tribe t) {
+        return TribeRoles.work(c.getServer(), t).order();
+    }
+
+    static boolean doing(CreatureEntity c, String role) {
+        Optional<Tribe> t = tribe(c);
+        return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
+    }
+
+    static boolean defending(CreatureEntity c) {
+        return tribe(c).map(t -> order(c, t) == TribeOrder.DEFEND).orElse(false);
+    }
+
+    /** Within the tribe's claim around the Totem (a square of chunks, taken here as the radius in blocks). */
+    static boolean inClaim(CreatureEntity c, LivingEntity e) {
+        Optional<Tribe> t = tribe(c);
+        if (t.isEmpty()) return false;
+        int r = t.get().claimRadius() * 16 + 8;
+        BlockPos totem = Tribes.totemPos(t.get());
+        return Math.abs(e.getBlockX() - totem.getX()) <= r && Math.abs(e.getBlockZ() - totem.getZ()) <= r;
+    }
+
+    static void walkTo(CreatureEntity c, BlockPos pos, double speed) {
+        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, speed);
+    }
+
+    static double dist(CreatureEntity c, BlockPos pos) {
+        return c.position().distanceTo(Vec3.atBottomCenterOf(pos));
+    }
+
+    static int carried(CreatureEntity c) {
+        return CARRIED.getOrDefault(c.getUUID(), 0);
+    }
+
+    static void carry(CreatureEntity c, int points) {
+        CARRIED.merge(c.getUUID(), points, Integer::sum);
+    }
+
+    /**
+     * Walks the load home and hands it in within {@link TribeWorkRules#HAND_IN_RANGE} of the Totem. Returns true once
+     * handed in. Food over the Totem's cap is lost, as when the chief drops it there.
+     */
+    static boolean goHome(CreatureEntity c, Tribe t) {
+        BlockPos totem = Tribes.totemPos(t);
+        if (dist(c, totem) > TribeWorkRules.HAND_IN_RANGE + 1) {
+            walkTo(c, totem, 1.0);
+            return false;
+        }
+        int load = CARRIED.getOrDefault(c.getUUID(), 0);
+        CARRIED.remove(c.getUUID());
+        if (load > 0 && c.getServer() != null) {
+            Tribes.storeFood(c.getServer(), t.id(), load);
+            c.level().playSound(null, totem, SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.NEUTRAL, 0.6f, 1.0f);
+        }
+        return true;
+    }
+
+    // ---- gatherer ---------------------------------------------------------------------------------------------
+
+    /** Food points one harvest of this block gives before skill and diet, or 0 if it isn't ripe food. */
+    static int harvestValue(ServerLevel level, BlockPos pos, BlockState s) {
+        Block b = s.getBlock();
+        if (b instanceof CropBlock crop) {
+            if (!crop.isMaxAge(s)) return 0;
+            if (b == Blocks.CARROTS) return 3;
+            if (b == Blocks.WHEAT) return 2;
+            return 1; // potatoes, beetroot and modded crops
+        }
+        if (b instanceof SweetBerryBushBlock) return s.getValue(SweetBerryBushBlock.AGE) >= 2 ? 4 : 0;
+        if (CaveVines.hasGlowBerries(s)) return 2;
+        if (b == Blocks.MELON || b == Blocks.PUMPKIN) {
+            // Only fruit that grew from a stem, so a player's pumpkin decorations are safe.
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                Block n = level.getBlockState(pos.relative(d)).getBlock();
+                if (n == Blocks.ATTACHED_MELON_STEM || n == Blocks.ATTACHED_PUMPKIN_STEM) return b == Blocks.MELON ? 6 : 3;
+            }
+        }
+        return 0;
+    }
+
+    /** Harvests and replants: crops go back to age 0, bushes and vines keep growing, stem fruit is taken. */
+    static void harvest(ServerLevel level, BlockPos pos, BlockState s, CreatureEntity by) {
+        Block b = s.getBlock();
+        if (b instanceof CropBlock crop) level.setBlock(pos, crop.getStateForAge(0), Block.UPDATE_ALL);
+        else if (b instanceof SweetBerryBushBlock) level.setBlock(pos, s.setValue(SweetBerryBushBlock.AGE, 1), Block.UPDATE_ALL);
+        else if (CaveVines.hasGlowBerries(s)) level.setBlock(pos, s.setValue(CaveVines.BERRIES, false), Block.UPDATE_ALL);
+        else level.destroyBlock(pos, false, by);
+        level.playSound(null, pos, SoundEvents.CROP_BREAK, SoundSource.NEUTRAL, 0.8f, 1.0f);
+    }
+
+    /** Herbivores gather in full, omnivores at 80% (spec); carnivores gather at half (invented, test at checkpoint). */
+    static double gatherShare(Diet d) {
+        return switch (d) {
+            case HERBIVORE -> 1.0;
+            case OMNIVORE -> TribeWorkRules.OMNIVORE_YIELD;
+            default -> 0.5;
+        };
+    }
+
+    static final class HarvestGoal extends Goal {
+        private final CreatureEntity c;
+        /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
+        private int wait;
+
+        private boolean slow() {
+            if (--wait > 0) return true;
+            wait = 5;
+            return false;
+        }
+        private BlockPos target;
+        private int work, searchCooldown;
+
+        HarvestGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || !doing(c, Roles.GATHERER)) return false;
+            if (carried(c) > 0) return true;
+            if (--searchCooldown > 0) return false;
+            searchCooldown = 10;
+            target = find();
+            return target != null;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return doing(c, Roles.GATHERER) && (target != null || carried(c) > 0);
+        }
+
+        @Override
+        public void stop() {
+            target = null;
+            c.getNavigation().stop();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        BlockPos find() {
+            Optional<Tribe> t = tribe(c);
+            if (t.isEmpty()) return null;
+            ServerLevel level = (ServerLevel) c.level();
+            BlockPos totem = Tribes.totemPos(t.get());
+            // Near the member first (cheap), then anywhere within reach of the Totem.
+            Optional<BlockPos> near = BlockPos.findClosestMatch(c.blockPosition(), 12, 4,
+                    p -> p.closerThan(totem, TribeWorkRules.WORK_RANGE) && harvestValue(level, p, level.getBlockState(p)) > 0);
+            if (near.isPresent()) return near.get().immutable();
+            return BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
+                    p -> harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable).orElse(null);
+        }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> t = tribe(c);
+            if (t.isEmpty()) return;
+            if (target == null || carried(c) >= TribeWorkRules.CARRY_FOOD) {
+                if (goHome(c, t.get())) target = carried(c) > 0 ? target : find();
+                return;
+            }
+            ServerLevel level = (ServerLevel) c.level();
+            BlockState s = level.getBlockState(target);
+            int value = harvestValue(level, target, s);
+            if (value == 0) {
+                target = find();
+                return;
+            }
+            if (dist(c, target) > 2.0) {
+                walkTo(c, target, 1.0);
+                work = 0;
+                return;
+            }
+            c.getLookControl().setLookAt(Vec3.atCenterOf(target));
+            double skill = TribeRoles.skill(c, Roles.GATHERER);
+            if (++work < TribeWorkRules.ticksFor(TribeWorkRules.HARVEST_TICKS, skill)) return;
+            work = 0;
+            harvest(level, target, s, c);
+            c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
+            carry(c, Math.max(1, (int) Math.round(value * skill * gatherShare(t.get().copy().diet()))));
+            target = carried(c) >= TribeWorkRules.CARRY_FOOD ? target : find();
+        }
+    }
+
+    // ---- hunter -----------------------------------------------------------------------------------------------
+
+    /** Food points one kill gives before skill and diet; 0 for animals a tribe doesn't hunt. */
+    static int meatValue(LivingEntity e) {
+        if (e instanceof Cow || e instanceof Pig) return 8;
+        if (e instanceof Sheep || e instanceof Chicken) return 6;
+        if (e instanceof Rabbit) return 5;
+        return 0;
+    }
+
+    /** May the hunter take this animal: food, grown, wild, and above the breeding floor. */
+    static boolean prey(CreatureEntity hunter, Animal a) {
+        if (!a.isAlive() || a.isBaby() || meatValue(a) == 0) return false;
+        if (a instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()) return false;
+        int nearby = a.level().getEntitiesOfClass(Animal.class, new AABB(a.blockPosition()).inflate(TribeWorkRules.BREEDING_FLOOR_RANGE),
+                o -> o.getType() == a.getType() && o.isAlive()).size();
+        return TribeWorkRules.aboveBreedingFloor(nearby);
+    }
+
+    static final class HuntGoal extends Goal {
+        private final CreatureEntity c;
+        /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
+        private int wait;
+
+        private boolean slow() {
+            if (--wait > 0) return true;
+            wait = 5;
+            return false;
+        }
+        private int searchCooldown;
+
+        HuntGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || !doing(c, Roles.HUNTER)) return false;
+            if (carried(c) >= TribeWorkRules.CARRY_FOOD) return true;
+            if (c.getTarget() != null) return false; // the melee goal is on it
+            if (--searchCooldown > 0) return carried(c) > 0;
+            searchCooldown = 6;
+            Optional<Tribe> t = tribe(c);
+            if (t.isEmpty()) return false;
+            BlockPos totem = Tribes.totemPos(t.get());
+            Animal best = null;
+            double bestD = Double.MAX_VALUE;
+            for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, 12, TribeWorkRules.WORK_RANGE),
+                    a -> prey(c, a))) {
+                double d = a.distanceToSqr(c);
+                if (d < bestD) {
+                    best = a;
+                    bestD = d;
+                }
+            }
+            if (best != null) c.setTarget(best);
+            return best == null && carried(c) > 0; // nothing left to hunt: bring home what it has
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return doing(c, Roles.HUNTER) && carried(c) > 0;
+        }
+
+        @Override
+        public void start() {
+            c.setTarget(null);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            tribe(c).ifPresent(t -> goHome(c, t));
+        }
+    }
+
+    /** A tribe hunter's kill goes into its load, by skill and diet. */
+    static void died(LivingDeathEvent e) {
+        if (!(e.getSource().getEntity() instanceof CreatureEntity hunter) || e.getEntity().level().isClientSide) return;
+        int meat = meatValue(e.getEntity());
+        if (meat == 0) return;
+        Optional<Tribe> t = TribeRoles.tribeOf(hunter);
+        if (t.isEmpty() || !TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
+        boolean omnivore = t.get().copy().diet() == Diet.OMNIVORE;
+        carry(hunter, TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore));
+    }
+
+    // ---- orders -----------------------------------------------------------------------------------------------
+
+    static Optional<ServerPlayer> chiefNear(CreatureEntity c, Tribe t) {
+        if (c.getServer() == null) return Optional.empty();
+        ServerPlayer chief = c.getServer().getPlayerList().getPlayer(t.chief());
+        if (chief == null || chief.level() != c.level() || chief.distanceTo(c) > TribeWorkRules.RALLY_RANGE) return Optional.empty();
+        return Optional.of(chief);
+    }
+
+    /** Rally: follow the chief, ignoring roles. */
+    static final class RallyGoal extends Goal {
+        private final CreatureEntity c;
+        /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
+        private int wait;
+
+        private boolean slow() {
+            if (--wait > 0) return true;
+            wait = 5;
+            return false;
+        }
+        private ServerPlayer chief;
+
+        RallyGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || c.getTarget() != null) return false;
+            Optional<Tribe> t = tribe(c);
+            if (t.isEmpty() || order(c, t.get()) != TribeOrder.RALLY) return false;
+            chief = chiefNear(c, t.get()).orElse(null);
+            return chief != null && c.distanceTo(chief) > 5;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return chief != null && chief.isAlive() && c.getTarget() == null && c.distanceTo(chief) > 3
+                    && tribe(c).map(t -> order(c, t) == TribeOrder.RALLY).orElse(false);
+        }
+
+        @Override
+        public void tick() {
+            walkTo(c, chief.blockPosition(), 1.25);
+        }
+
+        @Override
+        public void stop() {
+            chief = null;
+            c.getNavigation().stop();
+        }
+    }
+
+    /** Defend: hold the Totem when there is nothing to fight. */
+    static final class DefendGoal extends Goal {
+        private final CreatureEntity c;
+        /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
+        private int wait;
+
+        private boolean slow() {
+            if (--wait > 0) return true;
+            wait = 5;
+            return false;
+        }
+        private BlockPos totem;
+
+        DefendGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE));
+        }
+
+        @Override
+        public boolean canUse() {
+            if (slow() || c.getTarget() != null) return false;
+            Optional<Tribe> t = tribe(c);
+            if (t.isEmpty() || order(c, t.get()) != TribeOrder.DEFEND) return false;
+            totem = Tribes.totemPos(t.get());
+            return dist(c, totem) > 6;
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return c.getTarget() == null && dist(c, totem) > 3 && defending(c);
+        }
+
+        @Override
+        public void tick() {
+            walkTo(c, totem, 1.25);
+        }
+
+        @Override
+        public void stop() {
+            c.getNavigation().stop();
+        }
+    }
+
+    /** Under Rally, members near the chief join the chief's fight, but never against teammates or their creatures. */
+    static void chiefAttacks(AttackEntityEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer chief) || !(e.getTarget() instanceof LivingEntity target)) return;
+        if (target instanceof Player) return;
+        Optional<Tribe> t = Tribes.ledBy(chief);
+        if (t.isEmpty() || TribeRoles.work(chief.server, t.get()).order() != TribeOrder.RALLY) return;
+        for (CreatureEntity c : chief.serverLevel().getEntitiesOfClass(CreatureEntity.class,
+                new AABB(chief.blockPosition()).inflate(TribeWorkRules.RALLY_RANGE), c -> t.get().has(c.getUUID()) && !c.isDowned())) {
+            if (c == target || Ownership.allied(c, target)) continue;
+            c.setTarget(target);
+        }
+    }
+}

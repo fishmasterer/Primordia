@@ -29,6 +29,8 @@ public final class TribeTests {
         freeKinThenPaid();
         upkeepAndHunger();
         chiefCopy();
+        cardsAndFoodValue();
+        foundingSteps();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -155,6 +157,36 @@ public final class TribeTests {
         check("one tribe's edit leaves another's copy", other.copy().diet() == Diet.OMNIVORE && edited.copy().diet() == Diet.CARNIVORE);
     }
 
+    static void cardsAndFoodValue() {
+        java.util.Map<dev.primordia.core.tribe.RivalTribe.Route, Integer> w = new java.util.EnumMap<>(dev.primordia.core.tribe.RivalTribe.Route.class);
+        check("no wins, no card", dev.primordia.core.tribe.TribeCard.decide(w).isEmpty());
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("mostly raids is Aggressive", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.RAID, 1);
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRADE, 1);
+        check("an even split is Industrious", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        w.clear();
+        w.put(dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 3);
+        check("all trials is Friendly", dev.primordia.core.tribe.TribeCard.decide(w).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY);
+
+        UUID first = UUID.randomUUID(), second = UUID.randomUUID();
+        var h = dev.primordia.core.tribe.TribeCard.Held.NONE;
+        check("nothing held pays DNA", h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID) && !h.mayUse(0));
+        h = h.award(dev.primordia.core.tribe.TribeCard.AGGRESSIVE, first);
+        check("awarded once per tribe", h.awarded(first) && !h.awarded(second));
+        check("an earned card's route pays no DNA again", !h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.RAID)
+                && h.paysWinDna(dev.primordia.core.tribe.RivalTribe.Route.TRADE));
+        check("ability once a day", h.mayUse(3) && !h.used(3).mayUse(3) && h.used(3).mayUse(4));
+        h = h.award(dev.primordia.core.tribe.TribeCard.FRIENDLY, second);
+        check("a new tribe's card is active, both kept", h.active().orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY
+                && h.earned().size() == 2 && h.awarded(second));
+
+        check("steak 10, bread 6", TribeRules.foodValue(8, 12.8f, false) == 10 && TribeRules.foodValue(5, 6f, false) == 6);
+        check("rotten flesh is worth 1", TribeRules.foodValue(4, 0.8f, true) == 1);
+        check("not food is 0", TribeRules.foodValue(0, 0, false) == 0);
+    }
+
     static void check(String name, boolean ok) {
         if (ok) {
             passed++;
@@ -162,5 +194,27 @@ public final class TribeTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** The tracker walks a finished creature to a founded tribe, one visible step at a time. */
+    static void foundingSteps() {
+        var none = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, false, 500, 0);
+        var g = dev.primordia.core.progress.FoundingGoals.goals(none);
+        check("nothing gathered: the materials first " + g, g.size() == 3 && g.get(0).text().contains("stripped logs") && g.get(0).need() == 3);
+        var gathered = new dev.primordia.core.progress.FoundingGoals.Prep(true, 3, 2, 2, true, false, false, 500, 0);
+        check("all gathered: craft", dev.primordia.core.progress.FoundingGoals.goals(gathered).get(0).text().equals("Craft a Totem"));
+        var holding = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, true, false, 500, 0);
+        check("holding a Totem: place it", dev.primordia.core.progress.FoundingGoals.goals(holding).get(0).text().startsWith("Place the Totem"));
+        var placed = new dev.primordia.core.progress.FoundingGoals.Prep(true, 0, 0, 0, false, false, true, 120, 2);
+        var gp = dev.primordia.core.progress.FoundingGoals.goals(placed);
+        check("placed: use it, save DNA, last edit " + gp, gp.get(0).text().startsWith("Use your Totem") && gp.get(1).need() == TribeRules.FOUNDING_DNA
+                && gp.get(2).text().startsWith("Last changes"));
+        var noNest = new dev.primordia.core.progress.FoundingGoals.Prep(false, 3, 2, 2, true, false, false, 500, 0);
+        check("no Nest: that first", dev.primordia.core.progress.FoundingGoals.goals(noNest).get(0).text().startsWith("Place a Nest"));
+        var fresh = new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 20, 18, false, true);
+        var tg = dev.primordia.core.progress.FoundingGoals.tribeGoals(fresh);
+        check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
+        var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
+        check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
     }
 }

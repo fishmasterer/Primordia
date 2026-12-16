@@ -339,7 +339,14 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
+        // it sits only when told to.
+        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
+            @Override
+            public boolean canUse() {
+                return groupOwner != null ? isOrderedToSit() && onGround() && !isInWaterOrBubble() : super.canUse();
+            }
+        });
         // Wild herbivores keep their distance from players until befriended.
         // Wild herbivores keep their distance, further from players their species distrusts.
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
@@ -354,6 +361,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
+        dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));

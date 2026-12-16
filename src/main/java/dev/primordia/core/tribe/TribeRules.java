@@ -77,6 +77,18 @@ public final class TribeRules {
         return out;
     }
 
+    /**
+     * Food points one item gives the tribe, by Minecraft's own hunger: half its hunger plus saturation, rounded, so
+     * steak gives 10 and bread 6. Food that harms who eats it (rotten flesh, spider eyes, raw chicken) gives a
+     * quarter. Anything edible gives at least 1.
+     */
+    public static int foodValue(int nutrition, float saturation, boolean harmful) {
+        if (nutrition <= 0) return 0;
+        double v = (nutrition + saturation) / 2.0;
+        if (harmful) v /= 4;
+        return Math.max(1, (int) Math.round(v));
+    }
+
     /** What a paid kin hatch costs in food for a tribe of this trait. */
     public static int hatchFood(boolean hearthbound) {
         return hearthbound ? HATCH_FOOD_HEARTHBOUND : HATCH_FOOD;
