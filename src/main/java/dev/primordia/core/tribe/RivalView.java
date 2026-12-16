@@ -14,14 +14,18 @@ import java.util.Optional;
  *
  * @param route    the route won by, or the one furthest along (empty if none started)
  * @param progress progress on {@code route}, out of {@code target}
+ * @param trait    its fixed trait, readable from its body
+ * @param hidden   its hidden trait, once the player has dealt with it
  */
 public record RivalView(String name, int colour, Mood mood, Optional<Route> route, int progress, int target,
-                        boolean won, int members) {
+                        boolean won, int members, String trait, Optional<String> hidden) {
 
     public static RivalView of(RivalTribe r, int meter) {
         Optional<Route> route = r.leading();
         int p = route.map(r::progress).orElse(0), t = route.map(RivalTribe::target).orElse(0);
-        return new RivalView(r.name(), r.colour(), RivalRules.mood(meter), route, p, t, r.won(), r.members());
+        RivalPersonality pers = r.personality();
+        return new RivalView(r.name(), r.colour(), RivalRules.mood(meter), route, p, t, r.won(), r.members(),
+                pers.fixed().label, r.hiddenKnown() ? Optional.of(pers.hidden().label) : Optional.empty());
     }
 
     /** The whole board for a tribe: one view per rival, plus the won count against the total for the goal line. */

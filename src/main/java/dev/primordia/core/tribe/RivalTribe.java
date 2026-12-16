@@ -85,9 +85,20 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     public boolean chiefHome(long now) { return chiefDownUntil == 0 || (totemStanding && now >= chiefDownUntil); }
 
-    /** The meter a new rival starts at: every third one (the first included) hostile, the rest wary. */
-    public static int startMeter(int index) {
-        return index % 3 == 0 ? RivalRules.START_HOSTILE : RivalRules.START_WARY;
+    /** Its personality: a fixed trait from its diet and a hidden one from its seed. */
+    public RivalPersonality personality() {
+        return RivalPersonality.of(diet, seed);
+    }
+
+    /** The meter this rival starts at, rolled from its seed and personality. */
+    public int startMeter() {
+        return personality().startMeter(seed);
+    }
+
+    /** Whether the player has dealt with it enough to have learnt its hidden trait. */
+    public boolean hiddenKnown() {
+        return won() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0
+                || trials.lastDay() >= 0 || !totemStanding;
     }
 
     // ---- raid -------------------------------------------------------------------------------------------------
@@ -99,14 +110,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (gw >= RivalRules.GOODWILL_HELP && members > 1) { down = 2; gw -= RivalRules.GOODWILL_HELP; }
         RivalTribe r = with(members - down, food, totemStanding, chiefDownUntil, gw,
                 new Raid(raid.guardsDefeated() + down, raid.chiefDefeats()), trade, trials, wonBy);
-        return new Outcome(r, RivalRules.METER_ATTACK / 5, 0);
+        return new Outcome(r, personality().attack(RivalRules.METER_ATTACK / 5), 0);
     }
 
     /** The rival Totem was broken. The chief can no longer come back once defeated. */
     public Outcome totemBroken(long now) {
         if (won() || !totemStanding) return new Outcome(this, 0, 0);
         RivalTribe r = with(members, food, false, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
-        return r.checkRaidWin(now, RivalRules.METER_ATTACK);
+        return r.checkRaidWin(now, personality().attack(RivalRules.METER_ATTACK));
     }
 
     /** The rival chief was defeated. While the Totem stands it returns after {@link RivalRules#CHIEF_RETURN_TICKS}. */
@@ -114,7 +125,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (won()) return new Outcome(this, 0, 0);
         RivalTribe r = with(members, food, totemStanding, Math.max(1, now + RivalRules.CHIEF_RETURN_TICKS), goodwill,
                 new Raid(raid.guardsDefeated(), raid.chiefDefeats() + 1), trade, trials, wonBy);
-        return r.checkRaidWin(now, RivalRules.METER_ATTACK);
+        return r.checkRaidWin(now, personality().attack(RivalRules.METER_ATTACK));
     }
 
     /** Clears a returned chief's down timer once it is back (call on any tick; cheap). */
@@ -136,7 +147,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         int take = Math.min(food, RivalRules.STEAL_FOOD);
         if (take == 0 || won()) return new Theft(this, 0, 0);
         return new Theft(with(members, food - take, totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy),
-                take, RivalRules.METER_ATTACK / 5);
+                take, personality().attack(RivalRules.METER_ATTACK / 5));
     }
 
     // ---- trade ------------------------------------------------------------------------------------------------
@@ -151,8 +162,8 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (won() || trade.lastDay() == day) return new Outcome(this, 0, 0);
         Trade t = new Trade(trade.deliveries() + 1, day, 0, true);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy);
-        if (t.deliveries() >= RivalRules.ALLY_DELIVERIES) return r.win(Route.TRADE, RivalRules.METER_DELIVERY);
-        return new Outcome(r, RivalRules.METER_DELIVERY, 0);
+        if (t.deliveries() >= RivalRules.ALLY_DELIVERIES) return r.win(Route.TRADE, personality().deliveryMeter());
+        return new Outcome(r, personality().deliveryMeter(), 0);
     }
 
     /**
@@ -192,8 +203,8 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         if (!trialOpen(day, now)) return new Outcome(this, 0, 0);
         Trials t = new Trials(trials.passed() + 1, day);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, t, wonBy);
-        if (t.passed() >= RivalRules.TRIALS_TO_WIN) return r.win(Route.TRIALS, RivalRules.METER_TRIAL);
-        return new Outcome(r, RivalRules.METER_TRIAL, 0);
+        if (t.passed() >= RivalRules.TRIALS_TO_WIN) return r.win(Route.TRIALS, personality().trialMeter());
+        return new Outcome(r, personality().trialMeter(), 0);
     }
 
     /** A failed trial uses up the day, unless banked goodwill buys a retry. */
@@ -211,7 +222,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     /** The chief carried food in. Adds goodwill (capped) and a little to the relation. */
     public Outcome gift() {
         if (won()) return new Outcome(this, 0, 0);
-        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill + RivalRules.GOODWILL_PER_GIFT,
+        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill + personality().giftGoodwill(),
                 raid, trade, trials, wonBy), RivalRules.METER_GIFT, 0);
     }
 

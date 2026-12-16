@@ -34,9 +34,37 @@ public final class RivalRules {
 
     // ---- the chief's trials ---------------------------------------------------------------------------------
     public static final int TRIALS_TO_WIN = 3;
-    /** Seconds to stand through a bluff charge without striking. */
+    /** Seconds to stand through a bluff charge without striking, and how far the chief may back off. */
     public static final int BLUFF_SECONDS = 20;
+    public static final double BLUFF_RANGE = 16;
+    /** Time to defeat the alpha threatening the camp, and how far from the camp it appears. */
+    public static final int ALPHA_TICKS = 3 * 60 * 20, ALPHA_DISTANCE = 12;
+    /** How far from its camp the chief may go before a running trial fails. */
+    public static final double TRIAL_RANGE = 64;
     public enum Trial { FAVOURITE_FOOD, DEFEAT_ALPHA, STAND_GROUND }
+
+    /** How a bluff charge ended: still going, passed, or failed by striking or backing away. */
+    public enum Bluff { GOING, PASSED, STRUCK, BACKED_OFF }
+
+    public static Bluff bluff(int ticksStood, boolean struck, double distanceFromCamp) {
+        if (struck) return Bluff.STRUCK;
+        if (distanceFromCamp > BLUFF_RANGE) return Bluff.BACKED_OFF;
+        return ticksStood >= BLUFF_SECONDS * 20 ? Bluff.PASSED : Bluff.GOING;
+    }
+
+    /**
+     * The food item a rival's chief favours, as a vanilla item id: one of three for its diet, picked by its seed, so
+     * the chief reads the rival to know what to bring.
+     */
+    public static String favouriteFood(Diet diet, long seed) {
+        List<String> foods = switch (diet) {
+            case HERBIVORE -> List.of("minecraft:sweet_berries", "minecraft:melon_slice", "minecraft:carrot");
+            case CARNIVORE -> List.of("minecraft:cooked_beef", "minecraft:cooked_porkchop", "minecraft:cooked_mutton");
+            case OMNIVORE -> List.of("minecraft:cooked_salmon", "minecraft:honey_bottle", "minecraft:cooked_chicken");
+            case NONE -> List.of("minecraft:glow_berries");
+        };
+        return foods.get((int) Math.floorMod(seed, (long) foods.size()));
+    }
 
     // ---- gifts (Spore: gifts help, and fade) ----------------------------------------------------------------
     /** Goodwill from food the chief carries in, its cap, and the share lost each day. */
@@ -46,8 +74,6 @@ public final class RivalRules {
 
     // ---- stance (from the relations ledger meter, -100..100) --------------------------------------------------
     public enum Mood { FRIENDLY, WARY, HOSTILE }
-    /** Meter a new rival starts at: wary, or hostile for every third rival so raids have a source early on. */
-    public static final int START_WARY = -20, START_HOSTILE = -55;
     /** Meter changes: a delivery, a passed trial, a gift, and an attack on their camp. */
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
 
