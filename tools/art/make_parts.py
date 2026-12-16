@@ -140,10 +140,10 @@ EYE_STYLES = ["round", "almond", "sleepy", "beady"]
 # Drawn as the creature's right eye seen from the front: column 0 is the outer side, column 3 the nose side.
 # P pupil, H catchlight, W white, I iris (accent), i iris shadow, L lid (body colour), K lash line, . clear.
 EYE_SHAPES = {
-    "round":  [".PP.", "PHPP", "IPPI", ".II."],   # big glossy oval: the friendly default
-    "almond": ["LLL.", "WHPI", ".PPi", "...."],   # lidded, with a white outer corner: alert, a little sly
-    "sleepy": ["....", "LLLL", "IHPI", ".PP."],   # heavy lid low over the pupil: calm, dozy
-    "beady":  ["....", ".HP.", ".PP.", "...."],   # a small shiny bead: critters and bugs
+    "round":  ["LLL.", "IPPI", "iPPi", ".ii."],   # a lidded oval, no catchlight: steady, watchful default
+    "almond": ["LLL.", "WIPI", ".iPi", "...."],   # narrow and lidded, with a white outer corner: alert, a little sly
+    "sleepy": ["....", "LLLL", "IPPI", ".ii."],   # heavy lid low over the pupil: calm, dozy
+    "beady":  ["....", ".PP.", ".PP.", "...."],   # a small dark bead: critters and bugs
 }
 W, S, I, i, P, H, L, K = "W", "S", "I", "i", "P", "H", "L", "K"
 

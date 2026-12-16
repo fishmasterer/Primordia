@@ -25,14 +25,14 @@ public final class Ramp {
     /** Five RGB colours, highlight to deep, for a chosen colour. */
     public static int[] of(int rgb) {
         double[] hsv = hsv(rgb);
-        // Clamp first so white, black and neon still shade.
-        double h = hsv[0], s = clamp(hsv[1], 0.2, 0.75), v = clamp(hsv[2], 0.3, 0.85);
+        // Clamp first so white, black and neon still shade; the caps keep colours earthy rather than candy-bright.
+        double h = hsv[0], s = clamp(hsv[1], 0.15, 0.6), v = clamp(hsv[2], 0.3, 0.8);
         int[] out = new int[5];
         out[MID] = rgb(h, s, v);
-        out[LIGHT] = rgb(turn(h, WARM, 12), clamp(s - 0.07, 0, 1), clamp(v + 0.12, 0, 1));
-        out[HIGHLIGHT] = rgb(turn(h, WARM, 22), clamp(s - 0.15, 0, 1), clamp(v + 0.24, 0, 1));
+        out[LIGHT] = rgb(turn(h, WARM, 8), clamp(s - 0.05, 0, 1), clamp(v + 0.09, 0, 1));
+        out[HIGHLIGHT] = rgb(turn(h, WARM, 14), clamp(s - 0.1, 0, 1), clamp(v + 0.16, 0, 1));
         out[SHADOW] = rgb(turn(h, COOL, 18), clamp(s + 0.07, 0, 1), v * 0.78);
-        out[DEEP] = rgb(turn(h, COOL, 34), clamp(s + 0.12, 0, 1), v * 0.58);
+        out[DEEP] = rgb(turn(h, COOL, 34), clamp(s + 0.12, 0, 1), v * 0.5);
         return out;
     }
 

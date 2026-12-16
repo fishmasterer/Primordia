@@ -124,20 +124,19 @@ final class BodyPainter {
     }
 
     /**
-     * The face mask on the head's front: a light muzzle patch over the lower half whose edge steps up 1 px at the
-     * cheeks. Returns -1 where the face keeps its body channel.
+     * The face mask on the head's front: only a 1 px light jaw line along the bottom row. A big pale muzzle patch
+     * made every face read as a plush toy. Returns -1 where the face keeps its body channel.
      */
     static int faceMarking(CreatureLook.Piece p, int face, int x, int y, int fw, int fh) {
         if (p.kind() != CreatureLook.Kind.HEAD || face != 5) return -1;
-        double cx = Math.abs(x + 0.5 - fw / 2.0);
-        int edge = (int) Math.round(fh * 0.55) - (cx > fw * 0.3 ? 1 : 0);
+        int edge = fh - 1;
         if (y >= edge) return ACCENT;
         return -1;
     }
 
     /**
      * Face markings around each eye on the head's front: a 1 px dark socket ring (the eye sits in a hollow and
-     * pops), and a 2x1 light brow spot over the inner half of each eye that gives the face its expression.
+     * pops), and a heavy dark brow ridge across the two rows above it, which gives the face a steady, adult look.
      * Returns {channel, grey} or null.
      */
     static int[] eyeMarking(java.util.List<int[]> eyes, int x, int y) {
@@ -149,10 +148,9 @@ final class BodyPainter {
             boolean ring = x >= c0 - 1 && x <= c0 + w && y >= r0 - 1 && y <= r0 + h;
             boolean corner = (x == c0 - 1 || x == c0 + w) && (y == r0 - 1 || y == r0 + h);
             if (ring && !corner && y > r0 - 1) return new int[]{BASE, Ramp.SHADOW};
-            if (y == r0 - 2) {
+            if (y == r0 - 2 || y == r0 - 1) {
                 // The brow spot sits over the half of the eye nearer the nose (column 0 is the creature's right).
-                int lo = e[4] > 0 ? c0 + 2 : e[4] < 0 ? c0 : c0 + 1;
-                if (x >= lo && x <= lo + 1) return new int[]{ACCENT, Ramp.LIGHT};
+                if (x >= c0 - 1 && x <= c0 + w) return new int[]{BASE, Ramp.DEEP};
             }
         }
         return null;

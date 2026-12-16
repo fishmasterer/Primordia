@@ -118,15 +118,16 @@ public final class CreatureLook {
         double headK = endFactor(rig.radiusAt(0.92) / chestR, 0.73);
         int tail1W = Math.max(3, (int) Math.round((hipsW - 2) * tailK)), tail1H = Math.max(3, (int) Math.round((hipsH - 2) * tailK));
         int neckW = Math.max(4, (int) Math.round(chestW * 0.7 * neckK)), neckH = Math.max(4, (int) Math.round(chestH * 0.7 * neckK));
-        // Big heads read as charming: 0.85 to 0.9 of the chest, never too small to hold a face.
-        int headH = Math.max(10, (int) Math.round(chestH * 0.9 * headK)), headW = Math.max(10, (int) Math.round(chestW * 0.9 * headK));
-        int headL = Math.max(px(0.28 * len), (int) Math.round(headH * 0.8));
+        // Adult proportions: the head is about 0.6 of the chest and longer than it is tall, so creatures read as
+        // animals rather than babies or plush toys.
+        int headH = Math.max(8, (int) Math.round(chestH * 0.62 * headK)), headW = Math.max(8, (int) Math.round(chestW * 0.62 * headK));
+        int headL = Math.max(px(0.30 * len), (int) Math.round(headH * 1.25));
         // The tip vertebra shapes the head: thinner than the starter's tip stretches it into a long snout,
         // thicker makes it short and tall. An unsculpted body keeps the kit's head.
         double[] shape = headShape(rig.radiusAt(1.0) / Math.max(1e-6, rig.radiusAt(0.92)));
         headL = Math.max(8, (int) Math.round(headL * shape[0]));
-        headH = Math.max(10, (int) Math.round(headH * shape[1]));
-        int headRaise = (int) Math.round(chestH / 2.0 + 1.5 - headH / 2.0);
+        headH = Math.max(8, (int) Math.round(headH * shape[1]));
+        int headRaise = (int) Math.round(chestH / 2.0 - 1 - headH / 2.0);
 
         double[][] spans = {{0.00, 0.15}, {0.13, 0.45}, {0.42, 0.74}, {0.70, 0.84}};
         int tailSegL = Math.max(3, px(len * 0.13));
@@ -201,7 +202,7 @@ public final class CreatureLook {
             }
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
-        int[][] ramps = {Ramp.of(g.paint().base()), Ramp.of(g.paint().accent()), Ramp.of(g.paint().detail())};
+        int[][] ramps = {Ramp.of(g.paint().base()), Ramp.of(mixRgb(g.paint().base(), g.paint().accent(), 0.45)), Ramp.of(g.paint().detail())};
 
         List<Piece> pieces = new ArrayList<>();
         int along = 0;
@@ -452,7 +453,7 @@ public final class CreatureLook {
                 double ex = e[0], ey = e[1];
                 // Painted eyes keep about a third of the face's width: on big heads they grow with it.
                 GeoModel.Cube eyeCube = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
-                double eyeScale = eyeCube != null && eyeCube.size().z() <= 1 ? p.scale() * Math.max(1, head.w / 14.0) : p.scale();
+                double eyeScale = p.scale(); // eyes keep their own size: on bigger heads they read as small and watchful, not babyish
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
                     eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, eyeScale);
                 } else {
@@ -668,8 +669,8 @@ public final class CreatureLook {
      */
     static double[] eyeCentre(int headW, int headH, double angleDeg, boolean mouthModel) {
         double mouthTop = mouthModel ? -headH / 2.0 + 3 : -headH / 2.0 + 1;
-        double ey = clamp(headH / 2.0 * (0.25 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 3.5);
-        double ex = Math.min(headW / 2.0 - 2, Math.max(3, headW / 2.0 * 0.6));
+        double ey = clamp(headH / 2.0 * (0.55 - angleDeg / 180.0 * 0.9), mouthTop + 2.5, headH / 2.0 - 2);
+        double ex = Math.min(headW / 2.0 - 1.5, Math.max(3, headW / 2.0 * 0.72));
         return new double[]{ex, ey};
     }
 
@@ -852,4 +853,10 @@ public final class CreatureLook {
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
+    static int mixRgb(int a, int b, double t) {
+        int r = (int) Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = (int) Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = (int) Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return (r << 16) | (g << 8) | bl;
+    }
 }
