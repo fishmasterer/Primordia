@@ -50,11 +50,25 @@ public final class GuardrailGameTests {
         return t;
     }
 
+    /** Test tribes and their rivals go at the end, so their land doesn't block founding in later tests. */
+    private static void cleanUp(GameTestHelper helper, Tribe t) {
+        var server = helper.getLevel().getServer();
+        Rivals.forget(server, t.id());
+        TribeSavedData.get(server).remove(t.id());
+    }
+
+    /** The rival's relation set friendly, as gifts would make it: Traders don't visit hostile rivals. */
+    private static void befriend(GameTestHelper helper, RivalTribe r) {
+        dev.primordia.neoforge.faction.Relations.change(helper.getLevel().getServer(), dev.primordia.core.faction.Side.tribe(r.tribe()),
+                dev.primordia.core.faction.Side.tribe(r.id()), 100);
+    }
+
     @GameTest(template = "floor", batch = "guardrails")
     public static void traderCarriesOneDeliveryADay(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tradingTribe(helper, 50);
         RivalTribe r = Rivals.appear(server, t).get(0);
+        befriend(helper, r);
         Rivals.traderRuns(server, t);
         RivalTribe after = RivalSavedData.get(server).get(r.id()).orElseThrow();
         helper.assertTrue(after.trade().deliveries() == 1, "one delivery, had " + after.trade().deliveries());
@@ -63,6 +77,7 @@ public final class GuardrailGameTests {
         Rivals.traderRuns(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 1, "only one a day");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food, "no second charge");
+        cleanUp(helper, t);
         helper.succeed();
     }
 
@@ -71,8 +86,10 @@ public final class GuardrailGameTests {
         var server = helper.getLevel().getServer();
         Tribe t = tradingTribe(helper, RivalRules.DELIVERY_FOOD - 1);
         RivalTribe r = Rivals.appear(server, t).get(0);
+        befriend(helper, r);
         Rivals.traderRuns(server, t);
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trade().deliveries() == 0, "an empty store sends nobody");
+        cleanUp(helper, t);
         helper.succeed();
     }
 
@@ -82,9 +99,11 @@ public final class GuardrailGameTests {
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.BEEF)), "beef is meat");
         helper.assertTrue(Rivals.isAsk(RivalRules.Ask.WOOD, new ItemStack(Items.OAK_LOG)), "a log is wood");
         helper.assertFalse(Rivals.isAsk(RivalRules.Ask.MEAT, new ItemStack(Items.WHEAT)), "wheat isn't meat");
-        RivalTribe r = Rivals.appear(server, tradingTribe(helper, 0)).get(0);
+        Tribe t = tradingTribe(helper, 0);
+        RivalTribe r = Rivals.appear(server, t).get(0);
         helper.assertTrue(Rivals.deliver(server, r.id()), "first delivery today counts");
         helper.assertFalse(Rivals.deliver(server, r.id()), "a second one today doesn't");
+        cleanUp(helper, t);
         helper.succeed();
     }
 
@@ -112,6 +131,7 @@ public final class GuardrailGameTests {
         helper.assertTrue(Primordia.RIVAL_TOTEM.get().getExplosionResistance() >= 1200, "blast-proof");
         helper.setBlock(camp, Blocks.AIR); // as /setblock or another mod would
         helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().totemStanding(), "the record sees it fall");
+        cleanUp(helper, t);
         helper.succeed();
     }
 

@@ -1,4 +1,13 @@
 {
+ "item.primordia.hide_drum": "Hide Drum",
+ "block.primordia.species_banner": "Species Banner",
+ "block.primordia.feeding_trough": "Feeding Trough",
+ "block.primordia.scent_post": "Scent Post",
+ "item.primordia.call_horn": "Call Horn",
+ "item.primordia.gift_bundle": "Gift Bundle",
+ "block.primordia.barter_stump": "Barter Stump",
+ "block.primordia.feast_cake": "Feast Cake",
+ "container.primordia.barter_stump": "Sell | Price | Stock | Takings",
   "primordia.ui.tribe.found_title": "Found a tribe",
   "primordia.ui.hud.tribe": "TRIBE %s/%s",
   "primordia.ui.hud.tribe_food": "food %s",

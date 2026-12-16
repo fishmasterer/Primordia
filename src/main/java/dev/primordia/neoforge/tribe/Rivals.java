@@ -440,6 +440,32 @@ public final class Rivals {
                     + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back tomorrow."), true);
             return true;
         }
+        if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
+            // A performance: once a day, as warm as a large gift.
+            if (dev.primordia.neoforge.goods.HideDrumItem.perform(p, r.id())) {
+                RivalTribe.Outcome o = r.gift();
+                apply(p.server, r, new RivalTribe.Outcome(o.rival(), dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER, o.dna()), "");
+                p.displayClientMessage(Component.literal("The " + r.name() + " dance to your drum."), true);
+            }
+            return true;
+        }
+        if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
+            // A Gift Bundle counts each food item in it as a gift, up to a few.
+            int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD);
+            if (n == 0) {
+                p.displayClientMessage(Component.literal("The " + r.name() + " only takes food."), true);
+                return true;
+            }
+            RivalTribe cur = r;
+            for (int i = 0; i < n && !cur.won(); i++) {
+                RivalTribe.Outcome o = cur.gift();
+                apply(p.server, cur, o, "");
+                cur = o.rival();
+            }
+            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift bundle (" + n + " food)."), true);
+            return true;
+        }
         FoodProperties food = held.get(DataComponents.FOOD);
         if (food != null) {
             held.shrink(1);

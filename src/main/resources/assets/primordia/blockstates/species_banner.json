@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "primordia:block/species_banner"
+    },
+    "facing=east": {
+      "model": "primordia:block/species_banner",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "primordia:block/species_banner",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "primordia:block/species_banner",
+      "y": 270
+    }
+  }
+}

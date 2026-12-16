@@ -31,7 +31,8 @@ public final class DevShots {
     static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip tribe}, with the HUD showing. */
     static final boolean CRAWL = "crawl".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL;
+    static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -66,6 +67,10 @@ public final class DevShots {
         }
         if (CRAWL) {
             crawl(mc, c);
+            return;
+        }
+        if (GOODS) {
+            goods(mc, c);
             return;
         }
         switch (tick) {
@@ -242,5 +247,50 @@ public final class DevShots {
 
     static void shot(Minecraft mc, String name) {
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), msg -> {});
+    }
+
+    /**
+     * {@code -Pshots=goods}: the 0.17 blocks in a row (Barter Stump with a lot and price on it, Feast Cake with a
+     * slice gone, Feeding Trough, Scent Post, Species Banner) and the new items in the hotbar; two shots, then quits.
+     */
+    static void goods(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        switch (tick) {
+            case 40 -> {
+                c.sendCommand("time set 6000");
+                c.sendCommand("tp @s 0 -60 0 180 0");
+                c.sendCommand("kill @e[type=!player]");
+                c.sendCommand("setblock -4 -60 -4 primordia:barter_stump");
+                c.sendCommand("setblock -2 -60 -4 primordia:feast_cake[bites=1]");
+                c.sendCommand("setblock 0 -60 -4 primordia:feeding_trough");
+                c.sendCommand("setblock 2 -60 -4 primordia:scent_post");
+                c.sendCommand("setblock 4 -60 -4 primordia:species_banner[facing=south]");
+                c.sendCommand("clear @s");
+                for (String item : java.util.List.of("gift_bundle", "call_horn", "hide_drum", "barter_stump", "feast_cake",
+                        "feeding_trough", "scent_post", "species_banner"))
+                    c.sendCommand("give @s primordia:" + item);
+            }
+            case 60 -> {
+                var server = mc.getSingleplayerServer();
+                if (server == null) return;
+                server.execute(() -> {
+                    var level = server.overworld();
+                    if (level.getBlockEntity(new net.minecraft.core.BlockPos(-4, -60, -4)) instanceof dev.primordia.neoforge.goods.BarterStumpBlockEntity be) {
+                        be.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 4));
+                        be.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT));
+                    }
+                    if (level.getBlockEntity(new net.minecraft.core.BlockPos(0, -60, -4)) instanceof dev.primordia.neoforge.goods.FeedingTroughBlockEntity be)
+                        be.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 8));
+                });
+                c.sendCommand("tp @s 0.5 -58.6 1.2 facing 0.5 -59.6 -4");
+            }
+            case 140 -> shot(mc, "goods-1-blocks");
+            case 150 -> {
+                mc.options.hideGui = true;
+                c.sendCommand("tp @s -3.0 -59.2 -2.2 facing -3.5 -59.8 -4");
+            }
+            case 210 -> shot(mc, "goods-2-stump-and-cake");
+            case 220 -> mc.stop();
+            default -> { }
+        }
     }
 }
