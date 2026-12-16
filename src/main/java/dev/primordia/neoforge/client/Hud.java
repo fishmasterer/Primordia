@@ -84,7 +84,7 @@ public final class Hud {
         }
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
         // a plain text line, square ability slots), so they no longer all look like the same stone plate.
-        roster(g, font, mc);
+        tribe(g, font, mc, roster(g, font, mc));
         dnaBar(g, font, w, h);
         strip(g, font, mc, w, h);
         diet(g, mc, w, h);
@@ -105,9 +105,9 @@ public final class Hud {
      * Spore's pack column: one round portrait per member down the left edge, each with its own health line and
      * order glyph; empty slots show as faint outlines once you have a pack, far members dim, downed ones pulse.
      */
-    static void roster(GuiGraphics g, Font font, Minecraft mc) {
+    static int roster(GuiGraphics g, Font font, Minecraft mc) {
         HudStatePayload hud = ClientState.hud;
-        if (hud.pack().isEmpty()) return;
+        if (hud.pack().isEmpty()) return ROSTER_Y;
         int x = ROSTER_X + 2, y = ROSTER_Y + 2;
         for (HudStatePayload.Member m : hud.pack()) {
             portrait(g, font, mc, m, x, y);
@@ -116,6 +116,7 @@ public final class Hud {
         g.setColor(1, 1, 1, 0.35f);
         for (int i = hud.pack().size(); i < hud.packLimit(); i++, y += PORTRAIT_STEP) Tidepool.medallionRim(g, x, y, false);
         g.setColor(1, 1, 1, 1);
+        return y + 2; // the tribe strip goes below
     }
 
     private static void portrait(GuiGraphics g, Font font, Minecraft mc, HudStatePayload.Member m, int x, int y) {
@@ -261,6 +262,40 @@ public final class Hud {
         if (first.isEmpty()) return new String[]{Tidepool.fit(font, s, width), ""};
         String rest = String.join(" ", java.util.Arrays.copyOfRange(words, i, words.length));
         return new String[]{first.toString(), Tidepool.fit(font, rest, width)};
+    }
+
+    // ---- tribe strip ---------------------------------------------------------------------------------------
+
+    /**
+     * The tribe under the pack roster: a header with the tribe's size and food, then up to 6 nearest members as small
+     * medallions with a health line. Kept to the top left like the roster, clear of vanilla's hearts, hunger and hotbar.
+     */
+    static void tribe(GuiGraphics g, Font font, Minecraft mc, int y) {
+        var t = ClientState.tribe;
+        if (!t.shown()) return;
+        int x = ROSTER_X, headW = 6 * 26;
+        Tidepool.hudPanel(g, x, y, headW, 13);
+        Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
+        g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
+        String food = Tidepool.tr("hud.tribe_food", t.food());
+        Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+        y += 15;
+        int mx = x;
+        for (var m : t.members()) {
+            Tidepool.medallion(g, mx, y, m.downed());
+            var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
+            if (m.downed()) Tidepool.icon(g, "downed", mx + 8, y + 8);
+            else if (entity instanceof CreatureEntity c && c.genome().isPresent())
+                CreaturePortrait.draw(g, c.genome().get(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+                        new FaceInput(0, 0, c.getId(), false, false));
+            else Tidepool.glyph(g, "pack", mx + 4, y + 4);
+            Tidepool.medallionRim(g, mx, y, m.downed());
+            double hp = m.health() / Math.max(1f, m.maxHealth());
+            g.fill(mx + 3, y + 25, mx + 21, y + 27, 0xA0070D10);
+            g.fill(mx + 3, y + 25, mx + 3 + (int) Math.round(18 * hp), y + 26, hp < 0.3 ? Tidepool.BAD : Tidepool.HEALTH);
+            if (!m.kin()) g.fill(mx + 18, y + 2, mx + 22, y + 6, 0xFF3C8D93); // companion bead
+            mx += 26;
+        }
     }
 
     // ---- DNA and level -------------------------------------------------------------------------------------

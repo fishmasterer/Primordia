@@ -62,6 +62,7 @@ public final class Tribes {
 
     public static void register() {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
+        TribeHud.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (e.getEntity() instanceof CreatureEntity c && e.getEntity().level() instanceof ServerLevel level) memberGone(level.getServer(), c.getUUID());

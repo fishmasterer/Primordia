@@ -1,5 +1,7 @@
 {
   "primordia.ui.tribe.found_title": "Found a tribe",
+  "primordia.ui.hud.tribe": "TRIBE %s/%s",
+  "primordia.ui.hud.tribe_food": "food %s",
   "primordia.ui.tribe.founder": "Founder",
   "primordia.ui.tribe.kin_body": "Kin hatch with this body",
   "primordia.ui.tribe.comes_with": "Comes with you",
