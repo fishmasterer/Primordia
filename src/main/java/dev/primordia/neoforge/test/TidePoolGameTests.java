@@ -76,13 +76,14 @@ public final class TidePoolGameTests {
 
     @GameTest(template = "floor", batch = "tide_pool")
     public static void noSeaStartWithoutWater(GameTestHelper helper) {
-        for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
-            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        helper.setBlock(NEST, Primordia.NEST.get());
+        // High above the arena: the pool search reaches 12 blocks, which takes in neighbouring tests' pools at floor
+        // level, but only half that up and down.
+        BlockPos nest = new BlockPos(3, 1 + TidePoolRules.SEA_START_RANGE, 3);
+        helper.setBlock(nest, Primordia.NEST.get());
         ServerPlayer p = player(helper);
-        helper.assertFalse(TidePool.startInSea(p, helper.absolutePos(NEST)), "No pool, no sea start");
+        helper.assertFalse(TidePool.startInSea(p, helper.absolutePos(nest)), "No pool, no sea start");
         helper.assertFalse(Forms.isEvolved(p), "Still unhatched");
-        helper.assertTrue(TidePool.findPool(helper.getLevel(), helper.absolutePos(NEST)).isEmpty(), "No pool found");
+        helper.assertTrue(TidePool.findPool(helper.getLevel(), helper.absolutePos(nest)).isEmpty(), "No pool found");
         helper.succeed();
     }
 

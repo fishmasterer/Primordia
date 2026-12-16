@@ -987,7 +987,8 @@ public final class CreatureGameTests {
             helper.assertTrue(pig.getHealth() < before, "The pig six blocks off is hit");
             helper.assertTrue(before - pig.getHealth() >= dev.primordia.core.companion.CombatRules.SPIT_MIN_DAMAGE - 1e-3,
                     "Spit hits for at least its minimum");
-            helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN), "Spit slows what it hits");
+            helper.assertTrue(pig.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)
+                    && pig.hasEffect(net.minecraft.world.effect.MobEffects.POISON), "Spit poisons and slows what it hits");
         });
     }
 
@@ -1016,7 +1017,7 @@ public final class CreatureGameTests {
         aim(p, helper.absoluteVec(net.minecraft.world.phys.Vec3.atCenterOf(target)));
         helper.assertTrue(dev.primordia.neoforge.form.ActiveAbilities.use(p, 3), "Spit fires");
         helper.succeedWhen(() -> helper.assertTrue(helper.getBlockState(target)
-                .getValue(net.minecraft.world.level.block.TargetBlock.OUTPUT_POWER) > 0, "A spat-on target block gives a signal"));
+                .getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWER) > 0, "A spat-on target block gives a signal"));
     }
 
     // ---- 0.12.0 no-frustration: readable wind-ups --------------------------------------------------------

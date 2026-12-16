@@ -15,8 +15,8 @@ public final class ActiveAbility {
     public static final ActiveAbility ROAR = new ActiveAbility("primordia:roar", "Roar", Abilities.INTIMIDATE, "primordia:roar", 300, 1);
     /** A quick burst forward that also dodges hits for a moment. Needs sprinting legs. */
     public static final ActiveAbility DASH = new ActiveAbility("primordia:dash", "Dash", Abilities.SPRINT, "primordia:dash", 120, 2);
-    /** Spit a glob that arcs like a thrown snowball and stings and slows what it hits. Needs a spitting mouth. */
-    public static final ActiveAbility SPIT = new ActiveAbility("primordia:spit", "Spit", Abilities.SPIT_GLAND, "primordia:spit", 50, 3);
+    /** Spit a venom glob that poisons and slows what it hits. Needs a spitting mouth. 4 s recharge, as in Spore. */
+    public static final ActiveAbility SPIT = new ActiveAbility("primordia:spit", "Spit", Abilities.SPIT_GLAND, "primordia:spit", 80, 3);
 
     public final String id;
     public final String displayName;

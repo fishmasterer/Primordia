@@ -57,7 +57,7 @@ public final class Abilities {
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))
-            .builtin(ActiveAbility.SPIT.id, active(ActiveAbility.SPIT, "Spit a stinging glob that slows what it hits."))
+            .builtin(ActiveAbility.SPIT.id, active(ActiveAbility.SPIT, "Spit venom that poisons and slows, and knocks flyers down."))
             .validator(Abilities::validate);
 
     private static AbilityDef active(ActiveAbility a, String description) {

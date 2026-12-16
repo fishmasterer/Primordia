@@ -23,7 +23,8 @@ import net.minecraft.world.phys.HitResult;
 
 /**
  * The glob a creature spits with the Spit key. It flies and looks like a llama's spit (and draws with its renderer),
- * but hits for the spitter's own damage, slows what it hits and never hits the spitter's pack or pets. Like any
+ * but hits for the spitter's own damage, poisons and slows what it hits, knocks flyers down and never hits the
+ * spitter's pack or pets. Like any
  * projectile it hits mobs in the air (phantoms, ghasts), presses buttons and lights up target blocks, and it
  * splashes out in water.
  */
@@ -68,7 +69,14 @@ public class SpitGlob extends LlamaSpit {
         if (target.hurt(source, damage)) {
             net.minecraft.world.item.enchantment.EnchantmentHelper.doPostAttackEffects(level, target, source);
             if (target instanceof LivingEntity living) {
-                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CombatRules.SPIT_SLOW_TICKS, 0), owner);
+                living.addEffect(new MobEffectInstance(MobEffects.POISON, CombatRules.SPIT_POISON_TICKS, 0), owner);
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, CombatRules.SPIT_SLOW_TICKS, 1), owner);
+                if (living instanceof net.minecraft.world.entity.FlyingMob || living instanceof net.minecraft.world.entity.ambient.Bat) {
+                    // As in Spore: spit knocks flyers out of the air.
+                    var v = living.getDeltaMovement();
+                    living.setDeltaMovement(v.x * 0.3, Math.min(v.y, 0) - CombatRules.SPIT_GROUND_FLYER, v.z * 0.3);
+                    living.hurtMarked = true;
+                }
                 owner.setLastHurtMob(living);
             }
         }

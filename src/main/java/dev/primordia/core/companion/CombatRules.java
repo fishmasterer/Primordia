@@ -99,13 +99,19 @@ public final class CombatRules {
     public static final int DASH_DODGE_TICKS = 5;
 
     // ---- Spit (needs a spit gland) -------------------------------------------------------------------------
+    // Modelled on Spore's Spit (small impact hit plus 6 s of poison that armour doesn't stop, 4 s recharge, knocks
+    // flyers out of the air) and ARK's Dilophosaur venom (a 50% slow on top of the damage).
 
-    /** The least a spit glob does, so a weak-jawed spitter can still knock a phantom out of the sky. */
-    public static final double SPIT_MIN_DAMAGE = 3;
-    /** Spit damage as a share of your attack: a ranged poke, well under a lunge. */
-    public static final double SPIT_DAMAGE = 0.6;
-    /** Slowness from a spit hit, so a fleeing target or a skeleton you are closing on stays put. */
+    /** The least a glob's impact does, so a weak-jawed spitter still hurts poison-proof undead like skeletons. */
+    public static final double SPIT_MIN_DAMAGE = 2;
+    /** Impact damage as a share of your attack: a poke, well under a lunge. Most of spit's damage is the poison. */
+    public static final double SPIT_DAMAGE = 0.4;
+    /** Poison from a hit (vanilla Poison I: about 1 health every 1.25 s, ignores armour, never kills). */
+    public static final int SPIT_POISON_TICKS = 120;
+    /** Slowness from a hit, so a fleeing target or a skeleton you are closing on stays put. */
     public static final int SPIT_SLOW_TICKS = 60;
+    /** Downward kick (blocks per tick) given to a flying mob that is hit, so it drops toward you. */
+    public static final double SPIT_GROUND_FLYER = 0.8;
     /** Spread, in vanilla inaccuracy units (a player's bow shot is 1). */
     public static final float SPIT_INACCURACY = 1.0f;
 
