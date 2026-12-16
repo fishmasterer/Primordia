@@ -13,6 +13,7 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Founding;
+import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeRules;
@@ -241,6 +242,9 @@ public final class Tribes {
                 .withStyle(ChatFormatting.GOLD));
         if (tribe.population() > 0)
             p.sendSystemMessage(Component.literal(tribe.population() + " of your creatures joined the tribe.").withStyle(ChatFormatting.GRAY));
+        String start = HutKind.startingRole(tribe.copy().diet());
+        p.sendSystemMessage(Component.literal("Your kind starts with " + startingToolName(start) + ": your " + start
+                + "s work better from day one. Huts stock the other tools.").withStyle(ChatFormatting.GRAY));
         return Optional.of(tribe);
     }
 
@@ -416,6 +420,15 @@ public final class Tribes {
     }
 
     // ---- the screens ------------------------------------------------------------------------------------------
+
+    /** The plural name of a role's starting tool, for the founding line. */
+    static String startingToolName(String role) {
+        return switch (role) {
+            case dev.primordia.core.sim.Roles.HUNTER -> "spears";
+            case dev.primordia.core.sim.Roles.BUILDER -> "mallets";
+            default -> "baskets";
+        };
+    }
 
     /** How close a player must stand to use a Totem screen action. */
     static final double USE_RANGE = 8;

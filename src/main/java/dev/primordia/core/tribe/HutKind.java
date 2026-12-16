@@ -58,6 +58,20 @@ public enum HutKind {
         };
     }
 
+    /**
+     * The role whose tool a new tribe starts with, before any hut: Spore's tribes start with tools that follow the
+     * creature's diet (plant eaters gather, meat eaters hunt). Plant eaters and mouthless kinds start with baskets,
+     * omnivores with mallets, carnivores with spears.
+     */
+    public static String startingRole(dev.primordia.core.progress.Diet diet) {
+        if (diet == null) return Roles.GATHERER;
+        return switch (diet) {
+            case CARNIVORE -> Roles.HUNTER;
+            case OMNIVORE -> Roles.BUILDER;
+            default -> Roles.GATHERER;
+        };
+    }
+
     /** The hut that stocks a role's tool. */
     public static Optional<HutKind> stocking(String role) {
         for (HutKind k : values()) if (k.tools.contains(role)) return Optional.of(k);
