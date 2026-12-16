@@ -380,6 +380,7 @@ public final class Forms {
         }
         int meals = recentMeals.getOrDefault(p.getUUID(), 0);
         Progression.giveDna(p, DnaRewards.food(food.nutrition(), meals), "ate");
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.EAT);
         recentMeals.put(p.getUUID(), meals + 1);
     }
 

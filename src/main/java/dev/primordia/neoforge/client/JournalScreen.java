@@ -27,7 +27,8 @@ public class JournalScreen extends Screen {
     private static final int ROW_H = 22;
 
     enum Tab {
-        GUIDE("guide", "nest_home"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"), PROGRESS("progress", "pack");
+        GUIDE("guide", "nest_home"), GOALS("goals", "nest_call"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
+        PROGRESS("progress", "pack");
 
         final String key, glyph;
 
@@ -124,6 +125,14 @@ public class JournalScreen extends Screen {
                 for (JournalPages.PartRow p : snap.parts()) {
                     out.add(new Row(partName(p.id()), p.found() ? Tidepool.tr("journal.parts.found") : Tidepool.tr("journal.parts.locked"),
                             p.found() ? GOOD_INK : T.muted(), !p.found()));
+                }
+            }
+            case GOALS -> {
+                // The full quest log behind the HUD tracker (as Skyrim's journal and WoW's quest log do).
+                for (var goal : ClientState.hud.goals()) out.add(new Row(goal.text(), goalSub(goal, false), T.dna(), false));
+                for (var goal : ClientState.hud.today()) {
+                    boolean done = goal.have() >= goal.need();
+                    out.add(new Row(goal.text(), goalSub(goal, true), done ? GOOD_INK : T.muted(), done));
                 }
             }
             case PROGRESS -> {
@@ -233,6 +242,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> Tidepool.tr("journal.species.footer", snap.species().size());
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case PROGRESS -> Tidepool.tr("journal.progress.footer", snap.progress().stage());
+            case GOALS -> Tidepool.tr("journal.goals.footer");
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -241,6 +251,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> drawSpecies(g);
             case PARTS -> drawPart(g);
             case PROGRESS -> drawProgress(g);
+            case GOALS -> drawGoal(g);
         }
 
         // Tab tooltips last.
@@ -372,6 +383,36 @@ public class JournalScreen extends Screen {
             y += 11;
             drawWrapped(g, p.note(), pageX(), y, pageW(), T.text());
         }
+    }
+
+    private static String goalSub(dev.primordia.neoforge.network.HudStatePayload.Goal goal, boolean instinct) {
+        String kind = Tidepool.tr(instinct ? "journal.goals.today" : "journal.goals.goal");
+        return goal.need() > 0 ? kind + " · " + Math.min(goal.have(), goal.need()) + "/" + goal.need() : kind;
+    }
+
+    /** Right page for a goal or instinct: its full text, wrapped, and its progress. */
+    private void drawGoal(GuiGraphics g) {
+        var goals = new ArrayList<dev.primordia.neoforge.network.HudStatePayload.Goal>(ClientState.hud.goals());
+        int nGoals = goals.size();
+        goals.addAll(ClientState.hud.today());
+        if (goals.isEmpty()) {
+            g.drawString(font, Tidepool.tr("journal.goals.none"), pageX(), frame().y() + 16, T.muted(), false);
+            return;
+        }
+        var goal = goals.get(Math.min(selected, goals.size() - 1));
+        boolean instinct = selected >= nGoals;
+        int y = pageTitle(g, Tidepool.tr(instinct ? "journal.goals.today" : "journal.goals.goal"), "");
+        for (FormattedCharSequence line : font.split(FormattedText.of(goal.text()), pageW())) {
+            g.drawString(font, line, pageX(), y, T.text(), false);
+            y += 10;
+        }
+        if (goal.need() > 0) {
+            y += 4;
+            T.bar(g, pageX(), y, pageW() - 40, Math.min(1, goal.have() / (double) goal.need()), instinct ? GOOD_INK : T.dna());
+            Tidepool.right(g, font, Math.min(goal.have(), goal.need()) + " / " + goal.need(), pageX() + pageW(), y - 2, T.text(), false);
+            y += 14;
+        }
+        g.drawString(font, Tidepool.tr(instinct ? "journal.goals.today_hint" : "journal.goals.goal_hint"), pageX(), y + 4, T.muted(), false);
     }
 
     private void drawProgress(GuiGraphics g) {

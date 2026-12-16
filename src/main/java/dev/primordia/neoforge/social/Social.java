@@ -121,7 +121,9 @@ public final class Social {
     public static void impressed(ServerPlayer p, CreatureEntity c) {
         firstMeeting(p, c);
         long[] count = counter(p, species(c));
-        Progression.giveDna(p, SocialRules.impressDna(c.getMaxHealth(), (int) count[1]), "impressed " + c.getName().getString());
+        Progression.giveDna(p, dev.primordia.core.progress.Instincts.atNight(SocialRules.impressDna(c.getMaxHealth(), (int) count[1]),
+                dev.primordia.neoforge.progress.DailyInstincts.night(p)), "impressed " + c.getName().getString());
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.IMPRESS);
         count[1]++;
         changeReputation(p, c, Reputation.BEFRIEND);
         Evolution.set(p, Evolution.get(p).addActs(3, 0));
