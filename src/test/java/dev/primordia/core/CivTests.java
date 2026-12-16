@@ -10,6 +10,7 @@ import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
 import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.GovernorRules;
 import dev.primordia.core.civ.CitySize;
 
 import java.util.Map;
@@ -37,6 +38,7 @@ public final class CivTests {
         siegeRules();
         townRaidRules();
         rivalActRules();
+        governorRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -683,5 +685,26 @@ public final class CivTests {
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
         check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
+    }
+
+    static void governorRules() {
+        var J = dev.primordia.core.civ.rival.HeldKind.JOINED;
+        var O = dev.primordia.core.civ.rival.HeldKind.OCCUPIED;
+        check("every won city has a governor; an Occupied one after its unrest",
+                GovernorRules.governed(J, 0) && !GovernorRules.governed(O, 2) && GovernorRules.governed(O, 3));
+        check("a governor keeps +3, +2 for its own kind", GovernorRules.keep(false) == 3 && GovernorRules.keep(true) == 5);
+        check("guards or governor, never both", GovernorRules.upkeep(true, true, true) == 5 && GovernorRules.upkeep(false, true, false) == 3
+                && GovernorRules.upkeep(true, false, false) == 5 && GovernorRules.upkeep(false, false, true) == 0);
+        var R = dev.primordia.core.sim.Resource.class;
+        var pay = java.util.Map.of(dev.primordia.core.sim.Resource.MATERIALS, 8L, dev.primordia.core.sim.Resource.WEALTH, 4L);
+        var grow = GovernorRules.split(pay, GovernorRules.Focus.GROW, true);
+        check("Grow raises as many materials again for the city, the town still gets its tribute", grow.city().get(dev.primordia.core.sim.Resource.MATERIALS) == 8
+                && grow.town().equals(pay));
+        check("Trade sends half again the wealth", GovernorRules.split(pay, GovernorRules.Focus.TRADE, true).town().get(dev.primordia.core.sim.Resource.WEALTH) == 6);
+        check("no governor, no focus", GovernorRules.split(pay, GovernorRules.Focus.GROW, false).town().equals(pay));
+        check("Defend beats off raids", GovernorRules.defends(GovernorRules.Focus.DEFEND, true) && !GovernorRules.defends(GovernorRules.Focus.DEFEND, false)
+                && !GovernorRules.defends(GovernorRules.Focus.TRADE, true));
+        check("the focus cycles and saves", GovernorRules.Focus.GROW.next() == GovernorRules.Focus.DEFEND && GovernorRules.Focus.TRADE.next() == GovernorRules.Focus.GROW
+                && GovernorRules.Focus.of(0) == GovernorRules.Focus.GROW && GovernorRules.Focus.of(GovernorRules.Focus.TRADE.saved()) == GovernorRules.Focus.TRADE);
     }
 }
