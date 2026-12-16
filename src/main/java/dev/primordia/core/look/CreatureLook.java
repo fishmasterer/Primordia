@@ -121,6 +121,11 @@ public final class CreatureLook {
         // Big heads read as charming: 0.85 to 0.9 of the chest, never too small to hold a face.
         int headH = Math.max(10, (int) Math.round(chestH * 0.9 * headK)), headW = Math.max(10, (int) Math.round(chestW * 0.9 * headK));
         int headL = Math.max(px(0.28 * len), (int) Math.round(headH * 0.8));
+        // The tip vertebra shapes the head: thinner than the starter's tip stretches it into a long snout,
+        // thicker makes it short and tall. An unsculpted body keeps the kit's head.
+        double[] shape = headShape(rig.radiusAt(1.0) / Math.max(1e-6, rig.radiusAt(0.92)));
+        headL = Math.max(8, (int) Math.round(headL * shape[0]));
+        headH = Math.max(10, (int) Math.round(headH * shape[1]));
         int headRaise = (int) Math.round(chestH / 2.0 + 1.5 - headH / 2.0);
 
         double[][] spans = {{0.00, 0.15}, {0.13, 0.45}, {0.42, 0.74}, {0.70, 0.84}};
@@ -231,6 +236,17 @@ public final class CreatureLook {
      * How much an end of the kit grows with its vertebrae: the local-to-chest radius ratio over the starter's,
      * within 0.8 to 1.3 (a 2% dead zone keeps near-default bodies pixel-identical).
      */
+    /** The starter's tip-to-head radius ratio (0.25 at the tip over 0.274 at the head). */
+    static final double STARTER_TIP = 0.912;
+
+    /** Head length and height factors for a tip-to-head radius ratio: {length, height}. */
+    public static double[] headShape(double tipRatio) {
+        double q = tipRatio / STARTER_TIP;
+        if (Math.abs(q - 1) < 0.03) return new double[]{1, 1};
+        if (q < 1) return new double[]{Math.min(1.5, 1 + (1 - q) * 1.4), Math.max(0.8, 1 - (1 - q) * 0.45)};
+        return new double[]{Math.max(0.75, 1 - (q - 1) * 0.7), Math.min(1.15, 1 + (q - 1) * 0.5)};
+    }
+
     public static double endFactor(double ratio, double starterRatio) {
         double k = ratio / starterRatio;
         if (Math.abs(k - 1) < 0.02) return 1;

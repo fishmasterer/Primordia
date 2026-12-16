@@ -812,6 +812,26 @@ public final class CoreTests {
         check("every hour of 12 earns 400-700 DNA (" + lo + " to " + hi + ")", lo >= 400 && hi <= 700);
         check("level 5 takes 6 to 10 hours (" + String.format("%.1f", reach[4]) + ")", reach[4] >= 6 && reach[4] <= 10);
         check("level 2 takes 30 to 60 minutes (" + String.format("%.2f", reach[1]) + ")", reach[1] >= 0.5 && reach[1] <= 1.0);
+        // 0.14.0 loop bonuses, worst case: every Daily Instinct done every day (with 6+ bonded species doubling
+        // them), and night pay on hunting and impressing (taken as 60% of an hour's DNA, night half the time).
+        double[] fast = new double[dev.primordia.core.progress.DnaRewards.LEVEL_DNA.length];
+        double fastSum = 0;
+        int fastHi = 0;
+        for (int h = 0; h < now.size(); h++) {
+            int base = now.get(h).total();
+            int extra = dev.primordia.core.progress.Instincts.maxDnaPerHour(6)
+                    + (int) (base * 0.6 * 0.5 * (dev.primordia.core.progress.Instincts.NIGHT_DNA - 1));
+            int hour = base + extra;
+            fastHi = Math.max(fastHi, hour);
+            check("loop bonuses add at most 20% to hour " + (h + 1) + " (+" + extra + " on " + base + ")", extra <= base * 0.2);
+            double before = fastSum;
+            fastSum += hour;
+            for (int l = 1; l < fast.length; l++)
+                if (fast[l] == 0 && fastSum >= dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l]) fast[l] = h + (dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l] - before) / hour;
+        }
+        System.out.printf("  with every loop bonus: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", fast[1], fast[2], fast[3], fast[4]);
+        check("with every loop bonus, level 5 still takes 6+ hours (" + String.format("%.1f", fast[4]) + ")", fast[4] >= 6);
+        check("with every loop bonus, level 2 still takes 30+ minutes (" + String.format("%.2f", fast[1]) + ")", fast[1] >= 0.5);
     }
 
     static int jsonInt(String json, String key) {
@@ -875,6 +895,32 @@ public final class CoreTests {
         Genome b = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         check("same seed gives the same design", a.parts().equals(b.parts()) && a.name().equals(b.name()));
         check("plain biomes still give valid creatures", dev.primordia.core.wild.WildDesigns.valid(a, lookup));
+        boolean plansDiffer = true, shapesDiffer = true, allPlansValid = true;
+        for (long world = 0; world < 50; world++) {
+            for (String biome : List.of("minecraft:plains", "minecraft:forest", "minecraft:badlands")) {
+                Set<Integer> plans = new java.util.HashSet<>();
+                Set<List<SpineSegment>> bodies = new java.util.HashSet<>();
+                for (int i = 0; i < 3; i++) {
+                    int plan = dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i);
+                    plans.add(plan);
+                    // Neighbouring seeds, as WildSpawns uses: they used to give every species one body length.
+                    // A plan sets the spine profile, so bodies differ in shape as well as size.
+                    Genome s = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(world * 31 + i), plan, common, List.of(), lookup);
+                    bodies.add(s.segments());
+                    allPlansValid &= dev.primordia.core.wild.WildDesigns.valid(s, lookup);
+                }
+                plansDiffer &= plans.size() == 3;
+                shapesDiffer &= bodies.size() == 3;
+            }
+        }
+        check("a biome's three species each get a different body plan", plansDiffer);
+        check("a biome's three species have different body shapes", shapesDiffer);
+        check("every body plan gives valid creatures", allPlansValid);
+        Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
+        java.util.Random legacy = new java.util.Random(7);
+        legacy.nextDouble();
+        legacy.nextDouble();
+        check("species keep their id from before body plans", old.id().equals(new UUID(legacy.nextLong(), legacy.nextLong())));
     }
 
     static void companionRules() {
@@ -1301,7 +1347,21 @@ public final class CoreTests {
         var late = new dev.primordia.core.progress.CreatureGoals.Snapshot(3, 1500, 0, 0, true, 3, 3, null, 2, false, true, false);
         check("after level 3 the apex lair is the goal", dev.primordia.core.progress.CreatureGoals.goals(late).stream().anyMatch(x -> x.text().contains("apex")));
         var done = new dev.primordia.core.progress.CreatureGoals.Snapshot(dev.primordia.core.progress.DnaRewards.MAX_LEVEL, 6000, 0, 0, true, 3, 3, null, 2, true, true, false);
-        check("a finished stage says so", dev.primordia.core.progress.CreatureGoals.goals(done).get(0).text().contains("complete"));
+        var I = dev.primordia.core.progress.Instincts.class;
+        var day1 = dev.primordia.core.progress.Instincts.pick(7, 42, 1);
+        check("three different instincts a day", I != null && day1.size() == 3 && new java.util.HashSet<>(day1).size() == 3);
+        check("the same day gives the same instincts", day1.equals(dev.primordia.core.progress.Instincts.pick(7, 42, 1)));
+        boolean noNight = true, varied = false;
+        for (int d = 0; d < 50; d++) {
+            var k = dev.primordia.core.progress.Instincts.pick(d, 42, 1);
+            if (k.contains(dev.primordia.core.progress.Instincts.Kind.NIGHT_HUNT)) noNight = false;
+            if (!k.equals(day1)) varied = true;
+        }
+        check("no night hunts at level 1, and days differ", noNight && varied);
+        check("bonded species give pack slots at 3 and 10", dev.primordia.core.progress.Instincts.bonusPackSlots(2) == 0
+                && dev.primordia.core.progress.Instincts.bonusPackSlots(3) == 1 && dev.primordia.core.progress.Instincts.bonusPackSlots(10) == 2);
+        check("night pays a little more", dev.primordia.core.progress.Instincts.atNight(20, true) == 23 && dev.primordia.core.progress.Instincts.atNight(20, false) == 20);
+        check("a finished stage says so", dev.primordia.core.progress.CreatureGoals.goals(done).get(0).text().contains("Tribe"));
     }
 
     static void partHooks() {

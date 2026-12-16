@@ -43,6 +43,8 @@ public final class DriftFood {
     static final double PLANKTON_CHANCE = 0.3;
     /** Hunger from one bit. */
     static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
+    /** Meat bits a fish, squid or micro-swimmer leaves when a Spawnling kills it near you. */
+    static final int MEAT_PER_KILL = 2;
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DriftFood::tick);
@@ -93,12 +95,13 @@ public final class DriftFood {
 
     /** Meat bits come off a fish or squid hurt near a Spawnling (one) or killed (three). */
     private static void hurt(LivingDamageEvent.Post e) {
-        if (bleeds(e.getEntity()) && e.getNewDamage() > 0 && e.getEntity().isAlive()) meat(e.getEntity(), 1);
+        // 0.14.1: hurting a fish no longer sheds meat (hit-and-release farmed it); only a kill does.
     }
 
     private static void died(LivingDeathEvent e) {
-        if (bleeds(e.getEntity())) meat(e.getEntity(), 3);
-        if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p))
+        if (bleeds(e.getEntity())) meat(e.getEntity(), MEAT_PER_KILL);
+        if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p)
+                && !TidePoolRules.fullSize(TidePool.data(p).growth()))
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
     }
 
@@ -139,7 +142,8 @@ public final class DriftFood {
         TidePool.set(p, d.withGrowth(after).withFood(food));
         p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.25f, 1.9f);
-        Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
+        // Full grown, food only feeds you: the DNA is in crawling ashore.
+        if (!TidePoolRules.fullSize(before)) Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
         for (int step : TidePoolRules.stepsReached(before, after)) grew(p, step);
         TidePool.syncProgress(p);
         return true;

@@ -116,9 +116,10 @@ public final class TidePoolTests {
         boolean rising = true;
         for (int s = 0; s <= 5; s++) { rising &= TidePoolRules.growthFor(s) > prev; prev = TidePoolRules.growthFor(s); }
         check("steps get longer", rising);
-        // About 140 morsels at a third meat, eaten at 3 a minute, is 30 to 60 minutes.
-        int growth = 93 * TidePoolRules.PLANT_GROWTH + 47 * TidePoolRules.MEAT_GROWTH;
-        check("140 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
+        // About 160 morsels at a third meat, eaten at 3 a minute, is 30 to 60 minutes (0.14.1: meat no longer
+        // races ahead, so mixed eating takes the intended time).
+        int growth = 107 * TidePoolRules.PLANT_GROWTH + 53 * TidePoolRules.MEAT_GROWTH;
+        check("160 mixed morsels fill the meter (" + growth + ")", growth >= TidePoolRules.fullGrowth() && growth < TidePoolRules.fullGrowth() * 1.2);
     }
 
     static void sizeStartsTinyAndEndsWhereLandBodiesStart() {

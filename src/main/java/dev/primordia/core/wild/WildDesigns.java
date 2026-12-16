@@ -14,6 +14,7 @@ import dev.primordia.core.part.GenomeValidator;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.SplittableRandom;
 import java.util.UUID;
 import java.util.random.RandomGenerator;
 
@@ -37,41 +38,95 @@ public final class WildDesigns {
      */
     public static Genome generate(RandomGenerator rng, List<PartDefinition> common, List<PartDefinition> nativeParts,
                                   PartLookup lookup) {
+        return generate(rng, -1, common, nativeParts, lookup);
+    }
+
+    /**
+     * @param plan index into {@link BodyPlan#ALL}, or -1 to pick one at random. A biome's species each pass a
+     *             different plan so they look like different animals.
+     */
+    public static Genome generate(RandomGenerator rng, int plan, List<PartDefinition> common, List<PartDefinition> nativeParts,
+                                  PartLookup lookup) {
         List<PartDefinition> pool = new ArrayList<>(common);
         for (PartDefinition d : nativeParts) if (!pool.contains(d)) pool.add(d);
         pool.sort(Comparator.comparing(PartDefinition::id)); // same seed, same creature
 
-        double length = 0.9 + rng.nextDouble() * 1.0;
-        double mid = 0.3 + rng.nextDouble() * 0.2;
-        Genome g = new Genome(Genome.CURRENT_FORMAT, new UUID(rng.nextLong(), rng.nextLong()), name(rng), WILD,
-                List.of(new SpineSegment(0, 0.18 + rng.nextDouble() * 0.1, 0), new SpineSegment(0.5, mid, -5 + rng.nextDouble() * 10),
-                        new SpineSegment(1, 0.18 + rng.nextDouble() * 0.12, rng.nextDouble() * 15)),
-                length, List.of(), paint(rng), 1, 0);
+        // The first draws are kept exactly as before so a species keeps its id and name (reputation is tracked
+        // by the id). Everything visual then comes from a well-mixed generator: java.util.Random gives nearly
+        // the same first number for neighbouring seeds, which used to give a biome's species one body length.
+        rng.nextDouble();
+        rng.nextDouble();
+        UUID id = new UUID(rng.nextLong(), rng.nextLong());
+        String name = name(rng);
+        RandomGenerator v = new SplittableRandom(rng.nextLong());
+        BodyPlan body = BodyPlan.ALL.get(plan >= 0 ? plan % BodyPlan.ALL.size() : v.nextInt(BodyPlan.ALL.size()));
 
-        // Legs: one, two or three pairs, or none for a swimmer when a fin is native here.
-        PartDefinition fin = pick(rng, nativeParts, PartSlot.FIN);
-        PartDefinition leg = prefer(rng, nativeParts, pool, PartSlot.LEG);
-        boolean swimmer = fin != null && rng.nextDouble() < 0.6;
+        double length = range(v, body.minLength(), body.maxLength());
+        double girth = range(v, 0.85, 1.15);
+        List<SpineSegment> spine = new ArrayList<>();
+        int n = body.radii().length;
+        for (int i = 0; i < n; i++) {
+            double r = Math.min(0.7, body.radii()[i] * girth * range(v, 0.9, 1.1));
+            spine.add(new SpineSegment((double) i / (n - 1), r, body.pitches()[i] + range(v, -4, 4)));
+        }
+        // The head: its own size against the chest, and a tip that makes it a long snout or a short, tall face.
+        double chest = spine.get(n / 2).radius();
+        double headR = Math.min(0.7, chest * range(v, 0.5, 0.88));
+        SpineSegment last = spine.remove(n - 1);
+        if (spine.get(spine.size() - 1).t() >= 0.86) spine.remove(spine.size() - 1);
+        spine.add(new SpineSegment(0.9, headR, last.pitchDeg()));
+        spine.add(new SpineSegment(1, Math.min(0.7, headR * range(v, 0.55, 1.3)), last.pitchDeg()));
+        Genome g = new Genome(Genome.CURRENT_FORMAT, id, name, WILD, spine, length, List.of(), paint(v), 1, 0);
+
+        // Legs from the plan, or none for a swimmer when a fin is native here.
+        PartDefinition fin = pick(v, nativeParts, PartSlot.FIN);
+        PartDefinition leg = prefer(v, nativeParts, pool, PartSlot.LEG);
+        boolean swimmer = fin != null && v.nextDouble() < body.swimChance();
         if (fin != null) g = GenomeEdits.addPart(g, fin);
         if (leg != null && !swimmer) {
-            int pairs = rng.nextDouble() < 0.2 ? 1 : rng.nextDouble() < 0.75 ? 2 : 3;
+            int pairs = body.minPairs() + v.nextInt(body.maxPairs() - body.minPairs() + 1);
             for (int i = 0; i < pairs; i++) g = GenomeEdits.addPart(g, leg);
         }
-        PartDefinition mouth = prefer(rng, nativeParts, pool, PartSlot.MOUTH);
+        PartDefinition mouth = prefer(v, nativeParts, pool, PartSlot.MOUTH);
         if (mouth != null) g = GenomeEdits.addPart(g, mouth);
-        PartDefinition eyes = prefer(rng, nativeParts, pool, PartSlot.EYES);
-        if (eyes != null) g = GenomeEdits.addPart(g, eyes);
+        PartDefinition eyes = prefer(v, nativeParts, pool, PartSlot.EYES);
+        if (eyes != null) {
+            // Eyes set high or low, big or small, and now and then a single eye in the middle of the face.
+            boolean cyclops = v.nextDouble() < 0.12;
+            g = GenomeEdits.addPart(g, eyes);
+            int e = g.parts().size() - 1;
+            PartPlacement p = g.parts().get(e);
+            p = GenomeEdits.withMirror(GenomeEdits.withAngle(p, cyclops ? 0 : range(v, -45, 75)), !cyclops);
+            g = GenomeEdits.setPart(g, e, p);
+        }
         for (PartSlot extra : List.of(PartSlot.WING, PartSlot.DETAIL, PartSlot.ARM)) {
-            PartDefinition d = pick(rng, nativeParts, extra);
-            if (d != null && rng.nextDouble() < 0.7) g = GenomeEdits.addPart(g, d);
+            PartDefinition d = pick(v, nativeParts, extra);
+            if (d != null && v.nextDouble() < body.extraChance()) g = GenomeEdits.addPart(g, d);
         }
 
-        // Random sizes, then drop extras until the design is within the normal limits.
         List<PartPlacement> scaled = new ArrayList<>();
-        for (PartPlacement p : g.parts()) scaled.add(GenomeEdits.withScale(p, 0.8 + rng.nextDouble() * 0.4));
+        for (PartPlacement p : g.parts()) {
+            boolean isEyes = eyes != null && p.partId().equals(eyes.id());
+            scaled.add(GenomeEdits.withScale(p, isEyes ? range(v, 0.7, 1.5) : range(v, body.minScale(), body.maxScale())));
+        }
         g = g.withParts(scaled);
+        // Too big for the limits: shrink the body and parts a few times before dropping extras.
+        for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
         return g;
+    }
+
+    private static Genome shrunk(Genome g) {
+        List<SpineSegment> spine = new ArrayList<>();
+        for (SpineSegment s : g.segments()) spine.add(new SpineSegment(s.t(), s.radius() * 0.85, s.pitchDeg() * 0.8));
+        List<PartPlacement> parts = new ArrayList<>();
+        for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * 0.9));
+        return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * 0.9, parts,
+                g.paint(), g.generation(), g.dnaSpent());
+    }
+
+    private static double range(RandomGenerator rng, double lo, double hi) {
+        return lo + rng.nextDouble() * (hi - lo);
     }
 
     /** True if the design passes every validator rule except unlocks and DNA, which don't apply to wild life. */

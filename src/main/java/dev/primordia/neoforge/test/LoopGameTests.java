@@ -124,4 +124,34 @@ public final class LoopGameTests {
         helper.assertTrue(goals.stream().anyMatch(g -> g.text().startsWith("Reach level 2")), "A new creature aims for level 2: " + goals);
         helper.succeed();
     }
+
+    /** Doing today's instincts pays DNA each, and all three give a Genetic Sample. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void instinctsPayAndCompleteTheDay(GameTestHelper helper) {
+        ServerPlayer p = creature(helper);
+        dev.primordia.neoforge.progress.DailyInstincts.clear(p);
+        var today = dev.primordia.neoforge.progress.DailyInstincts.today(p);
+        helper.assertTrue(today.size() == dev.primordia.core.progress.Instincts.PER_DAY, "Three instincts today: " + today);
+        int before = Evolution.get(p).lifetimeDna();
+        var first = today.get(0).kind();
+        for (int i = 0; i < first.target; i++) dev.primordia.neoforge.progress.DailyInstincts.record(p, first);
+        helper.assertTrue(dev.primordia.neoforge.progress.DailyInstincts.today(p).get(0).done(), "The first instinct is done");
+        helper.assertTrue(Evolution.get(p).lifetimeDna() - before >= dev.primordia.core.progress.Instincts.INSTINCT_DNA, "An instinct pays DNA");
+        helper.assertFalse(hasSample(p), "No sample before all three");
+        for (var t : today.subList(1, today.size()))
+            for (int i = 0; i < t.kind().target; i++) dev.primordia.neoforge.progress.DailyInstincts.record(p, t.kind());
+        helper.assertTrue(hasSample(p), "All three give a Genetic Sample");
+        int after = Evolution.get(p).lifetimeDna();
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, first);
+        helper.assertTrue(Evolution.get(p).lifetimeDna() == after, "A done instinct pays once");
+        helper.succeed();
+    }
+
+    /** Players who haven't hatched have no instincts. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void noInstinctsBeforeHatching(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        helper.assertTrue(dev.primordia.neoforge.progress.DailyInstincts.lines(p).isEmpty(), "No instincts for a human");
+        helper.succeed();
+    }
 }
