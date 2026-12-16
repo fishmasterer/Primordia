@@ -93,7 +93,10 @@ public final class VehicleMesh {
             out.add(new Piece(0, deck + mastH / 2, 0.2, 0.07, mastH / 2, 0.07, Role.DARK_WOOD));
             out.add(new Piece(0, deck + mastH * 0.55, 0.12, hw * 0.95, mastH * 0.35, 0.03, Role.ACCENT));
             out.add(new Piece(0, deck + mastH * 0.92, 0.2, hw, 0.05, 0.05, Role.DARK_WOOD));
-            if (d.looks().crest()) out.add(new Piece(0, deck + mastH * 0.55, 0.08, 0.3, 0.3, 0.02, Role.CREST));
+            if (d.looks().crest()) {
+                out.add(new Piece(0, deck + mastH * 0.55, 0.08, 0.3, 0.3, 0.02, Role.CREST));
+                out.add(new Piece(0, deck + mastH * 0.55, 0.16, 0.3, 0.3, 0.02, Role.CREST));
+            }
         }
         if (d.has(VehiclePart.OARS)) {
             double sweep = moving ? Math.sin(t * 0.3) * 0.5 : 0;
@@ -139,7 +142,7 @@ public final class VehicleMesh {
         if (d.has(VehiclePart.RAM)) {
             out.add(new Piece(0, top + 0.35, hl * 0.4, 0.2, 0.2, hl * 0.9, Role.DARK_WOOD));
             out.add(new Piece(0, top + 0.35, hl * 1.3 + 0.1, 0.28, 0.28, 0.2, Role.IRON));
-            out.add(new Piece(0, top + 0.9, 0, hw * 0.8, 0.05, hl * 0.7, Role.DARK_WOOD)); // roof over the crew
+            out.add(new Piece(0, top + 1.0, -hl * 0.45, hw * 0.8, 0.05, hl * 0.4, Role.DARK_WOOD)); // roof over the crew
         }
         int plates = d.count(VehiclePart.IRON_PLATING) + d.count(VehiclePart.DIAMOND_PLATING);
         if (plates > 0) {
@@ -151,7 +154,8 @@ public final class VehicleMesh {
 
         // Trim.
         switch (d.looks().trim()) {
-            case FIGUREHEAD -> out.add(new Piece(0, deck + 0.4, hl + 0.3, 0.14, 0.22, 0.14, Role.ACCENT));
+            case FIGUREHEAD -> out.add(sea ? new Piece(0, deck * 0.95, hl + 0.3, 0.12, 0.2, 0.12, Role.ACCENT)
+                    : new Piece(0, deck + 0.4, hl + 0.15, 0.14, 0.22, 0.14, Role.ACCENT));
             case LANTERN -> {
                 out.add(new Piece(hw * 0.7, deck + 0.6, hl - 0.1, 0.03, 0.5, 0.03, Role.DARK_WOOD));
                 out.add(new Piece(hw * 0.7, deck + 1.05, hl - 0.1, 0.1, 0.12, 0.1, Role.GLOW));
