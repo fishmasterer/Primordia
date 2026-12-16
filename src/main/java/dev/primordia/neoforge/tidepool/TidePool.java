@@ -590,6 +590,7 @@ public final class TidePool {
         for (String part : SwimToLand.partsAdded(swim, land)) ev = ev.unlock(part);
         Evolution.set(p, ev);
         p.setData(Primordia.FORM, new PlayerForm(Optional.of(land), Stage.TIDE_POOL, form.speciesId(), Optional.of(land)));
+        dev.primordia.neoforge.stage.Lineage.tidePoolDone(p, d.food()); // the Tide Pool's mark, before the food log goes
         set(p, SpawnlingData.NONE);
         Stages.completeCurrent(p); // tide pool finished: on to the creature stage
         form.speciesId().ifPresent(id -> dev.primordia.neoforge.species.SpeciesRegistry.get(p.server)

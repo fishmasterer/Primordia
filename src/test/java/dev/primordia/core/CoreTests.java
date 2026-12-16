@@ -123,6 +123,7 @@ public final class CoreTests {
         editorManipulation();
         partHooks();
         creatureLoop();
+        lineageMarks();
         sculpting();
         movementFeel();
         bodyFit();
@@ -1602,6 +1603,37 @@ public final class CoreTests {
     }
 
     // ---- 0.12.0 one hook per part -----------------------------------------------------------------------
+
+    // ---- 0.17 lineage marks ----------------------------------------------------------------------------------
+
+    static void lineageMarks() {
+        var L = dev.primordia.core.lineage.LineageRules.class;
+        var M = dev.primordia.core.lineage.LineageRules.Mark.class;
+        check("65% plants makes a Grazer", L != null && M != null && dev.primordia.core.lineage.LineageRules.tidePool(new dev.primordia.core.tidepool.FoodLog(65, 35))
+                == dev.primordia.core.lineage.LineageRules.Mark.GRAZER);
+        check("65% meat makes a Stalker", dev.primordia.core.lineage.LineageRules.tidePool(new dev.primordia.core.tidepool.FoodLog(30, 70))
+                == dev.primordia.core.lineage.LineageRules.Mark.STALKER);
+        check("a mix makes a Forager", dev.primordia.core.lineage.LineageRules.tidePool(new dev.primordia.core.tidepool.FoodLog(50, 50))
+                == dev.primordia.core.lineage.LineageRules.Mark.FORAGER);
+        check("the Creature mark is the play style", dev.primordia.core.lineage.LineageRules.creature(dev.primordia.core.progress.StageGoals.Style.HUNTER)
+                == dev.primordia.core.lineage.LineageRules.Mark.HUNTER
+                && dev.primordia.core.lineage.LineageRules.creature(dev.primordia.core.progress.StageGoals.Style.NONE) == dev.primordia.core.lineage.LineageRules.Mark.ADAPTIVE);
+        check("the Tribe mark comes from the winning card", dev.primordia.core.lineage.LineageRules.tribe("AGGRESSIVE").orElse(null)
+                == dev.primordia.core.lineage.LineageRules.Mark.AGGRESSIVE && dev.primordia.core.lineage.LineageRules.tribe("HUNTER").isEmpty());
+        var grazer = new dev.primordia.core.lineage.LineageRules.Row("tide_pool", dev.primordia.core.lineage.LineageRules.Mark.GRAZER, "", 1, 1);
+        var hunter = new dev.primordia.core.lineage.LineageRules.Row("creature", dev.primordia.core.lineage.LineageRules.Mark.HUNTER, "", 9, 1);
+        var rows = java.util.List.of(grazer, hunter);
+        check("the Tide Pool mark is live in the Creature stage", dev.primordia.core.lineage.LineageRules.active(rows, "creature").orElse(null)
+                == dev.primordia.core.lineage.LineageRules.Mark.GRAZER);
+        check("and only there: in the Tribe the Creature mark is live", dev.primordia.core.lineage.LineageRules.active(rows, "tribe").orElse(null)
+                == dev.primordia.core.lineage.LineageRules.Mark.HUNTER);
+        check("skipping the Tide Pool makes a Landborn", dev.primordia.core.lineage.LineageRules.active(java.util.List.of(), "creature").orElse(null)
+                == dev.primordia.core.lineage.LineageRules.Mark.LANDBORN);
+        check("nothing is live in the Tide Pool", dev.primordia.core.lineage.LineageRules.active(rows, "tide_pool").isEmpty());
+        check("a stage keeps its first row", dev.primordia.core.lineage.LineageRules.add(rows,
+                new dev.primordia.core.lineage.LineageRules.Row("tide_pool", dev.primordia.core.lineage.LineageRules.Mark.STALKER, "", 3, 2)).equals(rows));
+        check("Forager pays more for a biome", dev.primordia.core.lineage.LineageRules.FORAGER_BIOME_DNA > dev.primordia.core.progress.DnaRewards.NEW_BIOME);
+    }
 
     static void creatureLoop() {
         var CG = dev.primordia.core.progress.CreatureGoals.class;

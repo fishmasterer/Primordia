@@ -56,13 +56,31 @@ public final class JournalPages {
     }
 
     /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
-    public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
+    public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
+                           List<LineageRow> lineage, String lean) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
             dna = List.copyOf(dna);
+            lineage = List.copyOf(lineage);
+        }
+
+        public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
+            this(species, parts, dna, progress, List.of(), "");
+        }
+
+        /** The same pages with the Lineage rows and the current stage's lean (0.17). */
+        public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
+            return new Snapshot(species, parts, dna, progress, rows, currentLean);
         }
     }
+
+    /**
+     * One finished stage on the Lineage page (0.17): its mark and effect, the numbers that earned it, the in-game
+     * day, the generation and the body at that moment (empty if none was kept).
+     */
+    public record LineageRow(String stage, String mark, String effect, String detail, long day, int generation,
+                             java.util.Optional<dev.primordia.core.genome.Genome> body) {}
 
     public static Snapshot snapshot(Journal journal, int lifetimeDna, Map<String, Integer> reputation,
                                     Collection<PartDefinition> all, Set<String> unlocked) {

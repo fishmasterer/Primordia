@@ -221,7 +221,7 @@ public final class Progression {
             EvolutionData d = Evolution.get(player);
             if (d.visitedBiomes().contains(id)) return;
             Evolution.set(player, d.visit(id));
-            giveDna(player, DnaRewards.NEW_BIOME, "discovered " + prettyBiome(key.location()));
+            giveDna(player, dev.primordia.neoforge.stage.Lineage.biomeDna(player), "discovered " + prettyBiome(key.location()));
             DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.BIOME);
         });
     }
@@ -255,7 +255,7 @@ public final class Progression {
         if (find.part().isPresent()) {
             unlockPart(player, find.part().get(), dev.primordia.core.journal.PartFind.FOSSIL);
         } else {
-            giveDna(player, find.dna(), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
+            giveDna(player, dev.primordia.neoforge.stage.Lineage.fossilDna(player, find.dna()), candidates.isEmpty() ? "fossil" : "fossil, no part this time");
         }
         Goals.maybeLairMap(player, level, pos);
         DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.FOSSIL);

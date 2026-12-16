@@ -93,6 +93,11 @@ public final class ActiveAbilities {
             return false;
         }
         used.put(ability.id, now);
+        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) {
+            // A Stalker's lunge cools down faster (Lineage mark): start the cooldown part-way through.
+            double share = dev.primordia.neoforge.stage.Lineage.lungeCooldown(p);
+            if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
+        }
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
         if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.put(p.getUUID(), ability);
         run.accept(p, now);

@@ -28,7 +28,7 @@ public class JournalScreen extends Screen {
 
     enum Tab {
         GUIDE("guide", "nest_home"), GOALS("goals", "nest_call"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        PROGRESS("progress", "pack");
+        PROGRESS("progress", "pack"), LINEAGE("lineage", "ability_style");
 
         final String key, glyph;
 
@@ -134,6 +134,10 @@ public class JournalScreen extends Screen {
                     boolean done = goal.have() >= goal.need();
                     out.add(new Row(goal.text(), goalSub(goal, true), done ? GOOD_INK : T.muted(), done));
                 }
+            }
+            case LINEAGE -> {
+                for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), T.dna(), false));
+                if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
             case PROGRESS -> {
                 out.add(new Row(Tidepool.tr("journal.progress.stage"), Tidepool.tr("level_short", snap.progress().level()), T.dna(), false));
@@ -243,6 +247,7 @@ public class JournalScreen extends Screen {
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case PROGRESS -> Tidepool.tr("journal.progress.footer", snap.progress().stage());
             case GOALS -> Tidepool.tr("journal.goals.footer");
+            case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -252,6 +257,7 @@ public class JournalScreen extends Screen {
             case PARTS -> drawPart(g);
             case PROGRESS -> drawProgress(g);
             case GOALS -> drawGoal(g);
+            case LINEAGE -> drawLineage(g);
         }
 
         // Tab tooltips last.
@@ -413,6 +419,43 @@ public class JournalScreen extends Screen {
             y += 14;
         }
         g.drawString(font, Tidepool.tr(instinct ? "journal.goals.today_hint" : "journal.goals.goal_hint"), pageX(), y + 4, T.muted(), false);
+    }
+
+    /** The mark the current stage leans toward ("Grazer" from "Grazer: 40 plants, 3 meat"). */
+    private String leanMark() {
+        int colon = snap.lean().indexOf(':');
+        return colon < 0 ? snap.lean() : snap.lean().substring(0, colon);
+    }
+
+    /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
+    private void drawLineage(GuiGraphics g) {
+        List<JournalPages.LineageRow> rows = snap.lineage();
+        if (selected >= rows.size()) { // the "Now" row, or an empty page
+            int y = pageTitle(g, Tidepool.tr("journal.lineage.now_title"), "");
+            if (snap.lean().isEmpty()) {
+                drawWrapped(g, Tidepool.tr("journal.lineage.none"), pageX(), y, pageW(), T.text());
+                return;
+            }
+            y = drawWrapped(g, Tidepool.tr("journal.lineage.leaning", snap.lean()), pageX(), y, pageW(), T.text()) + 4;
+            drawWrapped(g, Tidepool.tr("journal.lineage.how"), pageX(), y, pageW(), T.muted());
+            return;
+        }
+        JournalPages.LineageRow r = rows.get(selected);
+        int y = pageTitle(g, r.mark(), r.stage());
+        int boxH = 64;
+        if (r.body().isPresent()) {
+            dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, r.body().get(), pageX(), y, pageX() + pageW(), y + boxH,
+                    dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT, 12, true,
+                    new dev.primordia.core.look.FaceInput(0, 0, r.body().get().name().hashCode(), false, false));
+            y += boxH + 4;
+        }
+        y = fact(g, Tidepool.tr("journal.lineage.earned"), Tidepool.fit(font, r.detail(), pageW() - 60), y, T.text());
+        y = fact(g, Tidepool.tr("journal.lineage.day"), String.valueOf(r.day() + 1), y, T.text());
+        y = fact(g, Tidepool.tr("journal.lineage.generation"), String.valueOf(r.generation()), y, T.text());
+        y += 3;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 5;
+        drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
     }
 
     private void drawProgress(GuiGraphics g) {

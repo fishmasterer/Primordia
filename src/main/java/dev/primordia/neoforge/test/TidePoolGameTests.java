@@ -530,6 +530,8 @@ public final class TidePoolGameTests {
         helper.assertTrue(Forms.get(p).stage().equals(Stage.CREATURE), "In the creature stage: " + Forms.get(p).stage());
         helper.assertTrue(Stages.progress(p).finished(Stage.TIDE_POOL), "Tide Pool recorded as finished");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.stage.Transitions.ASHORE), "Crawling ashore gives its advancement");
+        helper.assertTrue(dev.primordia.neoforge.stage.Lineage.rows(p).size() == 1 && dev.primordia.neoforge.stage.Lineage.active(p).isPresent(),
+                "Crawling ashore leaves a Lineage row whose mark is live on land: " + dev.primordia.neoforge.stage.Lineage.rows(p));
         helper.assertTrue(Evolution.get(p).dna() == dna + TidePoolRules.CRAWL_OUT_DNA, "Crawl-out DNA");
         var land = Forms.genome(p).orElseThrow();
         helper.assertTrue(Forms.diet(p) == dev.primordia.core.progress.Diet.CARNIVORE, "A meat eater lands a carnivore: " + Forms.diet(p));
