@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/horn_single",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 35,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "attack": 1.5
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_beach"
+ },
+ "moves": [
+  "primordia:charge"
+ ]
+}

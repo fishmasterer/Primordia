@@ -13,7 +13,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
-| Swim parts | Step 0: tail fin, basic mouth, basic eyes. 1: side fins, filter mouth. 2: fangs, stalk eyes. 3: back spikes, dorsal fin. 4: compound eyes, quills |
+| Swim parts | Grown: step 0 tail fin, basic mouth, basic eyes; 1 side fins, filter mouth; 2 stalk eyes; 3 dorsal fin; 4 compound eyes. Found (40% per kill, only from a swimmer that wears it): jet fin from a Glimmerfry, fangs from a Needlemaw, quills from a Stingbell, back spikes from a Shellmite, snout barb from a Lurkjaw |
 | Drying out | 10 seconds out of water, then 1 damage a second |
 | Sea start | Needs 24 water blocks within 12 blocks of the Nest |
 
@@ -64,7 +64,8 @@ In open water plankton never runs out: with fewer than 5 plant bits around you, 
 
 **Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
 whatever bites you (1.5 damage per pair, at most 4) and the biter leaves Spawnlings alone for 10 seconds, like
-Spore's defensive cell parts. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
+Spore's defensive cell parts. A snout barb adds 0.75 to your bite (at most 1.5), and a jet fin adds 12% swim speed
+(at most 24%): the attack and speed parts, so builds differ. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
 and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless
 they are within 1.5 blocks, as small cells shelter by viruses in agar.io. Each plankton bloom from step 1 on comes
 with a guard that keeps within 4 blocks of it: a Needlemaw at steps 1 to 3, a Lurkjaw on the bottom at step 4.

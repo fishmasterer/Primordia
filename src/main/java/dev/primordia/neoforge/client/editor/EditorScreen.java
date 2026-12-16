@@ -222,8 +222,8 @@ public class EditorScreen extends Screen {
     /** Whether the player may place this part now: unlocked, and in the Swim Editor also reached by growth. */
     private boolean usable(PartDefinition def) {
         if (!ClientState.unlocked().contains(def.id())) return false;
-        return !swimEditor() || dev.primordia.core.tidepool.SwimParts.unlockedAt(
-                dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth())).contains(def.id());
+        return !swimEditor() || dev.primordia.core.tidepool.SwimParts.usable(def.id(),
+                dev.primordia.core.tidepool.TidePoolRules.step(ClientState.spawnling.growth()), ClientState.unlocked());
     }
 
     private List<PartDefinition> allParts() {

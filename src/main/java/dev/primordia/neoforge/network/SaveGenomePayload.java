@@ -75,8 +75,8 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
     static Result applySwimEdit(ServerPlayer player, Genome before, Genome proposed) {
         if (!dev.primordia.neoforge.tidepool.TidePool.inWater(player)) return new Result(false, "Evolve in the water.", 0);
         int step = dev.primordia.neoforge.tidepool.TidePool.data(player).step();
-        if (!dev.primordia.core.tidepool.SwimParts.allowed(proposed, step))
-            return new Result(false, "Only swim parts you have grown into can go on a Spawnling.", 0);
+        if (!dev.primordia.core.tidepool.SwimParts.allowed(proposed, step, dev.primordia.neoforge.data.Evolution.get(player).unlockedParts()))
+            return new Result(false, "Only swim parts you have grown into or found can go on a Spawnling.", 0);
         if (dev.primordia.core.progress.Diet.of(proposed, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
             return new Result(false, "Your body needs a mouth.", 0);
         // As in the cell stage: a new body takes a mate. Call one (V) and swim to it, then save.

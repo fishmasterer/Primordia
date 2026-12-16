@@ -70,7 +70,7 @@ public final class SeaLifeTests {
             for (int i = 0; i < 60; i++) {
                 Genome g = MicroSwimmers.design(k, rng);
                 valid &= TidePoolTests.valid(g);
-                swim &= SwimParts.allowed(g, TidePoolRules.STEPS);
+                swim &= SwimParts.allowed(g, TidePoolRules.STEPS, SwimParts.FOUND_ON.keySet());
                 Diet d = Diet.of(g, TidePoolTests.PARTS);
                 diet &= k.grazes() ? d.eatsPlants() : d.eatsMeat();
                 if (!TidePoolTests.valid(g) && i == 0) System.out.println("  invalid " + k);

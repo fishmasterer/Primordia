@@ -30,18 +30,50 @@ public final class SwimParts {
         m.put("primordia:eyes_basic", 0);
         m.put("primordia:fin_side", 1);
         m.put("primordia:mouth_filter", 1);
-        m.put("primordia:mouth_fangs", 2);
         m.put("primordia:eyes_stalk", 2);
-        m.put("primordia:spikes_back", 3);
         m.put("primordia:fin_dorsal", 3);
         m.put("primordia:eyes_compound", 4);
-        m.put("primordia:detail_quills", 4);
         UNLOCK_STEP = java.util.Collections.unmodifiableMap(m);
     }
 
+    /** The attack part: a bony barb on the snout that adds to a Spawnling's bite. */
+    public static final String BARB = "primordia:snout_barb";
+    /** The speed part: a jet fin that makes a Spawnling swim faster. */
+    public static final String JET = "primordia:fin_jet";
+
+    /**
+     * Swim parts that are found, not grown into: each comes only from a micro-swimmer that wears it, as 9 of Spore's 12
+     * cell parts come from the cells that carry them (research/spore-density-check.md, gap 2). Part id to the kind
+     * that wears it; the kind's designs always carry the part.
+     */
+    public static final Map<String, MicroSwimmers.Kind> FOUND_ON;
+    static {
+        Map<String, MicroSwimmers.Kind> m = new LinkedHashMap<>();
+        m.put(JET, MicroSwimmers.Kind.GRAZER);
+        m.put("primordia:mouth_fangs", MicroSwimmers.Kind.HUNTER);
+        m.put("primordia:detail_quills", MicroSwimmers.Kind.STINGBELL);
+        m.put("primordia:spikes_back", MicroSwimmers.Kind.SHELLMITE);
+        m.put(BARB, MicroSwimmers.Kind.LURKJAW);
+        FOUND_ON = java.util.Collections.unmodifiableMap(m);
+    }
+
+    /** Chance that a micro-swimmer you kill leaves one of its found parts you lack. */
+    public static final double FIND_CHANCE = 0.4;
+    /** Bite added per snout barb, in half-hearts, and the most barbs can add. */
+    public static final float BARB_BITE = 0.75f, BARB_MAX = 1.5f;
+    /** Swim speed added per jet fin, as a share of base speed, and the most. */
+    public static final double JET_SPEED = 0.12, JET_MAX = 0.24;
+
     /** Whether the Swim Editor offers this part at all. */
     public static boolean isSwimPart(String partId) {
-        return UNLOCK_STEP.containsKey(partId);
+        return UNLOCK_STEP.containsKey(partId) || FOUND_ON.containsKey(partId);
+    }
+
+    /** Whether a Spawnling at {@code step} with these unlocks may use the part: grown into, or found. */
+    public static boolean usable(String partId, int step, java.util.Collection<String> unlocked) {
+        Integer s = UNLOCK_STEP.get(partId);
+        if (s != null) return s <= step;
+        return FOUND_ON.containsKey(partId) && unlocked.contains(partId);
     }
 
     /** Swim parts unlocked at or before {@code step}. */
@@ -58,13 +90,39 @@ public final class SwimParts {
         return out;
     }
 
-    /** Whether every part of a body is a swim part unlocked by {@code step}: what the Swim Editor may save. */
-    public static boolean allowed(Genome g, int step) {
-        for (PartPlacement p : g.parts()) {
-            Integer s = UNLOCK_STEP.get(p.partId());
-            if (s == null || s > step) return false;
-        }
+    /** Whether every part of a body is a swim part this Spawnling may use: what the Swim Editor may save. */
+    public static boolean allowed(Genome g, int step, java.util.Collection<String> unlocked) {
+        for (PartPlacement p : g.parts()) if (!usable(p.partId(), step, unlocked)) return false;
         return true;
+    }
+
+    /**
+     * What a killed micro-swimmer leaves: one found part it wears that the Spawnling lacks, picked with {@code roll}
+     * in [0, 1) against {@link #FIND_CHANCE}. Empty when the roll misses or it wears nothing new.
+     */
+    public static java.util.Optional<String> dropFrom(Genome victim, java.util.Collection<String> unlocked, double roll, double pick) {
+        if (roll >= FIND_CHANCE) return java.util.Optional.empty();
+        List<String> wears = new java.util.ArrayList<>();
+        for (PartPlacement p : victim.parts())
+            if (FOUND_ON.containsKey(p.partId()) && !unlocked.contains(p.partId()) && !wears.contains(p.partId())) wears.add(p.partId());
+        if (wears.isEmpty()) return java.util.Optional.empty();
+        return java.util.Optional.of(wears.get(Math.min(wears.size() - 1, (int) (pick * wears.size()))));
+    }
+
+    static int count(Genome g, String part) {
+        int n = 0;
+        for (PartPlacement p : g.parts()) if (p.partId().equals(part)) n++;
+        return n;
+    }
+
+    /** Bite this body's snout barbs add, in half-hearts. */
+    public static float barbBite(Genome g) {
+        return Math.min(BARB_MAX, count(g, BARB) * BARB_BITE);
+    }
+
+    /** Swim speed this body's jet fins add, as a share of base speed. */
+    public static double jetSpeed(Genome g) {
+        return Math.min(JET_MAX, count(g, JET) * JET_SPEED);
     }
 
     /**
