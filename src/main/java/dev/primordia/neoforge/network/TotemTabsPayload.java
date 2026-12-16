@@ -15,13 +15,16 @@ import java.util.function.Function;
  * before {@link OpenTotemPayload}, which opens the screen.
  */
 public record TotemTabsPayload(boolean command, String order, String orderHint, int idle, List<Role> roles,
-                               List<Hut> huts, String building, List<Rival> rivals, int won, int total)
+                               List<Hut> huts, String building, List<Rival> rivals, int won, int total, int kinTier, int nextKinDna)
         implements CustomPacketPayload {
     public static final Type<TotemTabsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_tabs"));
-    public static final TotemTabsPayload EMPTY = new TotemTabsPayload(false, "work", "", 0, List.of(), List.of(), "", List.of(), 0, 0);
+    public static final TotemTabsPayload EMPTY = new TotemTabsPayload(false, "work", "", 0, List.of(), List.of(), "", List.of(), 0, 0, 0, -1);
 
-    /** A role row: whether it is open yet (else {@code hint} says how), the target count and how many hold it. */
-    public record Role(String role, boolean unlocked, String hint, int target, int count) {}
+    /**
+     * A role row: whether it is open yet (else {@code hint} says how), the target count, how many hold it, and its
+     * mastery rank with the DNA for the next one (-1 at the top).
+     */
+    public record Role(String role, boolean unlocked, String hint, int target, int count, int mastery, int nextMasteryDna) {}
 
     /**
      * A hut card: built of limit, the food it costs, what the stores still lack for the first style, why it can't be
@@ -52,6 +55,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         b.writeVarInt(m.idle);
         list(b, m.roles, r -> {
             b.writeUtf(r.role); b.writeBoolean(r.unlocked); b.writeUtf(r.hint); b.writeVarInt(r.target); b.writeVarInt(r.count);
+            b.writeVarInt(r.mastery); b.writeVarInt(r.nextMasteryDna + 1);
         });
         list(b, m.huts, h -> {
             b.writeUtf(h.hut); b.writeUtf(h.title); b.writeUtf(h.effect); b.writeVarInt(h.built); b.writeVarInt(h.limit);
@@ -68,20 +72,23 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         });
         b.writeVarInt(m.won);
         b.writeVarInt(m.total);
+        b.writeVarInt(m.kinTier);
+        b.writeVarInt(m.nextKinDna + 1);
     }
 
     static TotemTabsPayload read(FriendlyByteBuf b) {
         boolean command = b.readBoolean();
         String order = b.readUtf(), hint = b.readUtf();
         int idle = b.readVarInt();
-        List<Role> roles = list(b, x -> new Role(b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readVarInt()));
+        List<Role> roles = list(b, x -> new Role(b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1));
         List<Hut> huts = list(b, x -> new Hut(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                 b.readUtf(), b.readUtf(), list(b, y -> new Style(b.readUtf(), b.readUtf(),
                         list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));
         String building = b.readUtf();
         List<Rival> rivals = list(b, x -> new Rival(b.readUtf(), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(),
                 b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf()));
-        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, b.readVarInt(), b.readVarInt());
+        int won = b.readVarInt(), total = b.readVarInt(), kinTier = b.readVarInt();
+        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, b.readVarInt() - 1);
     }
 
     private static <T> void list(FriendlyByteBuf b, List<T> items, java.util.function.Consumer<T> w) {

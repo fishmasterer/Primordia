@@ -176,6 +176,15 @@ public final class TribeGameTests {
             var kinId = now.members().stream().filter(m -> m.kin()).findFirst().orElseThrow().id();
             helper.assertTrue(helper.getLevel().getEntity(kinId) instanceof CreatureEntity kin && kin.groupOwner().isPresent() && kin.isOwnedBy(p),
                     "The kin belongs to the tribe and answers its chief");
+            // 0.17 DNA upgrades: kin training and role mastery.
+            CreatureEntity kinE = (CreatureEntity) helper.getLevel().getEntity(kinId);
+            double before = kinE.getMaxHealth();
+            Evolution.set(p, Evolution.get(p).withDna(1000));
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.trainKin(p), "Kin training bought");
+            helper.assertTrue(kinE.getMaxHealth() > before, "Trained kin have more health (" + before + " to " + kinE.getMaxHealth() + ")");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "hunter"), "Hunter mastery bought");
+            helper.assertTrue(Evolution.get(p).dna() == 1000 - 150 - 60, "Both paid in DNA: " + Evolution.get(p).dna());
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "dancer"), "Not a role");
             helper.assertTrue(Tribes.storeFood(p.server, tribe.id(), 1_000) == TribeRules.BASE_FOOD_CAP - 50, "Food fills to the cap");
             var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
             helper.assertTrue(hud.shown() && hud.population() == 2 && hud.members().size() == 2, "The HUD strip shows the tribe: " + hud);

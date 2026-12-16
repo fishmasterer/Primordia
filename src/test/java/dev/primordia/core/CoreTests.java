@@ -124,6 +124,7 @@ public final class CoreTests {
         partHooks();
         creatureLoop();
         lineageMarks();
+        tribeUpgrades();
         sculpting();
         movementFeel();
         bodyFit();
@@ -1633,6 +1634,24 @@ public final class CoreTests {
         check("a stage keeps its first row", dev.primordia.core.lineage.LineageRules.add(rows,
                 new dev.primordia.core.lineage.LineageRules.Row("tide_pool", dev.primordia.core.lineage.LineageRules.Mark.STALKER, "", 3, 2)).equals(rows));
         check("Forager pays more for a biome", dev.primordia.core.lineage.LineageRules.FORAGER_BIOME_DNA > dev.primordia.core.progress.DnaRewards.NEW_BIOME);
+    }
+
+    static void tribeUpgrades() {
+        var U = dev.primordia.core.tribe.TribeUpgrades.class;
+        var s = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
+        check("kin training costs 150, 250, 400", U != null && s.nextKinDna() == 150 && s.trainKin().nextKinDna() == 250
+                && s.trainKin().trainKin().trainKin().nextKinDna() == -1);
+        check("kin training tops out at +15%", Math.abs(s.trainKin().trainKin().trainKin().kinBonus() - 0.15) < 1e-9 && s.kinBonus() == 0);
+        check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
+        check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999).isPresent());
+        var m = s.master("hunter").master("hunter");
+        check("two mastery ranks, then the top", m.rank("hunter") == 2 && m.nextMasteryDna("hunter") == -1 && m.nextMasteryDna("guard") == 60);
+        var skills = new java.util.HashMap<>(java.util.Map.of("hunter", 1.0, "builder", 1.45, "guard", 1.0));
+        dev.primordia.core.tribe.TribeUpgrades.apply(skills, m.master("builder"), java.util.Optional.of(dev.primordia.core.lineage.LineageRules.Mark.HUNTER));
+        check("mastery and the Hunter mark add skill, capped at 1.5: " + skills, Math.abs(skills.get("hunter") - 1.4) < 1e-9
+                && skills.get("builder") == 1.5 && skills.get("guard") == 1.0);
+        int all = dev.primordia.core.tribe.TribeUpgrades.total();
+        check("everything costs about 1,700 DNA (" + all + "); a typical chief spends about 1,300", all >= 1500 && all <= 1800);
     }
 
     static void creatureLoop() {

@@ -387,6 +387,7 @@ public final class Tribes {
         if (!placed) return null;
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
+        TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
         level.playSound(null, at, SoundEvents.TURTLE_EGG_HATCH, SoundSource.NEUTRAL, 1.0f, 1.0f);
         c.celebrate();
         return c;
@@ -580,7 +581,8 @@ public final class Tribes {
         var order = TribeRoles.order(server, t.id());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Role> roles = new ArrayList<>();
         for (TribeRoles.RoleRow r : TribeRoles.rows(server, t.id()))
-            roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count()));
+            roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
+                    TribeUpgradeData.of(server, t.id()).rank(r.role()), TribeUpgradeData.of(server, t.id()).nextMasteryDna(r.role())));
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
         for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
         {
@@ -609,7 +611,8 @@ public final class Tribes {
                     r.trait(), r.hidden().orElse(""), where));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
-                TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total());
+                TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.total(),
+                TribeUpgradeData.of(server, t.id()).kinTier(), TribeUpgradeData.of(server, t.id()).nextKinDna());
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */
@@ -676,6 +679,9 @@ public final class Tribes {
                 try { TribeRoles.setTarget(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
                 catch (NumberFormatException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
+                    .filter(t -> t.chief().equals(p.getUUID()))
+                    .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });
             case dev.primordia.neoforge.network.TotemActionPayload.PLAN_HUT -> {
                 // "den#1": the hut and the style picked on its card.
                 int hash = text.indexOf('#');

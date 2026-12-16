@@ -17,6 +17,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  */
 public record TotemActionPayload(BlockPos pos, int action, String text) implements CustomPacketPayload {
     public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3, ABILITY = 4, DISBAND = 5, ROLE = 6, PLAN_HUT = 7, CANCEL_HUT = 8;
+    /** Buy a DNA upgrade (0.17): text "kin" for kin training or "mastery:&lt;role&gt;". */
+    public static final int UPGRADE = 9;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     public static final Type<TotemActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_action"));
