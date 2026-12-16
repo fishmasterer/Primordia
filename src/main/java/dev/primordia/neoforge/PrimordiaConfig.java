@@ -15,6 +15,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
+    public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -32,6 +33,8 @@ public final class PrimordiaConfig {
                 .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
         ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
                 .define("roamingGiants", true);
+        NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
+                "the pool by it, grow up, and crawl back ashore in their own body.").define("newGenerations", true);
         SPEC = b.build();
     }
 

@@ -16,6 +16,7 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.stage.StageRules.Feature;
 import dev.primordia.core.tidepool.FoodLog;
+import dev.primordia.core.tidepool.NewGeneration;
 import dev.primordia.core.tidepool.SwimParts;
 import dev.primordia.core.tidepool.SwimToLand;
 import dev.primordia.core.tidepool.TidePoolRules;
@@ -71,6 +72,10 @@ public final class TidePoolTests {
         speciesNeverMovesBackwards();
         crawlOutResetsTheFounder();
         microSwimmersAreValidSwimBodies();
+        newGenerationOnlyFromTheCreatureStageAtYourOwnPool();
+        newGenerationHatchlingIsTheSameSpecies();
+        newGenerationGrowsBackIntoItsParent();
+        newGenerationLeavesTheSpeciesAlone();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -283,6 +288,67 @@ public final class TidePoolTests {
 
     static long count(Genome g, String id) {
         return g.parts().stream().filter(p -> p.partId().equals(id)).mapToInt(PartPlacement::instances).count();
+    }
+
+    // ---- a new generation -----------------------------------------------------------------------------------------
+
+    static void newGenerationOnlyFromTheCreatureStageAtYourOwnPool() {
+        check("new generation from a creature at its own pool", NewGeneration.blocked(true, true, Stage.CREATURE, true, true).isEmpty());
+        check("not before the tide pool ships", NewGeneration.blocked(false, true, Stage.CREATURE, true, true).equals(NewGeneration.SOON));
+        check("not when the server turns it off", NewGeneration.blocked(true, false, Stage.CREATURE, true, true).equals(NewGeneration.OFF));
+        check("not as a spawnling", NewGeneration.blocked(true, true, Stage.TIDE_POOL, true, true).equals(NewGeneration.STAGE));
+        check("not unhatched", NewGeneration.blocked(true, true, Stage.NONE, true, true).equals(NewGeneration.STAGE));
+        check("not from the tribe stage", NewGeneration.blocked(true, true, Stage.TRIBE, true, true).equals(NewGeneration.STAGE));
+        check("not at a teammate's nest", NewGeneration.blocked(true, true, Stage.CREATURE, false, true).equals(NewGeneration.NOT_OWNER));
+        check("not without a pool", NewGeneration.blocked(true, true, Stage.CREATURE, true, false).equals(NewGeneration.NO_WATER));
+    }
+
+    /** A land parent: crawled out from a meat-eating Spawnling, so it has fangs and stout legs. */
+    static Genome landParent() {
+        return SwimToLand.convert(SwimParts.starter(UUID.randomUUID(), "Gulper"), new FoodLog(5, 90), PARTS);
+    }
+
+    static void newGenerationHatchlingIsTheSameSpecies() {
+        Genome parent = landParent();
+        Genome h = NewGeneration.hatchling(parent);
+        check("hatchling is the same species", h.id().equals(parent.id()));
+        check("hatchling keeps the name and author", h.name().equals(parent.name()) && h.author().equals(parent.author()));
+        check("hatchling keeps the colours", h.paint().equals(parent.paint()));
+        check("hatchling is one generation on", h.generation() == parent.generation() + 1);
+        check("hatchling is a valid swim body", valid(h) && h.parts().stream().allMatch(p -> SwimParts.isSwimPart(p.partId())));
+        check("hatchling has the starter's parts", h.parts().equals(SwimParts.starter(parent.author(), "x").parts()));
+    }
+
+    static void newGenerationGrowsBackIntoItsParent() {
+        Genome parent = landParent();
+        Genome swim = NewGeneration.hatchling(parent);
+        Genome same = NewGeneration.grownUp(parent, swim, new FoodLog(5, 90), PARTS);
+        check("same diet: the parent's parts come back", same.parts().equals(parent.parts()));
+        check("same diet: same spine and colours", same.segments().equals(parent.segments()) && same.paint().equals(parent.paint()));
+        check("grown up is one generation on", same.generation() == parent.generation() + 1);
+        check("grown up is the same species", same.id().equals(parent.id()));
+        check("no new parts to unlock", SwimToLand.partsAdded(parent, same).isEmpty());
+        Genome grazer = NewGeneration.grownUp(parent, swim, new FoodLog(90, 5), PARTS);
+        check("a plant-eating generation gets a grazer mouth", count(grazer, "primordia:mouth_grazer") == 1 && count(grazer, "primordia:mouth_fangs") == 0);
+        check("its diet changes", Diet.of(grazer, PARTS) == Diet.HERBIVORE);
+        check("the new mouth is unlocked", SwimToLand.partsAdded(parent, grazer).equals(List.of("primordia:mouth_grazer")));
+        check("everything else is the parent's", grazer.parts().size() == parent.parts().size() && count(grazer, "primordia:leg_stout") == count(parent, "primordia:leg_stout"));
+        check("the grown-up body is valid", valid(grazer));
+        Genome mouthless = parent.withParts(parent.parts().stream().filter(p -> !p.partId().startsWith("primordia:mouth")).toList());
+        check("a mouthless parent stays mouthless", NewGeneration.grownUp(mouthless, swim, new FoodLog(90, 0), PARTS).parts().equals(mouthless.parts()));
+    }
+
+    static void newGenerationLeavesTheSpeciesAlone() {
+        SpeciesBook book = new SpeciesBook();
+        UUID p = UUID.randomUUID();
+        Genome parent = landParent();
+        book.player(p, parent.id(), parent, parent, parent.name(), Stage.CREATURE);
+        Species before = book.find(parent.id()).orElseThrow();
+        Genome h = NewGeneration.hatchling(parent);
+        book.player(p, parent.id(), parent, h, parent.name(), Stage.TIDE_POOL);
+        Species during = book.find(parent.id()).orElseThrow();
+        check("species stays a creature while its player is a spawnling", during.stage().equals(Stage.CREATURE));
+        check("species keeps its land body", during.body().equals(before.body()) && during.founderBody().equals(parent));
     }
 
     static void check(String name, boolean ok) {
