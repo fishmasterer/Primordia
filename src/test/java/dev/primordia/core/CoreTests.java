@@ -935,7 +935,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 2,000 DNA (" + total + ")", total >= 1900 && total <= 2250); // 0.15.0: spitter, padded legs and ears added
+        check("all parts together cost about 2,550 DNA (" + total + ")", total >= 2400 && total <= 2700); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1121,7 +1121,7 @@ public final class CoreTests {
             for (String biome : List.of("minecraft:plains", "minecraft:forest", "minecraft:badlands")) {
                 Set<Integer> plans = new java.util.HashSet<>();
                 Set<List<SpineSegment>> bodies = new java.util.HashSet<>();
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 4; i++) {
                     int plan = dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i);
                     plans.add(plan);
                     // Neighbouring seeds, as WildSpawns uses: they used to give every species one body length.
@@ -1130,12 +1130,12 @@ public final class CoreTests {
                     bodies.add(s.segments());
                     allPlansValid &= dev.primordia.core.wild.WildDesigns.valid(s, lookup);
                 }
-                plansDiffer &= plans.size() == 3;
-                shapesDiffer &= bodies.size() == 3;
+                plansDiffer &= plans.size() == 4;
+                shapesDiffer &= bodies.size() == 4;
             }
         }
-        check("a biome's three species each get a different body plan", plansDiffer);
-        check("a biome's three species have different body shapes", shapesDiffer);
+        check("a biome's four species each get a different body plan", plansDiffer);
+        check("a biome's four species have different body shapes", shapesDiffer);
         check("every body plan gives valid creatures", allPlansValid);
         // Climate coats (Minecraft 1.21.5 warm/cold variants, Don't Starve's winter Koalefant).
         PartDefinition furPart = new PartDefinition("primordia:body_fur", PartSlot.BODY, 8, 60, new Stats(6, 0, 0, 0, 0, 0), Set.of(), 0.2);

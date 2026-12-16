@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/detail_antennae",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 35,
+ "reach": 0.3,
+ "stats": {
+  "perception": 3
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_spooky"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 1
+ }
+}

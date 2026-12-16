@@ -26,7 +26,7 @@ public final class WildSpawns {
     private WildSpawns() {}
 
     /** How many wild species live in each biome. */
-    public static final int SPECIES_PER_BIOME = 3;
+    public static final int SPECIES_PER_BIOME = 4;
 
 
     /**

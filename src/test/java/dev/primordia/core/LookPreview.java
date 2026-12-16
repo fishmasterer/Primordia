@@ -77,7 +77,16 @@ public final class LookPreview {
             Map.entry("primordia:arm_grasper", simple("arm_grasper", PartSlot.ARM, 0.6)),
             Map.entry("primordia:ears_pointed", simple("ears_pointed", PartSlot.DETAIL, 0.3)),
             Map.entry("primordia:ears_round", simple("ears_round", PartSlot.DETAIL, 0.3)),
-            Map.entry("primordia:ears_long", simple("ears_long", PartSlot.DETAIL, 0.3))));
+            Map.entry("primordia:ears_long", simple("ears_long", PartSlot.DETAIL, 0.3)),
+            // Creature-stage variety parts (tools/art/make_creature_parts.py).
+            Map.entry("primordia:mouth_mandibles", mouth("mouth_mandibles", Diet.CARNIVORE, 0.3)),
+            Map.entry("primordia:mouth_proboscis", mouth("mouth_proboscis", Diet.HERBIVORE, 0.35)),
+            Map.entry("primordia:detail_antlers", simple("detail_antlers", PartSlot.DETAIL, 0.45)),
+            Map.entry("primordia:detail_crest", simple("detail_crest", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:detail_antennae", simple("detail_antennae", PartSlot.DETAIL, 0.3)),
+            Map.entry("primordia:detail_sail", simple("detail_sail", PartSlot.DETAIL, 0.4)),
+            Map.entry("primordia:arm_scythe", simple("arm_scythe", PartSlot.ARM, 0.5)),
+            loco("detail_tail_spikes", PartSlot.DETAIL, 0.5), loco("leg_insect", PartSlot.LEG, 0.6)));
 
     static Map.Entry<String, PartDefinition> loco(String id, PartSlot slot, double reach) {
         return Map.entry("primordia:" + id, new PartDefinition("primordia:" + id, slot, 10, 50, new Stats(0, 0, 0, 0, 0, 0), Set.of(), reach));
@@ -97,7 +106,9 @@ public final class LookPreview {
             "fin_dorsal", "fin_side", "fin_tail", "detail_tail_club",
             "mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter", "eyes_compound", "eyes_glow", "eyes_stalk",
             "detail_horns", "detail_frill", "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper",
-            "ears_pointed", "ears_round", "ears_long");
+            "ears_pointed", "ears_round", "ears_long",
+            "mouth_mandibles", "mouth_proboscis", "detail_antlers", "detail_crest", "detail_antennae", "detail_sail",
+            "detail_tail_spikes", "arm_scythe", "leg_insect");
 
     public static ArtLookup classpathArt() {
         Map<String, PartArt> map = new HashMap<>();
@@ -155,7 +166,11 @@ public final class LookPreview {
             case "detail_horns" -> p(id, 0.9, 35, true);
             case "detail_frill" -> p(id, 0.86, 0, false);
             case "detail_quills", "body_plates" -> p(id, 0.5, 0, false);
-            case "arm_claw", "arm_pincer", "arm_grasper" -> p(id, 0.72, 100, true);
+            case "arm_claw", "arm_pincer", "arm_grasper", "arm_scythe" -> p(id, 0.72, 100, true);
+            case "detail_antlers" -> p(id, 0.9, 35, true);
+            case "detail_crest" -> p(id, 0.9, 0, false);
+            case "detail_antennae" -> p(id, 0.93, 0, false);
+            case "detail_sail" -> p(id, 0.5, 0, false);
             default -> slot.is(PartSlot.EYES) ? p(id, 0.95, 30, true) : p(id, 1.0, 0, false);
         });
         return new Genome(Genome.CURRENT_FORMAT, new UUID(id.hashCode(), 2), id, new UUID(3, 4), s.segments(), s.spineLength(), parts, paint, 1, 0);
@@ -163,7 +178,8 @@ public final class LookPreview {
 
     static final List<String> HEAD_PARTS = List.of("mouth_fangs", "mouth_crusher", "mouth_beak", "mouth_filter", "mouth_tusks", "mouth_spitter",
             "eyes_compound", "eyes_glow", "eyes_stalk", "detail_horns", "detail_frill",
-            "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper");
+            "detail_quills", "body_plates", "arm_claw", "arm_pincer", "arm_grasper",
+            "mouth_mandibles", "mouth_proboscis", "detail_antlers", "detail_crest", "detail_antennae", "detail_sail", "arm_scythe");
 
     /**
      * The contact sheet for the head and weapon parts: each part on the starter, in one of three palettes, at rest

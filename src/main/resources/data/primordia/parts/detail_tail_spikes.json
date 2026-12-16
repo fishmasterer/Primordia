@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/detail_tail_spikes",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 11,
+ "cost": 75,
+ "reach": 0.5,
+ "stats": {
+  "attack": 2,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:tail_swipe"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_windswept"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 1
+ }
+}

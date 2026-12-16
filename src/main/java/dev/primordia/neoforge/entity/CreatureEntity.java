@@ -255,6 +255,13 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** Players who calmed this apex: it never turns on them and comes to their defence nearby. */
+    private final java.util.Set<java.util.UUID> guarding = new java.util.HashSet<>();
+
+    public java.util.Set<java.util.UUID> guarding() { return java.util.Collections.unmodifiableSet(guarding); }
+
+    public boolean guards(LivingEntity e) { return e instanceof Player p && guarding.contains(p.getUUID()); }
+
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
@@ -280,6 +287,9 @@ public class CreatureEntity extends TamableAnimal {
             playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.7f);
             player.sendSystemMessage(Component.literal(getName().getString() + " is calmed and accepts you.").withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
+            dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
+            guarding.add(player.getUUID());
+            if (apexBar != null) apexBar.removePlayer(player);
             return;
         }
         if (isAlpha()) dev.primordia.neoforge.progress.Goals.alphaDealt(player, this);
@@ -369,7 +379,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
+        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (!isApex() && dominatedBy(p)) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
@@ -429,6 +439,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        targetSelector.addGoal(1, new ApexGuardGoal(this));
         targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
@@ -607,6 +618,11 @@ public class CreatureEntity extends TamableAnimal {
             for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
             tag.put("ImpressedBy", list);
         }
+        if (!guarding.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (java.util.UUID u : guarding) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            tag.put("ApexGuarding", list);
+        }
     }
 
     @Override
@@ -633,6 +649,8 @@ public class CreatureEntity extends TamableAnimal {
         Bonds.load(this, tag, registryAccess());
         impressedBy.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        guarding.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -707,7 +725,7 @@ public class CreatureEntity extends TamableAnimal {
         for (ServerPlayer p : java.util.List.copyOf(apexBar.getPlayers())) {
             if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) apexBar.removePlayer(p);
         }
-        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r)) apexBar.addPlayer(p);
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r && !guards(p))) apexBar.addPlayer(p);
     }
 
     private int chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS, chargeLeft;
