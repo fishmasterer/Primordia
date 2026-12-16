@@ -136,7 +136,7 @@ public final class HerdNests {
 
     /** A player broke a herd nest: unless the species is Dominated, the herd turns on them and remembers it. */
     static void wrecked(ServerPlayer p, HerdNestBlockEntity nest) {
-        if (!(nest.getLevel() instanceof ServerLevel level) || nest.species().isEmpty() || p.isCreative()) return;
+        if (!(nest.getLevel() instanceof ServerLevel level) || nest.species().isEmpty() || p.gameMode.isCreative()) return;
         if (LoopGoals.bond(p, nest.species()) == CreatureGoals.Bond.DOMINATED) return; // they don't dare
         Relations.changeStanding(p, nest.species(), HerdNestRules.WRECK_PENALTY);
         for (CreatureEntity c : members(level, nest.getBlockPos())) {

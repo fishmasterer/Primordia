@@ -267,7 +267,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** True if this wild herd member stands its ground against {@code p} because its nest is close and p is unwelcome there. */
     public boolean defendsHomeAgainst(LivingEntity e) {
-        if (homeNest == null || isTame() || !(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator()) return false;
+        if (homeNest == null || isTame() || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator()) return false;
         if (!dev.primordia.core.wild.HerdNestRules.inTerritory(p.distanceToSqr(homeNest.getX() + 0.5, homeNest.getY(), homeNest.getZ() + 0.5))) return false;
         return dev.primordia.neoforge.wild.HerdNests.welcome(p, dev.primordia.neoforge.social.Social.species(this))
                 == dev.primordia.core.wild.HerdNestRules.Welcome.DEFEND;

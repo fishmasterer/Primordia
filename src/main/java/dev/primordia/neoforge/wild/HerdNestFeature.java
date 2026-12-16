@@ -7,7 +7,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.FeaturePlaceContext;
 import net.minecraft.world.level.levelgen.feature.configurations.NoneFeatureConfiguration;
@@ -29,17 +28,17 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource rng = ctx.random();
         BlockPos origin = ctx.origin();
-        int y = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, origin.getX(), origin.getZ());
+        int y = surface(level, origin.getX(), origin.getY(), origin.getZ());
         BlockPos at = new BlockPos(origin.getX(), y, origin.getZ());
         if (!isGround(level.getBlockState(at.below())) || !level.getFluidState(at).isEmpty()) return false;
         // Fairly flat: every spot of the patch within one block of the middle.
         for (int dx = -RADIUS; dx <= RADIUS; dx++) for (int dz = -RADIUS; dz <= RADIUS; dz++) {
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, at.getX() + dx, at.getZ() + dz);
+            int h = surface(level, at.getX() + dx, y, at.getZ() + dz);
             if (Math.abs(h - y) > 1) return false;
         }
         for (int dx = -RADIUS; dx <= RADIUS; dx++) for (int dz = -RADIUS; dz <= RADIUS; dz++) {
             if (dx * dx + dz * dz > RADIUS * RADIUS + 1) continue;
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, at.getX() + dx, at.getZ() + dz);
+            int h = surface(level, at.getX() + dx, y, at.getZ() + dz);
             BlockPos ground = new BlockPos(at.getX() + dx, h - 1, at.getZ() + dz);
             if (isGround(level.getBlockState(ground))) {
                 level.setBlock(ground, rng.nextInt(3) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 2);
@@ -56,13 +55,22 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
             if (rng.nextBoolean()) continue;
             int dx = rng.nextBoolean() ? RADIUS : -RADIUS, dz = rng.nextInt(2 * RADIUS + 1) - RADIUS;
             if (rng.nextBoolean()) { int t = dx; dx = dz; dz = t; }
-            int h = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, at.getX() + dx, at.getZ() + dz);
+            int h = surface(level, at.getX() + dx, y, at.getZ() + dz);
             BlockPos rim = new BlockPos(at.getX() + dx, h, at.getZ() + dz);
             if (level.getBlockState(rim).isAir() && isGround(level.getBlockState(rim.below()))) level.setBlock(rim, Blocks.HAY_BLOCK.defaultBlockState(), 2);
         }
-        int ny = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, at.getX(), at.getZ());
+        int ny = surface(level, at.getX(), y, at.getZ());
         level.setBlock(new BlockPos(at.getX(), ny, at.getZ()), HerdNests.HERD_NEST.get().defaultBlockState(), 2);
         return true;
+    }
+
+    /** The first free block above the ground near {@code yHint} (the placement's surface height), scanning a few blocks. */
+    static int surface(WorldGenLevel level, int x, int yHint, int z) {
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, yHint + 2, z);
+        for (; m.getY() > yHint - 4; m.move(0, -1, 0)) {
+            if (!level.getBlockState(m).canBeReplaced()) return m.getY() + 1;
+        }
+        return yHint;
     }
 
     /** Ground a herd would nest on: soil, sand, terracotta, stone or snowy soil. */

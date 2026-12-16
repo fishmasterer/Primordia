@@ -132,7 +132,7 @@ public class HerdNestBlockEntity extends BlockEntity {
 
     /** A distrusted player inside the territory: every member without a target goes for them. */
     void defend(ServerLevel level, ServerPlayer p, List<CreatureEntity> members) {
-        if (p.isCreative() || !HerdNestRules.inTerritory(p.distanceToSqr(worldPosition.getCenter()))) return;
+        if (p.gameMode.isCreative() || !HerdNestRules.inTerritory(p.distanceToSqr(worldPosition.getCenter()))) return;
         if (HerdNests.welcome(p, species) != Welcome.DEFEND) return;
         boolean any = false;
         for (CreatureEntity c : members) {
