@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": { "post": "minecraft:block/stripped_dark_oak_log", "hung": "minecraft:block/oak_planks", "string": "minecraft:block/white_wool", "particle": "minecraft:block/stripped_dark_oak_log" },
+  "elements": [
+    { "from": [7, 0, 7], "to": [9, 16, 9],
+      "faces": { "north": {"texture": "#post"}, "south": {"texture": "#post"}, "east": {"texture": "#post"}, "west": {"texture": "#post"}, "up": {"texture": "#post"}, "down": {"texture": "#post"} } },
+    { "from": [4, 12, 7], "to": [12, 13, 9],
+      "faces": { "north": {"texture": "#post"}, "south": {"texture": "#post"}, "east": {"texture": "#post"}, "west": {"texture": "#post"}, "up": {"texture": "#post"}, "down": {"texture": "#post"} } },
+    { "from": [5, 4, 9], "to": [6, 12, 10],
+      "faces": { "north": {"texture": "#hung"}, "south": {"texture": "#hung"}, "east": {"texture": "#hung"}, "west": {"texture": "#hung"}, "up": {"texture": "#hung"}, "down": {"texture": "#hung"} } },
+    { "from": [10.5, 4, 9.25], "to": [11, 12, 9.75],
+      "faces": { "north": {"texture": "#string"}, "south": {"texture": "#string"}, "east": {"texture": "#string"}, "west": {"texture": "#string"}, "up": {"texture": "#string"}, "down": {"texture": "#string"} } }
+  ]
+}

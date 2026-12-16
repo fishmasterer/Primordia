@@ -1202,10 +1202,10 @@ public class CreatureEntity extends TamableAnimal {
         return null; // played by die(), in the creature's own voice
     }
 
-    /** Tamed companions are knocked down instead of dying; feeding them in time brings them back. */
+    /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide && isTame() && !isDowned()
+        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this)) && !isDowned()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
@@ -1351,6 +1351,19 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void tryToTeleportToOwner() {
         if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
+    }
+
+    /** A town guard gets up after being downed, at {@code healthShare} of its health (civilization guards: once a night). */
+    public void getUp(float healthShare) {
+        entityData.set(DOWNED, false);
+        downedTicks = 0;
+        setHealth(Math.max(1, getMaxHealth() * healthShare));
+        level().broadcastEntityEvent(this, (byte) 7);
+    }
+
+    /** Keeps a downed creature down for at least this many ticks more (a guard waiting to get up). */
+    public void holdDown(int ticks) {
+        if (isDowned()) downedTicks = Math.max(downedTicks, ticks);
     }
 
     private void revive(Player by) {
