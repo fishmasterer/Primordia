@@ -66,6 +66,7 @@ parts of each that are out of date.
 | 0.11.0 | Nest migration and raids | Built (PR 12: Migration Scent, raids on the Nest food store), passes core and game tests, not yet played |
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
+| (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
 
 Later stages get version numbers when they start.
 
@@ -256,10 +257,10 @@ planning goes one stage ahead and no further.
    - Orders through the Bone Whistle. There is no radial menu.
 2. **Tribe world.** Wild tribes, trade and raids, the Outfit Editor. Befriending a tribe reuses the Impress
    encounter, not a rhythm prompt.
-3. **Tide Pool**, trimmed. It is optional and under an hour, so it comes after Tribe. Corrections:
-   - It starts from a choice at a crafted Nest, not from a screen on first join.
-   - A Spawnling keeps a small inventory and its hunger, so the rules above still hold.
-   - A Spawnling respawns at the Nest it started from.
+3. **Tide Pool: built (Tide Pool PRs 1 to 5), ahead of Tribe at the owner's request (15 Dec).** It is optional
+   and takes 30 to 60 minutes. It starts from a choice at a crafted Nest with water nearby. A Spawnling keeps its
+   inventory and hunger, but its gear does nothing, and it respawns in the pool by its Nest. How it plays, the
+   numbers and how it shares the world with other stages: docs/tide-pool.md. Not yet played in a real client.
 4. **Civilization** and **Voyage** are a vision, not a schedule. Each holds several large systems (citizens
    who build, a vehicle editor, rival towns, planets, terraforming), and the milestones in the design doc are
    much bigger than they say. Each gets a cut-down first version when its turn comes, for example prefab
@@ -282,7 +283,7 @@ Each has a recommendation, and the plan above assumes it.
    existing saves.
 3. **New-species bonus.** With three species per biome, 20 DNA each is a large reward for exploring.
    Recommended: keep it and let the full model in 0.8.1 set the number.
-4. **Tide Pool after Tribe.** Recommended, as above.
+4. **Tide Pool after Tribe.** Settled: the owner asked for the Tide Pool first, and it is built.
 
 ## Unplanned ideas
 

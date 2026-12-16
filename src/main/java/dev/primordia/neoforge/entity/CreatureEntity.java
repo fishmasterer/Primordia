@@ -474,7 +474,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
-            impress.tick(this);
+            if (canBeImpressed()) impress.tick(this);
             if (isApex() && !isTame()) {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
@@ -676,6 +676,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Use {@link dev.primordia.neoforge.ownership.Ownership#assign} so the roster stays up to date. */
     public void setGroupOwner(@Nullable dev.primordia.core.ownership.Owner owner) {
         this.groupOwner = owner != null && owner.isGroup() ? owner : null;
+    }
+
+    /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
+    protected boolean canBeImpressed() {
+        return true;
     }
 
     /** Owned creatures never despawn, whoever is online. */

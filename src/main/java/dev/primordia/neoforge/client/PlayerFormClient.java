@@ -154,13 +154,16 @@ public final class PlayerFormClient {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
             while (STATUS.consumeClick()) {
-                if (ClientForms.self().isPresent()) mc.setScreen(new StatusScreen());
+                // A Spawnling's status key opens the Swim Editor (its growth is on the HUD).
+                if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player))
+                    PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.INSTANCE);
+                else if (ClientForms.self().isPresent()) mc.setScreen(new StatusScreen());
             }
             while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
             while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
             while (STANCE.consumeClick()) {
-                if (ClientForms.self().isEmpty()) continue;
+                if (ClientForms.self().isEmpty() || dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) continue;
                 ClientState.socialStance = !ClientState.socialStance;
                 PacketDistributor.sendToServer(new dev.primordia.neoforge.network.SetStancePayload(ClientState.socialStance));
             }

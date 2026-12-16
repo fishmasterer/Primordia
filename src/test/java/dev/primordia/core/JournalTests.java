@@ -27,6 +27,7 @@ public final class JournalTests {
         stageProgressFollowsLevels();
         guidePagesCoverTheBasics();
         bookIsGivenOnce();
+        guideMatchesLangFile();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -154,6 +155,29 @@ public final class JournalTests {
         Journal given = j.giveBook();
         check("book given", given.bookGiven() && given.giveBook() == given);
         check("records keep the flag", given.hunt("a", "x", 0).earned(DnaSource.HUNTING, 5).foundPart("p", PartFind.FOSSIL).bookGiven());
+    }
+
+    /** The screen reads the guide from the lang file; it must hold every page and match the core text. */
+    static void guideMatchesLangFile() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable: " + e, false);
+            return;
+        }
+        for (var page : dev.primordia.core.journal.JournalGuide.PAGES) {
+            check("lang has title for " + page.id(), lang.contains("\"primordia.ui.journal.guide." + page.id() + ".title\": \"" + page.title() + "\""));
+            for (int i = 0; i < page.paragraphs().size(); i++) {
+                String entry = "\"primordia.ui.journal.guide." + page.id() + "." + i + "\": \"" + page.paragraphs().get(i).replace("\"", "\\\"") + "\"";
+                check("lang matches guide " + page.id() + "." + i, lang.contains(entry));
+            }
+        }
+        for (DnaSource src : DnaSource.values()) check("lang names DNA source " + src.id(), lang.contains("\"primordia.ui.journal.dna." + src.id() + "\""));
+        for (var band : Reputation.Band.values()) {
+            String b = band.name().toLowerCase(java.util.Locale.ROOT);
+            check("lang names band " + b, lang.contains("\"primordia.ui.journal.band." + b + "\"") && lang.contains("\"primordia.ui.journal.species.band." + b + "\""));
+        }
     }
 
     static void check(String name, boolean ok) {

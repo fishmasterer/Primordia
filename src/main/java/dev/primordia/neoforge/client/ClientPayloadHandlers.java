@@ -74,6 +74,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void syncSpawnling(dev.primordia.neoforge.network.SyncSpawnlingPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.spawnling = msg);
+    }
+
     public static void openHatchChoice(dev.primordia.neoforge.network.OpenHatchChoicePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> HatchChoiceScreen.open(msg));
     }

@@ -62,6 +62,16 @@ public final class Primordia {
             () -> EntityType.Builder.of(CreatureEntity::new, MobCategory.CREATURE).sized(1.0f, 1.0f)
                     .clientTrackingRange(10).build("creature"));
 
+    /** Tide Pool wildlife (see tidepool.MicroSwimmer): only ever around Spawnlings, never saved. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.MicroSwimmer>> MICRO_SWIMMER = ENTITIES.register("micro_swimmer",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.MicroSwimmer>of(dev.primordia.neoforge.tidepool.MicroSwimmer::new, MobCategory.MISC)
+                    .sized(1.0f, 1.0f).clientTrackingRange(6).build("micro_swimmer"));
+
+    /** Drift Food for Spawnlings (see tidepool.DriftMorsel). Tiny, so it reads as a crumb at Spawnling size. */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.tidepool.DriftMorsel>> DRIFT_MORSEL = ENTITIES.register("drift_morsel",
+            () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
+                    .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
+
     public static final DeferredBlock<NestBlock> NEST = BLOCKS.register("nest",
             () -> new NestBlock(BlockBehaviour.Properties.of().strength(0.8f).sound(SoundType.GRASS)));
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
@@ -105,6 +115,10 @@ public final class Primordia {
 
     public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
             BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
+    /** What Drift Food looks like (the morsel entity draws these). Not obtainable as items. */
+    public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_PLANT = ITEMS.registerSimpleItem("drift_plant");
+    public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_MEAT = ITEMS.registerSimpleItem("drift_meat");
 
     /** Forms Primordia teams: use it on another player to invite them, they use theirs on you to accept. */
     public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
@@ -227,6 +241,7 @@ public final class Primordia {
 
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(CREATURE.get(), CreatureEntity.createAttributes().build());
+        e.put(MICRO_SWIMMER.get(), CreatureEntity.createAttributes().build());
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {
@@ -265,6 +280,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.TYPE, dev.primordia.neoforge.network.OpenSwimEditorPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.OpenSwimEditorPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.HatchChoicePayload.TYPE, dev.primordia.neoforge.network.HatchChoicePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.HatchChoicePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenHatchChoicePayload.TYPE, dev.primordia.neoforge.network.OpenHatchChoicePayload.STREAM_CODEC,

@@ -58,8 +58,25 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
     public static Result applySelfEdit(ServerPlayer player, Genome proposed) {
         Genome before = dev.primordia.neoforge.form.Forms.genome(player).orElse(null);
         if (before == null) return new Result(false, "Hatch at a Nest first.", 0);
+        if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return applySwimEdit(player, before, proposed);
+        if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.LAND_EDITOR))
+            return new Result(false, "You can't reshape your body in this stage.", 0);
         if (!dev.primordia.neoforge.entity.NestBlock.nestNear(player.level(), player.blockPosition()))
             return new Result(false, "You can only evolve at your Nest.", 0);
+        if (dev.primordia.core.progress.Diet.of(proposed, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
+            return new Result(false, "Your body needs a mouth.", 0);
+        Validated v = validateAndCharge(player, before, proposed);
+        if (!v.result().ok()) return v.result();
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
+        return v.result();
+    }
+
+    /** The Swim Editor: anywhere in water, swim parts reached by growth only, and the usual checks and DNA. */
+    static Result applySwimEdit(ServerPlayer player, Genome before, Genome proposed) {
+        if (!dev.primordia.neoforge.tidepool.TidePool.inWater(player)) return new Result(false, "Evolve in the water.", 0);
+        int step = dev.primordia.neoforge.tidepool.TidePool.data(player).step();
+        if (!dev.primordia.core.tidepool.SwimParts.allowed(proposed, step))
+            return new Result(false, "Only swim parts you have grown into can go on a Spawnling.", 0);
         if (dev.primordia.core.progress.Diet.of(proposed, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
             return new Result(false, "Your body needs a mouth.", 0);
         Validated v = validateAndCharge(player, before, proposed);
