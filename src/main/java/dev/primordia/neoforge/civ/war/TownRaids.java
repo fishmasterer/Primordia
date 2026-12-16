@@ -1,0 +1,517 @@
+package dev.primordia.neoforge.civ.war;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownEffects;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.war.TownRaidRules;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rival cities raiding your town (research 9.4 and 9.5): the city that likes the town least sends a messenger, then
+ * raiders at dusk on the day it named. They fight your players, companions and posted guards (all of whom go down
+ * rather than die) and make for your square. Holding the square with nobody defending it carries off a fifth of the
+ * stockpile and food. Killing them all, or lasting till dawn, beats the raid. With nobody home, the guards settle it by
+ * numbers. Blocks are never broken. Town raids replace the tribe's rival raids once the Hall stands.
+ */
+public final class TownRaids {
+    private TownRaids() {}
+
+    static final String TAG = "PrimordiaTownRaid", TAG_CITY = "PrimordiaTownRaidCity";
+    static final int SECOND = 20;
+
+    public enum Outcome { DEFENDED, HELD_AWAY, GAVE_UP, LOST, LOST_AWAY, CALLED_OFF }
+
+    // ---- the saved schedule -------------------------------------------------------------------------------------------
+
+    /** One town's raid schedule: the online day of the next raid, who sends it (once announced), and its adaptation. */
+    public static final class Plan {
+        public final UUID town;
+        public long next;
+        public UUID raider; // null until announced
+        public double adaptation = 1;
+        public long beatenDay = -1, lastRaidDay = -1;
+
+        Plan(UUID town) {
+            this.town = town;
+        }
+
+        public Optional<UUID> announced() {
+            return Optional.ofNullable(raider);
+        }
+    }
+
+    public static final class Data extends SavedData {
+        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        final Map<UUID, Plan> plans = new LinkedHashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_town_raids");
+        }
+
+        public Plan of(UUID town) {
+            return plans.computeIfAbsent(town, k -> { setDirty(); Plan p = new Plan(k); p.next = TownRaidRules.FIRST_DAY; return p; });
+        }
+
+        public void forgetTown(UUID town) {
+            if (plans.remove(town) != null) setDirty();
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+            ListTag l = new ListTag();
+            for (Plan p : plans.values()) {
+                CompoundTag t = new CompoundTag();
+                t.putUUID("Town", p.town);
+                t.putLong("Next", p.next);
+                if (p.raider != null) t.putUUID("Raider", p.raider);
+                t.putDouble("Adaptation", p.adaptation);
+                t.putLong("Beaten", p.beatenDay);
+                t.putLong("Last", p.lastRaidDay);
+                l.add(t);
+            }
+            tag.put("Plans", l);
+            return tag;
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+            Data d = new Data();
+            for (Tag x : tag.getList("Plans", Tag.TAG_COMPOUND)) {
+                CompoundTag t = (CompoundTag) x;
+                Plan p = new Plan(t.getUUID("Town"));
+                p.next = t.getLong("Next");
+                if (t.hasUUID("Raider")) p.raider = t.getUUID("Raider");
+                p.adaptation = t.getDouble("Adaptation");
+                p.beatenDay = t.getLong("Beaten");
+                p.lastRaidDay = t.getLong("Last");
+                d.plans.put(p.town, p);
+            }
+            return d;
+        }
+    }
+
+    // ---- the raid in progress (memory only; a restart calls it off) ---------------------------------------------------
+
+    public static final class Raid {
+        public final UUID town, city;
+        final String name;
+        final int count;
+        final List<CreatureEntity> raiders = new ArrayList<>();
+        public double meter;
+        final ServerBossEvent bar;
+
+        Raid(UUID town, UUID city, String name, int count) {
+            this.town = town;
+            this.city = city;
+            this.name = name;
+            this.count = count;
+            bar = new ServerBossEvent(Component.literal("Raid by " + name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+        }
+    }
+
+    private static final Map<UUID, Raid> active = new HashMap<>();
+    private static final Set<UUID> ours = new HashSet<>();
+
+    public static void register() {
+        WorldClock.every(SECOND, TownRaids::tick);
+        NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
+            // A raider saved with its chunk outlives its raid: it never comes back.
+            if (!e.getLevel().isClientSide() && isRaider(e.getEntity()) && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> reset());
+    }
+
+    public static boolean isRaider(Entity e) {
+        return e.getPersistentData().getBoolean(TAG);
+    }
+
+    public static Optional<Raid> raidOn(UUID town) {
+        return Optional.ofNullable(active.get(town));
+    }
+
+    static boolean enabled(MinecraftServer server) {
+        return PrimordiaConfig.get(PrimordiaConfig.RAIDS) && PrimordiaConfig.get(PrimordiaConfig.RIVALS) && PrimordiaConfig.hostileAllowed(server);
+    }
+
+    // ---- the clock -----------------------------------------------------------------------------------------------------
+
+    static void tick(MinecraftServer server) {
+        if (!enabled(server)) return;
+        boolean night = WorldClock.isNight(server);
+        for (Raid r : List.copyOf(active.values())) step(server, r, night);
+        for (Town t : TownSavedData.get(server).all()) plan(server, t, night);
+    }
+
+    /** Announces the next raid when its warning comes due, and starts it at dusk on its day. */
+    static void plan(MinecraftServer server, Town t, boolean night) {
+        if (active.containsKey(t.id())) return;
+        Data data = Data.get(server);
+        Plan p = data.of(t.id());
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        boolean watchtower = TownEffects.raidWarningDusks(TownSavedData.get(server).buildings(t.id())) > 0;
+        if (p.raider == null) {
+            if (online < p.next - TownRaidRules.warning(watchtower)) return;
+            Optional<RivalCity> city = raider(server, t);
+            if (city.isEmpty()) {
+                // Nobody dislikes the town enough: no raid this time.
+                p.next = Math.max(p.next, online) + TownRaidRules.MIN_GAP;
+                data.setDirty();
+                return;
+            }
+            p.raider = city.get().id();
+            p.next = Math.max(p.next, online + 1);
+            data.setDirty();
+            long days = p.next - online;
+            Sieges.tell(server, t, Component.literal("A messenger from " + city.get().name() + ": they will raid " + t.name() + " at dusk "
+                    + (days <= 1 ? "tomorrow" : "in " + days + " days") + ". Man your posts.").withStyle(ChatFormatting.RED));
+            return;
+        }
+        if (online < p.next || !night || p.lastRaidDay == online) return;
+        Optional<RivalCity> city = RivalCityData.get(server).get(p.raider);
+        if (city.isEmpty() || !city.get().placed() || barred(server, city.get(), t)) {
+            Sieges.tell(server, t, Component.literal("The raid on " + t.name() + " is called off.").withStyle(ChatFormatting.GRAY));
+            scheduleNext(server, p, online);
+            return;
+        }
+        start(server, t, city.get());
+    }
+
+    /** The city that likes the town least, if it dislikes it at all. Held cities and treaty-level friends never raid. */
+    static Optional<RivalCity> raider(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<TownRaidRules.Candidate<RivalCity>> list = new ArrayList<>();
+        for (UUID id : data.atlas(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            if (c.isEmpty() || !c.get().placed()) continue;
+            list.add(new TownRaidRules.Candidate<>(c.get(), RivalCities.relation(server, c.get(), t),
+                    c.get().distanceTo(t.hall().x(), t.hall().z()), barred(server, c.get(), t)));
+        }
+        return TownRaidRules.raider(list);
+    }
+
+    static boolean barred(MinecraftServer server, RivalCity c, Town t) {
+        boolean ours = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
+        return ours || RivalCities.heldByAnotherNotAtWar(server, c.id(), t.id())
+                || RivalCities.relation(server, c, t) >= RivalCityRules.TREATY
+                || Sieges.on(server, c.id()).isPresent(); // a besieged city keeps its people home
+    }
+
+    static void scheduleNext(MinecraftServer server, Plan p, long online) {
+        p.raider = null;
+        p.lastRaidDay = online;
+        p.next = TownRaidRules.next(online, server.overworld().getRandom().nextDouble());
+        Data.get(server).setDirty();
+    }
+
+    // ---- the raid ------------------------------------------------------------------------------------------------------
+
+    /** Dusk on the raid day: in person if a member is home, otherwise settled by the guards' numbers. */
+    public static Optional<Raid> start(MinecraftServer server, Town t, RivalCity c) {
+        Plan p = Data.get(server).of(t.id());
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
+        int buildings = TownSavedData.get(server).buildings(t.id()).size();
+        double adaptation = p.beatenDay < 0 ? 1 : TownRaidRules.recover(p.adaptation, online - p.beatenDay);
+        int count = TownRaidRules.raiders(TownRaidRules.strength(citizens, buildings, online, adaptation));
+        Raid r = new Raid(t.id(), c.id(), c.name(), count);
+        Optional<ServerLevel> level = level(server, t);
+        if (level.isPresent() && !home(server, level.get(), t).isEmpty()) spawn(level.get(), t, c, r);
+        if (r.raiders.isEmpty()) {
+            settleAway(server, t, r);
+            return Optional.empty();
+        }
+        active.put(t.id(), r);
+        level.get().playSound(null, hall(t), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 4, 1.0f);
+        Sieges.tell(server, t, Component.literal(count + " raiders from " + c.name() + " come for your square!").withStyle(ChatFormatting.RED));
+        return Optional.of(r);
+    }
+
+    static void spawn(ServerLevel level, Town t, RivalCity c, Raid r) {
+        Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(c.species()).map(s -> s.body());
+        if (body.isEmpty()) return;
+        var rng = level.getRandom();
+        double toward = Math.atan2(c.z() - t.hall().z(), c.x() - t.hall().x());
+        for (int i = 0; i < r.count; i++) {
+            double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
+            double dist = TownRaidRules.SPAWN_MIN + rng.nextDouble() * (TownRaidRules.SPAWN_MAX - TownRaidRules.SPAWN_MIN);
+            // From as far out as is loaded around the Hall, never nearer than the town's edge.
+            int x = 0, z = 0;
+            boolean loaded = false;
+            for (double d = dist; d >= TownRaidRules.SPAWN_NEAREST && !loaded; d -= 8) {
+                x = t.hall().x() + (int) Math.round(Math.cos(angle) * d);
+                z = t.hall().z() + (int) Math.round(Math.sin(angle) * d);
+                loaded = level.isLoaded(new BlockPos(x, 0, z));
+            }
+            if (!loaded) continue;
+            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            CreatureEntity e = Primordia.CREATURE.get().create(level);
+            if (e == null) continue;
+            e.setGenome(body.get());
+            e.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            e.setGroupOwner(Owner.settlement(c.id()));
+            e.setPersistenceRequired();
+            e.getPersistentData().putBoolean(TAG, true);
+            e.getPersistentData().putUUID(TAG_CITY, c.id());
+            if (i == 0) e.setCustomName(Component.literal(c.name() + " raid leader").withStyle(ChatFormatting.GOLD));
+            else e.setCustomName(Component.literal(c.name() + " raider").withStyle(ChatFormatting.RED));
+            ours.add(e.getUUID());
+            if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
+            e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+            r.raiders.add(e);
+        }
+    }
+
+    static void step(MinecraftServer server, Raid r, boolean night) {
+        Optional<Town> t = TownSavedData.get(server).get(r.town);
+        Optional<ServerLevel> level = t.flatMap(x -> level(server, x));
+        if (t.isEmpty() || level.isEmpty()) { end(server, r, Outcome.CALLED_OFF); return; }
+        if (!night) { end(server, r, Outcome.GAVE_UP); return; }
+        List<CreatureEntity> alive = new ArrayList<>();
+        for (CreatureEntity c : r.raiders) if (c.isAlive() && !c.isRemoved()) alive.add(c);
+        if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
+        if (home(server, level.get(), t.get()).isEmpty()) {
+            // Everyone left: the guards settle it.
+            end(server, r, TownRaidRules.heldAway(guards(server, t.get()), alive.size()) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
+            return;
+        }
+        Town town = t.get();
+        Vec3 square = Vec3.atBottomCenterOf(hall(town));
+        boolean raiderIn = false;
+        for (CreatureEntity c : alive) {
+            raiderIn |= inSquare(town, c);
+            if (c.getTarget() == null || !c.getTarget().isAlive() || !foe(server, town, c.getTarget())) {
+                Optional<LivingEntity> target = nearestDefender(server, level.get(), town, c);
+                c.setTarget(target.orElse(null));
+                if (target.isEmpty() && c.getNavigation().isDone() && !inSquare(town, c))
+                    c.getNavigation().moveTo(square.x, square.y, square.z, 1.15);
+            }
+        }
+        boolean defenderIn = !level.get().getEntitiesOfClass(LivingEntity.class, squareBox(town),
+                e -> foe(server, town, e) || e instanceof ServerPlayer sp && sp.isAlive() && !sp.isSpectator() && RivalCities.members(server, town).contains(sp.getUUID())).isEmpty();
+        r.meter = TownRaidRules.meterTick(r.meter, raiderIn, defenderIn, SECOND);
+        if (r.meter >= 1) { end(server, r, Outcome.LOST); return; }
+        bar(level.get(), town, r);
+    }
+
+    /** Who a raider may fight: a member player (never a Spawnling), a member's companion, or one of the town's posted guards. */
+    static boolean foe(MinecraftServer server, Town t, LivingEntity e) {
+        if (!e.isAlive()) return false;
+        List<UUID> members = RivalCities.members(server, t);
+        if (e instanceof ServerPlayer p) return members.contains(p.getUUID()) && !p.isCreative() && !p.isSpectator() && !Stages.isSpawnling(p);
+        if (e instanceof CreatureEntity c && c.isDowned()) return false;
+        if (e instanceof TamableAnimal a && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())) return true;
+        return e instanceof CreatureEntity c && GuardPosts.townOfPost(c).filter(t.id()::equals).isPresent();
+    }
+
+    static List<LivingEntity> defenders(MinecraftServer server, ServerLevel level, Town t, AABB box) {
+        return level.getEntitiesOfClass(LivingEntity.class, box, e -> foe(server, t, e));
+    }
+
+    static Optional<LivingEntity> nearestDefender(MinecraftServer server, ServerLevel level, Town t, CreatureEntity raider) {
+        LivingEntity best = null;
+        for (LivingEntity e : defenders(server, level, t, raider.getBoundingBox().inflate(TownRaidRules.AGGRO)))
+            if (best == null || e.distanceToSqr(raider) < best.distanceToSqr(raider)) best = e;
+        return Optional.ofNullable(best);
+    }
+
+    /** Members within reach of the Hall. */
+    static List<ServerPlayer> home(MinecraftServer server, ServerLevel level, Town t) {
+        List<UUID> members = RivalCities.members(server, t);
+        Vec3 h = Vec3.atBottomCenterOf(hall(t));
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer p : level.players())
+            if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.position().distanceTo(h) <= TownRaidRules.PRESENT) out.add(p);
+        return out;
+    }
+
+    static int guards(MinecraftServer server, Town t) {
+        return TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
+    }
+
+    static boolean inSquare(Town t, Entity e) {
+        return squareBox(t).contains(e.position());
+    }
+
+    static AABB squareBox(Town t) {
+        int p = CityPlan.PLAZA;
+        return new AABB(t.hall().x() - p, t.hall().y() - 3, t.hall().z() - p, t.hall().x() + p + 1, t.hall().y() + 6, t.hall().z() + p + 1);
+    }
+
+    static BlockPos hall(Town t) {
+        return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+    }
+
+    static Optional<ServerLevel> level(MinecraftServer server, Town t) {
+        return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(t.hall().dim()))));
+    }
+
+    static void bar(ServerLevel level, Town t, Raid r) {
+        r.bar.setName(Component.literal("Raid by " + r.name + ": square " + Math.round(r.meter * 100) + "%"));
+        r.bar.setProgress((float) Math.max(0, Math.min(1, r.meter)));
+        List<UUID> members = RivalCities.members(level.getServer(), t);
+        for (ServerPlayer p : List.copyOf(r.bar.getPlayers())) if (p.isRemoved() || p.level() != level) r.bar.removePlayer(p);
+        for (ServerPlayer p : home(level.getServer(), level, t)) if (members.contains(p.getUUID())) r.bar.addPlayer(p);
+    }
+
+    /** Nobody home at dusk: the town's guards meet the raid. */
+    static void settleAway(MinecraftServer server, Town t, Raid r) {
+        Outcome o = TownRaidRules.heldAway(guards(server, t), r.count) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY;
+        finish(server, t, r, o);
+    }
+
+    static void end(MinecraftServer server, Raid r, Outcome outcome) {
+        active.remove(r.town);
+        r.bar.removeAllPlayers();
+        TownSavedData.get(server).get(r.town).ifPresent(t -> finish(server, t, r, outcome));
+        for (CreatureEntity c : r.raiders) {
+            ours.remove(c.getUUID());
+            if (c.isAlive() && !c.isRemoved()) {
+                if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+                c.discard();
+            }
+        }
+    }
+
+    static void finish(MinecraftServer server, Town t, Raid r, Outcome outcome) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        Plan p = Data.get(server).of(t.id());
+        int killed = 0;
+        for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
+        switch (outcome) {
+            case DEFENDED -> {
+                RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
+                Sieges.tell(server, t, Component.literal(t.name() + " beat off the raid from " + r.name + ".").withStyle(ChatFormatting.GREEN));
+            }
+            case HELD_AWAY -> Sieges.tell(server, t, Component.literal("While you were away, " + t.name() + "'s guards beat off a raid from "
+                    + r.name + ".").withStyle(ChatFormatting.GREEN));
+            case GAVE_UP -> Sieges.tell(server, t, Component.literal("Dawn: the " + r.name + " raiders give up and head home.").withStyle(ChatFormatting.YELLOW));
+            case LOST, LOST_AWAY -> {
+                String taken = plunder(server, t, r.city);
+                p.adaptation = TownRaidRules.BEATEN;
+                p.beatenDay = online;
+                Sieges.tell(server, t, Component.literal((outcome == Outcome.LOST_AWAY ? "While you were away, raiders from " : "Raiders from ")
+                        + r.name + " held " + t.name() + "'s square" + (taken.isEmpty() ? ", found nothing worth taking and left." : " and carried off " + taken + "."))
+                        .withStyle(ChatFormatting.RED));
+            }
+            case CALLED_OFF -> {
+            }
+        }
+        scheduleNext(server, p, online);
+    }
+
+    /** A fifth of each good in the ledger and of the tribe's food goes to the raiding city. */
+    static String plunder(MinecraftServer server, Town t, UUID city) {
+        TownSavedData towns = TownSavedData.get(server);
+        var ledger = towns.ledger(t.id());
+        List<String> parts = new ArrayList<>();
+        for (Resource res : Resource.values()) {
+            long take = TownRaidRules.taken(ledger.amount(res));
+            if (take <= 0) continue;
+            ledger = ledger.receive(res, -take);
+            RivalCities.payStock(server, city, res, take);
+            parts.add(take + " " + res.name().toLowerCase());
+        }
+        towns.putLedger(t.id(), ledger);
+        int food = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
+        int took = (int) TownRaidRules.taken(food);
+        if (took > 0) {
+            took = Tribes.takeFood(server, t.id(), took);
+            if (took > 0) parts.add(took + " food");
+        }
+        return String.join(", ", parts);
+    }
+
+    /** The raid on a town as one line, for the Hall and the Atlas. */
+    public static String line(MinecraftServer server, Town t) {
+        Raid r = active.get(t.id());
+        if (r != null) return "Raid: " + r.name + " is raiding now (square " + Math.round(r.meter * 100) + "%)";
+        Plan p = Data.get(server).of(t.id());
+        if (p.raider == null) return "Raid: none announced";
+        long days = Math.max(0, p.next - TownSavedData.get(server).onlineDays(t.id()));
+        String who = RivalCityData.get(server).get(p.raider).map(RivalCity::name).orElse("a rival");
+        return "Raid: " + who + " at dusk " + (days == 0 ? "today" : days == 1 ? "tomorrow" : "in " + days + " days");
+    }
+
+    public static void reset() {
+        for (Raid r : active.values()) r.bar.removeAllPlayers();
+        active.clear();
+        ours.clear();
+    }
+
+    // ---- for tests -------------------------------------------------------------------------------------------------------
+
+    public static void forTestsPlan(MinecraftServer server, Town t, boolean night) {
+        plan(server, t, night);
+    }
+
+    public static void forTestsStep(MinecraftServer server, UUID town, boolean night) {
+        Raid r = active.get(town);
+        if (r != null) step(server, r, night);
+    }
+
+    public static List<CreatureEntity> forTestsRaiders(UUID town) {
+        Raid r = active.get(town);
+        return r == null ? List.of() : List.copyOf(r.raiders);
+    }
+
+    public static void forTestsForget(MinecraftServer server, UUID town) {
+        Raid r = active.get(town);
+        if (r != null) end(server, r, Outcome.CALLED_OFF);
+        Data.get(server).forgetTown(town);
+    }
+}

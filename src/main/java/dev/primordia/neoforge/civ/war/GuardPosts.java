@@ -276,7 +276,7 @@ public final class GuardPosts {
 
     public static boolean alarmed(MinecraftServer server, UUID town) {
         if (alarm.getOrDefault(town, 0L) > server.overworld().getGameTime()) return true;
-        return RivalRaids.raidOn(town).map(RivalRaids.Raid::spawned).orElse(false);
+        return RivalRaids.raidOn(town).map(RivalRaids.Raid::spawned).orElse(false) || TownRaids.raidOn(town).isPresent();
     }
 
     public static void soundAlarm(MinecraftServer server, UUID town) {
@@ -398,7 +398,7 @@ public final class GuardPosts {
     /** Whether a guard may fight this: raiders, hostile mobs (not creepers), never a protected player. */
     static boolean foe(CreatureEntity c, LivingEntity e) {
         if (!e.isAlive() || e == c) return false;
-        if (RivalRaids.isRaider(e)) return true;
+        if (RivalRaids.isRaider(e) || TownRaids.isRaider(e)) return true;
         return e instanceof Enemy && !(e instanceof Creeper);
     }
 
