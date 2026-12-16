@@ -87,6 +87,8 @@ public class TotemScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
                     f.right() - 12 - 60, f.bottom() - 30, 60).theme(T));
         }
+        addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
+                tx, f.y() + 22, 70, TAB_H).theme(T));
         if (tab == 1) {
             var hatch = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
                     .bounds(f.right() - 12 - 100, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());

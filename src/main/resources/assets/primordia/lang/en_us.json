@@ -18,6 +18,8 @@
   "primordia.ui.tribe.found": "Found the tribe",
   "primordia.ui.tribe.tab.tribe": "Tribe",
   "primordia.ui.tribe.tab.members": "Members",
+  "primordia.ui.tribe.tab.stores": "Stores",
+  "container.primordia.totem": "Tribe Stores",
   "primordia.ui.tribe.rename": "Rename",
   "primordia.ui.tribe.hatch": "Hatch kin",
   "primordia.ui.tribe.founded_day": "Founded on day %s",
