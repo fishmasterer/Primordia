@@ -95,6 +95,9 @@ public final class TownGameTests {
         rivals.forgetTown(t.id());
         dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
+        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
+        signals.remove(t.id());
+        for (UUID city : rivals.atlas(t.id())) signals.remove(city);
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1110,6 +1113,62 @@ public final class TownGameTests {
         Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.FOCUS, b.toString());
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(b, town.id()).orElseThrow())
                 == dev.primordia.core.civ.rival.GovernorRules.Focus.GROW, "No focus to set without a governor");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Signal Posts: one at home and one in a held city link once a Road route runs between them, and carry you across. */
+    @GameTest(template = "floor", batch = "signal_posts", timeoutTicks = 200)
+    public static void signalPostsLinkYourCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID city = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        data.standing(city, town.id(), 0);
+        // The city's land: one chunk claimed for it beside the test floor.
+        BlockPos home = helper.absolutePos(new BlockPos(5, 1, 1));
+        BlockPos away = home.offset(160, 0, 0);
+        var dim = level.dimension();
+        Claims.claim(server, Claims.chunk(dim, away), dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(city), 0, null);
+        level.setBlockAndUpdate(away.below(), Blocks.STONE.defaultBlockState());
+
+        // Home: placed on the town's land.
+        level.setBlockAndUpdate(home, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, home), "A post at home");
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, home.above()), "Only one at home");
+        // Not on a city you don't hold.
+        level.setBlockAndUpdate(away, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, away), "Not in a city you don't hold");
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, away), "Then in the city you hold");
+
+        // Unlinked until a Road route runs.
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).size() == 1, "Not linked yet");
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, city, town.id(), "trade", dev.primordia.core.civ.rival.TradeRoute.GRADE, 1);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).size() == 2, "Linked by a Road");
+
+        // Pick, ring, and a hit breaks it.
+        p.moveTo(home.getX() + 0.5, home.getY() + 1, home.getZ() + 1.5);
+        p.setShiftKeyDown(true);
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, home);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "Ringing");
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsHurt(p.getUUID());
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsTick(server);
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "A hit breaks it");
+        // Ring again and arrive.
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, home);
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+        p.setShiftKeyDown(false);
+        helper.assertTrue(p.blockPosition().equals(away.above()), "Arrived at the city's post: " + p.blockPosition() + " vs " + away.above());
+
+        level.removeBlock(away, false);
+        level.removeBlock(home, false);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).of(city).isEmpty(), "Breaking a post forgets it");
+        Claims.releaseAll(server, dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(city));
         cleanUp(helper, tribe);
         helper.succeed();
     }

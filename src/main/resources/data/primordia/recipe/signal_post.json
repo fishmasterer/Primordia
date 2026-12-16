@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [ " B ", "SGS", "SSS" ],
+  "key": {
+    "B": { "item": "minecraft:bell" },
+    "G": { "item": "minecraft:gold_ingot" },
+    "S": { "item": "minecraft:stone_bricks" }
+  },
+  "result": { "id": "primordia:signal_post", "count": 1 }
+}
