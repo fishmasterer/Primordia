@@ -92,6 +92,7 @@ public class NestBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) {
             nest.dropHerd();
             nest.dropFood(); // the store spills as bread (0.16.4), like a chest's contents when broken
+            if (level instanceof ServerLevel sl) dev.primordia.neoforge.nest.NestLedger.forget(sl, pos);
         }
         super.onRemove(state, level, pos, newState, moved);
     }

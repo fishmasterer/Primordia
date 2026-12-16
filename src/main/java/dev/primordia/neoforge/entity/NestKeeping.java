@@ -39,7 +39,7 @@ public final class NestKeeping {
         NestBlockEntity nest = Nests.home(owner);
         if (nest == null) return "you have no Nest";
         if (nest.getLevel() != c.level()) return "your Nest is in another dimension";
-        if (!nest.addResident(c.getUUID())) return "your Nest is full (" + nest.residentCapacity() + " live there)";
+        if (!nest.addResident(c.getUUID(), c.getName().getString())) return "your Nest is full (" + nest.residentCapacity() + " live there)";
         BlockPos pos = nest.getBlockPos();
         if (c.distanceToSqr(Vec3.atCenterOf(pos)) > WALK_RANGE * WALK_RANGE) travel(c, pos);
         c.keepAt(pos);

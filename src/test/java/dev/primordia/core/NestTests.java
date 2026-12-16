@@ -26,6 +26,10 @@ public final class NestTests {
     }
 
     static void scentsComeAtLevelsTwoToFour() {
+        var row = new dev.primordia.core.journal.JournalPages.NestRow("minecraft:overworld", 100, 64, -200, true, 10, 200, 1, 6, java.util.List.of("Mossy"), 6);
+        check("nest row: distance ignores height", row.distanceFrom(100.5, -100.5) == 100);
+        check("nest row: north is -z", row.directionFrom(100.5, -100.5).equals("north"));
+        check("nest row: south-west", row.directionFrom(200.5, -300.5).equals("south_west"));
         check("level 1 gives none", MigrationRules.newScentLevel(0, 1) == 0);
         check("level 2 gives one", MigrationRules.newScentLevel(0, 2) == 2);
         check("given already", MigrationRules.newScentLevel(2, 2) == 0);

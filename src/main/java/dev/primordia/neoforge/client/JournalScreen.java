@@ -28,7 +28,7 @@ public class JournalScreen extends Screen {
 
     enum Tab {
         GUIDE("guide", "nest_home"), GOALS("goals", "nest_call"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
-        PROGRESS("progress", "pack"), LINEAGE("lineage", "ability_style");
+        PROGRESS("progress", "pack"), LINEAGE("lineage", "ability_style"), NESTS("nests", "nest_food");
 
         final String key, glyph;
 
@@ -139,6 +139,12 @@ public class JournalScreen extends Screen {
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), T.dna(), false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
+            case NESTS -> {
+                for (JournalPages.NestRow n : snap.nests()) {
+                    out.add(new Row(Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), whereFromHere(n),
+                            n.home() ? T.dna() : T.muted(), false));
+                }
+            }
             case PROGRESS -> {
                 out.add(new Row(Tidepool.tr("journal.progress.stage"), Tidepool.tr("level_short", snap.progress().level()), T.dna(), false));
                 out.add(new Row(Tidepool.tr("journal.progress.dna"), Tidepool.number(snap.progress().lifetimeDna()), T.dna(), false));
@@ -248,6 +254,7 @@ public class JournalScreen extends Screen {
             case PROGRESS -> Tidepool.tr("journal.progress.footer", snap.progress().stage());
             case GOALS -> Tidepool.tr("journal.goals.footer");
             case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
+            case NESTS -> Tidepool.tr("journal.nests.footer", snap.nests().size());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -258,6 +265,7 @@ public class JournalScreen extends Screen {
             case PROGRESS -> drawProgress(g);
             case GOALS -> drawGoal(g);
             case LINEAGE -> drawLineage(g);
+            case NESTS -> drawNest(g);
         }
 
         // Tab tooltips last.
@@ -456,6 +464,47 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
+    }
+
+    /** "120 blocks north-east" on this level, or the dimension's name if it's elsewhere. */
+    private String whereFromHere(JournalPages.NestRow n) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return "";
+        if (!p.level().dimension().location().toString().equals(n.dimension())) return dimensionName(n.dimension());
+        int d = n.distanceFrom(p.getX(), p.getZ());
+        if (d < 4) return Tidepool.tr("journal.nests.here");
+        return Tidepool.tr("journal.nests.away", Tidepool.number(d), Tidepool.tr("journal.nests.dir." + n.directionFrom(p.getX(), p.getZ())));
+    }
+
+    private static String dimensionName(String id) {
+        return switch (id) {
+            case "minecraft:overworld" -> Tidepool.tr("journal.nests.overworld");
+            case "minecraft:the_nether" -> Tidepool.tr("journal.nests.nether");
+            case "minecraft:the_end" -> Tidepool.tr("journal.nests.end");
+            default -> id.substring(id.indexOf(':') + 1).replace('_', ' ');
+        };
+    }
+
+    /** One of your Nests: where it is, which way and how far, its food store and who waits or lives there. */
+    private void drawNest(GuiGraphics g) {
+        List<JournalPages.NestRow> rows = snap.nests();
+        if (selected >= rows.size()) return;
+        JournalPages.NestRow n = rows.get(selected);
+        int y = pageTitle(g, Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), dimensionName(n.dimension()));
+        y = fact(g, Tidepool.tr("journal.nests.at"), n.x() + ", " + n.y() + ", " + n.z(), y, T.text());
+        y = fact(g, Tidepool.tr("journal.nests.from_here"), whereFromHere(n), y, T.text());
+        y = fact(g, Tidepool.tr("journal.nests.food"), n.food() + " / " + n.foodCapacity(), y, T.text());
+        T.bar(g, pageX(), y, pageW(), n.foodCapacity() <= 0 ? 0 : n.food() / (double) n.foodCapacity(), GOOD_INK);
+        y += 8;
+        y = fact(g, Tidepool.tr("journal.nests.waiting"), n.waiting() + " / " + n.waitCapacity(), y, T.text());
+        y = fact(g, Tidepool.tr("journal.nests.living"), n.residents().size() + " / " + n.residentCapacity(), y, T.text());
+        if (!n.residents().isEmpty()) {
+            y = drawWrapped(g, String.join(", ", n.residents()), pageX(), y, pageW(), T.dna()) + 2;
+        }
+        y += 3;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 5;
+        drawWrapped(g, Tidepool.tr(n.home() ? "journal.nests.home_note" : "journal.nests.note"), pageX(), y, pageW(), T.muted());
     }
 
     private void drawProgress(GuiGraphics g) {

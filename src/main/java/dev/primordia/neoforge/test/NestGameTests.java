@@ -229,4 +229,32 @@ public final class NestGameTests {
         helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.keptAt() == null, "Nest gone: it stays put");
         helper.succeed();
     }
+
+    /** The journal lists every Nest you own, home first, with who lives there; a broken Nest drops off the list. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void journalListsAllYourNests(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        helper.setBlock(new BlockPos(1, 1, 5), Primordia.NEST.get());
+        NestBlockEntity old = (NestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 5));
+        old.claim(p);
+        NestBlockEntity home = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        var rows = dev.primordia.neoforge.nest.NestLedger.rows(p).stream()
+                .filter(r -> Math.abs(r.x() - home.getBlockPos().getX()) < 8 && Math.abs(r.z() - home.getBlockPos().getZ()) < 8).toList();
+        helper.assertTrue(rows.size() == 2, "Both Nests listed: " + rows);
+        helper.assertTrue(rows.get(0).home() && rows.get(0).x() == home.getBlockPos().getX() && rows.get(0).z() == home.getBlockPos().getZ(),
+                "Home Nest first: " + rows);
+        helper.assertTrue(rows.get(0).residents().equals(java.util.List.of(c.getName().getString())), "Shows who lives there: " + rows.get(0));
+        var snap = dev.primordia.neoforge.data.Journals.snapshot(p);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
+        var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
+        helper.assertTrue(back.nests().equals(snap.nests()) && !snap.nests().isEmpty(), "Nest rows reach the client");
+        helper.setBlock(new BlockPos(1, 1, 5), Blocks.AIR);
+        long left = dev.primordia.neoforge.nest.NestLedger.rows(p).stream()
+                .filter(r -> Math.abs(r.x() - home.getBlockPos().getX()) < 8 && Math.abs(r.z() - home.getBlockPos().getZ()) < 8).count();
+        helper.assertTrue(left == 1, "Broken Nest is forgotten");
+        helper.succeed();
+    }
 }

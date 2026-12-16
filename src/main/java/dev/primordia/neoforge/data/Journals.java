@@ -67,7 +67,8 @@ public final class Journals {
     public static JournalPages.Snapshot snapshot(ServerPlayer p) {
         EvolutionData d = Evolution.get(p);
         return JournalPages.snapshot(get(p), d.lifetimeDna(), dev.primordia.neoforge.faction.Relations.speciesStandings(p), PartDataLoader.INSTANCE.all().values(), d.unlockedParts())
-                .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p));
+                .withLineage(dev.primordia.neoforge.stage.Lineage.journalRows(p), dev.primordia.neoforge.stage.Lineage.currentLean(p))
+                .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p));
     }
 
     /** Sends the journal's pages to the player and asks their client to open it. */

@@ -57,21 +57,50 @@ public final class JournalPages {
 
     /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
-                           List<LineageRow> lineage, String lean) {
+                           List<LineageRow> lineage, String lean, List<NestRow> nests) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
             dna = List.copyOf(dna);
             lineage = List.copyOf(lineage);
+            nests = List.copyOf(nests);
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
-            this(species, parts, dna, progress, List.of(), "");
+            this(species, parts, dna, progress, List.of(), "", List.of());
         }
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, nests);
+        }
+
+        /** The same pages with the player's Nests. */
+        public Snapshot withNests(List<NestRow> rows) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, rows);
+        }
+    }
+
+    /**
+     * One of your Nests on the Nests page: where it is (dimension id and block), whether it's your home Nest (where
+     * you respawn and new friends go), and what it held when last loaded.
+     */
+    public record NestRow(String dimension, int x, int y, int z, boolean home, int food, int foodCapacity,
+                          int waiting, int waitCapacity, List<String> residents, int residentCapacity) {
+        public NestRow {
+            residents = List.copyOf(residents);
+        }
+
+        /** Straight-line blocks from (px, pz) on the same level, ignoring height. */
+        public int distanceFrom(double px, double pz) {
+            return (int) Math.round(Math.hypot(x + 0.5 - px, z + 0.5 - pz));
+        }
+
+        /** Eight-point direction from (px, pz) toward the Nest, north being -z: "north", "south-east", ... */
+        public String directionFrom(double px, double pz) {
+            double dx = x + 0.5 - px, dz = z + 0.5 - pz;
+            double deg = (Math.toDegrees(Math.atan2(dx, -dz)) + 360 + 22.5) % 360;
+            return new String[]{"north", "north_east", "east", "south_east", "south", "south_west", "west", "north_west"}[(int) (deg / 45)];
         }
     }
 

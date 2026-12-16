@@ -55,6 +55,13 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             body.encode(b, r.body());
         });
         buf.writeUtf(s.lean());
+        buf.writeCollection(s.nests(), (b, r) -> {
+            b.writeUtf(r.dimension());
+            for (int i : new int[]{r.x(), r.y(), r.z()}) b.writeInt(i);
+            b.writeBoolean(r.home());
+            for (int i : new int[]{r.food(), r.foodCapacity(), r.waiting(), r.waitCapacity(), r.residentCapacity()}) b.writeVarInt(i);
+            b.writeCollection(r.residents(), (bb, n) -> bb.writeUtf(n));
+        });
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
@@ -72,7 +79,15 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
         var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
-        return new JournalPages.Snapshot(species, parts, dna, p, lineage, buf.readUtf());
+        String lean = buf.readUtf();
+        var nests = buf.readList(b -> {
+            String dim = b.readUtf();
+            int x = b.readInt(), y = b.readInt(), z = b.readInt();
+            boolean home = b.readBoolean();
+            int food = b.readVarInt(), foodCap = b.readVarInt(), waiting = b.readVarInt(), waitCap = b.readVarInt(), resCap = b.readVarInt();
+            return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
+        });
+        return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, nests);
     }
 
     @Override
