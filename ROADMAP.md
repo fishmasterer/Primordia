@@ -216,6 +216,14 @@ These are targets for tuning. The model in the core tests checks them, and the c
 - **Farming:** a mob farm earns about 100 DNA an hour. Fossil parts take about 9 hours to collect.
 - **Health:** the player cap stays at 60 half-hearts unless the complexity decision below changes it.
 
+### Known balance issue: part size is free (noted 0.16.0)
+
+Sky found in play that making a part bigger in the editor raises its stats but costs no DNA or complexity. The code
+confirms it: `StatCalculator.profile` multiplies each part's stats by its scale (0.5 to 1.5), while complexity and
+`editCost` ignore scale. So every part at 1.5x gives up to 50% more stats for free. In Spore, part size was cosmetic
+and stats came only from the part itself. Not fixed yet. Options: make scale cosmetic as Spore did, or charge
+complexity and DNA for size.
+
 ## 0.13.0: look and editor foundation
 
 The owner finds the creatures ugly and the editor basic, and the editor is the mod's main hook. This comes
