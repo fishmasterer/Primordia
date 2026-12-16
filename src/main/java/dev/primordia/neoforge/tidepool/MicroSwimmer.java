@@ -220,10 +220,25 @@ public class MicroSwimmer extends CreatureEntity {
                 return kind().role != MicroSwimmers.Role.AMBUSH && super.canUse();
             }
         });
-        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, Player.class, 10, true, false,
-                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step())));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, MicroSwimmer.class, 20, true, false,
-                e -> e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind())));
+        // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
+        // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
+        targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
+                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step())
+                        : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
+    }
+
+    /** Ticks a fed hunter leaves other micro-swimmers alone. */
+    static final int FED_TICKS = 600;
+    private int fedUntil;
+
+    /** This hunter just ate: it stops hunting fish for {@link #FED_TICKS}. */
+    public void fed() {
+        fedUntil = tickCount + FED_TICKS;
+        if (getTarget() instanceof MicroSwimmer) setTarget(null);
+    }
+
+    public boolean isFed() {
+        return tickCount < fedUntil;
     }
 
     /** Whether this kind attacks at all (hunters, ambushers and the apex). */

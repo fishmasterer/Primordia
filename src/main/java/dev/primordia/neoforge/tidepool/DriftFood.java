@@ -47,6 +47,10 @@ public final class DriftFood {
     static final int PLANT_HUNGER = 1, MEAT_HUNGER = 2;
     /** Meat bits a fish, squid or micro-swimmer leaves when a Spawnling kills it near you. */
     static final int MEAT_PER_KILL = 2;
+    /** How far past its body a Spawnling reaches a bit to eat it, in blocks: forgiving at hatchling size in 3D. */
+    static final double EAT_REACH = 0.4;
+    /** Meat a kill leaves when no Spawnling made it (a hunter eating), and how long it lasts: a scrap to snatch, not a farm. */
+    static final int SCAVENGE_MEAT = 1, SCAVENGE_LIFE = 200;
     /** How often the life around each Spawnling is topped up, in ticks. */
     static final int POPULATE_TICKS = 60;
 
@@ -115,7 +119,13 @@ public final class DriftFood {
     }
 
     private static void died(LivingDeathEvent e) {
-        if (bleeds(e.getEntity())) meat(e.getEntity(), e.getEntity() instanceof MicroSwimmer m ? m.kind().meat : MEAT_PER_KILL);
+        boolean byYou = e.getSource().getEntity() instanceof ServerPlayer sp && TidePool.isSpawnling(sp);
+        // A hunter that ate leaves the fish alone for a while.
+        if (e.getSource().getEntity() instanceof MicroSwimmer hunter) hunter.fed();
+        if (bleeds(e.getEntity())) {
+            if (byYou) meat(e.getEntity(), e.getEntity() instanceof MicroSwimmer m ? m.kind().meat : MEAT_PER_KILL, 0);
+            else meat(e.getEntity(), SCAVENGE_MEAT, SCAVENGE_LIFE);
+        }
         if (e.getEntity() instanceof MicroSwimmer m && e.getSource().getEntity() instanceof ServerPlayer p && TidePool.isSpawnling(p)
                 && !TidePoolRules.fullSize(TidePool.data(p).growth()))
             Progression.giveDna(p, m.kind().dna, TidePool.DNA_HUNT);
@@ -126,16 +136,19 @@ public final class DriftFood {
                 && v.level() instanceof ServerLevel;
     }
 
-    private static void meat(LivingEntity v, int n) {
+    private static void meat(LivingEntity v, int n, int life) {
         ServerLevel level = (ServerLevel) v.level();
         if (level.getEntitiesOfClass(ServerPlayer.class, v.getBoundingBox().inflate(16), TidePool::isSpawnling).isEmpty()) return;
-        for (int i = 0; i < n; i++) spawn(level, v.position().add(0, v.getBbHeight() / 2, 0), true);
+        for (int i = 0; i < n; i++) {
+            DriftMorsel m = spawn(level, v.position().add(0, v.getBbHeight() / 2, 0), true);
+            if (life > 0) m.setLife(life);
+        }
     }
 
     // ---- eating ----------------------------------------------------------------------------------------------
 
     public static void eatNearby(ServerPlayer p) {
-        List<DriftMorsel> near = p.serverLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(0.12));
+        List<DriftMorsel> near = p.serverLevel().getEntitiesOfClass(DriftMorsel.class, p.getBoundingBox().inflate(EAT_REACH));
         for (DriftMorsel m : near) {
             if (!m.isAlive()) continue;
             if (!eat(p, m.isMeat())) return;
@@ -158,8 +171,9 @@ public final class DriftFood {
         TidePool.set(p, d.withGrowth(after).withFood(food));
         p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.25f, 1.9f);
-        // Full grown, food only feeds you: the DNA is in crawling ashore.
-        if (!TidePoolRules.fullSize(before)) Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
+        // Food pays no DNA (TidePoolRules.PLANT_DNA and MEAT_DNA are 0): growth steps, kills and crawling ashore do.
+        if (!TidePoolRules.fullSize(before) && (meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA) > 0)
+            Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
         for (int step : TidePoolRules.stepsReached(before, after)) grew(p, step);
         TidePool.syncProgress(p);
         return true;

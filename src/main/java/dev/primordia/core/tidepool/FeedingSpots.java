@@ -35,8 +35,13 @@ public final class FeedingSpots {
     /** Bits a spot keeps around itself, and within how many blocks of its centre. */
     public static final int FOOD_HELD = 8;
     public static final double FOOD_RADIUS = 1.5;
-    /** Bits a spot can give in all before it is eaten out and a new one appears elsewhere. */
-    public static final int FOOD_TOTAL = 30;
+    /** Bits a spot can give in all before it is eaten out and a new one appears elsewhere: a bloom, and a carcass
+     * (fewer, since nothing else eats meat bits and meat must stay the harder diet, as in Spore). */
+    public static final int FOOD_TOTAL = 30, CARCASS_TOTAL = 12;
+
+    public static int total(Kind kind) {
+        return kind == Kind.CARCASS ? CARCASS_TOTAL : FOOD_TOTAL;
+    }
     /** How far away a spot's glow can be seen with no eyes, and what each kind of eye adds, in blocks. */
     public static final double SENSE_BASE = 12, SENSE_BASIC = 6, SENSE_STALK = 10, SENSE_COMPOUND = 14;
     /** Plant bits a kelp bed may shed at once: one per food plant found, up to this many. */
@@ -100,7 +105,7 @@ public final class FeedingSpots {
     }
 
     /** Whether a spot should move on: too old, eaten out, or left far behind. */
-    public static boolean spent(int age, int given, double distance) {
-        return age >= LIFE_TICKS || given >= FOOD_TOTAL || distance > DROP_DISTANCE;
+    public static boolean spent(Kind kind, int age, int given, double distance) {
+        return age >= LIFE_TICKS || given >= total(kind) || distance > DROP_DISTANCE;
     }
 }

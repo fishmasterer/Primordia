@@ -47,7 +47,7 @@ public final class MicroSwimmers {
         /** Step 3: an ambush hunter half buried on the bottom, lunging at Spawnlings that pass close. */
         LURKJAW("Lurkjaw", Role.AMBUSH, 3, TidePoolRules.STEPS, 0.45, 12, 3, 9, 3, 2),
         /** Step 4: the top predator, always bigger than you. Rare, slow to turn, and best swum away from. */
-        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 1);
+        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2);
 
         public final String name;
         public final Role role;

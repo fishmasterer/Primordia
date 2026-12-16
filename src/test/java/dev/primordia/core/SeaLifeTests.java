@@ -89,7 +89,7 @@ public final class SeaLifeTests {
         }
         check("a hatchling's water has only its two kinds", at0.keySet().equals(EnumSet.of(Kind.GRAZER, Kind.HUNTER)));
         check("Glimmerfry stay the commonest", at4.get(Kind.GRAZER) > at4.get(Kind.HUNTER));
-        check("Gulpers are rare (" + at4.getOrDefault(Kind.GULPER, 0) + " of 2000)", at4.getOrDefault(Kind.GULPER, 0) > 40 && at4.getOrDefault(Kind.GULPER, 0) < 200);
+        check("Gulpers are rare (" + at4.getOrDefault(Kind.GULPER, 0) + " of 2000)", at4.getOrDefault(Kind.GULPER, 0) > 100 && at4.getOrDefault(Kind.GULPER, 0) < 300);
         int schools = 0;
         for (int i = 0; i < 200; i++) if (MicroSwimmers.groupSize(Kind.GRAZER, rng) > 1) schools++;
         check("Glimmerfry come in schools", schools > 100 && MicroSwimmers.groupSize(Kind.GULPER, rng) == 1);
@@ -118,8 +118,10 @@ public final class SeaLifeTests {
         for (int i = 0; i < 300; i++) if (FeedingSpots.next(true, true, rng) == FeedingSpots.Kind.CARCASS) carcass++;
         check("omnivores get both (" + carcass + " carcasses of 300)", carcass > 60 && carcass < 140);
         check("a thick kelp bed sheds more than one plant", FeedingSpots.bedShed(1) == 1 && FeedingSpots.bedShed(5) == FeedingSpots.BED_SHED_MAX && FeedingSpots.bedShed(0) == 0);
-        check("a spot moves on when old, eaten out or left behind", FeedingSpots.spent(FeedingSpots.LIFE_TICKS, 0, 5)
-                && FeedingSpots.spent(0, FeedingSpots.FOOD_TOTAL, 5) && FeedingSpots.spent(0, 0, 100) && !FeedingSpots.spent(10, 3, 15));
+        check("a spot moves on when old, eaten out or left behind", FeedingSpots.spent(FeedingSpots.Kind.BLOOM, FeedingSpots.LIFE_TICKS, 0, 5)
+                && FeedingSpots.spent(FeedingSpots.Kind.BLOOM, 0, FeedingSpots.FOOD_TOTAL, 5) && FeedingSpots.spent(FeedingSpots.Kind.BLOOM, 0, 0, 100)
+                && !FeedingSpots.spent(FeedingSpots.Kind.BLOOM, 10, 3, 15));
+        check("a carcass gives less than a bloom", FeedingSpots.spent(FeedingSpots.Kind.CARCASS, 0, 12, 5) && !FeedingSpots.spent(FeedingSpots.Kind.BLOOM, 0, 12, 5));
         check("open water always keeps a few plant bits in reach", FeedingSpots.planktonChance(0) == 1.0
                 && FeedingSpots.planktonChance(FeedingSpots.OPEN_WATER_MIN - 1) == 1.0 && FeedingSpots.planktonChance(FeedingSpots.OPEN_WATER_MIN) < 0.5);
         check("a hatchling's first spot is close", FeedingSpots.maxDistance(0) < FeedingSpots.maxDistance(3) && FeedingSpots.minDistance(1) <= 6);

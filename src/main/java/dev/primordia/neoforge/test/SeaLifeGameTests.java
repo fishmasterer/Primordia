@@ -113,9 +113,17 @@ public final class SeaLifeGameTests {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
         MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 1.5, 3.5));
-        mite.kill();
+        mite.setHealth(0.5f);
+        mite.hurt(p.damageSources().playerAttack(p), 1);
+        helper.assertTrue(!mite.isAlive(), "The Spawnling's bite killed it");
         int meat = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, mite.getBoundingBox().inflate(2), DriftMorsel::isMeat).size();
         helper.assertTrue(meat == Kind.SHELLMITE.meat, "Meat bits: " + meat);
+        // A kill no Spawnling made leaves a single scrap.
+        MicroSwimmer other = micro(helper, Kind.SHELLMITE, new Vec3(2.5, 1.5, 4.5));
+        int before = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
+        other.kill();
+        int after = helper.getLevel().getEntitiesOfClass(DriftMorsel.class, other.getBoundingBox().inflate(6), DriftMorsel::isMeat).size();
+        helper.assertTrue(after - before == 1, "Scavenged scrap: " + (after - before));
         done(helper, p);
     }
 

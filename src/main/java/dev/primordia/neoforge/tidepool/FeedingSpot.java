@@ -71,7 +71,7 @@ public final class FeedingSpot {
     public static void tick(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         Spot s = SPOTS.get(p.getUUID());
-        if (s != null && FeedingSpots.spent(p.tickCount - s.born, s.given, s.pos.distanceTo(p.position()))) s = null;
+        if (s != null && FeedingSpots.spent(s.kind, p.tickCount - s.born, s.given, s.pos.distanceTo(p.position()))) s = null;
         if (s == null) {
             s = place(p);
             if (s == null) {
