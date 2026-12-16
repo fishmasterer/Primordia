@@ -542,6 +542,7 @@ public final class Rivals {
             if (pays) data.owe(tribe.get().chief(), o.dna());
             return;
         }
+        TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
         else chief.sendSystemMessage(Component.literal("You already hold this route's card from an earlier tribe: no DNA this time.")
                 .withStyle(ChatFormatting.GRAY));

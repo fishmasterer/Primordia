@@ -63,6 +63,7 @@ public final class TribeRoles {
     public static void register() {
         ContentPipeline.register(ContentType.of("tribe/roles", WEIGHTS_CODEC, WEIGHTS));
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
+        TribeUpgradeData.register();
     }
 
     /** The loaded weights by role id (the file's path), falling back to {@link RoleSkills#DEFAULTS}. */
@@ -76,7 +77,7 @@ public final class TribeRoles {
     public static Map<String, Double> skills(CreatureEntity c) {
         Map<String, Double> s = RoleSkills.skills(weights(), features(c));
         Optional<Tribe> t = tribeOf(c);
-        if (t.isPresent()) withTools(s, work(c.getServer(), t.get()));
+        if (t.isPresent()) TribeUpgradeData.withBonuses(withTools(s, work(c.getServer(), t.get())), c.getServer(), t.get());
         return s;
     }
 
@@ -228,7 +229,7 @@ public final class TribeRoles {
             }
             loaded.put(m.id(), c);
             Map<String, Double> f = features(c);
-            members.add(new RoleAssignment.Member(m.id(), m.role(), withTools(RoleSkills.skills(weights(), f), w), RoleSkills.hasArms(f), m.kin()));
+            members.add(new RoleAssignment.Member(m.id(), m.role(), TribeUpgradeData.withBonuses(withTools(RoleSkills.skills(weights(), f), w), server, t), RoleSkills.hasArms(f), m.kin()));
         }
         Tribe updated = t;
         for (int i = 0; i < members.size(); i++) {

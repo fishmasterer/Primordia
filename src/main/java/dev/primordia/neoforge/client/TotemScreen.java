@@ -120,8 +120,20 @@ public class TotemScreen extends Screen {
                     int bx = f.right() - 12 - 44;
                     addRenderableWidget(TidepoolButton.of(Component.literal("-"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() - 1)), bx, y + 1, 20, 14).theme(T)).active = r.target() > 0;
                     addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1)), bx + 24, y + 1, 20, 14).theme(T));
+                    if (totem.chief()) { // role mastery (0.17): DNA for a better role skill
+                        String label = r.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", r.nextMasteryDna());
+                        var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + r.role()),
+                                bx - 78, y + 1, 74, 14).theme(T));
+                        m.active = r.nextMasteryDna() >= 0 && ClientState.dna() >= r.nextMasteryDna();
+                    }
                 }
                 y += ROW_H;
+            }
+            if (totem.chief()) { // kin training (0.17)
+                String label = tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained") : Tidepool.tr("tribe.train_kin", tabs.kinTier() + 1, tabs.nextKinDna());
+                var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
+                        .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
+                k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
             }
         }
         if (tab == 3 && totem.chief()) {
@@ -283,13 +295,15 @@ public class TotemScreen extends Screen {
         int y = top + 14;
         for (var r : tabs.roles()) {
             T.card(g, x, y, w, ROW_H - 2);
-            String name = r.role().substring(0, 1).toUpperCase() + r.role().substring(1);
+            String name = r.role().substring(0, 1).toUpperCase() + r.role().substring(1) + " " + "★".repeat(r.mastery());
             g.drawString(font, name, x + 6, y + 4, r.unlocked() ? T.cardText() : T.cardMuted(), false);
             if (r.unlocked()) g.drawString(font, Tidepool.tr("tribe.role_count", r.count(), r.target()), x + 110, y + 4, T.cardText(), false);
             else g.drawString(font, Tidepool.fit(font, r.hint(), w - 120), x + 110, y + 4, T.cardMuted(), false);
             y += ROW_H;
         }
         g.drawString(font, Tidepool.tr("tribe.idle", tabs.idle()), x, f.bottom() - 26, T.muted(), false);
+        if (tabs.kinTier() > 0) Tidepool.right(g, font, Tidepool.tr("tribe.kin_tier", tabs.kinTier(), Math.round(dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] * 100)),
+                f.right() - 12 - 156, f.bottom() - 26, T.muted(), false);
         if (!tabs.command()) g.drawString(font, Tidepool.tr("tribe.no_command"), x, f.bottom() - 16, T.muted(), false);
     }
 

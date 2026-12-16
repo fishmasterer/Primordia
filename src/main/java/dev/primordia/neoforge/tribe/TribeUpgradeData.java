@@ -1,0 +1,190 @@
+package dev.primordia.neoforge.tribe;
+
+import dev.primordia.core.lineage.LineageRules;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeUpgrades;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.data.EvolutionData;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.progress.GeneticSampleItem;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * DNA upgrades bought at the Totem (0.17): kin training and role mastery, saved per tribe in world data
+ * {@code primordia_tribe_upgrades}, and the part sample a won rival leaves. Rules: {@link TribeUpgrades}.
+ */
+public final class TribeUpgradeData extends SavedData {
+    public static final String NAME = "primordia_tribe_upgrades";
+    public static final Factory<TribeUpgradeData> FACTORY = new Factory<>(TribeUpgradeData::new, TribeUpgradeData::load, null);
+    static final ResourceLocation KIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_health");
+    static final ResourceLocation KIN_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_attack");
+
+    private final Map<UUID, TribeUpgrades.State> states = new HashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(TribeUpgradeData::onJoin);
+    }
+
+    public static TribeUpgradeData get(MinecraftServer server) {
+        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+    }
+
+    public static TribeUpgrades.State of(MinecraftServer server, UUID tribe) {
+        return get(server).states.getOrDefault(tribe, TribeUpgrades.State.NONE);
+    }
+
+    void put(UUID tribe, TribeUpgrades.State s) {
+        states.put(tribe, s);
+        setDirty();
+    }
+
+    // ---- buying ----------------------------------------------------------------------------------------------
+
+    /** The chief buys the next kin training tier. Returns false (with a message) if they can't. */
+    public static boolean trainKin(ServerPlayer p) {
+        Optional<Tribe> t = Tribes.ledBy(p);
+        if (t.isEmpty()) return false;
+        TribeUpgrades.State s = of(p.server, t.get().id());
+        var refusal = TribeUpgrades.kinRefusal(s, Evolution.get(p).dna());
+        if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextKinDna());
+        pay(p, s.nextKinDna());
+        TribeUpgrades.State after = s.trainKin();
+        get(p.server).put(t.get().id(), after);
+        for (ServerLevel level : p.server.getAllLevels()) for (TribeMember m : t.get().members())
+            if (m.kin() && level.getEntity(m.id()) instanceof CreatureEntity c) applyKin(c, after);
+        p.sendSystemMessage(Component.literal("Kin training " + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
+                + ": your kin have " + Math.round(after.kinBonus() * 100) + "% more health and attack.").withStyle(ChatFormatting.GOLD));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.4f);
+        return true;
+    }
+
+    /** The chief buys the next mastery rank for {@code role}. Returns false (with a message) if they can't. */
+    public static boolean master(ServerPlayer p, String role) {
+        Optional<Tribe> t = Tribes.ledBy(p);
+        if (t.isEmpty()) return false;
+        TribeUpgrades.State s = of(p.server, t.get().id());
+        var refusal = TribeUpgrades.masteryRefusal(s, role, Evolution.get(p).dna());
+        if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextMasteryDna(role));
+        pay(p, s.nextMasteryDna(role));
+        TribeUpgrades.State after = s.master(role);
+        get(p.server).put(t.get().id(), after);
+        p.sendSystemMessage(Component.literal("Mastery " + after.rank(role) + " of " + TribeUpgrades.MASTERY_DNA.length + " for every "
+                + role + ": +" + Math.round(after.rank(role) * TribeUpgrades.MASTERY_SKILL * 100) + "% role skill.").withStyle(ChatFormatting.GOLD));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.6f);
+        return true;
+    }
+
+    private static void pay(ServerPlayer p, int dna) {
+        EvolutionData d = Evolution.get(p);
+        Evolution.set(p, d.withDna(d.dna() - dna));
+    }
+
+    private static boolean refuse(ServerPlayer p, TribeUpgrades.Refusal r, int cost) {
+        String why = switch (r) {
+            case TOP -> "Already at the top rank.";
+            case NO_DNA -> "That needs " + cost + " DNA.";
+            case NOT_A_ROLE -> "That isn't a tribe role.";
+        };
+        p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true);
+        return false;
+    }
+
+    // ---- effects ---------------------------------------------------------------------------------------------
+
+    /** Extra role skills for a tribe's members: mastery ranks and the chief's Creature mark. */
+    public static Map<String, Double> withBonuses(Map<String, Double> skills, MinecraftServer server, Tribe t) {
+        return TribeUpgrades.apply(skills, of(server, t.id()), Optional.of(LineageRules.creature(t.copy().effectiveStyle())));
+    }
+
+    /** Kin get their tribe's training as health and attack modifiers whenever they load. */
+    static void onJoin(EntityJoinLevelEvent e) {
+        if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
+        Optional<Tribe> t = TribeRoles.tribeOf(c);
+        if (t.isEmpty()) return;
+        boolean kin = t.get().find(c.getUUID()).map(TribeMember::kin).orElse(false);
+        if (kin) applyKin(c, of(c.getServer(), t.get().id()));
+    }
+
+    public static void applyKin(CreatureEntity c, TribeUpgrades.State s) {
+        modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, s.kinBonus());
+        modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, s.kinBonus());
+    }
+
+    private static void modifier(AttributeInstance a, ResourceLocation id, double share) {
+        if (a == null) return;
+        a.removeModifier(id);
+        if (share > 0) a.addTransientModifier(new AttributeModifier(id, share, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+    }
+
+    /**
+     * A won rival leaves a Genetic Sample of one part on its species' body that the chief hasn't unlocked, at the
+     * chief's feet. Returns the part, if one was missing.
+     */
+    public static Optional<String> rivalSample(ServerPlayer chief, UUID rivalSpecies) {
+        var species = dev.primordia.neoforge.species.SpeciesRegistry.get(chief.server).find(rivalSpecies);
+        if (species.isEmpty()) return Optional.empty();
+        var have = Evolution.get(chief).unlockedParts();
+        List<String> missing = species.get().body().parts().stream().map(pl -> pl.partId()).filter(id -> !have.contains(id)).distinct().toList();
+        if (missing.isEmpty()) return Optional.empty();
+        String part = missing.get(chief.getRandom().nextInt(missing.size()));
+        var stack = GeneticSampleItem.of(part);
+        if (!chief.getInventory().add(stack)) chief.drop(stack, false);
+        chief.sendSystemMessage(Component.literal("They leave you a Genetic Sample of a part from their bodies.").withStyle(ChatFormatting.AQUA));
+        return Optional.of(part);
+    }
+
+    // ---- saving ----------------------------------------------------------------------------------------------
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        states.forEach((tribe, s) -> {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("Tribe", tribe);
+            c.putInt("KinTier", s.kinTier());
+            CompoundTag m = new CompoundTag();
+            s.mastery().forEach(m::putInt);
+            c.put("Mastery", m);
+            list.add(c);
+        });
+        tag.put("Tribes", list);
+        return tag;
+    }
+
+    static TribeUpgradeData load(CompoundTag tag, HolderLookup.Provider registries) {
+        TribeUpgradeData d = new TribeUpgradeData();
+        for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            CompoundTag m = c.getCompound("Mastery");
+            Map<String, Integer> mastery = new HashMap<>();
+            for (String k : m.getAllKeys()) mastery.put(k, m.getInt(k));
+            d.states.put(c.getUUID("Tribe"), new TribeUpgrades.State(c.getInt("KinTier"), mastery));
+        }
+        return d;
+    }
+}
