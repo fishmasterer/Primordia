@@ -850,6 +850,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void remove(RemovalReason reason) {
         clearApexBar();
+        clearStaggerBar();
         super.remove(reason);
     }
 
@@ -857,7 +858,68 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void onRemovedFromLevel() {
         clearApexBar();
+        clearStaggerBar();
         super.onRemovedFromLevel();
+    }
+
+    // ---- stagger (big creatures) -------------------------------------------------------------------------
+
+    private double stagger;
+    private long lastStaggerHit;
+    @Nullable private net.minecraft.server.level.ServerBossEvent staggerBar;
+
+    /** Alphas, giants and the apex have a stagger bar; wild ones only. */
+    public boolean staggers() {
+        return !isTame() && dev.primordia.core.companion.StaggerRules.staggers(rank());
+    }
+
+    /** How full the stagger bar is, 0..1 (server). */
+    public double staggerFill() {
+        return stagger / dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+    }
+
+    /** Fills the stagger bar; a full bar knocks the creature down, stunned and open, and empties it. */
+    public void addStagger(double amount) {
+        if (level().isClientSide || !staggers() || amount <= 0 || combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED) return;
+        lastStaggerHit = level().getGameTime();
+        stagger += amount;
+        if (stagger < dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth())) return;
+        stagger = 0;
+        if (chargeLeft > 0) endCharge();
+        combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
+        playSound(SoundEvents.RAVAGER_STUNNED, 1.4f, 0.8f);
+        if (level() instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.3), getZ(), 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0);
+            for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24))
+                dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.35));
+        }
+    }
+
+    /** Drains the bar when nobody has hit it for a while, and shows it to players close by. */
+    private void staggerTick() {
+        if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
+        double cap = dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
+        stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
+        if (tickCount % 5 != 0) return;
+        boolean down = combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
+        // The apex's shows whenever its health bar does; an alpha's or giant's once it is in a fight.
+        boolean show = isApex() || stagger > 0 || down || getTarget() != null;
+        if (!show) { clearStaggerBar(); return; }
+        if (staggerBar == null) {
+            staggerBar = new net.minecraft.server.level.ServerBossEvent(Component.literal("Stagger"),
+                    net.minecraft.world.BossEvent.BossBarColor.YELLOW, net.minecraft.world.BossEvent.BossBarOverlay.NOTCHED_6);
+        }
+        staggerBar.setName(Component.literal(down ? "Staggered!" : "Stagger"));
+        staggerBar.setProgress(down ? 1f : (float) Math.min(1, stagger / cap));
+        double r = isApex() ? dev.primordia.core.progress.StageGoals.APEX_BAR_RANGE : 24;
+        for (ServerPlayer p : java.util.List.copyOf(staggerBar.getPlayers())) {
+            if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) staggerBar.removePlayer(p);
+        }
+        for (ServerPlayer p : ((ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r)) staggerBar.addPlayer(p);
+    }
+
+    private void clearStaggerBar() {
+        if (staggerBar != null) staggerBar.removeAllPlayers();
     }
 
     private void clearApexBar() {
@@ -1005,6 +1067,7 @@ public class CreatureEntity extends TamableAnimal {
         }
         combat.tick();
         partMoves.tick();
+        staggerTick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
         if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
             LivingEntity owner = getOwner();
@@ -1274,6 +1337,7 @@ public class CreatureEntity extends TamableAnimal {
         if (hit != null) amount *= (float) hit.multiplier;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
+        if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
         if (hurt && !level().isClientSide && source.getEntity() instanceof LivingEntity a && source.getDirectEntity() == a
                 && dev.primordia.core.companion.MoveRules.zone(yBodyRot, a.getX() - getX(), a.getZ() - getZ()) == dev.primordia.core.companion.MoveRules.Zone.REAR)
             partMoves.hitFromBehind();

@@ -54,6 +54,7 @@ final class CombatState {
 
     /** Ran into a wall (or worse): stunned and open for {@code ticks}. */
     void stun(int ticks) {
+        if (phase == Phase.NONE) lockedYaw = c.getYRot();
         set(Phase.STUNNED, ticks);
     }
 
