@@ -1,0 +1,441 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.api.event.CityEvent;
+import dev.primordia.api.event.WorldClockEvent;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.neoforge.civ.TownChests;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.progress.WildSpawns;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.team.Teams;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.world.level.biome.Biome;
+import net.neoforged.neoforge.common.NeoForge;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * Rival cities in the world (rival-cities foundation design): each town's ring of rivals, their daily life, meeting
+ * them, and the hooks the three routes use. Cities are records here; building them in the world comes next.
+ */
+public final class RivalCities {
+    private RivalCities() {}
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
+        WorldClock.every(200, RivalCities::ensureRings);
+        WorldClock.everyPlayer(100, RivalCities::meet);
+    }
+
+    static boolean enabled() {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS);
+    }
+
+    // ---- who's who --------------------------------------------------------------------------------------------
+
+    /** A town's members: its leader's team, or the leader alone. */
+    public static List<UUID> members(MinecraftServer server, Town t) {
+        return Teams.roster(server).membersWith(t.leader());
+    }
+
+    /** The town a player belongs to, if any. */
+    public static Optional<Town> townOf(MinecraftServer server, UUID player) {
+        for (Town t : TownSavedData.get(server).all()) if (members(server, t).contains(player)) return Optional.of(t);
+        return Optional.empty();
+    }
+
+    static Optional<ServerLevel> level(MinecraftServer server, String dim) {
+        return Optional.ofNullable(server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim))));
+    }
+
+    // ---- the ring ---------------------------------------------------------------------------------------------
+
+    static void ensureRings(MinecraftServer server) {
+        if (!enabled()) return;
+        for (Town t : TownSavedData.get(server).all()) ensureRing(server, t);
+    }
+
+    /**
+     * Fills a town's Atlas band by band: cities already in a band join it nearest first, and only the band's
+     * shortfall is generated. The Atlas only grows (a member leaving never removes a city).
+     */
+    public static List<UUID> ensureRing(MinecraftServer server, Town town) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<ServerLevel> lvl = level(server, town.hall().dim());
+        if (lvl.isEmpty()) return data.atlas(town.id());
+        ServerLevel level = lvl.get();
+        int want = RivalCityRules.count(TownChests.players(server, town.id()));
+        int[] quota = RivalCityRules.quota(want);
+        int hx = town.hall().x(), hz = town.hall().z();
+        long today = WorldClock.day(server);
+        for (int b = 0; b < quota.length; b++) {
+            RivalCityRules.Band band = RivalCityRules.BANDS.get(b);
+            List<UUID> mine = data.atlas(town.id());
+            int have = 0;
+            for (UUID id : mine) {
+                var c = data.get(id);
+                if (c.isPresent() && RivalCityRules.bandAt(c.get().distanceTo(hx, hz)).filter(band::equals).isPresent()) have++;
+            }
+            if (have >= quota[b]) continue;
+            // Reuse cities already in this band, nearest first.
+            List<RivalCity> near = new ArrayList<>();
+            for (RivalCity c : data.all())
+                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id())
+                        && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
+            near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
+            for (RivalCity c : near) {
+                if (have >= quota[b]) break;
+                data.addToAtlas(town.id(), c.id());
+                have++;
+            }
+            // Generate the shortfall.
+            for (int k = 0; have < quota[b] && k < 48; k++) {
+                long seed = level.getSeed() ^ town.id().getMostSignificantBits() * 31 + b * 1_000_003L + k * 0x9E3779B97F4A7C15L;
+                Optional<int[]> site = site(server, level, town, seed, band, k);
+                if (site.isEmpty()) continue;
+                RivalCity c = create(level, seed, site.get(), band.level(), today);
+                data.put(c);
+                data.addToAtlas(town.id(), c.id());
+                have++;
+            }
+        }
+        return data.atlas(town.id());
+    }
+
+    /** A site for the k-th candidate in a band, or a nearby one within the resite range; empty if none fits. */
+    static Optional<int[]> site(MinecraftServer server, ServerLevel level, Town town, long seed, RivalCityRules.Band band, int k) {
+        int[] first = RivalCityRules.candidate(seed, band, k, town.hall().x(), town.hall().z());
+        for (int n = 0; n < 8; n++) {
+            int[] xz = n == 0 ? first : RivalCityRules.resite(first, n);
+            if (fits(server, level, town.hall().dim(), xz[0], xz[1])) return Optional.of(xz);
+        }
+        return Optional.empty();
+    }
+
+    /** Spaced from cities, Town Halls and rival camps; not ocean or river (by the noise biome); not claimed. */
+    static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z) {
+        List<int[]> cities = new ArrayList<>(), halls = new ArrayList<>(), camps = new ArrayList<>();
+        for (RivalCity c : RivalCityData.get(server).all()) if (c.dim().equals(dim)) cities.add(new int[]{c.x(), c.z()});
+        for (Town t : TownSavedData.get(server).all()) if (t.hall().dim().equals(dim)) halls.add(new int[]{t.hall().x(), t.hall().z()});
+        for (RivalTribe r : RivalSavedData.get(server).all()) if (r.camp().dim().equals(dim)) camps.add(new int[]{r.camp().x(), r.camp().z()});
+        if (!RivalCityRules.spaced(x, z, cities, halls, camps)) return false;
+        Holder<Biome> biome = level.getBiome(new BlockPos(x, 64, z));
+        if (biome.is(BiomeTags.IS_OCEAN) || biome.is(BiomeTags.IS_DEEP_OCEAN) || biome.is(BiomeTags.IS_RIVER)) return false;
+        return Claims.ownerAt(server, level.dimension(), new BlockPos(x, 64, z)).isEmpty();
+    }
+
+    /** A new city: a wild species native to its site, its trait, name and starting state from the seed. */
+    static RivalCity create(ServerLevel level, long seed, int[] xz, int ringLevel, long today) {
+        Holder<Biome> biome = level.getBiome(new BlockPos(xz[0], 64, xz[1]));
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        Genome body = WildSpawns.designFor(level, biomeId, biome, Math.floorMod(seed, WildSpawns.SPECIES_PER_BIOME));
+        SpeciesRegistry.get(level.getServer()).ensureWild(body, body.name());
+        RivalCityRules.Start start = RivalCityRules.start(ringLevel);
+        UUID id = new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
+        RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
+        return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
+                level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
+                start.buildings(), start.stock(), 0, 0, 0, -1, board.wants(), board.speciality(), today, today, false);
+    }
+
+    /** The goods a biome gives, which its city never wants and may sell. */
+    static List<String> local(Holder<Biome> b) {
+        List<String> out = new ArrayList<>();
+        if (b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_JUNGLE)) out.addAll(List.of("minecraft:oak_log", "minecraft:spruce_log"));
+        if (b.is(BiomeTags.IS_BEACH) || b.is(BiomeTags.HAS_DESERT_PYRAMID) || b.is(BiomeTags.IS_BADLANDS)) out.addAll(List.of("minecraft:sand", "minecraft:clay_ball"));
+        if (b.is(BiomeTags.IS_MOUNTAIN) || b.is(BiomeTags.IS_HILL)) out.addAll(List.of("minecraft:cobblestone", "minecraft:iron_ingot", "minecraft:coal"));
+        if (b.is(BiomeTags.HAS_VILLAGE_PLAINS) || b.is(BiomeTags.HAS_VILLAGE_SAVANNA)) out.addAll(List.of("minecraft:wheat", "minecraft:leather", "minecraft:white_wool"));
+        if (b.is(BiomeTags.IS_TAIGA)) out.add("minecraft:pumpkin");
+        if (out.isEmpty()) out.add("minecraft:wheat");
+        return out;
+    }
+
+    // ---- meeting ----------------------------------------------------------------------------------------------
+
+    /** A town member within {@link RivalCityRules#MEET_RANGE} of one of the town's cities meets it and visits it. */
+    public static void meet(ServerPlayer p) {
+        Optional<Town> town = townOf(p.server, p.getUUID());
+        if (town.isEmpty()) return;
+        RivalCityData data = RivalCityData.get(p.server);
+        String dim = p.level().dimension().location().toString();
+        long online = TownSavedData.get(p.server).onlineDays(town.get().id());
+        for (UUID id : data.atlas(town.get().id())) {
+            Optional<RivalCity> c = data.get(id);
+            if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
+            double dx = p.getX() - c.get().x(), dz = p.getZ() - c.get().z();
+            if (dx * dx + dz * dz > (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE) continue;
+            CityStanding s = data.standing(id, town.get().id(), online);
+            boolean first = !s.met();
+            data.put(s.metNow().visited(online));
+            if (!c.get().met()) data.put(c.get().metNow());
+            if (first) {
+                p.sendSystemMessage(Component.literal("You have met " + c.get().name() + ", a " + c.get().trait().displayName
+                        + " " + c.get().size().displayName.toLowerCase() + ". " + c.get().trait().description).withStyle(ChatFormatting.GOLD));
+                NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
+            }
+        }
+    }
+
+    // ---- the day ----------------------------------------------------------------------------------------------
+
+    public static void newDay(MinecraftServer server) {
+        if (!enabled()) return;
+        RivalCityData data = RivalCityData.get(server);
+        long today = WorldClock.day(server);
+        for (RivalCity c : data.all()) {
+            RivalCity next = RivalCityRules.catchUp(c, today);
+            if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
+                Optional<ServerLevel> lvl = level(server, c.dim());
+                List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
+                long seed = c.id().getMostSignificantBits();
+                RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local);
+                next = next.withWants(b.wants(), b.speciality(), today);
+            }
+            if (!next.equals(c)) data.put(next);
+        }
+        TownSavedData towns = TownSavedData.get(server);
+        for (Town t : towns.all()) {
+            long online = towns.onlineDays(t.id());
+            for (UUID id : data.atlas(t.id())) {
+                Optional<RivalCity> c = data.get(id);
+                Optional<CityStanding> s0 = data.existing(id, t.id());
+                if (c.isEmpty() || s0.isEmpty()) continue;
+                CityStanding s = s0.get();
+                driftRelation(server, c.get(), t);
+                boolean visited = s.lastVisitDay() >= online;
+                boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
+                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route);
+                if (after != s) {
+                    data.put(after);
+                    if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
+                }
+                after.held().ifPresent(h -> payTribute(server, c.get(), t, h, online));
+            }
+            mopUp(server, t);
+        }
+    }
+
+    static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
+        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
+        int d = RivalCityRules.drift(meter);
+        if (d != 0) Relations.change(server, Side.town(t.id()), Side.city(c.id()), d);
+    }
+
+    static void payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
+        RivalCityData data = RivalCityData.get(server);
+        int held = 0;
+        for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
+        int over = Math.max(0, held - RivalCityRules.wonCap(TownChests.players(server, t.id())));
+        Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), over);
+        TownSavedData towns = TownSavedData.get(server);
+        var ledger = towns.ledger(t.id());
+        for (var e : pay.entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
+        towns.putLedger(t.id(), ledger);
+    }
+
+    /** Research 8: at three quarters of a town's Atlas held, the cities it never attacked join after 2 online days. */
+    static void mopUp(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<UUID> atlas = data.atlas(t.id());
+        if (atlas.isEmpty()) return;
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        int held = 0;
+        for (UUID id : atlas) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
+        Optional<long[]> started = data.mopUp(t.id());
+        int threshold = started.map(v -> (int) v[1]).orElse((int) Math.ceil(atlas.size() * 0.75));
+        if (held < threshold) { if (started.isPresent()) data.setMopUp(t.id(), null); return; }
+        if (started.isEmpty()) { data.setMopUp(t.id(), new long[]{online, threshold}); return; }
+        if (online - started.get()[0] < 2) return;
+        for (UUID id : atlas) {
+            CityStanding s = data.standing(id, t.id(), online);
+            if (s.holds() || s.attacked() || heldByAnotherNotAtWar(server, id, t.id())) continue;
+            join(server, id, t.id(), HeldKind.JOINED, Math.max(s.loyalty(), RivalCityRules.FORCE_JOIN));
+        }
+    }
+
+    // ---- hooks for the routes -----------------------------------------------------------------------------------
+
+    /** The relation shown for a town: the ledger meter plus the standing modifiers. */
+    public static int relation(MinecraftServer server, RivalCity c, Town t) {
+        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
+        return RivalCityRules.relation(meter, standing(server, c, t));
+    }
+
+    /** The standing modifiers that apply to a town now. */
+    public static List<RivalCityRules.Modifier> standing(MinecraftServer server, RivalCity c, Town t) {
+        boolean near = false;
+        for (var post : TownSavedData.get(server).posts(t.id()))
+            if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
+        return RivalCityRules.standing(c.trait(), near, false);
+    }
+
+    static boolean heldByAnotherNotAtWar(MinecraftServer server, UUID city, UUID town) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
+            if (!s.town().equals(town) && s.holds() && !Relations.atWar(server, Side.town(town), Side.town(s.town()))) return true;
+        return false;
+    }
+
+    static boolean seatFree(MinecraftServer server, UUID city) {
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (s.held().map(CityStanding.Held::seat).orElse(false)) return false;
+        return true;
+    }
+
+    /** A loyalty change from a route, tagged by its source. Returns the change applied. */
+    public static int addLoyalty(MinecraftServer server, UUID city, UUID town, int amount, LoyaltySource source, boolean lessRenowned) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city);
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        if (c.isEmpty() || t.isEmpty()) return 0;
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
+                heldByAnotherNotAtWar(server, city, town), seatFree(server, city), online);
+        data.put(a.standing());
+        if (a.delta() != 0)
+            NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
+        if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+        return a.delta();
+    }
+
+    /** An event change to the relation meter, logged for the card. */
+    public static void addRelation(MinecraftServer server, UUID city, UUID town, int amount, String reason) {
+        Relations.change(server, Side.town(town), Side.city(city), amount);
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        data.put(data.standing(city, town, online).logged(online, amount, reason, true));
+    }
+
+    /** Sets a town's loyalty outright (a defender displaced to 25, a siege's 50). */
+    public static void setLoyalty(MinecraftServer server, UUID city, UUID town, int loyalty, String reason) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        data.put(s.withLoyalty(loyalty).logged(online, loyalty - s.loyalty(), reason, false));
+    }
+
+    /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
+    public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
+        if (heldByAnotherNotAtWar(server, city, town)) return false;
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city);
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        if (c.isEmpty() || t.isEmpty()) return false;
+        long online = TownSavedData.get(server).onlineDays(town);
+        CityStanding s = data.standing(city, town, online);
+        if (s.holds()) return false;
+        data.put(s.withLoyalty(loyalty).withHeld(Optional.of(new CityStanding.Held(kind, online, seatFree(server, city), true))));
+        joined(server, c.get(), t.get(), kind);
+        return true;
+    }
+
+    /** The town no longer holds the city; its loyalty there becomes {@code loyalty}. The seat passes on. */
+    public static void leave(MinecraftServer server, UUID city, UUID town, int loyalty, String why) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city);
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        Optional<CityStanding> s = data.existing(city, town);
+        if (c.isEmpty() || t.isEmpty() || s.isEmpty() || !s.get().holds()) return;
+        long online = TownSavedData.get(server).onlineDays(town);
+        data.put(s.get().withHeld(Optional.empty()).withLoyalty(loyalty).logged(online, 0, why, false));
+        left(server, c.get(), t.get(), why);
+    }
+
+    /** Takes up to {@code n} of a good from the city's stockpile (a siege's fifth, a Merchant's pay-off). Returns what was taken. */
+    public static long takeStock(MinecraftServer server, UUID city, Resource r, long n) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city);
+        if (c.isEmpty()) return 0;
+        long take = Math.min(n, c.get().amount(r));
+        if (take > 0) data.put(c.get().withStock(c.get().stock().add(r, -take)));
+        return take;
+    }
+
+    /** Adds to the city's stockpile. */
+    public static void payStock(MinecraftServer server, UUID city, Resource r, long n) {
+        RivalCityData data = RivalCityData.get(server);
+        data.get(city).ifPresent(c -> data.put(c.withStock(c.stock().add(r, n))));
+    }
+
+    /** The city lost a fight: guards down until a day, and it recovers by its next actions. */
+    public static void defeated(MinecraftServer server, UUID city, int guardsDown, long downUntil) {
+        RivalCityData data = RivalCityData.get(server);
+        long today = WorldClock.day(server);
+        data.get(city).ifPresent(c -> data.put(c.withGuards(c.guardBonus(), downUntil, guardsDown, today)));
+    }
+
+    /** A route's own progress number for a town and city. */
+    public static int progress(MinecraftServer server, UUID city, UUID town, String route, String key) {
+        return RivalCityData.get(server).existing(city, town).map(s -> s.progress(route, key)).orElse(0);
+    }
+
+    public static void putProgress(MinecraftServer server, UUID city, UUID town, String route, String key, int value) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        data.put(data.standing(city, town, online).withProgress(route, key, value));
+    }
+
+    /** Marks the town as having attacked the city (it can't join by the mop-up rule). */
+    public static void attacked(MinecraftServer server, UUID city, UUID town) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        data.put(data.standing(city, town, online).attackedNow());
+    }
+
+    /** No visitors come to the town until this online day (after a siege). */
+    public static void noVisitorsUntil(MinecraftServer server, UUID city, UUID town, long onlineDay) {
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(town);
+        data.put(data.standing(city, town, online).withNoVisitorsUntil(onlineDay));
+    }
+
+    static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
+        for (UUID m : members(server, t)) {
+            ServerPlayer p = server.getPlayerList().getPlayer(m);
+            if (p != null) p.sendSystemMessage(Component.literal(c.name() + " has joined " + t.name() + ", " + kind.how + ".").withStyle(ChatFormatting.GOLD));
+        }
+        NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
+    }
+
+    static void left(MinecraftServer server, RivalCity c, Town t, String why) {
+        for (UUID m : members(server, t)) {
+            ServerPlayer p = server.getPlayerList().getPlayer(m);
+            if (p != null) p.sendSystemMessage(Component.literal(c.name() + " no longer answers to " + t.name() + ": " + why + ".").withStyle(ChatFormatting.RED));
+        }
+        RivalCityData data = RivalCityData.get(server);
+        // The seat passes to the holder with the highest loyalty.
+        CityStanding best = null;
+        for (CityStanding s : data.standingsOf(c.id())) if (s.holds() && (best == null || s.loyalty() > best.loyalty())) best = s;
+        if (best != null && !best.held().get().seat() && seatFree(server, c.id())) {
+            var h = best.held().get();
+            data.put(best.withHeld(Optional.of(new CityStanding.Held(h.kind(), h.since(), true, h.ownWin()))));
+        }
+        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
+    }
+}
