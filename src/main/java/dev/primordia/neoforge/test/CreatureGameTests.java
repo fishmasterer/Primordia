@@ -1290,9 +1290,12 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
     public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
         clearArena(helper);
-        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(3, y, 0), net.minecraft.world.level.block.Blocks.STONE);
+        // A 3 by 3 ledge with the hunter in the middle: on a 1-block pillar its melee goal could step it off before its
+        // every-5-ticks tactics check saw the drop.
+        for (int x = 2; x <= 4; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 4; y++)
+            helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
         CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
-        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 0.5)));
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 1.5)));
         c.setNoAi(false);
         var prey = dummyAt(helper, 12);
         c.setTarget(prey);
