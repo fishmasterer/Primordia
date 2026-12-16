@@ -113,6 +113,7 @@ public final class CoreTests {
         bodyGaps();
         armsMove();
         combatRules();
+        stealthRules();
         socialPath();
         stageGoal();
         editorManipulation();
@@ -1016,6 +1017,59 @@ public final class CoreTests {
 
     // ---- combat feel ------------------------------------------------------------------------------------------
 
+    static void stealthRules() {
+        var R = dev.primordia.core.companion.StealthRules.class;
+        double small = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MIN_SCALE, 15, false);
+        double big = dev.primordia.core.companion.StealthRules.visibility(2, dev.primordia.core.companion.CombatRules.MAX_SCALE, 15, false);
+        check("small bodies hide better than big ones", small < big && R != null);
+        check("the dark helps you hide", dev.primordia.core.companion.StealthRules.visibility(2, 1, 3, false)
+                < dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
+        check("creeping shows more than keeping still", dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, true)
+                > dev.primordia.core.companion.StealthRules.visibility(2, 1, 15, false));
+        boolean bounded = true;
+        for (int lv = 0; lv <= 6; lv++) for (double sc = 0.1; sc < 3; sc += 0.1) for (int l = 0; l <= 15; l++) for (boolean m : new boolean[]{false, true}) {
+            double v = dev.primordia.core.companion.StealthRules.visibility(lv, sc, l, m);
+            bounded &= v >= 0.06 && v <= 0.6;
+        }
+        check("visibility stays between 6% and 60%", bounded);
+        boolean levelsHelp = true;
+        for (int lv = 1; lv < 5; lv++) levelsHelp &= dev.primordia.core.companion.StealthRules.visibility(lv + 1, 1, 15, false)
+                < dev.primordia.core.companion.StealthRules.visibility(lv, 1, 15, false);
+        check("each stealth level lets you get closer (Spore's Sneak 1 to 5)", levelsHelp);
+        check("stealth level is capped at 5", dev.primordia.core.companion.StealthRules.level(8) == 5 && dev.primordia.core.companion.StealthRules.level(0) == 0);
+        near("a zombie (35 range) spots a still, lit, normal-size level 1 hider at 14 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(1, 1, 15, false)), 14);
+        near("...and a level 5 hider at 5.25 blocks",
+                dev.primordia.core.companion.StealthRules.spotRange(35, dev.primordia.core.companion.StealthRules.visibility(5, 1, 15, false)), 5.25);
+        check("anything right next to you still notices", dev.primordia.core.companion.StealthRules.spotRange(16, 0.08) == 2.0);
+
+        var S = dev.primordia.core.companion.StealthRules.Change.class;
+        var s = new dev.primordia.core.companion.StealthRules.State();
+        long t = 1000;
+        int ticks = 0;
+        while (s.tick(true, true, false, t++) != dev.primordia.core.companion.StealthRules.Change.HIDDEN && ticks < 100) ticks++;
+        check("hides after the fade time", s.hidden() && ticks + 1 == dev.primordia.core.companion.StealthRules.FADE_TICKS && S != null);
+        check("standing up reveals", s.tick(true, false, false, t++) == dev.primordia.core.companion.StealthRules.Change.REVEALED);
+        check("standing up has no cooldown", !s.blocked(t));
+        var s2 = new dev.primordia.core.companion.StealthRules.State();
+        for (int i = 0; i < 10; i++) s2.tick(true, true, false, t);
+        check("sprinting breaks the fade", s2.tick(true, true, true, t) == dev.primordia.core.companion.StealthRules.Change.NONE && s2.fade() == 0);
+        check("no ability, no hiding", new dev.primordia.core.companion.StealthRules.State().tick(false, true, false, t)
+                == dev.primordia.core.companion.StealthRules.Change.NONE);
+        for (int i = 0; i < 40; i++) s.tick(true, true, false, t);
+        check("an ambush reveals", s.hidden() && s.reveal(dev.primordia.core.companion.StealthRules.Reveal.STRUCK, t) && !s.hidden());
+        int waited = 0;
+        while (s.tick(true, true, false, ++t) != dev.primordia.core.companion.StealthRules.Change.HIDDEN && waited < 1000) waited++;
+        check("after an ambush you wait out the cooldown before hiding again",
+                waited >= dev.primordia.core.companion.StealthRules.REVEAL_COOLDOWN_TICKS);
+        var s3 = new dev.primordia.core.companion.StealthRules.State();
+        s3.tick(true, true, false, t);
+        s3.reveal(dev.primordia.core.companion.StealthRules.Reveal.HURT, t);
+        check("getting hurt while fading blocks hiding for a while", s3.blocked(t + 1) && s3.fade() == 0);
+        check("an ambush beats a bite on its own", dev.primordia.core.companion.StealthRules.AMBUSH_MULTIPLIER
+                > dev.primordia.core.companion.CompanionRules.BITE_MULTIPLIER);
+    }
+
     static void combatRules() {
         var C = dev.primordia.core.companion.CombatRules.class;
         double small = dev.primordia.core.companion.CombatRules.MIN_SCALE, big = dev.primordia.core.companion.CombatRules.MAX_SCALE;
@@ -1360,7 +1414,8 @@ public final class CoreTests {
         var known = java.util.Set.of(dev.primordia.core.companion.Abilities.BITE, dev.primordia.core.companion.Abilities.SPRINT,
                 dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
                 dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
-                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES);
+                dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES,
+                dev.primordia.core.companion.Abilities.STEALTH);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
