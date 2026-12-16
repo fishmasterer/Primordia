@@ -87,6 +87,20 @@ public final class TribeGameTests {
         TribeSavedData.get(server).remove(t.id());
     }
 
+    /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */
+    @GameTest(template = "floor", batch = "tribe_found")
+    public static void skipToTribeMakesAPlayerReady(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        helper.assertTrue(dev.primordia.neoforge.stage.SkipToTribe.run(p) == 1, "Skip runs");
+        helper.assertTrue(Stages.readyToEnter(p) && Stages.current(p).equals(Stage.CREATURE), "Ready to found: " + Stages.current(p));
+        helper.assertTrue(Evolution.get(p).dna() >= TribeRules.FOUNDING_DNA, "Enough DNA to found");
+        helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.TOTEM_ITEM.get())), "Has a Totem");
+        helper.assertTrue(p.getInventory().contains(new net.minecraft.world.item.ItemStack(Primordia.NEST_ITEM.get())), "Has a Nest");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_found", timeoutTicks = 200)
     public static void foundingATribe(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);

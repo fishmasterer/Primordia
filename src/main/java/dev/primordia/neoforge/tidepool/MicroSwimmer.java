@@ -415,7 +415,10 @@ public class MicroSwimmer extends CreatureEntity {
                 b = BlockPos.containing(spot.x + rng.nextInt(7) - 3, spot.y + rng.nextInt(3) - 1, spot.z + rng.nextInt(7) - 3);
             } else {
                 double a = rng.nextDouble() * Math.PI * 2;
-                int d = MicroSwimmers.SPAWN_MIN + rng.nextInt(MicroSwimmers.SPAWN_MAX - MicroSwimmers.SPAWN_MIN + 1);
+                // The Gulper starts beyond the usual band so it is seen coming (it used to roll inside the band and
+                // be turned away by the check below, so it almost never appeared).
+                int d = kind == Kind.GULPER ? MicroSwimmers.SPAWN_MAX + 1 + rng.nextInt(6)
+                        : MicroSwimmers.SPAWN_MIN + rng.nextInt(MicroSwimmers.SPAWN_MAX - MicroSwimmers.SPAWN_MIN + 1);
                 b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(5) - 2, p.getZ() + Math.sin(a) * d);
             }
             if (!water(level, b) || !water(level, b.above())) continue;

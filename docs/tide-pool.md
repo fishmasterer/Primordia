@@ -10,7 +10,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
 | --- | --- |
 | Growth | 5 steps, 60 / 90 / 135 / 195 / 270 growth (750 in all), about 15 to 20 minutes |
 | Size | 0.18, 0.24, 0.30, 0.36, 0.43, 0.50 blocks tall; full size is the smallest land body |
-| Food | Plant or meat morsel: 4 growth, no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
+| Food | Plant morsel 6 growth, meat morsel 4 (kills drop meat in bunches), no DNA (steps, kills and crawling out pay). Eaten within 0.4 blocks |
 | DNA | 20 / 25 / 30 / 35 / 40 per step, 60 for crawling out (210), plus hunt DNA for kills |
 | Diet | 65% or more meat: carnivore. 35% or less: herbivore. Otherwise omnivore |
 | Swim parts | Step 0: tail fin, basic mouth, basic eyes. 1: side fins, filter mouth. 2: fangs, stalk eyes. 3: back spikes, dorsal fin. 4: compound eyes, quills |
@@ -29,7 +29,7 @@ the Swim Editor, and at full size crawl onto land as their first creature body. 
   below growth step 4 and grazers. Killing one pays hunt DNA (3 or 6) and meat. They exist only around Spawnlings.
 - **Giants.** Cod and salmon brushing past a Spawnling below step 4 sometimes snap at it (1 heart). Pufferfish,
   drowned and guardians hit twice as hard.
-- **The Swim Editor.** The status key (B) opens it anywhere in water. It offers swim parts reached by growth, at
+- **The Swim Editor.** Meeting a called mate (V, then swim to it) opens it; after that B reopens it until you save, as in Spore, where the editor follows a mate call. It offers swim parts reached by growth, at
   the usual DNA cost.
 - **HUD.** A growth meter (step pips, progress, food log and the diet it points to) replaces the pack roster,
   ability strip and goals.

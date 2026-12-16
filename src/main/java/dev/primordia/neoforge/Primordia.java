@@ -423,6 +423,8 @@ public final class Primordia {
                     NestBlock.hatch(c.getSource().getPlayerOrException());
                     return 1;
                 }))
+                .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
+                        dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

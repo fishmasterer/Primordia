@@ -178,7 +178,7 @@ public final class Hud {
         boolean offhandLeft = !Minecraft.getInstance().player.getOffhandItem().isEmpty()
                 && Minecraft.getInstance().player.getMainArm() == HumanoidArm.RIGHT;
         if (offhandLeft) bx -= 29;
-        Tidepool.levelBadge(g, font, bx, by, lv, frac);
+        Tidepool.levelBadge(g, font, bx, by, lv, -1); // the long bar shows the progress; one bar for one thing
         Tidepool.icon(g, "dna", bx + 28, by + 8);
         Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), bx + 39, by + 9, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
     }
@@ -316,11 +316,11 @@ public final class Hud {
         int lv = DnaRewards.level(ClientState.lifetimeDna());
         int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
         double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
-        Tidepool.hudPanel(g, x + 14, y + 3, 72, 21);
+        Tidepool.hudPanel(g, x + 14, y + 3, 72, 16);
         Tidepool.levelBadge(g, font, x, y, lv, frac);
         Tidepool.icon(g, "dna", x + 27, y + 6);
         Tidepool.glowText(g, font, Tidepool.number(ClientState.dna()), x + 38, y + 7, Tidepool.DNA_LIGHT, Tidepool.DNA_GLOW);
-        Tidepool.gauge(g, x + 26, y + 16, 58, frac, Tidepool.DNA, 4);
+        // The badge's ring already shows progress to the next level, so no second gauge under the number.
     }
 
     // ---- stance and ability strip --------------------------------------------------------------------------

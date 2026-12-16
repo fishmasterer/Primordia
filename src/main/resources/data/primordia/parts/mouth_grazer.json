@@ -2,8 +2,8 @@
  "model": "primordia:parts/mouth_grazer",
  "slot": "mouth",
  "socket": "spine_end",
- "complexity": 6,
- "cost": 40,
+ "complexity": 4,
+ "cost": 30,
  "reach": 0.25,
  "stats": {
   "health": 4,

@@ -2,8 +2,8 @@
  "model": "primordia:parts/leg_armored",
  "slot": "leg",
  "socket": "side",
- "complexity": 12,
- "cost": 80,
+ "complexity": 6,
+ "cost": 40,
  "reach": 0.6,
  "stats": {
   "health": 4,

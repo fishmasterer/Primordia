@@ -2,8 +2,8 @@
  "model": "primordia:parts/mouth_tusks",
  "slot": "mouth",
  "socket": "spine_end",
- "complexity": 12,
- "cost": 80,
+ "complexity": 9,
+ "cost": 60,
  "reach": 0.35,
  "stats": {
   "attack": 2,

@@ -2,8 +2,8 @@
  "model": "primordia:parts/detail_horns",
  "slot": "detail",
  "socket": "surface",
- "complexity": 8,
- "cost": 65,
+ "complexity": 7,
+ "cost": 45,
  "reach": 0.4,
  "stats": {
   "attack": 2

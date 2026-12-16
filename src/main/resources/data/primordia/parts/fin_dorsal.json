@@ -2,8 +2,8 @@
  "model": "primordia:parts/fin_dorsal",
  "slot": "fin",
  "socket": "spine_end",
- "complexity": 8,
- "cost": 50,
+ "complexity": 10,
+ "cost": 70,
  "reach": 0.4,
  "stats": {
   "speed": 0.02,

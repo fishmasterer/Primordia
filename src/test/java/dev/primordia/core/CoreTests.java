@@ -142,9 +142,9 @@ public final class CoreTests {
         check("complexity sums instances", p.complexity() == 50);
         // base 10 + 4 legs x 2
         near("health from legs", p.stats().health(), 18);
-        // base 1 + 4 x 1.2 scale
-        near("attack scales with part size", p.stats().attack(), 5.8);
-        near("defence from legs and spikes", p.stats().defence(), 4 + 3 * 0.8);
+        // base 1 + crusher 4: part size is cosmetic, as in Spore (0.16.1)
+        near("attack ignores part size", p.stats().attack(), 5);
+        near("defence from legs and spikes", p.stats().defence(), 4 + 3);
         check("abilities collected", p.abilities().equals(Set.of("primordia:bite", "primordia:intimidate")));
         check("legs give locomotion", p.canMove());
     }
@@ -158,6 +158,27 @@ public final class CoreTests {
         check("edit cost = new instances only", StatCalculator.editCost(before, after, PARTS) == 200);
         check("no change costs nothing", StatCalculator.editCost(before, before, PARTS) == 0);
         check("new creature pays for everything", StatCalculator.editCost(null, before, PARTS) == 80 + 60 + 25);
+        // Removing parts refunds their price (Spore: a full refund), but never more than was spent on the body.
+        List<PartPlacement> fewer = new ArrayList<>(before.parts());
+        fewer.removeIf(pl -> pl.partId().equals("primordia:spikes_back"));
+        Genome trimmed = before.withParts(fewer);
+        check("a free body refunds nothing", StatCalculator.editCost(before, trimmed, PARTS) == 0);
+        Genome paid = spent(before, 500);
+        check("removing a part refunds its price", StatCalculator.editCost(paid, trimmed, PARTS) == -25);
+        check("the refund is capped by DNA spent", StatCalculator.editCost(spent(before, 10), trimmed, PARTS) == -10);
+        check("a swap pays the difference", StatCalculator.editCost(paid, after.withParts(swapSpikes(after)), PARTS) == 220 - 25);
+    }
+
+    static Genome spent(Genome g, int dna) {
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), dna);
+    }
+
+    /** {@code g}'s parts with the back spikes (25 DNA) swapped for one stout leg (20). */
+    static List<PartPlacement> swapSpikes(Genome g) {
+        List<PartPlacement> out = new ArrayList<>(g.parts());
+        out.removeIf(pl -> pl.partId().equals("primordia:spikes_back"));
+        out.add(place("primordia:leg_stout", 0.4, 90, 1.0, false));
+        return out;
     }
 
     // ---- validation --------------------------------------------------------------------------------------

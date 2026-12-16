@@ -2,8 +2,8 @@
  "model": "primordia:parts/leg_fast",
  "slot": "leg",
  "socket": "side",
- "complexity": 10,
- "cost": 60,
+ "complexity": 15,
+ "cost": 105,
  "reach": 0.7,
  "stats": {
   "speed": 0.04,

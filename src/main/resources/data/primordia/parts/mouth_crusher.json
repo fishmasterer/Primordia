@@ -2,7 +2,7 @@
  "model": "primordia:parts/mouth_crusher",
  "slot": "mouth",
  "socket": "spine_end",
- "complexity": 12,
+ "complexity": 14,
  "cost": 100,
  "reach": 0.3,
  "stats": {

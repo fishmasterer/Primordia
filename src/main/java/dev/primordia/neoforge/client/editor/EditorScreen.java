@@ -587,7 +587,7 @@ public class EditorScreen extends Screen {
         y += 10;
         int cost = StatCalculator.editCost(original, draft, PartDataLoader.INSTANCE);
         Tidepool.icon(g, "dna", x, y - 1);
-        g.drawString(font, Tidepool.tr("editor.cost", cost, ClientState.dna()), x + 11, y,
+        g.drawString(font, Tidepool.tr(cost < 0 ? "editor.refund" : "editor.cost", Math.abs(cost), ClientState.dna()), x + 11, y,
                 cost > ClientState.dna() ? Tidepool.BAD : T.dna(), false);
         y += 10;
         dev.primordia.core.progress.Diet diet = dev.primordia.core.progress.Diet.of(draft, PartDataLoader.INSTANCE);

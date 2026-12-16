@@ -2,8 +2,8 @@
  "model": "primordia:parts/eyes_glow",
  "slot": "eyes",
  "socket": "surface",
- "complexity": 5,
- "cost": 35,
+ "complexity": 7,
+ "cost": 50,
  "reach": 0.12,
  "stats": {
   "perception": 3,

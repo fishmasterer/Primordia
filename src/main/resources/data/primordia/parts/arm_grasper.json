@@ -2,8 +2,8 @@
  "model": "primordia:parts/arm_grasper",
  "slot": "arm",
  "socket": "side",
- "complexity": 8,
- "cost": 50,
+ "complexity": 6,
+ "cost": 40,
  "reach": 0.6,
  "stats": {
   "attack": 1

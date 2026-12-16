@@ -301,7 +301,7 @@ public final class Tidepool {
     /** The 24x24 level badge with a progress ring (clockwise from 12 o'clock) and the number in gilt. */
     public static void levelBadge(GuiGraphics g, Font font, int x, int y, int level, double frac) {
         g.blitSprite(sprite("badge"), x, y, BADGE, BADGE);
-        ring(g, x + 12, y + 12, 11, 8, frac, DNA, TRACK);
+        if (frac >= 0) ring(g, x + 12, y + 12, 11, 8, frac, DNA, TRACK); // below 0: no ring (a bar beside it shows it)
         String s = String.valueOf(level);
         g.drawString(font, s, x + 12 - font.width(s) / 2 + 1, y + 8, GILT, true);
     }
