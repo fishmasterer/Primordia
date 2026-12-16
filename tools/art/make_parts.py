@@ -166,10 +166,10 @@ def paint_eye_face(sheet, x0, y0, rows):
                 sheet.fixed(px, py, PUPIL)
             elif c == "H":
                 sheet.fixed(px, py, (HI, HI, HI))
-            elif c == "I":
-                sheet.grey(px, py, LIGHT, DETAIL)
+            elif c == "I":  # irises take the bright accent colour, so every species has its own eye colour
+                sheet.grey(px, py, LIGHT, ACCENT)
             elif c == "i":
-                sheet.grey(px, py, SHADOW, DETAIL)
+                sheet.grey(px, py, MID, ACCENT)
             elif c == "L":
                 sheet.grey(px, py, SHADOW, BASE)
             elif c == "K":

@@ -69,6 +69,13 @@ public final class WildDesigns {
             double r = Math.min(0.7, body.radii()[i] * girth * range(v, 0.9, 1.1));
             spine.add(new SpineSegment((double) i / (n - 1), r, body.pitches()[i] + range(v, -4, 4)));
         }
+        // The head: its own size against the chest, and a tip that makes it a long snout or a short, tall face.
+        double chest = spine.get(n / 2).radius();
+        double headR = Math.min(0.7, chest * range(v, 0.5, 0.88));
+        SpineSegment last = spine.remove(n - 1);
+        if (spine.get(spine.size() - 1).t() >= 0.86) spine.remove(spine.size() - 1);
+        spine.add(new SpineSegment(0.9, headR, last.pitchDeg()));
+        spine.add(new SpineSegment(1, Math.min(0.7, headR * range(v, 0.55, 1.3)), last.pitchDeg()));
         Genome g = new Genome(Genome.CURRENT_FORMAT, id, name, WILD, spine, length, List.of(), paint(v), 1, 0);
 
         // Legs from the plan, or none for a swimmer when a fin is native here.
@@ -83,14 +90,25 @@ public final class WildDesigns {
         PartDefinition mouth = prefer(v, nativeParts, pool, PartSlot.MOUTH);
         if (mouth != null) g = GenomeEdits.addPart(g, mouth);
         PartDefinition eyes = prefer(v, nativeParts, pool, PartSlot.EYES);
-        if (eyes != null) g = GenomeEdits.addPart(g, eyes);
+        if (eyes != null) {
+            // Eyes set high or low, big or small, and now and then a single eye in the middle of the face.
+            boolean cyclops = v.nextDouble() < 0.12;
+            g = GenomeEdits.addPart(g, eyes);
+            int e = g.parts().size() - 1;
+            PartPlacement p = g.parts().get(e);
+            p = GenomeEdits.withMirror(GenomeEdits.withAngle(p, cyclops ? 0 : range(v, -45, 75)), !cyclops);
+            g = GenomeEdits.setPart(g, e, p);
+        }
         for (PartSlot extra : List.of(PartSlot.WING, PartSlot.DETAIL, PartSlot.ARM)) {
             PartDefinition d = pick(v, nativeParts, extra);
             if (d != null && v.nextDouble() < body.extraChance()) g = GenomeEdits.addPart(g, d);
         }
 
         List<PartPlacement> scaled = new ArrayList<>();
-        for (PartPlacement p : g.parts()) scaled.add(GenomeEdits.withScale(p, range(v, body.minScale(), body.maxScale())));
+        for (PartPlacement p : g.parts()) {
+            boolean isEyes = eyes != null && p.partId().equals(eyes.id());
+            scaled.add(GenomeEdits.withScale(p, isEyes ? range(v, 0.7, 1.5) : range(v, body.minScale(), body.maxScale())));
+        }
         g = g.withParts(scaled);
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
