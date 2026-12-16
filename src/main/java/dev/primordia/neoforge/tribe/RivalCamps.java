@@ -220,7 +220,17 @@ public final class RivalCamps {
         MinecraftServer server = c.getServer();
         if (server == null) return;
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
-        else if (!RivalRaids.isRaider(c)) Rivals.guardDefeated(server, rival.get());
+        else if (RivalRaids.isRaider(c)) RivalRaids.raiderDied(server, c);
+        else Rivals.guardDefeated(server, rival.get());
+    }
+
+    /** A rival entity spawned elsewhere (a raider): let it join the world. */
+    static void adopt(CreatureEntity c) {
+        ours.add(c.getUUID());
+    }
+
+    static void disown(CreatureEntity c) {
+        ours.remove(c.getUUID());
     }
 
     /**

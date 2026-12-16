@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.RivalRules.Trial;
@@ -38,8 +39,16 @@ public final class RivalTests {
         if (failed > 0) System.exit(1);
     }
 
+    /** A seed whose hidden trait leaves gifts alone, so goodwill numbers below are the plain ones. */
+    static long plainSeed() {
+        for (long s = 0; ; s++) {
+            var h = RivalPersonality.of(Diet.HERBIVORE, s).hidden();
+            if (h == RivalPersonality.Trait.GREEDY) return s;
+        }
+    }
+
     static RivalTribe rival(Diet diet) {
-        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", 42, UUID.randomUUID(), diet, 0x88aa44,
+        return RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Thornback Tribe", plainSeed(), UUID.randomUUID(), diet, 0x88aa44,
                 new Tribe.Totem("minecraft:overworld", 200, 64, 0), 6);
     }
 
@@ -68,8 +77,26 @@ public final class RivalTests {
     }
 
     static void mood() {
-        check("first rival starts hostile", RivalRules.mood(RivalTribe.startMeter(0)) == Mood.HOSTILE);
-        check("second starts wary", RivalRules.mood(RivalTribe.startMeter(1)) == Mood.WARY);
+        Set<Mood> starts = new HashSet<>();
+        Set<RivalPersonality.Trait> hidden = new HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            starts.add(RivalRules.mood(RivalPersonality.of(Diet.OMNIVORE, seed).startMeter(seed)));
+            hidden.add(RivalPersonality.of(Diet.OMNIVORE, seed).hidden());
+        }
+        check("starting moods are rolled, all three seen", starts.size() == 3);
+        check("every hidden trait turns up", hidden.size() == 4);
+        check("fixed trait comes from diet", RivalPersonality.of(Diet.CARNIVORE, 1).fixed() == RivalPersonality.Trait.PROUD
+                && RivalPersonality.of(Diet.HERBIVORE, 1).fixed() == RivalPersonality.Trait.CAUTIOUS);
+        check("same seed, same personality", RivalPersonality.of(Diet.NONE, 9).equals(RivalPersonality.of(Diet.NONE, 9)));
+        var warlike = new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.WARLIKE);
+        check("warlike raids twice as often and starts colder", warlike.raidChanceScale() == 2.0
+                && warlike.startMeter(5) < new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.GREEDY).startMeter(5));
+        check("forgiving halves attack stings", new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.FORGIVING).attack(-24) == -12);
+        check("stubborn halves gifts, curious adds", new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.STUBBORN).giftGoodwill() == 5
+                && new RivalPersonality(RivalPersonality.Trait.CURIOUS, RivalPersonality.Trait.GREEDY).giftGoodwill() == 15);
+        RivalTribe fresh = rival(Diet.HERBIVORE);
+        check("hidden trait unknown until dealt with", RivalView.of(fresh, 0).hidden().isEmpty()
+                && RivalView.of(fresh.gift().rival(), 0).hidden().isPresent());
         check("friendly from 10", RivalRules.mood(10) == Mood.FRIENDLY && RivalRules.mood(9) == Mood.WARY);
         check("only hostile rivals raid", RivalRules.raids(-60) && !RivalRules.raids(-20) && !RivalRules.raids(30));
     }

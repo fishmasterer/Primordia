@@ -28,6 +28,8 @@ public final class RivalSavedData extends SavedData {
 
     private final Map<UUID, RivalTribe> rivals = new LinkedHashMap<>();
     private final Map<UUID, Integer> owedDna = new HashMap<>();
+    /** tribe → the last day a rival raided it (never two nights running). */
+    private final Map<UUID, Long> lastRaid = new HashMap<>();
 
     public static RivalSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -65,7 +67,18 @@ public final class RivalSavedData extends SavedData {
 
     /** Drops every rival of a tribe that no longer exists. */
     public void forgetTribe(UUID tribe) {
-        if (rivals.values().removeIf(r -> r.tribe().equals(tribe))) setDirty();
+        boolean changed = rivals.values().removeIf(r -> r.tribe().equals(tribe));
+        if (lastRaid.remove(tribe) != null) changed = true;
+        if (changed) setDirty();
+    }
+
+    public long lastRaidDay(UUID tribe) {
+        return lastRaid.getOrDefault(tribe, Long.MIN_VALUE / 2);
+    }
+
+    public void raided(UUID tribe, long day) {
+        lastRaid.put(tribe, day);
+        setDirty();
     }
 
     public void owe(UUID player, int dna) {
@@ -94,6 +107,9 @@ public final class RivalSavedData extends SavedData {
             owed.add(o);
         });
         tag.put("Owed", owed);
+        CompoundTag raids = new CompoundTag();
+        lastRaid.forEach((t, d) -> raids.putLong(t.toString(), d));
+        tag.put("LastRaid", raids);
         tag.putInt("Version", 1);
         return tag;
     }
@@ -107,6 +123,13 @@ public final class RivalSavedData extends SavedData {
         for (Tag t : tag.getList("Owed", Tag.TAG_COMPOUND)) {
             CompoundTag o = (CompoundTag) t;
             if (o.hasUUID("Player")) d.owedDna.put(o.getUUID("Player"), o.getInt("Dna"));
+        }
+        CompoundTag raids = tag.getCompound("LastRaid");
+        for (String k : raids.getAllKeys()) {
+            try {
+                d.lastRaid.put(UUID.fromString(k), raids.getLong(k));
+            } catch (IllegalArgumentException ignored) {
+            }
         }
         return d;
     }

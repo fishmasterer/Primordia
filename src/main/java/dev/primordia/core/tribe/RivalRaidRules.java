@@ -35,7 +35,12 @@ public final class RivalRaidRules {
     }
 
     public static boolean rolls(double random) {
-        return random < NIGHTLY_CHANCE;
+        return rolls(random, 1.0);
+    }
+
+    /** With a rival's personality scale (a Warlike rival raids twice as often). */
+    public static boolean rolls(double random, double scale) {
+        return random < NIGHTLY_CHANCE * scale;
     }
 
     public static int foodTaken(int food) {

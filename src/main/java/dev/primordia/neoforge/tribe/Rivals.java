@@ -72,6 +72,9 @@ public final class Rivals {
 
     public static void register() {
         WorldClock.every(CHECK, Rivals::check);
+        RivalCamps.register();
+        RivalRaids.register();
+        RivalTrials.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new ConfigLoader()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -104,6 +107,26 @@ public final class Rivals {
         return Relations.get(server, Side.tribe(r.tribe()), Side.tribe(r.id())).meter();
     }
 
+    /**
+     * A tribe disbanded: its rivals' records go, and their camps stay in the world as ruins (the rival Totem is left
+     * standing but no longer belongs to anyone, so using it does nothing).
+     */
+    public static void forget(MinecraftServer server, UUID tribeId) {
+        for (RivalTribe r : RivalSavedData.get(server).of(tribeId)) RivalCamps.hide(server, r.id());
+        RivalSavedData.get(server).forgetTribe(tribeId);
+    }
+
+    /** The live rival whose camp chunk (and the ring around it) this is, so founding treats it as taken. */
+    public static Optional<dev.primordia.core.claim.Claimant> reservedBy(MinecraftServer server, dev.primordia.core.claim.ChunkRef c) {
+        for (RivalTribe r : RivalSavedData.get(server).all()) {
+            if (!r.camp().dim().equals(c.dim())) continue;
+            var centre = dev.primordia.core.claim.ChunkRef.ofBlock(r.camp().dim(), r.camp().x(), r.camp().z());
+            if (Math.abs(centre.x() - c.x()) <= 1 && Math.abs(centre.z() - c.z()) <= 1)
+                return Optional.of(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, r.id()));
+        }
+        return Optional.empty();
+    }
+
     // ---- appearing and camps ----------------------------------------------------------------------------------
 
     static void check(MinecraftServer server) {
@@ -128,7 +151,7 @@ public final class Rivals {
             RivalTribe r = create(level, t, have.size());
             data.put(r);
             have.add(r);
-            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), RivalTribe.startMeter(r.index()));
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
                 chief.sendSystemMessage(Component.literal("A rival tribe, the " + r.name() + ", has settled "
@@ -241,6 +264,7 @@ public final class Rivals {
             p.displayClientMessage(Component.literal("The " + r.name() + " already follows you (" + routeWords(r) + ")."), true);
             return true;
         }
+        if (RivalTrials.offer(p, r, held)) return true;
         FoodProperties food = held.get(DataComponents.FOOD);
         if (food != null) {
             held.shrink(1);
@@ -262,9 +286,18 @@ public final class Rivals {
             return true;
         }
         long day = WorldClock.day(p.server);
-        p.displayClientMessage(Component.literal(r.name() + ": " + RivalRules.mood(meter(p.server, r)).name().toLowerCase()
-                + ". Today they ask for " + r.askToday(day).name().toLowerCase() + "; their chief's trial: "
-                + r.trialToday(day).name().toLowerCase().replace('_', ' ') + "."), true);
+        RivalRules.Trial trial = r.trialToday(day);
+        String trialWords = switch (trial) {
+            case FAVOURITE_FOOD -> "bring " + RivalTrials.favouriteFood(r).getDescription().getString();
+            case DEFEAT_ALPHA -> "defeat an alpha (use the Totem with an empty hand)";
+            case STAND_GROUND -> "stand through a bluff charge (use the Totem with an empty hand)";
+        };
+        var pers = r.personality();
+        p.displayClientMessage(Component.literal(r.name() + " (" + pers.fixed().label
+                + (r.hiddenKnown() ? ", " + pers.hidden().label : "") + "): "
+                + RivalRules.mood(meter(p.server, r)).name().toLowerCase() + ". Today they ask for "
+                + r.askToday(day).name().toLowerCase() + "; trial: "
+                + (r.trialOpen(day, p.server.overworld().getGameTime()) ? trialWords : "come back tomorrow") + "."), true);
         return true;
     }
 
@@ -277,17 +310,34 @@ public final class Rivals {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
         if (tribe.isEmpty()) return;
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());
+        RivalTribe.Route route = o.rival().wonBy().orElseThrow();
+        boolean pays = paysWinDna(server, tribe.get().chief(), route);
         if (chief == null) {
-            data.owe(tribe.get().chief(), o.dna());
+            if (pays) data.owe(tribe.get().chief(), o.dna());
             return;
         }
-        Progression.giveDna(chief, o.dna(), "won the " + before.name());
+        if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
+        else chief.sendSystemMessage(Component.literal("You already hold this route's card from an earlier tribe: no DNA this time.")
+                .withStyle(ChatFormatting.GRAY));
+        if (route == RivalTribe.Route.RAID) {
+            int joined = RivalCamps.survivorsJoin(server, o.rival(), chief);
+            if (joined > 0) chief.sendSystemMessage(Component.literal(joined + " of their survivors joined your tribe.").withStyle(ChatFormatting.GRAY));
+        }
         if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
         chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.total() + ".")
                 .withStyle(ChatFormatting.GRAY));
         if (b.readyForTown())
             chief.sendSystemMessage(Component.literal("Ready to found a town.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+    }
+
+    /**
+     * Whether a win on {@code route} pays DNA: not if the player already earned that route's card on an earlier tribe,
+     * so disbanding and re-founding can't farm DNA. Stub until TribeCards lands; then this calls
+     * {@code TribeCards.paysWinDna(server, player, route)}.
+     */
+    static boolean paysWinDna(MinecraftServer server, UUID player, RivalTribe.Route route) {
+        return true;
     }
 
     // ---- helpers ----------------------------------------------------------------------------------------------

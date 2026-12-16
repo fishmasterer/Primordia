@@ -74,8 +74,6 @@ public final class RivalRules {
 
     // ---- stance (from the relations ledger meter, -100..100) --------------------------------------------------
     public enum Mood { FRIENDLY, WARY, HOSTILE }
-    /** Meter a new rival starts at: wary, or hostile for every third rival so raids have a source early on. */
-    public static final int START_WARY = -20, START_HOSTILE = -55;
     /** Meter changes: a delivery, a passed trial, a gift, and an attack on their camp. */
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
 
