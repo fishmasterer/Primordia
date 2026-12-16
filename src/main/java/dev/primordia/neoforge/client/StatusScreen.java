@@ -83,17 +83,25 @@ public class StatusScreen extends Screen {
                 new FaceInput(lookYaw, lookPitch, form.genome.name().hashCode(), false, false));
 
         int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
-        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        int next = DnaRewards.nextLevelDna(lv);
+        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
         int ly = py0 + ph + 4;
         Tidepool.levelBadge(g, font, px0, ly, lv, frac);
         g.drawString(font, next > 0 ? Tidepool.tr("status.level_of", lv, DnaRewards.MAX_LEVEL) : Tidepool.tr("status.level_max", lv), px0 + 28, ly + 2, T.text(), false);
         T.bar(g, px0 + 28, ly + 13, pw - 28, frac, T.dna());
         if (mouseX >= px0 && mouseX < px0 + pw && mouseY >= ly && mouseY < ly + 24) {
-            tip = next > 0
-                    ? List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(next)),
-                    Tidepool.tr("status.level.next", lv + 1))
-                    : List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.top"));
+            DnaRewards.Milestone m = DnaRewards.nextMilestone(ClientState.lifetimeDna());
+            if (m != null && m.step()) {
+                tip = new ArrayList<>(List.of(Tidepool.tr("status.level", lv),
+                        Tidepool.tr("status.growth", m.number(), DnaRewards.GROWTH_STEPS),
+                        Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(m.to()))));
+                for (String perk : dev.primordia.core.progress.CreatureGoals.stepPerks(m.number())) tip.add("+ " + perk);
+            } else {
+                tip = next > 0
+                        ? List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.earned", Tidepool.number(ClientState.lifetimeDna()), Tidepool.number(next)),
+                        Tidepool.tr("status.level.next", lv + 1))
+                        : List.of(Tidepool.tr("status.level", lv), Tidepool.tr("status.level.top"));
+            }
         }
 
         // Stats on the right.
@@ -186,7 +194,7 @@ public class StatusScreen extends Screen {
             tip = style != StageGoals.Style.NONE
                     ? List.of(Tidepool.tr("status.style", style.displayName), style.ability + ": " + style.effect)
                     : List.of(Tidepool.tr("status.style.sofar"), Tidepool.tr("status.style.acts", ClientState.socialActs(), ClientState.predatorActs()),
-                    Tidepool.tr("status.style.fixed", DnaRewards.MAX_LEVEL));
+                    Tidepool.tr("status.style.fixed", DnaRewards.STYLE_STEP));
         }
         fy += 11;
         String goal;

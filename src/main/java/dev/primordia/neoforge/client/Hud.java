@@ -164,8 +164,8 @@ public final class Hud {
      */
     static void dnaBar(GuiGraphics g, Font font, int w, int h) {
         int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
-        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        int next = DnaRewards.nextLevelDna(lv);
+        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
         int x = w / 2 - 91, y = h - 29, bw = 182;
         g.pose().pushPose();
         g.pose().translate(0, 0, 200); // over the hotbar layer's depth
@@ -316,8 +316,8 @@ public final class Hud {
         boolean offhandLeft = !mc.player.getOffhandItem().isEmpty() && mc.player.getMainArm() == HumanoidArm.RIGHT;
         if (offhandLeft) x -= 29;
         int lv = DnaRewards.level(ClientState.lifetimeDna());
-        int next = DnaRewards.nextLevelDna(lv), prev = lv > 1 ? DnaRewards.LEVEL_DNA[lv - 1] : 0;
-        double frac = next > 0 ? (ClientState.lifetimeDna() - prev) / (double) Math.max(1, next - prev) : 1;
+        int next = DnaRewards.nextLevelDna(lv);
+        double frac = DnaRewards.milestoneProgress(ClientState.lifetimeDna());
         Tidepool.hudPanel(g, x + 14, y + 3, 72, 16);
         Tidepool.levelBadge(g, font, x, y, lv, frac);
         Tidepool.icon(g, "dna", x + 27, y + 6);

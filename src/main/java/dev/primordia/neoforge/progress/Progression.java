@@ -94,9 +94,19 @@ public final class Progression {
     private static void addDna(ServerPlayer player, int amount, String reason) {
         if (amount <= 0) return;
         int before = Evolution.get(player).level();
+        int stepsBefore = dev.primordia.core.progress.DnaRewards.growthSteps(Evolution.get(player).lifetimeDna());
         Evolution.set(player, Evolution.get(player).addDna(amount));
         dev.primordia.neoforge.data.Journals.earned(player, reason, amount);
         int after = Evolution.get(player).level();
+        int stepsAfter = dev.primordia.core.progress.DnaRewards.growthSteps(Evolution.get(player).lifetimeDna());
+        for (int step = stepsBefore + 1; step <= stepsAfter && after < dev.primordia.core.progress.DnaRewards.MAX_LEVEL; step++) {
+            List<String> perks = dev.primordia.core.progress.CreatureGoals.stepPerks(step);
+            player.sendSystemMessage(Component.literal("Growth step " + step + " of " + dev.primordia.core.progress.DnaRewards.GROWTH_STEPS + "! ")
+                    .withStyle(ChatFormatting.GOLD)
+                    .append(Component.literal("New: " + String.join(", ", perks) + ".").withStyle(ChatFormatting.GRAY)));
+            player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8f, 1.3f);
+            Goals.onGrowthStep(player, step);
+        }
         if (after > before) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.perks(after);
             player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)

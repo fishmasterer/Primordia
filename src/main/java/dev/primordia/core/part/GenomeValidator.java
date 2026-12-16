@@ -13,7 +13,7 @@ import java.util.Set;
  * to show red highlights, but only the server's answer counts.
  */
 public final class GenomeValidator {
-    public static final int MAX_COMPLEXITY = 100;
+    public static final int MAX_COMPLEXITY = 110;
     public static final int MAX_PLACED_PARTS = 24;
     public static final int MIN_SEGMENTS = 2, MAX_SEGMENTS = 8;
     public static final double MIN_SCALE = 0.5, MAX_SCALE = 1.5;
