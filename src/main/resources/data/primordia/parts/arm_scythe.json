@@ -1,0 +1,15 @@
+{
+ "model": "primordia:parts/arm_scythe",
+ "slot": "arm",
+ "socket": "side",
+ "complexity": 11,
+ "cost": 75,
+ "reach": 0.5,
+ "stats": {
+  "attack": 4
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "minecraft:is_jungle"
+ }
+}

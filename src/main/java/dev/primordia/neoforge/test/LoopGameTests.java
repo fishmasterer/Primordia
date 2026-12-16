@@ -150,26 +150,31 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
-    /** 0.17.2: a creature gets one Goal Scent, which spins with no place to go and turns to a target once it has one. */
+    /** 0.17.5: a creature gets one plain Goal Scent pouch; an old 0.17.2 compass is swapped for it; sniffs are rough. */
     @GameTest(template = "floor", batch = "loop")
-    public static void goalScentIsGivenOnceAndPoints(GameTestHelper helper) {
+    public static void goalScentIsGivenOnceAndRough(GameTestHelper helper) {
         ServerPlayer p = creature(helper);
+        var old = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.putBoolean(dev.primordia.neoforge.progress.GoalScent.TAG, true);
+        old.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        p.getInventory().add(old);
         dev.primordia.neoforge.progress.GoalScent.tick(p);
         dev.primordia.neoforge.progress.GoalScent.tick(p);
-        int scents = 0;
-        net.minecraft.world.item.ItemStack scent = net.minecraft.world.item.ItemStack.EMPTY;
+        int scents = 0, compasses = 0;
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
             var s = p.getInventory().getItem(i);
-            if (dev.primordia.neoforge.progress.GoalScent.is(s)) { scents++; scent = s; }
+            if (dev.primordia.neoforge.progress.GoalScent.is(s)) scents++;
+            if (s.is(net.minecraft.world.item.Items.COMPASS)) compasses++;
         }
-        helper.assertTrue(scents == 1, "One Goal Scent: " + scents);
-        var at = helper.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
-        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), new dev.primordia.neoforge.progress.GoalScent.Target(at, "a buried fossil"));
-        var tracker = scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER);
-        helper.assertTrue(tracker != null && tracker.target().isPresent() && tracker.target().get().pos().equals(at), "Points at the target");
-        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LORE).lines().get(0).getString().equals("Leads to: a buried fossil"), "Lore names it");
-        dev.primordia.neoforge.progress.GoalScent.point(scent, helper.getLevel(), null);
-        helper.assertTrue(scent.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().isEmpty(), "Spins with no target");
+        helper.assertTrue(scents == 1 && compasses == 0, "One pouch, the old compass swapped: " + scents + ", " + compasses);
+        helper.assertTrue(!new net.minecraft.world.item.ItemStack(Primordia.GOAL_SCENT.get()).hasFoil(), "No glint");
+        var GS = dev.primordia.neoforge.progress.GoalScent.class;
+        helper.assertTrue(GS != null && dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, 0, 10)).equals("ahead"), "+z is ahead at yaw 0");
+        helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, -10, 0)).equals("to your right"), "-x is right at yaw 0");
+        helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.words(dev.primordia.neoforge.progress.GoalScent.bearing(0, 0, -10)).equals("behind you"), "-z is behind");
+        dev.primordia.neoforge.progress.GoalScent.sniff(p);
+        helper.assertTrue(p.getCooldowns().isOnCooldown(Primordia.GOAL_SCENT.get()), "A sniff needs a rest after");
         helper.succeed();
     }
 
@@ -219,14 +224,43 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /**
+     * 0.18 exploit fix: with a full pack and no Nest room an impressed creature stays wild, and impressing it again
+     * paid DNA (and bond progress) every time. Now each creature pays a player once.
+     */
+    @GameTest(template = "floor", batch = "loop")
+    public static void sameCreatureImpressesPayOnce(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = creature(helper);
+        Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        CreatureEntity c = wild(helper, g, 2);
+        Social.impressed(p, c);
+        int after = Evolution.get(p).lifetimeDna();
+        helper.assertTrue(after > 0, "The first Impress pays");
+        for (int i = 0; i < 5; i++) Social.impressed(p, c);
+        helper.assertTrue(Evolution.get(p).lifetimeDna() == after, "Impressing the same creature again pays nothing, got "
+                + (Evolution.get(p).lifetimeDna() - after));
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(c)).befriended() == 1,
+                "Repeat impresses don't count toward the bond");
+        helper.assertTrue(c.wasImpressedBy(p.getUUID()), "The creature remembers who impressed it");
+        // It remembers across a save.
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        c.addAdditionalSaveData(tag);
+        CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 3));
+        copy.readAdditionalSaveData(tag);
+        helper.assertTrue(copy.wasImpressedBy(p.getUUID()), "The memory is saved");
+        helper.succeed();
+    }
+
     /** Befriending three of a species allies it: DNA, one of its parts, and at least Allied standing. */
     @GameTest(template = "floor", batch = "loop")
     public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
         LoopGoals.reset();
         ServerPlayer p = creature(helper);
         Genome g = Presets.ALL.get("hexapod").apply(UUID.randomUUID());
+        // Three different creatures of the species: each creature pays its Impress once (0.18).
         CreatureEntity c = wild(helper, g, 2);
-        for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, c);
+        for (int i = 0; i < CreatureGoals.ALLY_AT - 1; i++) Social.impressed(p, wild(helper, g, 3 + i));
         helper.assertTrue(LoopGoals.bond(p, c) == CreatureGoals.Bond.NONE, "Not allied before the third befriend");
         int before = Evolution.get(p).lifetimeDna();
         Social.impressed(p, c);

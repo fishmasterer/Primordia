@@ -26,6 +26,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeVarInt(r.hunted());
             b.writeVarLong(r.firstMetDay() + 1); // -1 (unknown) becomes 0
             b.writeUtf(r.bond());
+            b.writeVarInt(r.study());
         });
         buf.writeCollection(s.parts(), (b, r) -> {
             b.writeUtf(r.id());
@@ -55,13 +56,37 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             body.encode(b, r.body());
         });
         buf.writeUtf(s.lean());
+        JournalPages.GoalPlace g = s.goal();
+        buf.writeBoolean(g.known());
+        buf.writeVarInt(g.x());
+        buf.writeVarInt(g.y());
+        buf.writeVarInt(g.z());
+        buf.writeUtf(g.what());
+        buf.writeUtf(g.lesson());
+        JournalPages.StageRoad r = s.road();
+        buf.writeUtf(r.stage());
+        buf.writeUtf(r.next());
+        buf.writeUtf(r.tribe());
+        buf.writeVarInt(r.members());
+        buf.writeCollection(r.steps(), (b, st) -> {
+            b.writeUtf(st.key());
+            b.writeVarInt(st.have());
+            b.writeVarInt(st.need());
+        });
+        buf.writeCollection(s.nests(), (b, nr) -> {
+            b.writeUtf(nr.dimension());
+            for (int i : new int[]{nr.x(), nr.y(), nr.z()}) b.writeInt(i);
+            b.writeBoolean(nr.home());
+            for (int i : new int[]{nr.food(), nr.foodCapacity(), nr.waiting(), nr.waitCapacity(), nr.residentCapacity()}) b.writeVarInt(i);
+            b.writeCollection(nr.residents(), (bb, n) -> bb.writeUtf(n));
+        });
     }
 
     static JournalPages.Snapshot read(FriendlyByteBuf buf) {
         var species = buf.readList(b -> {
             String id = b.readUtf(), name = b.readUtf();
             int rep = b.readVarInt();
-            return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1, b.readUtf());
+            return new JournalPages.SpeciesRow(id, name, rep, Reputation.band(rep), b.readVarInt(), b.readVarInt(), b.readVarLong() - 1, b.readUtf(), b.readVarInt());
         });
         var parts = buf.readList(b -> new JournalPages.PartRow(b.readUtf(), b.readUtf(), b.readBoolean(), b.readUtf()));
         var dna = buf.readList(b -> new JournalPages.DnaRow(b.readEnum(DnaSource.class), b.readVarInt(), b.readDouble()));
@@ -72,7 +97,21 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var p = new JournalPages.StageProgress(stage, i[0], i[1], i[2], i[3], i[4] - 1, progress, i[5], i[6], i[7], i[8], i[9], i[10]);
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
         var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
-        return new JournalPages.Snapshot(species, parts, dna, p, lineage, buf.readUtf());
+        String lean = buf.readUtf();
+        var goal = new JournalPages.GoalPlace(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf());
+        String stageId = buf.readUtf(), next = buf.readUtf(), tribe = buf.readUtf();
+        int members = buf.readVarInt();
+        var steps = buf.readList(b -> new JournalPages.RoadStep(b.readUtf(), b.readVarInt(), b.readVarInt()));
+
+        var nests = buf.readList(b -> {
+            String dim = b.readUtf();
+            int x = b.readInt(), y = b.readInt(), z = b.readInt();
+            boolean home = b.readBoolean();
+            int food = b.readVarInt(), foodCap = b.readVarInt(), waiting = b.readVarInt(), waitCap = b.readVarInt(), resCap = b.readVarInt();
+            return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
+        });
+        return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests);
     }
 
     @Override

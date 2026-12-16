@@ -19,6 +19,8 @@ import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeUpgradeData;
+import dev.primordia.neoforge.tribe.TribeCombat;
 import dev.primordia.neoforge.tribe.TribeWorkData;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -307,9 +309,37 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.GUARD) && kin.get(0).work.job() == Job.GUARD, "A finished Watch Post unlocks guards");
         helper.assertTrue(TribeRoles.skill(kin.get(0), Roles.GUARD) > before, "and its shields help them");
         helper.assertTrue(kin.get(0).tribeTool().equals("tribe_shield"), "The guard carries the shield: " + kin.get(0).tribeTool());
+        helper.assertTrue(kin.get(0).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR) >= dev.primordia.core.tribe.TribeCombatRules.SHIELD_ARMOUR,
+                "and the shield is armour in a fight");
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
         helper.assertTrue(now.finishedHuts() == 1 && TribeHuts.cards(server, t.id()).get(2).built() == 1, "Counted as built");
         cleanUp(helper, now);
+        helper.succeed();
+    }
+
+    /** Kin have 75% of their body's health and attack, and with a Den the oldest non-fighting kin heals the others. */
+    @GameTest(template = "floor", batch = "tribe_combat")
+    public static void kinShareAndTheHealer(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 2, kin);
+        var health = kin.get(0).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        double body = health.getBaseValue();
+        TribeUpgradeData.applyKin(kin.get(0), dev.primordia.core.tribe.TribeUpgrades.State.NONE);
+        helper.assertTrue(Math.abs(health.getValue() - body * 0.75) < 1e-6, "Kin have 75% of their body's health: " + health.getValue() + " of " + body);
+        helper.assertTrue(kin.get(0).getHealth() <= health.getValue(), "and their health fits under it");
+
+        Tribe den = new Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 1, 0, 1, t.freeHatched(),
+                t.nextFreeHatch(), 0, t.foundedDay(), t.joinCounter());
+        TribeSavedData.get(server).put(den);
+        TribeRoles.recheck(server, den);
+        helper.assertTrue(kin.get(0).tribeTool().equals(dev.primordia.core.tribe.TribeCombatRules.HEALER_TOOL),
+                "With a Den the oldest kin carries the healer staff: " + kin.get(0).tribeTool());
+        kin.get(1).setHealth(1);
+        int healed = TribeCombat.heal(server, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.assertTrue(healed >= 1 && kin.get(1).getHealth() > 1, "The healer heals a hurt member nearby: " + kin.get(1).getHealth());
+        cleanUp(helper, den);
         helper.succeed();
     }
 }

@@ -398,6 +398,53 @@ public final class CreatureGameTests {
 
     // ---- M4: downed, befriending, orders, abilities, wild spawns -----------------------------------------
 
+    /** Clear of blocks, standing on something: what a companion teleport must always land in. */
+    private static boolean standsClear(CreatureEntity c) {
+        return c.level().noCollision(c, c.getBoundingBox()) && !c.isInWall()
+                && !c.level().noCollision(c, c.getBoundingBox().move(0, -0.2, 0));
+    }
+
+    /** 0.17 playtest: allies teleporting to their owner landed half in walls and suffocated. */
+    @GameTest(template = "floor")
+    public static void followTeleportNeverLandsInAWall(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.3, 1, 0.3)));
+        // A cramped room: stone everywhere around the owner except a one-block-wide gap along one wall.
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 3; y++) for (int z = 0; z < 7; z++) {
+            boolean open = (x == 3 && z == 4) || x == 6;
+            if (!open) helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
+        }
+        net.minecraft.world.phys.Vec3 before = c.position();
+        c.tryToTeleportToOwner();
+        helper.assertTrue(c.position().equals(before) || standsClear(c),
+                "A teleport must never land inside a wall, landed at " + helper.relativeVec(c.position()));
+        // Plenty of room: it lands near its owner, clear of every block.
+        clearArena(helper);
+        helper.runAfterDelay(11, () -> {
+            c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.3, 1, 0.3)));
+            c.tryToTeleportToOwner();
+            helper.assertTrue(c.distanceTo(owner) < 5 && c.distanceTo(owner) >= 1.5, "It should land beside its owner, " + c.distanceTo(owner) + " away");
+            helper.assertTrue(standsClear(c), "It should land clear of blocks at " + helper.relativeVec(c.position()));
+            helper.succeed();
+        });
+    }
+
+    /** A companion caught inside a block steps out to open ground instead of suffocating. */
+    @GameTest(template = "floor")
+    public static void companionStepsOutOfAWall(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.setBlock(new BlockPos(3, 1, 3), net.minecraft.world.level.block.Blocks.STONE);
+        helper.setBlock(new BlockPos(3, 2, 3), net.minecraft.world.level.block.Blocks.STONE);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        float hp = c.getHealth();
+        c.hurt(helper.getLevel().damageSources().inWall(), 1);
+        helper.assertTrue(c.getHealth() == hp, "It should step out rather than take wall damage");
+        helper.assertTrue(standsClear(c), "It should be standing clear at " + helper.relativeVec(c.position()));
+        helper.succeed();
+    }
+
     @GameTest(template = "floor")
     public static void companionsRejoinOwnerAfterDeath(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
@@ -413,7 +460,9 @@ public final class CreatureGameTests {
         int n = CreatureEntity.bringCompanions(owner, false);
         helper.assertTrue(n == 1, "Only the following companion should come along, got " + n);
         helper.assertFalse(follower.isDowned(), "A downed companion should get up when its owner respawns");
-        helper.assertTrue(follower.isAlive() && follower.distanceTo(owner) < 2, "The companion should be with its owner, " + follower.distanceTo(owner) + " away");
+        // The owner "respawned" inside the test world's stone, so the companion lands at the nearest open spot.
+        helper.assertTrue(follower.isAlive() && follower.distanceTo(owner) < 5, "The companion should be with its owner, " + follower.distanceTo(owner) + " away");
+        helper.assertTrue(standsClear(follower), "The companion should land clear of blocks");
         helper.assertTrue(sitter.position().distanceTo(sitterAt) < 0.01, "A companion told to stay should stay");
         helper.succeed();
     }
@@ -1596,6 +1645,43 @@ public final class CreatureGameTests {
         helper.assertTrue(once >= dev.primordia.core.progress.StageGoals.APEX_DNA && Evolution.get(p).dna() - before == once, "The apex pays once per player");
         helper.assertTrue(Evolution.get(p).goals().apexDealt(), "The apex counts toward the stage goal");
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "goal")
+    public static void calmingTheApexPaysThePeacefulPath(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 5));
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.badlands(helper.getLevel()));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        String species = dev.primordia.neoforge.social.Social.species(apex);
+        int standing = dev.primordia.neoforge.faction.Relations.standing(p, species);
+        int acts = Evolution.get(p).socialActs();
+        apex.befriendBy(p);
+        helper.assertTrue(Evolution.get(p).goals().apexDealt() && Evolution.get(p).goals().apexCalmed(), "Calming counts and is remembered");
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == standing + dev.primordia.core.progress.StageGoals.APEX_CALM_STANDING,
+                "The apex's line trusts you more: " + dev.primordia.neoforge.faction.Relations.standing(p, species));
+        helper.assertTrue(Evolution.get(p).socialActs() == acts + dev.primordia.core.progress.StageGoals.APEX_CALM_ACTS, "Calming leans Kindred");
+        helper.assertTrue(apex.guards(p) && !apex.isTame(), "The apex guards you but stays wild");
+        helper.assertFalse(apex.attacksOnSight(p), "A calmed apex never turns on you");
+        // A second calm (another apex) gives no more standing.
+        int after = dev.primordia.neoforge.faction.Relations.standing(p, species);
+        dev.primordia.neoforge.progress.Goals.apexCalmed(p, apex);
+        helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, species) == after, "The peaceful extras are once per player");
+        // It goes for whatever hurts you.
+        // (Game tests run on Peaceful, where mobs can't hurt players, so the hit is set directly.)
+        var attacker = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 1, 3));
+        p.setLastHurtByMob(attacker);
+        helper.runAfterDelay(5, () -> {
+            helper.assertTrue(apex.getTarget() == attacker, "The calmed apex defends you: target " + apex.getTarget());
+            // Saved and loaded, it still knows you.
+            var tag = new net.minecraft.nbt.CompoundTag();
+            apex.addAdditionalSaveData(tag);
+            CreatureEntity copy = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+            copy.readAdditionalSaveData(tag);
+            helper.assertTrue(copy.guards(p), "Guarding survives a save");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "floor", batch = "goal")

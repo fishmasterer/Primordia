@@ -24,7 +24,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Contact sheet of wild species: each row is a biome, each column one of its three species, generated the same
+ * Contact sheet of wild species: each row is a biome, each column one of its four species, generated the same
  * way WildSpawns does (biome's native fossil parts from the real part files, starter parts everywhere).
  *
  * <p>Usage: java -cp ... dev.primordia.core.WildSheet out.png [worldSeed]
@@ -41,6 +41,10 @@ public final class WildSheet {
             {"Snowy taiga", "minecraft:snowy_taiga", "c:is_snowy minecraft:is_taiga"},
             {"Swamp", "minecraft:swamp", "c:is_swamp"},
             {"Beach", "minecraft:beach", "minecraft:is_beach"},
+            {"Dark forest", "minecraft:dark_forest", "minecraft:is_forest c:is_spooky"},
+            {"Birch forest", "minecraft:birch_forest", "minecraft:is_forest c:is_birch_forest"},
+            {"Flower forest", "minecraft:flower_forest", "minecraft:is_forest c:is_floral"},
+            {"Windswept hills", "minecraft:windswept_hills", "minecraft:is_hill c:is_windswept"},
     };
 
     public static void main(String[] args) throws IOException {
@@ -63,7 +67,7 @@ public final class WildSheet {
             }
         }
         ArtLookup art = LookPreview.classpathArt();
-        int cw = 380, ch = 300, cols = 3, rows = BIOMES.length;
+        int cw = 380, ch = 300, cols = 4, rows = BIOMES.length;
         LookPreview r = new LookPreview(cw * cols, ch * rows);
         String[][] labels = new String[rows][cols];
         for (int row = 0; row < rows; row++) {

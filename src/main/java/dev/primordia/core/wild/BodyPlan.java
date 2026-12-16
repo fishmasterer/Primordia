@@ -46,7 +46,22 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
                     1.4, 1.9, 2, 3, 0.1, 0.9, 0.9, 1.1),
             // Tiny and quick: a mouse or beetle.
             new BodyPlan("critter", new double[]{0.1, 0.18, 0.2, 0.15}, new double[]{0, 0, 5, 10},
-                    0.6, 0.9, 2, 3, 0.2, 0.4, 0.6, 0.85));
+                    0.6, 0.9, 2, 3, 0.2, 0.4, 0.6, 0.85),
+            // Low-slung hunter with a long tail and a level head: a big cat or raptor on four legs.
+            new BodyPlan("stalker", new double[]{0.05, 0.1, 0.2, 0.3, 0.3, 0.24}, new double[]{6, 3, 0, -3, 0, 4},
+                    1.8, 2.3, 2, 2, 0.15, 0.6, 0.9, 1.15),
+            // A deep body with a long neck raised high: a giraffe or sauropod.
+            new BodyPlan("longneck", new double[]{0.1, 0.34, 0.46, 0.36, 0.16, 0.13}, new double[]{-4, 0, 0, 15, 45, 60},
+                    1.9, 2.5, 2, 2, 0.05, 0.4, 0.95, 1.15),
+            // Massive chest and shoulders over a small rump, head low and forward: a gorilla or bison.
+            new BodyPlan("brute", new double[]{0.16, 0.34, 0.56, 0.6, 0.32}, new double[]{-5, 5, 15, 18, 5},
+                    1.1, 1.5, 1, 2, 0.05, 0.8, 1.0, 1.25),
+            // A big round abdomen behind a small body, on many legs: a spider or tick.
+            new BodyPlan("skitter", new double[]{0.3, 0.38, 0.26, 0.2, 0.18}, new double[]{-12, 0, 0, 2, 6},
+                    0.9, 1.3, 3, 3, 0.05, 0.5, 0.7, 0.95),
+            // A light, tall body on long legs with a short tail and an alert head: a deer or emu.
+            new BodyPlan("strider", new double[]{0.08, 0.22, 0.28, 0.24, 0.16}, new double[]{-10, -5, 5, 30, 45},
+                    1.1, 1.5, 1, 2, 0.05, 0.6, 1.05, 1.3));
 
     /**
      * The plan (index into {@link #ALL}) of a biome's species number {@code index}: a per-world, per-biome shuffle,

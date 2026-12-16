@@ -1,0 +1,141 @@
+# Rival relations: feuds and living alliances
+
+Design by Fable, 16 Dec 2026, approved by the owner. This is release 1 of 2. Release 2 (escalating enemies,
+tribute, grudges, creature-stage history carrying over) is **not** in this document and must not be built here.
+
+All numbers are invented and are checked at the next play-test checkpoint. Put them in plain-Java rules classes
+under `core.tribe` (pattern: `RivalRules`, `RivalRaidRules`) with unit tests, and keep Minecraft code thin.
+
+## Why
+
+Today each rival is a separate checklist. Once won it is finished: a trade ally is 15 food a day and nothing else,
+rivals have no opinion of each other, and the built `Stance` (alliance, war) is used by nothing in play. The aim
+is that every choice about one rival costs or earns something with another, and that an ally stays a relationship.
+
+## Part 1: rivals care about each other (feuds)
+
+### Data
+- Each pair of one tribe's rivals has a meter in the existing `RelationLedger`, between `Side.tribe(rivalA.id)`
+  and `Side.tribe(rivalB.id)`. No new storage.
+- Set when the later rival of the pair appears (`Rivals`, where `startMeter` is applied today). With three rivals
+  there are three pairs. Deal the values **-60 (feud), -20 (wary), +30 (friends)** over the three pairs, shuffled
+  by the player tribe's seed, so every world has exactly one feud and one friendship. With fewer or more rivals
+  (datapack `count`), cycle through the same three values in pair order.
+- Worlds saved before this release: deal the pairs the first time rivals tick after loading, if no pair is known
+  (`ledger.known`).
+- Names for display: meter <= -50 "feud", >= 10 "friends", otherwise nothing shown.
+
+### Ripples
+When the player tribe's meter with rival A changes by `d` because of a **deliberate act** (delivery, passed or
+failed trial, gift, guard defeated, attack on the camp, theft from their store), every other placed, unwon rival B
+reacts once:
+
+| A and B are | Change to the player's meter with B |
+|---|---|
+| in a feud | `-d / 2` (help my enemy and I cool, hurt my enemy and I warm) |
+| friends | `+d / 3` (help my friend and I warm, hurt my friend and I cool) |
+| neither | 0 |
+
+- Integer division, rounding toward zero. A ripple of 0 is not applied and not announced.
+- Ripples never cause further ripples. Starting meters, daily goodwill fade and raid outcomes at the player's own
+  Totem do not ripple.
+- Personality does not scale ripples.
+
+### Winning ripples (one-off, on the win)
+| A was won by | A's feud partner | A's friend |
+|---|---|---|
+| Raid (camp destroyed) | +20 | -25 |
+| Trade or Trials (ally) | -15 | +15 |
+
+### What the player sees
+- The rival card and Totem rivals tab gain one line per relationship: "Feud with the <name>" or "Friends with the
+  <name>". Shown from the moment both rivals exist.
+- When a ripple moves B into a different mood (`RivalRules.mood`), the chief gets one chat line:
+  "The <B> heard what you did for the <A>. They are now <mood>." (use "did to" when `d` is negative).
+- A ripple that does not change the mood is silent.
+
+### Guardrail
+No route is ever closed for good. A feud can push a rival to Hostile, which pauses Trade with it (existing rule),
+but gifts and trials still work on a Hostile rival, so the way back always exists. Add a unit test that walks the
+worst case: ally the feud partner by trials, then recover the other rival to Friendly by gifts and trials.
+
+## Part 2: living alliances
+
+### Who is an ally
+A rival won by **Trade** or **Trials**. On that win:
+- raise the meter to at least `RelationRules.ALLY_MIN` (70) and set the ledger stance to `ALLIED`;
+- the camp stays populated and visible (today a won rival's camp members stop showing; an ally's must stay, and
+  must not be attackable by accident: tribe members never target them, and they never target the tribe).
+
+A rival won by Raid is gone, as today.
+
+The meter stays live after the win. "Allied" below means: won by Trade or Trials **and** stance `ALLIED`.
+
+### a) Allies defend you
+When a rival raid on the player's Totem spawns its raiders (`RivalRaids.spawn`), each ally with members sends
+helpers:
+- 2 fighters, or 3 if the meter is 85 or more. Never more than the ally has members.
+- They appear 10 seconds after the raiders, on the side their own camp lies (same placement maths as raiders),
+  target raiders only, and leave (despawn) when the raid ends.
+- An ally that is friends with the raiding rival sends nobody and says so:
+  "The <ally> will not fight their friends, the <raider>."
+- Chat when they arrive: "The <ally> have come to help."
+- Helpers killed in the fight cost the ally nothing (keep it simple).
+
+### b) Allies join your raid
+Blowing the **Call Horn** within 16 blocks of an ally's Totem asks for a war party:
+- 3 fighters follow the chief like pack members for 10 minutes (12,000 ticks), then walk home and despawn.
+- Costs 10 meter (a favour spent). One war party per ally per in-game day.
+- Refused, with a chat line and no cost, when the meter is under 70 or a party was already sent today.
+- The party will not attack a rival their own tribe is friends with: they stop following and go home when the chief
+  strikes a member of that rival, with "The <ally> will not raid their friends."
+- The horn's existing behaviour elsewhere is unchanged.
+
+### c) Allies call for help
+- At dawn, each ally rolls a 25% chance to call for help, at most once every 3 in-game days per ally and one call
+  at a time per tribe. Only rolls while the chief is online and within 128 blocks of their own Totem (the raid
+  rule), and not during a raid on the player.
+- The attacker is the ally's feud partner if that rival is unwon and has members; otherwise a wild alpha.
+- Chat: "The <ally> are under attack by the <attacker>. Reach their camp before dusk."
+  Also a line on the ally's rival card while the call is open.
+- When the chief comes within 48 blocks of the ally's camp, 3 to 4 attackers spawn 24 to 32 blocks out and go for
+  the camp. They target ally members, the chief and tribe members.
+- **Answered** (all attackers defeated before dusk): +10 meter, 30 DNA, and if the attacker was a rival, the usual
+  ripple for hurting that rival does **not** apply on top (the +10 already rippled).
+- **Ignored** (dusk comes first, or the chief never came): -15 meter, the ally loses one member (never its last),
+  attackers despawn.
+- The DNA is deliberately small and rate-limited so `DnaPerHourSim` targets hold. Add it to the sim.
+
+### d) Strengthening allies
+- Each ally has an **arms level**, 0 to 3, saved on `RivalTribe`.
+- The chief uses weapons on the ally's Totem: any sword, axe, bow, crossbow, trident or shield (the tribe's spears and
+  shields are only role tools drawn on members, not items). Every 4 weapons given raises the level by 1. Extra weapons at level 3 are handed back.
+- Each level gives that ally's fighters +15% health and +15% damage. This applies to helpers, war parties and the
+  ally's members when defending their own camp in a call for help.
+- The rival card shows "Arms: level N of 3".
+- Food gifts keep working as today (meter and goodwill). They are the way to repair a slipping alliance.
+
+### e) Losing an alliance
+- Striking an ally's member or Totem uses the existing attack penalty (-25, Forgiving halves it) and ripples.
+- The ledger already breaks an alliance at -50. A broken alliance means: no helpers, no war party, no calls for
+  help, and the trade route food stops.
+- The win still counts for stage progress. It is never taken back.
+- The alliance re-forms by itself when the meter is back to 70 (stance cooldown of one day applies), with
+  "The <ally> stand with you again."
+- A former ally does not raid the player in this release. That belongs to release 2.
+
+## Config
+One server config switch, next to the raids switch: `rivalAlliances` (helpers, war parties, calls for help). Feuds
+and ripples are always on.
+
+## Tests
+- Core unit tests: pair dealing (exactly one feud and one friendship for three rivals, stable for a seed), ripple
+  arithmetic and rounding, no chained ripples, winning ripples, helper count, war-party refusal rules, call-for-help
+  eligibility and both outcomes, arms levels and the stat multiplier, alliance break and re-form, the guardrail walk.
+- Game tests: a delivery to A moves B when they feud; helpers spawn in a raid and target raiders; the horn at an
+  ally Totem gives a party and costs 10; an answered and an ignored call for help; an ally camp stays populated
+  after a Trade win.
+
+## Out of scope (release 2)
+Hostile rivals that grow and demand tribute, grudges after failed raids, rivals raiding each other off-screen,
+former allies turning on you, and creature-stage species standing setting a rival's starting mood.

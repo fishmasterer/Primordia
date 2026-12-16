@@ -119,6 +119,29 @@ final class Unstick {
         return best;
     }
 
+    /** How far around a teleport target a creature looks for room to land. */
+    static final int LAND_REACH = 4, LAND_RISE = 2;
+
+    /**
+     * Where a creature teleporting to {@code around} can land: a spot its whole hitbox fits in, with solid ground
+     * under it and nothing it would avoid walking into, at least {@code minDist} blocks off the target column and
+     * as close to it as possible (a little random, so a pack doesn't land in one heap). Null if there is no room.
+     * Minecraft's own follow-teleport checks the box from the creature's old spot and lands it up to half a block
+     * off, so wide creatures landed with their bodies in walls and suffocated (0.17 playtest).
+     */
+    static BlockPos landing(ServerLevel level, CreatureEntity c, BlockPos around, int minDist) {
+        BlockPos best = null;
+        double bestD = Double.MAX_VALUE;
+        for (BlockPos p : BlockPos.betweenClosed(around.offset(-LAND_REACH, -LAND_RISE, -LAND_REACH), around.offset(LAND_REACH, LAND_RISE, LAND_REACH))) {
+            if (Math.max(Math.abs(p.getX() - around.getX()), Math.abs(p.getZ() - around.getZ())) < minDist) continue;
+            double d = p.distSqr(around) + c.getRandom().nextDouble() * 2;
+            if (d >= bestD || !fits(level, c, p) || !supported(level, c, p) || !safe(c, p)) continue;
+            bestD = d;
+            best = p.immutable();
+        }
+        return best;
+    }
+
     /** The creature's hitbox standing at the bottom centre of {@code pos}. */
     static AABB boxAt(CreatureEntity c, BlockPos pos) {
         return c.getBoundingBox().move(pos.getX() + 0.5 - c.getX(), pos.getY() - c.getY(), pos.getZ() + 0.5 - c.getZ());

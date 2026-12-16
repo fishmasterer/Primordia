@@ -1,0 +1,19 @@
+{
+ "model": "primordia:parts/detail_crest",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 5,
+ "cost": 35,
+ "reach": 0.3,
+ "stats": {
+  "perception": 2
+ },
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_plains"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

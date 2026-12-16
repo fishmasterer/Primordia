@@ -78,7 +78,8 @@ public final class TribeUpgradeData extends SavedData {
         for (ServerLevel level : p.server.getAllLevels()) for (TribeMember m : t.get().members())
             if (m.kin() && level.getEntity(m.id()) instanceof CreatureEntity c) applyKin(c, after);
         p.sendSystemMessage(Component.literal("Kin training " + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
-                + ": your kin have " + Math.round(after.kinBonus() * 100) + "% more health and attack.").withStyle(ChatFormatting.GOLD));
+                + ": your kin now have " + Math.round((1 + dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(after)) * 100)
+                + "% of your body's health and attack.").withStyle(ChatFormatting.GOLD));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.4f);
         return true;
     }
@@ -121,7 +122,7 @@ public final class TribeUpgradeData extends SavedData {
         return TribeUpgrades.apply(skills, of(server, t.id()), Optional.of(LineageRules.creature(t.copy().effectiveStyle())));
     }
 
-    /** Kin get their tribe's training as health and attack modifiers whenever they load. */
+    /** Kin get their share of their body's health and attack (75%, more with training) whenever they load. */
     static void onJoin(EntityJoinLevelEvent e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
         Optional<Tribe> t = TribeRoles.tribeOf(c);
@@ -131,14 +132,16 @@ public final class TribeUpgradeData extends SavedData {
     }
 
     public static void applyKin(CreatureEntity c, TribeUpgrades.State s) {
-        modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, s.kinBonus());
-        modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, s.kinBonus());
+        double share = dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(s);
+        modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, share);
+        modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, share);
+        if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 
     private static void modifier(AttributeInstance a, ResourceLocation id, double share) {
         if (a == null) return;
         a.removeModifier(id);
-        if (share > 0) a.addTransientModifier(new AttributeModifier(id, share, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (share != 0) a.addTransientModifier(new AttributeModifier(id, share, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     /**

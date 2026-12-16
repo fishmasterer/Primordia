@@ -110,7 +110,7 @@ public final class RivalCamps {
             if (level == null || !r.placed()) continue;
             Vec3 camp = Vec3.atBottomCenterOf(campPos(r));
             boolean active = shown.containsKey(r.id());
-            boolean near = !r.won() && playerWithin(level, camp, active ? HIDE_RANGE : SHOW_RANGE) && level.isLoaded(campPos(r));
+            boolean near = (!r.won() || dev.primordia.core.tribe.RivalBonds.allyRoute(r)) && playerWithin(level, camp, active ? HIDE_RANGE : SHOW_RANGE) && level.isLoaded(campPos(r));
             if (!near) {
                 if (active) hide(server, r.id());
                 continue;
@@ -169,6 +169,7 @@ public final class RivalCamps {
             c.setHealth(c.getMaxHealth());
         }
         c.restrictTo(campPos(r), 16);
+        Alliances.dressCampMember(level.getServer(), r, c);
         ours.add(c.getUUID());
         if (!level.addFreshEntity(c)) {
             ours.remove(c.getUUID());
@@ -190,7 +191,7 @@ public final class RivalCamps {
 
     /** Guards turn on the rival's own tribe near the camp while it is hostile, and on anyone who struck them. */
     static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
-        boolean hostile = RivalRules.raids(Rivals.meter(server, r));
+        boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
         if (RivalTrials.bluffing(r.id())) return; // a bluff charge never turns into a fight
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.getOrDefault(r.id(), Set.of());
@@ -225,6 +226,11 @@ public final class RivalCamps {
         net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp
                 : killer instanceof CreatureEntity ce && ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : null;
         if (by != null && RivalSavedData.get(server).get(rival.get()).map(r -> !Rivals.mayConquer(by, r)).orElse(false)) return;
+        Optional<RivalTribe> rec = RivalSavedData.get(server).get(rival.get());
+        if (rec.isPresent() && rec.get().won()) { // an ally's own, killed by the tribe's side
+            if (by != null) Alliances.allyKilled(server, rec.get());
+            return;
+        }
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
         else Rivals.guardDefeated(server, rival.get());
     }

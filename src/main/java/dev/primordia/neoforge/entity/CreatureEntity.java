@@ -220,6 +220,12 @@ public class CreatureEntity extends TamableAnimal {
 
     /** The extra biome part an alpha carries ("" if none). */
     private String alphaPart = "";
+    /**
+     * Players this creature has already been impressed by (0.18). An Impress pays its DNA, standing and bond
+     * progress once per creature and player: with a full pack and no Nest room the creature stays wild, and
+     * impressing it again used to pay every time.
+     */
+    private final java.util.Set<java.util.UUID> impressedBy = new java.util.HashSet<>();
 
     public String alphaPart() { return alphaPart; }
 
@@ -249,6 +255,13 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /** Players who calmed this apex: it never turns on them and comes to their defence nearby. */
+    private final java.util.Set<java.util.UUID> guarding = new java.util.HashSet<>();
+
+    public java.util.Set<java.util.UUID> guarding() { return java.util.Collections.unmodifiableSet(guarding); }
+
+    public boolean guards(LivingEntity e) { return e instanceof Player p && guarding.contains(p.getUUID()); }
+
     /** A roaming giant (see progress.Giants): huge, territorial, never befriended. */
     public boolean isGiant() { return rank() == dev.primordia.core.progress.StageGoals.Rank.GIANT; }
 
@@ -274,6 +287,9 @@ public class CreatureEntity extends TamableAnimal {
             playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.7f);
             player.sendSystemMessage(Component.literal(getName().getString() + " is calmed and accepts you.").withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
+            dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
+            guarding.add(player.getUUID());
+            if (apexBar != null) apexBar.removePlayer(player);
             return;
         }
         if (isAlpha()) dev.primordia.neoforge.progress.Goals.alphaDealt(player, this);
@@ -294,6 +310,20 @@ public class CreatureEntity extends TamableAnimal {
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
         else player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
+    }
+
+    /** Records that this player impressed it. Returns false if they already had (then the Impress pays nothing). */
+    public boolean markImpressedBy(java.util.UUID player) {
+        return impressedBy.add(player);
+    }
+
+    public boolean wasImpressedBy(java.util.UUID player) {
+        return impressedBy.contains(player);
+    }
+
+    /** True if the player could take one more creature in now: room in the pack, or a Nest with room. */
+    public static boolean hasRoomFor(ServerPlayer player) {
+        return packSize(player) < packLimit(player) || Nests.hasRoom(player);
     }
 
     /** Pack size allowed by your evolution level, never above the server's cap. */
@@ -349,7 +379,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
-        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm()) return false;
+        if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (!isApex() && dominatedBy(p)) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
@@ -395,23 +425,32 @@ public class CreatureEntity extends TamableAnimal {
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
         dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
-        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
+        goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f) {
+            // A creature living at its Nest stays there (the Nest order).
+            @Override
+            public boolean canUse() { return order != Order.NEST && super.canUse(); }
+
+            @Override
+            public boolean canContinueToUse() { return order != Order.NEST && super.canContinueToUse(); }
+        });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));
+        targetSelector.addGoal(1, new ApexGuardGoal(this));
         targetSelector.addGoal(2, new OwnerHurtTargetGoal(this));
         targetSelector.addGoal(2, new DefendTeammateGoal(this));
         targetSelector.addGoal(3, new HurtByTargetGoal(this));
-        // Hunt order: go after hostile mobs nearby (not creepers, like a wolf).
+        // Hunt order: go after hostile mobs nearby (not creepers, like a wolf). The Nest order guards its Nest from them.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Monster.class, 10, true, false,
-                e -> isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)));
+                e -> (isTame() && order == Order.HUNT && !isDowned() && !(e instanceof Creeper)) || NestKeeping.guards(this, e)));
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksOnSight));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
+                e -> (!isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
+                        || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
 
     public boolean isWildHerbivore() {
@@ -565,6 +604,7 @@ public class CreatureEntity extends TamableAnimal {
         super.addAdditionalSaveData(tag);
         if (!genomeTag.isEmpty()) tag.put("Genome", genomeTag.copy());
         tag.putString("Order", order.id());
+        if (keptAt != null) tag.putLong("KeptAt", keptAt.asLong());
         work.save(tag, registryAccess());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
@@ -573,6 +613,16 @@ public class CreatureEntity extends TamableAnimal {
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
+        if (!impressedBy.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            tag.put("ImpressedBy", list);
+        }
+        if (!guarding.isEmpty()) {
+            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            for (java.util.UUID u : guarding) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
+            tag.put("ApexGuarding", list);
+        }
     }
 
     @Override
@@ -584,6 +634,12 @@ public class CreatureEntity extends TamableAnimal {
         setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
+        if (order == Order.NEST) {
+            if (tag.contains("KeptAt")) {
+                keptAt = BlockPos.of(tag.getLong("KeptAt"));
+                restrictTo(keptAt, NestKeeping.RADIUS);
+            } else order = Order.STAY;
+        }
         if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));
         work.load(tag, registryAccess());
         if (tag.getInt("DownedTicks") > 0) {
@@ -591,6 +647,10 @@ public class CreatureEntity extends TamableAnimal {
             entityData.set(DOWNED, true);
         }
         Bonds.load(this, tag, registryAccess());
+        impressedBy.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        guarding.clear();
+        for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -643,6 +703,8 @@ public class CreatureEntity extends TamableAnimal {
             }
             serverAbilityTick();
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
+            if (noRoomFor > 0) noRoomFor--;
+            if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
             if (canBeImpressed()) impress.tick(this);
             if (isApex() && !isTame() && isAlive()) {
@@ -663,7 +725,7 @@ public class CreatureEntity extends TamableAnimal {
         for (ServerPlayer p : java.util.List.copyOf(apexBar.getPlayers())) {
             if (!p.isAlive() || p.level() != level() || p.distanceToSqr(this) > r * r) apexBar.removePlayer(p);
         }
-        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r)) apexBar.addPlayer(p);
+        for (ServerPlayer p : ((net.minecraft.server.level.ServerLevel) level()).getPlayers(p -> p.distanceToSqr(this) <= r * r && !guards(p))) apexBar.addPlayer(p);
     }
 
     private int chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS, chargeLeft;
@@ -906,6 +968,19 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public void setOrder(Order o) {
+        if (order == Order.NEST && o != Order.NEST) {
+            NestKeeping.leave(this, keptAt);
+            keptAt = null;
+            clearRestriction();
+        }
+        if (o == Order.NEST) {
+            // Only NestKeeping.send gives a creature a Nest to live at; without one it simply stays.
+            if (keptAt != null) {
+                keepAt(keptAt);
+                return;
+            }
+            o = Order.STAY;
+        }
         order = o;
         boolean stay = o == Order.STAY;
         setOrderedToSit(stay);
@@ -915,6 +990,28 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
         }
         if (o != Order.HUNT && getTarget() instanceof Monster) setTarget(null);
+    }
+
+    /** The Nest this creature lives at (the Nest order), or null. */
+    @Nullable private BlockPos keptAt;
+
+    @Nullable public BlockPos keptAt() { return keptAt; }
+
+    /** Lives around the Nest at {@code nest}: roams within {@link NestKeeping#RADIUS} and guards it. See NestKeeping.send. */
+    void keepAt(BlockPos nest) {
+        order = Order.NEST;
+        keptAt = nest.immutable();
+        setOrderedToSit(false);
+        setInSittingPose(false);
+        getNavigation().stop();
+        setTarget(null);
+        restrictTo(keptAt, NestKeeping.RADIUS);
+    }
+
+    /** A creature living at its Nest doesn't teleport to its owner (see also the follow goal in registerGoals). */
+    @Override
+    public boolean shouldTryTeleportToOwner() {
+        return order != Order.NEST && super.shouldTryTeleportToOwner();
     }
 
     // ---- downed and revive (M4 co-op) --------------------------------------------------------------------
@@ -980,6 +1077,7 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         if (!level().isClientSide) {
+            if (order == Order.NEST) NestKeeping.leave(this, keptAt);
             work.dropCarried(this);
             Bonds.dropPouch(this);
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
@@ -1000,6 +1098,10 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
+        // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
+        if (!level().isClientSide && source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)
+                && teleportNear(blockPosition(), 0)) return false;
         // A dash dodges hits from mobs and players for a moment, as the player's Dash does.
         if (!level().isClientSide && source.getEntity() != null && moves.isDodging()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -1028,9 +1130,9 @@ public class CreatureEntity extends TamableAnimal {
         return groupOwner != null && isOwnedBy(player);
     }
 
-    /** True if this companion goes with its owner: tame, following or hunting, and not on a job or a group's. */
+    /** True if this companion goes with its owner: tame, following or hunting (not staying or living at a Nest), and not on a job or a group's. */
     public boolean travelsWithOwner() {
-        return isTame() && groupOwner == null && order != Order.STAY && work.job() == dev.primordia.core.work.Job.NONE;
+        return isTame() && groupOwner == null && order != Order.STAY && order.inPack() && work.job() == dev.primordia.core.work.Job.NONE;
     }
 
     /** How far from where its owner died a companion still hears them come back. */
@@ -1059,7 +1161,35 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         fallDistance = 0;
-        teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
+        BlockPos at = Unstick.landing(owner.serverLevel(), this, owner.blockPosition(), 0);
+        if (at == null) teleportTo(owner.serverLevel(), owner.getX(), owner.getY(), owner.getZ(), java.util.Set.of(), getYRot(), getXRot());
+        else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
+    }
+
+    /** Ticks to wait before looking for room again after a teleport found none (the follow goal asks every tick). */
+    private int noRoomFor;
+
+    /**
+     * Teleports next to {@code around}, landing only where the whole body fits on solid ground; stays put if there is
+     * no room. True if it moved. Every companion teleport goes through here so none lands inside a wall.
+     */
+    public boolean teleportNear(BlockPos around, int minDist) {
+        if (!(level() instanceof ServerLevel level) || noRoomFor > 0) return false;
+        BlockPos at = Unstick.landing(level, this, around, minDist);
+        if (at == null) {
+            noRoomFor = 10;
+            return false;
+        }
+        getNavigation().stop();
+        fallDistance = 0;
+        moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, getYRot(), getXRot());
+        return true;
+    }
+
+    /** Minecraft's follow-teleport, made safe for big bodies (see {@link Unstick#landing}). */
+    @Override
+    public void tryToTeleportToOwner() {
+        if (getOwner() != null) teleportNear(getOwner().blockPosition(), 2);
     }
 
     private void revive(Player by) {
@@ -1258,10 +1388,10 @@ public class CreatureEntity extends TamableAnimal {
         }
     }
 
-    /** How many of this player's own creatures are in the loaded world (species and settlement members don't count). */
+    /** How many of this player's own creatures are in the loaded world (species and settlement members, and creatures living at a Nest, don't count). */
     public static int packSize(ServerPlayer player) {
         return player.serverLevel().getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player)).size();
+                c -> c.isAlive() && c.groupOwner().isEmpty() && c.isOwnedBy(player) && c.order().inPack()).size();
     }
 
     /** Wild creatures get a design generated from the biome they spawn in. */

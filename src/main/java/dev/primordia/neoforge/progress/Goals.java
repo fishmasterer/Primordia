@@ -65,6 +65,8 @@ public final class Goals {
         EvolutionData d = Evolution.get(player);
         boolean first = !d.goals().alphaSpecies().contains(species);
         if (first) Evolution.set(player, d.withGoals(d.goals().withAlpha(species)));
+        StudyLadders.reach(player, species, alpha.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(alpha.getName().getString()),
+                dev.primordia.core.progress.StudyLadder.Rung.ALPHA);
         if (part.isEmpty()) return;
         if (first || alpha.getRandom().nextDouble() < StageGoals.ALPHA_REPEAT_SAMPLE_CHANCE) {
             alpha.spawnAtLocation(GeneticSampleItem.of(part));
@@ -88,6 +90,27 @@ public final class Goals {
         player.serverLevel().playSound(null, apex.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
         player.sendSystemMessage(Component.literal("You " + how + " the apex!").withStyle(ChatFormatting.GOLD));
         checkComplete(player);
+    }
+
+    /**
+     * The peaceful path's own reward, on top of {@link #apexDealt}: once per player, standing with every species of
+     * the apex's biome and with the apex's own line rises by {@link StageGoals#APEX_CALM_STANDING}, and the calm
+     * counts as {@link StageGoals#APEX_CALM_ACTS} friendly acts toward the Kindred style. The apex itself then
+     * guards the player (see {@code ApexGuardGoal}).
+     */
+    public static void apexCalmed(ServerPlayer player, CreatureEntity apex) {
+        if (!(apex.level() instanceof ServerLevel level) || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        EvolutionData d = Evolution.get(player);
+        if (d.goals().apexCalmed()) return;
+        Evolution.set(player, d.withGoals(d.goals().withApexCalmed()).addActs(StageGoals.APEX_CALM_ACTS, 0));
+        var biome = level.getBiome(apex.blockPosition());
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
+        java.util.Set<String> species = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) species.add(WildSpawns.designFor(level, biomeId, biome, i).id().toString());
+        species.add(dev.primordia.neoforge.social.Social.species(apex));
+        for (String s : species) dev.primordia.neoforge.faction.Relations.changeStanding(player, s, StageGoals.APEX_CALM_STANDING);
+        player.sendSystemMessage(Component.literal("Word spreads: every creature of these lands now trusts you more, and the apex will guard you here.")
+                .withStyle(ChatFormatting.GREEN));
     }
 
     /** Calming the apex needs Allied standing with a species of its biome. */

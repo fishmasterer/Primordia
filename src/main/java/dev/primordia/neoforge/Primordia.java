@@ -118,6 +118,9 @@ public final class Primordia {
     public static final DeferredItem<dev.primordia.neoforge.progress.JournalItem> JOURNAL_ITEM = ITEMS.registerItem("journal",
             dev.primordia.neoforge.progress.JournalItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
+    public static final DeferredItem<dev.primordia.neoforge.progress.GoalScentItem> GOAL_SCENT = ITEMS.registerItem("goal_scent",
+            dev.primordia.neoforge.progress.GoalScentItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
     public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
             BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
@@ -306,6 +309,7 @@ public final class Primordia {
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(BONE_WHISTLE.get());
             e.accept(JOURNAL_ITEM.get());
+            e.accept(GOAL_SCENT.get());
             e.accept(SPECIES_CARD.get());
             e.accept(KINSHIP_CHARM.get());
         }
@@ -395,6 +399,7 @@ public final class Primordia {
 
     /** Dev commands for M1: /primordia spawn <preset>, /primordia dna add <n>, /primordia parts. */
     private static void commands(RegisterCommandsEvent e) {
+        dev.primordia.neoforge.progress.DailyInstincts.registerCommand(e);
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("spawn").then(Commands.argument("preset", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(Presets.ALL.keySet(), b))
@@ -464,6 +469,18 @@ public final class Primordia {
                 }))
                 .then(Commands.literal("skip").then(Commands.literal("tribe").executes(c ->
                         dev.primordia.neoforge.stage.SkipToTribe.run(c.getSource().getPlayerOrException()))))
+                // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
+                .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var led = dev.primordia.neoforge.tribe.Tribes.ledBy(player);
+                    if (led.isEmpty()) {
+                        c.getSource().sendFailure(Component.literal("You lead no tribe"));
+                        return 0;
+                    }
+                    int n = dev.primordia.neoforge.tribe.Rivals.appearAll(player.server, led.get()).size();
+                    c.getSource().sendSuccess(() -> Component.literal(n + " rival tribes have settled"), false);
+                    return n;
+                })))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

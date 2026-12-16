@@ -31,7 +31,8 @@ public class DefendTeammateGoal extends TargetGoal {
 
     @Override
     public boolean canUse() {
-        if (!creature.isTame() || creature.isOrderedToSit() || creature.isDowned() || creature.order() == Order.STAY) return false;
+        if (!creature.isTame() || creature.isOrderedToSit() || creature.isDowned() || creature.order() == Order.STAY
+                || creature.order() == Order.NEST) return false;
         for (Player p : creature.level().getEntitiesOfClass(Player.class, creature.getBoundingBox().inflate(RANGE),
                 p -> p.isAlive() && !p.getUUID().equals(creature.getOwnerUUID()) && Teams.allied(creature, p))) {
             LivingEntity by = p.getLastHurtByMob();

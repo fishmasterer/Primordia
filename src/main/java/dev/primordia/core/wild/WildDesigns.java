@@ -30,8 +30,17 @@ public final class WildDesigns {
     /** Author id of wild designs. */
     public static final UUID WILD = new UUID(0, 0);
 
-    private static final String[] NAME_START = {"Mur", "Tak", "Os", "Vel", "Quor", "Bra", "Ny", "Fen", "Gor", "Lum", "Skr", "Ash"};
-    private static final String[] NAME_END = {"kin", "ra", "lop", "dax", "mel", "ith", "or", "uff", "ble", "ix", "a", "on"};
+    // Species names: a start, an end and, for some pairs, a middle syllable between two consonants ("Thalimrok").
+    // 40 x 40 pairs give 1,600 names, up from 144, so a world's species rarely share one.
+    private static final String[] NAME_START = {"Mur", "Tak", "Os", "Vel", "Quor", "Bra", "Ny", "Fen", "Gor", "Lum", "Skr", "Ash",
+            "Zir", "Hob", "Pell", "Kro", "Thal", "Wim", "Dru", "Ul", "Sev", "Jor", "Cal", "Rin", "Mok", "Tes", "Vor", "Ebb",
+            "Gla", "Pim", "Sho", "Yar", "Bel", "Nim", "Orr", "Fla", "Kel", "Dov", "Sna", "Hux"};
+    private static final String[] NAME_MIDDLE = {"a", "e", "i", "o", "u", "ar", "el", "im", "or", "un", "ab", "ith", "ow", "ur", "an", "ol"};
+    private static final String[] NAME_END = {"kin", "ra", "lop", "dax", "mel", "ith", "or", "uff", "ble", "ix", "a", "on",
+            "rok", "ling", "dor", "sa", "mox", "pid", "ster", "wen", "lux", "tor", "bo", "ny", "gar", "sel", "dun", "pa",
+            "zel", "ret", "vin", "lo", "mund", "rax", "tle", "fin", "goth", "ri", "nok", "sha"};
+    /** Chance that a name gets a middle syllable. */
+    private static final double NAME_MIDDLE_CHANCE = 0.35;
 
     /**
      * @param common parts every biome can use (starter parts)
@@ -182,7 +191,18 @@ public final class WildDesigns {
     }
 
     static String name(RandomGenerator rng) {
-        return NAME_START[rng.nextInt(NAME_START.length)] + NAME_END[rng.nextInt(NAME_END.length)];
+        String start = NAME_START[rng.nextInt(NAME_START.length)];
+        String end = NAME_END[rng.nextInt(NAME_END.length)];
+        // The middle is drawn from the end's draw so a name still takes exactly two draws, which keeps every
+        // species' body the same whatever its name.
+        int pick = Math.floorMod(start.hashCode() * 31 + end.hashCode(), 1000);
+        boolean consonants = !isVowel(start.charAt(start.length() - 1)) && !isVowel(end.charAt(0));
+        if (consonants && pick < NAME_MIDDLE_CHANCE * 1000) return start + NAME_MIDDLE[pick % NAME_MIDDLE.length] + end;
+        return start + end;
+    }
+
+    private static boolean isVowel(char c) {
+        return "aeiouy".indexOf(Character.toLowerCase(c)) >= 0;
     }
 
     private static final String[] PATTERNS = {"solid", "belly", "spots", "gradient"};

@@ -53,6 +53,12 @@ public final class StageGoals {
     /** Part samples the apex leaves the first time: parts you don't have yet. */
     public static final int APEX_SAMPLES = 2;
     public static final double APEX_BAR_RANGE = 40;
+    /** Standing gained with every species of the apex's biome (and the apex's own) when you calm it. */
+    public static final int APEX_CALM_STANDING = 30;
+    /** Friendly acts counted for calming the apex: a strong lean toward the Kindred play style. */
+    public static final int APEX_CALM_ACTS = 10;
+    /** How far a calmed apex comes to the defence of a player who calmed it. */
+    public static final double APEX_GUARD_RANGE = 24;
     /** From this level on, the next fossil you dig holds the lair map (until 0.17.2 it was a 20% roll per fossil). */
     public static final int LAIR_MAP_LEVEL = 3;
     /** The lair is built and its apex appears when you come this close. */

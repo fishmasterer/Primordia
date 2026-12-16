@@ -39,10 +39,13 @@ public final class SocialRules {
     public static final int SNUB_TICKS = 6000;
     /** Alphas are harder to impress. */
     public static final double ALPHA_GAIN = 0.75;
-    /** A befriend is worth this many kills of the same creature (it takes about that much longer). */
-    public static final int IMPRESS_DNA_MULTIPLIER = 4;
-    /** DNA the first time you befriend or defeat any member of a new species. */
-    public static final int NEW_SPECIES_DNA = 5;
+    /**
+     * A repeat impress pays this share of the creature's {@link DnaRewards#killBase} (0.18: pocket change, like
+     * kills; the first impress of a species pays its study-ladder rung).
+     */
+    public static final double IMPRESS_DNA_SHARE = 0.8;
+    /** DNA the first time you meet a new species: the study ladder's first rung. */
+    public static final int NEW_SPECIES_DNA = dev.primordia.core.progress.StudyLadder.Rung.MEET.dna;
     /** After this many impresses of one species in a day, its DNA halves. (Kills use DnaRewards' recent-kill falloff.) */
     public static final int DAILY_IMPRESS_LIMIT = 5;
 
@@ -87,7 +90,7 @@ public final class SocialRules {
 
     /** DNA for befriending or impressing a creature, by its max health; halves past the daily limit. */
     public static int impressDna(double maxHealth, int impressedTodayBefore) {
-        int dna = IMPRESS_DNA_MULTIPLIER * DnaRewards.kill(maxHealth, false, true);
+        int dna = (int) Math.max(1, Math.round(IMPRESS_DNA_SHARE * DnaRewards.killBase(maxHealth, false, true)));
         return impressedTodayBefore >= DAILY_IMPRESS_LIMIT ? dna / 2 : dna;
     }
 }

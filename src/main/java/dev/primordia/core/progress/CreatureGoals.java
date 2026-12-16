@@ -76,11 +76,11 @@ public final class CreatureGoals {
     /** Befriend this many of a species to ally it, or hunt this many to dominate it. */
     public static final int ALLY_AT = 3, DOMINATE_AT = 5;
     /** DNA for reaching either milestone (plus one of the species' parts you don't have). */
-    public static final int BOND_DNA = 150;
+    public static final int BOND_DNA = 30;
     /** Dominated species flee from you within this range, and their meat-eaters never attack you. */
     public static final float DOMINATED_FLEE = 12;
     /** An Allied species near you leaves you a gift at most once a day. */
-    public static final int GIFT_DNA = 20;
+    public static final int GIFT_DNA = 10;
     public static final double GIFT_RANGE = 12;
 
     /** The bond after a befriend or hunt; an existing bond never changes. */

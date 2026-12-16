@@ -86,6 +86,7 @@ public final class CoreTests {
         validatorCatchesProblems();
         sizeLimit();
         gaitSelection();
+        uprightBipeds();
         trotPairsAreDiagonal();
         waveGaitSeparatesSides();
         footCycleIsContinuousAndDoesNotSlide();
@@ -107,6 +108,7 @@ public final class CoreTests {
         unlockHintsReadWell();
         dnaRewardsAreBalanced();
         dnaPerHourMeetsTargets();
+        studyLadderAndInstincts();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -229,6 +231,34 @@ public final class CoreTests {
         return GaitPlanner.plan(GaitPlanner.extractLegs(g, PARTS));
     }
 
+    /** A biped can bend its spine all the way upright, and its hips stay on its legs while it does. */
+    static void uprightBipeds() {
+        List<PartPlacement> legs = List.of(place("primordia:leg_fast", 0.4, 90, 1, true));
+        Genome flat = new Genome(1, UUID.randomUUID(), "Flat", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(1, 0.3, 0)), 1.4, legs, Paint.DEFAULT, 1, 0);
+        // Tail level behind the hips, torso straight up from them.
+        Genome upright = new Genome(1, UUID.randomUUID(), "Upright", UUID.randomUUID(),
+                List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.35, 0.3, 0), new SpineSegment(0.45, 0.3, 120),
+                        new SpineSegment(1, 0.3, 120)), 1.1, legs, Paint.DEFAULT, 1, 0);
+        var flatRig = new CreatureRig(flat, PARTS);
+        var rig = new CreatureRig(upright, PARTS);
+        Vec3 chest = rig.spinePoint(0.6), head = rig.spinePoint(1);
+        double rise = head.y() - chest.y(), run = Math.abs(head.z() - chest.z());
+        check("full bend stands the torso upright (rise " + rise + ", run " + run + ")", rise > 0.4 && run < 0.05 * rise);
+        check("upright hips stay at standing height", Math.abs(rig.spinePoint(0.4).y() - rig.bodyHeight()) < 0.02);
+        check("straight spine keeps its old place", Math.abs(flatRig.spinePoint(0).z() + 0.7) < 1e-6
+                && Math.abs(flatRig.spinePoint(0.4).y() - flatRig.bodyHeight()) < 1e-6);
+        var pose = rig.pose(0.0, CreatureRig.FLAT);
+        check("upright feet reach the ground", pose.legs().stream().allMatch(l -> l.foot().y() < 0.05));
+        var fit = dev.primordia.core.anim.BodyFit.of(upright, PARTS);
+        var flatFit = dev.primordia.core.anim.BodyFit.of(flat, PARTS);
+        check("upright body stands taller than flat (" + fit.height() + " vs " + flatFit.height() + ")",
+                fit.height() > flatFit.height() + 0.4);
+        check("gentle bends stay gentle", Math.abs(CreatureRig.spineRise(flat)[1]) < 1e-9);
+        List<Violation> uv = GenomeValidator.validate(null, upright, PARTS, new PlayerContext(ALL_UNLOCKED, 10_000));
+        check("upright body passes the size check " + uv, uv.stream().noneMatch(v -> v.code().equals("too_big") || v.code().equals("bad_spine")));
+    }
+
     static void gaitSelection() {
         check("no legs -> crawl", planFor(genome(List.of(place("primordia:mouth_crusher", 1, 0, 1, false)))).gait() == Gait.CRAWL);
         check("one leg -> hop", planFor(genome(List.of(place("primordia:leg_stout", 0.5, 180, 1, false)))).gait() == Gait.HOP);
@@ -323,10 +353,10 @@ public final class CoreTests {
     // ---- rig ---------------------------------------------------------------------------------------------
 
     static void rigPlantsFeetAndKeepsBones() {
-        dev.primordia.core.anim.CreatureRig rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
         boolean feetOk = true, bonesOk = true, kneesUp = true;
         for (int i = 0; i < 50; i++) {
-            var pose = rig.pose(i / 50.0, dev.primordia.core.anim.CreatureRig.FLAT);
+            var pose = rig.pose(i / 50.0, CreatureRig.FLAT);
             check("pose has 4 legs", pose.legs().size() == 4);
             for (var leg : pose.legs()) {
                 double bone = 0.55 * leg.leg().reach();
@@ -340,7 +370,7 @@ public final class CoreTests {
         check("planted feet on the ground, swinging feet above it", feetOk);
         check("rig keeps bone lengths through the cycle", bonesOk);
         check("knees sit above feet", kneesUp);
-        var p = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        var p = rig.pose(0, CreatureRig.FLAT);
         check("head is in front of tail", p.spine().get(8).z() > p.spine().get(0).z());
         near("spine roughly keeps its length", p.spine().get(8).distanceTo(p.spine().get(0)), 1.6, 0.05);
     }
@@ -844,17 +874,20 @@ public final class CoreTests {
 
     static void dnaRewardsAreBalanced() {
         int zombie = dev.primordia.core.progress.DnaRewards.kill(20, true, true);
-        int cow = dev.primordia.core.progress.DnaRewards.kill(10, false, true);
-        int warden = dev.primordia.core.progress.DnaRewards.kill(500, true, true);
-        int zombieByPlayer = dev.primordia.core.progress.DnaRewards.kill(20, true, false);
-        check("zombie kill is worth a few DNA (" + zombie + ")", zombie >= 4 && zombie <= 10);
-        check("hostiles are worth more than animals", zombie > cow);
-        check("big kills are capped at 40", warden == 40);
-        check("your own kill pays half of your creature's", zombieByPlayer < zombie && zombieByPlayer >= 1);
+        int zombieBase = dev.primordia.core.progress.DnaRewards.killBase(20, true, true);
+        int cowBase = dev.primordia.core.progress.DnaRewards.killBase(10, false, true);
+        int wardenBase = dev.primordia.core.progress.DnaRewards.killBase(500, true, true);
+        int zombieByPlayerBase = dev.primordia.core.progress.DnaRewards.killBase(20, true, false);
+        // 0.18: kills are pocket change; the study ladder's firsts carry the stage.
+        check("a zombie kill is pocket change (" + zombie + ")", zombie >= 1 && zombie <= 2);
+        check("a creature's worth: hostiles above animals", zombieBase > cowBase);
+        check("a creature's worth is capped at 40", wardenBase == 40);
+        check("no kill pays more than the cap", dev.primordia.core.progress.DnaRewards.kill(500, true, true) <= dev.primordia.core.progress.DnaRewards.KILL_CAP);
+        check("your own kill counts half of your creature's", zombieByPlayerBase < zombieBase && zombieByPlayerBase >= 1);
         check("a tiny mob still pays 1", dev.primordia.core.progress.DnaRewards.kill(1, false, false) == 1);
-        check("first meal pays half its nutrition", dev.primordia.core.progress.DnaRewards.food(8, 0) == 4
-                && dev.primordia.core.progress.DnaRewards.food(3, 0) == 2);
-        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 2
+        check("a meal pays a fifth of its nutrition, rounded up", dev.primordia.core.progress.DnaRewards.food(8, 0) == 2
+                && dev.primordia.core.progress.DnaRewards.food(3, 0) == 1);
+        check("repeat meals pay less", dev.primordia.core.progress.DnaRewards.food(8, 1) == 1
                 && dev.primordia.core.progress.DnaRewards.food(8, 7) == 0);
         check("the first few kills of a kind pay in full",
                 dev.primordia.core.progress.DnaRewards.kill(20, true, true, 3) == zombie);
@@ -902,7 +935,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all parts together cost about 2,000 DNA (" + total + ")", total >= 1900 && total <= 2250); // 0.15.0: spitter, padded legs and ears added
+        check("all parts together cost about 2,550 DNA (" + total + ")", total >= 2400 && total <= 2700); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -917,9 +950,10 @@ public final class CoreTests {
         System.out.printf("  levels reached at hours: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", reach[1], reach[2], reach[3], reach[4]);
         check("level 2 near 45 min, 3 near 2 h, 4 near 4.5 h, 5 near 8 h (each within half an hour)",
                 Math.abs(reach[1] - 0.75) <= 0.5 && Math.abs(reach[2] - 2) <= 0.5 && Math.abs(reach[3] - 4.5) <= 0.5 && Math.abs(reach[4] - 8) <= 0.5);
-        // 0.12.0: no hour above the 700 ceiling (migrations used to spike hours 2, 3 and 5), none below 400 in 12 hours.
+        // 0.12.0: no hour above the ceiling (migrations used to spike hours 2, 3 and 5), none below 400 in 12 hours.
+        // 0.18 counts the Daily Instincts in the model, so the ceiling is 750 (700 without them).
         int hi = now.stream().mapToInt(DnaPerHourSim.Hour::total).max().orElse(0), lo = now.stream().mapToInt(DnaPerHourSim.Hour::total).min().orElse(0);
-        check("every hour of 12 earns 400-700 DNA (" + lo + " to " + hi + ")", lo >= 400 && hi <= 700);
+        check("every hour of 12 earns 400-750 DNA (" + lo + " to " + hi + ")", lo >= 400 && hi <= 750);
         // 0.17 growth steps: level 4, the three steps and level 5 each come within about an hour of the last.
         int[] marks = {dev.primordia.core.progress.DnaRewards.LEVEL_DNA[3], dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[0],
                 dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[1], dev.primordia.core.progress.DnaRewards.GROWTH_STEP_DNA[2],
@@ -940,26 +974,85 @@ public final class CoreTests {
                 byHour[4] > 0 && byHour[5] > 0 && byHour[6] > 0 && byHour[7] > 0);
         check("level 5 takes 6 to 10 hours (" + String.format("%.1f", reach[4]) + ")", reach[4] >= 6 && reach[4] <= 10);
         check("level 2 takes 30 to 60 minutes (" + String.format("%.2f", reach[1]) + ")", reach[1] >= 0.5 && reach[1] <= 1.0);
-        // 0.14.0 loop bonuses, worst case: every Daily Instinct done every day (with 6+ bonded species doubling
-        // them), and night pay on hunting and impressing (taken as 60% of an hour's DNA, night half the time).
+        // 0.18: the Daily Instincts are real income and the model counts two a day. Worst case: all three every
+        // day, and night pay on hunting and impressing (taken as 60% of an hour's DNA, night half the time).
         double[] fast = new double[dev.primordia.core.progress.DnaRewards.LEVEL_DNA.length];
         double fastSum = 0;
-        int fastHi = 0;
         for (int h = 0; h < now.size(); h++) {
             int base = now.get(h).total();
-            int extra = dev.primordia.core.progress.Instincts.maxDnaPerHour(6)
+            int hour = base + 3 * dev.primordia.core.progress.Instincts.INSTINCT_DNA
                     + (int) (base * 0.6 * 0.5 * (dev.primordia.core.progress.Instincts.NIGHT_DNA - 1));
-            int hour = base + extra;
-            fastHi = Math.max(fastHi, hour);
-            check("loop bonuses add at most 20% to hour " + (h + 1) + " (+" + extra + " on " + base + ")", extra <= base * 0.2);
             double before = fastSum;
             fastSum += hour;
             for (int l = 1; l < fast.length; l++)
                 if (fast[l] == 0 && fastSum >= dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l]) fast[l] = h + (dev.primordia.core.progress.DnaRewards.LEVEL_DNA[l] - before) / hour;
         }
-        System.out.printf("  with every loop bonus: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", fast[1], fast[2], fast[3], fast[4]);
-        check("with every loop bonus, level 5 still takes 6+ hours (" + String.format("%.1f", fast[4]) + ")", fast[4] >= 6);
-        check("with every loop bonus, level 2 still takes 30+ minutes (" + String.format("%.2f", fast[1]) + ")", fast[1] >= 0.5);
+        System.out.printf("  with every instinct done: 2=%.1f 3=%.1f 4=%.1f 5=%.1f%n", fast[1], fast[2], fast[3], fast[4]);
+        check("with every instinct done, level 5 still takes 6+ hours (" + String.format("%.1f", fast[4]) + ")", fast[4] >= 6);
+        check("with every instinct done, level 2 still takes 30+ minutes (" + String.format("%.2f", fast[1]) + ")", fast[1] >= 0.5);
+        // 0.18 routes: the pacifist route reached level 5 in about 3 hours in a 0.17.5 playtest (the model agrees:
+        // 150 DNA bonds from three quick impresses each). Focused routes may beat the typical mix, but not by half,
+        // and neither route may outrun the other by more than an hour.
+        double pacifist = DnaPerHourSim.levelHours(DnaPerHourSim.NOW, DnaPerHourSim.PACIFIST, 14)[4];
+        double hunter = DnaPerHourSim.levelHours(DnaPerHourSim.NOW, DnaPerHourSim.HUNTER, 14)[4];
+        double oldPacifist = DnaPerHourSim.levelHours(DnaPerHourSim.BEFORE, DnaPerHourSim.PACIFIST, 14)[4];
+        System.out.printf("  level 5: pacifist %.1f h (was %.1f), hunter %.1f h%n", pacifist, oldPacifist, hunter);
+        check("the model reproduces the 0.17.5 pacifist playtest (level 5 in 2 to 4 hours, " + String.format("%.1f", oldPacifist) + ")",
+                oldPacifist >= 2 && oldPacifist <= 4);
+        check("a focused pacifist takes 5+ hours to level 5 (" + String.format("%.1f", pacifist) + ")", pacifist >= 5);
+        check("a focused hunter takes 5+ hours to level 5 (" + String.format("%.1f", hunter) + ")", hunter >= 5);
+        check("pacifist and hunter routes reach level 5 within an hour of each other", Math.abs(pacifist - hunter) <= 1);
+        // A farm or a grind (kills and meals only, no study and no instincts) is far slower than varied play.
+        int grind = DnaPerHourSim.grindShare(DnaPerHourSim.NOW);
+        check("kills, meals and repeat impresses are under a quarter of the DNA (" + grind + "%)", grind < 25);
+    }
+
+    /** 0.18: the study ladder pays each first once, and Daily Instincts reroll and run in the Tribe stage. */
+    static void studyLadderAndInstincts() {
+        int m = 0;
+        int meet = dev.primordia.core.progress.StudyLadder.pay(m, dev.primordia.core.progress.StudyLadder.Rung.MEET);
+        m |= dev.primordia.core.progress.StudyLadder.Rung.MEET.bit();
+        check("meeting pays its rung once", meet == dev.primordia.core.progress.StudyLadder.Rung.MEET.dna
+                && dev.primordia.core.progress.StudyLadder.pay(m, dev.primordia.core.progress.StudyLadder.Rung.MEET) == 0);
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values())
+            if (r != dev.primordia.core.progress.StudyLadder.Rung.ALPHA && r != dev.primordia.core.progress.StudyLadder.Rung.MEET) m |= r.bit();
+        check("the last rung adds the whole-ladder bonus", dev.primordia.core.progress.StudyLadder.pay(m, dev.primordia.core.progress.StudyLadder.Rung.ALPHA)
+                == dev.primordia.core.progress.StudyLadder.Rung.ALPHA.dna + dev.primordia.core.progress.StudyLadder.COMPLETE_DNA);
+        boolean rungsInRange = true;
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values())
+            if (r != dev.primordia.core.progress.StudyLadder.Rung.MEET && r != dev.primordia.core.progress.StudyLadder.Rung.BOND) rungsInRange &= r.dna >= 20 && r.dna <= 40;
+        check("study rungs pay 20 to 40 DNA", rungsInRange);
+        check("a first impress pays at least five repeat impresses",
+                dev.primordia.core.progress.StudyLadder.Rung.IMPRESS.dna >= 5 * dev.primordia.core.social.SocialRules.impressDna(20, 0));
+        check("a first defeat pays more than ten kills", dev.primordia.core.progress.StudyLadder.Rung.DEFEAT.dna > 10 * dev.primordia.core.progress.DnaRewards.kill(20, false, true));
+        // Saves from before the ladder: what they had reached counts as paid.
+        var old = new dev.primordia.core.journal.SpeciesRecord("Grazer", 3, 2, 0, "ALLIED");
+        check("an old record's reached rungs count as studied", old.studied(dev.primordia.core.progress.StudyLadder.Rung.MEET)
+                && old.studied(dev.primordia.core.progress.StudyLadder.Rung.IMPRESS) && old.studied(dev.primordia.core.progress.StudyLadder.Rung.BOND)
+                && !old.studied(dev.primordia.core.progress.StudyLadder.Rung.DEFEAT) && !old.studied(dev.primordia.core.progress.StudyLadder.Rung.ALPHA));
+        var j = dev.primordia.core.journal.Journal.EMPTY.meet("g", "Grazer", 1);
+        check("a species just met has no rung yet", !j.species().get("g").studied(dev.primordia.core.progress.StudyLadder.Rung.MEET));
+        var j2 = j.study("g", dev.primordia.core.progress.StudyLadder.Rung.MEET);
+        check("study marks a rung, and again changes nothing", j2.species().get("g").studied(dev.primordia.core.progress.StudyLadder.Rung.MEET)
+                && j2.study("g", dev.primordia.core.progress.StudyLadder.Rung.MEET) == j2 && j.study("x", dev.primordia.core.progress.StudyLadder.Rung.MEET) == j);
+        check("befriending keeps the study rungs", j2.befriend("g", "Grazer", 2).species().get("g").studied(dev.primordia.core.progress.StudyLadder.Rung.MEET));
+
+        // Instincts
+        boolean creatureOnly = true, tribeHasTask = true, chiefOnly = true;
+        for (long day = 0; day < 60; day++) {
+            for (var k : dev.primordia.core.progress.Instincts.pick(day, 42, 5, dev.primordia.core.progress.Diet.OMNIVORE)) creatureOnly &= !k.tribe;
+            var t = dev.primordia.core.progress.Instincts.pickTribe(day, 42, dev.primordia.core.progress.Diet.HERBIVORE, false);
+            tribeHasTask &= t.stream().anyMatch(k -> k.tribe) && t.size() == dev.primordia.core.progress.Instincts.PER_DAY
+                    && t.stream().distinct().count() == t.size() && !t.contains(dev.primordia.core.progress.Instincts.Kind.HUNT);
+            chiefOnly &= !t.contains(dev.primordia.core.progress.Instincts.Kind.STAKE_HUT) && !t.contains(dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
+        }
+        check("creature instincts never offer tribe tasks", creatureOnly);
+        check("tribe instincts: three different, at least one tribe task, no hunting for plant-eaters", tribeHasTask);
+        check("only a chief is asked to stake huts or gift rivals", chiefOnly);
+        var today = dev.primordia.core.progress.Instincts.pick(7, 42, 3, dev.primordia.core.progress.Diet.OMNIVORE);
+        var swap = dev.primordia.core.progress.Instincts.reroll(today, today.get(0), 7, 42, 3, dev.primordia.core.progress.Diet.OMNIVORE, false, false);
+        check("a reroll gives a kind not already on today's list", swap != null && !today.contains(swap) && !swap.tribe);
+        check("an instinct pays real DNA (20+)", dev.primordia.core.progress.Instincts.INSTINCT_DNA >= 20);
     }
 
     static int jsonInt(String json, String key) {
@@ -1028,7 +1121,7 @@ public final class CoreTests {
             for (String biome : List.of("minecraft:plains", "minecraft:forest", "minecraft:badlands")) {
                 Set<Integer> plans = new java.util.HashSet<>();
                 Set<List<SpineSegment>> bodies = new java.util.HashSet<>();
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i < 4; i++) {
                     int plan = dev.primordia.core.wild.BodyPlan.forSpecies(world, biome, i);
                     plans.add(plan);
                     // Neighbouring seeds, as WildSpawns uses: they used to give every species one body length.
@@ -1037,12 +1130,12 @@ public final class CoreTests {
                     bodies.add(s.segments());
                     allPlansValid &= dev.primordia.core.wild.WildDesigns.valid(s, lookup);
                 }
-                plansDiffer &= plans.size() == 3;
-                shapesDiffer &= bodies.size() == 3;
+                plansDiffer &= plans.size() == 4;
+                shapesDiffer &= bodies.size() == 4;
             }
         }
-        check("a biome's three species each get a different body plan", plansDiffer);
-        check("a biome's three species have different body shapes", shapesDiffer);
+        check("a biome's four species each get a different body plan", plansDiffer);
+        check("a biome's four species have different body shapes", shapesDiffer);
         check("every body plan gives valid creatures", allPlansValid);
         // Climate coats (Minecraft 1.21.5 warm/cold variants, Don't Starve's winter Koalefant).
         PartDefinition furPart = new PartDefinition("primordia:body_fur", PartSlot.BODY, 8, 60, new Stats(6, 0, 0, 0, 0, 0), Set.of(), 0.2);
@@ -1146,9 +1239,13 @@ public final class CoreTests {
 
     static void companionRules() {
         var O = dev.primordia.core.companion.Order.class;
-        check("orders cycle follow, stay, hunt", dev.primordia.core.companion.Order.FOLLOW.next() == dev.primordia.core.companion.Order.STAY
+        check("orders cycle follow, stay, hunt, nest", dev.primordia.core.companion.Order.FOLLOW.next() == dev.primordia.core.companion.Order.STAY
                 && dev.primordia.core.companion.Order.STAY.next() == dev.primordia.core.companion.Order.HUNT
-                && dev.primordia.core.companion.Order.HUNT.next() == dev.primordia.core.companion.Order.FOLLOW && O != null);
+                && dev.primordia.core.companion.Order.HUNT.next() == dev.primordia.core.companion.Order.NEST
+                && dev.primordia.core.companion.Order.NEST.next() == dev.primordia.core.companion.Order.FOLLOW && O != null);
+        check("a whole group never gets sent to the Nest", dev.primordia.core.companion.Order.HUNT.groupNext() == dev.primordia.core.companion.Order.FOLLOW
+                && dev.primordia.core.companion.Order.NEST.groupNext() == dev.primordia.core.companion.Order.FOLLOW
+                && !dev.primordia.core.companion.Order.NEST.inPack() && dev.primordia.core.companion.Order.STAY.inPack());
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("no allies, no pack bonus", dev.primordia.core.companion.CompanionRules.packMultiplier(0) == 1.0);
         check("one ally adds 20%", Math.abs(dev.primordia.core.companion.CompanionRules.packMultiplier(1) - 1.2) < 1e-9);
@@ -1188,7 +1285,7 @@ public final class CoreTests {
     }
 
     static void animatorMatchesOldBehaviour() {
-        var rig = new dev.primordia.core.anim.CreatureRig(gravelback(), PARTS);
+        var rig = new CreatureRig(gravelback(), PARTS);
         var a = new dev.primordia.core.anim.RigAnimator();
         for (int i = 0; i < 40; i++) a.tick(rig.plan(), 0.1, 0, 0, true, 0);
         var m = a.motion(1f);
@@ -1436,12 +1533,16 @@ public final class CoreTests {
                 && dev.primordia.core.progress.DnaRewards.packSlots(4) == 4 && dev.primordia.core.progress.DnaRewards.packSlots(5) == 5);
         check("the sixth impress of a species in a day pays half",
                 dev.primordia.core.social.SocialRules.impressDna(20, 5) * 2 <= dev.primordia.core.social.SocialRules.impressDna(20, 0));
-        // Route parity, with the spec's assumptions: a kill every 40 s, an impress every 100 s. A kill also
-        // drops a sample 30% of the time, usually a duplicate worth DUPLICATE_SAMPLE (0.12.0).
-        double hunt = (dev.primordia.core.progress.DnaRewards.kill(20, false, true)
-                + 0.3 * dev.primordia.core.progress.DnaRewards.DUPLICATE_SAMPLE) * 3600.0 / 40;
-        double impress = dev.primordia.core.social.SocialRules.impressDna(20, 0) * 3600.0 / 100;
-        check("impressing and hunting pay within 0.8 to 1.25 of each other (" + (impress / hunt) + ")", impress / hunt >= 0.8 && impress / hunt <= 1.25);
+        // Route parity (0.18): what bonding one species pays, per minute, by each route. Allied takes three
+        // impresses (about 3 minutes each), Dominated five kills (about 2 minutes each, 30% dropping a sample).
+        // Both pay the Meet rung, their first-time rung, the bond and the repeats.
+        int ally = dev.primordia.core.progress.StudyLadder.Rung.IMPRESS.dna + dev.primordia.core.progress.CreatureGoals.BOND_DNA
+                + dev.primordia.core.progress.CreatureGoals.ALLY_AT * dev.primordia.core.social.SocialRules.impressDna(20, 0);
+        double dominate = dev.primordia.core.progress.StudyLadder.Rung.DEFEAT.dna + dev.primordia.core.progress.CreatureGoals.BOND_DNA
+                + dev.primordia.core.progress.CreatureGoals.DOMINATE_AT * (dev.primordia.core.progress.DnaRewards.kill(20, false, true)
+                + 0.3 * dev.primordia.core.progress.DnaRewards.DUPLICATE_SAMPLE);
+        double ratio = (ally / (3.0 * dev.primordia.core.progress.CreatureGoals.ALLY_AT)) / (dominate / (2.0 * dev.primordia.core.progress.CreatureGoals.DOMINATE_AT));
+        check("allying and dominating a species pay within 0.8 to 1.25 a minute of each other (" + ratio + ")", ratio >= 0.8 && ratio <= 1.25);
     }
 
     // ---- 0.12 editor overhaul: picking, surface drags, symmetry, undo, test pen ------------------------------
@@ -1534,8 +1635,8 @@ public final class CoreTests {
     static void editorManipulation() {
         var G = dev.primordia.core.genome.EditorGeometry.class;
         Genome g = gravelback();
-        var rig = new dev.primordia.core.anim.CreatureRig(g, PARTS);
-        var pose = rig.pose(0, dev.primordia.core.anim.CreatureRig.FLAT);
+        var rig = new CreatureRig(g, PARTS);
+        var pose = rig.pose(0, CreatureRig.FLAT);
         var boxes = dev.primordia.core.anim.BodyMesher.build(g, PARTS, rig, pose);
         int body = pose.spine().size() - 1;
         // A ray straight down onto the middle of the back hits the body (or the spikes standing on it).

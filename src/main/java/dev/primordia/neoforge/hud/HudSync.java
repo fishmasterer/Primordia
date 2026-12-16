@@ -42,7 +42,7 @@ public final class HudSync {
 
     public static HudStatePayload build(ServerPlayer p) {
         List<CreatureEntity> pack = new ArrayList<>(p.serverLevel().getEntities(EntityTypeTest.forClass(CreatureEntity.class),
-                c -> c.isAlive() && c.isTame() && c.isOwnedBy(p)));
+                c -> c.isAlive() && c.isTame() && c.isOwnedBy(p) && c.order().inPack())); // Nest residents aren't in the party bar
         pack.sort(Comparator.comparingInt(CreatureEntity::getId)); // stable rows: they don't jump as creatures move
         List<HudStatePayload.Member> members = new ArrayList<>();
         for (CreatureEntity c : pack) {

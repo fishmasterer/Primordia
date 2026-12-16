@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/detail_sail",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 9,
+ "cost": 60,
+ "reach": 0.4,
+ "stats": {
+  "defence": 1,
+  "perception": 1
+ },
+ "abilities": [
+  "primordia:intimidate"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "c:is_desert"
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 3
+ }
+}

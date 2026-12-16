@@ -36,7 +36,10 @@ public class CallHornItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp) call(sp);
+        if (player instanceof ServerPlayer sp) {
+            call(sp);
+            dev.primordia.neoforge.tribe.Alliances.horn(sp); // at an allied rival's Totem: ask for a war party
+        }
         player.getCooldowns().addCooldown(this, COOLDOWN);
         return InteractionResultHolder.consume(stack);
     }
@@ -62,7 +65,8 @@ public class CallHornItem extends Item {
         }
         int answered = 0;
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(PACK_RANGE),
-                c -> c.isAlive() && c.isTame() && !c.isDowned() && c.groupOwner().isEmpty() && Teams.allied(c, p))) {
+                c -> c.isAlive() && c.isTame() && !c.isDowned() && c.groupOwner().isEmpty() && Teams.allied(c, p)
+                        && c.order().inPack())) { // creatures living at a Nest keep guarding it
             if (c.isOwnedBy(p)) c.setOrder(Order.FOLLOW);
             c.getNavigation().moveTo(p, 1.3);
             answered++;

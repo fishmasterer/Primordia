@@ -74,6 +74,14 @@ public final class NestGameTests {
         helper.assertTrue(hasScent, "The player carries a Migration Scent");
         Migrations.check(p);
         helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "The same level doesn't give a second scent");
+        // 0.17.5: a lost scent (say, dropped on death) comes back while the migration is on, and doesn't glow.
+        p.getInventory().clearContent();
+        Migrations.check(p);
+        net.minecraft.world.item.ItemStack back = net.minecraft.world.item.ItemStack.EMPTY;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (Migrations.isScent(p.getInventory().getItem(i))) back = p.getInventory().getItem(i);
+        helper.assertTrue(!back.isEmpty() && !back.hasFoil(), "A lost scent comes back, without a glint");
+        helper.assertTrue(back.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getX() == np.siteX(), "Still leads to the same site");
+        helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "Restoring doesn't restart the migration");
         // Saves and loads.
         var tag = NestProgress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, np).getOrThrow();
         helper.assertTrue(NestProgress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().equals(np), "Progress round-trips");
@@ -157,6 +165,104 @@ public final class NestGameTests {
         Raids.tickAll(p.server);
         helper.assertTrue(r3.outcome == Raids.Outcome.CALLED_OFF, "With the owner away the raid stops: " + r3.outcome);
         helper.assertTrue(r3.raiders.stream().allMatch(CreatureEntity::isRemoved), "Raiders gone");
+        helper.succeed();
+    }
+
+    // ---- the Nest order: allies that live at the Nest --------------------------------------------------------
+
+    private static void whistle(CreatureEntity c, ServerPlayer p, int times) {
+        for (int i = 0; i < times; i++) dev.primordia.neoforge.progress.BoneWhistleItem.whistleAt(p, c);
+    }
+
+    /** Whistling at one creature cycles follow, stay, hunt, Nest: at the Nest it roams there and frees its pack slot. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void anAllyCanLiveAtTheNest(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        helper.assertTrue(CreatureEntity.packSize(p) == 1, "In the pack at first");
+        whistle(c, p, 3);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Fourth order is the Nest: " + c.order());
+        helper.assertTrue(nest.getBlockPos().equals(c.keptAt()) && nest.hasResident(c.getUUID()), "Lives at the home Nest");
+        helper.assertTrue(c.hasRestriction() && c.getRestrictCenter().equals(nest.getBlockPos())
+                && c.getRestrictRadius() == dev.primordia.neoforge.entity.NestKeeping.RADIUS, "Roams around the Nest");
+        helper.assertTrue(CreatureEntity.packSize(p) == 0 && !c.travelsWithOwner(),
+                "Frees its pack slot and doesn't follow");
+        helper.assertFalse(c.isOrderedToSit(), "Not sitting: it wanders");
+        whistle(c, p, 1);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.FOLLOW && c.keptAt() == null && !c.hasRestriction()
+                && nest.residentCount() == 0 && CreatureEntity.packSize(p) == 1, "Whistled again: back in the pack");
+        helper.succeed();
+    }
+
+    /** A resident only rejoins a pack with room; without a Nest the cycle skips the Nest order. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestResidentsNeedRoom(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        CreatureEntity homeless = packMember(helper, p);
+        whistle(homeless, p, 3);
+        helper.assertTrue(homeless.order() == dev.primordia.core.companion.Order.FOLLOW, "No Nest: back to follow, " + homeless.order());
+        nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Sent home");
+        while (CreatureEntity.packSize(p) < CreatureEntity.packLimit(p)) packMember(helper, p);
+        whistle(c, p, 1);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.NEST, "Full pack: it stays at the Nest");
+        helper.succeed();
+    }
+
+    /** A resident keeps its Nest through a save, guards it, and waits where it is if the Nest is broken. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void nestResidentsGuardAndRemember(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        BlockPos at = nest.getBlockPos();
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        CompoundTag tag = new CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = Primordia.CREATURE.get().create(helper.getLevel());
+        copy.load(tag);
+        helper.assertTrue(copy.order() == dev.primordia.core.companion.Order.NEST && at.equals(copy.keptAt())
+                && copy.hasRestriction(), "Saved and loaded: still lives at the Nest");
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(5, 1, 5));
+        zombie.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.entity.NestKeeping.guards(c, zombie), "Guards against a monster at the Nest");
+        zombie.moveTo(Vec3.atCenterOf(at).add(40, 0, 0));
+        helper.assertFalse(dev.primordia.neoforge.entity.NestKeeping.guards(c, zombie), "Ignores one far from the Nest");
+        zombie.discard();
+        helper.setBlock(new BlockPos(3, 1, 2), Blocks.AIR);
+        dev.primordia.neoforge.entity.NestKeeping.check(c);
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.keptAt() == null, "Nest gone: it stays put");
+        helper.succeed();
+    }
+
+    /** The journal lists every Nest you own, home first, with who lives there; a broken Nest drops off the list. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void journalListsAllYourNests(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        helper.setBlock(new BlockPos(1, 1, 5), Primordia.NEST.get());
+        NestBlockEntity old = (NestBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 5));
+        old.claim(p);
+        NestBlockEntity home = nest(helper, p);
+        CreatureEntity c = packMember(helper, p);
+        whistle(c, p, 3);
+        var rows = dev.primordia.neoforge.nest.NestLedger.rows(p).stream()
+                .filter(r -> Math.abs(r.x() - home.getBlockPos().getX()) < 8 && Math.abs(r.z() - home.getBlockPos().getZ()) < 8).toList();
+        helper.assertTrue(rows.size() == 2, "Both Nests listed: " + rows);
+        helper.assertTrue(rows.get(0).home() && rows.get(0).x() == home.getBlockPos().getX() && rows.get(0).z() == home.getBlockPos().getZ(),
+                "Home Nest first: " + rows);
+        helper.assertTrue(rows.get(0).residents().equals(java.util.List.of(c.getName().getString())), "Shows who lives there: " + rows.get(0));
+        var snap = dev.primordia.neoforge.data.Journals.snapshot(p);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
+        var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
+        helper.assertTrue(back.nests().equals(snap.nests()) && !snap.nests().isEmpty(), "Nest rows reach the client");
+        helper.setBlock(new BlockPos(1, 1, 5), Blocks.AIR);
+        long left = dev.primordia.neoforge.nest.NestLedger.rows(p).stream()
+                .filter(r -> Math.abs(r.x() - home.getBlockPos().getX()) < 8 && Math.abs(r.z() - home.getBlockPos().getZ()) < 8).count();
+        helper.assertTrue(left == 1, "Broken Nest is forgotten");
         helper.succeed();
     }
 }

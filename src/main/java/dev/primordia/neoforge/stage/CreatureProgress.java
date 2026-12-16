@@ -26,17 +26,24 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
      * @param apexDealt    whether this player has defeated or calmed the apex (its reward is once per player)
      * @param alphaSpecies species whose first alpha sample this player has had
      * @param hasLair      whether a lair map has pointed this player to an apex lair at lairX, lairZ
+     * @param apexCalmed   whether this player has calmed an apex (the peaceful path; its extras are once per player)
      */
-    public record Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ) {
-        public static final Goals NONE = new Goals("", false, Set.of(), false, 0, 0);
+    public record Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ,
+                        boolean apexCalmed) {
+        public static final Goals NONE = new Goals("", false, Set.of(), false, 0, 0, false);
         public static final Codec<Goals> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.optionalFieldOf("style", "").forGetter(Goals::style),
                 Codec.BOOL.optionalFieldOf("apex_dealt", false).forGetter(Goals::apexDealt),
                 Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf).optionalFieldOf("alpha_species", Set.of()).forGetter(Goals::alphaSpecies),
                 Codec.BOOL.optionalFieldOf("has_lair", false).forGetter(Goals::hasLair),
                 Codec.INT.optionalFieldOf("lair_x", 0).forGetter(Goals::lairX),
-                Codec.INT.optionalFieldOf("lair_z", 0).forGetter(Goals::lairZ)
+                Codec.INT.optionalFieldOf("lair_z", 0).forGetter(Goals::lairZ),
+                Codec.BOOL.optionalFieldOf("apex_calmed", false).forGetter(Goals::apexCalmed)
         ).apply(i, Goals::new));
+
+        public Goals(String style, boolean apexDealt, Set<String> alphaSpecies, boolean hasLair, int lairX, int lairZ) {
+            this(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, false);
+        }
 
         public Goals {
             alphaSpecies = Set.copyOf(alphaSpecies);
@@ -46,17 +53,19 @@ public record CreatureProgress(int socialActs, int predatorActs, Goals goals) {
             return StageGoals.Style.parse(style);
         }
 
-        public Goals withStyle(String s) { return new Goals(s, apexDealt, alphaSpecies, hasLair, lairX, lairZ); }
+        public Goals withStyle(String s) { return new Goals(s, apexDealt, alphaSpecies, hasLair, lairX, lairZ, apexCalmed); }
 
-        public Goals withApexDealt() { return new Goals(style, true, alphaSpecies, hasLair, lairX, lairZ); }
+        public Goals withApexDealt() { return new Goals(style, true, alphaSpecies, hasLair, lairX, lairZ, apexCalmed); }
+
+        public Goals withApexCalmed() { return new Goals(style, apexDealt, alphaSpecies, hasLair, lairX, lairZ, true); }
 
         public Goals withAlpha(String species) {
             Set<String> a = new HashSet<>(alphaSpecies);
             a.add(species);
-            return new Goals(style, apexDealt, a, hasLair, lairX, lairZ);
+            return new Goals(style, apexDealt, a, hasLair, lairX, lairZ, apexCalmed);
         }
 
-        public Goals withLair(int x, int z) { return new Goals(style, apexDealt, alphaSpecies, true, x, z); }
+        public Goals withLair(int x, int z) { return new Goals(style, apexDealt, alphaSpecies, true, x, z, apexCalmed); }
     }
 
     public static final Codec<CreatureProgress> CODEC = RecordCodecBuilder.create(i -> i.group(

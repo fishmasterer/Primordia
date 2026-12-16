@@ -453,6 +453,7 @@ public final class TribeHuts {
         int total = HutRules.paidWith(bp.get().cost()).values().stream().mapToInt(Integer::intValue).sum();
         p.sendSystemMessage(Component.literal(k.get().title() + " staked. Builders take its " + total
                 + " blocks from the Totem's stores; planks also pay for slabs and fences.").withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.STAKE_HUT);
         return Optional.of(o);
     }
 
