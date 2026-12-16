@@ -8,6 +8,7 @@ import dev.primordia.core.sim.Stockpile;
 
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.civ.war.TownRaidRules;
 import dev.primordia.core.civ.CitySize;
 
 import java.util.Map;
@@ -33,6 +34,7 @@ public final class CivTests {
         tradeContracts();
         guardRules();
         siegeRules();
+        townRaidRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -628,5 +630,28 @@ public final class CivTests {
         check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
+    }
+
+    static void townRaidRules() {
+        check("raid strength: 2 + citizens/4 + buildings/3", Math.abs(TownRaidRules.strength(8, 6, 10, 1) - 6) < 1e-9);
+        check("the first 5 online days are weaker", Math.abs(TownRaidRules.strength(8, 6, 5, 1) - 4.2) < 1e-9);
+        check("a beaten town gets weaker raids", Math.abs(TownRaidRules.strength(8, 6, 10, 0.8) - 4.8) < 1e-9);
+        check("2 to 10 raiders", TownRaidRules.raiders(0.5) == 2 && TownRaidRules.raiders(5.6) == 6 && TownRaidRules.raiders(40) == 10);
+        check("the next raid is 3 to 5 online days on", TownRaidRules.next(10, 0) == 13 && TownRaidRules.next(10, 0.5) == 14 && TownRaidRules.next(10, 0.99) == 15);
+        check("a Watchtower warns a dusk earlier", TownRaidRules.warning(false) == 1 && TownRaidRules.warning(true) == 2);
+        check("adaptation recovers a tenth a day", Math.abs(TownRaidRules.recover(0.8, 1) - 0.9) < 1e-9 && TownRaidRules.recover(0.8, 5) == 1);
+        var a = new TownRaidRules.Candidate<>("A", -30, 500, false);
+        var b = new TownRaidRules.Candidate<>("B", -60, 900, false);
+        var c = new TownRaidRules.Candidate<>("C", -90, 300, true);
+        var d = new TownRaidRules.Candidate<>("D", -60, 400, false);
+        check("the city that likes you least raids, the nearer on a tie; held or friendly cities never",
+                TownRaidRules.raider(java.util.List.of(a, b, c, d)).orElse("").equals("D"));
+        check("nobody raids a town no one dislikes",
+                TownRaidRules.raider(java.util.List.of(new TownRaidRules.Candidate<>("E", 0, 100, false))).isEmpty());
+        check("away, guards hold if they are half the raiders", TownRaidRules.heldAway(3, 6) && !TownRaidRules.heldAway(2, 5));
+        check("a lost raid takes a fifth", TownRaidRules.taken(103) == 20 && TownRaidRules.taken(-5) == 0);
+        double m = TownRaidRules.meterTick(0, true, false, 20);
+        check("the square fills only with no defender in it",
+                Math.abs(m - 20.0 / TownRaidRules.HOLD) < 1e-12 && TownRaidRules.meterTick(m, true, true, 20) == m && TownRaidRules.meterTick(m, false, false, 20) == 0);
     }
 }

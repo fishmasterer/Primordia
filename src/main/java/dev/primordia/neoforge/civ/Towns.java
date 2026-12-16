@@ -441,6 +441,8 @@ public final class Towns {
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
         parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
+        String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
+        if (!raid.endsWith("none announced")) parts.add(raid);
         return String.join(" · ", parts);
     }
 

@@ -94,6 +94,7 @@ public final class TownGameTests {
         for (UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
         rivals.forgetTown(t.id());
         dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -828,6 +829,84 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, martial).isEmpty(), "The banner is down and the siege over");
         helper.assertTrue(!level.getBlockState(banner).is(dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get()), "No banner");
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A rival city that dislikes the town sends a messenger, then raiders at dusk: beaten off, then a lost raid, then one met by the guards alone. */
+    @GameTest(template = "floor", batch = "town_raids", timeoutTicks = 200)
+    public static void citiesRaidTheTown(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var raids = dev.primordia.neoforge.civ.war.TownRaids.Data.get(server);
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID cityId = atlas.get(0);
+        BlockPos h = helper.absolutePos(HALL);
+        // The city stands well away to the east; it hates the town. The rest of the ring is neutral.
+        data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 400, h.getY(), h.getZ()));
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, cityId, town.id(), -60, "test");
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 100));
+
+        // Before day 3 nothing happens; the day before, a messenger.
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
+        helper.assertTrue(raids.of(town.id()).announced().isEmpty(), "No raid before its warning");
+        while (towns.onlineDays(town.id()) < dev.primordia.core.civ.war.TownRaidRules.FIRST_DAY - 1) towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, false);
+        helper.assertTrue(raids.of(town.id()).announced().filter(cityId::equals).isPresent(), "The city that hates you announces a raid");
+
+        // Dusk on the day: with the chief home, raiders come.
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, false);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "Not by day");
+        p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
+        var raiders = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
+        helper.assertTrue(raiders.size() >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS, "Raiders come: " + raiders.size());
+        helper.assertTrue(raiders.stream().allMatch(r -> r.distanceToSqr(h.getX(), r.getY(), h.getZ()) >= 15 * 15), "From well outside the town");
+        // Beaten off: every raider killed.
+        for (var r : raiders) r.kill();
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid is beaten");
+        var plan = raids.of(town.id());
+        long online = towns.onlineDays(town.id());
+        helper.assertTrue(plan.announced().isEmpty() && plan.next >= online + 3 && plan.next <= online + 5, "The next raid is 3 to 5 days on: " + plan.next);
+        helper.assertTrue(towns.ledger(town.id()).amount(W) == 100, "Nothing taken");
+
+        // A lost raid: a raider holds the square while the chief stands off.
+        var city = data.get(cityId).orElseThrow();
+        var raid = dev.primordia.neoforge.civ.war.TownRaids.start(server, town, city).orElseThrow();
+        var r0 = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id()).get(0);
+        r0.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 1.5);
+        p.moveTo(h.getX() + 30.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
+        helper.assertTrue(raid.meter > 0, "The square fills with no defender in it");
+        p.moveTo(h.getX() + 1.5, h.getY(), h.getZ() + 0.5);
+        double held = raid.meter;
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
+        helper.assertTrue(raid.meter == held, "A defender in the square stops it: " + held + " -> " + raid.meter);
+        p.moveTo(h.getX() + 30.5, h.getY(), h.getZ() + 0.5);
+        long stock = city.amount(W);
+        raid.meter = 0.9999;
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid ends");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) == 80, "A fifth is carried off: " + towns.ledger(town.id()).amount(W));
+        helper.assertTrue(data.get(cityId).orElseThrow().amount(W) == stock + 20, "to the raiding city");
+        helper.assertTrue(raids.of(town.id()).adaptation == dev.primordia.core.civ.war.TownRaidRules.BEATEN, "Next raids are weaker for a while");
+        helper.assertTrue(r0.isRemoved(), "The raiders leave");
+
+        // Away from home: the guards settle it by numbers (none here, so it is lost).
+        p.moveTo(h.getX() + 500.5, h.getY(), h.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.start(server, town, city).isEmpty(), "No raiders come with nobody home");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) == 64, "The unguarded town loses a fifth again: " + towns.ledger(town.id()).amount(W));
+
+        // A town's tribe no longer gets the old Totem raids.
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(tribe.id()).isEmpty(), "No tribe raid");
         cleanUp(helper, tribe);
         helper.succeed();
     }

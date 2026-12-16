@@ -130,6 +130,8 @@ public final class RivalRaids {
         RivalSavedData data = RivalSavedData.get(server);
         for (Tribe t : TribeSavedData.get(server).all()) {
             if (active.containsKey(t.id()) || rolled.getOrDefault(t.id(), -1L) == today) continue;
+            // A town is raided by rival cities instead (civ.war.TownRaids).
+            if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             double dist = chief == null || !chief.level().dimension().location().toString().equals(t.totem().dim()) ? Double.MAX_VALUE
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
