@@ -132,6 +132,9 @@ public class CreatureEntity extends TamableAnimal {
     /** True while winding up a strike at a player: readable on the client (particles, pose). */
     private static final EntityDataAccessor<Boolean> WINDUP =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** The role tool a tribe member carries (an item id path such as "tribe_spear"), "" for none; drawn by the renderer. */
+    private static final EntityDataAccessor<String> TRIBE_TOOL =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
@@ -165,6 +168,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(RAPPORT, -1);
         builder.define(RANK, 0);
         builder.define(WINDUP, false);
+        builder.define(TRIBE_TOOL, "");
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -177,6 +181,12 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     public ItemStack wishIcon() { return entityData.get(WISH_ICON); }
+
+    public String tribeTool() { return entityData.get(TRIBE_TOOL); }
+
+    public void setTribeTool(String tool) {
+        if (!tool.equals(tribeTool())) entityData.set(TRIBE_TOOL, tool);
+    }
 
     public int rapport() { return entityData.get(RAPPORT); }
 
@@ -339,7 +349,14 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(1, new FloatGoal(this));
-        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this));
+        // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
+        // it sits only when told to.
+        goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
+            @Override
+            public boolean canUse() {
+                return groupOwner != null ? isOrderedToSit() && onGround() && !isInWaterOrBubble() : super.canUse();
+            }
+        });
         // Wild herbivores keep their distance from players until befriended.
         // Wild herbivores keep their distance, further from players their species distrusts.
         // Any wild creature of a species you dominate keeps away too (alphas and apexes stand their ground).
@@ -354,6 +371,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(5, new net.minecraft.world.entity.ai.goal.BreedGoal(this, 1.0));
         // Jobs (builder, gatherer, guard) run at priority 5 and keep a working creature from following.
         dev.primordia.neoforge.work.WorkGoals.add(this, goalSelector, targetSelector);
+        dev.primordia.neoforge.tribe.TribeGoals.add(this, goalSelector, targetSelector);
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f));
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -526,6 +544,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
+        if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
     }
@@ -536,6 +555,7 @@ public class CreatureEntity extends TamableAnimal {
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
+        setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
         order = Order.parse(tag.getString("Order"));
         if (tag.contains("HerdNest") && !isTame()) setHomeNest(BlockPos.of(tag.getLong("HerdNest")));

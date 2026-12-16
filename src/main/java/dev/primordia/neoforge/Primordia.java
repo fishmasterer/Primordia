@@ -215,9 +215,12 @@ public final class Primordia {
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.tribe.Tribes.register();
         dev.primordia.neoforge.tribe.Rivals.register();
+        dev.primordia.neoforge.tribe.TribeRoles.register();
+        dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
+        dev.primordia.neoforge.tribe.TribeHuts.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
 

@@ -171,7 +171,31 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
                 starvingDays, foundedDay, joinCounter);
     }
 
-    private Tribe with(int f, List<TribeMember> m, int free, long nextFree, int starving) {
+    /** A hut finished: Dens raise the cap, a Larder the food cap, and every hut counts toward the claim size. */
+    public Tribe withHutFinished(HutKind k) {
+        return new Tribe(id, chief, name, totem, copy, food, members, dens + (k == HutKind.DEN ? 1 : 0),
+                larders + (k == HutKind.LARDER ? 1 : 0), finishedHuts + 1, freeHatched, nextFreeHatch, starvingDays, foundedDay, joinCounter);
+    }
+
+    /** The tribe after paying food (never below 0). */
+    public Tribe spendFood(int points) {
+        return with(Math.max(0, food - points), members, freeHatched, nextFreeHatch, starvingDays);
+    }
+
+    /** The member with a new role ({@link RoleAssignment}); unchanged if it isn't a member or already has it. */
+    public Tribe withRole(UUID member, String role) {
+        List<TribeMember> m = new ArrayList<>(members);
+        boolean changed = false;
+        for (int i = 0; i < m.size(); i++) {
+            if (m.get(i).id().equals(member) && !m.get(i).role().equals(role)) {
+                m.set(i, m.get(i).withRole(role));
+                changed = true;
+            }
+        }
+        return changed ? with(food, m, freeHatched, nextFreeHatch, starvingDays) : this;
+    }
+
+    private Tribe with(int f,List<TribeMember> m, int free, long nextFree, int starving) {
         return new Tribe(id, chief, name, totem, copy, f, m, dens, larders, finishedHuts, free, nextFree, starving, foundedDay, joinCounter);
     }
 }

@@ -130,7 +130,7 @@ public final class Building {
     public static StepResult step(ServerLevel level, WorkOrder o, int index, Blueprint.Placement p, MaterialStore store,
                                   Entity builder) {
         BlockPos pos = posOf(o, p);
-        if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir())) {
+        if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir()) || !tribeMayClear(level, o, pos, p.block())) {
             o.stepDone(index);
             return StepResult.SKIPPED;
         }
@@ -156,6 +156,16 @@ public final class Building {
         place(level, pos, want.get(), cost, builder);
         o.stepDone(index);
         return StepResult.DONE;
+    }
+
+    /**
+     * A tribe's builders only clear natural ground (Tribe spec, "Hut Stake placement"): a block a player put in the
+     * hut's way after it was staked is left standing, and that step is skipped.
+     */
+    static boolean tribeMayClear(ServerLevel level, WorkOrder o, BlockPos pos, String block) {
+        if (o.owner().kind() != dev.primordia.core.ownership.Owner.Kind.SETTLEMENT || matches(level, pos, block)) return true;
+        if (dev.primordia.neoforge.tribe.TribeHuts.tribeOf(level.getServer(), o).isEmpty()) return true;
+        return dev.primordia.neoforge.tribe.TribeHuts.mayReplace(level, pos);
     }
 
     /**
@@ -287,7 +297,8 @@ public final class Building {
     public static MaterialStore storeFor(ServerLevel level, WorkOrder o) {
         if (o.free()) return MaterialStore.FREE;
         MaterialStore chests = storeOf(containers(level, new BlockPos(o.x(), o.y(), o.z()), JobRules.SUPPLY_RADIUS));
-        return MaterialStore.chain(List.of(chests, groupStore(level, o)));
+        // A tribe's hut is paid from its Totem's stores too.
+        return MaterialStore.chain(List.of(chests, dev.primordia.neoforge.tribe.TribeHuts.storeFor(level, o), groupStore(level, o)));
     }
 
     /** The owner's group stockpiles near the site, nearest first, as a store that takes MATERIALS for any block. */

@@ -34,7 +34,10 @@ public class BoneWhistleItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp) {
+        if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
+            // Sneak-use: the tribe order (Work, Rally, Defend). Plain use still orders the pack.
+            player.getCooldowns().addCooldown(this, 10);
+        } else if (player instanceof ServerPlayer sp) {
             List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                     new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned());
             if (mine.isEmpty()) {
@@ -86,6 +89,8 @@ public class BoneWhistleItem extends Item {
         lines.add(Component.literal("Right-click: switch your creatures' order").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Follow → Stay → Hunt").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Work → Rally → Defend").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Builder → Gatherer → Guard → none").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
