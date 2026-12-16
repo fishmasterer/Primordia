@@ -93,15 +93,28 @@ public final class ActiveAbilities {
             return false;
         }
         used.put(ability.id, now);
-        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) {
-            // A Stalker's lunge cools down faster (Lineage mark): start the cooldown part-way through.
-            double share = dev.primordia.neoforge.stage.Lineage.lungeCooldown(p);
-            if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
-        }
+        // A higher ability level (from a better tier of part, PartTiers) cools down faster, and a Stalker's lunge
+        // does too (Lineage mark): start the cooldown part-way through.
+        double share = dev.primordia.core.part.PartTiers.cooldownShare(level(p, ability));
+        if (ability.effect.equals(ActiveAbility.LUNGE.effect)) share *= dev.primordia.neoforge.stage.Lineage.lungeCooldown(p);
+        if (share < 1) used.put(ability.id, now - Math.round(ability.cooldownTicks * (1 - share)));
         Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
         if (ability.effect.equals(ActiveAbility.LUNGE.effect)) lastLunge.put(p.getUUID(), ability);
         run.accept(p, now);
         return true;
+    }
+
+    /** The level of an active ability for this body: the best tier of part granting what it needs (1 to 3). */
+    public static int level(ServerPlayer p, ActiveAbility a) {
+        return Math.max(1, Forms.abilityLevel(p, a.requires));
+    }
+
+    /** How hard an ability on the given effect hits at this player's level of it. */
+    static double power(ServerPlayer p, String effect) {
+        for (ActiveAbility a : dev.primordia.core.companion.Abilities.active())
+            if (a.effect.equals(effect) && a.availableWith(Forms.abilities(p)))
+                return dev.primordia.core.part.PartTiers.power(level(p, a));
+        return 1;
     }
 
     /** Ticks left on an ability for a player (test hook and HUD sync). */
@@ -168,7 +181,7 @@ public final class ActiveAbilities {
     }
 
     static void lungeHit(ServerPlayer p, LivingEntity target) {
-        float damage = (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE);
+        float damage = (float) (p.getAttributeValue(Attributes.ATTACK_DAMAGE) * CombatRules.LUNGE_DAMAGE * power(p, ActiveAbility.LUNGE.effect));
         boolean hurt;
         lungeHitting = true;
         try {
@@ -195,7 +208,7 @@ public final class ActiveAbilities {
 
     private static void roar(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        double scale = p.getScale(), radius = CombatRules.roarRadius(scale);
+        double scale = p.getScale(), radius = CombatRules.roarRadius(scale) * power(p, ActiveAbility.ROAR.effect);
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.ROAR);
         for (int i = 0; i < 24; i++) {
             double a = i * Math.PI * 2 / 24;
@@ -230,7 +243,7 @@ public final class ActiveAbilities {
 
     private static void dash(ServerPlayer p, long now) {
         Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
-        double speed = CombatRules.dashSpeed(p.onGround());
+        double speed = CombatRules.dashSpeed(p.onGround()) * power(p, ActiveAbility.DASH.effect);
         p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);
         p.hurtMarked = true;
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false, true));
@@ -243,7 +256,7 @@ public final class ActiveAbilities {
     // ---- Spit ----------------------------------------------------------------------------------------------
 
     private static void spit(ServerPlayer p) {
-        float damage = (float) CombatRules.spitDamage(p.getAttributeValue(Attributes.ATTACK_DAMAGE));
+        float damage = (float) (CombatRules.spitDamage(p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * power(p, ActiveAbility.SPIT.effect));
         SpitGlob.launch(p, damage, CombatRules.spitSpeed(p.getScale()));
         p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.PLAYERS, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));

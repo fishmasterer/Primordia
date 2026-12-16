@@ -65,7 +65,8 @@ public final class OwnershipGameTests {
         helper.assertTrue(PartDataLoader.INSTANCE.all().values().stream().allMatch(d -> PartSlot.byId(d.slot().id()).isPresent()),
                 "Every part's slot resolves");
         var sync = ContentPipeline.INSTANCE.syncPayload();
-        helper.assertTrue(sync.content().get("parts").size() == PartDataLoader.INSTANCE.all().size(),
+        helper.assertTrue(sync.content().get("parts").size() == PartDataLoader.INSTANCE.all().keySet().stream()
+                        .filter(id -> dev.primordia.core.part.PartTiers.tierOf(id) == 1).count(),
                 "Clients get every part file");
         helper.succeed();
     }

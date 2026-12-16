@@ -3,7 +3,7 @@
  "slot": "wing",
  "socket": "side",
  "complexity": 3,
- "cost": 20,
+ "cost": 20, "tiers": 3,
  "reach": 0.4,
  "stats": {
   "jump": 0.06

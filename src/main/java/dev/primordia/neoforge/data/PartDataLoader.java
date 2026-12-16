@@ -4,6 +4,7 @@ import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.content.LoadReport;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartTiers;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,13 +31,20 @@ public final class PartDataLoader implements PartLookup {
     public LoadReport accept(Map<String, GenomeCodecs.PartJson> loaded, List<String> decodeProblems) {
         List<String> problems = new ArrayList<>(decodeProblems);
         Map<String, PartDefinition> defs = new TreeMap<>();
+        Map<String, GenomeCodecs.PartJson> rawAll = new TreeMap<>();
         loaded.forEach((id, p) -> {
             for (String a : p.abilities())
                 if (!Abilities.REGISTRY.contains(a)) problems.add(id + ": unknown ability " + a + " (kept, but nothing uses it)");
-            defs.put(id, p.toDefinition(id));
+            if (PartTiers.tierOf(id) > 1) problems.add(id + ": a part file name ending in _t2 or _t3 clashes with tier names");
+            // "tiers": 3 also makes <id>_t2 and <id>_t3 (PartTiers), drawn with the same model.
+            PartTiers.expand(p.toDefinition(id), p.tiers()).forEach((tierId, def) -> {
+                if (defs.containsKey(tierId)) return;
+                defs.put(tierId, def);
+                rawAll.put(tierId, tierId.equals(id) ? p : p.asTier(def));
+            });
         });
         parts = Collections.unmodifiableMap(new LinkedHashMap<>(defs));
-        raw = Map.copyOf(loaded);
+        raw = Map.copyOf(rawAll);
         return new LoadReport("parts", defs.size(), defs.size(), problems);
     }
 

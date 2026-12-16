@@ -146,6 +146,7 @@ public final class GenomeCodecs {
             case LOOT -> j.lootTable().isEmpty() ? DataResult.error(() -> "Loot unlock needs loot_table")
                     : DataResult.success(new UnlockRule(UnlockRule.Type.LOOT, j.lootTable(), j.chance()));
             case STARTER -> DataResult.success(UnlockRule.STARTER);
+            case REFINE -> DataResult.error(() -> "Refine unlocks are made by \"tiers\", not written in a part file");
             case NONE -> DataResult.success(UnlockRule.NONE);
         };
     }, r -> new UnlockJson(r.type().id(), r.type() == UnlockRule.Type.FOSSIL ? r.where() : "",
@@ -154,10 +155,22 @@ public final class GenomeCodecs {
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
-                           List<String> moves, String guard) {
+                           List<String> moves, String guard, int tiers) {
+        public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
+                        List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
+                        List<String> moves, String guard) {
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, 1);
+        }
+
         public PartDefinition toDefinition(String id) {
             return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display,
                     moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard));
+        }
+
+        /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
+        public PartJson asTier(PartDefinition def) {
+            return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1);
         }
     }
 
@@ -179,6 +192,7 @@ public final class GenomeCodecs {
             UNLOCK.optionalFieldOf("unlock", UnlockRule.NONE).forGetter(PartJson::unlock),
             DISPLAY.optionalFieldOf("display", dev.primordia.core.part.PartDisplay.NONE).forGetter(PartJson::display),
             Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(PartJson::moves),
-            Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard)
+            Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard),
+            Codec.intRange(1, dev.primordia.core.part.PartTiers.MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers)
     ).apply(i, PartJson::new));
 }

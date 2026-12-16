@@ -4,6 +4,7 @@
  "socket": "surface",
  "complexity": 13,
  "cost": 90,
+ "tiers": 3,
  "reach": 0.5,
  "stats": {
   "attack": 3,
