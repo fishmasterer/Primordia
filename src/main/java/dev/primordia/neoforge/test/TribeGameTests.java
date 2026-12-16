@@ -196,4 +196,27 @@ public final class TribeGameTests {
         cleanUp(helper, data.get(tribe.id()).orElseThrow());
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "tribe_stores", timeoutTicks = 200)
+    public static void hoppersFeedTheTotem(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        Tribe tribe = Tribes.found(p, t, null).orElseThrow();
+        // A hopper on top of the Totem's upper half, holding bread and planks.
+        helper.setBlock(TOTEM.above(2), Blocks.HOPPER);
+        var hopper = (net.minecraft.world.level.block.entity.HopperBlockEntity) helper.getBlockEntity(TOTEM.above(2));
+        hopper.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 2));
+        hopper.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 3));
+        helper.runAfterDelay(120, () -> {
+            Tribe now = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
+            helper.assertTrue(now.food() == tribe.food() + 10, "Two bread went into the tribe's food: " + now.food());
+            int planks = 0;
+            for (int i = 0; i < t.getContainerSize(); i++)
+                if (t.getItem(i).is(net.minecraft.world.item.Items.OAK_PLANKS)) planks += t.getItem(i).getCount();
+            helper.assertTrue(planks == 3, "Planks went into the stores: " + planks);
+            cleanUp(helper, now);
+            helper.succeed();
+        });
+    }
 }

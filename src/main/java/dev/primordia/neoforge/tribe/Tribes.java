@@ -277,6 +277,11 @@ public final class Tribes {
     // ---- food -------------------------------------------------------------------------------------------------
 
     /** Stores food points at a founded Totem; returns how many fit. */
+    /** Food points the tribe's store still has room for. */
+    public static int foodRoom(MinecraftServer server, UUID tribeId) {
+        return TribeSavedData.get(server).get(tribeId).map(t -> t.foodCap() - t.food()).orElse(0);
+    }
+
     public static int storeFood(MinecraftServer server, UUID tribeId, int points) {
         TribeSavedData data = TribeSavedData.get(server);
         Optional<Tribe> t = data.get(tribeId);
@@ -354,6 +359,10 @@ public final class Tribes {
                 found(p, totem, name);
             }
             case dev.primordia.neoforge.network.TotemActionPayload.HATCH -> totem.tribe().ifPresent(id -> hatchPaid(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.STORES -> {
+                if (totem.canOpen(p)) p.openMenu(totem);
+                return;
+            }
             case dev.primordia.neoforge.network.TotemActionPayload.RENAME -> totem.tribe().ifPresent(id -> {
                 TribeSavedData data = TribeSavedData.get(p.server);
                 data.get(id).filter(t -> t.chief().equals(p.getUUID()) && !name.isEmpty()).ifPresent(t -> {
