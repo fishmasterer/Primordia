@@ -202,6 +202,47 @@ public final class Building {
     }
 
     /** Places a whole blueprint at once, free (wild tribe camps, op commands). Returns blocks changed. */
+    /** Tree blocks: what clearing a site removes above its footprint. */
+    public static boolean treePart(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(Blocks.VINE)
+                || s.is(Blocks.BEE_NEST) || s.is(Blocks.COCOA) || s.is(Blocks.MUSHROOM_STEM)
+                || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK);
+    }
+
+    /** The lowest and highest corners a blueprint covers at {@code origin}, turned. */
+    public static BlockPos[] bounds(Blueprint bp, BlockPos origin, int turns) {
+        int x0 = Integer.MAX_VALUE, y0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, y1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (Blueprint.Placement p : steps(bp, turns)) {
+            x0 = Math.min(x0, p.x()); y0 = Math.min(y0, p.y()); z0 = Math.min(z0, p.z());
+            x1 = Math.max(x1, p.x()); y1 = Math.max(y1, p.y()); z1 = Math.max(z1, p.z());
+        }
+        if (x0 == Integer.MAX_VALUE) return new BlockPos[]{origin, origin};
+        return new BlockPos[]{origin.offset(x0, y0, z0), origin.offset(x1, y1, z1)};
+    }
+
+    /**
+     * Takes down the trees over a blueprint's footprint (and a block round it), so a hut or camp never stands with
+     * trunks cut through it or logs floating over its roof (0.19.0 playtest). Leaves left on trees beside it decay
+     * on their own once their logs are gone. Returns the blocks removed.
+     */
+    public static int clearTrees(ServerLevel level, Blueprint bp, BlockPos origin, int turns) {
+        BlockPos[] b = bounds(bp, origin, turns);
+        int removed = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = b[0].getX() - 1; x <= b[1].getX() + 1; x++)
+            for (int z = b[0].getZ() - 1; z <= b[1].getZ() + 1; z++)
+                for (int y = b[0].getY(); y <= b[1].getY() + CLEAR_ABOVE; y++) {
+                    at.set(x, y, z);
+                    if (!level.isLoaded(at) || !treePart(level.getBlockState(at))) continue;
+                    level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                    removed++;
+                }
+        return removed;
+    }
+
+    /** How far above a blueprint's top tree blocks are cleared: taller than any ordinary tree's crown. */
+    public static final int CLEAR_ABOVE = 24;
+
     public static int placeAll(ServerLevel level, Blueprint bp, BlockPos origin, int turns) {
         WorkOrder tmp = new WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.player(new UUID(0, 0)), "",
                 level.dimension().location().toString(), origin.getX(), origin.getY(), origin.getZ(), turns, true);

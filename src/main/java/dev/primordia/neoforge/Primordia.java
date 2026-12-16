@@ -82,6 +82,11 @@ public final class Primordia {
     public static final DeferredItem<BlockItem> NEST_ITEM = ITEMS.registerSimpleBlockItem("nest", NEST);
     static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    /** The Totem's stores: a chest's three rows with the tribe's own screen. */
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<net.minecraft.world.inventory.ChestMenu>> TOTEM_STORES_MENU =
+            MENUS.register("totem_stores", () -> new net.minecraft.world.inventory.MenuType<>((id, inv) -> new net.minecraft.world.inventory.ChestMenu(
+                    Primordia.TOTEM_STORES_MENU.get(), id, inv, new net.minecraft.world.SimpleContainer(27), 3), net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.entity.NestBlockEntity>> NEST_ENTITY =
             BLOCK_ENTITIES.register("nest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.entity.NestBlockEntity::new, NEST.get()).build(null));
@@ -150,7 +155,7 @@ public final class Primordia {
     public static final DeferredBlock<dev.primordia.neoforge.tribe.TotemBlock> TOTEM = BLOCKS.register("totem",
             () -> new dev.primordia.neoforge.tribe.TotemBlock(BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(2.0f, 6.0f).sound(SoundType.WOOD)
-                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+                    .noOcclusion().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.DoubleHighBlockItem> TOTEM_ITEM = ITEMS.register("totem",
             () -> new net.minecraft.world.item.DoubleHighBlockItem(TOTEM.get(), new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.tribe.TotemBlockEntity>> TOTEM_ENTITY =
@@ -161,7 +166,7 @@ public final class Primordia {
     public static final DeferredBlock<dev.primordia.neoforge.civ.TownHallBlock> TOWN_HALL = BLOCKS.register("town_hall",
             () -> new dev.primordia.neoforge.civ.TownHallBlock(BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.STONE).strength(3.5f, 6.0f).sound(SoundType.STONE)
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noOcclusion()));
     public static final DeferredItem<net.minecraft.world.item.BlockItem> TOWN_HALL_ITEM = ITEMS.register("town_hall",
             () -> new net.minecraft.world.item.BlockItem(TOWN_HALL.get(), new net.minecraft.world.item.Item.Properties().stacksTo(1)));
     public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<dev.primordia.neoforge.civ.TownHallBlockEntity>> TOWN_HALL_ENTITY =
@@ -178,11 +183,11 @@ public final class Primordia {
             BLOCK_ENTITIES.register("town_chest", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder
                     .of(dev.primordia.neoforge.civ.TownChestBlockEntity::new, TOWN_CHEST.get()).build(null));
 
-    /** A rival tribe's camp Totem (placeholder art until the design thread's lands). Only camps place it. */
+    /** A rival tribe's two-block camp Totem. Only camps place it. */
     public static final DeferredBlock<dev.primordia.neoforge.tribe.RivalTotemBlock> RIVAL_TOTEM = BLOCKS.register("rival_totem",
             () -> new dev.primordia.neoforge.tribe.RivalTotemBlock(BlockBehaviour.Properties.of()
                     .mapColor(net.minecraft.world.level.material.MapColor.WOOD).strength(4.0f, 1200.0f).sound(SoundType.WOOD)
-                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK).noOcclusion()));
 
     public static final DeferredHolder<com.mojang.serialization.MapCodec<? extends net.neoforged.neoforge.common.loot.IGlobalLootModifier>,
             com.mojang.serialization.MapCodec<PartSampleLootModifier>> PART_SAMPLES =
@@ -213,6 +218,7 @@ public final class Primordia {
         ENTITIES.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
         ITEMS.register(modBus);
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);

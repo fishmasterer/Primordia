@@ -5,14 +5,17 @@
     "D": "primordia:painted_planks",
     "H": "minecraft:hay_block[axis=y]",
     "N": "primordia:tribe_pennant",
-    ".": "minecraft:air"
+    ".": "minecraft:air",
+    "K": "minecraft:hay_block[axis=x]",
+    "B": "minecraft:barrel[facing=up]",
+    "X": "minecraft:crafting_table"
   },
   "layers": [
     [
       " C.C ",
+      "C..XC",
       "C...C",
-      "C...C",
-      "C...C",
+      "CKKBC",
       " CCC "
     ],
     [

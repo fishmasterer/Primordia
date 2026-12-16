@@ -7,14 +7,17 @@
     ".": "minecraft:air",
     "E": "minecraft:spruce_stairs[facing=east]",
     "W": "minecraft:spruce_stairs[facing=west]",
-    "S": "minecraft:spruce_slab[type=bottom]"
+    "S": "minecraft:spruce_slab[type=bottom]",
+    "K": "minecraft:hay_block[axis=x]",
+    "B": "minecraft:barrel[facing=up]",
+    "X": "minecraft:crafting_table"
   },
   "layers": [
     [
       "LD.DL",
+      "D..XD",
       "D...D",
-      "D...D",
-      "D...D",
+      "DKKBD",
       "LDDDL"
     ],
     [

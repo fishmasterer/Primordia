@@ -97,6 +97,22 @@ public final class WorkGameTests {
         helper.succeed();
     }
 
+    /** Staking a hut or building a camp fells the trees over it, so no trunk cuts through (0.19.0 playtest). */
+    @GameTest(template = "floor")
+    public static void sitesClearTrees(GameTestHelper helper) {
+        clearArena(helper);
+        for (int y = 1; y <= 6; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.OAK_LOG);
+        helper.setBlock(new BlockPos(2, 6, 3), Blocks.OAK_LEAVES);
+        helper.setBlock(new BlockPos(3, 1, 1), Blocks.STONE);
+        int n = Building.clearTrees(helper.getLevel(), Blueprints.get("primordia:den").get(), helper.absolutePos(new BlockPos(1, 1, 1)), 0);
+        helper.assertTrue(n == 7, "removed " + n);
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 6, 3));
+        helper.assertBlockPresent(Blocks.AIR, new BlockPos(2, 6, 3));
+        helper.assertBlockPresent(Blocks.STONE, new BlockPos(3, 1, 1));
+        helper.setBlock(new BlockPos(3, 1, 1), Blocks.AIR);
+        helper.succeed();
+    }
+
     /** Wild tribe camps and op commands place a whole blueprint at once, turned. */
     @GameTest(template = "floor")
     public static void campPlacesAtOnce(GameTestHelper helper) {

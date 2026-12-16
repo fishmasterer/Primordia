@@ -96,6 +96,19 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** The rival Totem stands two blocks tall, and either half going takes the other. */
+    @GameTest(template = "floor")
+    public static void rivalTotemHasTwoHalves(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        dev.primordia.neoforge.tribe.RivalTotemBlock.place(helper.getLevel(), at);
+        helper.assertTrue(helper.getLevel().getBlockState(at.above()).is(Primordia.RIVAL_TOTEM.get()), "upper half placed");
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalTotemBlock.base(helper.getLevel().getBlockState(at.above()), at.above()).equals(at),
+                "the upper half points at the lower");
+        helper.getLevel().destroyBlock(at.above(), false);
+        helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "breaking the top takes the Totem down");
+        helper.succeed();
+    }
+
     /** A rival with its camp at {@code camp} in the test area, wild species registered. */
     private static RivalTribe rivalAt(GameTestHelper helper, Tribe t, BlockPos camp) {
         var server = helper.getLevel().getServer();
