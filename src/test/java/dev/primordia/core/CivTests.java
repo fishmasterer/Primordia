@@ -13,6 +13,9 @@ public final class CivTests {
     public static void main(String[] args) {
         townChestGoods();
         townGoalTracker();
+        townLevelsAndTheBell();
+        citySizes();
+        cityPlan();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -76,8 +79,66 @@ public final class CivTests {
         check("hunger comes first, and only one goal shows", hungry.size() == 1 && hungry.get(0).text().startsWith("Feed"));
         var stocked = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 10, 28));
         check("with the house paid for, fill today's intake", stocked.size() == 1 && stocked.get(0).have() == 10 && stocked.get(0).need() == 28);
+        var unrung = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 10, 28, 0));
+        check("with the house paid for, a level 0 town rings the bell next", unrung.size() == 1 && unrung.get(0).text().startsWith("Ring"));
         check("nothing to nag about once today's intake is full",
                 dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(false, 14, 40, 28, 28)).isEmpty());
+    }
+
+    static void townLevelsAndTheBell() {
+        check("five levels, wood to diamond", dev.primordia.core.civ.TownLevel.costOf(1).get().tier().equals("wood")
+                && dev.primordia.core.civ.TownLevel.costOf(5).get().tier().equals("diamond") && dev.primordia.core.civ.TownLevel.costOf(6).isEmpty());
+        var c2 = dev.primordia.core.civ.TownLevel.next(1).get();
+        check("level 2 is the copper age: 16 copper ingots", c2.level() == 2 && c2.item().equals("minecraft:copper_ingot") && c2.itemCount() == 16);
+        var enough = new dev.primordia.core.civ.TownLevel.Have(16, 999, 999);
+        var poor = new dev.primordia.core.civ.TownLevel.Have(16, 10, 999);
+        check("the bell rings with everything carried and stocked", dev.primordia.core.civ.TownLevel.canRing(0, enough));
+        check("short of materials, it doesn't", !dev.primordia.core.civ.TownLevel.canRing(0, poor)
+                && dev.primordia.core.civ.TownLevel.needs(0, poor).stream().filter(n -> !n.met()).count() == 1);
+        check("no wealth line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
+        check("the top level can't ring", !dev.primordia.core.civ.TownLevel.canRing(5, enough) && dev.primordia.core.civ.TownLevel.needs(5, enough).isEmpty());
+        check("item names read well", dev.primordia.core.civ.TownLevel.itemName("#minecraft:logs").equals("logs")
+                && dev.primordia.core.civ.TownLevel.itemName("minecraft:copper_ingot").equals("copper ingots")
+                && dev.primordia.core.civ.TownLevel.itemName("minecraft:redstone").equals("redstone dust"));
+        check("a town record keeps its level in range", new dev.primordia.core.civ.Town(java.util.UUID.randomUUID(), java.util.UUID.randomUUID(),
+                "T", new dev.primordia.core.civ.Town.Hall("o", 0, 0, 0), null, 14, 0, 9).level() == 5);
+    }
+
+    static void citySizes() {
+        var founded = new dev.primordia.core.civ.CitySize.State(0, 14, 0, 0);
+        check("a founded town is a village", dev.primordia.core.civ.CitySize.of(founded) == dev.primordia.core.civ.CitySize.VILLAGE);
+        check("a town needs level 2, 24 citizens and 3 districts",
+                dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(2, 24, 3, 0)) == dev.primordia.core.civ.CitySize.TOWN
+                        && dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(2, 23, 3, 0)) == dev.primordia.core.civ.CitySize.VILLAGE);
+        check("a city needs level 4, 40 citizens, 4 districts and a landmark",
+                dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(4, 40, 4, 1)) == dev.primordia.core.civ.CitySize.CITY
+                        && dev.primordia.core.civ.CitySize.of(new dev.primordia.core.civ.CitySize.State(5, 40, 4, 0)) == dev.primordia.core.civ.CitySize.TOWN);
+        check("a village lists what a town needs", dev.primordia.core.civ.CitySize.TOWN.blockers(founded).size() == 3);
+    }
+
+    static void cityPlan() {
+        check("the Hall stands in the plaza", dev.primordia.core.civ.CityPlan.partAt(0, 0, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA
+                && dev.primordia.core.civ.CityPlan.partAt(4, -4, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA);
+        check("avenues run out along the axes", dev.primordia.core.civ.CityPlan.partAt(1, 20, 3) == dev.primordia.core.civ.CityPlan.Part.AVENUE
+                && dev.primordia.core.civ.CityPlan.partAt(-20, 0, 3) == dev.primordia.core.civ.CityPlan.Part.AVENUE);
+        check("a side street every 6 blocks", dev.primordia.core.civ.CityPlan.partAt(5, 8, 2) == dev.primordia.core.civ.CityPlan.Part.STREET
+                && dev.primordia.core.civ.CityPlan.partAt(11, 8, 2) == dev.primordia.core.civ.CityPlan.Part.STREET);
+        var first = dev.primordia.core.civ.CityPlan.plotAt(6, 6, 2);
+        check("the first plot starts just past the first street", first.isPresent() && first.get().ex() == 0 && first.get().ez() == 0
+                && first.get().quarter() == dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST);
+        check("plots are 5x5", dev.primordia.core.civ.CityPlan.plotAt(10, 10, 2).equals(first) && dev.primordia.core.civ.CityPlan.plotAt(12, 10, 2).get().ex() == 1);
+        check("quarters are the districts", dev.primordia.core.civ.CityPlan.plotAt(-8, -8, 2).get().quarter() == dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST);
+        check("a village's grid ends at 2 rings", dev.primordia.core.civ.CityPlan.plotAt(18, 8, 2).isEmpty()
+                && dev.primordia.core.civ.CityPlan.plotAt(18, 8, 3).isPresent());
+        check("16, 36 and 64 plots", dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.VILLAGE.rings).size() == 16
+                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.TOWN.rings).size() == 36
+                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.CITY.rings).size() == 64);
+        boolean cornersMatch = true;
+        for (var plot : dev.primordia.core.civ.CityPlan.plots(3))
+            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++)
+                cornersMatch &= dev.primordia.core.civ.CityPlan.plotAt(plot.minX() + x, plot.minZ() + z, 3).equals(java.util.Optional.of(plot));
+        check("every plot's 25 blocks map back to it", cornersMatch);
+        check("plots have neighbours in their quarter", first.get().neighbours(2).size() == 2);
     }
 
     static void check(String name, boolean ok) {
