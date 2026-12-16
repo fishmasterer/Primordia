@@ -239,6 +239,7 @@ public final class RivalRaids {
             c.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             r.raiders.add(c);
         }
+        if (r.spawned()) Alliances.raidArrived(level.getServer(), r);
     }
 
     /** A raider died: the rival loses that member. */
@@ -250,6 +251,7 @@ public final class RivalRaids {
     static void end(MinecraftServer server, Raid r, Outcome outcome) {
         r.outcome = Optional.of(outcome);
         active.remove(r.tribe);
+        Alliances.raidEnded(r.tribe);
         Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe);
         ServerPlayer chief = t.map(tr -> server.getPlayerList().getPlayer(tr.chief())).orElse(null);
         switch (outcome) {
@@ -285,6 +287,7 @@ public final class RivalRaids {
 
     /** Cleared between game tests. */
     public static void reset() {
+        Alliances.reset();
         active.clear();
         raiderIds.clear();
         rolled.clear();

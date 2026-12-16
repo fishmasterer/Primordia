@@ -76,6 +76,7 @@ public final class Rivals {
         RivalCamps.register();
         RivalRaids.register();
         RivalTrials.register();
+        Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new ConfigLoader()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -294,7 +295,7 @@ public final class Rivals {
                 continue;
             }
             RivalTribe.Outcome o = r.gather(r.members() * GATHER_PER_MEMBER).dusk().tradeDayEnd(day);
-            apply(server, r, o, "");
+            apply(server, r, o, "", false);
         }
     }
 
@@ -444,6 +445,7 @@ public final class Rivals {
             return true;
         }
         if (r.won()) {
+            if (Alliances.use(p, r, held)) return true;
             p.displayClientMessage(Component.literal("The " + r.name() + " already follows you (" + routeWords(r) + ")."), true);
             return true;
         }
@@ -506,6 +508,7 @@ public final class Rivals {
             }
             RivalSavedData.get(p.server).put(t.rival());
             Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
+            Alliances.ripple(p.server, r, t.meterDelta());
             int kept = Tribes.storeFood(p.server, r.tribe(), t.taken());
             p.displayClientMessage(Component.literal("You stole " + kept + " food from the " + r.name() + "."), true);
             return true;
@@ -528,10 +531,20 @@ public final class Rivals {
 
     /** Saves an outcome, moves the ledger meter, and pays and announces a win. */
     static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine) {
+        apply(server, before, o, winLine, true);
+    }
+
+    /**
+     * As above; {@code deliberate} acts (deliveries, trials, gifts, attacks) ripple to the rival's feuds and
+     * friends, the day's own changes (a missed trade day) do not (docs/rival-relations.md).
+     */
+    static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine, boolean deliberate) {
         RivalSavedData data = RivalSavedData.get(server);
         if (o.rival() != before) data.put(o.rival());
         if (o.meterDelta() != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), o.meterDelta());
+        if (deliberate) Alliances.ripple(server, before, o.meterDelta());
         if (!o.won()) return;
+        Alliances.onWin(server, o.rival());
         Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
         if (tribe.isEmpty()) return;
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());

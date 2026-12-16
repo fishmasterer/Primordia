@@ -36,7 +36,10 @@ public class CallHornItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer sp) call(sp);
+        if (player instanceof ServerPlayer sp) {
+            call(sp);
+            dev.primordia.neoforge.tribe.Alliances.horn(sp); // at an allied rival's Totem: ask for a war party
+        }
         player.getCooldowns().addCooldown(this, COOLDOWN);
         return InteractionResultHolder.consume(stack);
     }

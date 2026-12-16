@@ -378,7 +378,9 @@ public class TotemScreen extends Screen {
             int mood = switch (r.mood()) { case "friendly" -> Tidepool.GOOD; case "hostile" -> Tidepool.BAD; default -> Tidepool.SAND; };
             T.chip(g, font, x + w - 70, y + 3, Tidepool.tr(r.won() ? "tribe.rival_won" : "tribe.mood." + r.mood()), r.won() ? Tidepool.DNA : mood);
             String trait = r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden());
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_line", r.members(), trait), w - 90), x + 6, y + 16, T.cardMuted(), false);
+            // Its feuds, friendships and alliance after the traits (docs/rival-relations.md).
+            String line = Tidepool.tr("tribe.rival_line", r.members(), trait) + (r.bonds().isEmpty() ? "" : ". " + r.bonds());
+            g.drawString(font, Tidepool.fit(font, line, w - 12), x + 6, y + 16, T.cardMuted(), false);
             // Where its camp is from here: coordinates, distance and direction.
             if (!r.where().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_where", r.where()), w - 12), x + 6, y + 27, T.cardText(), false);
             if (!r.route().isEmpty() && r.target() > 0) {
