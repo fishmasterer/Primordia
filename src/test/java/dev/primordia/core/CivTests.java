@@ -19,6 +19,7 @@ public final class CivTests {
         townBuildings();
         townEffects();
         townStreets();
+        claimNodes();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -213,6 +214,37 @@ public final class CivTests {
         check("a path is upgraded, never downgraded", dev.primordia.core.civ.TownStreets.replaces("minecraft:dirt_path", 1)
                 && !dev.primordia.core.civ.TownStreets.replaces("minecraft:gravel", 0));
         check("a player's planks are left alone", !dev.primordia.core.civ.TownStreets.replaces("minecraft:oak_planks", 2));
+    }
+
+    static void claimNodes() {
+        var N = dev.primordia.core.civ.ClaimNodes.Kind.ORE_CAVE;
+        check("post cap is 2 + citizens / 4", dev.primordia.core.civ.ClaimNodes.cap(0) == 2 && dev.primordia.core.civ.ClaimNodes.cap(14) == 5
+                && dev.primordia.core.civ.ClaimNodes.cap(40) == 12);
+        check("a node near the Hall gives its full 4", dev.primordia.core.civ.ClaimNodes.dailyYield(N, 100) == 4 && dev.primordia.core.civ.ClaimNodes.dailyYield(N, 256) == 4);
+        check("a quarter less per 256 blocks past 256", dev.primordia.core.civ.ClaimNodes.dailyYield(N, 300) == 3 && dev.primordia.core.civ.ClaimNodes.dailyYield(N, 600) == 2);
+        check("never below 1", dev.primordia.core.civ.ClaimNodes.dailyYield(N, 5000) == 1
+                && dev.primordia.core.civ.ClaimNodes.dailyYield(dev.primordia.core.civ.ClaimNodes.Kind.COAST, 600) == 1);
+        check("ore underground makes a cave", dev.primordia.core.civ.ClaimNodes.classify(new dev.primordia.core.civ.ClaimNodes.Survey(12, 0, 0, false, false)).orElseThrow() == N);
+        check("a field makes farmland", dev.primordia.core.civ.ClaimNodes.classify(new dev.primordia.core.civ.ClaimNodes.Survey(3, 20, 0, false, false)).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND);
+        check("water on a beach is a coast, in a river a crossing",
+                dev.primordia.core.civ.ClaimNodes.classify(new dev.primordia.core.civ.ClaimNodes.Survey(0, 0, 30, false, true)).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Kind.COAST
+                        && dev.primordia.core.civ.ClaimNodes.classify(new dev.primordia.core.civ.ClaimNodes.Survey(0, 0, 30, true, false)).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING);
+        check("a plain field of grass is no node", dev.primordia.core.civ.ClaimNodes.classify(new dev.primordia.core.civ.ClaimNodes.Survey(2, 4, 30, false, false)).isEmpty());
+        var id = java.util.UUID.randomUUID();
+        var post = new dev.primordia.core.civ.ClaimNodes.Post(id, "minecraft:overworld", 300, 64, 0, N, 0, true);
+        check("a post fades after 5 online days unvisited", !post.faded(4) && post.faded(5) && !post.visited(3).faded(7));
+        var own = java.util.List.of(post, new dev.primordia.core.civ.ClaimNodes.Post(java.util.UUID.randomUUID(), "minecraft:overworld", 0, 64, 300, dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, true));
+        check("at the cap a new post is refused", dev.primordia.core.civ.ClaimNodes.refusal(own, own, 0, 0, "minecraft:overworld", 1000, 1000).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Refusal.AT_CAP);
+        check("faded posts don't count toward the cap", dev.primordia.core.civ.ClaimNodes.refusal(own, own, 9, 0, "minecraft:overworld", 1000, 1000).isEmpty());
+        check("posts keep 48 blocks apart, per dimension", dev.primordia.core.civ.ClaimNodes.refusal(java.util.List.of(), own, 0, 14, "minecraft:overworld", 320, 20).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Refusal.TOO_CLOSE
+                && dev.primordia.core.civ.ClaimNodes.refusal(java.util.List.of(), own, 0, 14, "minecraft:the_nether", 320, 20).isEmpty());
+        var day = dev.primordia.core.civ.ClaimNodes.day(own, 0, 0, 0);
+        check("a day: each good from its node, 1 wealth upkeep a post", day.yields().get(dev.primordia.core.sim.Resource.MATERIALS) == 3
+                && day.yields().get(dev.primordia.core.sim.Resource.FOOD) == 3 && day.upkeep() == 2);
+        check("faded posts give and cost nothing", dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).upkeep() == 0
+                && dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).yields().isEmpty());
+        var l = TownGoods.Ledger.EMPTY.receive(dev.primordia.core.sim.Resource.MATERIALS, 7);
+        check("node goods skip the chest's daily intake", l.amount(dev.primordia.core.sim.Resource.MATERIALS) == 7 && l.takenToday(dev.primordia.core.sim.Resource.MATERIALS, 0) == 0);
     }
 
     static void check(String name, boolean ok) {

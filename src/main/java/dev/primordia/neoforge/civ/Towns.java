@@ -328,6 +328,11 @@ public final class Towns {
         if (!p.getInventory().add(chest)) p.drop(chest, false);
         p.sendSystemMessage(Component.literal("Here is a Town Chest. Place it on your town's land: wood, stone, ores and emeralds put in it become the town's materials and wealth, and food feeds your citizens.")
                 .withStyle(ChatFormatting.YELLOW));
+        // The first-hour step 4: the first Claim Post is free.
+        net.minecraft.world.item.ItemStack post = new net.minecraft.world.item.ItemStack(ClaimPosts.CLAIM_POST_ITEM.get());
+        if (!p.getInventory().add(post)) p.drop(post, false);
+        p.sendSystemMessage(Component.literal("And a Claim Post: place it on a resource node (ore underground, farmland, a river crossing or a coast) to bring in goods every day.")
+                .withStyle(ChatFormatting.YELLOW));
         return Optional.of(town);
     }
 
@@ -414,7 +419,11 @@ public final class Towns {
     /** One line on what the town's buildings do: districts, extra citizens, the Granary and cheer. */
     static String cityLine(MinecraftServer server, Town town, int rings) {
         var placed = TownSavedData.get(server).buildings(town.id());
-        if (placed.isEmpty()) return "No buildings yet. Take a Blueprint to plan the first House.";
+        var data = TownSavedData.get(server);
+        var posts = data.posts(town.id());
+        String postLine = "Claim Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/"
+                + dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
+        if (placed.isEmpty()) return "No buildings yet. Take a Blueprint to plan the first House. · " + postLine;
         List<String> parts = new ArrayList<>();
         var districts = dev.primordia.core.civ.TownEffects.districts(placed);
         if (!districts.isEmpty()) parts.add("Districts: " + String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList()));
@@ -425,6 +434,7 @@ public final class Towns {
         if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
+        parts.add(postLine);
         return String.join(" · ", parts);
     }
 

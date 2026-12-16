@@ -33,6 +33,8 @@ public final class TownSavedData extends SavedData {
     private final Map<UUID, Town> towns = new LinkedHashMap<>();
     private final Map<UUID, TownGoods.Ledger> ledgers = new LinkedHashMap<>();
     private final Map<UUID, List<dev.primordia.core.civ.TownBuilding.Placed>> buildings = new LinkedHashMap<>();
+    private final Map<UUID, List<dev.primordia.core.civ.ClaimNodes.Post>> posts = new LinkedHashMap<>();
+    private final Map<UUID, Long> onlineDays = new LinkedHashMap<>();
 
     public static TownSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -57,7 +59,7 @@ public final class TownSavedData extends SavedData {
     }
 
     public void remove(UUID id) {
-        boolean gone = towns.remove(id) != null | buildings.remove(id) != null;
+        boolean gone = towns.remove(id) != null | buildings.remove(id) != null | posts.remove(id) != null | onlineDays.remove(id) != null;
         if (ledgers.remove(id) != null || gone) setDirty();
     }
 
@@ -88,6 +90,41 @@ public final class TownSavedData extends SavedData {
         if (list != null && list.removeIf(b -> b.order().equals(order))) setDirty();
     }
 
+    /** The town's Claim Posts. */
+    public List<dev.primordia.core.civ.ClaimNodes.Post> posts(UUID town) {
+        return List.copyOf(posts.getOrDefault(town, List.of()));
+    }
+
+    /** Every town's posts, for spacing. */
+    public List<dev.primordia.core.civ.ClaimNodes.Post> allPosts() {
+        List<dev.primordia.core.civ.ClaimNodes.Post> out = new java.util.ArrayList<>();
+        posts.values().forEach(out::addAll);
+        return out;
+    }
+
+    /** Adds or replaces (by id) a post. */
+    public void putPost(UUID town, dev.primordia.core.civ.ClaimNodes.Post post) {
+        var list = posts.computeIfAbsent(town, k -> new java.util.ArrayList<>());
+        list.removeIf(p -> p.id().equals(post.id()));
+        list.add(post);
+        setDirty();
+    }
+
+    public void removePost(UUID town, UUID post) {
+        var list = posts.get(town);
+        if (list != null && list.removeIf(p -> p.id().equals(post))) setDirty();
+    }
+
+    /** Days on which someone from the town was online: the clock Claim Posts fade by. */
+    public long onlineDays(UUID town) {
+        return onlineDays.getOrDefault(town, 0L);
+    }
+
+    public void tickOnlineDay(UUID town) {
+        onlineDays.merge(town, 1L, Long::sum);
+        setDirty();
+    }
+
     public void putLedger(UUID town, TownGoods.Ledger ledger) {
         ledgers.put(town, ledger);
         setDirty();
@@ -116,6 +153,24 @@ public final class TownSavedData extends SavedData {
             }
         });
         tag.put("Buildings", built);
+        ListTag stakes = new ListTag();
+        posts.forEach((id, held) -> {
+            for (var p : held) {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Town", id);
+                c.putUUID("Id", p.id());
+                c.putString("Dim", p.dim());
+                c.putIntArray("Pos", new int[]{p.x(), p.y(), p.z()});
+                c.putString("Kind", p.kind().id);
+                c.putLong("LastVisit", p.lastVisit());
+                c.putBoolean("OwnChunk", p.ownChunk());
+                stakes.add(c);
+            }
+        });
+        tag.put("Posts", stakes);
+        CompoundTag days = new CompoundTag();
+        onlineDays.forEach((id, d) -> days.putLong(id.toString(), d));
+        tag.put("OnlineDays", days);
         tag.putInt("Version", 2);
         return tag;
     }
@@ -138,6 +193,18 @@ public final class TownSavedData extends SavedData {
             if (kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Order")) continue;
             d.buildings.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.TownBuilding.Placed(kind.get(),
                     new dev.primordia.core.civ.CityPlan.Plot(q, c.getInt("Ex"), c.getInt("Ez")), c.getUUID("Order"), c.getBoolean("Done")));
+        }
+        for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            int[] pos = c.getIntArray("Pos");
+            var kind = dev.primordia.core.civ.ClaimNodes.Kind.byId(c.getString("Kind"));
+            if (pos.length != 3 || kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Id")) continue;
+            d.posts.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.ClaimNodes.Post(
+                    c.getUUID("Id"), c.getString("Dim"), pos[0], pos[1], pos[2], kind.get(), c.getLong("LastVisit"), c.getBoolean("OwnChunk")));
+        }
+        CompoundTag days = tag.getCompound("OnlineDays");
+        for (String k : days.getAllKeys()) {
+            try { d.onlineDays.put(UUID.fromString(k), days.getLong(k)); } catch (IllegalArgumentException ignored) {}
         }
         return d;
     }

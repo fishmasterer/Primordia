@@ -281,4 +281,43 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_posts")
+    public static void aClaimPostOnFarmlandPaysEachDay(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        Town town = Towns.found(p, hall, "Postby").orElseThrow();
+        helper.assertTrue(p.getInventory().countItem(dev.primordia.neoforge.civ.ClaimPosts.CLAIM_POST_ITEM.get()) == 1, "The first Claim Post is free");
+        var server = p.server;
+        var data = TownSavedData.get(server);
+        BlockPos plain = helper.absolutePos(new BlockPos(2, 1, 12));
+        helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), plain).isEmpty(), "Plain ground is no node");
+
+        for (int x = 9; x <= 13; x++) for (int z = 9; z <= 12; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.FARMLAND);
+            helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR);
+        }
+        BlockPos at = helper.absolutePos(new BlockPos(11, 1, 13));
+        var post = dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at);
+        helper.assertTrue(post.isPresent() && post.get().kind() == dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, "20 farmland is a field node");
+        helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(4, 0, 0)).isEmpty(), "Too close to the first post");
+
+        helper.assertTrue(!dev.primordia.neoforge.civ.ClaimPosts.pay(server, town), "No wealth for the upkeep: nothing paid");
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 3));
+        int food = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow().food();
+        helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.pay(server, town), "Upkeep paid");
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == 2, "1 wealth upkeep");
+        int now = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow().food();
+        helper.assertTrue(now == food + 4 || now == dev.primordia.neoforge.tribe.Tribes.foodCap(server, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow()),
+                "The field fed the tribe 4 food (" + food + " -> " + now + ")");
+
+        for (int i = 0; i < 5; i++) data.tickOnlineDay(tribe.id());
+        helper.assertTrue(dev.primordia.core.civ.ClaimNodes.active(data.posts(tribe.id()), data.onlineDays(tribe.id())) == 0, "Unvisited for 5 online days, it fades");
+        dev.primordia.neoforge.civ.ClaimPosts.removed(server, helper.getLevel(), at);
+        helper.assertTrue(data.posts(tribe.id()).isEmpty(), "Breaking the post removes it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }
