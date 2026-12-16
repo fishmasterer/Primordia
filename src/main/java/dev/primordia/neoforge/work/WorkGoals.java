@@ -122,6 +122,7 @@ public final class WorkGoals {
         public void stop() {
             if (c.getServer() != null) board().release(c.getUUID());
             c.getNavigation().stop();
+            c.setActivity(dev.primordia.core.anim.Activity.NONE);
             order = null;
             target = null;
         }
@@ -134,6 +135,7 @@ public final class WorkGoals {
             ServerLevel level = (ServerLevel) c.level();
             BlockPos origin = new BlockPos(order.x(), order.y(), order.z());
             if (order.status() == WorkOrder.Status.WAITING) {
+                c.setActivity(dev.primordia.core.anim.Activity.NONE);
                 if (distTo(c, origin) > 6) walkTo(c, origin, 4);
                 if (--recheck <= 0) {
                     recheck = 40;
@@ -158,6 +160,8 @@ public final class WorkGoals {
             c.getLookControl().setLookAt(Vec3.atCenterOf(target));
             double d = distTo(c, target);
             boolean inReach = d <= JobRules.REACH || stuck > JobRules.STUCK_TICKS && d <= JobRules.FAR_REACH;
+            // At the block it chops and pecks away in rhythm; walking between blocks it moves freely.
+            c.setActivity(inReach ? dev.primordia.core.anim.Activity.WORK : dev.primordia.core.anim.Activity.NONE);
             if (!inReach) {
                 walkTo(c, target, JobRules.REACH);
                 if (++stuck > JobRules.STUCK_TICKS * 2) {

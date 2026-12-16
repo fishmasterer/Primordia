@@ -125,12 +125,26 @@ public final class CreatureRig {
      * @param timeSeconds a steadily increasing clock, for idle breathing
      * @param bend        sideways spine curvature from {@link SpineSpring}; positive curves head and tail to +x
      * @param moving      0 = standing still, 1 = walking (blend between idle and walk motion)
+     * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
-                         double stride, double airborne, double swim, double crouch, double land, double glide) {
+                         double stride, double airborne, double swim, double crouch, double land, double glide, Life life) {
+        public Motion {
+            if (life == null) life = Life.NONE;
+        }
+
         /** A walking or standing motion on the ground (the editor preview and older callers). */
         public Motion(double cyclePhase, double timeSeconds, double bend, double moving) {
             this(cyclePhase, timeSeconds, bend, moving, 1, 0, 0, 0, 0, 0);
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, Life.NONE);
+        }
+
+        public Motion withLife(Life l) {
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l);
         }
     }
 
@@ -154,8 +168,12 @@ public final class CreatureRig {
         double onGround = 1 - smooth(Math.min(1, free * 1.25));
         Terrain fitted = onGround <= 0 ? new Terrain(0, 0) : fitTerrain(ground);
         Terrain terrain = new Terrain(fitted.lift() * onGround, fitted.slope() * onGround);
+        Life life = m.life();
+        double t = m.timeSeconds(), still = 1 - m.moving();
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
-        double breathe = 0.012 * Math.sin(2 * Math.PI * 0.25 * m.timeSeconds()) * (1 - m.moving());
+        // Resting bodies breathe slower and deeper.
+        double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
+        Extra extra = extra(m, life, onGround);
 
         // Floating bodies rise and fall gently on the water.
         double floatBob = SWIM_BOB * Math.sin(2 * Math.PI * 0.5 * m.timeSeconds()) * m.swim();
@@ -171,7 +189,7 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob, waveAmp, m.cyclePhase());
+            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob, waveAmp, m.cyclePhase(), extra);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -197,23 +215,29 @@ public final class CreatureRig {
         // Pass 2: crouch just enough that every planted foot reaches the ground (e.g. stepping off a ledge).
         crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
-        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land()) * onGround * (n == 0 ? 0.3 : 1);
-        crouch = Math.min(crouch + squat * bodyHeight, MAX_CROUCH * bodyHeight);
-        Vec3 down = new Vec3(0, -crouch, 0);
+        // Resting lies down; a flinch ducks a little.
+        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt())
+                * onGround * (n == 0 ? 0.3 : 1);
+        double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
+        crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
+        // A celebration hops the whole body, feet and all.
+        double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround;
+        Vec3 down = new Vec3(0, hop - crouch, 0);
 
         List<Vec3> spine = new ArrayList<>();
-        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob, waveAmp, m.cyclePhase()).add(down));
+        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob, waveAmp, m.cyclePhase(), extra).add(down));
 
         List<LegPose> legs = new ArrayList<>();
         for (int i = 0; i < n; i++) {
             GaitPlanner.Leg leg = plan.legs().get(i).leg();
             Vec3 h = hip[i].add(down);
             double bone = BONE_FRACTION * leg.reach();
-            Vec3 knee = LegIK.solveKnee(h, target[i], bone, bone, poleFor(leg));
-            Vec3 foot = LegIK.reachedFoot(h, target[i], bone, bone);
-            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i]));
+            Vec3 lifted = target[i].add(new Vec3(0, hop, 0));
+            Vec3 knee = LegIK.solveKnee(h, lifted, bone, bone, poleFor(leg));
+            Vec3 foot = LegIK.reachedFoot(h, lifted, bone, bone);
+            legs.add(new LegPose(leg, attach[i].add(down), h, knee, foot, planted[i] && hop < 0.01));
         }
-        return new Pose(spine, legs, bodyHeight + terrain.lift() - crouch);
+        return new Pose(spine, legs, bodyHeight + terrain.lift() - crouch + hop);
     }
 
     /** The most the body may crouch, as a fraction of its standing height. */
@@ -257,15 +281,47 @@ public final class CreatureRig {
 
     private static double clampSlope(double s) { return Math.max(-MAX_SLOPE, Math.min(MAX_SLOPE, s)); }
 
-    /** Applies terrain lift and tilt, sideways bend, and vertical bob to a rest-pose spine point. */
-    private Vec3 shape(Vec3 p, Terrain t, double bend, double bob, double waveAmp, double cyclePhase) {
+    /** Applies terrain lift and tilt, sideways bend, vertical bob and the life layer to a rest-pose spine point. */
+    private Vec3 shape(Vec3 p, Terrain t, double bend, double bob, double waveAmp, double cyclePhase, Extra e) {
         double len = Math.max(0.1, genome.spineLength());
         // A travelling wave runs from head to tail; the head moves least so the view stays steady.
         double along = 0.5 - p.z() / len; // 0 at the head, 1 at the tail
         double wave = waveAmp * along * Math.sin(2 * Math.PI * (cyclePhase - along));
-        double x = p.x() + bend * p.z() * p.z() + wave;
-        double y = p.y() + t.lift() + t.slope() * p.z() + bob;
-        return new Vec3(x, y, p.z());
+        // A wet shake twists the body in opposite directions front and back.
+        double shake = e.shake() * len * Math.sin(2 * Math.PI * 6 * e.time()) * (along - 0.5);
+        double x = p.x() + bend * p.z() * p.z() + wave + e.sway() + shake;
+        double y = p.y() + t.lift() + (t.slope() + e.slope()) * p.z() + bob;
+        return new Vec3(x, y, p.z() + e.back());
+    }
+
+    /**
+     * The life layer's whole-body shaping: extra nose-down slope, sideways sway, a shift backwards (flinch) and the
+     * shake amount, all in rig units.
+     */
+    record Extra(double slope, double sway, double back, double shake, double time) {}
+
+    /** Running leans the body this far forward (rise over run) at the longest stride. */
+    static final double RUN_LEAN = 0.12;
+    /** Idle weight shift, side to side, as a fraction of body length. */
+    static final double WEIGHT_SHIFT = 0.025;
+    /** A working body dips its front this far (rise over run) at the bottom of each chop. */
+    static final double WORK_DIP = 0.28;
+    /** Resting lowers the body by this fraction of its height; a flinch by this much. */
+    static final double REST_DROP = 0.5, HURT_DROP = 0.12;
+    /** Celebration hops, as a fraction of standing height. */
+    static final double CELEBRATE_HOP = 0.25;
+
+    Extra extra(Motion m, Life life, double onGround) {
+        double len = Math.max(0.1, genome.spineLength());
+        double t = m.timeSeconds(), still = 1 - m.moving();
+        double run = m.moving() * Math.max(0, Math.min(1, (m.stride() - 1) / 0.7));
+        double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2);
+        double slope = (-RUN_LEAN * run - WORK_DIP * life.work() * chop - 0.12 * life.eat() + 0.1 * life.celebrate()
+                + 0.06 * life.hurt()) * onGround;
+        double fidget = still * (1 - life.busy());
+        double sway = WEIGHT_SHIFT * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
+                + 0.05 * len * Math.sin(2 * Math.PI * 0.9 * t) * life.celebrate();
+        return new Extra(slope, sway, -0.1 * len * life.hurt(), 0.12 * life.shake(), t);
     }
 
     /**

@@ -98,6 +98,7 @@ public final class CoreTests {
         bendCurvesIntoTurns();
         springSettlesAndStaysBounded();
         idleBreathesOnlyWhenStill();
+        lifeLayer();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -388,6 +389,41 @@ public final class CoreTests {
         double c = rig.pose(new CreatureRig.Motion(0, 0, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         double d = rig.pose(new CreatureRig.Motion(0, 1, 0, 1), CreatureRig.FLAT).spine().get(4).y();
         near("walking creature doesn't breathe-bob", c, d, 1e-9);
+    }
+
+    static void lifeLayer() {
+        CreatureRig rig = new CreatureRig(gravelback(), PARTS);
+        CreatureRig.Motion still = new CreatureRig.Motion(0, 0.3, 0, 0);
+        CreatureRig.Pose base = rig.pose(still, CreatureRig.FLAT);
+        dev.primordia.core.anim.Life n = dev.primordia.core.anim.Life.NONE;
+        CreatureRig.Pose resting = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 1, 0, 1, 0, true)), CreatureRig.FLAT);
+        check("resting lies lower than standing", resting.bodyHeight() < base.bodyHeight() - 0.3 * rig.bodyHeight());
+        CreatureRig.Pose hopping = rig.pose(new CreatureRig.Motion(0, 0.28, 0, 0).withLife(new dev.primordia.core.anim.Life(0, 0, 0, 1, 0, 0, 1, 0, true)), CreatureRig.FLAT);
+        double feetUp = hopping.legs().stream().mapToDouble(l -> l.foot().y()).min().orElse(0);
+        check("a celebration hops the feet off the ground", feetUp > 0.02);
+        CreatureRig.Pose flinch = rig.pose(still.withLife(new dev.primordia.core.anim.Life(1, 0, 0, 0, 0, 0, 1, 0, true)), CreatureRig.FLAT);
+        check("a flinch pulls the body back", flinch.spine().get(4).z() < base.spine().get(4).z() - 0.01);
+        check("no life is the old pose", rig.pose(still.withLife(n), CreatureRig.FLAT).spine().get(8).equals(base.spine().get(8)));
+
+        // The animator: a still creature allowed to rest lies down after a while and gets up when hit.
+        var plan = rig.plan();
+        dev.primordia.core.anim.RigAnimator a = new dev.primordia.core.anim.RigAnimator();
+        var standStill = dev.primordia.core.anim.RigAnimator.Move.walking(0, 0, 0, true, 0);
+        var night = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, true, true);
+        for (int i = 0; i < 200; i++) a.tick(plan, 1, standStill, night);
+        check("not resting after ten seconds", a.life(1).rest() < 0.05);
+        for (int i = 0; i < 250; i++) a.tick(plan, 1, standStill, night);
+        check("resting after standing still at night", a.life(1).rest() > 0.9);
+        var hit = new dev.primordia.core.anim.RigAnimator.Cues(10, dev.primordia.core.anim.Activity.NONE, false, false, 0.8, false, true, true);
+        a.tick(plan, 1, standStill, hit);
+        a.tick(plan, 1, standStill, hit);
+        check("a hit gets it up and flinching", a.life(1).rest() < 0.6 && a.life(1).hurt() > 0.8);
+        // Out of the water after a swim: a shake.
+        dev.primordia.core.anim.RigAnimator w = new dev.primordia.core.anim.RigAnimator();
+        for (int i = 0; i < 20; i++) w.tick(plan, 1, new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, false, 0, 1, true, false, false));
+        w.tick(plan, 1, standStill);
+        w.tick(plan, 1, standStill);
+        check("shakes off water after a swim", w.life(1).shake() > 0.1);
     }
 
     // ---- mesh --------------------------------------------------------------------------------------------
