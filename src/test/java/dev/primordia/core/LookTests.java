@@ -44,6 +44,7 @@ final class LookTests {
         ramps();
         artFollowsTheRules();
         lookBuildsAndPoses();
+        redesignedBodies();
         LocomotionTests.run();
         headParts();
         quirks();
@@ -191,7 +192,8 @@ final class LookTests {
             check(id + ": texture alpha is only 0 or 255", alpha);
             check(id + ": texture uses the five greys or listed fixed colours", greys);
             check(id + ": every opaque pixel is masked red, green, blue or black", mask);
-            check(id + ": glow covers under 5% of opaque pixels", glowing <= opaque * 0.05);
+            // Glowing irises are most of a tiny eye sheet; on everything else glow stays a sparse accent.
+            check(id + ": glow covers under 5% of opaque pixels (eyes: under half)", glowing <= opaque * (id.startsWith("eyes_") ? 0.5 : 0.05));
             if (a.glow() != null) check(id + ": glow matches the texture's size", a.glow().w() == a.texture().w() && a.glow().h() == a.texture().h());
         }
     }
@@ -201,6 +203,37 @@ final class LookTests {
     static boolean half(double v) { return whole(v * 2); }
 
     static boolean isGrey(int rgb) { return ((rgb >> 16) & 255) == (rgb & 255) && ((rgb >> 8) & 255) == (rgb & 255); }
+
+    /**
+     * A redesigned body (horns, ear plates, back spikes, spurs, tail blade, keel, talon legs) and its body build: the
+     * build changes the kit, the piece count stays near the design's budget, and far away the smallest pieces drop.
+     */
+    static void redesignedBodies() {
+        ArtLookup art = LookPreview.classpathArt();
+        Genome g = LookPreview.starter(Paint.DEFAULT);
+        List<dev.primordia.core.genome.PartPlacement> parts = new java.util.ArrayList<>();
+        for (var p : g.parts()) if (!p.partId().contains("leg")) parts.add(p);
+        g = g.withParts(parts);
+        for (String id : List.of("leg_talon", "leg_talon", "horns_ram", "ear_plates", "spikes_back", "shoulder_spurs", "tail_blade",
+                "torso_keel", "brow_ridges", "eyes_slit"))
+            g = dev.primordia.core.genome.GenomeEdits.addPart(g, LookPreview.PARTS.get("primordia:" + id).orElseThrow());
+        Genome low = g.withBuild(new dev.primordia.core.genome.BodyBuild(0.7, 1.2, 0.85));
+        CreatureLook plain = CreatureLook.build(g, LookPreview.PARTS, new CreatureRig(g, LookPreview.PARTS), art);
+        CreatureLook built = CreatureLook.build(low, LookPreview.PARTS, new CreatureRig(low, LookPreview.PARTS), art);
+        var chest = plain.piece(CreatureLook.Kind.CHEST);
+        var lowChest = built.piece(CreatureLook.Kind.CHEST);
+        check("a low build makes a wider, shallower chest (" + chest.w() + "x" + chest.h() + " -> " + lowChest.w() + "x" + lowChest.h() + ")",
+                lowChest.w() > chest.w() && lowChest.h() < chest.h());
+        check("a wide head build widens the head", built.piece(CreatureLook.Kind.HEAD).w() > plain.piece(CreatureLook.Kind.HEAD).w());
+        CreatureRig rig = new CreatureRig(low, LookPreview.PARTS);
+        var motion = new CreatureRig.Motion(0.2, 1.0, 0, 0);
+        List<OrientedBox> boxes = built.mesh(LookPreview.PARTS, rig, rig.pose(motion, CreatureRig.FLAT), motion, 0, FaceInput.NONE).boxes();
+        check("a dressed redesigned body stays within 170 pieces (" + boxes.size() + ")", boxes.size() > 60 && boxes.size() <= 170);
+        List<OrientedBox> far = dev.primordia.core.anim.MeshLod.withoutSmall(boxes);
+        check("far away the smallest pieces drop (" + boxes.size() + " -> " + far.size() + ")", far.size() < boxes.size() * 0.9 && far.size() > boxes.size() / 2);
+        check("far away the body kit stays", far.containsAll(boxes.subList(0, built.bodyBoxes())));
+        check("the default build leaves older bodies as they were", g.build().isDefault());
+    }
 
     static void lookBuildsAndPoses() {
         ArtLookup art = LookPreview.classpathArt();

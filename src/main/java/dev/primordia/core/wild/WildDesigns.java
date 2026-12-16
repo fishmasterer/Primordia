@@ -115,6 +115,9 @@ public final class WildDesigns {
         PartDefinition mouth = prefer(v, nativeParts, pool, PartSlot.MOUTH);
         if (mouth != null) g = GenomeEdits.addPart(g, mouth);
         PartDefinition eyes = prefer(v, nativeParts, pool, PartSlot.EYES);
+        // Heavy grazers keep the classic eyes; hunters and crawlers often wear their plan's own eye set.
+        if (HEAVY.contains(body.name())) eyes = lookup.get("primordia:eyes_basic").orElse(eyes);
+        else if (v.nextDouble() < 0.5) eyes = lookup.get(PLAN_EYES.getOrDefault(body.name(), "primordia:eyes_basic")).orElse(eyes);
         if (eyes != null) {
             // Eyes set high or low, big or small, and now and then a single eye in the middle of the face.
             boolean cyclops = v.nextDouble() < 0.12;
@@ -140,6 +143,7 @@ public final class WildDesigns {
             PartDefinition d = pick(v, nativeParts, extra);
             if (d != null && v.nextDouble() < body.extraChance()) g = GenomeEdits.addPart(g, d);
         }
+        g = dress(g, v, body, nativeParts, lookup);
         // A cold species' winter coat: the fur native to its biome (only drawn for cold species, so the rest keep
         // their designs). Hot species never wear fur.
         if (climate == Climate.COLD) {
@@ -150,9 +154,13 @@ public final class WildDesigns {
         List<PartPlacement> scaled = new ArrayList<>();
         for (PartPlacement p : g.parts()) {
             boolean isEyes = eyes != null && p.partId().equals(eyes.id());
-            scaled.add(GenomeEdits.withScale(p, isEyes ? range(v, 0.75, 1.3) : range(v, body.minScale(), body.maxScale())));
+            PartPlacement q = GenomeEdits.withScale(p, isEyes ? range(v, 0.75, 1.3) : range(v, body.minScale(), body.maxScale()));
+            // Legs a little longer than drawn, so bodies stand clear of the ground (stumpy legs read as young).
+            if (leg != null && p.partId().equals(leg.id())) q = q.withShape(q.shape().withLength(range(v, 1.0, 1.12)));
+            scaled.add(q);
         }
         g = g.withParts(scaled);
+        g = g.withBuild(build(v, body));
         // Too big for the limits: shrink the body and parts a few times before dropping extras.
         for (int i = 0; i < 4 && !valid(g, lookup); i++) g = shrunk(g);
         while (!valid(g, lookup) && g.parts().size() > 1) g = g.withParts(g.parts().subList(0, g.parts().size() - 1));
@@ -166,6 +174,96 @@ public final class WildDesigns {
         for (PartPlacement p : g.parts()) parts.add(GenomeEdits.withScale(p, p.scale() * 0.9));
         return new Genome(g.format(), g.id(), g.name(), g.author(), spine, g.spineLength() * 0.9, parts,
                 g.paint(), g.generation(), g.dnaSpent(), g.build());
+    }
+
+    /** Plans whose heads stay heavy and broad, with the classic eyes. */
+    private static final java.util.Set<String> HEAVY = java.util.Set.of("grazer", "tank", "longneck", "brute");
+
+    /** The eye set that suits each plan's head, worn by about half of its species. */
+    private static final java.util.Map<String, String> PLAN_EYES = java.util.Map.of(
+            "swimmer", "primordia:eyes_slit", "runner", "primordia:eyes_slit", "stalker", "primordia:eyes_slit",
+            "strider", "primordia:eyes_slit", "crawler", "primordia:eyes_cluster", "critter", "primordia:eyes_cluster",
+            "skitter", "primordia:eyes_cluster", "hopper", "primordia:eyes_turret");
+
+    /**
+     * Body build per plan, {lowest, highest} for torso depth, head width and head height: low and flat crawlers and
+     * swimmers, deep and heavy grazers and tanks.
+     */
+    private static final java.util.Map<String, double[][]> PLAN_BUILD = java.util.Map.ofEntries(
+            java.util.Map.entry("crawler", new double[][]{{0.6, 0.8}, {1.0, 1.2}, {0.8, 0.95}}),
+            java.util.Map.entry("runner", new double[][]{{0.85, 1.1}, {0.85, 1.0}, {0.9, 1.05}}),
+            java.util.Map.entry("grazer", new double[][]{{1.1, 1.35}, {0.95, 1.1}, {1.0, 1.2}}),
+            java.util.Map.entry("swimmer", new double[][]{{0.65, 0.85}, {1.0, 1.25}, {0.8, 0.9}}),
+            java.util.Map.entry("hopper", new double[][]{{1.0, 1.2}, {1.0, 1.15}, {1.0, 1.1}}),
+            java.util.Map.entry("tank", new double[][]{{1.1, 1.4}, {0.9, 1.1}, {1.0, 1.15}}),
+            java.util.Map.entry("critter", new double[][]{{0.8, 1.0}, {0.9, 1.1}, {0.9, 1.0}}),
+            java.util.Map.entry("stalker", new double[][]{{0.65, 0.85}, {1.05, 1.25}, {0.8, 0.9}}),
+            java.util.Map.entry("longneck", new double[][]{{1.1, 1.3}, {0.9, 1.05}, {0.95, 1.1}}),
+            java.util.Map.entry("brute", new double[][]{{1.2, 1.45}, {1.0, 1.2}, {1.05, 1.25}}),
+            java.util.Map.entry("skitter", new double[][]{{0.7, 0.9}, {0.95, 1.1}, {0.85, 0.95}}),
+            java.util.Map.entry("strider", new double[][]{{0.9, 1.1}, {0.85, 1.0}, {0.9, 1.05}}));
+
+    private static dev.primordia.core.genome.BodyBuild build(RandomGenerator v, BodyPlan body) {
+        double[][] r = PLAN_BUILD.getOrDefault(body.name(), new double[][]{{1, 1}, {1, 1}, {1, 1}});
+        return new dev.primordia.core.genome.BodyBuild(range(v, r[0][0], r[0][1]), range(v, r[1][0], r[1][1]), range(v, r[2][0], r[2][1]));
+    }
+
+    /**
+     * Appendages for each plan, by where they go: head details, back and shoulders, the tail's end, and the head and
+     * torso forms that change the body's outline. A species wears one or two head details, one or two back pieces,
+     * usually a tail end and a form, so silhouettes break into many limbs instead of one box. Parts native to the
+     * biome are taken first.
+     */
+    private static final java.util.Map<String, String[][]> PLAN_PARTS = java.util.Map.ofEntries(
+            java.util.Map.entry("crawler", new String[][]{{"antennae", "cheek_spines", "head_casque", "brow_ridges"}, {"detail_quills", "shoulder_spurs", "spikes_back"},
+                    {"tail_blade", "detail_tail_club"}, {"torso_segments", "torso_keel"}}),
+            java.util.Map.entry("runner", new String[][]{{"detail_crest", "ear_plates", "brow_ridges", "cheek_spines", "detail_horns"}, {"back_ridge", "shoulder_spurs"},
+                    {"tail_blade", "tail_fins"}, {"torso_ruff", "head_dome", "torso_belly"}}),
+            java.util.Map.entry("grazer", new String[][]{{"horns_ram", "detail_horns", "detail_antlers", "horn_single", "detail_frill"}, {"back_ridge", "body_plates"},
+                    {"detail_tail_club"}, {"torso_hump", "head_jowls", "torso_belly"}}),
+            java.util.Map.entry("swimmer", new String[][]{{"ear_plates", "chin_barbels", "head_cowl", "brow_ridges"}, {"spikes_back", "back_ridge"},
+                    {"tail_fins"}, {"torso_keel"}}),
+            java.util.Map.entry("hopper", new String[][]{{"ear_plates", "antennae", "detail_crest", "chin_barbels"}, {"detail_quills", "shoulder_spurs"},
+                    {"tail_fins", "tail_blade"}, {"torso_ruff", "head_dome", "torso_belly"}}),
+            java.util.Map.entry("tank", new String[][]{{"horns_ram", "horn_single", "detail_frill", "brow_ridges"}, {"body_plates", "spikes_back", "back_ridge"},
+                    {"detail_tail_club"}, {"torso_shell", "torso_hump", "head_jowls"}}),
+            java.util.Map.entry("critter", new String[][]{{"antennae", "ear_plates", "cheek_spines"}, {"detail_quills", "spikes_back"},
+                    {"tail_blade", "tail_fins"}, {"torso_segments", "torso_belly"}}),
+            java.util.Map.entry("stalker", new String[][]{{"ear_plates", "brow_ridges", "cheek_spines"}, {"spikes_back", "shoulder_spurs", "back_ridge"},
+                    {"tail_blade", "tail_fins"}, {"torso_keel", "head_cowl"}}),
+            java.util.Map.entry("longneck", new String[][]{{"detail_antlers", "horn_single", "ear_plates", "detail_crest"}, {"back_ridge", "body_plates"},
+                    {"detail_tail_club", "tail_fins"}, {"torso_hump", "torso_belly"}}),
+            java.util.Map.entry("brute", new String[][]{{"horns_ram", "horn_single", "brow_ridges"}, {"shoulder_spurs", "back_ridge", "body_plates"},
+                    {"detail_tail_club"}, {"torso_hump", "head_jowls", "torso_ruff"}}),
+            java.util.Map.entry("skitter", new String[][]{{"antennae", "cheek_spines"}, {"detail_quills", "spikes_back"},
+                    {"tail_blade"}, {"torso_segments", "torso_shell"}}),
+            java.util.Map.entry("strider", new String[][]{{"detail_antlers", "ear_plates", "detail_crest"}, {"back_ridge"},
+                    {"tail_fins"}, {"torso_ruff", "head_dome"}}));
+
+    /** How many parts a species takes from each group of {@link #PLAN_PARTS}: {fewest, most}. */
+    private static final int[][] GROUP_COUNTS = {{1, 2}, {1, 2}, {0, 1}, {1, 1}};
+
+    private static Genome dress(Genome g, RandomGenerator v, BodyPlan body, List<PartDefinition> nativeParts, PartLookup lookup) {
+        String[][] groups = PLAN_PARTS.get(body.name());
+        if (groups == null) return g;
+        java.util.Set<String> worn = new java.util.HashSet<>();
+        for (PartPlacement p : g.parts()) worn.add(p.partId());
+        boolean tailEnd = g.parts().stream().anyMatch(p -> p.seg() <= 0.01 && !p.partId().contains("leg"));
+        for (int gi = 0; gi < groups.length; gi++) {
+            if (gi == 2 && tailEnd) continue; // one tail end only
+            int want = GROUP_COUNTS[gi][0] + v.nextInt(GROUP_COUNTS[gi][1] - GROUP_COUNTS[gi][0] + 1);
+            List<PartDefinition> options = new ArrayList<>();
+            for (String id : groups[gi]) lookup.get("primordia:" + id).ifPresent(options::add);
+            // Native parts of the group come first, so a biome's look still shows.
+            List<PartDefinition> natives = options.stream().filter(nativeParts::contains).toList();
+            for (int k = 0; k < want && !options.isEmpty(); k++) {
+                List<PartDefinition> from = !natives.isEmpty() && v.nextDouble() < 0.6 ? natives : options;
+                PartDefinition d = from.get(v.nextInt(from.size()));
+                if (!worn.add(d.id())) continue;
+                g = GenomeEdits.addPart(g, d);
+            }
+        }
+        return g;
     }
 
     private static double range(RandomGenerator rng, double lo, double hi) {

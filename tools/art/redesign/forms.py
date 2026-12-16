@@ -1,4 +1,4 @@
-"""Head forms and torso forms: the parts that change what kind of animal a body is, not what it carries.
+"""Eyes, head forms and torso forms: the parts that change what kind of animal a body is, not what it carries.
 
 The body kit is seven plain boxes (head, neck, chest, hips, three tail pieces) for every creature. These parts sit
 on those boxes and change their outline: a cowl flattens and widens a head, a dome raises it, a keel deepens a
@@ -7,8 +7,108 @@ make bodies that no longer share a silhouette.
 """
 from kit import (Part, finish, sh, dark, rings, pale_top, under, pl, chain, horn, hornmid, grey, fix,
                  HI, LIGHT, MID, SHADOW, DEEP, BASE, ACCENT, DETAIL, TOOTH, HORN_SH, SIDES)
+from make_parts import faces, SCLERA, PUPIL
 
-# Eyes: the game keeps its existing eye parts (eyes_basic and the head-part eyes); the redesign adds none.
+FRAMES = ["open", "half", "closed", "happy", "angry"]
+
+# ------------------------------------------------------------------------------------------------ eyes
+# Drawn as the creature's right eye seen from the front: column 0 is the outer side, the last column the nose side.
+# P pupil, H catchlight, W white, I iris (accent, may glow), i iris shadow, L lid, D dark skin, S skin shadow,
+# K lash line, . clear. Each eye box holds the five expression frames side by side.
+
+
+def paint_rows(s, x0, y0, rows, glow):
+    for y, row in enumerate(rows):
+        for x, c in enumerate(row):
+            px, py = x0 + x, y0 + y
+            if c == "W":
+                s.fixed(px, py, SCLERA)
+            elif c == "P":
+                s.fixed(px, py, PUPIL)
+            elif c == "H":
+                s.fixed(px, py, (HI, HI, HI))
+            elif c == "I":
+                s.grey(px, py, LIGHT, DETAIL)
+                if glow:
+                    s.glow.putpixel((px, py), (255, 255, 255, 70))
+            elif c == "i":
+                s.grey(px, py, MID, DETAIL)
+            elif c == "L":
+                s.grey(px, py, MID, BASE)
+            elif c == "D":
+                s.grey(px, py, DEEP, BASE)
+            elif c == "S":
+                s.grey(px, py, SHADOW, BASE)
+            elif c == "K":
+                s.grey(px, py, DEEP, DETAIL)
+
+
+def eye_box(p, origin, frames, stride, v, glow=False, side_faces=False):
+    """One eye box under the eye bone, its five frames painted from frames[name] (rows of the codes above)."""
+    h, w = len(frames["open"]), len(frames["open"][0])
+    size = [1, h, w] if side_faces else [w, h, 1]
+
+    def paint(s, u, vv, ww, hh, d):
+        for f, name in enumerate(FRAMES):
+            fc = faces(u + f * stride, vv, ww, hh, d)
+            for face in (("east", "west") if side_faces else ("north",)):
+                rows = frames.get(name, frames["open"])
+                if face == "east":
+                    rows = [r[::-1] for r in rows]
+                paint_rows(s, fc[face][0], fc[face][1], rows, glow)
+    p.box("eye", origin, size, paint, uv=[0, v])
+
+
+def lids(open_rows, closed_row, lid="L"):
+    """The five frames from an open eye: half lowers the lid one row, closed and happy leave a lash line, angry
+    slants the lid down toward the nose."""
+    h, w = len(open_rows), len(open_rows[0])
+    half = [lid * w if y == 0 or (y == 1 and h > 2) else r for y, r in enumerate(open_rows)]
+    shut = ["." * w if y != closed_row else "K" * w for y in range(h)]
+    happy = ["." * w if y not in (closed_row - 1, closed_row) else
+             ("." + "K" * (w - 2) + "." if y == closed_row - 1 else "K" + "." * (w - 2) + "K") for y in range(h)]
+    angry = [lid * w if y == 0 else (r[:w - 2] + lid * 2 if y == 1 else r) for y, r in enumerate(open_rows)]
+    return {"open": open_rows, "half": half, "closed": shut, "happy": happy, "angry": angry}
+
+
+def eye_part(name, stride):
+    p = Part(name)
+    p.bone("eye")
+    p.extra["primordia:frames"] = [stride, 64]      # one pupil row: the frames never shift down
+    return p
+
+
+def eyes_slit():
+    """New. A hunter's eye: wide and narrow, no white, an iris in the creature's detail colour that glows a little in the dark, cut by an upright
+    slit, under a lid that slants down toward the nose."""
+    p = eye_part("eyes_slit", 12)
+    p.reserve = (60, 4)
+    eye_box(p, [-2.5, -1.5, -1], lids(["LLLL.", "IIPIi", ".IPI."], 1), 12, 0, glow=True)
+    finish(p, "EYES", 0.12, "eyes", 0.95, 15, True, view="mouth", min_w=64, glow=True)
+
+
+def eyes_cluster():
+    """New. A cluster: one large glossy eye and three small ones around it on each side, eight in all. The small ones
+    take the accent colour and glow faintly."""
+    p = eye_part("eyes_cluster", 8)
+    p.reserve = (40, 10)
+    eye_box(p, [-1.5, -1.5, -1], lids(["PP.", "PHP", ".PP"], 1, lid="D"), 8, 0)
+    small = {"open": ["I"], "half": ["i"], "closed": ["K"], "happy": ["K"], "angry": ["I"]}
+    for k, (x, y) in enumerate(((0, 1.5), (-2, 1), (-2.5, -1))):
+        eye_box(p, [x, y, -1], small, 8, 4 + 2 * k, glow=True)
+    finish(p, "EYES", 0.12, "eyes", 0.95, 5, True, view="mouth", min_w=64, glow=True)
+
+
+def eyes_turret():
+    """New. Turret eyes: a scaly cone on each corner of the head with the eye set in its front, standing out past the
+    side of the face the way a chameleon's does."""
+    p = eye_part("eyes_turret", 8)
+    p.reserve = (40, 4)
+    p.box("socket", [1, -2.5, -1.5], [3, 5, 5], rings(BASE, ACCENT, 2))
+    p.box("socket", [4, -2, -1], [1, 4, 4], sh(ACCENT))
+    eye_box(p, [1, -1.5, -2.5], lids(["iIi", "IPI", "iHi"], 1), 8, 0)
+    finish(p, "EYES", 0.2, "eyes", 0.95, 20, True, view="mouth", min_w=64)
+
 
 # ------------------------------------------------------------------------------------------------ head forms
 # Socket: on the head's surface. +Y outward, -Z toward the snout.
@@ -143,5 +243,5 @@ def torso_belly():
     finish(p, "BODY", 0.3, "forms", 0.45, 180, False, view="side")
 
 
-ALL = [head_cowl, head_dome, head_jowls, head_casque,
+ALL = [eyes_slit, eyes_cluster, eyes_turret, head_cowl, head_dome, head_jowls, head_casque,
        torso_keel, torso_hump, torso_shell, torso_segments, torso_ruff, torso_belly]

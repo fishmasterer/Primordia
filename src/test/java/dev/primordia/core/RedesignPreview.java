@@ -238,7 +238,7 @@ public final class RedesignPreview {
                         new Paint(0x2A2E38, 0x475674, 0x7FC8A9, "solid"), List.of(
                                 p("leg_fast", 0.27, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)), p("leg_fast", 0.63, 90, true, 1, shape(1.1, 1, 0, 0, 0, 0)),
                                 p("mouth_fangs", 1.0, 0, false),
-                                p("eyes_basic", 0.92, 40, true),
+                                p("eyes_slit", 0.95, 15, true),
                                 p("head_cowl", 0.93, 0, false),
                                 p("ear_plates", 0.86, 42, true),
                                 p("cheek_spines", 0.88, 100, true),
@@ -275,7 +275,7 @@ public final class RedesignPreview {
                                 p("leg_insect", 0.16, 90, true), p("leg_insect", 0.34, 90, true), p("leg_insect", 0.52, 90, true),
                                 p("arm_scythe", 0.74, 105, true, 1.2, PartShape.DEFAULT),
                                 p("mouth_mandibles", 1.0, 0, false),
-                                p("eyes_basic", 0.92, 40, true),
+                                p("eyes_cluster", 0.95, 5, true),
                                 p("head_casque", 0.93, 0, false),
                                 p("antennae", 0.95, 40, true),
                                 p("cheek_spines", 0.88, 100, true),
