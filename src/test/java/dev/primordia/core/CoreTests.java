@@ -1225,13 +1225,18 @@ public final class CoreTests {
 
     static void socialPath() {
         var S = dev.primordia.core.social.SocialRules.class;
-        check("impress quality 0.5 at -5", dev.primordia.core.social.SocialRules.quality(0, 5) == 0.5 && S != null);
+        check("impress quality 0.75 at -5 (floor)", dev.primordia.core.social.SocialRules.quality(0, 5) == 0.75 && S != null);
         check("impress quality 1.0 at equal power", dev.primordia.core.social.SocialRules.quality(3, 3) == 1.0);
         check("impress quality 1.5 at +5 and capped", dev.primordia.core.social.SocialRules.quality(6, 1) == 1.5
-                && dev.primordia.core.social.SocialRules.quality(6, 0) == 1.5 && dev.primordia.core.social.SocialRules.quality(0, 6) == 0.5);
+                && dev.primordia.core.social.SocialRules.quality(6, 0) == 1.5 && dev.primordia.core.social.SocialRules.quality(0, 6) == 0.75);
         int liked = dev.primordia.core.social.SocialRules.match(1.0, true, false);
-        check("a liked match is worth 38", liked == 38);
-        check("three liked matches from neutral reach 100, two from Friendly", 3 * liked >= 100 && 2 * liked < 100 && 30 + 2 * liked >= 100);
+        check("a liked match is worth 51", liked == 51);
+        int plain = dev.primordia.core.social.SocialRules.match(1.0, false, false);
+        check("three plain matches win a creature, like Spore's short routine", 3 * plain >= 100 && 2 * plain < 100);
+        int weak = dev.primordia.core.social.SocialRules.match(0.75, false, false);
+        check("even a weak body needs at most four", 4 * weak >= 100);
+        check("calm alone takes about half a minute", 100 / dev.primordia.core.social.SocialRules.CALM_PER_SECOND <= 40);
+        check("two liked matches reach 100", 2 * liked >= 100 && liked < 100);
         check("alphas gain rapport slower", dev.primordia.core.social.SocialRules.match(1.0, true, true) < liked);
         check("disliked displays cost more", dev.primordia.core.social.SocialRules.wrong(true) < dev.primordia.core.social.SocialRules.wrong(false));
 

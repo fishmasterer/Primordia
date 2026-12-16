@@ -35,6 +35,11 @@ public class GeneticSampleItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         String part = stack.get(Primordia.SAMPLE_PART.get());
         if (part == null) return InteractionResultHolder.pass(stack);
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) {
+            // Kept for later: a sample only means something to a creature's body.
+            if (!level.isClientSide) player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.sample.hatch_first"), true);
+            return InteractionResultHolder.fail(stack);
+        }
         if (player instanceof ServerPlayer sp) {
             if (!Progression.unlockPart(sp, part, dev.primordia.core.journal.PartFind.SAMPLE)) Progression.giveDna(sp, DnaRewards.DUPLICATE_SAMPLE, "duplicate sample");
             stack.consume(1, player);

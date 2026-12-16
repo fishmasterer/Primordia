@@ -294,6 +294,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void feedingFollowsDietAndPaysLess(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(player, EvolutionData.STARTER.withDna(0));
         CreatureEntity c = starterFor(helper, player); // basic mouth: omnivore
         helper.assertTrue(c.diet() == Diet.OMNIVORE, "Starter should be an omnivore, is " + c.diet());
@@ -336,6 +337,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void creatureKillPaysOwner(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(owner, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(owner, EvolutionData.STARTER.withDna(0));
         CreatureEntity c = starterFor(helper, owner);
         Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -349,6 +351,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void fossilAlwaysGivesSomething(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         for (int i = 0; i < 20; i++) {
             EvolutionData before = EvolutionData.STARTER.withDna(0);
             Evolution.set(player, before);
@@ -364,6 +367,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(player, EvolutionData.STARTER.withDna(0));
         player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
@@ -1264,6 +1268,35 @@ public final class CreatureGameTests {
             helper.assertTrue(gained >= expected, "Expected at least " + expected + " DNA, got " + gained);
             helper.assertTrue(dev.primordia.neoforge.faction.Relations.standing(p, wild.genome().get().id().toString()) == dev.primordia.core.social.Reputation.BEFRIEND,
                     "Befriending should raise reputation");
+        });
+    }
+
+    /** 0.15.3: crouching calmly near a creature wins it over with no displays at all. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
+    public static void crouchingCalmlyBefriends(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        helper.onEachTick(() -> p.setShiftKeyDown(true));
+        helper.succeedWhen(() -> helper.assertTrue(wild.isOwnedBy(p),
+                "Not won over by calm yet: active=" + wild.impress().active() + " rapport=" + wild.impress().rapport()));
+    }
+
+    /** 0.15.3: its favourite food counts at any point in the encounter, twice at most. */
+    @GameTest(template = "floor", batch = "social0", timeoutTicks = 400)
+    public static void favouriteFoodCountsAnyTime(GameTestHelper helper) {
+        ServerPlayer p = socialPlayer(helper);
+        CreatureEntity wild = wildNear(helper);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(wild);
+        helper.succeedWhen(() -> {
+            var enc = wild.impress();
+            helper.assertTrue(enc.active() && enc.wish().isPresent(), "No encounter yet");
+            int before = enc.rapport();
+            ItemStack food = new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food())), 3);
+            helper.assertTrue(enc.giveFood(wild, p, food), "First gift taken");
+            boolean second = wild.isOwnedBy(p) || enc.giveFood(wild, p, food);
+            helper.assertTrue(second, "Second gift taken");
+            helper.assertTrue(wild.isOwnedBy(p) || !enc.giveFood(wild, p, food), "A third gift is refused");
+            helper.assertTrue(wild.isOwnedBy(p) || enc.rapport() >= before + 2 * dev.primordia.core.social.SocialRules.FOOD_ANSWER, "Food raised rapport");
         });
     }
 

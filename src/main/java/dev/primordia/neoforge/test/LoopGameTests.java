@@ -55,6 +55,35 @@ public final class LoopGameTests {
         return false;
     }
 
+    /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold hay, a stick or an egg. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void recipesUnlockInTheRecipeBook(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        for (var recipe : server.getRecipeManager().getRecipes()) {
+            var id = recipe.id();
+            if (!id.getNamespace().equals(Primordia.MODID)) continue;
+            var adv = server.getAdvancements().get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "recipes/misc/" + id.getPath()));
+            helper.assertTrue(adv != null, "No recipe-book unlock for " + id);
+            helper.assertTrue(adv.value().rewards().recipes().contains(id), "Unlock doesn't grant " + id);
+        }
+        helper.succeed();
+    }
+
+    /** 0.15.2: an unhatched (human) player earns no DNA and doesn't use up a biome's discovery bonus. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void humansEarnNoDna(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        int before = dev.primordia.neoforge.data.Evolution.get(p).dna();
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 50, "hunt");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).dna() == before, "A human earns no DNA");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(p).visitedBiomes().isEmpty(), "No biome used up");
+        ServerPlayer c = creature(helper);
+        int cb = dev.primordia.neoforge.data.Evolution.get(c).dna();
+        dev.primordia.neoforge.progress.Progression.giveDna(c, 50, "hunt");
+        helper.assertTrue(dev.primordia.neoforge.data.Evolution.get(c).dna() > cb, "A creature still earns DNA");
+        helper.succeed();
+    }
+
     /** Befriending three of a species allies it: DNA, one of its parts, and at least Allied standing. */
     @GameTest(template = "floor", batch = "loop")
     public static void befriendingThreeAlliesASpecies(GameTestHelper helper) {
