@@ -977,4 +977,50 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    /** A strong city announces it will absorb a weaker one; on the day it does, the town courting it can't win it alone, and winning the absorber brings it along. */
+    @GameTest(template = "floor", batch = "rival_absorb", timeoutTicks = 200)
+    public static void citiesAbsorbWeakerCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var acts = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos h = helper.absolutePos(HALL);
+        // Every other ring city is moved far off, so only these two are neighbours.
+        for (int i = 2; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 20000 + i * 1000, h.getY(), h.getZ()));
+        var big = withTrait(data.get(atlas.get(0)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        big = big.grown(big.level(), 80, big.buildings(), big.stock()).at(h.getX() + 300, h.getY(), h.getZ());
+        var small = withTrait(data.get(atlas.get(1)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        small = small.grown(small.level(), 4, java.util.List.of(), small.stock()).at(h.getX() + 400, h.getY(), h.getZ());
+        data.put(big);
+        data.put(small);
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, small.id(), town.id(), 30, "test");
+        int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town);
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today), "The strong city announces it");
+        helper.assertTrue(acts.pending(big.id()).filter(small.id()::equals).isPresent(), "It targets the weak neighbour");
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today + 1);
+        helper.assertTrue(acts.absorbedBy(small.id()).isEmpty(), "Not before the day");
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today + 2);
+        helper.assertTrue(acts.absorbedBy(small.id()).filter(big.id()::equals).isPresent(), "Absorbed on the day");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town) == relation - 10,
+                "The courting town takes it badly: " + relation + " -> " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town));
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalCities.join(server, small.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
+                "It can't join the town on its own");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, small, today + 5), "An absorbed city doesn't act");
+
+        // Winning the absorber brings it along.
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, big.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
+                "The absorber joins");
+        helper.assertTrue(data.existing(small.id(), town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false),
+                "and its absorbed city with it");
+        helper.assertTrue(acts.absorbedBy(small.id()).isEmpty(), "which answers to the town now");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }
