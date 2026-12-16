@@ -45,9 +45,11 @@ public enum VehiclePart {
     SPRING_ENGINE("spring_engine", "Spring engine", Kind.EXTRA, Domain.ANY, Tier.REDSTONE, 0, 0, 0,
             "Lets any body drive a heavy chassis.", cost("minecraft:redstone", 12, "minecraft:iron_ingot", 4, "minecraft:piston", 1)),
     IRON_PLATING("iron_plating", "Iron plating", Kind.EXTRA, Domain.ANY, Tier.IRON, -1, 0, 20,
-            "+20 hull, -1 speed.", cost("minecraft:iron_ingot", 10)),
+            "+20 hull, -1 speed. Takes 40% less damage from the way it faces: the front (crew at a gate) or the sides (wall archers).",
+            cost("minecraft:iron_ingot", 10)),
     DIAMOND_PLATING("diamond_plating", "Diamond plating", Kind.EXTRA, Domain.ANY, Tier.DIAMOND, -1, 0, 40,
-            "+40 hull, -1 speed.", cost("minecraft:diamond", 4));
+            "+40 hull, -1 speed. Takes 60% less damage from the way it faces: the front (crew at a gate) or the sides (wall archers).",
+            cost("minecraft:diamond", 4));
 
     public enum Kind { CHASSIS, MOTION, JOB, EXTRA }
 
@@ -84,6 +86,24 @@ public enum VehiclePart {
         this.hull = hull;
         this.description = description;
         this.cost = cost;
+    }
+
+    /** The mounts this part can sit on, best first (where it goes when none is chosen). */
+    public java.util.List<Mount> mounts() {
+        return switch (this) {
+            case CART, WAGON, SKIFF, BARGE -> java.util.List.of();
+            case WHEELS, LEGS -> java.util.List.of(Mount.UNDER);
+            case SAIL, BANNER_MAST -> java.util.List.of(Mount.MAST);
+            case OARS -> java.util.List.of(Mount.SIDES);
+            case CARGO_CRATE, SPRING_ENGINE -> java.util.List.of(Mount.DECK, Mount.REAR);
+            case RAM -> java.util.List.of(Mount.FRONT);
+            case CATAPULT -> java.util.List.of(Mount.DECK);
+            case IRON_PLATING, DIAMOND_PLATING -> java.util.List.of(Mount.SIDES, Mount.FRONT);
+        };
+    }
+
+    public boolean plating() {
+        return this == IRON_PLATING || this == DIAMOND_PLATING;
     }
 
     public boolean chassis() {

@@ -19,46 +19,104 @@ public final class VehicleMeshExport {
     static final VehicleLooks OCHRE = new VehicleLooks(0xC98B2B, 0x3B4A6B, true, VehicleLooks.Trim.FIGUREHEAD);
     static final VehicleLooks PLAIN = new VehicleLooks(0x8A6A48, 0xD8CBB0, false, VehicleLooks.Trim.NONE);
 
-    public static void main(String[] a) {
-        double t = 6.0;
-        sample("cargo-wagon", new VehicleDesign("Cargo wagon", WAGON, List.of(WHEELS, CARGO_CRATE, CARGO_CRATE, SPRING_ENGINE), MOSS), 0, 0);
-        sample("war-wagon-ram", new VehicleDesign("War wagon", WAGON, List.of(WHEELS, RAM, IRON_PLATING, SPRING_ENGINE), RED), 0, 0);
-        sample("catapult", new VehicleDesign("Catapult", CART, List.of(WHEELS, CATAPULT), SLATE), 0, 0);
-        sample("skiff", new VehicleDesign("Skiff", SKIFF, List.of(SAIL, CARGO_CRATE), PLUM), 0, 0);
-        sample("legged-walker", new VehicleDesign("Walker", WAGON, List.of(LEGS, BANNER_MAST, DIAMOND_PLATING, SPRING_ENGINE), TEAL), t, 0);
-        sample("barge", new VehicleDesign("Barge", BARGE, List.of(SAIL, OARS, CARGO_CRATE, BANNER_MAST), TEAL), t, 0);
-        sample("trade-cart", new VehicleDesign("Trade cart", CART, List.of(WHEELS, CARGO_CRATE), OCHRE), 0, 0);
-        sample("war-barge", new VehicleDesign("War barge", BARGE, List.of(OARS, BANNER_MAST, IRON_PLATING, SPRING_ENGINE), RED), t, 0);
-        sample("catapult-thrown", new VehicleDesign("Catapult", CART, List.of(WHEELS, CATAPULT), SLATE), 0, 1);
+    static VehicleDesign.Fitted f(VehiclePart p, Mount m) {
+        return new VehicleDesign.Fitted(p, m);
+    }
 
-        for (VehiclePart c : List.of(CART, WAGON, SKIFF, BARGE)) dump("chassis-" + c.id, VehicleMesh.pieces(new VehicleDesign(c.title, c, List.of(), PLAIN), 0, false, 0), PLAIN, c);
-        part(WHEELS, CART, List.of());
-        part(WHEELS, WAGON, List.of());
-        part(LEGS, WAGON, List.of());
-        part(SAIL, SKIFF, List.of());
-        part(OARS, BARGE, List.of());
-        part(CARGO_CRATE, CART, List.of(WHEELS));
-        part(BANNER_MAST, CART, List.of(WHEELS));
-        part(RAM, WAGON, List.of(WHEELS));
-        part(CATAPULT, CART, List.of(WHEELS));
-        part(SPRING_ENGINE, CART, List.of(WHEELS));
-        part(IRON_PLATING, CART, List.of(WHEELS));
-        part(DIAMOND_PLATING, CART, List.of(WHEELS));
+    static VehicleLooks trims(VehicleLooks base, Object... at) {
+        VehicleLooks l = base;
+        for (int i = 0; i < at.length; i += 2) l = l.with((VehicleLooks.Anchor) at[i], (VehicleLooks.Trim) at[i + 1]);
+        return l;
+    }
+
+    static VehicleDesign v(String name, VehiclePart c, VehicleLooks l, VehicleDesign.Fitted... fs) {
+        return new VehicleDesign(name, c, List.of(fs), l);
+    }
+
+    /** The Workshop mockup's design. */
+    static VehicleDesign mock() {
+        return v("Cargo wagon", WAGON, trims(MOSS, VehicleLooks.Anchor.TOP, VehicleLooks.Trim.AWNING, VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.LANTERN,
+                VehicleLooks.Anchor.BACK, VehicleLooks.Trim.BELL), f(WHEELS, Mount.UNDER), f(CARGO_CRATE, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(SPRING_ENGINE, Mount.REAR));
+    }
+
+    public static void main(String[] a) {
+        if (a.length > 0 && a[0].equals("marks")) { // mount and anchor markers for the mockup: kind letter x y z
+            VehicleDesign d = mock();
+            for (Mount m : Mount.values())
+                for (int i = 0; i < m.room(d.chassis()); i++) {
+                    double[] p = VehicleMesh.mountPoint(d, m, i);
+                    System.out.println("mount " + m.title.charAt(0) + " " + p[0] + " " + p[1] + " " + p[2]);
+                }
+            for (VehicleLooks.Anchor an : VehicleLooks.Anchor.values()) {
+                double[] p = VehicleMesh.anchorPoint(d, an);
+                System.out.println("anchor " + an.title.charAt(0) + " " + p[0] + " " + p[1] + " " + p[2]);
+            }
+            return;
+        }
+        double t = 6.0;
+        var F = VehicleLooks.Anchor.FRONT;
+        var B = VehicleLooks.Anchor.BACK;
+        var L = VehicleLooks.Anchor.LEFT;
+        var R = VehicleLooks.Anchor.RIGHT;
+        var T = VehicleLooks.Anchor.TOP;
+        sample("cargo-wagon", v("Cargo wagon", WAGON, trims(MOSS, T, VehicleLooks.Trim.AWNING, F, VehicleLooks.Trim.LANTERN, B, VehicleLooks.Trim.BELL),
+                f(WHEELS, Mount.UNDER), f(CARGO_CRATE, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(SPRING_ENGINE, Mount.REAR)), 0, 0);
+        sample("war-wagon-ram", v("War wagon", WAGON, trims(RED, L, VehicleLooks.Trim.SHIELDS, R, VehicleLooks.Trim.SHIELDS, B, VehicleLooks.Trim.LANTERN),
+                f(WHEELS, Mount.UNDER), f(RAM, Mount.FRONT), f(IRON_PLATING, Mount.SIDES), f(SPRING_ENGINE, Mount.DECK)), 0, 0);
+        sample("catapult", v("Catapult", CART, trims(SLATE, R, VehicleLooks.Trim.BUNTING), f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK)), 0, 0);
+        sample("skiff", v("Skiff", SKIFF, trims(PLUM, F, VehicleLooks.Trim.FIGUREHEAD, B, VehicleLooks.Trim.LANTERN, L, VehicleLooks.Trim.SHIELDS),
+                f(SAIL, Mount.MAST), f(CARGO_CRATE, Mount.DECK)), 0, 0);
+        sample("legged-walker", v("Walker", WAGON, trims(TEAL, F, VehicleLooks.Trim.FIGUREHEAD, T, VehicleLooks.Trim.BUNTING),
+                f(LEGS, Mount.UNDER), f(BANNER_MAST, Mount.MAST), f(DIAMOND_PLATING, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), t, 0);
+        sample("barge", v("Trade barge", BARGE, trims(TEAL, T, VehicleLooks.Trim.AWNING, F, VehicleLooks.Trim.FIGUREHEAD, B, VehicleLooks.Trim.LANTERN),
+                f(SAIL, Mount.MAST), f(OARS, Mount.SIDES), f(CARGO_CRATE, Mount.DECK), f(CARGO_CRATE, Mount.DECK)), t, 0);
+        sample("trade-cart", v("Trade cart", CART, trims(OCHRE, F, VehicleLooks.Trim.FIGUREHEAD, R, VehicleLooks.Trim.LANTERN, T, VehicleLooks.Trim.BUNTING),
+                f(WHEELS, Mount.UNDER), f(CARGO_CRATE, Mount.DECK)), 0, 0);
+        sample("war-barge", v("War barge", BARGE, trims(RED, F, VehicleLooks.Trim.FIGUREHEAD, R, VehicleLooks.Trim.SHIELDS, B, VehicleLooks.Trim.LANTERN),
+                f(OARS, Mount.SIDES), f(BANNER_MAST, Mount.MAST), f(IRON_PLATING, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), t, 0);
+        sample("catapult-thrown", v("Catapult", CART, trims(SLATE, R, VehicleLooks.Trim.BUNTING), f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK)), 0, 1);
+        // The same four parts on different mounts.
+        sample("siege-wagon-a", v("Siege wagon A", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.REAR), f(IRON_PLATING, Mount.SIDES)), 0, 0);
+        sample("siege-wagon-b", v("Siege wagon B", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(IRON_PLATING, Mount.FRONT)), 0, 0);
+
+        for (VehiclePart c : List.of(CART, WAGON, SKIFF, BARGE)) dump("chassis-" + c.id, VehicleMesh.pieces(VehicleDesign.of(c.title, c, List.of(), PLAIN), 0, false, 0), PLAIN, c);
+        part(WHEELS, Mount.UNDER, CART, List.of());
+        part(WHEELS, Mount.UNDER, WAGON, List.of());
+        part(LEGS, Mount.UNDER, WAGON, List.of());
+        part(SAIL, Mount.MAST, SKIFF, List.of());
+        part(OARS, Mount.SIDES, BARGE, List.of());
+        part(CARGO_CRATE, Mount.DECK, CART, List.of(WHEELS));
+        part(CARGO_CRATE, Mount.REAR, CART, List.of(WHEELS));
+        part(BANNER_MAST, Mount.MAST, CART, List.of(WHEELS));
+        part(RAM, Mount.FRONT, WAGON, List.of(WHEELS));
+        part(CATAPULT, Mount.DECK, CART, List.of(WHEELS));
+        part(SPRING_ENGINE, Mount.DECK, WAGON, List.of(WHEELS));
+        part(SPRING_ENGINE, Mount.REAR, WAGON, List.of(WHEELS));
+        part(IRON_PLATING, Mount.SIDES, CART, List.of(WHEELS));
+        part(IRON_PLATING, Mount.FRONT, CART, List.of(WHEELS));
+        part(DIAMOND_PLATING, Mount.SIDES, CART, List.of(WHEELS));
+        part(DIAMOND_PLATING, Mount.FRONT, SKIFF, List.of(OARS));
+        for (VehicleLooks.Trim tr : VehicleLooks.Trim.values()) {
+            if (tr == VehicleLooks.Trim.NONE) continue;
+            VehicleDesign base = VehicleDesign.of("", WAGON, List.of(WHEELS), TEAL);
+            var withT = new ArrayList<>(VehicleMesh.pieces(base.withLooks(TEAL.with(tr.anchors.get(0), tr)), 0, false, 0));
+            withT.removeAll(VehicleMesh.pieces(base, 0, false, 0));
+            dump("trim-" + tr.id, withT, TEAL, WAGON);
+        }
     }
 
     static void sample(String name, VehicleDesign d, double t, double arm) {
         dump(name, VehicleMesh.pieces(d, t, t > 0, arm), d.looks(), d.chassis());
     }
 
-    /** The boxes {@code p} adds to a chassis carrying {@code with}. */
-    static void part(VehiclePart p, VehiclePart chassis, List<VehiclePart> with) {
+    /** The boxes {@code p} adds on mount {@code m} to a chassis carrying {@code with}. */
+    static void part(VehiclePart p, Mount m, VehiclePart chassis, List<VehiclePart> with) {
         VehicleLooks looks = TEAL;
-        var base = VehicleMesh.pieces(new VehicleDesign("", chassis, with, looks), 0, false, 0);
-        List<VehiclePart> parts = new ArrayList<>(with);
-        parts.add(p);
-        var all = new ArrayList<>(VehicleMesh.pieces(new VehicleDesign("", chassis, parts, looks), 0, false, 0));
-        all.removeAll(base);
-        dump("part-" + p.id + "-" + chassis.id, all, looks, chassis);
+        VehicleDesign base = VehicleDesign.of("", chassis, with, looks);
+        var before = VehicleMesh.pieces(base, 0, false, 0);
+        var all = new ArrayList<>(VehicleMesh.pieces(base.withMount(m, 0, p), 0, false, 0));
+        all.removeAll(before);
+        dump("part-" + p.id + "-" + m.id + "-" + chassis.id, all, looks, chassis);
     }
 
     static void dump(String name, List<VehicleMesh.Piece> ps, VehicleLooks l, VehiclePart chassis) {
