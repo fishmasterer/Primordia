@@ -35,6 +35,9 @@ public final class WildDesigns {
      * @param common parts every biome can use (starter parts)
      * @param nativeParts parts native to the biome where it spawns; preferred when present
      */
+    /** Legs with at least this much defence (armoured legs) come as a single pair on a wild creature. */
+    static final double ARMOURED_LEG_DEFENCE = 2;
+
     public static Genome generate(RandomGenerator rng, List<PartDefinition> common, List<PartDefinition> nativeParts,
                                   PartLookup lookup) {
         List<PartDefinition> pool = new ArrayList<>(common);
@@ -55,6 +58,9 @@ public final class WildDesigns {
         if (fin != null) g = GenomeEdits.addPart(g, fin);
         if (leg != null && !swimmer) {
             int pairs = rng.nextDouble() < 0.2 ? 1 : rng.nextDouble() < 0.75 ? 2 : 3;
+            // Armoured legs stack health and defence per pair: two pairs took 11 to 15 iron-sword hits and three
+            // 17 to 19, far past the 3 to 6 target, so a wild creature wears one pair.
+            if (leg.stats().defence() >= ARMOURED_LEG_DEFENCE) pairs = 1;
             for (int i = 0; i < pairs; i++) g = GenomeEdits.addPart(g, leg);
         }
         PartDefinition mouth = prefer(rng, nativeParts, pool, PartSlot.MOUTH);
