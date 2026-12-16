@@ -247,7 +247,8 @@ public final class CreatureRig {
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
         double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
-                + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent())
+                + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
+                + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH))
                 * onGround * (n == 0 ? 0.3 : 1);
         double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
         crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
@@ -343,6 +344,8 @@ public final class CreatureRig {
     static final double CELEBRATE_HOP = 0.25;
     /** Tell poses: how low a pouncer crouches (fraction of height) and how far a biter rears back (rise over run). */
     static final double TELL_CROUCH = 0.3, TELL_REAR = 0.16;
+    /** A stomp's tell lifts the front this much (rise over run). */
+    static final double TELL_REAR_UP = 0.4;
     /** A spent body sags this fraction of its height. */
     static final double SPENT_DROP = 0.1;
 
@@ -355,7 +358,9 @@ public final class CreatureRig {
                 + 0.06 * life.hurt()
                 // Rearing back lifts the front; a charger and a pouncer point their front down; spent bodies pant.
                 + TELL_REAR * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) - 0.14 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) - 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
-                - 0.06 * life.spent() + 0.025 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()) * onGround;
+                - 0.06 * life.spent() + 0.025 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
+                // A stomp rears the front right up; a swipe leans in; a tail slam dips the front to lift the tail.
+                + TELL_REAR_UP * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) - 0.05 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) - 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)) * onGround;
         double fidget = still * (1 - life.busy());
         double sway = WEIGHT_SHIFT * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
                 + 0.05 * len * Math.sin(2 * Math.PI * 0.9 * t) * life.celebrate();

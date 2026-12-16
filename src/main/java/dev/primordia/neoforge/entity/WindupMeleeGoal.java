@@ -35,6 +35,13 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         }
         if (!canPerformAttack(target)) return;
         resetAttackCooldown();
+        // Its parts may give it something heavier than a snap: a crunch, gore sweep, double swipe or stomp.
+        MoveRules.Kind move = creature.partMoves().choose(target);
+        if (move != MoveRules.Kind.SNAP) {
+            creature.partMoves().start(move);
+            return;
+        }
+        creature.partMoves().snapped();
         creature.combat().tell(MoveRules.Kind.SNAP, () -> {
             snap(target);
             creature.combat().strikeDone();

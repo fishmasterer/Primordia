@@ -33,7 +33,9 @@ public final class PartHooks {
             attacker.hurt(victim.damageSources().thorns(victim), CompanionRules.THORNS_DAMAGE);
             level.sendParticles(ParticleTypes.CRIT, attacker.getX(), attacker.getY(0.5), attacker.getZ(), 6, 0.2, 0.2, 0.2, 0.1);
         }
-        if (abilities.contains(Abilities.TAIL_SWIPE)
+        // A wild creature's tail weapon is a told move now (the tail slam: lift, then slam), never an instant swipe.
+        boolean wild = victim instanceof CreatureEntity ce && !ce.isTame();
+        if (!wild && abilities.contains(Abilities.TAIL_SWIPE)
                 && CompanionRules.isBehind(victim.getYRot(), attacker.getX() - victim.getX(), attacker.getZ() - victim.getZ())) {
             long now = level.getGameTime();
             long last = victim.getPersistentData().getLong(SWIPE_AT);

@@ -11,5 +11,8 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "minecraft:is_jungle"
- }
+ },
+ "moves": [
+  "primordia:double_swipe"
+ ]
 }
