@@ -95,12 +95,39 @@ public final class HerdNests {
             p.displayClientMessage(Component.literal("A wild " + name + " nest. Hatch at a Nest of your own to deal with its herd."), true);
             return;
         }
+        if (p.isShiftKeyDown() && nest.eggs() > 0) {
+            eatEgg(p, nest, level);
+            return;
+        }
         Welcome w = welcome(p, nest.species());
         Reputation.Band band = Relations.band(p, nest.species());
         CreatureGoals.Bond bond = LoopGoals.bond(p, nest.species());
         String seen = bond != CreatureGoals.Bond.NONE ? bond.displayName : band.displayName;
         p.sendSystemMessage(Component.literal("The " + name + " nest (" + seen + "). ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(HerdNestRules.describe(w)).withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(HerdNestRules.describe(w)
+                        + (nest.eggs() > 0 ? " " + nest.eggs() + (nest.eggs() == 1 ? " egg" : " eggs") + " in the nest"
+                        + (HerdNestRules.eatsEggs(Forms.diet(p)) ? " (sneak and use it to eat one)." : ".") : "")).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /**
+     * A meat-eating player eats an egg from the nest: food and a little DNA, but the species loses standing as
+     * for a kill and, unless you dominate it, the herd turns on you. Returns true if an egg was eaten.
+     */
+    public static boolean eatEgg(ServerPlayer p, HerdNestBlockEntity nest, ServerLevel level) {
+        if (!HerdNestRules.eatsEggs(Forms.diet(p))) {
+            p.displayClientMessage(Component.literal("Your body doesn't eat eggs. Meat-eaters do."), true);
+            return false;
+        }
+        if (!nest.takeEgg()) return false;
+        p.getFoodData().eat(HerdNestRules.EGG_FOOD, HerdNestRules.EGG_SATURATION);
+        dev.primordia.neoforge.progress.Progression.giveDna(p, HerdNestRules.EGG_FOOD / 2, "ate");
+        level.playSound(null, nest.getBlockPos(), net.minecraft.sounds.SoundEvents.TURTLE_EGG_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+        Relations.changeStanding(p, nest.species(), HerdNestRules.EGG_PENALTY);
+        if (LoopGoals.bond(p, nest.species()) != CreatureGoals.Bond.DOMINATED && !p.gameMode.isCreative()) {
+            for (CreatureEntity c : members(level, nest.getBlockPos())) c.setTarget(p);
+        }
+        p.displayClientMessage(Component.literal("You ate a " + nest.speciesName() + " egg. They won't forget it.").withStyle(ChatFormatting.RED), true);
+        return true;
     }
 
     /** Near a nest that welcomes them and not hurt lately: the player and their pack heal. Returns true if it did. */

@@ -111,10 +111,14 @@ public final class NestTests {
         check("friendly standing heals", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.FRIENDLY) == HerdNestRules.Welcome.REST);
         check("neutral is watched", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.NEUTRAL) == HerdNestRules.Welcome.WATCH);
         check("wary is attacked", HerdNestRules.welcome(dev.primordia.core.progress.CreatureGoals.Bond.NONE, dev.primordia.core.social.Reputation.Band.WARY) == HerdNestRules.Welcome.DEFEND);
-        check("raises when short", HerdNestRules.shouldRaise(1, 0, HerdNestRules.RAISE_TICKS, false));
-        check("waits between members", !HerdNestRules.shouldRaise(1, 0, HerdNestRules.RAISE_TICKS - 1, false));
-        check("stops at herd size", !HerdNestRules.shouldRaise(HerdNestRules.HERD_SIZE, 0, 99999, false));
-        check("emptied nest raises none", !HerdNestRules.shouldRaise(0, 0, 99999, true));
+        check("lays when short", HerdNestRules.shouldLay(1, 0, 0, HerdNestRules.RAISE_TICKS, false));
+        check("waits between eggs", !HerdNestRules.shouldLay(1, 0, 0, HerdNestRules.RAISE_TICKS - 1, false));
+        check("eggs count toward the herd", !HerdNestRules.shouldLay(HerdNestRules.HERD_SIZE - 1, 1, 0, 99999, false));
+        check("nest holds at most three eggs", !HerdNestRules.shouldLay(0, HerdNestRules.MAX_EGGS, 0, 99999, false));
+        check("emptied nest lays none", !HerdNestRules.shouldLay(0, 0, 0, 99999, true));
+        check("eggs hatch in time", !HerdNestRules.hatches(0, HerdNestRules.HATCH_TICKS - 1) && HerdNestRules.hatches(0, HerdNestRules.HATCH_TICKS));
+        check("meat-eaters eat eggs", HerdNestRules.eatsEggs(Diet.CARNIVORE) && HerdNestRules.eatsEggs(Diet.OMNIVORE) && !HerdNestRules.eatsEggs(Diet.HERBIVORE));
+        check("eating an egg costs like a kill", HerdNestRules.EGG_PENALTY == dev.primordia.core.social.Reputation.KILL);
         check("no rest just after a hit", !HerdNestRules.canRest(10) && HerdNestRules.canRest(HerdNestRules.CALM_TICKS));
         check("territory", HerdNestRules.inTerritory(9 * 9) && !HerdNestRules.inTerritory(11 * 11));
         int[] seen = new int[3];

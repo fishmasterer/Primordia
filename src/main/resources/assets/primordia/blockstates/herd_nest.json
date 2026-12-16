@@ -1,1 +1,16 @@
-{ "variants": { "": { "model": "primordia:block/herd_nest" } } }
+{
+  "variants": {
+    "eggs=0": {
+      "model": "primordia:block/herd_nest"
+    },
+    "eggs=1": {
+      "model": "primordia:block/herd_nest_eggs_1"
+    },
+    "eggs=2": {
+      "model": "primordia:block/herd_nest_eggs_2"
+    },
+    "eggs=3": {
+      "model": "primordia:block/herd_nest_eggs_3"
+    }
+  }
+}
