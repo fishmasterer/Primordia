@@ -263,6 +263,10 @@ public final class Tribes {
         String start = HutKind.startingRole(tribe.copy().diet());
         p.sendSystemMessage(Component.literal("Your kind starts with " + startingToolName(start) + ": your " + start
                 + "s work better from day one. Huts stock the other tools.").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.literal("Your kin choose their own jobs: gatherers bring food, builders raise huts, hunters hunt, "
+                + "guards defend. Change the mix on the Totem's Roles tab.").withStyle(ChatFormatting.GRAY));
+        p.sendSystemMessage(Component.literal("First: keep food in the Totem, then plan a hut on its Huts tab and put wood in its stores. "
+                + "The goal tracker shows the next step.").withStyle(ChatFormatting.YELLOW));
         return Optional.of(tribe);
     }
 
@@ -369,7 +373,12 @@ public final class Tribes {
             if (level == null || !level.isLoaded(totemPos(t)) || !totemStands(level, t)) continue;
             if (!t.freeHatchDue(level.getGameTime(), maxMembers(server, t.id())) || t.copy().body() == null) continue;
             CreatureEntity kin = spawnKin(level, t);
-            if (kin != null) data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
+            if (kin == null) continue;
+            kin.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin grow up in a minute and get to work
+            data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            if (chief != null) chief.sendSystemMessage(Component.literal("A kin hatched at the Totem. It grows up in a minute, then takes a job.")
+                    .withStyle(ChatFormatting.GRAY));
         }
     }
 
