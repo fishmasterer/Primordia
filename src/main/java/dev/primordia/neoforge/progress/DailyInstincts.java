@@ -50,7 +50,8 @@ public final class DailyInstincts {
             t = new CompoundTag();
             t.putLong("day", day);
             ListTag kinds = new ListTag();
-            for (Kind k : Instincts.pick(day, p.getUUID().getMostSignificantBits(), Evolution.get(p).level())) kinds.add(StringTag.valueOf(k.name()));
+            for (Kind k : Instincts.pick(day, p.getUUID().getMostSignificantBits(), Evolution.get(p).level(),
+                    dev.primordia.neoforge.form.Forms.diet(p))) kinds.add(StringTag.valueOf(k.name()));
             t.put("kinds", kinds);
             t.putIntArray("have", new int[kinds.size()]);
             root(p).put(TAG, t);

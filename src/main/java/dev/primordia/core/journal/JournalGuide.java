@@ -39,7 +39,8 @@ public final class JournalGuide {
             new Page("diet", "Diet", List.of(
                     "Your mouth sets what you eat. Herbivores eat plants, carnivores eat meat, and omnivores eat both for a little less.",
                     "The right food fills you up and earns DNA. The wrong food barely feeds you and makes you sick.",
-                    "Big, complex bodies get hungry faster.")),
+                    "Big, complex bodies get hungry faster.",
+                    "Herbivores can graze with a wild plant-eating herd: sneak close to it and stay a while, and the herd takes you in as a friend.")),
             new Page("abilities", "Abilities", List.of(
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",

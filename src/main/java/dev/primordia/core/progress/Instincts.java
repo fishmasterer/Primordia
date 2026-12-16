@@ -23,7 +23,9 @@ public final class Instincts {
         EAT("Eat %d meals", "Eat a meal", 4),
         FEED_NEST("Feed your Nest", "Feed your Nest", 1),
         EVOLVE("Evolve at your Nest", "Evolve at your Nest", 1),
-        NIGHT_HUNT("Hunt %d creatures at night", "Hunt at night", 2);
+        NIGHT_HUNT("Hunt %d creatures at night", "Hunt at night", 2),
+        /** A plant-eater's own verb (0.17.2): see {@link Grazing}. */
+        GRAZE("Graze with a herd", "Graze with a herd", 1);
 
         public final String many, one;
         public final int target;
@@ -61,8 +63,23 @@ public final class Instincts {
     }
 
     public static List<Kind> pick(long day, long playerSeed, int level) {
+        return pick(day, playerSeed, level, Diet.OMNIVORE);
+    }
+
+    /**
+     * Today's instincts for a creature with this diet (0.17.2): plant-eaters are never told to hunt and get
+     * grazing instead, only plant-eaters graze, and a creature with no mouth isn't asked to eat.
+     */
+    public static List<Kind> pick(long day, long playerSeed, int level, Diet diet) {
         List<Kind> pool = new ArrayList<>(List.of(Kind.values()));
         if (level < 2) pool.remove(Kind.NIGHT_HUNT);
+        if (!diet.eatsMeat() && diet.eatsPlants()) {
+            pool.remove(Kind.HUNT);
+            pool.remove(Kind.NIGHT_HUNT);
+        } else {
+            pool.remove(Kind.GRAZE);
+        }
+        if (diet == Diet.NONE) pool.remove(Kind.EAT);
         Random r = new Random(day * 0x9E3779B97F4A7C15L ^ playerSeed);
         List<Kind> out = new ArrayList<>();
         while (out.size() < PER_DAY && !pool.isEmpty()) out.add(pool.remove(r.nextInt(pool.size())));

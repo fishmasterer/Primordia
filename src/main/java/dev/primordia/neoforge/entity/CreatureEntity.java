@@ -335,6 +335,7 @@ public class CreatureEntity extends TamableAnimal {
     private boolean shouldFlee(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
         if (defendsHomeAgainst(p)) return false; // no running from an intruder at the nest
+        if (dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, this)) return false; // a herbivore grazing with the herd
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         return flee > 0 && distanceTo(p) < flee;
@@ -413,7 +414,7 @@ public class CreatureEntity extends TamableAnimal {
                 e -> !isTame() && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)));
     }
 
-    private boolean isWildHerbivore() {
+    public boolean isWildHerbivore() {
         // Raiders (0.11.0) come for the Nest's food instead of keeping their distance.
         return !isTame() && !isApex() && !isGiant() && genome != null && diet() == Diet.HERBIVORE
                 && !getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);

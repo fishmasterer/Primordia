@@ -173,6 +173,37 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /** A body with its mouth swapped for a grazer's, so it eats only plants. */
+    private static Genome herbivore(Genome g) {
+        return g.withParts(g.parts().stream().map(pl -> pl.partId().contains("mouth")
+                ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_grazer", pl.seg(), pl.angleDeg(), pl.offset(), pl.scale(), pl.mirror(), pl.shape())
+                : pl).toList());
+    }
+
+    /** 0.17.2: a herbivore sneaking with a wild plant-eating herd is taken in after 20 seconds, once a day per species. */
+    @GameTest(template = "floor", batch = "loop", timeoutTicks = 200)
+    public static void herbivoresGrazeWithAHerd(GameTestHelper helper) {
+        LoopGoals.reset();
+        ServerPlayer p = player(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(herbivore(Presets.ALL.get("starter").apply(p.getUUID()))));
+        helper.assertTrue(dev.primordia.neoforge.form.Forms.diet(p) == dev.primordia.core.progress.Diet.HERBIVORE, "Player is a herbivore");
+        Genome g = herbivore(Presets.ALL.get("hexapod").apply(UUID.randomUUID()));
+        CreatureEntity a = wild(helper, g, 2);
+        wild(helper, g, 3);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 1, 1.5)));
+        p.setShiftKeyDown(true);
+        p.setPose(net.minecraft.world.entity.Pose.CROUCHING);
+        helper.assertTrue(dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, a), "The herd doesn't shy from a grazing herbivore");
+        for (int i = 0; i < dev.primordia.core.progress.Grazing.SECONDS / 2 - 1; i++) dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().getOrDefault(Social.species(a), null) == null
+                || dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 0, "Not yet taken in");
+        dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 1, "Taken in: one befriend");
+        for (int i = 0; i < dev.primordia.core.progress.Grazing.SECONDS; i++) dev.primordia.neoforge.progress.HerdGrazing.tick(p);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).species().get(Social.species(a)).befriended() == 1, "Once a day per species");
+        helper.succeed();
+    }
+
     /** 0.15.2: an unhatched (human) player earns no DNA and doesn't use up a biome's discovery bonus. */
     @GameTest(template = "floor", batch = "loop")
     public static void humansEarnNoDna(GameTestHelper helper) {

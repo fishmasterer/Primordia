@@ -286,6 +286,7 @@ public final class Goals {
         Giants.playerTick(player);
         LoopGoals.tick(player);
         GoalScent.tick(player);
+        HerdGrazing.tick(player);
     }
 
     /** Cleared between game tests. */
@@ -293,6 +294,7 @@ public final class Goals {
         LoopGoals.reset();
         dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind(STYLE_COOLDOWN);
         Giants.reset();
+        HerdGrazing.reset();
     }
 
 }
