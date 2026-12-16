@@ -42,7 +42,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer player)) return;
             Result r;
-            if (msg.entityId() == player.getId()) r = applySelfEdit(player, msg.genome());
+            if (msg.entityId() == player.getId()) { r = applySelfEdit(player, msg.genome()); dev.primordia.neoforge.form.EditorSafety.closed(player); }
             else if (player.level().getEntity(msg.entityId()) instanceof CreatureEntity creature) r = applyEdit(player, creature, msg.genome());
             else return;
             player.displayClientMessage(Component.literal(r.message()), true);
