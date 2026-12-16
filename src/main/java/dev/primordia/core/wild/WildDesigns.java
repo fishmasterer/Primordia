@@ -240,12 +240,17 @@ public final class WildDesigns {
             java.util.Map.entry("strider", new String[][]{{"detail_antlers", "ear_plates", "detail_crest"}, {"back_ridge"},
                     {"tail_fins"}, {"torso_ruff", "head_dome"}}));
 
+    /** The most defence and health that dressing may add to a wild species. */
+    static final double DRESS_DEFENCE = 1, DRESS_HEALTH = 3;
+
     /** How many parts a species takes from each group of {@link #PLAN_PARTS}: {fewest, most}. */
     private static final int[][] GROUP_COUNTS = {{1, 2}, {1, 2}, {0, 1}, {1, 1}};
 
     private static Genome dress(Genome g, RandomGenerator v, BodyPlan body, List<PartDefinition> nativeParts, PartLookup lookup) {
         String[][] groups = PLAN_PARTS.get(body.name());
         if (groups == null) return g;
+        // Dressing is for looks: it may add a little toughness, never enough to change how many hits a species takes.
+        var base = StatCalculator.profile(g, lookup).stats();
         java.util.Set<String> worn = new java.util.HashSet<>();
         for (PartPlacement p : g.parts()) worn.add(p.partId());
         boolean tailEnd = g.parts().stream().anyMatch(p -> p.seg() <= 0.01 && !p.partId().contains("leg"));
@@ -260,7 +265,10 @@ public final class WildDesigns {
                 List<PartDefinition> from = !natives.isEmpty() && v.nextDouble() < 0.6 ? natives : options;
                 PartDefinition d = from.get(v.nextInt(from.size()));
                 if (!worn.add(d.id())) continue;
-                g = GenomeEdits.addPart(g, d);
+                Genome dressed = GenomeEdits.addPart(g, d);
+                var st = StatCalculator.profile(dressed, lookup).stats();
+                if (st.defence() > base.defence() + DRESS_DEFENCE || st.health() > base.health() + DRESS_HEALTH) continue;
+                g = dressed;
             }
         }
         return g;

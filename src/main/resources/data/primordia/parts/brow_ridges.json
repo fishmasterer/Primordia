@@ -9,6 +9,7 @@
   "defence": 1
  },
  "unlock": {
-  "type": "starter"
+  "type": "fossil",
+  "biome_tag": "c:is_windswept"
  }
 }

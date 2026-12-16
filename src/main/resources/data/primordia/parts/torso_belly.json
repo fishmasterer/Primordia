@@ -9,6 +9,7 @@
   "health": 2
  },
  "unlock": {
-  "type": "starter"
+  "type": "fossil",
+  "biome_tag": "minecraft:is_savanna"
  }
 }
