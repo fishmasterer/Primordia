@@ -68,7 +68,7 @@ public final class VehicleGameTests {
     }
 
     private static VehicleDesign design(VehiclePart chassis, VehiclePart... parts) {
-        return new VehicleDesign("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+        return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
     }
 
     @GameTest(template = "floor", batch = "vehicle_build", timeoutTicks = 200)
