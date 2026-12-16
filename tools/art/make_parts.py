@@ -125,30 +125,32 @@ def write_geo(folder, data):
 
 
 # ---------------------------------------------------------------- eyes_basic
-# A 6x6 eye drawn only on the front face of a 6x6x1 cube that stands 1 px proud of the head, so it reads as a
-# big painted eye with its own outline (Cobblemon-style), not a little box. Corners are clear, so each style has
-# its own silhouette. The sheet holds 5 expression frames across (open, half, closed, happy, angry) and, down,
+# Eyes the way Cobblemon and vanilla mobs draw them at this scale: small and flat on the face, no outline ring.
+# The dark, glossy pupil carries the shape, one white catchlight makes it read as an eye, the iris shows as a
+# rim of the accent colour, and a 1 px white corner or a lid in the body colour gives each style its character.
+# Each eye is a 4x4 painted decal on a 4x4x1 cube standing 1 px proud of the head; clear pixels give the style
+# its silhouette. The sheet holds 5 expression frames across (open, half, closed, happy, angry) and, down,
 # 4 styles (round, almond, sleepy, beady) x 3 pupils (round, bar for grazers, slit for hunters).
-# Frame f, style s, pupil r = the 12x6 block shifted by (12 f, 6 (3 s + r)). The look picks the style from the
+# Frame f, style s, pupil r = the 10x5 block shifted by (10 f, 5 (3 s + r)). The look picks the style from the
 # eye placement's shape: wide = almond, short = sleepy, narrow = beady.
-EYE_W, EYE_H, EYE_D = 6, 6, 1
+EYE_W, EYE_H, EYE_D = 4, 4, 1
 BLOCK_W, BLOCK_H = 2 * EYE_D + 2 * EYE_W, EYE_D + EYE_H
 EYE_STYLES = ["round", "almond", "sleepy", "beady"]
 
-# Drawn as the creature's right eye seen from the front: column 0 is the outer side, column 5 the nose side.
-# K outline, W white, I iris (accent), i iris shadow, P pupil, H catchlight, L lid (body colour), . clear.
+# Drawn as the creature's right eye seen from the front: column 0 is the outer side, column 3 the nose side.
+# P pupil, H catchlight, W white, I iris (accent), i iris shadow, L lid (body colour), K lash line, . clear.
 EYE_SHAPES = {
-    "round":  [".KKKK.", "KIPHIK", "KIPPIK", "KiPPiK", "KWIIWK", ".KKKK."],
-    "almond": ["......", ".KKKK.", "KPPHPK", "KiPPiK", ".KIIK.", "..KK.."],
-    "sleepy": ["......", ".LLLL.", "LKKKKL", "KPPHPK", "KiIIiK", ".KKKK."],
-    "beady":  ["......", "..PP..", ".PHPP.", ".PPPP.", "..PP..", "......"],
+    "round":  [".PP.", "PHPP", "IPPI", ".II."],   # big glossy oval: the friendly default
+    "almond": ["LLL.", "WHPI", ".PPi", "...."],   # lidded, with a white outer corner: alert, a little sly
+    "sleepy": ["....", "LLLL", "IHPI", ".PP."],   # heavy lid low over the pupil: calm, dozy
+    "beady":  ["....", ".HP.", ".PP.", "...."],   # a small shiny bead: critters and bugs
 }
 W, S, I, i, P, H, L, K = "W", "S", "I", "i", "P", "H", "L", "K"
 
 
 def eye_pupil(rows, pupil, style):
     rows = [list(r) for r in rows]
-    if style in ("round", "beady") or pupil == "round":  # big glossy eyes keep their round pupil
+    if style == "beady" or pupil == "round":  # a bead is all pupil
         return rows
     cells = [(y, x) for y, r in enumerate(rows) for x, c in enumerate(r) if c == "P"]
     if pupil == "bar":  # a horizontal bar: only the top row of the pupil stays dark
@@ -172,7 +174,7 @@ def eye_frame(rows, frame):
     rows = [list(r) for r in rows]
     filled = [y for y, r in enumerate(rows) if any(c != "." for c in r)]
     if frame == "half":
-        for y in filled[:2]:
+        for y in filled[:max(1, len(filled) // 2)]:
             rows[y] = ["L" if c != "." else "." for c in rows[y]]
     elif frame == "closed":
         mid = filled[len(filled) // 2]
@@ -186,9 +188,9 @@ def eye_frame(rows, frame):
             out[mid if edge else mid - 1][x] = "K"
         rows = out
     elif frame == "angry":
-        # The lid slants down toward the nose (column 5 is the inner side).
+        # The lid slants down toward the nose (column 3 is the inner side).
         rows[filled[0]] = ["L" if c != "." else "." for c in rows[filled[0]]]
-        for x in (3, 4, 5):
+        for x in (2, 3):
             if rows[filled[1]][x] != ".":
                 rows[filled[1]][x] = "L"
     return rows
@@ -204,7 +206,7 @@ def paint_eye_face(sheet, x0, y0, rows):
                 sheet.fixed(px, py, PUPIL)
             elif c == "H":
                 sheet.fixed(px, py, (HI, HI, HI))
-            elif c == "K":  # the outline takes the creature's darkest colour, like tinted line art
+            elif c == "K":  # lash line in the creature's darkest colour
                 sheet.grey(px, py, DEEP, DETAIL)
             elif c == "I":  # irises take the bright accent colour, so every species has its own eye colour
                 sheet.grey(px, py, LIGHT, ACCENT)
@@ -215,7 +217,7 @@ def paint_eye_face(sheet, x0, y0, rows):
 
 
 def eyes_basic():
-    sheet = Sheet(128, BLOCK_H * 3 * len(EYE_STYLES))
+    sheet = Sheet(64, BLOCK_H * 3 * len(EYE_STYLES))
     for s, style in enumerate(EYE_STYLES):
         for r, pupil in enumerate(["round", "bar", "slit"]):
             base = eye_pupil(EYE_SHAPES[style], pupil, style)
@@ -225,10 +227,10 @@ def eyes_basic():
                 paint_eye_face(sheet, x0, y0, eye_frame(base, frame))
     folder = os.path.join(ROOT, "eyes_basic")
     sheet.save(folder)
-    data = geo("eyes_basic", 128, sheet.h, [
+    data = geo("eyes_basic", 64, sheet.h, [
         {"name": "socket", "pivot": [0, 0, 0]},
         {"name": "eye", "parent": "socket", "pivot": [0, 0, 0],
-         "cubes": [cube([-3, -3, -1], [EYE_W, EYE_H, EYE_D], [0, 0])]},
+         "cubes": [cube([-2, -2, -1], [EYE_W, EYE_H, EYE_D], [0, 0])]},
     ])
     data["minecraft:geometry"][0]["description"]["primordia:frames"] = [BLOCK_W, BLOCK_H]
     write_geo(folder, data)

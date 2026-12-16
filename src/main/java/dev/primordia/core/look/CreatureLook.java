@@ -192,11 +192,12 @@ public final class CreatureLook {
             double sin = Math.sin(Math.toRadians(p.angleDeg()));
             List<Double> xs = Math.abs(sin) < 0.2 && !p.mirror() ? List.of(0.0) : p.mirror() ? List.of(e[0], -e[0]) : List.of(Math.signum(sin) * e[0]);
             for (double ex : xs) {
-                // The socket ring hugs the eye's own size (the basic eye is 6x6, older sheets 4x5).
+                // The socket ring hugs the eye's own size.
                 GeoModel.Cube ec = used.get(p.partId()).geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
                 int ew = ec == null ? 4 : (int) ec.size().x(), eh = ec == null ? 5 : (int) ec.size().y();
                 int col = (int) Math.round(headW / 2.0 - ex - ew / 2.0), row = (int) Math.round(headH / 2.0 - e[1] - eh / 2.0);
-                eyeRects.add(new int[]{col, row, ew, eh, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0});
+                boolean decal = ec != null && ec.size().z() <= 1; // painted-on eyes carry no socket ring
+                eyeRects.add(new int[]{col, row, ew, eh, ex > 0.01 ? 1 : ex < -0.01 ? -1 : 0, decal ? 1 : 0});
             }
         }
         Img atlas = new Img(width, height), glow = new Img(width, height);
@@ -416,16 +417,18 @@ public final class CreatureLook {
                 }
                 double[] e = eyeCentre(head.w, head.h, p.angleDeg(), mouthModel);
                 double ex = e[0], ey = e[1];
+                // Painted eyes keep about a third of the face's width: on big heads they grow with it.
+                GeoModel.Cube eyeCube = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
+                double eyeScale = eyeCube != null && eyeCube.size().z() <= 1 ? p.scale() * Math.max(1, head.w / 14.0) : p.scale();
                 if (Math.abs(sin) < 0.2 && !p.mirror()) {
-                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, p.scale());
+                    eye(out, art, headFrame, hRight, hy, hz, 0, ey, head.d, du, dv, eyeScale);
                 } else {
                     double side = sin >= 0 ? 1 : -1;
-                    // A pair never merges into one dark band across a small face: big eyes move apart until a
-                    // pixel of face shows between them (they may wrap past the face's edge, as cartoon eyes do).
-                    GeoModel.Cube ec = art.geo().bone("eye").filter(b -> !b.cubes().isEmpty()).map(b -> b.cubes().get(0)).orElse(null);
-                    if (p.mirror() && ec != null && ec.size().x() >= 6) ex = Math.max(ex, ec.size().x() * LocomotionLook.size(p.scale()) / 2 + 0.5);
-                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, p.scale());
-                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, p.scale());
+                    // A pair never merges into one dark band across a small face: painted eyes move apart until
+                    // two pixels of face show between them.
+                    if (p.mirror() && eyeCube != null && eyeCube.size().z() <= 1) ex = Math.max(ex, eyeCube.size().x() * LocomotionLook.size(eyeScale) / 2 + 1);
+                    eye(out, art, headFrame, hRight.scale(side), hy, hz, side * ex, ey, head.d, du, dv, eyeScale);
+                    if (p.mirror()) eye(out, art, headFrame, hRight.scale(-side), hy, hz, -side * ex, ey, head.d, du, dv, eyeScale);
                 }
                 drawn.add(i);
             }

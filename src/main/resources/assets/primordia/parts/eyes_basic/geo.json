@@ -4,8 +4,8 @@
   {
    "description": {
     "identifier": "geometry.primordia.eyes_basic",
-    "texture_width": 128,
-    "texture_height": 84,
+    "texture_width": 64,
+    "texture_height": 60,
     "visible_bounds_width": 2,
     "visible_bounds_height": 2,
     "visible_bounds_offset": [
@@ -14,8 +14,8 @@
      0
     ],
     "primordia:frames": [
-     14,
-     7
+     10,
+     5
     ]
    },
    "bones": [
@@ -38,13 +38,13 @@
      "cubes": [
       {
        "origin": [
-        -3,
-        -3,
+        -2,
+        -2,
         -1
        ],
        "size": [
-        6,
-        6,
+        4,
+        4,
         1
        ],
        "uv": [
