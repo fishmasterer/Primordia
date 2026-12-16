@@ -1,0 +1,483 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "primordia:block/totem_side",
+    "post": "primordia:block/totem_side",
+    "post_top": "primordia:block/totem_top",
+    "foot": "primordia:block/totem_foot",
+    "bark": "primordia:block/totem_bark",
+    "band": "primordia:block/totem_band",
+    "tusk": "primordia:block/totem_tusk",
+    "face": "primordia:block/totem_face",
+    "paint": "primordia:block/totem_paint",
+    "eyes": "primordia:block/totem_eyes_raid",
+    "feathers": "primordia:block/totem_feathers",
+    "feathers_painted": "primordia:block/totem_feathers_painted"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#face",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#face",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#face",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#face",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ]
+        }
+      },
+      "__comment": "Carved post, a face on every side"
+    },
+    {
+      "from": [
+        1.9,
+        0,
+        1.9
+      ],
+      "to": [
+        14.1,
+        14,
+        14.1
+      ],
+      "faces": {
+        "north": {
+          "texture": "#paint",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#paint",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#paint",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#paint",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "tintindex": 0
+        }
+      },
+      "__comment": "Face paint (tribe colour)"
+    },
+    {
+      "from": [
+        1.85,
+        0,
+        1.85
+      ],
+      "to": [
+        14.15,
+        14,
+        14.15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#eyes",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "south": {
+          "texture": "#eyes",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "east": {
+          "texture": "#eyes",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        },
+        "west": {
+          "texture": "#eyes",
+          "uv": [
+            2,
+            2,
+            14,
+            16
+          ],
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          }
+        }
+      },
+      "__comment": "Eyes, full-bright: the tribe's glow colour, orange in a raid",
+      "shade": false
+    },
+    {
+      "from": [
+        1,
+        10.5,
+        1
+      ],
+      "to": [
+        15,
+        12,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            5.5
+          ]
+        },
+        "south": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            5.5
+          ]
+        },
+        "east": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            5.5
+          ]
+        },
+        "west": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            4,
+            15,
+            5.5
+          ]
+        },
+        "up": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        },
+        "down": {
+          "texture": "#foot",
+          "uv": [
+            1,
+            1,
+            15,
+            15
+          ]
+        }
+      },
+      "__comment": "Brow ledge"
+    },
+    {
+      "from": [
+        2,
+        14,
+        2
+      ],
+      "to": [
+        14,
+        15,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "south": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "east": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "west": {
+          "texture": "#post",
+          "uv": [
+            2,
+            0,
+            14,
+            1
+          ]
+        },
+        "up": {
+          "texture": "#post_top",
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ]
+        }
+      },
+      "__comment": "Cap"
+    },
+    {
+      "from": [
+        2,
+        13,
+        8
+      ],
+      "to": [
+        14,
+        25,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ]
+        }
+      },
+      "shade": false,
+      "__comment": "Feather crest"
+    },
+    {
+      "from": [
+        8,
+        13,
+        2
+      ],
+      "to": [
+        8,
+        25,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#feathers",
+          "uv": [
+            2,
+            4,
+            14,
+            16
+          ]
+        }
+      },
+      "shade": false
+    },
+    {
+      "from": [
+        2,
+        13,
+        8
+      ],
+      "to": [
+        14,
+        24,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            4,
+            14,
+            15
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            4,
+            14,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      },
+      "__comment": "Painted feathers"
+    },
+    {
+      "from": [
+        8,
+        13,
+        2
+      ],
+      "to": [
+        8,
+        24,
+        14
+      ],
+      "faces": {
+        "east": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            4,
+            14,
+            15
+          ],
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#feathers_painted",
+          "uv": [
+            2,
+            4,
+            14,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          13,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ]
+}

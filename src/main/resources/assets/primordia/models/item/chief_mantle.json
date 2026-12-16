@@ -1,0 +1,324 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "feathers": "primordia:block/totem_feathers",
+    "feathers_painted": "primordia:block/totem_feathers_painted",
+    "particle": "primordia:block/totem_feathers"
+  },
+  "elements": [
+    {
+      "from": [
+        2,
+        0,
+        10
+      ],
+      "to": [
+        10,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -45
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 0
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [
+        4,
+        0,
+        12
+      ],
+      "to": [
+        12,
+        10,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        },
+        "south": {
+          "texture": "#feathers_painted",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ],
+          "tintindex": 0
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    },
+    {
+      "from": [
+        6,
+        0,
+        10
+      ],
+      "to": [
+        14,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        },
+        "south": {
+          "texture": "#feathers",
+          "uv": [
+            4,
+            5,
+            12,
+            15
+          ]
+        }
+      },
+      "shade": false,
+      "rotation": {
+        "origin": [
+          8,
+          0,
+          8
+        ],
+        "axis": "y",
+        "angle": 45
+      }
+    }
+  ],
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        200,
+        0
+      ],
+      "scale": [
+        0.9,
+        0.9,
+        0.9
+      ]
+    }
+  }
+}
