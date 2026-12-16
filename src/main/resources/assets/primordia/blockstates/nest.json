@@ -1,1 +1,6 @@
-{ "variants": { "": { "model": "primordia:block/nest" } } }
+{ "variants": {
+  "facing=north": { "model": "primordia:block/nest" },
+  "facing=south": { "model": "primordia:block/nest" },
+  "facing=west": { "model": "primordia:block/nest" },
+  "facing=east": { "model": "primordia:block/nest" }
+} }

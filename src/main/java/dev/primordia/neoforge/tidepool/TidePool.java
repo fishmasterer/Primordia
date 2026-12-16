@@ -372,6 +372,7 @@ public final class TidePool {
         Evolution.sync(p);
         Forms.sync(p);
         syncProgress(p);
+        dev.primordia.neoforge.form.EditorSafety.opened(p);
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.OpenEditorPayload(p.getId()));
         return true;
     }

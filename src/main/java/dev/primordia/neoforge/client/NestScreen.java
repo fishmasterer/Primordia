@@ -44,10 +44,10 @@ public class NestScreen extends Screen {
     private static final int CARD_TITLE = 0xFF6A2410;
 
     /** Evolve and Call out as focusable cards, so the keyboard and controllers can reach them. */
-    private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[3];
+    private final dev.primordia.neoforge.client.ui.FocusCard[] actions = new dev.primordia.neoforge.client.ui.FocusCard[4];
 
-    /** Which card each focusable action is: Evolve, Call out and New generation. */
-    private static final int[] ACTION_CARD = {0, 1, 4};
+    /** Which card each focusable action is: Evolve, Call out, New generation and Sleep (the Home card). */
+    private static final int[] ACTION_CARD = {0, 1, 4, 3};
 
     private static int actionOf(int card) {
         for (int a = 0; a < ACTION_CARD.length; a++) if (ACTION_CARD[a] == card) return a;
@@ -64,6 +64,11 @@ public class NestScreen extends Screen {
                     Component.literal(Tidepool.tr(i == 0 ? "nest.evolve" : "nest.call")),
                     () -> PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), action))));
         }
+        actions[3] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, 3),
+                Component.literal(Tidepool.tr("nest.home")), () -> {
+                    PacketDistributor.sendToServer(new NestActionPayload(nest.pos(), NestActionPayload.SLEEP));
+                    onClose();
+                }));
         // A new generation can't be undone until it grows up: the first press only arms it.
         actions[2] = addRenderableWidget(new dev.primordia.neoforge.client.ui.FocusCard(cardRect(f, 4),
                 Component.literal(Tidepool.tr("nest.sea")), () -> {
@@ -94,7 +99,7 @@ public class NestScreen extends Screen {
                 new Card("nest_call", Tidepool.tr("nest.call"), nest.herd() == 0 ? Tidepool.tr("nest.call.none") : room ? Tidepool.tr("nest.call.waiting", nest.herd()) : Tidepool.tr("nest.call.full"),
                         true, nest.herd() > 0 && room),
                 new Card("nest_food", Tidepool.tr("nest.food"), Tidepool.tr("of", nest.food(), nest.foodCapacity()), false, true),
-                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), false, true),
+                new Card("nest_home", Tidepool.tr("nest.home"), Tidepool.tr("nest.home.line"), true, true),
                 new Card("nest_sea", Tidepool.tr("nest.sea"), !nest.seaBlocked().isEmpty() ? Tidepool.tr(nest.seaBlocked())
                         : armed() ? Tidepool.tr("nest.sea.confirm") : Tidepool.tr("nest.sea.line"), true, nest.seaBlocked().isEmpty())};
     }

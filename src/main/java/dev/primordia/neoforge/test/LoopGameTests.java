@@ -55,6 +55,49 @@ public final class LoopGameTests {
         return false;
     }
 
+    /** 0.15.6: while the self-editor is open, mobs can't target or hurt you; saving ends it. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void safeWhileEditing(GameTestHelper helper) {
+        ServerPlayer p = creature(helper);
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(3, 1, 3));
+        dev.primordia.neoforge.form.EditorSafety.opened(p);
+        zombie.setTarget(p);
+        helper.assertTrue(zombie.getTarget() != p, "Mobs drop you while you edit");
+        float before = p.getHealth();
+        p.hurt(p.damageSources().mobAttack(zombie), 3);
+        helper.assertTrue(p.getHealth() == before, "No damage while editing");
+        dev.primordia.neoforge.form.EditorSafety.closed(p);
+        p.invulnerableTime = 0;
+        p.hurt(p.damageSources().mobAttack(zombie), 3);
+        helper.assertTrue(!dev.primordia.neoforge.form.EditorSafety.isSafe(p), "Safety ends once the edit is saved");
+        helper.succeed();
+    }
+
+    /** 0.15.6: a creature can sleep in its Nest at night, like a bed. In its own batch: it changes the time of day. */
+    @GameTest(template = "floor", batch = "nest_sleep")
+    public static void sleepInTheNest(GameTestHelper helper) {
+        var level = helper.getLevel();
+        long day = level.getDayTime();
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, Primordia.NEST.get());
+        ServerPlayer p = creature(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 2.5)));
+        level.setDayTime(18000);
+        helper.runAfterDelay(2, () -> { // the sky darkens on the next tick
+            boolean slept;
+            try {
+                dev.primordia.neoforge.entity.NestBlock.sleep(p, helper.absolutePos(at));
+                slept = p.isSleeping();
+                p.stopSleeping();
+            } finally {
+                level.setDayTime(day); // other tests pay night DNA otherwise
+            }
+            helper.assertTrue(slept, "Sleeps in the Nest at night");
+            helper.assertTrue(helper.absolutePos(at).above().equals(p.getRespawnPosition()), "Respawn stays at the Nest");
+            helper.succeed();
+        });
+    }
+
     /** 0.15.4: every Primordia recipe has a recipe-book unlock, so the Nest shows up once you hold hay, a stick or an egg. */
     @GameTest(template = "floor", batch = "loop")
     public static void recipesUnlockInTheRecipeBook(GameTestHelper helper) {

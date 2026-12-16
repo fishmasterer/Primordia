@@ -43,8 +43,18 @@ public class NestBlock extends BaseEntityBlock {
     /** How close to a Nest you must be to save edits to your body. */
     public static final int EDIT_RANGE = 6;
 
+    /** A facing only so the Nest can be slept in (vanilla's wake-up code reads a bed's facing). */
+    public static final net.minecraft.world.level.block.state.properties.DirectionProperty FACING =
+            net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING;
+
     public NestBlock(Properties props) {
         super(props);
+        registerDefaultState(stateDefinition.any().setValue(FACING, net.minecraft.core.Direction.NORTH));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+        b.add(FACING);
     }
 
     @Override
@@ -175,11 +185,51 @@ public class NestBlock extends BaseEntityBlock {
                 }
                 openScreen(sp, nest);
             }
+            case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> sleep(sp, pos);
             case dev.primordia.neoforge.network.NestActionPayload.NEW_GENERATION -> {
                 if (!dev.primordia.neoforge.tidepool.TidePool.startNewGeneration(sp, nest)) openScreen(sp, nest);
             }
             default -> { }
         }
+    }
+
+    /**
+     * Sleep in your Nest like a bed (0.15.6): it skips the night by vanilla's rules (night or a storm, no monsters
+     * close by) and keeps your respawn here. In Spore the nest is home: where you heal, save and come back.
+     */
+    public static void sleep(ServerPlayer sp, BlockPos pos) {
+        if (!Forms.isEvolved(sp) || dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) return;
+        sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
+        // Vanilla's bed checks read a bed's facing, which a Nest doesn't have, so the same rules are applied here.
+        ServerLevel level = sp.serverLevel();
+        if (sp.isSleeping() || !sp.isAlive()) return;
+        if (!level.dimensionType().natural()) return;
+        if (level.isDay() && !level.isThundering()) {
+            sp.displayClientMessage(Component.translatable("block.minecraft.bed.no_sleep"), true);
+            return;
+        }
+        if (!sp.isCreative() && !level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(8, 5, 8), m -> m.isPreventingPlayerRest(sp)).isEmpty()) {
+            sp.displayClientMessage(Component.translatable("block.minecraft.bed.not_safe"), true);
+            return;
+        }
+        sp.startSleeping(pos);
+        level.updateSleepingPlayerList();
+    }
+
+    // A Nest works as a bed for sleeping, with no facing or occupied state of its own.
+    @Override
+    public boolean isBed(BlockState state, BlockGetter level, BlockPos pos, @Nullable LivingEntity sleeper) {
+        return true;
+    }
+
+    @Override
+    public net.minecraft.core.Direction getBedDirection(BlockState state, net.minecraft.world.level.LevelReader level, BlockPos pos) {
+        return state.getValue(FACING);
+    }
+
+    @Override
+    public void setBedOccupied(BlockState state, Level level, BlockPos pos, LivingEntity sleeper, boolean occupied) {
     }
 
     /** The answer from the hatch choice screen. The server checks range, ownership and the water again. */

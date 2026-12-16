@@ -183,6 +183,7 @@ public final class Primordia {
         dev.primordia.neoforge.clock.WorldClock.register();
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
+        dev.primordia.neoforge.form.EditorSafety.register();
         dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
@@ -224,6 +225,7 @@ public final class Primordia {
         if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.LAND_EDITOR)) return false;
         Evolution.sync(player);
         dev.primordia.neoforge.form.Forms.sync(player);
+        dev.primordia.neoforge.form.EditorSafety.opened(player);
         dev.primordia.neoforge.network.Net.send(player, new OpenEditorPayload(player.getId()));
         return true;
     }
