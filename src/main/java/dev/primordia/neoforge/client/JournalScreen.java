@@ -201,6 +201,12 @@ public class JournalScreen extends Screen {
             select(next, lastRow[next.ordinal()]);
             return true;
         }
+        // Page Up / Page Down scroll a long entry (controllers: the right stick, see the Controlify bridge).
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
+            int step = key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN ? 2 : -2;
+            pageScroll = Math.max(0, Math.min(pageScroll + step, Math.max(0, pageLines - pageFit)));
+            return true;
+        }
         if (PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
         return super.keyPressed(key, scan, mods);
     }

@@ -26,5 +26,14 @@ versionRange = "[${minecraft_version}]"
 ordering = "NONE"
 side = "BOTH"
 
+# Optional: with Controlify installed, Primordia's keys get controller defaults and its screens are
+# navigable with a gamepad. Without it nothing changes.
+[[dependencies.${mod_id}]]
+modId = "controlify"
+type = "optional"
+versionRange = "[3.0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
 [[accessTransformers]]
 file = "META-INF/accesstransformer.cfg"
