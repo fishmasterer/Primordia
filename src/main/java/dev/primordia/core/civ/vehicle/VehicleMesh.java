@@ -14,7 +14,15 @@ public final class VehicleMesh {
     private VehicleMesh() {}
 
     /** What colours a box: the two paints, or a fixed material. */
-    public enum Role { PAINT, ACCENT, WOOD, DARK_WOOD, IRON, DIAMOND, COPPER, REDSTONE, CREST, GLOW }
+    public enum Role {
+        /** Painted wood in the body colour. */ PAINT,
+        /** Painted wood in the second colour. */ ACCENT,
+        /** Sail and awning cloth in the second colour. */ CLOTH,
+        /** Banner cloth in the body colour. */ BANNER,
+        WOOD, DARK_WOOD, IRON, DIAMOND, COPPER, REDSTONE,
+        /** The crest, on cloth. */ CREST,
+        /** A lit lantern. */ GLOW
+    }
 
     /** An axis-aligned box: centre and half sizes in blocks. {@code turn} tilts it about x (radians), for arms and oars. */
     public record Piece(double x, double y, double z, double hx, double hy, double hz, Role role, double turn) {
@@ -91,7 +99,7 @@ public final class VehicleMesh {
         if (d.has(VehiclePart.SAIL)) {
             double mastH = d.chassis().heavy() ? 3.2 : 2.6;
             out.add(new Piece(0, deck + mastH / 2, 0.2, 0.07, mastH / 2, 0.07, Role.DARK_WOOD));
-            out.add(new Piece(0, deck + mastH * 0.55, 0.12, hw * 0.95, mastH * 0.35, 0.03, Role.ACCENT));
+            out.add(new Piece(0, deck + mastH * 0.55, 0.12, hw * 0.95, mastH * 0.35, 0.03, Role.CLOTH));
             out.add(new Piece(0, deck + mastH * 0.92, 0.2, hw, 0.05, 0.05, Role.DARK_WOOD));
             if (d.looks().crest()) {
                 out.add(new Piece(0, deck + mastH * 0.55, 0.08, 0.3, 0.3, 0.02, Role.CREST));
@@ -121,7 +129,7 @@ public final class VehicleMesh {
                 }
                 case BANNER_MAST -> {
                     out.add(new Piece(-hw * 0.5, top + 1.6, z, 0.06, 1.6, 0.06, Role.COPPER));
-                    out.add(new Piece(-hw * 0.5, top + 2.3, z - 0.45, 0.02, 0.8, 0.4, Role.PAINT));
+                    out.add(new Piece(-hw * 0.5, top + 2.3, z - 0.45, 0.02, 0.8, 0.4, Role.BANNER));
                     if (d.looks().crest()) out.add(new Piece(-hw * 0.5 - 0.02, top + 2.4, z - 0.45, 0.01, 0.25, 0.25, Role.CREST));
                 }
                 case CATAPULT -> {
@@ -161,7 +169,7 @@ public final class VehicleMesh {
                 out.add(new Piece(hw * 0.7, deck + 1.05, hl - 0.1, 0.1, 0.12, 0.1, Role.GLOW));
             }
             case AWNING -> {
-                out.add(new Piece(0, deck + 1.4, -hl * 0.3, hw + 0.05, 0.03, hl * 0.55, Role.ACCENT));
+                out.add(new Piece(0, deck + 1.4, -hl * 0.3, hw + 0.05, 0.03, hl * 0.55, Role.CLOTH));
                 for (double sx : new double[]{-1, 1})
                     out.add(new Piece(sx * hw, deck + 0.75, -hl * 0.3 + hl * 0.5, 0.03, 0.65, 0.03, Role.DARK_WOOD));
             }
