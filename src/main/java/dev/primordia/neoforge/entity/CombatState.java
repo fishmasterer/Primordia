@@ -1,0 +1,120 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.core.companion.MoveRules.Phase;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+
+/**
+ * Server side: the tell, strike and recovery of a wild creature's current move ({@link MoveRules}). One per
+ * creature. Whoever starts a move (the melee goal, {@link CreatureMoves}, the pounce or the apex charge) hands
+ * over what the strike does; the state runs the tell, locks the aim, calls the strike, and then holds the creature
+ * spent until the recovery is over. Tame creatures never use it: a pack still helps at full speed.
+ */
+final class CombatState {
+    private final CreatureEntity c;
+    private Kind kind = Kind.SNAP;
+    private Phase phase = Phase.NONE;
+    private int left;
+    private float lockedYaw;
+    private Runnable strike = () -> {};
+
+    CombatState(CreatureEntity c) { this.c = c; }
+
+    Phase phase() { return phase; }
+
+    Kind kind() { return kind; }
+
+    /** Busy with a move: the melee goal and other moves wait. */
+    boolean busy() { return phase != Phase.NONE; }
+
+    /** Spent or stunned: hits do {@link MoveRules#OPEN_MULTIPLIER}x. */
+    boolean open() { return MoveRules.open(phase); }
+
+    /** The yaw the strike was aimed along (valid from the aim lock on). */
+    float lockedYaw() { return lockedYaw; }
+
+    /** Starts a move's tell; {@code onStrike} runs when it ends. The strike must call {@link #strikeDone} or {@link #stun}. */
+    void tell(Kind k, Runnable onStrike) {
+        kind = k;
+        strike = onStrike;
+        lockedYaw = c.getYRot();
+        set(Phase.TELL, k.weight.tell);
+        c.getNavigation().stop();
+        dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT
+                ? dev.primordia.core.voice.Voice.Utterance.GROWL : dev.primordia.core.voice.Voice.Utterance.ROAR);
+    }
+
+    /** The strike is over (hit or miss): the creature is spent for its move's recovery. */
+    void strikeDone() {
+        if (phase == Phase.STRIKE) set(Phase.RECOVERY, kind.weight.recovery);
+    }
+
+    /** Ran into a wall (or worse): stunned and open for {@code ticks}. */
+    void stun(int ticks) {
+        set(Phase.STUNNED, ticks);
+    }
+
+    /** Drops whatever move is running, with no recovery (the creature was tamed, calmed or downed). */
+    void cancel() {
+        if (phase != Phase.NONE) set(Phase.NONE, 0);
+    }
+
+    /** Once per server tick. */
+    void tick() {
+        if (phase == Phase.NONE) return;
+        if (!c.isAlive() || c.isTame() || c.isDowned()) { cancel(); return; }
+        switch (phase) {
+            case TELL -> {
+                c.getNavigation().stop();
+                LivingEntity t = c.getTarget();
+                if (!MoveRules.aimLocked(left) && t != null) {
+                    double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
+                    lockedYaw = (float) MoveRules.turnToward(lockedYaw, want, 30);
+                }
+                hold(lockedYaw);
+                if (--left <= 0) {
+                    set(Phase.STRIKE, MoveRules.LEAP_TIMEOUT_TICKS);
+                    strike.run();
+                }
+            }
+            case STRIKE -> {
+                // The move ends its own strike; this only catches one that never reported back.
+                if (--left <= 0) strikeDone();
+            }
+            case RECOVERY, STUNNED -> {
+                c.getNavigation().stop();
+                hold(lockedYaw);
+                if (c.level() instanceof ServerLevel sl && c.tickCount % 8 == 0) {
+                    // Panting: breath puffs from the front of the body. Stunned: sparks circling over its head.
+                    double yaw = Math.toRadians(lockedYaw), r = c.getBbWidth() * 0.55;
+                    if (phase == Phase.STUNNED) {
+                        double a = c.tickCount * 0.6;
+                        sl.sendParticles(ParticleTypes.ENCHANTED_HIT, c.getX() + Math.cos(a) * r, c.getY() + c.getBbHeight() + 0.2,
+                                c.getZ() + Math.sin(a) * r, 2, 0.05, 0.05, 0.05, 0);
+                    } else {
+                        sl.sendParticles(ParticleTypes.POOF, c.getX() - Math.sin(yaw) * r, c.getY(0.7), c.getZ() + Math.cos(yaw) * r,
+                                1, 0.02, 0.02, 0.02, 0.01);
+                    }
+                }
+                if (--left <= 0) set(Phase.NONE, 0);
+            }
+            default -> {}
+        }
+    }
+
+    /** Keeps the body, head and look on one heading: no turning while aim is locked or the creature is spent. */
+    private void hold(float yaw) {
+        c.setYRot(yaw);
+        c.setYBodyRot(yaw);
+        c.setYHeadRot(yaw);
+    }
+
+    private void set(Phase p, int ticks) {
+        phase = p;
+        left = ticks;
+        c.syncCombat(kind, phase);
+    }
+}

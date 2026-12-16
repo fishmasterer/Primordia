@@ -303,7 +303,9 @@ public final class CreatureLook {
         Vec3 joint = back.add(dir.scale(PX)); // overlap 1 px
         // Carried lower the more hurt the body is (like a Minecraft wolf's), tucked on a flinch, low when resting,
         // high when celebrating.
-        double tilt = 0.30 - 0.45 * (1 - life.health()) - 0.5 * life.hurt() - 0.35 * life.rest() + 0.2 * life.celebrate();
+        double tilt = 0.30 - 0.45 * (1 - life.health()) - 0.5 * life.hurt() - 0.35 * life.rest() + 0.2 * life.celebrate()
+                // Tells lift the tail like a cat's before it springs; a spent body lets it drop.
+                + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.4 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) - 0.35 * life.spent();
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
         double glee = Math.max(life.celebrate(), 0.7 * life.happy());
         Vec3 tailEnd = joint;
@@ -352,8 +354,12 @@ public final class CreatureLook {
         double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
         double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
-                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest();
-        yaw = yaw * (1 - life.rest()) + 0.35 * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t);
+                + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
+                // Tells: rear the head back to bite, drop it low to charge, level it to pounce. Spent: droop and pant.
+                - 0.45 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.6 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
+                + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent();
+        yaw = yaw * (1 - life.rest()) + 0.35 * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
+                + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t); // dazed: the head wobbles
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = Vec3.UP.cross(hz).normalize();
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
@@ -391,7 +397,10 @@ public final class CreatureLook {
                 Map<String, Vec3> bp = new HashMap<>();
                 PartAnim.Clip biteClip = art.anim().clip("bite"), idleClip = art.anim().clip("idle");
                 double jaw = (face.downed() ? 0.25 : 0) + 0.06 * sniff
-                        + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer;
+                        + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
+                        // Jaws open as it rears back to bite; a spent body pants with its mouth open.
+                        + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
+                        + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t));
                 if (biteClip != null) {
                     if (threat) add(bp, biteClip.sampleFraction(attack), 1);
                 } else {
@@ -416,8 +425,9 @@ public final class CreatureLook {
             if (art == null || def == null) continue;
             if (def.slot().is(PartSlot.EYES) && p.seg() >= 0.8) {
                 Quirks.Eye expr = face.downed() ? Quirks.Eye.CLOSED
-                        : life.hurt() > 0.4 || life.rest() > 0.7 ? Quirks.Eye.CLOSED
-                        : attack > 0 ? Quirks.Eye.ANGRY
+                        : life.hurt() > 0.4 || life.rest() > 0.7 || life.stunned() > 0.5 ? Quirks.Eye.CLOSED
+                        : attack > 0 || life.windup() > 0.3 ? Quirks.Eye.ANGRY
+                        : life.spent() > 0.5 ? Quirks.Eye.HALF
                         : life.celebrate() > 0.5 ? Quirks.Eye.HAPPY
                         : life.rest() > 0.3 || life.eat() > 0.5 ? Quirks.Eye.HALF
                         : Quirks.blinking(seed + i, t) ? Quirks.Eye.CLOSED

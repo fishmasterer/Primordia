@@ -216,7 +216,9 @@ public final class CreatureRig {
         crouch = Math.min(crouch, MAX_CROUCH * bodyHeight);
         // Sneaking and landing lower the body on bent legs (crawlers just flatten a little).
         // Resting lies down; a flinch ducks a little.
-        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt())
+        // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
+        double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
+                + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent())
                 * onGround * (n == 0 ? 0.3 : 1);
         double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
         crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
@@ -310,6 +312,10 @@ public final class CreatureRig {
     static final double REST_DROP = 0.5, HURT_DROP = 0.12;
     /** Celebration hops, as a fraction of standing height. */
     static final double CELEBRATE_HOP = 0.25;
+    /** Tell poses: how low a pouncer crouches (fraction of height) and how far a biter rears back (rise over run). */
+    static final double TELL_CROUCH = 0.3, TELL_REAR = 0.16;
+    /** A spent body sags this fraction of its height. */
+    static final double SPENT_DROP = 0.1;
 
     Extra extra(Motion m, Life life, double onGround) {
         double len = Math.max(0.1, genome.spineLength());
@@ -317,11 +323,14 @@ public final class CreatureRig {
         double run = m.moving() * Math.max(0, Math.min(1, (m.stride() - 1) / 0.7));
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2);
         double slope = (-RUN_LEAN * run - WORK_DIP * life.work() * chop - 0.12 * life.eat() + 0.1 * life.celebrate()
-                + 0.06 * life.hurt()) * onGround;
+                + 0.06 * life.hurt()
+                // Rearing back lifts the front; a charger and a pouncer point their front down; spent bodies pant.
+                + TELL_REAR * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) - 0.14 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) - 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
+                - 0.06 * life.spent() + 0.025 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()) * onGround;
         double fidget = still * (1 - life.busy());
         double sway = WEIGHT_SHIFT * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
                 + 0.05 * len * Math.sin(2 * Math.PI * 0.9 * t) * life.celebrate();
-        return new Extra(slope, sway, -0.1 * len * life.hurt(), 0.12 * life.shake(), t);
+        return new Extra(slope, sway, -0.1 * len * life.hurt() - 0.1 * len * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK), 0.12 * life.shake(), t);
     }
 
     /**

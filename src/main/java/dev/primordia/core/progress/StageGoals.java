@@ -43,8 +43,12 @@ public final class StageGoals {
 
     // ---- the apex ------------------------------------------------------------------------------------------
 
-    /** Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack (see the core tests). */
-    public static final double APEX_HEALTH = 600, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 14;
+    /**
+     * Apex stats: a 60 to 120 second fight for a level-4 player in diamond with a pack (see the core tests). Health
+     * was 600 until the punish windows of deeper combat (0.19.0): good play now lands more in openings, so 450 keeps
+     * the fight in the same band.
+     */
+    public static final double APEX_HEALTH = 450, APEX_ARMOUR = 20, APEX_TOUGHNESS = 12, APEX_ATTACK = 14;
     /** The charge: every few seconds it rushes a target in range, hitting harder and knocking back. */
     public static final int CHARGE_COOLDOWN_TICKS = 160, CHARGE_TICKS = 20;
     public static final double CHARGE_MIN = 4, CHARGE_MAX = 14, CHARGE_SPEED = 1.1, CHARGE_DAMAGE = 1.4, CHARGE_KNOCKBACK = 2.0;
@@ -70,9 +74,18 @@ public final class StageGoals {
      * plus {@code packSize} creatures each hitting {@code packHit} once a second.
      */
     public static double apexFightSeconds(double playerHit, double playerInterval, int packSize, double packHit) {
+        return apexFightSeconds(playerHit, playerInterval, packSize, packHit, 0);
+    }
+
+    /**
+     * As above, with {@code openShare} of all hits (0..1) landing while the apex is spent or stunned, for
+     * {@link dev.primordia.core.companion.MoveRules#OPEN_MULTIPLIER} more.
+     */
+    public static double apexFightSeconds(double playerHit, double playerInterval, int packSize, double packHit, double openShare) {
         double dps = afterArmour(playerHit, APEX_ARMOUR, APEX_TOUGHNESS) / playerInterval
                 + packSize * afterArmour(packHit, APEX_ARMOUR, APEX_TOUGHNESS);
-        return APEX_HEALTH / dps;
+        double open = 1 + Math.max(0, Math.min(1, openShare)) * (dev.primordia.core.companion.MoveRules.OPEN_MULTIPLIER - 1);
+        return APEX_HEALTH / (dps * open);
     }
 
     // ---- play style ----------------------------------------------------------------------------------------

@@ -103,6 +103,15 @@ public final class CreatureTactics {
         return m == Move.DASH_AWAY ? Move.DASH_IN : m;
     }
 
+    /** The tell, strike and recovery a move runs with ({@link MoveRules}); only the moves that need a tell have one. */
+    public static MoveRules.Kind kind(Move m) {
+        return switch (m) {
+            case SPIT -> MoveRules.Kind.SPIT;
+            case ROAR -> MoveRules.Kind.ROAR;
+            default -> MoveRules.Kind.LUNGE;
+        };
+    }
+
     /** Whether a wild creature shows the wind-up tell before this move (fleeing and taking off need none). */
     public static boolean needsTell(Move m, boolean tame) {
         return !tame && (m == Move.SPIT || m == Move.ROAR || m == Move.LUNGE);
