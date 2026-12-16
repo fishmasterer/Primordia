@@ -762,7 +762,8 @@ public class CreatureEntity extends TamableAnimal {
         if (isDowned() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         boolean hurt = super.hurt(source, amount);
         if (hurt) PartHooks.onHurt(this, abilities, source);
-        if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p) {
+        if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
+                && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
             impress.end(this);
             long now = level().getGameTime();
             if (now - lastHitBy.getOrDefault(p.getUUID(), -10000L) > 1200 && isAlive()) {

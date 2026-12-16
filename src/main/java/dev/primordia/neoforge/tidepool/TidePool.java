@@ -68,7 +68,7 @@ public final class TidePool {
         return p.getData(Primordia.TIDE_POOL);
     }
 
-    static void set(ServerPlayer p, SpawnlingData d) {
+    public static void set(ServerPlayer p, SpawnlingData d) {
         p.setData(Primordia.TIDE_POOL, d);
     }
 
@@ -369,13 +369,27 @@ public final class TidePool {
             e.setCanceled(true);
             return;
         }
-        if (attacker instanceof ServerPlayer sp && e.getSource().getDirectEntity() == sp && isSpawnling(sp))
-            e.setAmount(bite(data(sp).step()));
+        if (attacker instanceof ServerPlayer sp && isSpawnling(sp)) {
+            // A Spawnling only bites in its own world: micro-swimmers, fish, squid and sea monsters. Land creatures
+            // (the apex included) can't be farmed by something that small.
+            LivingEntity target = e.getEntity();
+            boolean sea = target instanceof net.minecraft.world.entity.animal.WaterAnimal || target instanceof net.minecraft.world.entity.monster.Enemy
+                    || target instanceof CreatureEntity c && isMicroSwimmer(c);
+            if (!sea || target instanceof CreatureEntity c2 && !isMicroSwimmer(c2)) {
+                e.setCanceled(true);
+                return;
+            }
+            if (e.getSource().getDirectEntity() == sp) e.setAmount(bite(data(sp).step()));
+        }
         // Ocean dangers built for full-size players are deadly at a tenth of the size.
         if (e.getEntity() instanceof Player victim && isSpawnling(victim) && (attacker instanceof net.minecraft.world.entity.animal.Pufferfish
                 || attacker instanceof net.minecraft.world.entity.monster.Drowned || attacker instanceof net.minecraft.world.entity.monster.Guardian))
-            e.setAmount(e.getAmount() * 2);
+            // Dangerous, but never a one-hit kill: at most 40% of a Spawnling's health per hit.
+            e.setAmount(Math.min(e.getAmount() * 2, victim.getMaxHealth() * SEA_HIT_CAP));
     }
+
+    /** The most of a Spawnling's health one hit from a drowned, guardian or pufferfish can take. */
+    static final float SEA_HIT_CAP = 0.4f;
 
     /** Chance per second that a big fish right next to a small Spawnling snaps at it, and the damage. */
     static final double SNAP_CHANCE = 0.25;
