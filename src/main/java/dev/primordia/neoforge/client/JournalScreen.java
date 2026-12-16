@@ -106,7 +106,15 @@ public class JournalScreen extends Screen {
 
     private int pageW() { return frame().right() - 12 - pageX(); }
 
-    private int visibleRows() { return Math.max(1, (listBottom() - listY()) / ROW_H); }
+    /** Entries per list row: the species catalogue is a grid of tiles, the other lists one entry per row. */
+    private int cols() { return tab == Tab.SPECIES ? GRID_COLS : 1; }
+
+    private int unitH() { return tab == Tab.SPECIES ? TILE + 2 : ROW_H; }
+
+    /** How many entries fit on the left page at once. */
+    private int visibleRows() { return Math.max(1, (listBottom() - listY()) / unitH()) * cols(); }
+
+    private static final int GRID_COLS = 4, TILE = 34;
 
     /** A tab's ribbon above the book's top edge; the chosen one stands 2 pixels taller. */
     private Tidepool.Rect tabRect(Tab t) {
@@ -133,9 +141,7 @@ public class JournalScreen extends Screen {
                 }
             }
             case SPECIES -> {
-                for (JournalPages.SpeciesRow s : snap.species()) {
-                    out.add(new Row(s.name(), s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond()), bandColour(s.band()), false));
-                }
+                for (JournalPages.CatalogueEntry e : catalogue()) out.add(new Row(e.name(), e.biome(), T.muted(), e.known() != JournalPages.Known.MET));
             }
             case PARTS -> {
                 for (JournalPages.PartRow p : snap.parts()) {
@@ -160,10 +166,18 @@ public class JournalScreen extends Screen {
     private void clampSelection() {
         int n = rows().size();
         selected = n == 0 ? 0 : Math.max(0, Math.min(selected, n - 1));
-        int vis = visibleRows();
-        scroll = Math.max(0, Math.min(scroll, Math.max(0, n - vis)));
-        if (selected < scroll) scroll = selected;
-        if (selected >= scroll + vis) scroll = selected - vis + 1;
+        int vis = visibleRows(), c = cols();
+        scroll = clampScroll(scroll);
+        if (selected < scroll) scroll = selected / c * c;
+        if (selected >= scroll + vis) scroll = (selected / c + 1) * c - vis;
+        scroll = clampScroll(scroll);
+    }
+
+    /** A first-visible entry that is a whole grid row and doesn't scroll past the end. */
+    private int clampScroll(int s) {
+        int n = rows().size(), c = cols();
+        int lastRowStart = Math.max(0, ((n + c - 1) / c) * c - visibleRows());
+        return Math.max(0, Math.min(s / c * c, lastRowStart));
     }
 
     private void select(Tab t, int row) {
@@ -203,8 +217,15 @@ public class JournalScreen extends Screen {
                 }
                 return super.mouseClicked(mx, my, button);
             }
+            if (tab == Tab.SPECIES && trackButton != null && trackButton.contains(mx, my)) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TrackSpeciesPayload(trackSpecies));
+                Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+                return true;
+            }
             if (mx >= listX() && mx < listX() + listW() && my >= listY() && my < listBottom()) {
-                int i = scroll + (int) ((my - listY()) / ROW_H);
+                int col = tab == Tab.SPECIES ? Math.min(GRID_COLS - 1, (int) ((mx - listX()) / (TILE + 2))) : 0;
+                int i = scroll + (int) ((my - listY()) / unitH()) * cols() + col;
                 if (i < rows().size()) {
                     if (i != selected) pageScroll = 0;
                     selected = i;
@@ -245,7 +266,7 @@ public class JournalScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         if (tab == Tab.YOU) return super.mouseScrolled(mx, my, dx, dy);
         if (mx < spineX()) {
-            scroll = Math.max(0, Math.min(scroll - (int) Math.signum(dy), Math.max(0, rows().size() - visibleRows())));
+            scroll = clampScroll(scroll - (int) Math.signum(dy) * cols());
             return true;
         }
         if (tab == Tab.GUIDE) {
@@ -255,11 +276,21 @@ public class JournalScreen extends Screen {
         return super.mouseScrolled(mx, my, dx, dy);
     }
 
+    private void moveTo(int i) {
+        pageScroll = 0;
+        selected = i;
+        clampSelection();
+        lastRow[tab.ordinal()] = selected;
+    }
+
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         int n = rows().size();
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN && n > 0) { pageScroll = 0; selected = Math.min(n - 1, selected + 1); clampSelection(); lastRow[tab.ordinal()] = selected; return true; }
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP && n > 0) { pageScroll = 0; selected = Math.max(0, selected - 1); clampSelection(); lastRow[tab.ordinal()] = selected; return true; }
+        int across = cols();
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN && n > 0) { moveTo(Math.min(n - 1, selected + across)); return true; }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP && n > 0) { moveTo(Math.max(0, selected - across)); return true; }
+        if (across > 1 && key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT && n > 0) { moveTo(Math.min(n - 1, selected + 1)); return true; }
+        if (across > 1 && key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT && n > 0) { moveTo(Math.max(0, selected - 1)); return true; }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
             Tab next = Tab.values()[(tab.ordinal() + ((mods & 1) != 0 ? Tab.values().length - 1 : 1)) % Tab.values().length];
             select(next, lastRow[next.ordinal()]);
@@ -279,6 +310,12 @@ public class JournalScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        mouseX = mx;
+        mouseY = my;
+        tileTip = null;
+        trackTip = null;
+        studyTip = null;
+        trackButton = null;
         renderBackground(g, mx, my, pt);
         Tidepool.Rect f = frame();
         // Ribbon tabs first, so the book covers their lower ends; the chosen one stands taller.
@@ -301,7 +338,7 @@ public class JournalScreen extends Screen {
         drawList(g, rows);
         String footer = switch (tab) {
             case GUIDE -> Tidepool.tr("journal.guide.footer", ClientJournal.keyName("journal"));
-            case SPECIES -> Tidepool.tr("journal.species.footer", snap.species().size());
+            case SPECIES -> Tidepool.tr("journal.species.footer", knownCount(), catalogue().size());
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case YOU -> "";
             case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
@@ -317,9 +354,16 @@ public class JournalScreen extends Screen {
             case NESTS -> drawNest(g);
             case YOU -> { }
         }
+        if (tab == Tab.SPECIES && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
+        if (tab == Tab.SPECIES && trackTip != null) T.tooltip(g, font, List.of(trackTip), mx, my, width, height);
+        if (tab == Tab.SPECIES && studyTip != null) T.tooltip(g, font, studyTip, mx, my, width, height);
     }
 
     private void drawList(GuiGraphics g, List<Row> rows) {
+        if (tab == Tab.SPECIES && !rows.isEmpty()) {
+            drawGrid(g);
+            return;
+        }
         if (rows.isEmpty()) {
             drawWrapped(g, Tidepool.tr("journal." + tab.key + ".empty"), listX(), listY() + 2, listW(), T.muted());
             return;
@@ -394,48 +438,240 @@ public class JournalScreen extends Screen {
         if (pageScroll + pageFit < pageLines) Tidepool.right(g, font, Tidepool.tr("journal.more"), pageX() + pageW(), bottom + 1, T.muted(), false);
     }
 
+    // ---- the species catalogue -------------------------------------------------------------------------------
+
+    private List<JournalPages.CatalogueEntry> catalogue() {
+        return snap.catalogue();
+    }
+
+    private int knownCount() {
+        int n = 0;
+        for (var e : catalogue()) if (e.known() != JournalPages.Known.UNKNOWN) n++;
+        return n;
+    }
+
+    /** Hovered tile's biome, for a tooltip after the page is drawn. */
+    private String tileTip, trackTip;
+    private List<String> studyTip;
+    /** The Track button on a met species' page, and the id it sends (empty to stop tracking). */
+    private Tidepool.Rect trackButton;
+    private String trackSpecies = "";
+
+    /**
+     * The left page as a grid of tiles, like a Pokédex: met species idle as live models with a standing dot, seen
+     * ones are dark shapes, unknown ones are "?" (hover for the biome they live in).
+     */
+    private void drawGrid(GuiGraphics g) {
+        var entries = catalogue();
+        int mx = mouseX, my = mouseY;
+        tileTip = null;
+        for (int i = scroll; i < entries.size() && i < scroll + visibleRows(); i++) {
+            var e = entries.get(i);
+            int k = i - scroll;
+            int x = listX() + (k % GRID_COLS) * (TILE + 2), y = listY() + (k / GRID_COLS) * (TILE + 2);
+            if (i == selected) T.cardSelected(g, x, y, TILE, TILE);
+            else T.card(g, x, y, TILE, TILE);
+            switch (e.known()) {
+                case MET -> {
+                    e.body().ifPresent(b -> portrait(g, b, x + 2, y + 2, x + TILE - 2, y + TILE - 2, false));
+                    snap.met(e.id()).ifPresent(r -> {
+                        int c = r.bond().equals("DOMINATED") ? BAD_INK : bandColour(r.band());
+                        g.fill(x + TILE - 7, y + 3, x + TILE - 3, y + 7, 0xFF2E2A3A);
+                        g.fill(x + TILE - 6, y + 4, x + TILE - 4, y + 6, c);
+                    });
+                }
+                case SEEN -> e.body().ifPresent(b -> portrait(g, b, x + 2, y + 2, x + TILE - 2, y + TILE - 2, true));
+                case UNKNOWN -> g.drawString(font, "?", x + (TILE - font.width("?")) / 2, y + (TILE - 8) / 2, T.muted(), false);
+            }
+            if (mx >= x && mx < x + TILE && my >= y && my < y + TILE) {
+                String what = e.known() == JournalPages.Known.UNKNOWN ? Tidepool.tr("journal.species.unknown") : e.name();
+                tileTip = e.biome().isEmpty() ? what : what + "  ·  " + e.biome();
+            }
+        }
+        if (entries.size() > visibleRows()) {
+            int track = listBottom() - listY();
+            int total = (entries.size() + GRID_COLS - 1) / GRID_COLS, vis = visibleRows() / GRID_COLS;
+            int thumb = Math.max(8, track * vis / total);
+            int top = listY() + (track - thumb) * (scroll / GRID_COLS) / Math.max(1, total - vis);
+            g.fill(spineX() - 3, top, spineX() - 1, top + thumb, T.rule());
+        }
+    }
+
+    private int mouseX, mouseY;
+
+    /** A live model in a box; {@code shadow} draws it as a dark shape (seen but not met). */
+    private void portrait(GuiGraphics g, dev.primordia.core.genome.Genome body, int x0, int y0, int x1, int y1, boolean shadow) {
+        if (shadow) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(0.16f, 0.13f, 0.11f, 1f);
+        dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, body, x0, y0, x1, y1, dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT,
+                12, false, new dev.primordia.core.look.FaceInput(0, 0, body.name().hashCode(), false, false));
+        if (shadow) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    /**
+     * The right page for the chosen species. Met: the model on a stand, diet, home, standing and counts, then field
+     * notes that open up as you befriend more of them (Hunter's Journal style). Seen or unknown: what little you know
+     * and how to learn more.
+     */
     private void drawSpecies(GuiGraphics g) {
-        if (snap.species().isEmpty()) {
+        var entries = catalogue();
+        if (entries.isEmpty()) {
             pageTitle(g, Tidepool.tr("journal.species.none_title"), "");
             drawWrapped(g, Tidepool.tr("journal.species.none"), pageX(), frame().y() + 30, pageW(), T.text());
             return;
         }
-        JournalPages.SpeciesRow s = snap.species().get(selected);
-        int y = pageTitle(g, s.name(), s.bond().isEmpty() ? "" : bondName(s.bond()));
-        g.drawString(font, Tidepool.tr("journal.species.standing"), pageX(), y, T.muted(), false);
-        Tidepool.right(g, font, (s.reputation() > 0 ? "+" : "") + s.reputation(), pageX() + pageW(), y, bandColour(s.band()), false);
-        y += 11;
-        T.bar(g, pageX(), y, pageW(), (s.reputation() - Reputation.MIN) / (double) (Reputation.MAX - Reputation.MIN), bandColour(s.band()));
-        y += 9;
-        g.drawString(font, bandName(s.band()), pageX(), y, bandColour(s.band()), false);
-        y += 11;
-        drawWrapped(g, Tidepool.tr("journal.species.band." + s.band().name().toLowerCase(java.util.Locale.ROOT)), pageX(), y, pageW(), T.muted());
-        y += 24;
-        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
-        y += 5;
-        y = fact(g, Tidepool.tr("journal.species.befriended"), times(s.befriended()), y, T.text());
-        y = fact(g, Tidepool.tr("journal.species.hunted"), times(s.hunted()), y, T.text());
-        y = fact(g, Tidepool.tr("journal.species.first_met"),
-                s.firstMetDay() < 0 ? Tidepool.tr("journal.species.long_ago") : Tidepool.tr("journal.species.day", s.firstMetDay() + 1), y, T.text());
-        // The study ladder (0.18): five firsts per species, each paying DNA once. Rows are 10 px so the page fits.
-        y += 2;
-        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
-        y += 4;
-        int studied = dev.primordia.core.progress.StudyLadder.count(s.study());
-        g.drawString(font, Tidepool.tr("journal.species.study", studied, dev.primordia.core.progress.StudyLadder.RUNGS), pageX(), y, T.muted(), false);
-        if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
-            Tidepool.right(g, font, Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA),
-                    pageX() + pageW(), y, T.muted(), false);
-        y += 11;
-        for (dev.primordia.core.progress.StudyLadder.Rung r : dev.primordia.core.progress.StudyLadder.Rung.values()) {
-            boolean done = dev.primordia.core.progress.StudyLadder.has(s.study(), r);
+        var e = entries.get(Math.min(selected, entries.size() - 1));
+        int x = pageX(), w = pageW();
+        if (e.known() == JournalPages.Known.UNKNOWN) {
+            int y = pageTitle(g, Tidepool.tr("journal.species.unknown"), "");
+            drawWrapped(g, Tidepool.tr("journal.species.unknown_text", e.biome()), x, y, w, T.text());
+            return;
+        }
+        var met = snap.met(e.id());
+        var body = e.body().orElse(null);
+        if (met.isEmpty()) {
+            int y = pageTitle(g, Tidepool.tr("journal.species.seen_title"), "");
+            if (body != null) {
+                T.card(g, x, y, 88, 66);
+                portrait(g, body, x + 3, y + 3, x + 85, y + 63, true);
+            }
+            drawWrapped(g, Tidepool.tr(e.biome().isEmpty() ? "journal.species.seen_text_nowhere" : "journal.species.seen_text", e.biome()),
+                    x + (body != null ? 94 : 0), y, w - (body != null ? 94 : 0), T.text());
+            return;
+        }
+        JournalPages.SpeciesRow s = met.get();
+        String bond = s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond());
+        int bondColour = s.bond().equals("DOMINATED") ? BAD_INK : bandColour(s.band());
+        // Track: the Goal Scent and the You page's compass lead to the nearest herd of this species.
+        boolean tracking = snap.goal().tracking().equals(s.id());
+        String trackLabel = Tidepool.tr(tracking ? "journal.species.untrack" : "journal.species.track");
+        int tbw = font.width(trackLabel) + 10;
+        int y = pageTitle(g, Tidepool.fit(font, s.name(), w - tbw - 6), "");
+        trackButton = new Tidepool.Rect(x + w - tbw, frame().y() + 10, tbw, 13);
+        boolean overTrack = trackButton.contains(mouseX, mouseY);
+        T.button(g, trackButton.x(), trackButton.y(), tbw, 13, overTrack ? 1 : 0, !tracking);
+        g.drawString(font, trackLabel, trackButton.x() + 5, trackButton.y() + 3, T.buttonText(!tracking, true), false);
+        trackSpecies = tracking ? "" : s.id();
+        if (overTrack) trackTip = Tidepool.tr(tracking ? "journal.species.untrack.tip" : "journal.species.track.tip");
+
+        int ph = 66, pw = 88;
+        T.card(g, x, y, pw, ph);
+        if (body != null) {
+            float yaw = dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT + (net.minecraft.Util.getMillis() % 40_000L) * 360f / 40_000f;
+            dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, body, x + 3, y + 3, x + pw - 3, y + ph - 3, yaw, 12, true,
+                    new dev.primordia.core.look.FaceInput(0, 0, body.name().hashCode(), false, false));
+        }
+        int ix = x + pw + 6, iw = x + w - ix, iy = y;
+        dev.primordia.core.progress.Diet diet = body == null ? null : dev.primordia.core.progress.Diet.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        if (diet != null) {
+            String icon = StatusScreen.dietIcon(diet);
+            if (icon != null) Tidepool.icon(g, icon, ix, iy - 1);
+            g.drawString(font, Tidepool.tr("diet." + diet.id()), ix + (icon != null ? 11 : 0), iy, T.text(), false);
+            iy += 11;
+        }
+        if (!e.biome().isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.species.home", e.biome()), iw), ix, iy, T.muted(), false);
+            iy += 11;
+        }
+        g.drawString(font, bond, ix, iy, bondColour, false);
+        Tidepool.right(g, font, (s.reputation() > 0 ? "+" : "") + s.reputation(), x + w, iy, bondColour, false);
+        iy += 10;
+        T.bar(g, ix, iy, iw, (s.reputation() - Reputation.MIN) / (double) (Reputation.MAX - Reputation.MIN), bondColour);
+        iy += 8;
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.species.counts", s.befriended(), s.hunted()), iw), ix, iy, T.text(), false);
+        iy += 10;
+        g.drawString(font, Tidepool.fit(font, s.firstMetDay() < 0 ? Tidepool.tr("journal.species.long_ago")
+                : Tidepool.tr("journal.species.met_day", s.firstMetDay() + 1), iw), ix, iy, T.muted(), false);
+        iy += 10;
+        drawStudy(g, s.study(), ix, iy, iw);
+
+        // Field notes: each tier opens as you befriend more of them.
+        y = Math.max(y + ph + 5, iy + 13);
+        T.heading(g, font, Tidepool.tr("journal.species.notes"), x, y, w);
+        y += 14;
+        int lx = x + 46, lw = w - 46;
+        var taste = body == null ? null : dev.primordia.core.social.Taste.generate(
+                body.id().getMostSignificantBits() ^ body.id().getLeastSignificantBits(),
+                dev.primordia.core.social.SocialRules.powers(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE), diet);
+        // Met: how to meet them well.
+        y = noteTier(g, y, true, Tidepool.tr("journal.species.tier.met"), Tidepool.tr("journal.species.band." + s.band().name().toLowerCase(java.util.Locale.ROOT)), lx, lw);
+        // One befriended: what it likes.
+        boolean friend = s.befriended() >= 1;
+        if (friend && taste != null) {
+            tierLabel(g, y, true, Tidepool.tr("journal.species.tier.friend"));
+            g.drawString(font, Tidepool.tr("journal.species.likes"), lx, y, T.text(), false);
+            int gx = lx + font.width(Tidepool.tr("journal.species.likes")) + 3;
+            for (var d : taste.likes()) {
+                Tidepool.glyph(g, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), gx, y - 4);
+                gx += 17;
+            }
+            var food = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(taste.food()));
+            g.renderItem(new net.minecraft.world.item.ItemStack(food), gx, y - 4);
+            gx += 18;
+            String dislike = Tidepool.tr("journal.species.dislikes", taste.dislike().displayName);
+            if (gx + font.width(dislike) <= x + w) g.drawString(font, dislike, gx, y, T.muted(), false);
+            y += 14;
+        } else {
+            y = noteTier(g, y, false, Tidepool.tr("journal.species.tier.friend"), Tidepool.tr("journal.species.learn_likes"), lx, lw);
+        }
+        // Allied: what it can teach you.
+        int need = dev.primordia.core.progress.CreatureGoals.ALLY_AT;
+        boolean allied = s.bond().equals("ALLIED");
+        if (allied && body != null) {
+            java.util.LinkedHashSet<String> parts = new java.util.LinkedHashSet<>();
+            for (var pp : body.parts()) parts.add(partName(pp.partId()));
+            noteTier(g, y, true, Tidepool.tr("journal.species.tier.ally"), Tidepool.tr("journal.species.parts", String.join(", ", parts)), lx, lw);
+        } else if (s.bond().equals("DOMINATED")) {
+            noteTier(g, y, true, Tidepool.tr("journal.species.tier.ally"), Tidepool.tr("journal.species.dominated"), lx, lw);
+        } else {
+            noteTier(g, y, false, Tidepool.tr("journal.species.tier.ally"),
+                    Tidepool.tr("journal.species.learn_parts", Math.min(s.befriended(), need), need), lx, lw);
+        }
+    }
+
+    /**
+     * The study ladder (0.18) on one line: five firsts per species, each paying DNA once. A dot per rung, filled when
+     * reached; hovering lists the rungs and what each still pays.
+     */
+    private void drawStudy(GuiGraphics g, int mask, int x, int y, int w) {
+        int studied = dev.primordia.core.progress.StudyLadder.count(mask);
+        String label = Tidepool.tr("journal.species.study", studied, dev.primordia.core.progress.StudyLadder.RUNGS);
+        g.drawString(font, label, x, y, T.muted(), false);
+        int dx = x + font.width(label) + 4;
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values()) {
+            boolean done = dev.primordia.core.progress.StudyLadder.has(mask, r);
+            g.fill(dx, y + 1, dx + 6, y + 7, done ? GOOD_INK : T.rule());
+            if (!done) g.fill(dx + 1, y + 2, dx + 5, y + 6, T.trough());
+            dx += 8;
+        }
+        if (mouseX < x || mouseX >= x + w || mouseY < y - 1 || mouseY >= y + 9) return;
+        List<String> tip = new java.util.ArrayList<>();
+        tip.add(label);
+        for (var r : dev.primordia.core.progress.StudyLadder.Rung.values()) {
+            boolean done = dev.primordia.core.progress.StudyLadder.has(mask, r);
             int dna = r == dev.primordia.core.progress.StudyLadder.Rung.BOND ? dev.primordia.core.progress.CreatureGoals.BOND_DNA : r.dna;
-            g.drawString(font, (done ? "\u2714 " : "\u25CB ") + Tidepool.tr("journal.species.study." + r.name().toLowerCase(java.util.Locale.ROOT)),
-                    pageX(), y, done ? GOOD_INK : T.text(), false);
-            Tidepool.right(g, font, done ? Tidepool.tr("journal.species.study.done") : Tidepool.tr("journal.species.study.dna", dna),
-                    pageX() + pageW(), y, done ? GOOD_INK : T.muted(), false);
+            tip.add((done ? "\u2714 " : "\u25CB ") + Tidepool.tr("journal.species.study." + r.name().toLowerCase(java.util.Locale.ROOT))
+                    + "  " + (done ? Tidepool.tr("journal.species.study.done") : Tidepool.tr("journal.species.study.dna", dna)));
+        }
+        if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
+            tip.add(Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA));
+        studyTip = tip;
+    }
+
+    private void tierLabel(GuiGraphics g, int y, boolean open, String label) {
+        if (open) Tidepool.gem(g, "dna", pageX(), y + 1);
+        else Tidepool.icon(g, "lock", pageX() - 1, y);
+        g.drawString(font, Tidepool.fit(font, label, 34), pageX() + 10, y, open ? T.head() : T.muted(), false);
+    }
+
+    private int noteTier(GuiGraphics g, int y, boolean open, String label, String text, int lx, int lw) {
+        tierLabel(g, y, open, label);
+        int bottom = frame().bottom() - 10;
+        for (FormattedCharSequence line : font.split(FormattedText.of(text), lw)) {
+            if (y + 9 > bottom) break;
+            g.drawString(font, line, lx, y, open ? T.text() : T.muted(), false);
             y += 10;
         }
+        return y + 3;
     }
 
     private void drawPart(GuiGraphics g) {

@@ -63,6 +63,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         buf.writeVarInt(g.z());
         buf.writeUtf(g.what());
         buf.writeUtf(g.lesson());
+        buf.writeUtf(g.tracking());
         JournalPages.StageRoad r = s.road();
         buf.writeUtf(r.stage());
         buf.writeUtf(r.next());
@@ -79,6 +80,13 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeBoolean(nr.home());
             for (int i : new int[]{nr.food(), nr.foodCapacity(), nr.waiting(), nr.waitCapacity(), nr.residentCapacity()}) b.writeVarInt(i);
             b.writeCollection(nr.residents(), (bb, n) -> bb.writeUtf(n));
+        });
+        buf.writeCollection(s.catalogue(), (b, e) -> {
+            b.writeUtf(e.id());
+            b.writeUtf(e.name());
+            b.writeUtf(e.biome());
+            b.writeEnum(e.known());
+            body.encode(b, e.body());
         });
     }
 
@@ -98,7 +106,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
         var body = net.minecraft.network.codec.ByteBufCodecs.optional(net.minecraft.network.codec.ByteBufCodecs.fromCodec(dev.primordia.neoforge.data.GenomeCodecs.GENOME));
         var lineage = buf.readList(b -> new JournalPages.LineageRow(b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readVarLong(), b.readVarInt(), body.decode(b)));
         String lean = buf.readUtf();
-        var goal = new JournalPages.GoalPlace(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf());
+        var goal = new JournalPages.GoalPlace(buf.readBoolean(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readUtf(), buf.readUtf(), buf.readUtf());
         String stageId = buf.readUtf(), next = buf.readUtf(), tribe = buf.readUtf();
         int members = buf.readVarInt();
         var steps = buf.readList(b -> new JournalPages.RoadStep(b.readUtf(), b.readVarInt(), b.readVarInt()));
@@ -110,8 +118,10 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             int food = b.readVarInt(), foodCap = b.readVarInt(), waiting = b.readVarInt(), waitCap = b.readVarInt(), resCap = b.readVarInt();
             return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
         });
+        var catalogue = buf.readList(b -> new JournalPages.CatalogueEntry(b.readUtf(), b.readUtf(), b.readUtf(),
+                b.readEnum(JournalPages.Known.class), body.decode(b)));
         return new JournalPages.Snapshot(species, parts, dna, p, lineage, lean, goal,
-                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests);
+                new JournalPages.StageRoad(stageId, next, tribe, members, steps), nests, catalogue);
     }
 
     @Override

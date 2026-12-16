@@ -84,6 +84,35 @@ public final class JournalGameTests {
     }
 
     @GameTest(template = "floor", batch = "journal")
+    public static void catalogueListsVisitedBiomesAndSpottedSpecies(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Evolution.set(p, Evolution.get(p).visit("minecraft:plains"));
+        var cat = Journals.snapshot(p).catalogue();
+        helper.assertTrue(cat.size() == dev.primordia.neoforge.progress.WildSpawns.SPECIES_PER_BIOME, "Three plains species: " + cat);
+        helper.assertTrue(cat.stream().allMatch(e -> e.known() == dev.primordia.core.journal.JournalPages.Known.UNKNOWN && e.name().isEmpty()),
+                "Unvisited species stay unknown and unnamed");
+        String first = cat.get(0).id();
+        Journals.update(p, j -> j.see(first));
+        var seen = Journals.snapshot(p).catalogue();
+        helper.assertTrue(seen.get(0).id().equals(first) && seen.get(0).known() == dev.primordia.core.journal.JournalPages.Known.SEEN
+                && seen.get(0).body().isPresent(), "A seen species shows its shape first");
+        Evolution.set(p, Evolution.get(p).visit("minecraft:the_nether"));
+        helper.assertTrue(Journals.snapshot(p).catalogue().size() == cat.size(), "Non-overworld biomes add no wild species");
+        // Saves with the seen set.
+        var tag = JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, Journals.get(p)).getOrThrow();
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, tag).getOrThrow().hasSeen(first), "Seen species are saved");
+        // Tracking only works for a species you have met, and shows on the You page's goal place.
+        dev.primordia.neoforge.progress.GoalScent.track(p, first);
+        helper.assertTrue(dev.primordia.neoforge.progress.GoalScent.tracked(p).isEmpty(), "Can't track a species only seen");
+        Journals.update(p, j -> j.meet(first, "Plains grazer", 1));
+        dev.primordia.neoforge.progress.GoalScent.track(p, first);
+        helper.assertTrue(Journals.snapshot(p).goal().tracking().equals(first), "Tracking a met species is sent with the pages");
+        dev.primordia.neoforge.progress.GoalScent.track(p, "");
+        helper.assertTrue(Journals.snapshot(p).goal().tracking().isEmpty(), "Tracking stops");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "journal")
     public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
         // Since 0.17.2 joining unhatched already gives it (Onboarding), so hatching later doesn't give a second.

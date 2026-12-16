@@ -26,6 +26,11 @@ final class JournalScreenProcessor extends ScreenProcessor<JournalScreen> {
         var down = ControlifyBindings.GUI_NAVI_DOWN.on(controller);
         if (rows.shouldAction(up)) { press(GLFW.GLFW_KEY_UP, 0); rows.onNavigate(); }
         else if (rows.shouldAction(down)) { press(GLFW.GLFW_KEY_DOWN, 0); rows.onNavigate(); }
+        // Left and right move along a row of the species grid.
+        var left = ControlifyBindings.GUI_NAVI_LEFT.on(controller);
+        var right = ControlifyBindings.GUI_NAVI_RIGHT.on(controller);
+        if (rows.shouldAction(left)) { press(GLFW.GLFW_KEY_LEFT, 0); rows.onNavigate(); }
+        else if (rows.shouldAction(right)) { press(GLFW.GLFW_KEY_RIGHT, 0); rows.onNavigate(); }
 
         var pageUp = ControlifyBindings.GUI_SECONDARY_NAVI_UP.on(controller);
         var pageDown = ControlifyBindings.GUI_SECONDARY_NAVI_DOWN.on(controller);
