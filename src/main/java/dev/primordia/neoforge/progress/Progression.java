@@ -68,6 +68,9 @@ public final class Progression {
 
     /** Adds DNA, syncs it and shows "+N DNA (reason)" above the hotbar. */
     public static void giveDna(ServerPlayer player, int amount, String reason) {
+        // DNA is a creature's currency: a player who hasn't hatched yet earns none (every stage rule is off for
+        // them), so nothing they do as a human banks DNA for later (0.15.2).
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
         if (amount <= 0 || !dev.primordia.neoforge.tidepool.TidePool.earns(player, reason)) return;
         var gain = NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.DnaGain(player, amount, reason));
         if (gain.isCanceled() || gain.getAmount() <= 0) return;
@@ -198,7 +201,8 @@ public final class Progression {
                 mine.values().removeIf(v -> v <= 0);
             }
         }
-        if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // new biomes count once you can walk to them
+        // New biomes count once you can walk to them as a land creature; a human's travels don't use them up.
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player) || dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return;
         player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {
             String id = key.location().toString();
             EvolutionData d = Evolution.get(player);
@@ -232,6 +236,7 @@ public final class Progression {
 
     /** Called when a player breaks a Fossil block. */
     public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return; // only a creature can read a fossil's parts
         List<String> candidates = fossilCandidates(player, level, pos);
         DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
         if (find.part().isPresent()) {

@@ -35,6 +35,7 @@ public final class JournalGameTests {
     @GameTest(template = "floor", batch = "journal")
     public static void journalRecordsHuntsDnaAndParts(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()))); // DNA needs a hatched creature (0.15.2)
         CreatureEntity wild = wild(helper);
         String species = Social.species(wild);
         helper.assertTrue(!species.isEmpty(), "A wild creature has a species");

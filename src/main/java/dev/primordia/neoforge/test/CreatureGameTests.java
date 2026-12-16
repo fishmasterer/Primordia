@@ -294,6 +294,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void feedingFollowsDietAndPaysLess(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(player, EvolutionData.STARTER.withDna(0));
         CreatureEntity c = starterFor(helper, player); // basic mouth: omnivore
         helper.assertTrue(c.diet() == Diet.OMNIVORE, "Starter should be an omnivore, is " + c.diet());
@@ -336,6 +337,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void creatureKillPaysOwner(GameTestHelper helper) {
         ServerPlayer owner = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(owner, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(owner.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(owner, EvolutionData.STARTER.withDna(0));
         CreatureEntity c = starterFor(helper, owner);
         Zombie z = helper.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -349,6 +351,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void fossilAlwaysGivesSomething(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         for (int i = 0; i < 20; i++) {
             EvolutionData before = EvolutionData.STARTER.withDna(0);
             Evolution.set(player, before);
@@ -364,6 +367,7 @@ public final class CreatureGameTests {
     @GameTest(template = "floor")
     public static void geneticSampleUnlocksThenPaysDna(GameTestHelper helper) {
         ServerPlayer player = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(player.getUUID()))); // DNA needs a hatched creature (0.15.2)
         Evolution.set(player, EvolutionData.STARTER.withDna(0));
         player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
         player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
