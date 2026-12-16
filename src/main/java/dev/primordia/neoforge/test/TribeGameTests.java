@@ -175,4 +175,28 @@ public final class TribeGameTests {
         cleanUp(helper, gone);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "tribe_hatch", timeoutTicks = 100)
+    public static void foundingFromTheScreenThenHatchingAndRenaming(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        BlockPos at = helper.absolutePos(TOTEM);
+        Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.FOUND, "Mossback\u00a7c Tribe");
+        Tribe tribe = Tribes.ledBy(p).orElseThrow();
+        helper.assertTrue(tribe.name().equals("Mossbackc Tribe"), "Formatting codes are dropped from typed names: " + tribe.name());
+        var data = TribeSavedData.get(p.server);
+        data.put(new Tribe(tribe.id(), tribe.chief(), tribe.name(), tribe.totem(), tribe.copy(), 0, tribe.members(), 0, 0, 0,
+                TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, tribe.joinCounter()));
+        Evolution.set(p, Evolution.get(p).withDna(TribeRules.HATCH_DNA));
+        helper.assertFalse(Tribes.hatchPaid(p, tribe.id()), "No food, no hatch");
+        Tribes.storeFood(p.server, tribe.id(), TribeRules.HATCH_FOOD);
+        Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.HATCH, "");
+        Tribe after = data.get(tribe.id()).orElseThrow();
+        helper.assertTrue(after.kinCount() == 1 && after.food() == 0 && Evolution.get(p).dna() == 0, "A paid hatch took food and DNA");
+        Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.RENAME, "Reedfolk");
+        helper.assertTrue(data.get(tribe.id()).orElseThrow().name().equals("Reedfolk"), "The chief renamed the tribe");
+        cleanUp(helper, data.get(tribe.id()).orElseThrow());
+        helper.succeed();
+    }
 }

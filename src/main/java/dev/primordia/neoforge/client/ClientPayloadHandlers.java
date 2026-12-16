@@ -82,6 +82,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> HatchChoiceScreen.open(msg));
     }
 
+    public static void openTotem(dev.primordia.neoforge.network.OpenTotemPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TotemScreen.open(msg));
+    }
+
     public static void openNest(dev.primordia.neoforge.network.OpenNestPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> NestScreen.open(msg));
     }
