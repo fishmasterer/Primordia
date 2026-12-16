@@ -202,6 +202,7 @@ public final class TribeRoles {
     public static void setOrder(MinecraftServer server, Tribe t, TribeOrder o) {
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(t).withOrder(o));
+        if (o == TribeOrder.WORK) TribeGoals.releaseFollowers(t);
         recheck(server, t); // jobs pause outside Work and come back with it
     }
 
@@ -238,7 +239,8 @@ public final class TribeRoles {
                 members.set(i, m);
                 updated = updated.withRole(m.id(), role);
             }
-            applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK ? role : Roles.IDLE, Tribes.totemPos(t));
+            applyJob(loaded.get(m.id()), w.order() == TribeOrder.WORK && !TribeGoals.follows(loaded.get(m.id())) ? role : Roles.IDLE,
+                    Tribes.totemPos(t));
             loaded.get(m.id()).setTribeTool(toolFor(role, m.kin(), w));
         }
         if (updated != t) TribeSavedData.get(server).put(updated);

@@ -89,7 +89,10 @@ public class NestBlock extends BaseEntityBlock {
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
-        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) nest.dropHerd();
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) {
+            nest.dropHerd();
+            nest.dropFood(); // the store spills as bread (0.16.4), like a chest's contents when broken
+        }
         super.onRemove(state, level, pos, newState, moved);
     }
 

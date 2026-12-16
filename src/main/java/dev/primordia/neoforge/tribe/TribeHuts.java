@@ -331,12 +331,27 @@ public final class TribeHuts {
 
     // ---- finishing ----------------------------------------------------------------------------------------------
 
+    /** Finished huts are checked for damage every this many checks (40 ticks each). */
+    static final int INTACT_EVERY = 5;
+    /** Share of a hut's blocks gone before it stops working. Smaller damage is just patched by the builders. */
+    public static final double WRECKED_SHARE = 0.25;
+    private static int checks;
+
     static void checkDone(MinecraftServer server) {
         var board = WorkData.get(server).board();
+        boolean intactCheck = ++checks % INTACT_EVERY == 0;
         for (Tribe t : TribeSavedData.get(server).all()) {
             TribeWork w = TribeRoles.work(server, t);
             for (HutPlan h : w.huts()) {
-                if (h.done()) continue;
+                if (h.done()) {
+                    board.get(h.order()).ifPresent(o -> {
+                        ServerLevel level = levelOf(server, o);
+                        if (level == null) return;
+                        douse(level, o);
+                        if (intactCheck) checkIntact(server, level, t, h, o);
+                    });
+                    continue;
+                }
                 Optional<WorkOrder> o = board.get(h.order());
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) {
                     TribeWorkData.get(server).put(w.withoutHut(h.order()));
@@ -347,9 +362,76 @@ public final class TribeHuts {
         }
     }
 
-    /** A hut is up: caps, the claim, the tools, the chief's DNA and a chat line. */
+    static ServerLevel levelOf(MinecraftServer server, WorkOrder o) {
+        for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(o.dimension())) return l;
+        return null;
+    }
+
+    /** The blueprint's blocks in place for this order (air steps left out). */
+    static List<BlockPos> hutBlocks(WorkOrder o) {
+        List<BlockPos> out = new java.util.ArrayList<>();
+        dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).ifPresent(bp -> {
+            for (var p : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
+                if (!p.isAir()) out.add(dev.primordia.neoforge.work.Building.posOf(o, p));
+        });
+        return out;
+    }
+
+    /**
+     * Members put out fire on and around a finished hut (tribe land stops explosions, not fire, and huts are wood).
+     * Like MineColonies' citizens and Banished's well, the settlement looks after its own buildings.
+     */
+    static void douse(ServerLevel level, WorkOrder o) {
+        BlockPos origin = new BlockPos(o.x(), o.y(), o.z());
+        if (!level.isLoaded(origin)) return;
+        for (BlockPos p : hutBlocks(o)) {
+            if (!level.isLoaded(p)) continue;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                BlockPos n = p.relative(d);
+                if (level.getBlockState(n).is(net.minecraft.tags.BlockTags.FIRE)) level.removeBlock(n, false);
+            }
+        }
+    }
+
+    /**
+     * A finished hut that lost blocks (fire, a mob, a player with rights) goes back to the builders, who patch it from
+     * the Totem's stores like MineColonies' repair jobs. With a quarter or more gone it stops working until repaired,
+     * as a burnt-down building in Banished stops giving its benefit.
+     */
+    static void checkIntact(MinecraftServer server, ServerLevel level, Tribe t, HutPlan h, WorkOrder o) {
+        List<BlockPos> blocks = hutBlocks(o);
+        if (blocks.isEmpty()) return;
+        int gone = 0;
+        for (BlockPos p : blocks) {
+            if (!level.isLoaded(p)) return;
+            if (level.getBlockState(p).isAir() || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)) gone++;
+        }
+        if (gone == 0) return;
+        o.reopen();
+        WorkData.get(server).setDirty();
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (gone < blocks.size() * WRECKED_SHARE) return;
+        TribeSavedData.get(server).put(t.withHutLost(h.kind()));
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(t).withHut(h.damaged()));
+        if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + "'s " + h.kind().title()
+                + " is wrecked and stops working until your builders repair it.").withStyle(ChatFormatting.RED));
+        TribeRoles.recheck(server, TribeSavedData.get(server).get(t.id()).orElse(t));
+    }
+
+    /** A hut is up: caps, the claim, the tools, the chief's DNA and a chat line. A repaired hut only gets its bonus back. */
     public static void finish(MinecraftServer server, Tribe t, HutPlan h) {
         Tribe done = t.withHutFinished(h.kind());
+        if (h.repairing()) {
+            TribeSavedData.get(server).put(done);
+            TribeWorkData data = TribeWorkData.get(server);
+            data.put(data.of(done).withHut(h.finished()));
+            ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+            if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + "'s " + h.kind().title()
+                    + " is repaired.").withStyle(ChatFormatting.GREEN));
+            TribeRoles.recheck(server, done);
+            return;
+        }
         TribeSavedData.get(server).put(done);
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(done).withHut(h.finished()));

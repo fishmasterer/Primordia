@@ -307,6 +307,9 @@ public class TotemScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
     }
 
+    /** Room the three route how-to lines take above the tab's footer. */
+    private static final int HOW_TO_H = 32;
+
     private void renderRivals(GuiGraphics g, Tidepool.Rect f) {
         int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
         if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
@@ -326,7 +329,13 @@ public class TotemScreen extends Screen {
                 T.bar(g, x + 60, y + 40, w - 70, (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
             }
             y += 56;
-            if (y + 52 > f.bottom() - 28) break;
+            if (y + 52 > f.bottom() - 28 - HOW_TO_H) break;
+        }
+        // How to win a rival, one line a route (Spore's tribal stage shows its two ways on the tribe's card).
+        int hy = f.bottom() - 26 - HOW_TO_H;
+        for (String route : new String[]{"raid", "trade", "trials"}) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.how." + route), w), x, hy, T.muted(), false);
+            hy += 10;
         }
         g.drawString(font, Tidepool.tr("tribe.rivals_won", tabs.won(), tabs.total()), x, f.bottom() - 26, T.text(), false);
     }

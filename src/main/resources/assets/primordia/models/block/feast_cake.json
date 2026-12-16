@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/cake",
+  "textures": {
+    "particle": "primordia:block/feast_cake_side",
+    "bottom": "primordia:block/feast_cake_bottom",
+    "top": "primordia:block/feast_cake_top",
+    "side": "primordia:block/feast_cake_side"
+  }
+}

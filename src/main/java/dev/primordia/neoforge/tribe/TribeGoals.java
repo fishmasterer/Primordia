@@ -91,7 +91,7 @@ public final class TribeGoals {
 
     static boolean doing(CreatureEntity c, String role) {
         Optional<Tribe> t = tribe(c);
-        return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
+        return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && !follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
     }
 
     static boolean defending(CreatureEntity c) {
@@ -372,7 +372,50 @@ public final class TribeGoals {
         return Optional.of(chief);
     }
 
-    /** Rally: follow the chief, ignoring roles. */
+    /**
+     * Members picked out to follow a player (member → player), like selecting tribe members in Spore's tribal stage
+     * and leading them anywhere: they follow whatever the tribe's order is, until picked again or the order goes back
+     * to Work. Not saved: a restart sends everyone back to their roles.
+     */
+    static final Map<UUID, UUID> FOLLOWING = new HashMap<>();
+
+    /** Bone Whistle on a member: it starts or stops following {@code p}. Returns whether it now follows. */
+    public static boolean toggleFollow(ServerPlayer p, CreatureEntity c) {
+        boolean now = FOLLOWING.remove(c.getUUID()) == null;
+        if (now) FOLLOWING.put(c.getUUID(), p.getUUID());
+        c.getNavigation().stop();
+        TribeRoles.tribeOf(c).ifPresent(t -> TribeRoles.recheck(p.server, t)); // jobs pause while following
+        return now;
+    }
+
+    public static boolean follows(CreatureEntity c) {
+        return FOLLOWING.containsKey(c.getUUID());
+    }
+
+    /** The Work order calls everyone home: picked followers go back to their roles. */
+    public static void releaseFollowers(Tribe t) {
+        FOLLOWING.keySet().removeIf(t::has);
+    }
+
+    /** Beyond this a following member catches up at once, like a tamed wolf does past 12 blocks. */
+    static final double CATCH_UP = 32;
+
+    /** Who {@code c} should follow now: the player who picked it, else the chief under Rally; empty if no one. */
+    static Optional<ServerPlayer> leader(CreatureEntity c, Tribe t) {
+        if (c.getServer() == null) return Optional.empty();
+        UUID picked = FOLLOWING.get(c.getUUID());
+        if (picked != null) {
+            ServerPlayer p = c.getServer().getPlayerList().getPlayer(picked);
+            return p != null && p.level() == c.level() ? Optional.of(p) : Optional.empty();
+        }
+        if (order(c, t) != TribeOrder.RALLY) return Optional.empty();
+        ServerPlayer chief = c.getServer().getPlayerList().getPlayer(t.chief());
+        // Rallied members follow the chief anywhere in the world, not just near the Totem (0.16.4 playtest:
+        // "the members of the tribe don't actually follow me").
+        return chief != null && chief.level() == c.level() ? Optional.of(chief) : Optional.empty();
+    }
+
+    /** Rally (or picked to follow): follow the leader, ignoring roles, and catch up when far behind. */
     static final class RallyGoal extends Goal {
         private final CreatureEntity c;
         /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
@@ -394,20 +437,25 @@ public final class TribeGoals {
         public boolean canUse() {
             if (slow() || c.getTarget() != null) return false;
             Optional<Tribe> t = tribe(c);
-            if (t.isEmpty() || order(c, t.get()) != TribeOrder.RALLY) return false;
-            chief = chiefNear(c, t.get()).orElse(null);
+            if (t.isEmpty()) return false;
+            chief = leader(c, t.get()).orElse(null);
             return chief != null && c.distanceTo(chief) > 5;
         }
 
         @Override
         public boolean canContinueToUse() {
             return chief != null && chief.isAlive() && c.getTarget() == null && c.distanceTo(chief) > 3
-                    && tribe(c).map(t -> order(c, t) == TribeOrder.RALLY).orElse(false);
+                    && tribe(c).flatMap(t -> leader(c, t)).map(l -> l == chief).orElse(false);
         }
 
         @Override
         public void tick() {
-            walkTo(c, chief.blockPosition(), 1.25);
+            if (c.distanceTo(chief) > CATCH_UP && chief.onGround()) {
+                c.getNavigation().stop();
+                c.teleportTo(chief.getX(), chief.getY(), chief.getZ());
+                return;
+            }
+            walkTo(c, chief.blockPosition(), chief.isSprinting() ? 1.5 : 1.25);
         }
 
         @Override

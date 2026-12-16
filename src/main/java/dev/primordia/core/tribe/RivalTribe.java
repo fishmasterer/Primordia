@@ -83,6 +83,13 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
                 goodwill, raid, trade, trials, wonBy);
     }
 
+    /** The unbuilt camp moved to a better site (the first one was sea or someone's build). */
+    public RivalTribe movedTo(int x, int z) {
+        return new RivalTribe(id, tribe, index, name, seed, species, diet, colour,
+                new Tribe.Totem(camp.dim(), x, UNPLACED, z), members, size, food, totemStanding, chiefDownUntil,
+                goodwill, raid, trade, trials, wonBy);
+    }
+
     public boolean chiefHome(long now) { return chiefDownUntil == 0 || (totemStanding && now >= chiefDownUntil); }
 
     /** Its personality: a fixed trait from its diet and a hidden one from its seed. */

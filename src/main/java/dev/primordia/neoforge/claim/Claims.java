@@ -67,6 +67,7 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onUseBlock);
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
         NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
+        NeoForge.EVENT_BUS.addListener(Claims::onMobGrief);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> bypass.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> bypass.clear());
         ClaimCommands.register();
@@ -173,7 +174,7 @@ public final class Claims {
 
     /** The one check: may {@code player} do {@code action} in {@code where}? Fires {@link ClaimEvent.Check} on claimed land. */
     public static boolean may(MinecraftServer server, UUID player, ChunkRef where, ClaimAction action) {
-        if (bypass.contains(player)) return true;
+        if (bypass.contains(player) || !enabled(server)) return true;
         ClaimMap map = map(server);
         if (map.ownerAt(where).isEmpty()) return true;
         ClaimRules.Decision d = ClaimRules.check(map, where, player, action, (p, o) -> relation(server, p, o));
@@ -262,6 +263,11 @@ public final class Claims {
 
     // ---- protection ----------------------------------------------------------------------------------------
 
+    /** Land protection is on (the {@code landClaims} config switch). */
+    public static boolean enabled(MinecraftServer server) {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.LAND_CLAIMS);
+    }
+
     private static boolean denied(ServerPlayer p, ResourceKey<Level> dim, BlockPos pos, ClaimAction action) {
         if (may(p, dim, pos, action)) return false;
         String who = ownerAt(p.server, dim, pos).map(o -> describe(p.server, o)).orElse("someone");
@@ -313,7 +319,7 @@ public final class Claims {
         if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || e.getAffectedBlocks().isEmpty()) return;
         MinecraftServer server = level.getServer();
         ClaimMap map = map(server);
-        if (map.total() == 0) return;
+        if (map.total() == 0 || !enabled(server)) return;
         ResourceKey<Level> dim = level.dimension();
         ServerPlayer cause = e.getExplosion().getIndirectSourceEntity() instanceof ServerPlayer p ? p : null;
         Map<Long, Boolean> safe = new java.util.HashMap<>(); // per chunk: protected?
@@ -322,6 +328,16 @@ public final class Claims {
             if (map.ownerAt(c).isEmpty()) return false;
             return cause == null || !may(server, cause.getUUID(), c, ClaimAction.BREAK);
         }));
+    }
+
+    /**
+     * Hostile mobs can't grief claimed land: endermen don't lift its blocks, zombies don't break its doors, ravagers and
+     * withers don't smash it. Like MineColonies' colony protection; passive animals (sheep eating grass) still may.
+     */
+    private static void onMobGrief(net.neoforged.neoforge.event.entity.EntityMobGriefingEvent e) {
+        if (!(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || !(e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        if (!enabled(level.getServer())) return;
+        if (ownerAt(level.getServer(), level.dimension(), e.getEntity().blockPosition()).isPresent()) e.setCanGrief(false);
     }
 
     private static void onAttack(AttackEntityEvent e) {

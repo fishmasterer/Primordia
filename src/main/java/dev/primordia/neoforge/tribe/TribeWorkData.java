@@ -65,6 +65,7 @@ public final class TribeWorkData extends SavedData {
                 ht.putString("Kind", h.kind().id());
                 ht.putUUID("Order", h.order());
                 ht.putBoolean("Done", h.done());
+                if (h.repairing()) ht.putBoolean("Repair", true);
                 huts.add(ht);
             }
             c.put("Huts", huts);
@@ -88,7 +89,7 @@ public final class TribeWorkData extends SavedData {
             for (Tag h : c.getList("Huts", Tag.TAG_COMPOUND)) {
                 CompoundTag ht = (CompoundTag) h;
                 if (!ht.hasUUID("Order")) continue;
-                HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"))));
+                HutKind.parse(ht.getString("Kind")).ifPresent(k -> huts.add(new HutPlan(k, ht.getUUID("Order"), ht.getBoolean("Done"), ht.getBoolean("Repair"))));
             }
             d.work.put(c.getUUID("Tribe"), new TribeWork(c.getUUID("Tribe"), targets, TribeOrder.parse(c.getString("Order")), huts,
                     c.getString("StartTool")));

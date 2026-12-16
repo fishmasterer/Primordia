@@ -122,6 +122,8 @@ public final class RivalRaids {
     }
 
     static void nightlyRoll(MinecraftServer server) {
+        if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
+                || !dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)) return;
         long dayTime = WorldClock.dayTime(server);
         if (!RaidRules.isNight(dayTime)) return;
         long today = RaidRules.day(dayTime);
@@ -143,7 +145,8 @@ public final class RivalRaids {
 
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
-        int count = RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()));
+        int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
+                RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()))));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.put(tribe.id(), raid);
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
