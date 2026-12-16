@@ -116,6 +116,7 @@ public final class Progression {
 
     /** {@link #unlockPart(ServerPlayer, String)}, noting in the journal how the part was found. */
     public static boolean unlockPart(ServerPlayer player, String partId, dev.primordia.core.journal.PartFind how) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return false; // parts are a creature's, not a human's
         EvolutionData d = Evolution.get(player);
         if (d.unlockedParts().contains(partId)) return false;
         Evolution.set(player, d.unlock(partId));
@@ -144,12 +145,14 @@ public final class Progression {
         // Alphas and apexes always leave parts (see Goals).
         ServerPlayer credited = killer instanceof ServerPlayer sp ? sp
                 : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
+        // A human (unhatched) earns no creature-stage credit: no alpha or apex goals and no Genetic Samples (0.15.7).
+        if (credited != null && !dev.primordia.neoforge.form.Forms.isEvolved(credited)) credited = null;
         if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
             if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
             else if (ranked.isGiant()) Giants.felled(credited, ranked);
             else Goals.alphaDealt(credited, ranked);
         } else if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
-                && (killer instanceof ServerPlayer || killer instanceof CreatureEntity)
+                && credited != null
                 && victim.getRandom().nextDouble() < WILD_SAMPLE_CHANCE) {
             var parts = wild.genome().get().parts();
             if (!parts.isEmpty()) wild.spawnAtLocation(GeneticSampleItem.of(parts.get(victim.getRandom().nextInt(parts.size())).partId()));

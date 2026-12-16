@@ -240,6 +240,23 @@ public final class Rivals {
                 apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered."));
     }
 
+    /**
+     * Whether {@code p} may conquer this rival by breaking its Totem or killing its guards: the tribe's chief and the
+     * chief's teammates (0.16.3). Anyone else's blows don't count, so an outsider can't win a rival for someone.
+     */
+    public static boolean mayConquer(ServerPlayer p, RivalTribe r) {
+        if (Stages.isSpawnling(p)) return false;
+        return TribeSavedData.get(p.server).get(r.tribe()).map(t -> t.chief().equals(p.getUUID())
+                || dev.primordia.neoforge.team.Teams.allied(p.server, t.chief(), p.getUUID())).orElse(false);
+    }
+
+    /** Whether the Totem at {@code pos}, if it is a rival's, may be broken by {@code p}. */
+    public static boolean mayBreakTotem(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.serverLevel();
+        return RivalSavedData.get(p.server).at(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())
+                .map(r -> mayConquer(p, r) || p.isCreative() && p.hasPermissions(2)).orElse(true);
+    }
+
     /** Whether {@code p} may deal with this rival: its tribe's chief, never a Spawnling. */
     public static boolean mayDeal(ServerPlayer p, RivalTribe r) {
         if (Stages.isSpawnling(p)) return false;
