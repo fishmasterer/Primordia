@@ -127,13 +127,16 @@ public final class Voice {
      */
     /** A small, plain mouth: chirpy squeaks. */
     public static final Timbre SQUEAKER = new Timbre("squeaker", "minecraft:entity.axolotl.idle_water", "minecraft:entity.dolphin.ambient_water",
-            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.puffer_fish.blow_out", "minecraft:entity.tadpole.hurt", "minecraft:entity.tadpole.death", 1.0f, 0.9f);
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.puffer_fish.blow_out", "minecraft:entity.tadpole.hurt", "minecraft:entity.tadpole.death", 1.0f, 0.9f,
+            "minecraft:entity.axolotl.attack", "minecraft:entity.generic.eat");
     /** A filter mouth: bubbly burbles. */
     public static final Timbre BURBLER = new Timbre("burbler", "minecraft:block.bubble_column.bubble_pop", "minecraft:entity.glow_squid.ambient",
-            "minecraft:entity.squid.squirt", "minecraft:entity.squid.squirt", "minecraft:entity.squid.hurt", "minecraft:entity.squid.death", 1.1f, 0.8f);
+            "minecraft:entity.squid.squirt", "minecraft:entity.squid.squirt", "minecraft:entity.squid.hurt", "minecraft:entity.squid.death", 1.1f, 0.8f,
+            "minecraft:block.bubble_column.bubble_pop", "minecraft:entity.generic.eat");
     /** Fangs: croaks and snaps. */
     public static final Timbre SNAPPER = new Timbre("snapper", "minecraft:entity.frog.ambient", "minecraft:entity.dolphin.play",
-            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.axolotl.attack", "minecraft:entity.puffer_fish.hurt", "minecraft:entity.puffer_fish.death", 1.0f, 0.8f);
+            "minecraft:entity.puffer_fish.blow_up", "minecraft:entity.axolotl.attack", "minecraft:entity.puffer_fish.hurt", "minecraft:entity.puffer_fish.death", 1.0f, 0.8f,
+            "minecraft:entity.axolotl.attack", "minecraft:entity.generic.eat");
 
     public static final List<Timbre> SEA_TIMBRES = List.of(SQUEAKER, BURBLER, SNAPPER);
 

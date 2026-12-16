@@ -27,6 +27,28 @@ public final class RigAnimator {
         }
     }
 
+    /**
+     * What the game says about the body this tick, beyond movement: the inputs of the {@link Life} layer.
+     *
+     * @param hurtTime    vanilla's hurt countdown (10 on the hit, then down to 0)
+     * @param activity    what the body is busy with
+     * @param eating      eating right now (a player using food, a creature just fed)
+     * @param celebrating a short celebration is playing (befriended, revived)
+     * @param health      health as a fraction of max
+     * @param happy       content: near its owner, being fed
+     * @param mayRest     a still body may lie down on its own after a while (creatures at night)
+     * @param npc         the body thinks for itself (creatures, not players)
+     */
+    public record Cues(int hurtTime, Activity activity, boolean eating, boolean celebrating, double health, boolean happy,
+                       boolean mayRest, boolean npc) {
+        public static final Cues NONE = new Cues(0, Activity.NONE, false, false, 1, false, false, false);
+    }
+
+    /** A creature that stands still this many ticks with rest allowed lies down. */
+    static final int REST_AFTER = 300;
+    /** A wet shake lasts this many ticks after leaving water. */
+    static final int SHAKE_TICKS = 24;
+
     /** Strides lengthen up to this much at speed before the legs start stepping faster. */
     public static final double MAX_STRIDE = 1.7;
     /** Feet paddle at least this often (cycles per second) while swimming, even when holding still. */
@@ -42,6 +64,10 @@ public final class RigAnimator {
     private double pitch, prevPitch;
     private int ticks, airTicks;
     private double lastAirDy;
+    private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
+            happy, prevHappy;
+    private int stillTicks, shakeTicks, wetTicks;
+    private boolean npc;
     /** Visual-only offset that eases the body up after Minecraft's instant step-up onto stairs and slabs. */
     private double stepOffset, prevStepOffset;
 
@@ -56,6 +82,13 @@ public final class RigAnimator {
      * @param m          this tick's movement
      */
     public void tick(GaitPlanner.GaitPlan plan, double bodyLength, Move m) {
+        tick(plan, bodyLength, m, Cues.NONE);
+    }
+
+    /**
+     * @param cues hurt, activity and mood for the life layer
+     */
+    public void tick(GaitPlanner.GaitPlan plan, double bodyLength, Move m, Cues cues) {
         ticks++;
         double scale = m.scale() > 0 ? m.scale() : 1;
         // Gait runs in rig units, so a body drawn twice as big takes the same steps at half the rate.
@@ -115,6 +148,50 @@ public final class RigAnimator {
         if (m.dy() > 0.2 && m.dy() < 1.1 && m.onGround()) stepOffset -= m.dy();
         stepOffset *= 0.6;
         if (Math.abs(stepOffset) < 1e-3) stepOffset = 0;
+
+        tickLife(cues == null ? Cues.NONE : cues, m, effective);
+    }
+
+    private void tickLife(Cues c, Move m, double effective) {
+        npc = c.npc();
+        prevHurt = hurt;
+        // Snap into the flinch on the hit, ease out as the red flash fades.
+        double hurtTarget = Math.max(0, Math.min(1, c.hurtTime() / 10.0));
+        hurt += (hurtTarget - hurt) * (hurtTarget > hurt ? 0.8 : 0.3);
+        prevEat = eat;
+        eat += ((c.eating() ? 1 : 0) - eat) * 0.2;
+        prevWork = work;
+        work += ((c.activity() == Activity.WORK ? 1 : 0) - work) * 0.15;
+        prevCelebrate = celebrate;
+        celebrate += ((c.celebrating() || c.activity() == Activity.CELEBRATE ? 1 : 0) - celebrate) * 0.2;
+        prevHealth = health;
+        health += (Math.max(0, Math.min(1, c.health())) - health) * 0.1;
+        prevHappy = happy;
+        happy += ((c.happy() ? 1 : 0) - happy) * 0.05;
+
+        // Lie down after standing still a while (or when told to); any movement or hit gets the body up at once.
+        boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating();
+        stillTicks = still ? stillTicks + 1 : 0;
+        boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > REST_AFTER);
+        prevRest = rest;
+        rest += ((resting ? 1 : 0) - rest) * (resting ? 0.04 : 0.3);
+
+        // Out of the water after a swim: shake it off.
+        wetTicks = m.inWater() ? wetTicks + 1 : wetTicks;
+        if (!m.inWater() && m.onGround() && wetTicks > 10) {
+            shakeTicks = SHAKE_TICKS;
+            wetTicks = 0;
+        } else if (!m.inWater() && m.onGround()) {
+            wetTicks = 0;
+        }
+        if (shakeTicks > 0) shakeTicks--;
+    }
+
+    /** The life layer at a frame. */
+    public Life life(float pt) {
+        double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
+        return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
+                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc);
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */
@@ -143,7 +220,7 @@ public final class RigAnimator {
     public CreatureRig.Motion motion(float pt) {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
-                lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide));
+                lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt));
     }
 
     public double cyclePhase(float partialTick) {

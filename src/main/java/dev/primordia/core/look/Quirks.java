@@ -58,6 +58,22 @@ public final class Quirks {
         return 0;
     }
 
+    /**
+     * Grazing (plant-eaters standing about, like Minecraft's sheep): the head goes down for three seconds every
+     * 12 to 22 seconds. 0 (head up) to 1 (nose at the ground), with a half-second ease at each end.
+     */
+    public static double graze(long seed, double t) {
+        double g = burst(seed ^ 0x3C6EF372FE94F82BL, t, 12, 10, 3);
+        if (g < 0) return 0;
+        return Math.min(1, Math.min(g, 3 - g) / 0.5);
+    }
+
+    /** An ear flick: a quick 0.3-second twitch every 3 to 9 seconds; 0 between flicks, peaking at 1. */
+    public static double earFlick(long seed, double t) {
+        double f = burst(seed ^ 0x1F83D9ABFB41BD6BL, t, 3, 6, 0.3);
+        return f < 0 ? 0 : Math.sin(Math.PI * f / 0.3);
+    }
+
     /** A repeatable pseudo-random number in [0, 1). */
     public static double hash(long seed, long a, long b, long c) {
         long h = seed * 0x9E3779B97F4A7C15L + a * 0xBF58476D1CE4E5B9L + b * 0x94D049BB133111EBL + c * 0x2545F4914F6CDD1DL;

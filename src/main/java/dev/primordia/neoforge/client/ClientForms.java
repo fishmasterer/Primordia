@@ -65,6 +65,16 @@ public final class ClientForms {
         forms.clear();
     }
 
+    /**
+     * The life-layer cues for a player's body: flinch when hurt, head down and chewing while eating food, lying down
+     * in a bed. Players never get self-driven idles (their head is theirs to point).
+     */
+    static RigAnimator.Cues cues(Player p) {
+        boolean eating = p.isUsingItem() && p.getUseItem().get(net.minecraft.core.component.DataComponents.FOOD) != null;
+        return new RigAnimator.Cues(p.hurtTime, p.isSleeping() ? dev.primordia.core.anim.Activity.REST : dev.primordia.core.anim.Activity.NONE,
+                eating, false, p.getHealth() / Math.max(1, p.getMaxHealth()), false, false, false);
+    }
+
     /** Advances every visible player's animation by one tick. */
     public static void tick() {
         var level = Minecraft.getInstance().level;
@@ -74,7 +84,8 @@ public final class ClientForms {
                 Form f = e.getValue();
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
-                        f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)));
+                        f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)),
+                        cues(p));
             }
         }
     }

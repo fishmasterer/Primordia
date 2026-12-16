@@ -112,6 +112,15 @@ tasks.register('lookPreview', JavaExec) {
     if (project.hasProperty('palette')) systemProperty 'palette', project.property('palette').toString()
 }
 
+// ./gradlew lifePreview -Pout=/tmp/life   (frames of the life layer: idle, eat, work, celebrate, hurt, rest, shake, run)
+tasks.register('lifePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders the creature life-layer animations to PNG frames (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LifePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/life"]
+}
+
 // ./gradlew locomotionSheet -Pout=/tmp/loco.png [-Pframes=wing_membrane]   (contact sheet of legs, wings, fins, tail tips)
 tasks.register('locomotionSheet', JavaExec) {
     group = 'verification'
