@@ -13,6 +13,7 @@ import dev.primordia.core.tribe.TribeRules;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -42,9 +43,9 @@ public final class TribeTests {
 
     static void populationAndFood() {
         check("cap is 6 with no Den", TribeRules.populationCap(0) == 6);
-        check("cap is 9 with one Den", TribeRules.populationCap(1) == 9);
-        check("cap is 12 with two Dens", TribeRules.populationCap(2) == 12);
-        check("a third Den adds nothing", TribeRules.populationCap(3) == 12);
+        check("cap is 10 with one Den", TribeRules.populationCap(1) == 10);
+        check("cap is 14 with two Dens", TribeRules.populationCap(2) == 14);
+        check("a third Den adds nothing", TribeRules.populationCap(3) == 14);
         check("server max wins", TribeRules.populationCap(2, 8) == 8);
         check("food cap 300, 600 with a Larder", TribeRules.foodCap(0) == 300 && TribeRules.foodCap(1) == 600 && TribeRules.foodCap(2) == 600);
         check("companions leave room for 4 kin", TribeRules.companionsAtFounding(6) == 2 && TribeRules.companionsAtFounding(3) == 0);
@@ -54,6 +55,17 @@ public final class TribeTests {
         check("founding food is capped too", fresh(999).food() == 300);
         check("taking food stops at 0", t.takeFood(100).food() == 150 && t.takeFood(999).food() == 0 && t.takeFood(-5).food() == 250);
         check("hearthbound hatches cheaper", TribeRules.hatchFood(true) == 32 && TribeRules.hatchFood(false) == 40);
+        Tribe big = withDens(fresh(0), 2);
+        for (int i = 0; i < 14; i++) big = big.join(UUID.randomUUID(), TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS);
+        check("two Dens make room for 14", big.population() == 14 && big.reachedTownSize());
+        Tribe lost = big.leave(big.members().get(0).id());
+        check("the 14 latches after a member is lost", lost.population() == 13 && lost.peak() == 14 && lost.reachedTownSize());
+        check("a rebuilt record keeps a raised peak", withDens(lost, 2).peak() == 13 && withDens(lost, 2).withPeak(14).peak() == 14
+                && lost.withPeak(3) == lost);
+        check("milestones: none below 8", TribeRules.milestonesDue(0, 7).isEmpty());
+        check("milestones: 8 pays 100", TribeRules.milestonesDue(0, 8).equals(List.of(new TribeRules.Milestone(8, 100))));
+        check("milestones: 14 pays 150 once 8 is paid", TribeRules.milestonesDue(8, 14).equals(List.of(new TribeRules.Milestone(14, 150))));
+        check("milestones: both at once, and never twice", TribeRules.milestonesDue(0, 14).size() == 2 && TribeRules.milestonesDue(14, 14).isEmpty());
     }
 
     static void claimSize() {
@@ -216,5 +228,17 @@ public final class TribeTests {
         check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
         var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
         check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
+        var full = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 3);
+        var fg = dev.primordia.core.progress.FoundingGoals.tribeGoals(full);
+        check("full at 6: build a Den first " + fg, fg.get(0).text().startsWith("Build a Den") && fg.get(1).need() == 8);
+        var mid = new dev.primordia.core.progress.FoundingGoals.TribeState(8, 9, 200, 54, false, false, 10, 1, 9, 1, 3);
+        var mg = dev.primordia.core.progress.FoundingGoals.tribeGoals(mid);
+        check("past 8: rivals and 14 members " + mg, mg.size() == 2 && mg.get(0).have() == 1 && mg.get(0).need() == 3
+                && mg.get(1).need() == TribeRules.TOWN_MEMBERS);
+        var latched = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 2, 3);
+        var lg = dev.primordia.core.progress.FoundingGoals.tribeGoals(latched);
+        check("14 latched: only the last rival is left " + lg, lg.size() == 1 && lg.get(0).text().startsWith("Win the rival"));
+        var ready = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 3, 3);
+        check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
     }
 }

@@ -229,7 +229,11 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         if (!mayLive(p, t)) return ItemInteractionResult.FAIL;
         int value = Tribes.foodValue(stack);
         if (value <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        int stored = Tribes.storeFood(p.server, t.tribe().get(), value);
+        if (Tribes.intakeRoom(p.server, t.tribe().get()) < value) {
+            p.displayClientMessage(Component.literal("The tribe has eaten its fill of offerings today. Gatherers and hunters bring the rest."), true);
+            return ItemInteractionResult.FAIL;
+        }
+        int stored = Tribes.feedTotem(p.server, t.tribe().get(), value);
         if (stored <= 0) {
             p.displayClientMessage(Component.literal("The tribe's food store is full."), true);
             return ItemInteractionResult.FAIL;

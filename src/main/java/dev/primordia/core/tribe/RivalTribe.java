@@ -35,12 +35,25 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         public static final Raid NONE = new Raid(0, 0);
     }
 
-    /** Trade route progress: deliveries made, the last day one arrived, and days missed in a row since. */
-    public record Trade(int deliveries, long lastDay, int missedInARow, boolean started) {
-        public static final Trade NONE = new Trade(0, -1, 0, false);
+    /**
+     * Trade route progress: deliveries made, the last day one arrived, days missed in a row since, and the game tick
+     * of the last counted delivery ({@link Long#MIN_VALUE} for none), for the 5-minute gap.
+     */
+    public record Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick) {
+        public static final Trade NONE = new Trade(0, -1, 0, false, Long.MIN_VALUE);
+
+        /** Whether a delivery at game tick {@code now} would count: none yet, or the gap has passed. */
+        public boolean ready(long now) {
+            return lastTick == Long.MIN_VALUE || now - lastTick >= RivalRules.DELIVERY_GAP_TICKS || now < lastTick;
+        }
+
+        /** Game ticks until the next delivery can count (0 when it can now). */
+        public long waitTicks(long now) {
+            return ready(now) ? 0 : lastTick + RivalRules.DELIVERY_GAP_TICKS - now;
+        }
     }
 
-    /** The chief's trials: passed so far and the last day one was tried (one a day). */
+    /** The chief's trials: passed so far and the last half day one was tried (one per {@link RivalRules#trialPeriod}). */
     public record Trials(int passed, long lastDay) {
         public static final Trials NONE = new Trials(0, -1);
     }
@@ -164,30 +177,30 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return larders > 0 && traders > 0;
     }
 
-    /** A Trader brought what the rival asked for today. One delivery counts a day; extras are thanks, not progress. */
-    public Outcome deliver(long day) {
-        if (won() || trade.lastDay() == day) return new Outcome(this, 0, 0);
-        Trade t = new Trade(trade.deliveries() + 1, day, 0, true);
+    /**
+     * A Trader (or the chief) brought what the rival asked for. At most one delivery counts every
+     * {@link RivalRules#DELIVERY_GAP_TICKS}; extras are thanks, not progress. {@code day} is the world day, for the
+     * missed-day check; {@code now} the game tick.
+     */
+    public Outcome deliver(long day, long now) {
+        if (won() || !trade.ready(now)) return new Outcome(this, 0, 0);
+        Trade t = new Trade(trade.deliveries() + 1, day, 0, true, now);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy);
         if (t.deliveries() >= RivalRules.ALLY_DELIVERIES) return r.win(Route.TRADE, personality().deliveryMeter());
         return new Outcome(r, personality().deliveryMeter(), 0);
     }
 
     /**
-     * Day end for the trade route: a started route with no delivery today counts a missed day; two in a row lose a
-     * delivery and lower the relation. Banked goodwill forgives the slip once.
+     * Day end for the trade route: a started route with no delivery all day lowers the relation (spec: "a full day
+     * with no delivery lowers it"). Deliveries already made are kept. Banked goodwill forgives the slip.
      */
     public Outcome tradeDayEnd(long day) {
         if (won() || !trade.started() || trade.lastDay() == day) return new Outcome(this, 0, 0);
-        int missed = trade.missedInARow() + 1;
-        if (missed < RivalRules.MISSED_DAYS_TO_SLIP)
-            return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid,
-                    new Trade(trade.deliveries(), trade.lastDay(), missed, true), trials, wonBy), 0, 0);
+        Trade missed = new Trade(trade.deliveries(), trade.lastDay(), trade.missedInARow() + 1, true, trade.lastTick());
         if (goodwill >= RivalRules.GOODWILL_HELP)
             return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill - RivalRules.GOODWILL_HELP, raid,
-                    new Trade(trade.deliveries(), trade.lastDay(), 0, true), trials, wonBy), 0, 0);
-        Trade t = new Trade(Math.max(0, trade.deliveries() - 1), trade.lastDay(), 0, true);
-        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy),
+                    missed, trials, wonBy), 0, 0);
+        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, missed, trials, wonBy),
                 -RivalRules.METER_DELIVERY, 0);
     }
 
@@ -201,7 +214,10 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return RivalRules.trialOn(diet, seed, day);
     }
 
-    /** Whether the chief can try today's trial: one a day, chief home, not yet won. */
+    /**
+     * Whether the chief can try this period's trial: one per half day ({@code day} is {@link RivalRules#trialPeriod}),
+     * chief home, not yet won.
+     */
     public boolean trialOpen(long day, long now) {
         return !won() && trials.lastDay() != day && chiefHome(now);
     }
@@ -214,7 +230,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return new Outcome(r, personality().trialMeter(), 0);
     }
 
-    /** A failed trial uses up the day, unless banked goodwill buys a retry. */
+    /** A failed trial uses up the half day, unless banked goodwill buys a retry. */
     public Outcome trialFailed(long day, long now) {
         if (!trialOpen(day, now)) return new Outcome(this, 0, 0);
         if (goodwill >= RivalRules.GOODWILL_HELP)

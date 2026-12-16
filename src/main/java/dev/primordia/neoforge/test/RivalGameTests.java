@@ -61,7 +61,7 @@ public final class RivalGameTests {
     @GameTest(template = "floor", batch = "rivals")
     public static void rivalSavesAndLoads(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3).rival().gift().rival();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0).deliver(3, 0).rival().gift().rival();
         CompoundTag tag = new RivalSavedData().save(new CompoundTag(), server.registryAccess());
         RivalSavedData d = new RivalSavedData();
         d.put(r);
@@ -146,8 +146,8 @@ public final class RivalGameTests {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, 1);
         RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
-        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
-        // Find a seed whose trial today is the favourite food, so the test doesn't depend on the day.
+        long day = Rivals.trialPeriod(server);
+        // Find a seed whose trial this half day is the favourite food, so the test doesn't depend on the day.
         long seed = 0;
         while (dev.primordia.core.tribe.RivalRules.trialOn(r.diet(), seed, day) != dev.primordia.core.tribe.RivalRules.Trial.FAVOURITE_FOOD) seed++;
         r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), seed, r.species(),
