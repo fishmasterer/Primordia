@@ -314,6 +314,18 @@ public final class TidePoolTests {
             swimmerLooks.add(g.segments().size() + ":" + Integer.toHexString(g.paint().base()));
         }
         check("micro-swimmers don't repeat a look (" + swimmerLooks.size() + " of 100)", swimmerLooks.size() > 90);
+        Set<String> names = new HashSet<>();
+        boolean endings = true;
+        for (int i = 0; i < 200; i++) {
+            var kind = i % 3 == 0 ? dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER : dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER;
+            Genome g = dev.primordia.core.tidepool.MicroSwimmers.design(kind, r);
+            String n = dev.primordia.core.tidepool.SwimNames.of(g);
+            names.add(n);
+            endings &= kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER ? n.endsWith("maw") || n.endsWith("jaw") : n.endsWith("fry") || n.endsWith("let");
+            endings &= n.equals(dev.primordia.core.tidepool.SwimNames.of(g));
+        }
+        check("micro-swimmers have many names (" + names.size() + "), not one per kind", names.size() > 40);
+        check("hunters' names end in -maw or -jaw, grazers' in -fry or -let, the same every time", endings);
 
         var v = dev.primordia.core.voice.Voice.sea(a, PARTS, 0.18);
         check("a Spawnling squeaks, not a land voice", v.timbre() == dev.primordia.core.voice.Voice.SQUEAKER);
