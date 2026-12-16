@@ -72,6 +72,14 @@ public final class JournalGameTests {
         dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf, new dev.primordia.neoforge.network.SyncJournalPayload(snap));
         var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
         helper.assertTrue(back.equals(snap), "Journal pages round-trip over the network: " + snap + " vs " + back);
+
+        // The You page's goal place and stage road survive the trip too.
+        var full = snap.withGoal(new dev.primordia.core.journal.JournalPages.GoalPlace(true, -12, 64, 300, "the Reed skitter", "social"))
+                .withRoad(dev.primordia.core.journal.JournalPages.StageRoad.tribe("Mossback", 9, 1, 2, 11, 14));
+        var buf2 = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf2, new dev.primordia.neoforge.network.SyncJournalPayload(full));
+        var back2 = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf2).snapshot();
+        helper.assertTrue(back2.equals(full), "Goal place and stage road round-trip: " + full + " vs " + back2);
         helper.succeed();
     }
 

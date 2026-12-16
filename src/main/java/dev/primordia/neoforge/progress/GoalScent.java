@@ -133,7 +133,7 @@ public final class GoalScent {
         return null;
     }
 
-    static Target targetFor(ServerPlayer p, CreatureGoals.Goal g) {
+    public static Target targetFor(ServerPlayer p, CreatureGoals.Goal g) {
         return switch (g.where()) {
             case NONE -> null;
             case NEST -> {

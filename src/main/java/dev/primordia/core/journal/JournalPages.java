@@ -57,21 +57,114 @@ public final class JournalPages {
 
     /** Everything the journal screen shows apart from the guide pages, built on the server and sent to the player. */
     public record Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
-                           List<LineageRow> lineage, String lean) {
+                           List<LineageRow> lineage, String lean, GoalPlace goal, StageRoad road) {
         public Snapshot {
             species = List.copyOf(species);
             parts = List.copyOf(parts);
             dna = List.copyOf(dna);
             lineage = List.copyOf(lineage);
+            if (goal == null) goal = GoalPlace.NONE;
+            if (road == null) road = StageRoad.NONE;
         }
 
         public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress) {
-            this(species, parts, dna, progress, List.of(), "");
+            this(species, parts, dna, progress, List.of(), "", GoalPlace.NONE, StageRoad.NONE);
+        }
+
+        public Snapshot(List<SpeciesRow> species, List<PartRow> parts, List<DnaRow> dna, StageProgress progress,
+                        List<LineageRow> lineage, String lean) {
+            this(species, parts, dna, progress, lineage, lean, GoalPlace.NONE, StageRoad.NONE);
         }
 
         /** The same pages with the Lineage rows and the current stage's lean (0.17). */
         public Snapshot withLineage(List<LineageRow> rows, String currentLean) {
-            return new Snapshot(species, parts, dna, progress, rows, currentLean);
+            return new Snapshot(species, parts, dna, progress, rows, currentLean, goal, road);
+        }
+
+        /** The same pages with the place of the current goal, for the You page's compass. */
+        public Snapshot withGoal(GoalPlace place) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, place, road);
+        }
+
+        /** The same pages with the road out of the current stage. */
+        public Snapshot withRoad(StageRoad stageRoad) {
+            return new Snapshot(species, parts, dna, progress, lineage, lean, goal, stageRoad);
+        }
+    }
+
+    /**
+     * One step of the way out of a stage: a lang key under {@code primordia.ui.journal.road.} ("creature.level") and
+     * how far along it is.
+     */
+    public record RoadStep(String key, int have, int need) {
+        public boolean done() { return have >= need; }
+    }
+
+    /**
+     * The road out of the current stage for the You page: the stage, the stage it leads to, the steps that open it
+     * and, in the Tribe stage, the tribe's name and size. {@link #NONE} when the stage has no road (the last stage,
+     * or not hatched yet).
+     */
+    public record StageRoad(String stage, String next, String tribe, int members, List<RoadStep> steps) {
+        public static final StageRoad NONE = new StageRoad("", "", "", 0, List.of());
+
+        public StageRoad {
+            if (tribe == null) tribe = "";
+            steps = List.copyOf(steps);
+        }
+
+        public boolean isEmpty() { return steps.isEmpty(); }
+
+        public boolean ready() { return !steps.isEmpty() && steps.stream().allMatch(RoadStep::done); }
+
+        /** Creature to Tribe: the top evolution level, and the badlands apex befriended or defeated. */
+        public static StageRoad creature(int level, int maxLevel, boolean apexDealt) {
+            return new StageRoad("creature", "tribe", "", 0, List.of(
+                    new RoadStep("creature.level", Math.min(level, maxLevel), maxLevel),
+                    new RoadStep("creature.apex", apexDealt ? 1 : 0, 1)));
+        }
+
+        /** Tribe to Civilization: every rival tribe won, and the tribe grown to {@code townMembers} at least once. */
+        public static StageRoad tribe(String name, int members, int rivalsWon, int rivalsTotal, int peak, int townMembers) {
+            return new StageRoad("tribe", "civilization", name, members, List.of(
+                    new RoadStep("tribe.rivals", Math.min(rivalsWon, Math.max(rivalsTotal, 1)), Math.max(rivalsTotal, 1)),
+                    new RoadStep("tribe.members", Math.min(peak, townMembers), townMembers)));
+        }
+    }
+
+    /**
+     * Where the current goal is, as the Goal Scent sees it: block coordinates in the player's dimension, what is
+     * there ("the Reed skitter"), and the guide page that teaches it ("social"), or empty. {@link #NONE} when the
+     * goal has no place that can be found now.
+     */
+    public record GoalPlace(boolean known, int x, int y, int z, String what, String lesson) {
+        public static final GoalPlace NONE = new GoalPlace(false, 0, 0, 0, "", "");
+
+        public GoalPlace {
+            if (what == null) what = "";
+            if (lesson == null) lesson = "";
+        }
+
+        /** The guide page for a kind of goal place ({@code CreatureGoals.Where} name), or empty. */
+        public static String lessonFor(String where) {
+            return switch (where) {
+                case "NEST" -> "nest";
+                case "SPECIES", "NEW_SPECIES", "ALPHA" -> "social";
+                case "FOSSIL" -> "editor";
+                case "LAIR" -> "abilities";
+                default -> "";
+            };
+        }
+
+        /**
+         * Compass words for an offset ({@code dx} east, {@code dz} south): "north", "south-east" and so on, in eight
+         * directions.
+         */
+        public static String heading(double dx, double dz) {
+            if (dx == 0 && dz == 0) return "here";
+            double deg = Math.toDegrees(Math.atan2(dx, -dz)); // 0 = north, 90 = east
+            int i = (int) Math.floorMod(Math.round(deg / 45.0), 8);
+            return new String[]{"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"}[i];
         }
     }
 

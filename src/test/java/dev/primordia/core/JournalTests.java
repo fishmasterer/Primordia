@@ -28,6 +28,9 @@ public final class JournalTests {
         guidePagesCoverTheBasics();
         bookIsGivenOnce();
         guideMatchesLangFile();
+        stageRoadsLeadOut();
+        goalPlaceSaysWhere();
+        youPageKeysExist();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -38,6 +41,16 @@ public final class JournalTests {
         check("ate", DnaSource.classify("ate") == DnaSource.EATING);
         check("fed pack", DnaSource.classify("fed Rex") == DnaSource.FEEDING);
         check("biome", DnaSource.classify("discovered plains") == DnaSource.EXPLORING);
+        check("grazing is befriending", DnaSource.classify("grazed with the Plains grazer") == DnaSource.IMPRESSING);
+        check("ally bond is befriending", DnaSource.classify("allied the Plains grazer") == DnaSource.IMPRESSING);
+        check("dominating is hunting", DnaSource.classify("dominated the Plains grazer") == DnaSource.HUNTING);
+        check("giant felled is hunting", DnaSource.classify("felled the Titan") == DnaSource.HUNTING);
+        check("instinct", DnaSource.classify("instinct") == DnaSource.INSTINCTS && DnaSource.classify("all instincts") == DnaSource.INSTINCTS);
+        check("defending", DnaSource.classify("defended the Nest") == DnaSource.DEFENDING && DnaSource.classify("calmed a raid") == DnaSource.DEFENDING);
+        check("tribe", DnaSource.classify("built a Den") == DnaSource.TRIBE && DnaSource.classify("your tribe reached 8 members") == DnaSource.TRIBE
+                && DnaSource.classify("won the Ashfolk") == DnaSource.TRIBE && DnaSource.classify("gift from the Ashfolk") == DnaSource.TRIBE);
+        check("migration stays other", DnaSource.classify("migration") == DnaSource.OTHER);
+        for (DnaSource src : DnaSource.values()) check("every source parses back: " + src, DnaSource.parse(src.id()).orElse(null) == src);
         check("new species", DnaSource.classify("new species: Grazer") == DnaSource.NEW_SPECIES);
         check("impressed", DnaSource.classify("impressed Grazer") == DnaSource.IMPRESSING);
         check("fossil", DnaSource.classify("fossil") == DnaSource.FOSSILS);
@@ -182,6 +195,63 @@ public final class JournalTests {
 
     static void check(String name, boolean ok) {
         if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }
+    }
+
+    static void stageRoadsLeadOut() {
+        var c = JournalPages.StageRoad.creature(3, 5, false);
+        check("creature road leads to tribe", c.next().equals("tribe") && c.steps().size() == 2);
+        check("creature road not ready at level 3", !c.ready());
+        check("level step counts levels", c.steps().get(0).have() == 3 && c.steps().get(0).need() == 5);
+        check("creature road ready at top with apex", JournalPages.StageRoad.creature(5, 5, true).ready());
+        check("level past the top is capped", JournalPages.StageRoad.creature(7, 5, false).steps().get(0).have() == 5);
+        var t = JournalPages.StageRoad.tribe("Mossback", 9, 1, 2, 11, 14);
+        check("tribe road leads to civilization", t.next().equals("civilization") && t.tribe().equals("Mossback") && t.members() == 9);
+        check("tribe road not ready", !t.ready());
+        check("peak counts toward members", t.steps().get(1).have() == 11);
+        check("tribe road ready", JournalPages.StageRoad.tribe("M", 12, 2, 2, 14, 14).ready());
+        check("no rivals yet is not ready", !JournalPages.StageRoad.tribe("M", 14, 0, 0, 14, 14).ready());
+        check("empty road", JournalPages.StageRoad.NONE.isEmpty() && !JournalPages.StageRoad.NONE.ready());
+    }
+
+    static void goalPlaceSaysWhere() {
+        check("north", JournalPages.GoalPlace.heading(0, -10).equals("north"));
+        check("south-east", JournalPages.GoalPlace.heading(10, 10).equals("south-east"));
+        check("west", JournalPages.GoalPlace.heading(-10, 1).equals("west"));
+        check("north-west", JournalPages.GoalPlace.heading(-7, -7).equals("north-west"));
+        check("here", JournalPages.GoalPlace.heading(0, 0).equals("here"));
+        check("species goal teaches social", JournalPages.GoalPlace.lessonFor("NEW_SPECIES").equals("social"));
+        check("fossil teaches evolving", JournalPages.GoalPlace.lessonFor("FOSSIL").equals("editor"));
+        check("no place, no lesson", JournalPages.GoalPlace.lessonFor("NONE").isEmpty());
+        for (String w : List.of("NEST", "SPECIES", "NEW_SPECIES", "ALPHA", "FOSSIL", "LAIR")) {
+            String id = JournalPages.GoalPlace.lessonFor(w);
+            check("lesson " + id + " is a guide page", dev.primordia.core.journal.JournalGuide.PAGES.stream().anyMatch(p -> p.id().equals(id)));
+        }
+        var snap = new JournalPages.Snapshot(List.of(), List.of(), List.of(),
+                JournalPages.progress(Journal.EMPTY, 0, Map.of(), List.of(), Set.of()));
+        check("snapshot defaults to no goal and no road", snap.goal() == JournalPages.GoalPlace.NONE && snap.road().isEmpty());
+        var g = new JournalPages.GoalPlace(true, 1, 2, 3, "your Nest", "nest");
+        check("withGoal keeps the road", snap.withRoad(JournalPages.StageRoad.creature(1, 5, false)).withGoal(g).road().steps().size() == 2);
+    }
+
+    /** Every road step and compass word the You page asks for has an English line. */
+    static void youPageKeysExist() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        List<String> keys = new java.util.ArrayList<>();
+        for (var r : List.of(JournalPages.StageRoad.creature(1, 5, false), JournalPages.StageRoad.tribe("T", 1, 0, 1, 1, 14))) {
+            for (var st : r.steps()) keys.add("journal.road." + st.key());
+            keys.add("journal.road.ready." + r.next());
+        }
+        for (String d : List.of("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west", "here"))
+            keys.add("journal.dir." + d.replace('-', '_'));
+        for (String k : List.of("you.tab", "goal.title", "goal.where", "goal.how", "road.title", "road.next_level", "road.top", "road.tribe_line", "today"))
+            keys.add("journal." + k);
+        for (String k : keys) check("lang has " + k, lang.contains("\"primordia.ui." + k + "\""));
     }
 
     static void near(String name, double actual, double expected) {
