@@ -14,8 +14,10 @@ public final class TownStreets {
 
     /** Street blocks laid per pass (every 5 seconds). */
     public static final int BLOCKS_PER_PASS = 6;
-    /** Streets don't climb or dig more than this far from the Hall's height. */
+    /** A street with no laid neighbour to follow doesn't start more than this far from the Hall's height. */
     public static final int MAX_STEP = 4;
+    /** The most a street cuts into a hill or builds up over a dip at one spot; steeper ground waits. */
+    public static final int MAX_CUT = 3;
 
     /** The surface for a size: 0 dirt path, 1 gravel, 2 stone. */
     public static int tier(CitySize size) {
@@ -47,6 +49,71 @@ public final class TownStreets {
                  "minecraft:snow_block" -> true;
             default -> false;
         };
+    }
+
+    /** The slab that eases a one-block step on a tier's street. */
+    public static String slab(int tier) {
+        return switch (tier) {
+            case 0 -> "minecraft:oak_slab";
+            case 1 -> "minecraft:cobblestone_slab";
+            default -> "minecraft:stone_brick_slab";
+        };
+    }
+
+    /** A tier's bridge deck, laid on the water where a street crosses it. */
+    public static String deck(int tier) {
+        return switch (tier) {
+            case 0 -> "minecraft:oak_planks";
+            case 1 -> "minecraft:spruce_planks";
+            default -> "minecraft:stone_bricks";
+        };
+    }
+
+    /** What builds a street up over a dip. */
+    public static String fill(int tier) {
+        return tier == 0 ? "minecraft:dirt" : "minecraft:cobblestone";
+    }
+
+    /** Natural ground a street may cut through to level a hill: soil, sand and common stone, never a build. */
+    public static boolean natural(String block) {
+        if (replaces(block, 3)) return true;
+        return switch (block) {
+            case "minecraft:stone", "minecraft:granite", "minecraft:diorite", "minecraft:andesite", "minecraft:tuff",
+                 "minecraft:gravel", "minecraft:clay", "minecraft:sandstone", "minecraft:red_sandstone", "minecraft:terracotta",
+                 "minecraft:calcite", "minecraft:deepslate", "minecraft:packed_ice", "minecraft:ice", "minecraft:snow" -> true;
+            default -> false;
+        };
+    }
+
+    /** Where one street block goes: the street's surface height, and whether it is a bridge deck on water. */
+    public record Step(int y, boolean bridge) {}
+
+    /**
+     * Where a street block goes. With a laid neighbour nearer the Hall at height {@code prev}, the street follows the
+     * ground but never steps more than one block from it, cutting into a rise or building over a dip by at most
+     * {@link #MAX_CUT}; over water it becomes a bridge at the water's surface, as near the neighbour's height as a
+     * step allows. With no neighbour (the first block off the plaza), it lies on the ground if that is within
+     * {@link #MAX_STEP} of the Hall's ground. Empty: too steep here for now.
+     *
+     * @param ground     the height of the top solid block (or of the water's surface)
+     * @param water      the top is water
+     * @param prev       the street height of the laid neighbour nearer the Hall, or null
+     * @param hallGround the height of the ground under the Hall
+     */
+    public static java.util.Optional<Step> step(int ground, boolean water, Integer prev, int hallGround) {
+        if (prev == null) {
+            if (Math.abs(ground - hallGround) > MAX_STEP) return java.util.Optional.empty();
+            return java.util.Optional.of(new Step(ground, water));
+        }
+        int y = Math.max(prev - 1, Math.min(prev + 1, ground));
+        if (water) return java.util.Optional.of(new Step(Math.max(y, ground), true)); // a deck never sinks under the water
+        if (Math.abs(y - ground) > MAX_CUT) return java.util.Optional.empty();
+        return java.util.Optional.of(new Step(y, false));
+    }
+
+    /** Whether a street block's top is a step down onto a lower neighbour, so a slab eases it. */
+    public static boolean needsSlab(int y, int neighbour) {
+        return neighbour == y + 1;
     }
 
     private static final java.util.Map<Integer, List<int[]>> CELLS = new java.util.concurrent.ConcurrentHashMap<>();
