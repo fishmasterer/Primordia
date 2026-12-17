@@ -18,6 +18,7 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.core.tribe.HutKind;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.progress.Progression;
@@ -49,6 +50,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.UUID;
@@ -541,6 +544,36 @@ public final class Rivals {
      * The chief uses the rival Totem: holding food gives it as a gift (one item); sneaking with an empty hand
      * steals from their store into the tribe's. Returns whether anything happened.
      */
+    /** Gifts counted today per rival: {day, count}. Not saved; a restart forgives a day's count at most. */
+    static final Map<UUID, long[]> GIFTS = new HashMap<>();
+
+    static long[] gifts(MinecraftServer server, RivalTribe r) {
+        long day = WorldClock.day(server);
+        long[] g = GIFTS.computeIfAbsent(r.id(), k -> new long[]{day, 0});
+        if (g[0] != day) { g[0] = day; g[1] = 0; }
+        return g;
+    }
+
+    /** Gifts this rival will still count today. */
+    public static int giftsLeft(MinecraftServer server, RivalTribe r) {
+        return (int) Math.max(0, RivalRules.GIFTS_PER_DAY - gifts(server, r)[1]);
+    }
+
+    /**
+     * One gift to a rival: goodwill, and up to {@code delta} on the relation but never past what gifts alone can reach.
+     * Nothing happens past today's count; the caller keeps the item then.
+     */
+    public static RivalRules.GiftTaken giveGift(MinecraftServer server, RivalTribe r, int delta) {
+        long[] g = gifts(server, r);
+        int meter = meter(server, r);
+        RivalRules.GiftTaken taken = RivalRules.giftTaken((int) g[1], meter);
+        if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
+        g[1]++;
+        RivalTribe.Outcome o = r.gift();
+        apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, delta), o.dna()), "");
+        return taken;
+    }
+
     public static boolean use(ServerPlayer p, BlockPos pos, ItemStack held) {
         ServerLevel level = p.serverLevel();
         String dim = level.dimension().location().toString();
@@ -579,9 +612,12 @@ public final class Rivals {
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
             // A performance: once a day, as warm as a large gift.
+            if (giftsLeft(p.server, r) == 0) {
+                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+                return true;
+            }
             if (dev.primordia.neoforge.goods.HideDrumItem.perform(p, r.id())) {
-                RivalTribe.Outcome o = r.gift();
-                apply(p.server, r, new RivalTribe.Outcome(o.rival(), dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER, o.dna()), "");
+                giveGift(p.server, r, dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER);
                 p.displayClientMessage(Notify.text("tribe.rivals.dance_drum", r.name()), true);
                 dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             }
@@ -589,17 +625,17 @@ public final class Rivals {
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
             // A Gift Bundle counts each food item in it as a gift, up to a few.
-            int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD);
+            int left = giftsLeft(p.server, r);
+            if (left == 0) {
+                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+                return true;
+            }
+            int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, Math.min(left, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD));
             if (n == 0) {
                 p.displayClientMessage(Notify.text("tribe.rivals.only_takes_food", r.name()), true);
                 return true;
             }
-            RivalTribe cur = r;
-            for (int i = 0; i < n && !cur.won(); i++) {
-                RivalTribe.Outcome o = cur.gift();
-                apply(p.server, cur, o, "");
-                cur = o.rival();
-            }
+            for (int i = 0; i < n; i++) giveGift(p.server, RivalSavedData.get(p.server).get(r.id()).orElse(r), RivalRules.METER_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Notify.text("tribe.rivals.accepts_gift_bundle_food", r.name(), n), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
@@ -607,10 +643,15 @@ public final class Rivals {
         }
         FoodProperties food = held.get(DataComponents.FOOD);
         if (food != null) {
+            RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
+            if (taken == RivalRules.GiftTaken.TOO_MANY) {
+                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+                return true;
+            }
             held.shrink(1);
-            apply(p.server, r, r.gift(), "");
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Notify.text("tribe.rivals.accepts_gift", r.name()), true);
+            p.displayClientMessage(Notify.text(taken == RivalRules.GiftTaken.CAPPED ? "tribe.rivals.gift_warms_not_wins"
+                    : "tribe.rivals.accepts_gift", r.name()), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
@@ -724,6 +765,11 @@ public final class Rivals {
      * blocks north-east". Empty when every rival that has settled is won.
      */
     public static String nextRivalWords(MinecraftServer server, Tribe t) {
+        return nextRival(server, t).map(r -> "the " + r.name() + ", " + distanceWords(t, r)).orElse("");
+    }
+
+    /** The rival the scouts point at: the nearest not yet won, Overworld camps first. */
+    public static Optional<RivalTribe> nextRival(MinecraftServer server, Tribe t) {
         RivalTribe best = null;
         double bestD = Double.MAX_VALUE;
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
@@ -732,7 +778,28 @@ public final class Rivals {
             double d = Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z()) + (r.nether() ? 1e9 : 0);
             if (d < bestD) { bestD = d; best = r; }
         }
-        return best == null ? "" : "the " + best.name() + ", " + distanceWords(t, best);
+        return Optional.ofNullable(best);
+    }
+
+    /** The next rival as the goal tracker's concrete step: its route under way and a hut that would help it. */
+    public static dev.primordia.core.progress.FoundingGoals.RivalStep nextStep(MinecraftServer server, Tribe t) {
+        Optional<RivalTribe> next = nextRival(server, t);
+        if (next.isEmpty()) return null;
+        RivalTribe r = next.get();
+        Optional<RivalTribe.Route> route = r.leading();
+        String ask = route.orElse(null) == RivalTribe.Route.TRADE
+                ? r.askToday(WorldClock.day(server)).name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') : "";
+        HutKind helps = route.map(x -> switch (x) {
+            case TRADE -> t.larders() == 0 ? HutKind.LARDER : null;
+            case RAID -> TribeRoles.work(server, t).built(HutKind.WATCH_POST) == 0 ? HutKind.WATCH_POST : null;
+            case TRIALS -> TribeRoles.work(server, t).built(HutKind.DRUM_CIRCLE) == 0 ? HutKind.DRUM_CIRCLE : null;
+        }).orElse(null);
+        // A hut already staked for this is on its own line ("Your builder is raising the Larder").
+        HutKind hut = helps != null && TribeHuts.progress(server, t.id()).map(h -> h.hut().equals(helps.id())).orElse(false) ? null : helps;
+        return new dev.primordia.core.progress.FoundingGoals.RivalStep("the " + r.name(), "the " + r.name() + ", " + distanceWords(t, r),
+                route.map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""),
+                route.map(r::progress).orElse(0), route.map(RivalTribe::target).orElse(0), ask,
+                hut == null ? "" : hut.title(), hut == null ? "" : hut.effect());
     }
 
     static String distanceWords(Tribe t, RivalTribe r) {

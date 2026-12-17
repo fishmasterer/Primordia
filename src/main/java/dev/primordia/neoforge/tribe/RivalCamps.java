@@ -94,6 +94,23 @@ public final class RivalCamps {
         return t.hasUUID(TAG_RIVAL) ? Optional.of(t.getUUID(TAG_RIVAL)) : Optional.empty();
     }
 
+    /**
+     * A member of a rival tribe not yet won: it answers to its own chief and Totem, so food and displays can't win it
+     * over one by one (playtest: befriending the rival chief took it without winning its tribe). Winning the tribe is
+     * the only way in.
+     */
+    public static boolean unwonMember(Entity e) {
+        Optional<UUID> id = rivalOf(e);
+        if (id.isEmpty() || e.getServer() == null) return false;
+        return RivalSavedData.get(e.getServer()).get(id.get()).map(r -> !r.won()).orElse(false);
+    }
+
+    /** Tells a player why a rival member won't be befriended, and how its tribe is won instead. */
+    public static void refuseBefriend(net.minecraft.server.level.ServerPlayer p, Entity e) {
+        String tribe = rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> r.name()).orElse("rival tribe");
+        p.displayClientMessage(Notify.text("tribe.rival_camps.member_answers_to_chief", tribe), true);
+    }
+
     public static boolean isChief(Entity e) {
         return e.getPersistentData().getBoolean(TAG_CHIEF);
     }
