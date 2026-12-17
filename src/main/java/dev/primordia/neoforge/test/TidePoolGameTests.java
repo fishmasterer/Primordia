@@ -549,13 +549,13 @@ public final class TidePoolGameTests {
         Evolution.set(p, Evolution.get(p).withDna(dev.primordia.core.tidepool.TidePoolRules.MATE_CALL_DNA + 40));
         helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.call(p), "Enough DNA calls a mate");
         helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.call(p), "One mate at a time");
+        // This player's own mate: the other Tide Pool tests run alongside, and their mates can be within 16 blocks.
         var mate = p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.tidepool.MicroSwimmer.class, p.getBoundingBox().inflate(16),
-                dev.primordia.neoforge.tidepool.MicroSwimmer::isMate).stream().findFirst();
+                m -> m.isMateOf(p)).stream().findFirst();
         helper.assertTrue(mate.isPresent(), "The mate appears nearby");
         helper.assertFalse(mate.get().hurt(p.damageSources().playerAttack(p), 100), "The mate can't be hurt");
         helper.runAfterDelay(15, () -> {
-            // Swim to the mate now: it keeps swimming during the wait, and a mock player isn't ticked, so a player
-            // moved there 15 ticks earlier could be left more than a meeting's reach behind.
+            // Swim to the mate now: it bobs and drifts during the wait, and a mock player isn't ticked.
             p.teleportTo(mate.get().getX(), mate.get().getY(), mate.get().getZ());
             dev.primordia.neoforge.tidepool.Mates.checkMeet(p); // mock players aren't ticked
             helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.met(p), "Swimming to the mate meets it");
