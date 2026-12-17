@@ -111,7 +111,12 @@ public class AtlasScreen extends Screen {
                 ring(g, x, y, r, 0xA0000000 | (c.colour() & 0xFFFFFF));
                 if (Math.hypot(mouseX - x, mouseY - y) <= r) hover = i;
             } else {
-                if (!c.held().isEmpty()) g.fill(x - 5, y - 5, x + 6, y + 6, GOLD);
+                if (!c.held().isEmpty()) {
+                    // Held cities wear their path's colour (docs/glossary.md); joined and chartered ones stay gold.
+                    var path = dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(dev.primordia.core.lineage.Path::of)
+                            .orElse(dev.primordia.core.lineage.Path.NONE);
+                    g.fill(x - 5, y - 5, x + 6, y + 6, path.hasIcon() ? path.colour : GOLD);
+                }
                 sizeMark(g, x, y, c.size(), colour);
                 if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) hover = i;
             }
@@ -130,7 +135,7 @@ public class AtlasScreen extends Screen {
             var c = atlas.cities().get(hover);
             List<String> tip = new ArrayList<>();
             tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
-            if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + "/" + c.loyaltyCap() + (c.held().isEmpty() ? "" : ", " + c.held()));
+            if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + "/" + c.loyaltyCap() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
             tip.add("Click for its card");
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         }

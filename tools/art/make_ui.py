@@ -167,6 +167,11 @@ ICONS9 = {
     "complexity": ("9FB3B0", ["hhhhh", ".....", "ccccc", ".....", "sssss"]),
     "parts": ("E9C46A", [".hh.", "hccc", "cccs", ".ss."]),
     "level": ("E9C46A", ["...h...", "..hcc..", "hhcccss", ".ccccs.", ".cs.cs.", "s.....s"]),
+    # The three paths (docs/glossary.md): one colour and icon per path in every stage, after Spore's green, blue and
+    # red cards. Colours match core/lineage/Path.java.
+    "path_peaceful": ("5FB04A", ["....hhh", "..hhcch", ".hccccs", ".cccss.", "cccs...", "cs.....", "s......"]),
+    "path_middle": ("4A8FD0", [".h.h.h.", ".c.c.c.", ".ccccc.", "hcccccs", ".ccccs.", "..sss.."]),
+    "path_aggressive": ("C8463C", ["hhhhhhh", ".ccccs.", ".cccs..", "..ccs..", "..cs...", "...s..."]),
 }
 
 ICONS16 = {

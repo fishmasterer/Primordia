@@ -17,7 +17,7 @@ import java.util.UUID;
 public enum TribeCard {
     AGGRESSIVE(Route.RAID, "Aggressive", "War Drums", "Members near the Totem gain Strength and Speed for a minute."),
     INDUSTRIOUS(Route.TRADE, "Industrious", "Harvest Feast", "Adds " + TribeCard.FEAST_FOOD + " food to the Totem."),
-    FRIENDLY(Route.TRIALS, "Friendly", "Calming Song", "Members heal, and hostile mobs near the Totem lose interest.");
+    FRIENDLY(Route.TRIALS, "Welcoming", "Calming Song", "Members heal, and hostile mobs near the Totem lose interest.");
 
     /** Food the Industrious ability adds. */
     public static final int FEAST_FOOD = 60;

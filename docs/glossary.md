@@ -1,0 +1,151 @@
+# Primordia glossary and style
+
+Read this before writing anything a player sees: lang values, item names, screen text, chat lines, journal pages.
+Every thread works from it, so the mod uses one word for one thing in every stage. If a new thing needs a name, add
+it here in the same PR.
+
+The **Banned words** table at the end is read by the core tests (`CoreTests.langUsesTheGlossary`): a value in
+`en_us.json` that uses a banned word fails the build.
+
+Source: the cohesion design, https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT.
+
+## Stages
+
+| Saved id (never rename) | Display name | Starts |
+| --- | --- | --- |
+| `tide_pool` | Tide Pool | By choice at a Nest with water nearby. Optional. |
+| `creature` | Creature | On crawling ashore, or on hatching at a Nest. |
+| `tribe` | Tribe | When the player places a Totem after finishing Creature. |
+| `civilization` | Civilization | When the chief places a Town Hall after finishing Tribe. |
+| `voyage` | Voyage | Not playable yet. Civilization ends at the Star Core, with a line saying the story continues later. |
+
+Write a stage name with a capital letter when it means the stage ("the Tribe stage"), and in lower case when it
+means the thing ("your tribe").
+
+## The three paths
+
+Every stage has a peaceful, a middle and an aggressive way through. Each stage keeps its own names for flavour, but
+a path always has the same colour and icon, after Spore's green, blue and red cards.
+
+| Path | Colour | Icon | Tide Pool mark | Creature play style | Tribe mark | Town style | Civilization route | A city you won |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Peaceful | Green `#5FB04A` | `path_peaceful` (leaf) | Grazer | Kindred | Welcoming | Hearthbound | Influence | Befriended |
+| Middle | Blue `#4A8FD0` | `path_middle` (hand) | Forager | Adaptive | Industrious | Mercantile | Trade | Partner |
+| Aggressive | Red `#C8463C` | `path_aggressive` (fang) | Stalker | Hunter | Aggressive | Martial | Force | Occupied |
+
+Landborn (the mark for skipping the Tide Pool) sits outside the three and is drawn grey, as are cities that joined
+or were founded by charter. A display name appears in one column only: "Kindred" is the play style and nothing
+else, and "Friendly" is a standing band and nothing else (`CoreTests.pathsAreOneColourEach` checks this).
+
+The colours and icons live in one place in code (`core/lineage/Path.java`, step 3 of the cohesion design); draw them from there, never from a new constant. Saved ids
+(`FRIENDLY`, `KINDRED` and the rest) never change. Only display names do.
+
+## Relationship meters
+
+| Meter | Between | Scale | Words |
+| --- | --- | --- | --- |
+| Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
+| Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
+| Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war |
+| Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
+| Loyalty | A city you won | Its own scale | "loyalty" |
+| Renown | Your town and everyone | Its own scale | "renown" |
+
+Standing and relation use one bar and the same five band names everywhere. "Allied" is a band; the declared
+state with a rival is an "alliance". "Friendly" is a band and nothing else.
+
+## Things
+
+| Word | Means | Not |
+| --- | --- | --- |
+| DNA | The one currency in every stage | points, genes, XP |
+| Body | Your creature's design | form, model |
+| Part | One piece of a body, from `data/primordia/parts` | limb (unless it is one), organ |
+| Evolve, the editor | Changing your body at a Nest | customise |
+| Nest | The block you hatch and evolve at, and respawn by | den, home |
+| Spawnling | You in the Tide Pool | larva, fry |
+| Pack | Wild creatures you befriended that follow you (Creature stage) | followers, pets, minions |
+| Companion | One creature in your pack | pet |
+| Herd | Befriended creatures kept at a Nest beyond your pack slots | |
+| Kin | Creatures of your own species, hatched at the Totem | tribesmen, villagers |
+| Member | A creature counted in a tribe (yours or a rival's) | |
+| Citizen | A creature living in your town | villager, townsfolk |
+| Guard | A citizen on guard duty, ordered with the whistle | soldier |
+| Team | Players joined with a Kinship Charm | party, clan, guild |
+| Totem | Your tribe's centre block | |
+| Town Hall, the Hall | Your town's centre block | |
+| Village, town, city | The three sizes of a town | settlement |
+| Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
+| Lineage mark | The one mark each stage leaves, with one small effect in the next | perk, trait card |
+| Play style | Kindred, Adaptive or Hunter, from how you played Creature | |
+| Daily Instincts | The day's small goals | quests, dailies |
+| Journal | The one book, opened with J | Creature Journal, guide book |
+| Atlas | The item that maps rival cities | |
+
+## Messages
+
+Every message goes through one helper (`Notify`, from step 4 of the cohesion design) and takes a lang key, never a
+sentence. Pick the channel by the kind of news:
+
+| Channel | For | Examples |
+| --- | --- | --- |
+| Action bar | What just happened to you | A hit landed, an order was taken, a cooldown |
+| Toast | Something you earned or unlocked | A DNA first, a part, a level, a milestone |
+| Title | Stage changes only | "Tribe" |
+| Chat | Other players, and anything you may want to scroll back to | A raid warning, a trade offer |
+
+Style: one short sentence, present tense, second person, no exclamation marks except for danger. Numbers as digits.
+Name keys with `[key:<id>]` so the player's own binding shows.
+
+## Keys
+
+| Key | Id | Does |
+| --- | --- | --- |
+| Z X C | `ability1` to `ability3` | Abilities; displays in social stance |
+| G | `display4` | Fourth display (Glow) |
+| V | `stance` | Switch stance |
+| Y | `heavy` | Heavy move |
+| R | `style_ability` | Play-style ability |
+| J | `journal` | The journal |
+| B | `status` | Status screen (folds into the journal's You page in step 6) |
+| K | `team` | Team screen (folds into the journal's Pack page in step 6) |
+| H | `orders` | Order wheel |
+
+Key ids are saved in players' options files: rename labels, never ids.
+
+## Pacing targets
+
+| Stage | Target |
+| --- | --- |
+| Tide Pool | 30 to 60 minutes |
+| Creature | About 8 hours to level 5 |
+| Tribe | About 3 hours from the Totem to the Town Hall |
+| Civilization | About 6 hours from the Town Hall to the Star Core |
+
+Tribe and Civilization targets are starting values, not playtested. Measure the first full playthrough against
+them before tuning.
+
+## Banned words
+
+A lang value may not contain these words (whole words, any case). Use the word on the right.
+
+| Banned | Use instead |
+| --- | --- |
+| follower | companion |
+| followers | pack |
+| pet | companion |
+| pets | pack |
+| tamed | befriended |
+| minion | companion |
+| minions | pack |
+| villager | citizen |
+| villagers | citizens |
+| townsfolk | citizens |
+| tribesman | kin |
+| tribesmen | kin |
+| clan | team or tribe |
+| settlement | village, town or city |
+| reputation | standing |
+| creature journal | journal |
+| evo points | DNA |
+| perk | lineage mark |

@@ -269,6 +269,7 @@ public final class Primordia {
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
+        dev.primordia.neoforge.wild.spawn.WildSpawning.register();
         dev.primordia.neoforge.ownership.Ownership.register();
         dev.primordia.neoforge.tribe.Tribes.register();
         dev.primordia.neoforge.tribe.Rivals.register();

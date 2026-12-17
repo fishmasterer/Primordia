@@ -191,7 +191,10 @@ public class StatusScreen extends Screen {
         String styleText = style != StageGoals.Style.NONE ? Tidepool.tr("status.style", style.displayName)
                 : Tidepool.tr("status.leaning", StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()).displayName);
         int sw = font.width(styleText);
-        Tidepool.right(g, font, styleText, x + w - 12, fy, T.head(), false);
+        var path = dev.primordia.core.lineage.Path.of(style != StageGoals.Style.NONE ? style
+                : StageGoals.style(ClientState.socialActs(), ClientState.predatorActs()));
+        Tidepool.right(g, font, styleText, x + w - 12, fy, path == dev.primordia.core.lineage.Path.NONE ? T.head() : path.colour, false);
+        if (path.hasIcon()) Tidepool.icon(g, path.icon, x + w - 12 - sw - 11, fy - 1);
         if (mouseX >= x + w - 12 - sw && mouseX < x + w - 12 && mouseY >= fy - 2 && mouseY < fy + 10) {
             tip = style != StageGoals.Style.NONE
                     ? List.of(Tidepool.tr("status.style", style.displayName), style.ability + ": " + style.effect)

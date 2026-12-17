@@ -44,7 +44,7 @@ public abstract class CityEvent extends Event {
         }
     }
 
-    /** The city joined the town, as {@code kind} (Partner, Kindred, Occupied, Joined). */
+    /** The city joined the town, as {@code kind} (Partner, Befriended, Occupied, Joined). */
     public static final class Joined extends CityEvent {
         public final String kind;
 
