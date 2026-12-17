@@ -1,0 +1,76 @@
+{
+  "biomes": [
+    "minecraft:warped_forest"
+  ],
+  "density": 0.5,
+  "ground": [
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:gravel"
+  ],
+  "niches": [
+    {
+      "id": "striders",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        2,
+        3
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "strider",
+          "runner"
+        ]
+      }
+    },
+    {
+      "id": "warped_critters",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "rhythm": "restless"
+    },
+    {
+      "id": "stalker",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "restless",
+      "body": {
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "longneck",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "longneck"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "biomes": [
+    "#minecraft:is_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "pale_crawlers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "sky": false,
+        "max_y": 50,
+        "max_light": 7,
+        "on": [
+          "#minecraft:base_stone_overworld",
+          "minecraft:moss_block",
+          "#minecraft:dirt"
+        ]
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "crawler",
+          "skitter"
+        ]
+      }
+    }
+  ]
+}

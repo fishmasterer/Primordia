@@ -1,0 +1,120 @@
+{
+  "biomes": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "niches": [
+    {
+      "id": "crawlers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "crawler",
+          "skitter"
+        ]
+      }
+    },
+    {
+      "id": "waders",
+      "context": "land",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true,
+        "near_fluid": "water"
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck",
+          "hopper"
+        ]
+      }
+    },
+    {
+      "id": "night_hunters",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "plans": [
+          "stalker",
+          "runner",
+          "crawler"
+        ],
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "bog_grazers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "grazer",
+          "longneck",
+          "tank",
+          "strider",
+          "brute"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    }
+  ]
+}

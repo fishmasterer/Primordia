@@ -1175,6 +1175,11 @@ public class JournalScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.species.home", e.biome()), iw), ix, iy, T.muted(), false);
             iy += 11;
         }
+        String habit = habitText(e.habit());
+        if (!habit.isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, habit, iw), ix, iy, T.muted(), false);
+            iy += 11;
+        }
         g.drawString(font, bond, ix, iy, bondColour, false);
         Tidepool.right(g, font, (s.reputation() > 0 ? "+" : "") + s.reputation(), x + w, iy, bondColour, false);
         iy += 10;
@@ -2545,5 +2550,20 @@ public class JournalScreen extends Screen {
         String key = "part." + id.replace(':', '.');
         if (net.minecraft.client.resources.language.I18n.exists(key)) return net.minecraft.client.resources.language.I18n.get(key);
         return dev.primordia.neoforge.progress.Progression.prettyPart(id);
+    }
+
+    /** "Uncommon · dusk and night · herds of 2 to 3", from a catalogue entry's packed habit; empty if none. */
+    static String habitText(String packed) {
+        var h = JournalPages.parseHabit(packed);
+        if (h.isEmpty()) return "";
+        Object[] p = h.get();
+        @SuppressWarnings("unchecked") java.util.List<String> times = (java.util.List<String>) p[1];
+        String when = times.isEmpty() ? Tidepool.tr("journal.species.time.any") : String.join(", ",
+                times.stream().sorted(java.util.Comparator.comparingInt(t -> java.util.List.of("dawn", "day", "dusk", "night").indexOf(t)))
+                        .map(t -> Tidepool.tr("journal.species.time." + t)).toList());
+        int min = (Integer) p[2], max = (Integer) p[3];
+        String herd = max <= 1 ? Tidepool.tr("journal.species.herd.alone")
+                : min == max ? Tidepool.tr("journal.species.herd.exact", min) : Tidepool.tr("journal.species.herd.range", min, max);
+        return Tidepool.tr("journal.species.rarity." + p[0]) + "  ·  " + when + "  ·  " + herd;
     }
 }

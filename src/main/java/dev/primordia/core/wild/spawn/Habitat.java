@@ -10,11 +10,31 @@ import java.util.List;
  * @param merge    add these niches to whatever habitat the biome already has, instead of replacing it
  * @param fallback a dimension-wide default: used only when no other non-merge habitat matches
  * @param niches   the slots creatures fill here
+ * @param ground   block ids or tags a land niche here spawns on when it sets no {@code where.on} of its own
+ * @param closed   merge files add nothing to these biomes (the mushroom island, the deep dark)
  */
-public record Habitat(List<String> biomes, double density, boolean merge, boolean fallback, List<Niche> niches) {
+public record Habitat(List<String> biomes, double density, boolean merge, boolean fallback, List<Niche> niches,
+                      List<String> ground, boolean closed) {
     public Habitat {
         biomes = List.copyOf(biomes);
         niches = List.copyOf(niches);
+        ground = List.copyOf(ground);
+    }
+
+    public Habitat(List<String> biomes, double density, boolean merge, boolean fallback, List<Niche> niches) {
+        this(biomes, density, merge, fallback, niches, List.of(), false);
+    }
+
+    public Habitat(List<String> biomes, double density, boolean merge, boolean fallback, List<Niche> niches, List<String> ground) {
+        this(biomes, density, merge, fallback, niches, ground, false);
+    }
+
+    /** The niches with this habitat's ground filled in where a land niche sets none. */
+    public List<Niche> groundedNiches() {
+        if (ground.isEmpty()) return niches;
+        List<Niche> out = new java.util.ArrayList<>(niches.size());
+        for (Niche n : niches) out.add(n.context() == Niche.Context.LAND && n.where().on().isEmpty() ? n.withGround(ground) : n);
+        return out;
     }
 
     /** How well this habitat matches a biome: 2 by id, 1 by tag, 0 not at all. */

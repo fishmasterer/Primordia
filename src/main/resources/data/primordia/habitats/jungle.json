@@ -1,0 +1,116 @@
+{
+  "biomes": [
+    "#minecraft:is_jungle"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "niches": [
+    {
+      "id": "skitter_swarm",
+      "context": "land",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        5,
+        8
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "skitter",
+          "critter"
+        ]
+      }
+    },
+    {
+      "id": "grazers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "grazer",
+          "longneck",
+          "tank",
+          "strider",
+          "brute"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "ambush_stalker",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        2
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "stalker",
+          "crawler"
+        ],
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "canopy_browser",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "longneck",
+          "hopper"
+        ]
+      }
+    }
+  ]
+}

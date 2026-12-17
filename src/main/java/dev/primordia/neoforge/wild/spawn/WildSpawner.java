@@ -129,8 +129,15 @@ public final class WildSpawner {
     public static List<CreatureEntity> spawnHerd(ServerLevel level, SpawnRules.Pick pick, BlockPos at, long seed) {
         Random random = new Random(seed);
         Niche niche = pick.niche();
-        int slot = niche.slot() >= 0 ? niche.slot() : Math.floorMod(niche.id().hashCode(), 4);
-        SpawnGroupData herd = CreatureEntity.herd(seed, slot, niche.context() == Niche.Context.LAND, at);
+        SpawnGroupData herd;
+        if (niche.slot() >= 0) {
+            herd = CreatureEntity.herd(seed, niche.slot(), niche.context() == Niche.Context.LAND, at);
+        } else { // a niche with a species of its own
+            var biome = level.getBiome(at);
+            var design = dev.primordia.neoforge.progress.WildSpawns.designForNiche(level, SpawnProbe.biomeId(biome), biome, niche);
+            dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).ensureWild(design, design.name());
+            herd = CreatureEntity.herd(seed, design);
+        }
         long herdId = seed == 0 ? 1 : seed;
         List<CreatureEntity> out = new ArrayList<>();
         for (int i = 0; i < pick.herd(); i++) {
