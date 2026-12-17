@@ -91,14 +91,15 @@ public final class TownGameTests {
         TownSavedData.get(server).remove(t.id());
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         // Test towns' rings go too, so no test city is ever laid over the test grid.
-        for (UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
+        // Charter cities too, and both before the town: forgetting the town drops its lists.
+        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
+        List<UUID> cities = new java.util.ArrayList<>(rivals.atlas(t.id()));
+        cities.addAll(rivals.charters(t.id()));
+        for (UUID city : cities) { signals.remove(city); dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city); }
         rivals.forgetTown(t.id());
         dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
-        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
         signals.remove(t.id());
-        for (UUID city : rivals.atlas(t.id())) signals.remove(city);
-        for (UUID city : rivals.charters(t.id())) { signals.remove(city); dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city); }
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
