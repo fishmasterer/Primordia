@@ -59,6 +59,7 @@ public final class NetherLife {
     private NetherLife() {}
 
     private static final ResourceLocation SOUL_SAND_SPEED = ResourceLocation.fromNamespaceAndPath("primordia", "hollow_bones_soul_sand");
+    private static final ResourceLocation SLAG_KNOCKBACK = ResourceLocation.fromNamespaceAndPath("primordia", "slag_plates");
 
     public static void register(IEventBus modBus) {
         modBus.addListener(NetherLife::netherPlantsAreFood);
@@ -66,6 +67,7 @@ public final class NetherLife {
         NeoForge.EVENT_BUS.addListener(NetherLife::fall);
         NeoForge.EVENT_BUS.addListener(NetherLife::serverTick);
         NeoForge.EVENT_BUS.addListener(NetherLife::lavaWalk);
+        NeoForge.EVENT_BUS.addListener(NetherLife::thermals);
         NeoForge.EVENT_BUS.addListener(NetherLife::leaving);
         NeoForge.EVENT_BUS.addListener(NetherLife::arrived);
     }
@@ -120,6 +122,12 @@ public final class NetherLife {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % 2 != 0) return;
         Set<String> a = Forms.abilities(p);
         if (a.contains(Abilities.HEATPROOF) && p.isOnFire() && !p.isInLava() && !touchingFire(p)) p.clearFire();
+        var kb = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
+        if (kb != null) {
+            if (a.contains(Abilities.SLAG)) kb.addOrUpdateTransientModifier(new AttributeModifier(SLAG_KNOCKBACK,
+                    NetherRules.SLAG_KNOCKBACK_RESISTANCE, AttributeModifier.Operation.ADD_VALUE));
+            else kb.removeModifier(SLAG_KNOCKBACK);
+        }
         var speed = p.getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         boolean onSoulSand = a.contains(Abilities.HOLLOW_BONES) && p.onGround()
@@ -150,6 +158,26 @@ public final class NetherLife {
         p.setDeltaMovement(v.x, Math.max(v.y, 0), v.z);
         p.setOnGround(true);
         p.resetFallDistance();
+    }
+
+    /**
+     * Thermal Sails: a glide over lava, fire or a campfire (within {@link NetherRules#THERMAL_REACH} blocks below)
+     * rises on the heat. Works over Overworld lava and campfires too. Runs on the player's client, like gliding.
+     */
+    private static void thermals(PlayerTickEvent.Pre e) {
+        Player p = e.getEntity();
+        if (!p.isControlledByLocalInstance() || !dev.primordia.neoforge.form.Movement.isGliding(p) || !Forms.has(p, Abilities.THERMAL)) return;
+        BlockPos.MutableBlockPos m = p.blockPosition().mutable();
+        for (int i = 0; i < NetherRules.THERMAL_REACH; i++) {
+            m.move(0, -1, 0);
+            var s = p.level().getBlockState(m);
+            if (s.getFluidState().is(FluidTags.LAVA) || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES) || s.is(Blocks.MAGMA_BLOCK)) {
+                Vec3 v = p.getDeltaMovement();
+                p.setDeltaMovement(v.x, Math.max(v.y, NetherRules.THERMAL_LIFT), v.z);
+                return;
+            }
+            if (!s.isAir() && !s.canBeReplaced()) return; // the heat is blocked
+        }
     }
 
     /** The top of the lava at {@code pos}, or NaN if there's no lava there or air isn't above it. */

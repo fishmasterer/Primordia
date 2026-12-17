@@ -1270,7 +1270,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 3,700 DNA (" + total + ")", total >= 3400 && total <= 3800); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 3,950 DNA (" + total + ")", total >= 3650 && total <= 4100); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1565,6 +1565,11 @@ public final class CoreTests {
         check("Blink stops short of a wall and never passes it",
                 dev.primordia.core.wild.NetherRules.blinkDistance(20) == dev.primordia.core.wild.NetherRules.BLINK_RANGE
                         && dev.primordia.core.wild.NetherRules.blinkDistance(3) == 2.5 && dev.primordia.core.wild.NetherRules.blinkDistance(1.2) == 0);
+        int r = dev.primordia.core.wild.NetherRules.LAIR_RADIUS;
+        int mid = dev.primordia.core.wild.NetherRules.ribHeight(0, 0, r), end = dev.primordia.core.wild.NetherRules.ribHeight(r - 1, 0, r);
+        check("the Nether lair's ribs arch highest in the middle and fit its headroom (" + mid + ", " + end + ")",
+                mid > end && mid < dev.primordia.core.wild.NetherRules.LAIR_HEADROOM && dev.primordia.core.wild.NetherRules.ribHeight(0, r, r) == -1
+                        && dev.primordia.core.wild.NetherRules.ribHeight(0, r - 1, r) == 0);
         check("Nether plants are a small meal, a full one that pays DNA with a Fungal Maw",
                 dev.primordia.core.wild.NetherRules.extraNutrition(false) == 0 && !dev.primordia.core.wild.NetherRules.paysDna(false)
                         && dev.primordia.core.wild.NetherRules.PLANT_NUTRITION + dev.primordia.core.wild.NetherRules.extraNutrition(true) == dev.primordia.core.wild.NetherRules.MAW_NUTRITION
@@ -2386,7 +2391,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND,
                 dev.primordia.core.companion.Abilities.HEATPROOF, dev.primordia.core.companion.Abilities.FUNGIVORE,
                 dev.primordia.core.companion.Abilities.BLINK, dev.primordia.core.companion.Abilities.HOLLOW_BONES,
-                dev.primordia.core.companion.Abilities.LAVA_WALK);
+                dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
+                dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

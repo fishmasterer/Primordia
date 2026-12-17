@@ -1,0 +1,23 @@
+{
+ "model": "primordia:parts/slag_plates",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 12,
+ "cost": 80,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "defence": 4,
+  "health": 2,
+  "speed": -0.03
+ },
+ "abilities": [
+  "primordia:slag"
+ ],
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/bastion_other",
+  "chance": 0.35
+ },
+ "guard": "front"
+}

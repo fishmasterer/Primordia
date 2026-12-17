@@ -103,6 +103,11 @@ public final class JournalScenes {
                     step("Dig fossils for the lair map.", "From level 3. The Goal Scent helps too.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("minecraft:map", Spot.ABOVE_MID)),
                     step("Fight it, or calm it.", "Calming needs an Ally from its biome.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("300 DNA and two parts.", "Then the Tribe stage opens.", you(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)))),
+            new Scene("nether", List.of(
+                    step("Take a portal to the Nether.", "Optional. Your pack comes too.", you(Spot.LEFT), item("minecraft:obsidian", Spot.MID), wild(Spot.RIGHT)),
+                    step("Dig Nether Fossils.", "Heat-adapted parts, found nowhere else.", you(Spot.LEFT), item("primordia:nether_fossil", Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)),
+                    step("Eat fungus and wart.", "A Fungal Maw makes them full meals.", you(Spot.LEFT), item("minecraft:crimson_fungus", Spot.MID), item("minecraft:nether_wart", Spot.RIGHT)),
+                    step("Face the soul sand apex.", "Its howl slows everything it hits.", you(Spot.LEFT), item("minecraft:bone_block", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("tribe", List.of(
                     step("Gather for a Totem.", "3 stripped logs, 2 bone blocks, 2 feathers.", item("minecraft:stripped_oak_log", Spot.LEFT), item("minecraft:bone_block", Spot.MID), item("minecraft:feather", Spot.RIGHT)),
                     step("Add a Species Card and craft it.", "Paper and an ink sac make the card.", item("primordia:species_card", Spot.LEFT), item("primordia:totem", Spot.RIGHT)),

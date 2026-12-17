@@ -25,6 +25,13 @@ public final class ApexDesigns {
     public static final ResourceLocation BADLANDS = ResourceLocation.fromNamespaceAndPath("primordia", "apex/badlands.json");
     public static final ResourceLocation JUNGLE = ResourceLocation.fromNamespaceAndPath("primordia", "apex/jungle.json");
     public static final ResourceLocation SNOWY = ResourceLocation.fromNamespaceAndPath("primordia", "apex/snowy.json");
+    /** The optional Nether apex, in a soul sand valley (Nether integration step 2). Not one of the {@link Lair}s. */
+    public static final ResourceLocation SOUL_SAND = ResourceLocation.fromNamespaceAndPath("primordia", "apex/soul_sand.json");
+
+    /** The species id of an apex design: every apex of a kind is the same species. */
+    public static UUID idOf(ResourceLocation file) {
+        return UUID.nameUUIDFromBytes(file.toString().getBytes(StandardCharsets.UTF_8));
+    }
 
     /** The biomes with an apex lair, nearest first when a fossil hands out a map. Deep dark and deep ocean come later. */
     public enum Lair {
@@ -68,7 +75,7 @@ public final class ApexDesigns {
         } catch (Exception e) {
             throw new IllegalStateException("Missing or broken apex design " + file, e);
         }
-        UUID id = UUID.nameUUIDFromBytes(file.toString().getBytes(StandardCharsets.UTF_8));
+        UUID id = idOf(file);
         JsonObject p = json.getAsJsonObject("paint");
         Paint paint = new Paint(Integer.parseInt(p.get("base").getAsString(), 16), Integer.parseInt(p.get("accent").getAsString(), 16),
                 Integer.parseInt(p.get("detail").getAsString(), 16), p.get("pattern").getAsString());
