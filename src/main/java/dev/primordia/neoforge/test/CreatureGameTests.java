@@ -1767,7 +1767,7 @@ public final class CreatureGameTests {
         stays.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
         stays.tame(p);
         stays.setOrder(dev.primordia.core.companion.Order.STAY);
-        double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 16;
+        double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 4;
         far.teleportTo(p.getX() + away, p.getY(), p.getZ());
         stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
         int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
@@ -1856,21 +1856,25 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
     public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
         clearArena(helper);
-        // A 3 by 3 ledge with the hunter in the middle: on a 1-block pillar its melee goal could step it off before its
-        // every-5-ticks tactics check saw the drop.
-        for (int x = 2; x <= 4; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 4; y++)
+        // A 3 by 3, three-high ledge in one corner (a take-off needs a 3-block drop ahead) with the hunter on its
+        // inner corner, right at the edge, so the ledge's own top doesn't hide the prey. The prey stands in the far
+        // corner, inside the arena: out at z=12 the sight line crossed the test's barrier wall, so the hunter never
+        // saw it. The test's barrier roof also hid the drop while take-off read the heightmap. AI stays off so the
+        // melee goal can't walk it off the ledge first; tactics still run in the ability tick.
+        for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 3; y++)
             helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
         CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
-        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 1.5)));
-        c.setNoAi(false);
-        var prey = dummyAt(helper, 12);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 4, 2.5)));
+        c.setOnGround(true); // with AI off it never moves, so nothing else would mark it standing on the ledge
+        var prey = pigAt(helper, 6.5, 6.5);
         c.setTarget(prey);
         boolean[] glided = new boolean[1];
         helper.onEachTick(() -> {
             if (c.isGliding()) glided[0] = true;
             if (c.getTarget() == null) c.setTarget(prey); // a target goal stopping can clear it; this test is about the glide
         });
-        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off"));
+        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off (sees " + c.getSensing().hasLineOfSight(prey)
+                + ", d " + String.format("%.1f", c.distanceTo(prey)) + ", drop " + String.format("%.1f", c.getY() - prey.getY()) + ")"));
     }
 
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
