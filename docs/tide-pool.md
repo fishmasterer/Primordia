@@ -63,7 +63,9 @@ drops one bit per food plant found, up to 3, looking as far as 6 blocks below yo
 In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
 
 **Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
-whatever bites you (1.5 damage per pair, at most 4) and the biter leaves Spawnlings alone for 10 seconds, like
+whatever bites you from the side they sit on (1.5 damage per facing set, at most 4): spikes by the tail guard your
+back against a chaser, by the head your front, on top above and level, on a side that side (both when mirrored), so
+where you put them in the Swim Editor matters, as in Spore's cell editor and the biter leaves Spawnlings alone for 10 seconds, like
 Spore's defensive cell parts. A snout barb adds 0.75 to your bite (at most 1.5), and a jet fin adds 12% swim speed
 (at most 24%): the attack and speed parts, so builds differ. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
 and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless

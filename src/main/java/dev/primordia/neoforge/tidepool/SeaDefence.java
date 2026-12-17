@@ -62,13 +62,24 @@ public final class SeaDefence {
                     .withStyle(net.minecraft.ChatFormatting.GOLD), true);
             p.serverLevel().playSound(null, gulper.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.HOSTILE, 0.8f, 0.6f);
         }
-        float thorns = SwimDefence.thorns(body.get());
+        float thorns = guarding(p, body.get(), biter);
         if (thorns <= 0) return;
         // No attacker on the source: the Spawnling bite rule would otherwise turn it into an ordinary bite.
         biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);
         if (biter instanceof MicroSwimmer m) m.wary();
         else if (biter instanceof Mob mob) mob.setTarget(null);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.PLAYERS, 0.4f, 1.8f);
+    }
+
+    /** Thorns from the spikes on the side the biter came from ({@link SwimDefence#thornsToward}). */
+    static float guarding(ServerPlayer p, dev.primordia.core.genome.Genome body, LivingEntity biter) {
+        var fwd = p.getLookAngle();
+        var right = fwd.cross(new net.minecraft.world.phys.Vec3(0, 1, 0));
+        if (right.lengthSqr() < 1e-6) right = net.minecraft.world.phys.Vec3.directionFromRotation(0, p.getYRot() + 90);
+        right = right.normalize();
+        var up = right.cross(fwd).normalize();
+        var to = biter.position().add(0, biter.getBbHeight() / 2, 0).subtract(p.position().add(0, p.getBbHeight() / 2, 0));
+        return SwimDefence.thornsToward(body, to.dot(right), to.dot(up), to.dot(fwd));
     }
 
     /** Quills poison hunters that stay close: called each second for each Spawnling. */
