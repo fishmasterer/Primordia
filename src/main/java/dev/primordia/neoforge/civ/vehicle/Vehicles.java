@@ -415,9 +415,52 @@ public final class Vehicles {
         return out;
     }
 
+    /**
+     * The bone whistle on a vehicle: the next crew order. Follow calls your idle guards within range aboard (up to the
+     * seats) and they drive after you; work parks it (a catapult lobs, a ram rolls ahead into the gate); the third
+     * call sends them back to their posts. A vehicle with you aboard can't take a crew order.
+     */
+    public static void whistleCrew(ServerPlayer p, VehicleEntity v) {
+        if (v.getPassengers().stream().anyMatch(e -> e instanceof Player)) {
+            p.displayClientMessage(Component.literal("Get off first: a crew drives only an empty vehicle.").withStyle(ChatFormatting.GOLD), true);
+            return;
+        }
+        var next = v.crewMode().next();
+        if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW) {
+            int boarded = boardGuards(p, v);
+            if (boarded == 0) {
+                p.displayClientMessage(Component.literal("No guard of yours within " + (int) dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE
+                        + " blocks to crew it. Give a creature the Guard job (sneak + whistle on it).").withStyle(ChatFormatting.GOLD), true);
+                return;
+            }
+        }
+        if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE) v.ejectPassengers();
+        v.setCrew(next, next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE ? null : p.getUUID());
+        String note = "";
+        if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), v.driver().getBbHeight()))
+            note = " (too heavy for them to pull: it stays put)";
+        p.displayClientMessage(Component.literal(v.design().name() + ": " + next.describe() + note).withStyle(ChatFormatting.GOLD), true);
+        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 0.8f,
+                0.8f + next.ordinal() * 0.2f);
+    }
+
+    /** Puts your nearest idle guards aboard, up to the free seats. Returns how many are aboard now. */
+    public static int boardGuards(ServerPlayer p, VehicleEntity v) {
+        double r = dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE;
+        List<dev.primordia.neoforge.entity.CreatureEntity> guards = p.serverLevel().getEntitiesOfClass(
+                dev.primordia.neoforge.entity.CreatureEntity.class, v.getBoundingBox().inflate(r),
+                c -> c.isOwnedBy(p) && !c.isDowned() && !c.isPassenger() && c.work.job() == dev.primordia.core.work.Job.GUARD);
+        guards.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(v)));
+        for (var g : guards) {
+            if (v.getPassengers().size() >= v.stats().seats()) break;
+            g.startRiding(v, true);
+        }
+        return v.getPassengers().size();
+    }
+
     /** A crewed ram's report, once a second. Returns whether it was against a gate. */
     public static boolean ram(ServerLevel level, VehicleEntity v) {
-        if (!v.stats().ram() || v.getControllingPassenger() == null) return false;
+        if (!v.stats().ram() || v.getPassengers().isEmpty()) return false;
         AABB box = v.getBoundingBox();
         for (RivalCity c : citiesNear(level, v.getX(), v.getZ(), 4, v.town())) {
             CitySize size = c.size();

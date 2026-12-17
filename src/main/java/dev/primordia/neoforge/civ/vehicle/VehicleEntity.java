@@ -70,6 +70,9 @@ public class VehicleEntity extends LivingEntity {
     /** Server: the rival city whose land it is on, for {@code Arrived}. */
     @Nullable private UUID onCity;
     private int reload;
+    /** Server: what a guard crew is told to do, and who it follows. */
+    private dev.primordia.core.civ.vehicle.CrewOrders.Mode crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE;
+    @Nullable private UUID crewLeader;
     /** Client: ticks since the catapult last threw, for the arm. */
     public int sinceThrow = 100;
     /** Client: ticks since the ram last struck, for the log's swing. */
@@ -209,6 +212,8 @@ public class VehicleEntity extends LivingEntity {
             tag.putString("RefitTo", refitTo.encode());
             tag.putLong("RefitDone", refitDone);
         }
+        tag.putString("Crew", crewMode.id);
+        if (crewLeader != null) tag.putUUID("CrewLeader", crewLeader);
     }
 
     @Override
@@ -225,6 +230,22 @@ public class VehicleEntity extends LivingEntity {
         for (int i = 0; i < items.size(); i++) hold.setItem(i, items.get(i));
         refitTo = tag.contains("RefitTo") ? VehicleDesign.decode(tag.getString("RefitTo")).orElse(null) : null;
         refitDone = tag.getLong("RefitDone");
+        crewMode = dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId(tag.getString("Crew"));
+        crewLeader = tag.hasUUID("CrewLeader") ? tag.getUUID("CrewLeader") : null;
+    }
+
+    public dev.primordia.core.civ.vehicle.CrewOrders.Mode crewMode() {
+        return crewMode;
+    }
+
+    void setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode mode, @Nullable UUID leader) {
+        crewMode = mode;
+        crewLeader = leader;
+    }
+
+    /** Whoever sits in the driver's seat: a player, or a guard under a crew order. */
+    @Nullable LivingEntity driver() {
+        return getFirstPassenger() instanceof LivingEntity d ? d : null;
     }
 
     // ---- riding -----------------------------------------------------------------------------------------------
@@ -241,6 +262,10 @@ public class VehicleEntity extends LivingEntity {
         if (refitting()) {
             sp.displayClientMessage(Component.literal("Being refitted into \"" + refitTo.name() + "\": "
                     + Math.max(1, (refitTicksLeft() + 1199) / 1200) + " min left."), true);
+            return InteractionResult.CONSUME;
+        }
+        if (!player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem) {
+            Vehicles.whistleCrew(sp, this);
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
@@ -345,6 +370,9 @@ public class VehicleEntity extends LivingEntity {
             double perTick = VehicleRules.speedOn(design, ground) / 20.0;
             if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * 0.35;
+        } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
+                && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, d.getBbHeight())) {
+            target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
         }
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
@@ -364,6 +392,24 @@ public class VehicleEntity extends LivingEntity {
         setDeltaMovement(fwd.x * next, vy, fwd.z * next);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+    }
+
+    /** A guard crew's steering this tick: turns the vehicle, and says how hard to drive (0 to 1). */
+    private double crewThrottle() {
+        var order = switch (crewMode) {
+            case FOLLOW -> {
+                Player leader = crewLeader == null ? null : level().getPlayerByUUID(crewLeader);
+                yield leader == null || leader.isSpectator()
+                        ? new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0)
+                        : dev.primordia.core.civ.vehicle.CrewOrders.follow(leader.getX() - getX(), leader.getZ() - getZ(), getYRot());
+            }
+            case WORK -> dev.primordia.core.civ.vehicle.CrewOrders.work(stats.ram(), horizontalCollision, getYRot());
+            case NONE -> new dev.primordia.core.civ.vehicle.CrewOrders.Steer(getYRot(), 0);
+        };
+        setYRot(order.yaw());
+        yBodyRot = order.yaw();
+        yHeadRot = order.yaw();
+        return order.throttle();
     }
 
     /** What it stands or floats on now. */
@@ -402,6 +448,7 @@ public class VehicleEntity extends LivingEntity {
             return;
         }
         if (reload > 0) reload--;
+        if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if ((tickCount + getId()) % 20 == 0) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
