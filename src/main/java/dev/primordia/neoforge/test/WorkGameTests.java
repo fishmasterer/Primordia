@@ -113,6 +113,22 @@ public final class WorkGameTests {
         helper.succeed();
     }
 
+    /**
+     * Tribe huts stay on the Tribe side of the line (design spec section 2): no glass, doors, stairs, slab roofs,
+     * lanterns or torches. The fire is the only light.
+     */
+    @GameTest(template = "floor")
+    public static void tribeHutsHaveNoCityBlocks(GameTestHelper helper) {
+        for (var k : dev.primordia.core.tribe.HutKind.values())
+            for (var st : k.styles())
+                for (var c : Blueprints.get(st.blueprint()).orElseThrow().cells()) {
+                    String id = c.id();
+                    helper.assertFalse(id.contains("glass") || id.contains("door") || id.contains("stairs") || id.contains("_slab")
+                            || id.contains("lantern") || id.contains("torch"), st.blueprint() + " has " + id);
+                }
+        helper.succeed();
+    }
+
     /** Wild tribe camps and op commands place a whole blueprint at once, turned. */
     @GameTest(template = "floor")
     public static void campPlacesAtOnce(GameTestHelper helper) {

@@ -3,7 +3,7 @@
   "palette": {
     "L": "minecraft:spruce_log[axis=y]",
     "F": "minecraft:oak_fence",
-    "S": "minecraft:oak_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     ".": "minecraft:air",
     "D": "primordia:painted_planks",
     "N": "primordia:tribe_pennant",

@@ -2,13 +2,13 @@
   "name": "Mender's Hut",
   "palette": {
     "L": "minecraft:spruce_log[axis=y]",
-    "S": "minecraft:oak_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     ".": "minecraft:air",
     "N": "primordia:tribe_pennant",
     "C": "minecraft:cobblestone",
     "W": "minecraft:white_wool",
-    "T": "minecraft:torch",
-    "K": "minecraft:cobblestone_slab[type=bottom]"
+    "T": "minecraft:campfire[lit=true]",
+    "K": "minecraft:hay_block[axis=y]"
   },
   "layers": [
     [

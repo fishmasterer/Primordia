@@ -3,9 +3,9 @@
   "palette": {
     "L": "minecraft:spruce_log[axis=y]",
     "P": "minecraft:oak_planks",
-    "R": "minecraft:spruce_slab[type=top]",
+    "R": "minecraft:hay_block[axis=y]",
     "H": "minecraft:hay_block[axis=y]",
-    "S": "minecraft:spruce_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     "F": "minecraft:spruce_fence",
     ".": "minecraft:air",
     "D": "primordia:painted_planks",

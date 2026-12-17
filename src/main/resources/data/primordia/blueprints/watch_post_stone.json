@@ -5,9 +5,9 @@
     "D": "primordia:painted_planks",
     "A": "minecraft:ladder[facing=south]",
     "P": "minecraft:oak_planks",
-    "S": "minecraft:oak_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     "F": "minecraft:oak_fence",
-    "T": "minecraft:torch",
+    "T": "minecraft:campfire[lit=true]",
     "N": "primordia:tribe_pennant",
     ".": "minecraft:air"
   },

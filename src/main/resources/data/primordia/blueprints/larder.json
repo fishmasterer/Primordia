@@ -6,7 +6,7 @@
     "C": "minecraft:cobblestone",
     "B": "minecraft:barrel[facing=up]",
     "H": "minecraft:hay_block[axis=y]",
-    "S": "minecraft:oak_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     "F": "minecraft:oak_fence",
     ".": "minecraft:air",
     "D": "primordia:painted_planks",
