@@ -1918,6 +1918,10 @@ public final class CoreTests {
         for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
         check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
         check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
+        int own = 0;
+        for (long seed = 0; seed < 2000; seed++)
+            if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.75, world, java.util.Set.of(bob), lookup).isPresent()) own++;
+        check("a player nearby never meets their own species wild (" + own + " of 2000)", own == 0);
     }
 
     static void companionRules() {
@@ -1932,7 +1936,14 @@ public final class CoreTests {
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
-        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
+        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 12) == 1.0);
+        var CR = dev.primordia.core.companion.CompanionRules.class;
+        check("its favourite food works far better than any other", dev.primordia.core.companion.CompanionRules.befriendChance(true, false, 6, 0)
+                > 2 * dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 6, 0) && CR != null);
+        check("a filling meal counts more than a snack", dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 8, 0)
+                > dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 2, 0));
+        check("one snack rarely wins a creature over", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 0) < 0.06);
+        check("patient feeding still works in the end", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 12) == 1.0);
     }
 
     // ---- playing as your creature ------------------------------------------------------------------------

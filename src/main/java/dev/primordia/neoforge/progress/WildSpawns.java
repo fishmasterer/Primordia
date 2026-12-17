@@ -28,6 +28,9 @@ public final class WildSpawns {
     /** How many wild species live in each biome. */
     public static final int SPECIES_PER_BIOME = 4;
 
+    /** Players this close to a new herd never see their own species in it (beyond the spawner's far range). */
+    public static final int NO_OWN_DESIGNS_RANGE = 128;
+
 
     /**
      * A design for a new wild creature: one of the biome's few species, so creatures of a species look alike and
@@ -62,7 +65,11 @@ public final class WildSpawns {
         double chance = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.WILD_PLAYER_DESIGNS);
         if (chance <= 0) return java.util.Optional.empty();
         SpeciesRegistry registry = SpeciesRegistry.get(server);
-        var design = PlayerDesigns.pick(seed, chance, registry.all(), PartDataLoader.INSTANCE);
+        // Never a nearby player's own species: you meet other players' creatures, not copies of yourself.
+        var nearby = new java.util.HashSet<java.util.UUID>();
+        for (var p : level.players())
+            if (p.blockPosition().distSqr(pos) <= NO_OWN_DESIGNS_RANGE * NO_OWN_DESIGNS_RANGE) nearby.add(p.getUUID());
+        var design = PlayerDesigns.pick(seed, chance, registry.all(), nearby, PartDataLoader.INSTANCE);
         design.ifPresent(g -> registry.ensureWild(g, g.name())); // so the journal and reputation can name the wild line
         return design;
     }
