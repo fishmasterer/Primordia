@@ -123,6 +123,7 @@ public class MicroSwimmer extends CreatureEntity {
             case SHELLMITE -> 0.35;
             case LURKJAW -> 0.4;
             case GULPER -> 0.75;
+            case KELPCOIL -> 0.8;
         };
     }
 
@@ -172,9 +173,12 @@ public class MicroSwimmer extends CreatureEntity {
             return;
         }
         if (tickCount % 20 == 0 && k.grazes()) nibble();
-        // A Spawnling that slips into cover is lost unless this one is right on it.
-        if (tickCount % 20 == 5 && getTarget() instanceof Player tp && !dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(tp), distanceTo(tp)))
+        // A Spawnling that slips into cover is lost unless this one is right on it; a Kelpcoil is the other way round:
+        // it sees into the weeds but lets go of anything that swims out of them.
+        if (tickCount % 20 == 5 && getTarget() instanceof Player tp && !sees(tp))
             setTarget(null);
+        if (k.weedHunter() && getTarget() == null && tickCount % 40 == 0 && home != null && position().distanceTo(Vec3.atCenterOf(home)) > HOME_RANGE)
+            getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
         if (!isInWater()) return;
         if (k.role == MicroSwimmers.Role.DRIFTER) {
             // A bell pulses upward now and then and sinks slowly in between; it stings whatever brushes it.
@@ -195,7 +199,7 @@ public class MicroSwimmer extends CreatureEntity {
             return;
         }
         for (MicroSwimmer m : level().getEntitiesOfClass(MicroSwimmer.class, box, m -> m != this && !m.isMate() && m.kind().role != MicroSwimmers.Role.DRIFTER
-                && m.kind() != Kind.GULPER)) {
+                && m.kind().role != MicroSwimmers.Role.APEX)) {
             m.hurt(damageSources().mobAttack(this), kind().attack);
             return;
         }
@@ -216,7 +220,7 @@ public class MicroSwimmer extends CreatureEntity {
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 3.0f, 1.0, 1.3,
                 e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.seenStep(p))));
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, MicroSwimmer.class, 5.0f, 1.1, 1.4,
-                e -> e instanceof MicroSwimmer m && m.kind() == Kind.GULPER && kind() != Kind.GULPER && kind().role != MicroSwimmers.Role.DRIFTER));
+                e -> e instanceof MicroSwimmer m && m.kind().role == MicroSwimmers.Role.APEX && kind().role != MicroSwimmers.Role.APEX && kind().role != MicroSwimmers.Role.DRIFTER));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true) {
             @Override
             public boolean canUse() {
@@ -236,9 +240,19 @@ public class MicroSwimmer extends CreatureEntity {
         // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
                 e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step(), TidePool.seenStep(p)) && !isWary() && !isChoking()
-                        && dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(p), distanceTo(p))
+                        && sees(p)
                         : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
     }
+
+    /** Whether this one can see a Spawnling: hunters lose it in cover, a Kelpcoil only sees it there. */
+    public boolean sees(Player p) {
+        boolean cover = SeaDefence.inCover(p);
+        return kind().weedHunter() ? cover : dev.primordia.core.tidepool.SwimDefence.seen(cover, distanceTo(p));
+    }
+
+    /** A Kelpcoil's weed bed, where it returns when it has nothing to chase, and how far it strays from it. */
+    private BlockPos home;
+    static final double HOME_RANGE = 6;
 
     /** Ticks this one leaves Spawnlings alone after being pricked or poisoned. */
     private int waryUntil;
@@ -306,6 +320,7 @@ public class MicroSwimmer extends CreatureEntity {
             case HUNTER -> other == Kind.GRAZER;
             case LURKJAW -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE;
             case GULPER -> other != Kind.GULPER && other != Kind.STINGBELL;
+            case KELPCOIL -> other == Kind.GRAZER || other == Kind.HUNTER || other == Kind.SHELLMITE;
             default -> false;
         };
     }
@@ -437,10 +452,12 @@ public class MicroSwimmer extends CreatureEntity {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("kind", kind().name());
+        if (home != null) tag.putLong("home", home.asLong());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
+        if (tag.contains("home")) home = BlockPos.of(tag.getLong("home"));
         entityData.set(KIND, (tag.contains("kind") ? MicroSwimmers.kindNamed(tag.getString("kind")) : tag.getBoolean("hunter") ? Kind.HUNTER : Kind.GRAZER).ordinal());
         super.readAdditionalSaveData(tag);
     }
@@ -461,8 +478,20 @@ public class MicroSwimmer extends CreatureEntity {
         var rng = p.getRandom();
         var jr = new java.util.Random(rng.nextLong());
         Kind kind = MicroSwimmers.roll(step, jr);
-        if (kind == Kind.GULPER && level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(48), m -> m.kind() == Kind.GULPER).size() >= MicroSwimmers.MAX_APEX)
+        final Kind rolled = kind;
+        if (kind.role == MicroSwimmers.Role.APEX && level.getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(48), m -> m.kind() == rolled).size() >= MicroSwimmers.MAX_APEX)
             kind = Kind.GRAZER;
+        if (kind.weedHunter()) {
+            // A Kelpcoil only ever starts in a weed bed; with none around, the water gets a Glimmerfry school instead.
+            BlockPos bed = weedBed(level, p, rng);
+            if (bed == null) kind = Kind.GRAZER;
+            else {
+                MicroSwimmer coil = create(level, Vec3.atCenterOf(bed), kind);
+                coil.home = bed;
+                level.addFreshEntity(coil);
+                return;
+            }
+        }
         Vec3 spot = FeedingSpot.centre(p);
         for (int i = 0; i < 8; i++) {
             BlockPos b;
@@ -493,6 +522,22 @@ public class MicroSwimmer extends CreatureEntity {
             }
             return;
         }
+    }
+
+    /** A kelp or seagrass block in the spawn band around a Spawnling, out of its sight; null if none was found. */
+    static BlockPos weedBed(ServerLevel level, ServerPlayer p, net.minecraft.util.RandomSource rng) {
+        for (int i = 0; i < 24; i++) {
+            double a = rng.nextDouble() * Math.PI * 2;
+            int d = MicroSwimmers.SPAWN_MIN + rng.nextInt(MicroSwimmers.SPAWN_MAX - MicroSwimmers.SPAWN_MIN + 1);
+            BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(7) - 3, p.getZ() + Math.sin(a) * d);
+            if (water(level, b) && DriftFood.isFoodPlant(level.getBlockState(b))) return b;
+        }
+        return null;
+    }
+
+    /** Sets a Kelpcoil's weed bed (spawning and tests). */
+    public void setHome(BlockPos bed) {
+        home = bed;
     }
 
     private static boolean water(ServerLevel level, BlockPos b) {

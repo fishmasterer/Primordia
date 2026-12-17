@@ -230,6 +230,26 @@ public final class SeaLifeGameTests {
     }
 
     @GameTest(template = "floor", batch = "sea_life")
+    public static void theKelpcoilHuntsOnlyInTheWeeds(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        grow(p, 4);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.KELP_PLANT);
+        helper.setBlock(new BlockPos(1, 2, 1), Blocks.KELP);
+        MicroSwimmer coil = micro(helper, Kind.KELPCOIL, new Vec3(1.5, 1.5, 2.5));
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(1.5, 1.5, 3.5));
+        p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.2, 1.5)));
+        helper.assertTrue(dev.primordia.neoforge.tidepool.SeaDefence.inCover(p), "In the kelp");
+        helper.assertTrue(coil.sees(p), "The Kelpcoil sees into the weeds");
+        p.moveTo(helper.absoluteVec(new Vec3(4.5, 1.5, 4.5)));
+        helper.assertFalse(coil.sees(p), "Out of the weeds, it lets go");
+        helper.assertTrue(needle.sees(p), "A Needlemaw still sees you in open water");
+        // Others flee it, as they flee the Gulper, and it carries what it is in its design.
+        helper.assertTrue(coil.getMaxHealth() == Kind.KELPCOIL.health, "Kelpcoil health: " + coil.getMaxHealth());
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
     public static void backSpikesPrickABiter(GameTestHelper helper) {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
