@@ -1,0 +1,88 @@
+package dev.primordia.core.wild.spawn;
+
+import java.util.Map;
+import java.util.random.RandomGenerator;
+
+/**
+ * The numbers behind Primordia's own wild spawner: where a pass looks, how many herds an area holds, and when a
+ * creature the spawner made is removed. Pure rules, so the plain tests can check them.
+ */
+public final class SpawnerRules {
+    private SpawnerRules() {}
+
+    /** A pass looks for a column this far from the player. Vanilla uses 24 to 128; Cobblemon 16 to 64. */
+    public static final int MIN_DISTANCE = 24, MAX_DISTANCE = 64;
+    /** Herds are counted, and the cap applies, within this many blocks of a player. */
+    public static final int CAP_RADIUS = 64;
+    /** No new herd closer than this to another player or an existing herd. */
+    public static final int SPACING = 24;
+
+    /** Despawn rule 1: nobody within {@link #FAR} blocks for {@link #FAR_TICKS}. */
+    public static final int FAR = 96, FAR_TICKS = 30 * 20;
+    /** Despawn rule 2: older than a day and nobody within {@link #NEAR} blocks. */
+    public static final int NEAR = 48;
+    public static final long DAY_TICKS = 24000;
+    /** A wild creature someone fed, groomed or impressed is kept this long after the last time. */
+    public static final long REMEMBER_TICKS = 3 * DAY_TICKS;
+
+    /**
+     * The cap settings. Land, water and air herds are counted apart, so oceans fill without emptying the coast.
+     *
+     * @param hardLimit spawner-made creatures near one player, a safety net for big herds
+     * @param density   the server's wildDensity, scaling everything (0 turns the spawner off)
+     */
+    public record Config(int land, int water, int air, int hardLimit, double density) {
+        public static final Config DEFAULT = new Config(4, 2, 1, 24, 1.0);
+
+        public Config withDensity(double d) { return new Config(land, water, air, hardLimit, d); }
+    }
+
+    /** Which count a context falls under: surface schools count as water herds. */
+    public static Niche.Context group(Niche.Context c) {
+        return c == Niche.Context.SURFACE ? Niche.Context.WATER : c;
+    }
+
+    /** How many herds of a context an area holds, given the habitat's density. */
+    public static int cap(Niche.Context context, double habitatDensity, Config c) {
+        double base = switch (group(context)) {
+            case LAND -> c.land() * habitatDensity;
+            case WATER -> c.water();
+            case AIR -> c.air();
+            default -> 0;
+        };
+        return (int) Math.round(base * c.density());
+    }
+
+    /** Whether one more herd of this context fits, given the herds already counted (by group) and spawner creatures near. */
+    public static boolean hasRoom(Niche.Context context, Map<Niche.Context, Integer> herds, int creatures,
+                                  double habitatDensity, Config c) {
+        if (c.density() <= 0 || creatures >= Math.round(c.hardLimit() * c.density())) return false;
+        return herds.getOrDefault(group(context), 0) < cap(context, habitatDensity, c);
+    }
+
+    /** A column offset (dx, dz) in the ring around the player, spread evenly over the ring's area. */
+    public static int[] column(RandomGenerator r) {
+        double a = r.nextDouble() * Math.PI * 2;
+        double min2 = (double) MIN_DISTANCE * MIN_DISTANCE, max2 = (double) MAX_DISTANCE * MAX_DISTANCE;
+        double d = Math.sqrt(min2 + r.nextDouble() * (max2 - min2));
+        return new int[]{(int) Math.round(Math.cos(a) * d), (int) Math.round(Math.sin(a) * d)};
+    }
+
+    /**
+     * Whether a spawner-made creature is removed now, if nothing keeps it (owned, nest, giant, fighting and so on;
+     * the game layer checks those).
+     *
+     * @param age         ticks since it spawned
+     * @param farTicks    ticks in a row with no player within {@link #FAR}
+     * @param nearestSq   squared distance to the nearest player, or infinity if none
+     */
+    public static boolean despawn(long age, int farTicks, double nearestSq) {
+        if (farTicks >= FAR_TICKS) return true;
+        return age > DAY_TICKS && nearestSq > (double) NEAR * NEAR;
+    }
+
+    /** Whether a creature someone interacted with at {@code rememberedUntil} is still kept at {@code now}. */
+    public static boolean remembered(long rememberedUntil, long now) {
+        return now < rememberedUntil;
+    }
+}

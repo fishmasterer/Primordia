@@ -22,8 +22,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import java.util.Locale;
 
 /**
- * Wild spawning from habitat files ({@code data/<namespace>/habitats/}). Step 1 of the wild spawning design: the
- * rules load and can be inspected with {@code /primordia spawns here}; vanilla spawning still places creatures.
+ * Wild spawning from habitat files ({@code data/<namespace>/habitats/}): the rules load with the other content, the
+ * {@link WildSpawner} places herds from them, and {@code /primordia spawns here} shows what can spawn where you stand.
  */
 public final class WildSpawning {
     private WildSpawning() {}
@@ -31,11 +31,12 @@ public final class WildSpawning {
     public static void register() {
         ContentPipeline.register(ContentType.of("habitats", HabitatCodecs.HABITAT, Habitats.REGISTRY));
         NeoForge.EVENT_BUS.addListener(WildSpawning::commands);
+        WildSpawner.register();
     }
 
     /** The bucket odds in use. */
     public static BucketOdds odds() {
-        return BucketOdds.DEFAULT;
+        return WildSpawner.odds();
     }
 
     /** What lives in the biome at a position. */
@@ -64,6 +65,16 @@ public final class WildSpawning {
         c.getSource().sendSuccess(() -> Component.literal(biomeId + ": " + (habitat.sources().isEmpty() ? "no habitat"
                         : String.join(", ", habitat.sources())) + ", density " + habitat.density() + ". " + time + ", "
                         + cond.weather().id()).withStyle(ChatFormatting.GOLD), false);
+        var census = WildSpawner.census(level, p.getX(), p.getZ());
+        var cfg = WildSpawner.config();
+        c.getSource().sendSuccess(() -> Component.literal("Herds within " + dev.primordia.core.wild.spawn.SpawnerRules.CAP_RADIUS
+                + " blocks: land " + census.herds.getOrDefault(Niche.Context.LAND, 0) + "/"
+                + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.LAND, habitat.density(), cfg)
+                + ", water " + census.herds.getOrDefault(Niche.Context.WATER, 0) + "/"
+                + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.WATER, habitat.density(), cfg)
+                + ", air " + census.herds.getOrDefault(Niche.Context.AIR, 0) + "/"
+                + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.AIR, habitat.density(), cfg)
+                + "; " + census.creatures + " spawned creatures").withStyle(ChatFormatting.YELLOW), false);
         if (checks.isEmpty()) {
             c.getSource().sendSuccess(() -> Component.literal("Nothing lives here."), false);
             return 0;

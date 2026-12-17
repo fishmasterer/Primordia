@@ -31,6 +31,7 @@ public final class SpawnTests {
         conditions();
         bucketOdds();
         picks();
+        spawner();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -195,5 +196,34 @@ public final class SpawnTests {
     static boolean near(Integer count, int n, double expected) {
         double got = (count == null ? 0 : count) / (double) n;
         return Math.abs(got - expected) < Math.max(0.002, expected * 0.08);
+    }
+
+    static void spawner() {
+        var c = dev.primordia.core.wild.spawn.SpawnerRules.Config.DEFAULT;
+        check("land cap 4", dev.primordia.core.wild.spawn.SpawnerRules.cap(Context.LAND, 1.0, c) == 4);
+        check("half-density biome holds 2 land herds", dev.primordia.core.wild.spawn.SpawnerRules.cap(Context.LAND, 0.5, c) == 2);
+        check("surface counts as water", dev.primordia.core.wild.spawn.SpawnerRules.cap(Context.SURFACE, 1.0, c) == 2);
+        check("air cap 1", dev.primordia.core.wild.spawn.SpawnerRules.cap(Context.AIR, 1.0, c) == 1);
+        check("wildDensity 2 doubles land", dev.primordia.core.wild.spawn.SpawnerRules.cap(Context.LAND, 1.0, c.withDensity(2)) == 8);
+        Map<Context, Integer> herds = new HashMap<>(Map.of(Context.LAND, 3, Context.WATER, 2));
+        check("room for a fourth land herd", dev.primordia.core.wild.spawn.SpawnerRules.hasRoom(Context.LAND, herds, 10, 1.0, c));
+        check("no room for a third school", !dev.primordia.core.wild.spawn.SpawnerRules.hasRoom(Context.SURFACE, herds, 10, 1.0, c));
+        check("hard limit stops everything", !dev.primordia.core.wild.spawn.SpawnerRules.hasRoom(Context.AIR, herds, 24, 1.0, c));
+        check("density 0 spawns nothing", !dev.primordia.core.wild.spawn.SpawnerRules.hasRoom(Context.LAND, Map.of(), 0, 1.0, c.withDensity(0)));
+        Random r = new Random(3);
+        boolean ring = true;
+        for (int i = 0; i < 10_000; i++) {
+            int[] d = dev.primordia.core.wild.spawn.SpawnerRules.column(r);
+            double dist = Math.sqrt(d[0] * d[0] + d[1] * d[1]);
+            ring &= dist >= 23 && dist <= 65;
+        }
+        check("columns are 24 to 64 blocks out", ring);
+        check("far for 30 seconds: removed", dev.primordia.core.wild.spawn.SpawnerRules.despawn(10, 600, 100 * 100));
+        check("far for 29 seconds: kept", !dev.primordia.core.wild.spawn.SpawnerRules.despawn(10, 599, 100 * 100));
+        check("a day old, nobody within 48: removed", dev.primordia.core.wild.spawn.SpawnerRules.despawn(24001, 0, 60 * 60));
+        check("a day old with a player at 40: kept", !dev.primordia.core.wild.spawn.SpawnerRules.despawn(24001, 0, 40 * 40));
+        check("young with a player at 60: kept", !dev.primordia.core.wild.spawn.SpawnerRules.despawn(1000, 0, 60 * 60));
+        check("remembered for three days", dev.primordia.core.wild.spawn.SpawnerRules.remembered(72000 + 5, 5 + 71999)
+                && !dev.primordia.core.wild.spawn.SpawnerRules.remembered(72005, 72005));
     }
 }

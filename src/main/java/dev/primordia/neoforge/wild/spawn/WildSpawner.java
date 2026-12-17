@@ -1,0 +1,234 @@
+package dev.primordia.neoforge.wild.spawn;
+
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.wild.spawn.BucketOdds;
+import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.core.wild.spawn.SpawnPoint;
+import dev.primordia.core.wild.spawn.SpawnRules;
+import dev.primordia.core.wild.spawn.SpawnerRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Primordia's own wild spawner (step 2 of the wild spawning design). Once a second for each player it counts the
+ * wild herds within 64 blocks and, if there is room, places at most one herd from the habitat files in a column 24 to
+ * 64 blocks away. Creatures it makes are removed when nobody is around, so explored land keeps changing.
+ */
+public final class WildSpawner {
+    private WildSpawner() {}
+
+    public static final String OLD_WORLD_NICHE = "old_world";
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener(WildSpawner::tick);
+    }
+
+    public static SpawnerRules.Config config() {
+        return SpawnerRules.Config.DEFAULT.withDensity(PrimordiaConfig.get(PrimordiaConfig.WILD_DENSITY));
+    }
+
+    public static BucketOdds odds() {
+        List<? extends Double> o = PrimordiaConfig.get(PrimordiaConfig.WILD_BUCKET_ODDS);
+        try {
+            if (o.size() == 4) return new BucketOdds(o.get(0), o.get(1), o.get(2), o.get(3));
+        } catch (IllegalArgumentException ignored) {
+            // all zero: fall back to the defaults
+        }
+        return BucketOdds.DEFAULT;
+    }
+
+    private static void tick(ServerTickEvent.Post e) {
+        var server = e.getServer();
+        if (!server.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) return;
+        int now = server.getTickCount();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (p.isSpectator() || !p.isAlive()) continue;
+            // Once a second per player, spread over the second so players don't all pass on the same tick.
+            if (Math.floorMod(now + p.getId() * 7, 20) != 0) continue;
+            pass(p.serverLevel(), p, p.getRandom().nextLong());
+        }
+    }
+
+    /** What one pass did, for the command and tests. */
+    public enum Result { SPAWNED, FULL, NO_COLUMN, NOTHING_FITS }
+
+    /** One pass for a player: count, look for a column, pick a niche, place the herd. */
+    public static Result pass(ServerLevel level, ServerPlayer player, long seed) {
+        SpawnerRules.Config cfg = config();
+        if (cfg.density() <= 0) return Result.FULL;
+        Random random = new Random(seed);
+        Census census = census(level, player.position().x, player.position().z);
+        // Cheap early stop: if even the most generous cap is reached, skip the world lookups.
+        if (census.creatures >= Math.round(cfg.hardLimit() * cfg.density())) return Result.FULL;
+        int[] d = SpawnerRules.column(random);
+        int x = player.getBlockX() + d[0], z = player.getBlockZ() + d[1];
+        BlockPos probe = new BlockPos(x, player.getBlockY(), z);
+        if (!level.isLoaded(probe) || !level.isPositionEntityTicking(probe) || !level.getWorldBorder().isWithinBounds(probe))
+            return Result.NO_COLUMN;
+        double spacing2 = (double) SpawnerRules.SPACING * SpawnerRules.SPACING;
+        for (ServerPlayer other : level.players())
+            if (other.distanceToSqr(x + 0.5, other.getY(), z + 0.5) < spacing2) return Result.NO_COLUMN;
+        if (census.near(x + 0.5, z + 0.5, SpawnerRules.SPACING)) return Result.NO_COLUMN;
+
+        int top, bottom;
+        if (level.dimensionType().hasCeiling()) {
+            top = player.getBlockY() + 24;
+            bottom = player.getBlockY() - 24;
+        } else {
+            int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+            top = surface + 1;
+            bottom = Math.min(surface, player.getBlockY()) - 32;
+        }
+        var biome = level.getBiome(new BlockPos(x, Mth.clamp(player.getBlockY(), bottom, top), z));
+        var habitat = WildSpawning.habitat(level, new BlockPos(x, Mth.clamp(player.getBlockY(), bottom, top), z));
+        List<Niche> roomy = new ArrayList<>();
+        for (Niche n : habitat.niches())
+            if (SpawnerRules.hasRoom(n.context(), census.herds, census.creatures, habitat.density(), cfg)) roomy.add(n);
+        if (roomy.isEmpty()) return Result.FULL;
+        var cond = SpawnProbe.conditions(level, x, z, bottom, top);
+        Optional<SpawnRules.Pick> pick = SpawnRules.pick(SpawnRules.check(roomy, cond), odds(), random);
+        if (pick.isEmpty()) return Result.NOTHING_FITS;
+        spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong());
+        return Result.SPAWNED;
+    }
+
+    /** Places a picked herd around {@code at}, all one species, with the spawned mark. Returns the members placed. */
+    public static List<CreatureEntity> spawnHerd(ServerLevel level, SpawnRules.Pick pick, BlockPos at, long seed) {
+        Random random = new Random(seed);
+        Niche niche = pick.niche();
+        int slot = niche.slot() >= 0 ? niche.slot() : Math.floorMod(niche.id().hashCode(), 4);
+        SpawnGroupData herd = CreatureEntity.herd(seed, slot, niche.context() == Niche.Context.LAND);
+        long herdId = seed == 0 ? 1 : seed;
+        List<CreatureEntity> out = new ArrayList<>();
+        for (int i = 0; i < pick.herd(); i++) {
+            BlockPos pos = i == 0 ? at : near(level, at, niche.context(), random);
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            if (c == null) break;
+            c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0);
+            c.setWildMark(new WildMark(herdId, niche.id(), niche.context(), level.getGameTime()));
+            herd = c.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, herd);
+            level.addFreshEntityWithPassengers(c);
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** A spot of the same kind a few blocks from {@code at}, or {@code at} itself. */
+    static BlockPos near(ServerLevel level, BlockPos at, Niche.Context context, Random random) {
+        for (int tries = 0; tries < 4; tries++) {
+            int x = at.getX() + random.nextInt(7) - 3, z = at.getZ() + random.nextInt(7) - 3;
+            if (!level.isLoaded(new BlockPos(x, at.getY(), z))) continue;
+            for (SpawnPoint p : SpawnProbe.points(level, x, z, at.getY() - 3, at.getY() + 3))
+                if (p.context() == context) return new BlockPos(x, p.y(), z);
+        }
+        return at;
+    }
+
+    /** Wild herds and spawner-made creatures around a spot. */
+    public static final class Census {
+        public final Map<Niche.Context, Integer> herds = new EnumMap<>(Niche.Context.class);
+        public int creatures;
+        final List<CreatureEntity> wild = new ArrayList<>();
+
+        boolean near(double x, double z, int r) {
+            for (CreatureEntity c : wild) {
+                double dx = c.getX() - x, dz = c.getZ() - z;
+                if (dx * dx + dz * dz < (double) r * r) return true;
+            }
+            return false;
+        }
+    }
+
+    /**
+     * Counts the wild herds within the cap radius (by herd, not by animal). Nest herds count as one herd each; old
+     * wild creatures without a herd count as a herd per three.
+     */
+    public static Census census(ServerLevel level, double x, double z) {
+        int r = SpawnerRules.CAP_RADIUS;
+        AABB box = new AABB(x - r, level.getMinBuildHeight(), z - r, x + r, level.getMaxBuildHeight(), z + r);
+        Census c = new Census();
+        Set<Object> seen = new HashSet<>();
+        Map<Niche.Context, Integer> loose = new EnumMap<>(Niche.Context.class);
+        for (CreatureEntity e : level.getEntitiesOfClass(CreatureEntity.class, box,
+                e -> e.isAlive() && !e.isTame() && e.groupOwner().isEmpty())) {
+            double dx = e.getX() - x, dz = e.getZ() - z;
+            if (dx * dx + dz * dz > (double) r * r) continue;
+            c.wild.add(e);
+            WildMark m = e.wildMark();
+            if (m != null) c.creatures++;
+            Niche.Context ctx = SpawnerRules.group(m == null ? Niche.Context.LAND : m.context);
+            Object key = m != null && m.herd != 0 ? m.herd : e.homeNest();
+            if (key == null) loose.merge(ctx, 1, Integer::sum);
+            else if (seen.add(key)) c.herds.merge(ctx, 1, Integer::sum);
+        }
+        loose.forEach((ctx, n) -> c.herds.merge(ctx, (n + 2) / 3, Integer::sum));
+        return c;
+    }
+
+    // ---- despawn -------------------------------------------------------------------------------------------
+
+    /** Whether a spawner-made creature should go now. Called every tick from its despawn check. */
+    public static boolean shouldDespawn(CreatureEntity c, ServerLevel level) {
+        WildMark m = c.wildMark();
+        if (m == null || keepReason(c, level) != null) {
+            if (m != null) m.farTicks = 0;
+            return false;
+        }
+        var nearest = level.getNearestPlayer(c, -1.0);
+        double d2 = nearest == null ? Double.POSITIVE_INFINITY : nearest.distanceToSqr(c);
+        if (d2 > (double) SpawnerRules.FAR * SpawnerRules.FAR) m.farTicks++;
+        else m.farTicks = 0;
+        return SpawnerRules.despawn(level.getGameTime() - m.spawnedAt, m.farTicks, d2);
+    }
+
+    /**
+     * Why a creature is never removed right now, or null. What is never removed: anything owned, herd-nest and nest-kept members, giants and apexes, anything named,
+     * ridden or leashed, anything in a fight, downed or mid-Impress, and a creature someone interacted with lately.
+     * Spawner alphas rotate with their herd, so herds don't leave a permanent alpha behind.
+     */
+    @org.jetbrains.annotations.Nullable
+    public static String keepReason(CreatureEntity c, ServerLevel level) {
+        if (c.isTame() || c.groupOwner().isPresent()) return "owned";
+        if (c.homeNest() != null || c.keptAt() != null) return "nest";
+        if (c.isGiant() || c.isApex()) return "giant or apex";
+        if (c.isPersistenceRequired() && !c.isAlpha()) return "named"; // a name tag; alphas rotate with their herd
+        if (c.isPassenger() || c.isVehicle() || c.isLeashed()) return "ridden or leashed";
+        if (c.isDowned()) return "downed";
+        if (c.impress().active()) return "impress";
+        if (c.getTarget() != null || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 200)) return "fighting";
+        WildMark m = c.wildMark();
+        if (m != null && SpawnerRules.remembered(m.rememberedUntil, level.getGameTime())) return "remembered";
+        return null;
+    }
+
+    /** Existing worlds: an old wild creature with no owner, nest or rank gets the spawned mark so it can drain away. */
+    public static boolean drainsFromOldWorld(CreatureEntity c) {
+        return !c.isTame() && c.groupOwner().isEmpty() && c.homeNest() == null && c.keptAt() == null
+                && c.rank() == StageGoals.Rank.NORMAL && !c.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+    }
+
+    public static WildMark oldWorldMark() {
+        return new WildMark(0, OLD_WORLD_NICHE, Niche.Context.LAND, 0);
+    }
+}

@@ -59,7 +59,9 @@ public final class Primordia {
             DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, MODID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CreatureEntity>> CREATURE = ENTITIES.register("creature",
-            () -> EntityType.Builder.of(CreatureEntity::new, MobCategory.CREATURE).sized(1.0f, 1.0f)
+            // MISC, not CREATURE: wild creatures come from Primordia's own spawner (wild.spawn.WildSpawner), so they
+            // must not count against, or crowd out, the vanilla cap for cows and sheep.
+            () -> EntityType.Builder.of(CreatureEntity::new, MobCategory.MISC).sized(1.0f, 1.0f)
                     .clientTrackingRange(10).build("creature"));
 
     /** Tide Pool wildlife (see tidepool.MicroSwimmer): only ever around Spawnlings, never saved. */
@@ -363,7 +365,7 @@ public final class Primordia {
         }
     }
 
-    /** Wild creatures spawn on the ground like animals (see data/primordia/neoforge/biome_modifier/wild_creatures.json). */
+    /** Spawn rules for spawn eggs and the like; natural wild spawns come from wild.spawn.WildSpawner and the habitat files. */
     private static void spawnPlacements(net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent e) {
         e.register(CREATURE.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
                 net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, CreatureEntity::checkSpawnRules,
