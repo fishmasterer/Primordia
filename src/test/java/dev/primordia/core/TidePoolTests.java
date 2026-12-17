@@ -82,6 +82,10 @@ public final class TidePoolTests {
         newGenerationHatchlingIsTheSameSpecies();
         newGenerationGrowsBackIntoItsParent();
         newGenerationLeavesTheSpeciesAlone();
+        everyGrownPartWorksInTheWater();
+        filterFeedingIsSlowAndExposed();
+        theGulperChokesOnSpines();
+        crawlOutSaysWhatCarriedOver();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -464,6 +468,81 @@ public final class TidePoolTests {
         Species during = book.find(parent.id()).orElseThrow();
         check("species stays a creature while its player is a spawnling", during.stage().equals(Stage.CREATURE));
         check("species keeps its land body", during.body().equals(before.body()) && during.founderBody().equals(parent));
+    }
+
+    private static Genome body(String... parts) {
+        List<PartPlacement> out = new java.util.ArrayList<>();
+        for (String id : parts) out.add(new PartPlacement("primordia:" + id, 0.5, id.equals("fin_side") ? 90 : 0, dev.primordia.core.anim.Vec3.ZERO, 1, id.equals("fin_side")));
+        return SwimParts.starter(new UUID(1, 2), "S").withParts(out);
+    }
+
+    /** Cell-stage research point 5: side fins, the dorsal fin and the filter mouth now each do one thing in the water. */
+    static void everyGrownPartWorksInTheWater() {
+        Genome plain = body("fin_tail", "mouth_basic", "eyes_basic");
+        check("no side fins, no dodge", SwimParts.dodge(plain) == 0 && !SwimParts.dodges(plain, 0.0));
+        Genome fins = body("fin_tail", "mouth_basic", "fin_side");
+        check("a pair of side fins dodges 15%", Math.abs(SwimParts.dodge(fins) - 0.15) < 1e-9 && SwimParts.dodges(fins, 0.1) && !SwimParts.dodges(fins, 0.2));
+        check("side fin dodge caps at 30%", SwimParts.dodge(body("fin_side", "fin_side", "fin_side", "fin_side")) == SwimParts.FIN_DODGE_MAX);
+
+        Genome sail = body("fin_tail", "mouth_basic", "fin_dorsal");
+        check("a dorsal fin looks a step bigger", SwimParts.apparentStep(sail, 3) == 4 && SwimParts.apparentStep(plain, 3) == 3);
+        check("never past full size", SwimParts.apparentStep(sail, TidePoolRules.STEPS) == TidePoolRules.STEPS);
+        var K = dev.primordia.core.tidepool.MicroSwimmers.Kind.class;
+        var needle = dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER;
+        var lurk = dev.primordia.core.tidepool.MicroSwimmers.Kind.LURKJAW;
+        var gulper = dev.primordia.core.tidepool.MicroSwimmers.Kind.GULPER;
+        check("Needlemaws give up on a finned step 3", needle.chases(3, 3) && !needle.chases(3, SwimParts.apparentStep(sail, 3)));
+        check("Lurkjaws give up on a finned step 4", lurk.chases(4, 4) && !lurk.chases(4, SwimParts.apparentStep(sail, 4)));
+        check("the Gulper isn't fooled", gulper.chases(4, 5));
+        check("looking bigger never brings a predator to a hatchling", !lurk.chases(2, 3));
+        check("one-argument chases is unchanged", needle.chases(3) && !needle.chases(4) && K != null);
+
+        for (String id : SwimParts.UNLOCK_STEP.keySet()) check("water tip for " + id, SwimParts.waterTipKey(id) != null);
+        for (String id : SwimParts.FOUND_ON.keySet()) check("water tip for " + id, SwimParts.waterTipKey(id) != null);
+        check("no water tip for a land part", SwimParts.waterTipKey("primordia:wing_membrane") == null);
+        String lang;
+        try { lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json")); }
+        catch (java.io.IOException e) { lang = ""; }
+        for (String id : SwimParts.UNLOCK_STEP.keySet()) check("water tip text for " + id, lang.contains("\"primordia.ui." + SwimParts.waterTipKey(id) + "\""));
+        for (String id : SwimParts.FOUND_ON.keySet()) check("water tip text for " + id, lang.contains("\"primordia.ui." + SwimParts.waterTipKey(id) + "\""));
+    }
+
+    /** The third way to eat: slower than grazing bits, only out of cover, never a way to sit safe in kelp. */
+    static void filterFeedingIsSlowAndExposed() {
+        Genome filter = body("fin_tail", "mouth_filter");
+        check("still in open water filters", SwimParts.filters(filter, true, false, 0.0, false));
+        check("moving doesn't", !SwimParts.filters(filter, true, false, 0.2, false));
+        check("not in cover", !SwimParts.filters(filter, true, true, 0.0, false));
+        check("not in a puddle", !SwimParts.filters(filter, false, false, 0.0, false));
+        check("not at full size", !SwimParts.filters(filter, true, false, 0.0, true));
+        check("only with a filter mouth", !SwimParts.filters(body("fin_tail", "mouth_basic"), true, false, 0.0, false));
+        double perMinute = 1200.0 / SwimParts.FILTER_TICKS * SwimParts.FILTER_GROWTH;
+        check("filtering is slower than grazing (about 45 a minute)", perMinute <= 35 && perMinute >= 20);
+        check("a logged plant per plant morsel's worth", SwimParts.FILTER_PER_PLANT == TidePoolRules.PLANT_GROWTH);
+    }
+
+    /** Spore's epics have a weak point tied to a part: the Gulper chokes on spikes and quills. */
+    static void theGulperChokesOnSpines() {
+        var gulper = dev.primordia.core.tidepool.MicroSwimmers.Kind.GULPER;
+        var needle = dev.primordia.core.tidepool.MicroSwimmers.Kind.HUNTER;
+        check("spikes choke a Gulper", dev.primordia.core.tidepool.SwimDefence.chokes(gulper, body("fin_tail", "spikes_back")));
+        check("quills choke a Gulper", dev.primordia.core.tidepool.SwimDefence.chokes(gulper, body("fin_tail", "detail_quills")));
+        check("a bare body doesn't", !dev.primordia.core.tidepool.SwimDefence.chokes(gulper, body("fin_tail", "mouth_basic")));
+        check("only the Gulper chokes", !dev.primordia.core.tidepool.SwimDefence.chokes(needle, body("fin_tail", "spikes_back")));
+        check("choking is a short window with real damage", dev.primordia.core.tidepool.SwimDefence.CHOKE_TICKS == 60 && dev.primordia.core.tidepool.SwimDefence.CHOKE_DAMAGE == 2f);
+    }
+
+    static void crawlOutSaysWhatCarriedOver() {
+        Genome finned = body("fin_tail", "fin_side", "mouth_filter", "spikes_back", "eyes_basic");
+        Genome land = SwimToLand.convert(finned, new FoodLog(60, 5), PARTS);
+        var c = SwimToLand.carried(finned, land);
+        check("fins to legs counted", c.finLegs() == 1);
+        check("filter mouth kept for a plant eater", "primordia:mouth_filter".equals(c.mouthBefore()) && "primordia:mouth_filter".equals(c.mouthAfter()));
+        check("three other parts kept", c.kept() == 3);
+        Genome meat = SwimToLand.convert(finned, new FoodLog(5, 60), PARTS);
+        check("mouth swapped for a meat eater", "primordia:mouth_fangs".equals(SwimToLand.carried(finned, meat).mouthAfter()));
+        var bare = SwimToLand.carried(body("fin_tail"), SwimToLand.convert(body("fin_tail"), new FoodLog(10, 10), PARTS));
+        check("no fins, no mouth: grew legs and a mouth", bare.finLegs() == 0 && bare.mouthBefore() == null && "primordia:mouth_basic".equals(bare.mouthAfter()));
     }
 
     static void check(String name, boolean ok) {

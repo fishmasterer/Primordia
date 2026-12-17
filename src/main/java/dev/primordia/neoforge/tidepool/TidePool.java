@@ -61,7 +61,7 @@ public final class TidePool {
             if (e.getEntity() instanceof ServerPlayer p && isSpawnling(p)) syncProgress(p);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Mates.forget(p);
+            if (e.getEntity() instanceof ServerPlayer p) { Mates.forget(p); DriftFood.forget(p.getUUID()); }
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem e) -> {
             if (beached(e.getEntity())) e.setCanceled(true);
@@ -606,6 +606,8 @@ public final class TidePool {
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         p.sendSystemMessage(Component.literal("You crawled ashore as a " + dietWord(land) + ". Visit your Nest to evolve your new body.")
                 .withStyle(ChatFormatting.GREEN));
+        // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
+        p.sendSystemMessage(Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
         return true;
     }
 
@@ -636,6 +638,17 @@ public final class TidePool {
         p.sendSystemMessage(Component.literal("Generation " + land.generation() + " crawled ashore in your old body"
                 + (newMouth ? ", now a " + dietWord(land) + "." : ".") + " Any pack you left waits at your Nest.").withStyle(ChatFormatting.GREEN));
         return true;
+    }
+
+    /** One line on what crawling ashore kept and changed. */
+    static String carriedOver(SwimToLand.Carried c) {
+        String pretty = c.mouthAfter() == null ? "" : dev.primordia.neoforge.progress.Progression.prettyPart(c.mouthAfter()).toLowerCase(java.util.Locale.ROOT);
+        String legs = c.finLegs() > 0 ? "Your side fins became paddle legs" : "You grew a pair of stout legs";
+        String mouth = c.mouthBefore() == null ? "you grew a " + pretty
+                : c.mouthBefore().equals(c.mouthAfter()) ? "your " + pretty + " came with you"
+                : "your mouth became a " + pretty + " to match what you ate";
+        String kept = c.kept() == 0 ? "." : ", and " + c.kept() + (c.kept() == 1 ? " other part" : " other parts") + " carried over.";
+        return legs + ", " + mouth + kept;
     }
 
     private static String dietWord(Genome g) {
@@ -730,7 +743,7 @@ public final class TidePool {
      * stings, drowned and guardians are vanilla dangers and hurt twice as much at this size, see {@link #incomingDamage}.)
      */
     public static void giantsSnap(ServerPlayer p) {
-        if (data(p).step() >= SNAP_SAFE_STEP || p.getRandom().nextDouble() >= SNAP_CHANCE) return;
+        if (seenStep(p) >= SNAP_SAFE_STEP || p.getRandom().nextDouble() >= SNAP_CHANCE) return;
         for (var fish : p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.AbstractFish.class, p.getBoundingBox().inflate(1.0),
                 f -> !(f instanceof net.minecraft.world.entity.animal.TropicalFish) && !(f instanceof net.minecraft.world.entity.animal.Pufferfish))) {
             fish.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
@@ -738,6 +751,15 @@ public final class TidePool {
             p.serverLevel().playSound(null, fish.blockPosition(), PrimordiaSounds.TIDE_BITE.get(), SoundSource.HOSTILE, 0.5f, 1.6f);
             return;
         }
+    }
+
+    /**
+     * The growth step hunters and big fish judge this Spawnling by: its own, or one more with a dorsal fin
+     * ({@link dev.primordia.core.tidepool.SwimParts#apparentStep}).
+     */
+    public static int seenStep(Player p) {
+        int step = data(p).step();
+        return Forms.genome(p).map(g -> dev.primordia.core.tidepool.SwimParts.apparentStep(g, step)).orElse(step);
     }
 
     /** Land creatures (wild or tamed) leave Spawnlings alone: a Spawnling is far too small to notice. */

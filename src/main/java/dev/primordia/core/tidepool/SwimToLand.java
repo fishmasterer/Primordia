@@ -42,6 +42,26 @@ public final class SwimToLand {
         return land.parts().stream().map(PartPlacement::partId).filter(id -> !before.contains(id)).distinct().toList();
     }
 
+    /**
+     * What a crawl-out kept and changed, for the message that spells it out: side fins that became legs (0 means it
+     * grew stout legs), the first mouth before and after (null before if it had none), and how many other parts came
+     * across unchanged.
+     */
+    public record Carried(int finLegs, String mouthBefore, String mouthAfter, int kept) {}
+
+    public static Carried carried(Genome swim, Genome land) {
+        int fins = 0, kept = 0;
+        String before = null, after = null;
+        for (PartPlacement p : swim.parts()) {
+            if (p.partId().equals("primordia:fin_side")) fins++;
+            else if (before == null && p.partId().startsWith("primordia:mouth_")) before = p.partId();
+            else if (!p.partId().startsWith("primordia:mouth_")) kept++;
+        }
+        for (PartPlacement p : land.parts())
+            if (p.partId().startsWith("primordia:mouth_")) { after = p.partId(); break; }
+        return new Carried(fins, before, after, kept);
+    }
+
     public static Genome convert(Genome swim, FoodLog food, PartLookup parts) {
         Diet diet = food.diet();
         List<PartPlacement> out = new ArrayList<>();
