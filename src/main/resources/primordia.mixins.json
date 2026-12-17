@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.primordia.neoforge.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "AbstractButtonMixin",
+    "AbstractSliderButtonMixin",
+    "AbstractWidgetInvoker",
+    "TabButtonMixin",
+    "WorldListEntryMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

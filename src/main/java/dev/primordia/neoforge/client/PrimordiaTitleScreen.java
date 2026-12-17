@@ -40,8 +40,6 @@ public class PrimordiaTitleScreen extends TitleScreen {
     private static final int LOGO_W = 101, LOGO_H = 30, SCENE_W = 400, SCENE_H = 180;
     /** The logo's art rows that hold anything: sparkles from the top, letters and shadow down to here. */
     private static final int LOGO_INK_H = 22;
-    /** Seconds for one sweep of the scene from the tide pool to the rocket and back. */
-    private static final double PAN_PERIOD = 120.0;
     private static final Theme T = Theme.TITLE;
     private static final Component COPYRIGHT = Component.translatable("title.credits");
     /** The first title screen of a session fades in from black, as vanilla's does. */
@@ -112,26 +110,9 @@ public class PrimordiaTitleScreen extends TitleScreen {
         drawScene(g, width, height);
     }
 
-    /**
-     * The scene at a whole number of screen pixels per art pixel, as small as still covers the window, panned
-     * along its extra width, its ground on the bottom edge.
-     */
+    /** The scene, panning, with the edges darkened a touch so the menu and the small print read anywhere on it. */
     private static void drawScene(GuiGraphics g, int width, int height) {
-        var window = Minecraft.getInstance().getWindow();
-        int winW = window.getWidth(), winH = window.getHeight();
-        double gui = window.getGuiScale();
-        int px = Math.max(1, Math.max(Mth.ceil(winH / (double) SCENE_H), Mth.ceil(winW / (double) SCENE_W)));
-        int spare = SCENE_W * px - winW;
-        double t = (Util.getMillis() / 1000.0) % PAN_PERIOD / PAN_PERIOD;
-        int offX = -(int) Math.round(spare * (0.5 - 0.5 * Math.cos(t * Math.PI * 2)));
-        int offY = winH - SCENE_H * px;
-        var pose = g.pose();
-        pose.pushPose();
-        pose.translate(offX / gui, offY / gui, 0);
-        pose.scale((float) (px / gui), (float) (px / gui), 1);
-        g.blit(SCENE, 0, 0, 0, 0, SCENE_W, SCENE_H, SCENE_W, SCENE_H);
-        pose.popPose();
-        // Darken the edges a touch so the menu and the small print read on any part of the scene.
+        MenuSkin.cover(g, SCENE, SCENE_W, SCENE_H, width, height, 0, true);
         g.fillGradient(0, 0, width, 24, 0x40000000, 0x00000000);
         g.fillGradient(0, height - 28, width, height, 0x00000000, 0x60000000);
     }
