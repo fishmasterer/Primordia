@@ -48,21 +48,35 @@ public final class SiegeHooks {
     }
 
     /**
-     * A city's wall posts, as offsets from its centre: the four corners and a post either side of each gate, where
-     * watchers stand. Empty for a village.
+     * A city's wall posts, as offsets from its centre, where watchers stand (city-design spec section 9): the top of
+     * each corner tower, then the roof of each gatehouse, then (a stone city only) the two towers along each side.
+     * Empty for a village.
      */
     public static List<int[]> wallPosts(CitySize size) {
         List<int[]> out = new ArrayList<>();
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return out;
-        int r = RivalCityLayout.wallRing(size), g = dev.primordia.core.civ.CityGrid.AVENUE + 1;
+        int r = RivalCityLayout.wallRing(size), m = MID_TOWER;
         for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) out.add(new int[]{sx * r, sz * r});
-        for (int s : new int[]{-1, 1}) {
-            out.add(new int[]{s * g, -r});
-            out.add(new int[]{s * g, r});
-            out.add(new int[]{-r, s * g});
-            out.add(new int[]{r, s * g});
-        }
+        out.add(new int[]{0, r});
+        out.add(new int[]{r, 0});
+        out.add(new int[]{0, -r});
+        out.add(new int[]{-r, 0});
+        if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.STONE)
+            for (int s : new int[]{-1, 1}) {
+                out.add(new int[]{s * m, -r});
+                out.add(new int[]{s * m, r});
+                out.add(new int[]{-r, s * m});
+                out.add(new int[]{r, s * m});
+            }
         return out;
+    }
+
+    /** How far along a side from the gate a stone wall's middle towers stand. */
+    public static final int MID_TOWER = 20;
+
+    /** Whether a wall post is a gatehouse roof (on an avenue) rather than a tower top. */
+    public static boolean gatePost(int[] post) {
+        return post[0] == 0 || post[1] == 0;
     }
 
     /** The nearest wall post within catapult range of a point (offsets from the city's centre), or null. */

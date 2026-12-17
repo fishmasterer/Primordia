@@ -1229,6 +1229,7 @@
   "primordia.msg.civ.sieges.dawn_siege_failed_tonight": "Dawn: the siege of %s failed tonight. Your banner still stands, so %s%% of the meter is kept for the next dusk. Break the banner to call it off.",
   "primordia.msg.civ.sieges.sally_has_knocked_down": "%s's sally has knocked down your War Banner.",
   "primordia.msg.civ.sieges.gate_open": "The %s gate of %s is open!",
+  "primordia.msg.civ.sieges.inner_gate_open": "The %s inner gate of %s is open! The square is yours to take.",
   "primordia.msg.civ.sieges.rings_second_bell_downed": "%s rings its second bell: %s downed guards rise again.",
   "primordia.msg.civ.sieges.rallies_guards_militia_charge": "%s rallies: its guards and a militia charge the square!",
   "primordia.msg.civ.sieges.offers_wealth_leave_sneak": "%s offers you %s wealth to leave. Sneak-use your War Banner to take it and end the siege.",
