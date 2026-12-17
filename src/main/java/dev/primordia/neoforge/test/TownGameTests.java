@@ -659,6 +659,26 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsHide(server, cityId);
         helper.assertTrue(workers.size() >= 4 && workers.stream().anyMatch(n -> n.startsWith("Soldier of ")) && workers.stream().anyMatch(n -> n.startsWith("Smith of ")),
                 "Soldiers and a smith at work: " + workers);
+
+        // Held and built, it has a citizen's request each day: fill it in person for loyalty and a lot of clay.
+        data.setShown(cityId, 0, dev.primordia.core.civ.CitySize.CITY.ordinal() + 1);
+        var today = dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).orElseThrow();
+        var ask = today.request().ask();
+        long before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        int clay = p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL);
+        var wrong = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64);
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.CityRequests.fill(p, data.get(cityId).orElseThrow(), town, today, wrong) && wrong.getCount() == 64,
+                "The wrong thing isn't taken");
+        var right = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.parse(ask.item())), ask.count());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.fill(p, data.get(cityId).orElseThrow(), town, today, right) && right.isEmpty(),
+                "The " + today.request().job() + "'s request is filled");
+        helper.assertTrue(data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty() >= Math.min(100, before + 1)
+                && p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == clay + 16, "Loyalty and 16 clay");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isEmpty(), "Closed for today");
+        towns.tickOnlineDay(town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isPresent(), "A new one tomorrow");
+        data.setShown(cityId, 0, 0);
         cleanUp(helper, tribe);
         helper.succeed();
     }

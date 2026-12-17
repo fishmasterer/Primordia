@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/magma_treads",
+ "slot": "leg",
+ "socket": "side",
+ "complexity": 9,
+ "cost": 60,
+ "tiers": 3,
+ "reach": 0.8,
+ "stats": {
+  "speed": 0.02,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:lava_walk"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_basalt_deltas"
+ }
+}

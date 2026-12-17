@@ -224,6 +224,16 @@ public final class ActiveAbilities {
             if (m instanceof Creeper c) c.setSwellDir(-1); // startled out of exploding
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
         }
+        // Soul Howl: the roar also slows everything it reaches, not only what is hostile, like soul sand.
+        if (Forms.has(p, dev.primordia.core.companion.Abilities.SOUL_HOWL)) {
+            for (LivingEntity l : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius),
+                    l -> l != p && l.isAlive() && l.distanceTo(p) <= radius && !(l instanceof Player) && !l.getType().is(Tags.EntityTypes.BOSSES)
+                            && !(l instanceof CreatureEntity c && c.isOwnedBy(p)))) {
+                l.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.wild.NetherRules.SOUL_HOWL_TICKS,
+                        dev.primordia.core.wild.NetherRules.SOUL_HOWL_AMPLIFIER));
+                level.sendParticles(ParticleTypes.SOUL, l.getX(), l.getY(0.5), l.getZ(), 4, 0.3, 0.3, 0.3, 0.02);
+            }
+        }
         // Big creatures in range take a chunk of stagger, even the apex the roar can't push.
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
@@ -246,6 +256,11 @@ public final class ActiveAbilities {
     // ---- Dash ----------------------------------------------------------------------------------------------
 
     private static void dash(ServerPlayer p, long now) {
+        if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
+            dev.primordia.neoforge.nether.NetherLife.blink(p);
+            dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+            return;
+        }
         Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
         double speed = CombatRules.dashSpeed(p.onGround()) * power(p, ActiveAbility.DASH.effect);
         p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);

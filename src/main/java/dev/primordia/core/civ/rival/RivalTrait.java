@@ -48,7 +48,7 @@ public enum RivalTrait {
                 case SONG, GAMES, FAIR, MONUMENT, VISITOR -> lessRenowned ? 0.5 : 1;
                 default -> 1;
             };
-            case HERMIT -> source == LoyaltySource.FEAST ? 1.5 : source == LoyaltySource.UPKEEP ? 1 : 0.5;
+            case HERMIT -> source == LoyaltySource.FEAST ? 1.5 : source == LoyaltySource.UPKEEP || source == LoyaltySource.REQUEST ? 1 : 0.5;
         };
     }
 

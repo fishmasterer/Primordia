@@ -155,8 +155,18 @@ public class MicroSwimmer extends CreatureEntity {
         super.aiStep();
         if (level().isClientSide) return;
         if (isMate()) {
-            // Waits where it is, bobbing a little, and calls now and then so it can be found by ear.
-            setDeltaMovement(0, Math.sin(tickCount * 0.1) * 0.004, 0);
+            // Waits where it is, bobbing a little, and calls now and then so it can be found by ear. After a while it
+            // swims to its caller instead, so a call never becomes a search.
+            var owner = level().getPlayerByUUID(mateOf);
+            if (owner != null && TidePoolRules.mateApproaches(tickCount) && isInWater() && distanceTo(owner) < 48) {
+                Vec3 to = owner.position().add(0, owner.getBbHeight() / 2, 0).subtract(position());
+                // A mate has no AI (it can't be led off), so it is moved directly.
+                if (to.lengthSqr() > 1e-4) move(net.minecraft.world.entity.MoverType.SELF, to.normalize().scale(TidePoolRules.MATE_APPROACH));
+                setDeltaMovement(Vec3.ZERO);
+                getLookControl().setLookAt(owner);
+                setYRot((float) (Math.toDegrees(Math.atan2(-to.x, to.z))));
+                yBodyRot = getYRot();
+            } else setDeltaMovement(0, Math.sin(tickCount * 0.1) * 0.004, 0);
             if (tickCount % 60 == 0) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.CALL);
             return;
         }

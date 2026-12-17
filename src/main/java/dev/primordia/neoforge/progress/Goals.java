@@ -84,6 +84,7 @@ public final class Goals {
     /** The apex defeated or calmed: the first time, a lot of DNA, part samples and the stage goal. */
     public static void apexDealt(ServerPlayer player, CreatureEntity apex, String how) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
         EvolutionData d = Evolution.get(player);
         if (d.goals().apexDealt()) {
             player.displayClientMessage(Component.literal("You have already dealt with the apex."), true);
@@ -107,8 +108,11 @@ public final class Goals {
     public static void apexCalmed(ServerPlayer player, CreatureEntity apex) {
         if (!(apex.level() instanceof ServerLevel level) || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
         EvolutionData d = Evolution.get(player);
-        if (d.goals().apexCalmed()) return;
-        Evolution.set(player, d.withGoals(d.goals().withApexCalmed()).addActs(StageGoals.APEX_CALM_ACTS, 0));
+        boolean nether = dev.primordia.neoforge.nether.NetherApex.is(apex);
+        var lair = d.goals().nether();
+        if (nether ? lair.calmed() : d.goals().apexCalmed()) return;
+        Evolution.set(player, (nether ? d.withGoals(d.goals().withNether(lair.withCalmed())) : d.withGoals(d.goals().withApexCalmed()))
+                .addActs(StageGoals.APEX_CALM_ACTS, 0));
         var biome = level.getBiome(apex.blockPosition());
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("");
         java.util.Set<String> species = new java.util.LinkedHashSet<>();
@@ -133,6 +137,10 @@ public final class Goals {
 
     /** The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). */
     public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
+        if (level.dimension() == net.minecraft.world.level.Level.NETHER) { // the three lairs are Overworld lands
+            dev.primordia.neoforge.nether.NetherApex.maybeLairMap(player, level);
+            return;
+        }
         EvolutionData d = Evolution.get(player);
         if (d.goals().hasLair() || d.goals().apexDealt() || d.level() < StageGoals.LAIR_MAP_LEVEL) return;
         giveLairMap(player);
@@ -164,6 +172,7 @@ public final class Goals {
 
     /** Near your lair with the apex still to deal with: build the lair if needed and make sure its apex is there. */
     static void lairTick(ServerPlayer player) {
+        dev.primordia.neoforge.nether.NetherApex.lairTick(player);
         var g = Evolution.get(player).goals();
         if (!g.hasLair() || g.apexDealt()) return;
         double dx = g.lairX() + 0.5 - player.getX(), dz = g.lairZ() + 0.5 - player.getZ();

@@ -38,10 +38,27 @@ public final class Mates {
     private static final Set<UUID> met = new HashSet<>();
 
     public static boolean waiting(ServerPlayer p) { return waiting.containsKey(p.getUUID()); }
-    public static boolean met(ServerPlayer p) { return met.contains(p.getUUID()); }
+    public static boolean met(ServerPlayer p) {
+        // A met mate survives logging out or a restart, so a found mate is never lost (kept in the player's own NBT).
+        if (!met.contains(p.getUUID()) && p.getPersistentData().getBoolean(MET_TAG)) met.add(p.getUUID());
+        return met.contains(p.getUUID());
+    }
+
+    /** Player NBT flag: a mate was met and not yet used. */
+    static final String MET_TAG = "primordia_mate_met";
+
+    private static void setMet(ServerPlayer p, boolean v) {
+        if (v) { met.add(p.getUUID()); p.getPersistentData().putBoolean(MET_TAG, true); }
+        else { met.remove(p.getUUID()); p.getPersistentData().remove(MET_TAG); }
+    }
+
+    /** For game tests: makes this the player's waiting mate, as a call would. */
+    public static void waitFor(ServerPlayer p, MicroSwimmer mate) {
+        waiting.put(p.getUUID(), mate.getUUID());
+    }
 
     /** For game tests and ops: lets this player save a new body without finding a mate. */
-    public static void markMet(ServerPlayer p) { met.add(p.getUUID()); }
+    public static void markMet(ServerPlayer p) { setMet(p, true); }
 
     /** The call key. False (with a message) when the call can't be made. */
     public static boolean call(ServerPlayer p) {
@@ -75,7 +92,10 @@ public final class Mates {
         return true;
     }
 
-    /** A water spot a short swim away, 2 deep; right beside the caller if the water is too small. */
+    /**
+     * A water spot a short swim away, 2 deep, with open water all the way to it, so the mate is never across a
+     * sandbar or in the next pond; right beside the caller if the water is too small.
+     */
     static Vec3 spot(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
         var rng = p.getRandom();
@@ -83,9 +103,19 @@ public final class Mates {
             double a = rng.nextDouble() * Math.PI * 2;
             int d = TidePoolRules.MATE_MIN + rng.nextInt(TidePoolRules.MATE_MAX - TidePoolRules.MATE_MIN + 1);
             BlockPos b = BlockPos.containing(p.getX() + Math.cos(a) * d, p.getY() + rng.nextInt(3) - 1, p.getZ() + Math.sin(a) * d);
-            if (level.getFluidState(b).is(FluidTags.WATER) && level.getFluidState(b.above()).is(FluidTags.WATER)) return Vec3.atCenterOf(b);
+            if (level.getFluidState(b).is(FluidTags.WATER) && level.getFluidState(b.above()).is(FluidTags.WATER)
+                    && swimmable(level, p.position().add(0, p.getBbHeight() / 2, 0), Vec3.atCenterOf(b))) return Vec3.atCenterOf(b);
         }
         return p.position().add(p.getLookAngle().scale(2));
+    }
+
+    /** Whether every point on the straight line between two spots is water (checked every half block). */
+    public static boolean swimmable(ServerLevel level, Vec3 from, Vec3 to) {
+        double len = from.distanceTo(to);
+        int n = Math.max(1, (int) Math.ceil(len / 0.5));
+        for (int i = 0; i <= n; i++)
+            if (!level.getFluidState(BlockPos.containing(from.lerp(to, i / (double) n))).is(FluidTags.WATER)) return false;
+        return true;
     }
 
     /** The mate's colours: the same, with base and accent swapped, so the pair reads as a couple. */
@@ -126,7 +156,7 @@ public final class Mates {
         level.playSound(null, mate.blockPosition(), PrimordiaSounds.TIDE_MATE.get(), SoundSource.PLAYERS, 1.0f, 1.5f);
         mate.discard();
         waiting.remove(p.getUUID());
-        met.add(p.getUUID());
+        setMet(p, true);
         TidePool.openSwimEditor(p);
     }
 
@@ -137,7 +167,7 @@ public final class Mates {
 
     /** After a save: the mate is used up, and the new body hatches from an egg. */
     public static void hatched(ServerPlayer p) {
-        met.remove(p.getUUID());
+        setMet(p, false);
         ServerLevel level = p.serverLevel();
         level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.CREATURE_EGG_ITEM.get())),
                 p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);

@@ -258,6 +258,25 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /**
+     * A Nether native: immune to fire and lava and unafraid of them, with stats from the alpha floor (Nether
+     * integration). Decided per creature, since every wild creature shares one entity type.
+     */
+    private boolean heatproof;
+
+    public boolean isHeatproof() { return heatproof; }
+
+    public void setHeatproof(boolean on) {
+        heatproof = on;
+        if (on) clearFire();
+        if (genome != null && !level().isClientSide) applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return heatproof || super.fireImmune();
+    }
+
     /** Players who calmed this apex: it never turns on them and comes to their defence nearby. */
     private final java.util.Set<java.util.UUID> guarding = new java.util.HashSet<>();
 
@@ -536,6 +555,9 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
+        // A native walks through fire as if it weren't there; anything else keeps the vanilla dread of it.
+        setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
+        setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
         Stats s = p.stats();
         setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
                 * (isBaby() ? dev.primordia.core.breeding.BreedingRules.HATCHLING_HEALTH : 1.0));
@@ -545,6 +567,10 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.FOLLOW_RANGE, s.perception());
         setBase(Attributes.JUMP_STRENGTH, s.jump());
         var rank = rank();
+        // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
+        if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
+            setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * dev.primordia.core.progress.StageGoals.Rank.ALPHA.healthMultiplier);
+        }
         if (rank == dev.primordia.core.progress.StageGoals.Rank.ALPHA && !isTame()) {
             setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * rank.healthMultiplier);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.3);
@@ -617,6 +643,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
+        if (heatproof) tag.putBoolean("Heatproof", true);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
@@ -638,6 +665,7 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
+        heatproof = tag.getBoolean("Heatproof");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
@@ -1675,6 +1703,8 @@ public class CreatureEntity extends TamableAnimal {
         Herd herd = data instanceof Herd h ? h : new Herd(getRandom().nextLong());
         herd.members++;
         super.finalizeSpawn(level, difficulty, reason, herd);
+        // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
+        if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
             setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
@@ -1696,10 +1726,17 @@ public class CreatureEntity extends TamableAnimal {
         }
     }
 
-    /** Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. */
+    /**
+     * Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. In the Nether, on its own
+     * ground (netherrack, nylium, soul soil, basalt, blackstone) at any light, since the Nether has no daylight.
+     */
     public static boolean checkSpawnRules(EntityType<CreatureEntity> type, LevelAccessor level, MobSpawnType reason,
                                           BlockPos pos, RandomSource random) {
         var below = level.getBlockState(pos.below());
+        if (level instanceof net.minecraft.world.level.ServerLevelAccessor sla && sla.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) {
+            return below.is(BlockTags.BASE_STONE_NETHER) || below.is(BlockTags.NYLIUM) || below.is(net.minecraft.world.level.block.Blocks.SOUL_SOIL)
+                    || below.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || below.is(net.minecraft.world.level.block.Blocks.GRAVEL);
+        }
         boolean ground = below.is(BlockTags.ANIMALS_SPAWNABLE_ON) || below.is(BlockTags.SAND)
                 || below.is(BlockTags.TERRACOTTA) || below.is(BlockTags.BASE_STONE_OVERWORLD);
         return ground && (MobSpawnType.ignoresLightRequirements(reason) || level.getRawBrightness(pos, 0) > 8);
