@@ -367,6 +367,7 @@ public class JournalScreen extends Screen {
             if (pageNext != null && pageNext.contains(mx, my)) { turn(1); return true; }
             for (Link l : List.copyOf(links)) {
                 if (l.r().contains(mx, my)) {
+                    Tidepool.click();
                     l.go().run();
                     return true;
                 }
@@ -398,8 +399,7 @@ public class JournalScreen extends Screen {
             }
             if (tab == Tab.SPECIES && trackButton != null && trackButton.contains(mx, my)) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TrackSpeciesPayload(trackSpecies));
-                Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                        net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1f));
+                Tidepool.click();
                 return true;
             }
             if (mx >= listX() && mx < listX() + listW() && my >= listY() && my < listBottom()) {

@@ -121,6 +121,13 @@ keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.
 
+## Sound palette
+
+Interface, reward and stage-change sounds are one family (`tools/sounds/palette.py`): a plucked "shell" note in D
+major pentatonic. A button is one quiet note (`ui.click`), a reward a short rising run (`reward.chime`,
+`goal.complete`, `reward.milestone`), and a stage change the full run over a low drum (`stage.*`). New interface or
+reward sounds use this voice and scale; play them through `PrimordiaSounds`, never a vanilla `SoundEvents` constant.
+
 ## Pacing targets
 
 | Stage | Target |
