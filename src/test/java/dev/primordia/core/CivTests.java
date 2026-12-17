@@ -25,6 +25,7 @@ public final class CivTests {
         townDiplomacy();
         playerTrade();
         freeCities();
+        cityContest();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -80,6 +81,28 @@ public final class CivTests {
                 && !auto.get(0).equals(auto.get(1)));
         check("player trade: set wants first, then automatic", dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of("minecraft:glass"), auto).get(0).equals("minecraft:glass")
                 && dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of(), auto).equals(auto));
+    }
+
+    static void cityContest() {
+        java.util.UUID h = new java.util.UUID(0, 1), a = new java.util.UUID(0, 2), b = new java.util.UUID(0, 3);
+        check("contest: home ring, first wins and Charters are safe", ContestRules.safe(256, false, false) && ContestRules.safe(900, true, false)
+                && ContestRules.safe(900, false, true) && !ContestRules.safe(257, false, false));
+        check("contest: a challenger stops at 75 while the city is held", ContestRules.cap(true) == 75 && ContestRules.cap(false) == 100);
+        check("contest: nobody ahead at a tie", ContestRules.challenger(Map.of(h, 50, a, 50), h).isEmpty());
+        check("contest: the most loyal challenger above the holder", ContestRules.challenger(Map.of(h, 50, a, 60, b, 70), h).equals(java.util.Optional.of(b)));
+        var none = java.util.Optional.<ContestRules.Lead>empty();
+        var first = ContestRules.day(none, java.util.Optional.of(a), 10);
+        check("contest: a new challenger starts the count", first.outcome() == ContestRules.Outcome.NEW && first.lead().get().since() == 10 && first.daysLeft() == 3);
+        check("contest: still ahead counts down", ContestRules.day(first.lead(), java.util.Optional.of(a), 11).outcome() == ContestRules.Outcome.STILL
+                && ContestRules.day(first.lead(), java.util.Optional.of(a), 12).daysLeft() == 1);
+        check("contest: no holder day passed, no count", ContestRules.day(first.lead(), java.util.Optional.of(a), 10).daysLeft() == 3);
+        check("contest: three of the holder's days and it passes", ContestRules.day(first.lead(), java.util.Optional.of(a), 13).outcome() == ContestRules.Outcome.PASSES);
+        check("contest: falling back clears it", ContestRules.day(first.lead(), java.util.Optional.empty(), 12).outcome() == ContestRules.Outcome.CLEARED);
+        check("contest: a different challenger restarts", ContestRules.day(first.lead(), java.util.Optional.of(b), 12).outcome() == ContestRules.Outcome.NEW);
+        var c = new dev.primordia.core.civ.SpireRules.Count(7, 3, 0, 2);
+        check("contest: cities other towns hold are excused from the Spire", c.need() == 5 && !c.full()
+                && new dev.primordia.core.civ.SpireRules.Count(7, 5, 0, 2).full());
+        check("contest: no more excused than your own banners", new dev.primordia.core.civ.SpireRules.Count(7, 1, 0, 4).need() == 6);
     }
 
     static void freeCities() {
@@ -549,7 +572,8 @@ public final class CivTests {
         check("compass words, north is -z", AtlasView.direction(0, -10).equals("north") && AtlasView.direction(10, 10).equals("south-east")
                 && AtlasView.direction(-10, 0).equals("west"));
         check("hostile caps loyalty at 50", AtlasView.loyaltyCap(-60, false).value() == 50);
-        check("held by another town: the card says why it won't join", AtlasView.loyaltyCap(0, true).why().contains("at war"));
+        check("held by another town: capped at 75 and the card says how to win it over", AtlasView.loyaltyCap(0, true).value() == 75
+                && AtlasView.loyaltyCap(0, true).why().contains("ahead of their loyalty"));
 
         RivalCity c = city(1, RivalTrait.MARTIAL);
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withLoyalty(30).logged(1, 12, "a Feast", false)

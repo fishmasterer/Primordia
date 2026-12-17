@@ -1806,6 +1806,61 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "city_contest", timeoutTicks = 200)
+    public static void anotherTownWinsOverAHeldCityByStayingAhead(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 900, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        towns.put(b);
+        var JOINED = dev.primordia.core.civ.rival.HeldKind.JOINED;
+        try {
+            List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, a);
+            UUID first = ring.get(1), second = ring.get(2), city = ring.get(0);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, first, a.id(), JOINED, 60)
+                    && dev.primordia.neoforge.civ.rival.RivalCities.join(server, second, a.id(), JOINED, 60)
+                    && dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, a.id(), JOINED, 50), "Oakmere holds three cities");
+            data.addToAtlas(b.id(), city);
+            data.addToAtlas(b.id(), first);
+
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, b.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            helper.assertTrue(data.existing(city, b.id()).orElseThrow().loyalty() == dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP,
+                    "A challenger stops at 75");
+            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, first, b.id(), 75, "test");
+
+            dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Contest.lead(server, city).map(l -> l.challenger().equals(b.id())).orElse(false),
+                    "Rivalton is ahead at the third city");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Contest.lead(server, first).isEmpty(), "A first win is safe");
+            for (int i = 0; i < dev.primordia.core.civ.rival.ContestRules.OVERTAKE_DAYS - 1; i++) {
+                towns.tickOnlineDay(a.id());
+                dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+                helper.assertTrue(data.existing(city, a.id()).orElseThrow().holds(), "Still Oakmere's while the days run");
+            }
+            towns.tickOnlineDay(a.id());
+            dev.primordia.neoforge.civ.rival.Contest.newDay(server);
+            helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Three of the holder's days: Oakmere lets it go");
+            helper.assertTrue(data.existing(city, b.id()).orElseThrow().holds(), "Rivalton holds it now");
+            helper.assertTrue(data.existing(city, a.id()).orElseThrow().loyalty() == 50, "The old holder keeps its loyalty");
+            var count = dev.primordia.neoforge.civ.Spire.count(server, a);
+            helper.assertTrue(count.taken() == 1 && count.need() == count.atlas() - 1, "The lost city is excused from Oakmere's Spire");
+            helper.assertTrue(data.existing(first, a.id()).orElseThrow().holds(), "The safe city stays");
+        } finally {
+            dev.primordia.neoforge.civ.rival.Contest.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.rival.Contest.forTestsForget(server, b.id());
+            dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetTown(b.id());
+            towns.remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "free_cities", timeoutTicks = 200)
     public static void freeCitiesBetweenTwoTownsGoToTheMostLoyal(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
