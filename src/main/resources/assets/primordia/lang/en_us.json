@@ -1965,5 +1965,20 @@
   "primordia.msg.civ.contest.passed": "%s has passed your loyalty at %s. If they stay ahead for %s of your days, the city goes over to them. Trade, festivals, a governor or posted guards there can answer it.",
   "primordia.msg.civ.contest.ahead": "Your loyalty at %s is now above %s's. Stay ahead for %s of their days and the city comes over to you.",
   "primordia.msg.civ.contest.still_ahead": "%s is still ahead of your loyalty at %s. %s more of your days and the city goes over to them.",
-  "primordia.msg.civ.contest.fell_back": "Your loyalty at %s is highest again. The city stays yours."
+  "primordia.msg.civ.contest.fell_back": "Your loyalty at %s is highest again. The city stays yours.",
+  "primordia.msg.civ.rival_games.no_town": "You need a town to hold the Games.",
+  "primordia.msg.civ.rival_games.not_met": "Your town hasn't met %s yet. Come within sight of their Hall first.",
+  "primordia.msg.civ.rival_games.invited": "You named %s as guests at your next Games, with a stake of %s wealth each. Their leader accepts at /town games accept.",
+  "primordia.msg.civ.rival_games.invitation": "%s invites your town to their next Games, with a stake of %s wealth each. Your leader can accept with /town games accept %s.",
+  "primordia.msg.civ.rival_games.no_invitation": "That town hasn't invited yours to its Games.",
+  "primordia.msg.civ.rival_games.leader_accepts": "Only your town's leader can accept an invitation to the Games.",
+  "primordia.msg.civ.rival_games.accepted": "%s accepted your invitation. Hold the Games and their players can fight yours at the stage.",
+  "primordia.msg.civ.rival_games.you_accepted": "Your town will be guests at %s's next Games. Up to 4 of you can fight at their stage. Nobody is hurt.",
+  "primordia.msg.civ.rival_games.begin": "The Games between %s and %s begin. Best of three bouts takes the pot of %s wealth.",
+  "primordia.msg.civ.rival_games.no_stake": "One town couldn't put up %s wealth, so nothing is staked tonight.",
+  "primordia.msg.civ.rival_games.bout": "Bout %s of %s: %s against %s of %s. Blows only wear a fighter down, and nobody is hurt.",
+  "primordia.msg.civ.rival_games.bout_won": "%s wins the bout. Bouts: %s to %s.",
+  "primordia.msg.civ.rival_games.bout_on_points": "Time: %s wins the bout on points. Bouts: %s to %s.",
+  "primordia.msg.civ.rival_games.result": "%s wins the Games, %s bouts to %s, and takes the pot of %s wealth.",
+  "primordia.msg.civ.rival_games.draw": "The Games between %s and %s end in a draw, %s bouts each. Each town gets its stake back."
 }

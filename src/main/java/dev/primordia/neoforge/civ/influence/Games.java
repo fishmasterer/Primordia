@@ -55,6 +55,8 @@ public final class Games {
     static void register() {
         NeoForge.EVENT_BUS.addListener(Games::hurt);
         NeoForge.EVENT_BUS.addListener(Games::joined);
+        NeoForge.EVENT_BUS.addListener(RivalGames::attack);
+        NeoForge.EVENT_BUS.addListener(RivalGames::commands);
     }
 
     // ---- who sends the champions -------------------------------------------------------------------------------
@@ -82,9 +84,10 @@ public final class Games {
     static boolean tick(MinecraftServer server, ServerLevel level, ServerPlayer host, Festivals.Session s, int ticks) {
         if (s.t < InfluenceRules.LEAD_TICKS) return false;
         if (s.bout >= InfluenceRules.BOUTS) return true;
+        if (!s.rivals.isEmpty()) return RivalGames.tick(server, level, s, ticks);
         if (s.champs.isEmpty()) {
             if (s.pause > 0) { s.pause -= ticks; return false; }
-            spawn(server, level, host, s);
+            if (!RivalGames.spawn(server, level, host, s)) spawn(server, level, host, s);
             return s.bout >= InfluenceRules.BOUTS;
         }
         if (standing(level, s, s.champs).isEmpty() && s.champs.stream().noneMatch(s.out::contains)) {
@@ -248,6 +251,7 @@ public final class Games {
 
     /** Ends the Games early (the host left, or the festival is over): the champion leaves. */
     static void clear(MinecraftServer server, Festivals.Session s) {
+        RivalGames.refund(server, s);
         for (UUID id : s.champs) discard(server, id);
         discard(server, s.buyer);
         s.champs.clear();

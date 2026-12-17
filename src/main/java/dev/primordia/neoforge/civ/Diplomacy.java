@@ -339,7 +339,7 @@ public final class Diplomacy {
         e.getDispatcher().register(root);
     }
 
-    static Optional<UUID> resolve(MinecraftServer server, String s) {
+    public static Optional<UUID> resolve(MinecraftServer server, String s) {
         try {
             UUID id = UUID.fromString(s.trim());
             if (TownSavedData.get(server).get(id).isPresent()) return Optional.of(id);

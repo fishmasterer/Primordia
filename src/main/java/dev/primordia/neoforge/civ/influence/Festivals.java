@@ -97,6 +97,11 @@ public final class Festivals {
         public final List<UUID> champs = new ArrayList<>(), fighters = new ArrayList<>();
         public final Set<UUID> out = new java.util.HashSet<>();
         public int bout, wins, goodLosses, blows, boutT, pause;
+        /** Rival towns at the Games: the guest town, its fighters in the bout, how worn each player is, its wins, the stake each put in. */
+        public UUID guestTown;
+        public final List<UUID> rivals = new ArrayList<>();
+        public final java.util.Map<UUID, Double> worn = new java.util.HashMap<>();
+        public int guestWins, stake;
         /** The Fair: tonight's orders, the buyer at the stalls, buyers served, and the last one served. */
         public List<InfluenceRules.Lot> lots = List.of();
         public UUID buyer;
@@ -337,6 +342,7 @@ public final class Festivals {
         if (kind == InfluenceRules.Kind.FAIR) Fair.announce(host, s);
         if (kind == InfluenceRules.Kind.GAMES)
             Notify.chat(host, Notify.Tone.HINT, "civ.festivals.stay_by_stage_three");
+        if (kind == InfluenceRules.Kind.GAMES) RivalGames.begin(server, t, s);
         if (kind == InfluenceRules.Kind.SONG)
             Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;
@@ -446,6 +452,7 @@ public final class Festivals {
     /** The result: loyalty to every city in range (full to guests of honour), and the Grand Festival's win. */
     static void finish(MinecraftServer server, Town t, Session s) {
         running.remove(s.town);
+        RivalGames.settle(server, t, s);
         Games.clear(server, s);
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         boolean call = host != null && Social.power(host, Display.CALL) > 0;
