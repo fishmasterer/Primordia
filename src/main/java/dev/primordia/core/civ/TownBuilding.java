@@ -17,7 +17,9 @@ public enum TownBuilding {
     MARKET("market", "Market", District.MARKET, 50, 10, "Trade routes and villager traders"),
     BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
     WORKSHOP("workshop", "Workshop", District.WORKS, 80, 20, "Builds vehicles"),
-    TEMPLE("temple", "Temple", District.TEMPLE, 80, 30, "Festivals");
+    TEMPLE("temple", "Temple", District.TEMPLE, 80, 30, "Festivals"),
+    /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
+    SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 60, "Hangs a banner for each city that joins you");
 
     /** The four districts (section 12): each quarter is named by the first building placed in it. */
     public enum District {
@@ -69,7 +71,12 @@ public enum TownBuilding {
     }
 
     /** Why a building can't go on a plot, checked in this order. */
-    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, SHORT, BLOCKED }
+    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SHORT, BLOCKED }
+
+    /** Only one of this kind per town. */
+    public boolean unique() {
+        return this == SPIRE;
+    }
 
     /**
      * The checks that don't need the world: the plot exists and is inside the grid for the town's size, is free, and
@@ -81,6 +88,7 @@ public enum TownBuilding {
         CityPlan.Plot p = plot.get();
         if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
         for (Placed b : placed) if (b.plot().equals(p)) return Optional.of(Refusal.TAKEN);
+        if (kind.unique()) for (Placed b : placed) if (b.kind() == kind) return Optional.of(Refusal.ONE_ONLY);
         if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
         return Optional.empty();
     }
