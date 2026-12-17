@@ -81,10 +81,11 @@ public final class VehicleSavedData extends SavedData {
             towns.add(c);
         }
         tag.put("Towns", towns);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
     }
 
-    static VehicleSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static VehicleSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.VEHICLES);
         VehicleSavedData d = new VehicleSavedData();
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

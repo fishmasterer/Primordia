@@ -465,7 +465,7 @@ public final class Primordia {
                         .then(Commands.argument("amount", IntegerArgumentType.integer(1)).executes(c -> {
                             ServerPlayer player = c.getSource().getPlayerOrException();
                             EvolutionData d = Evolution.get(player);
-                            Evolution.set(player, d.withDna(d.dna() + IntegerArgumentType.getInteger(c, "amount")));
+                            Evolution.set(player, d.withDna(dev.primordia.core.progress.DnaBalance.add(d.dna(), IntegerArgumentType.getInteger(c, "amount"))));
                             c.getSource().sendSuccess(() -> Component.literal("DNA: " + Evolution.get(player).dna()), false);
                             return 1;
                         }))))

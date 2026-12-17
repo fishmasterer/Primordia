@@ -51,6 +51,7 @@ public final class CivTests {
         cityKits();
         cityBuilder();
         cityWards();
+        livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -765,6 +766,45 @@ public final class CivTests {
                     var part = dev.primordia.core.civ.CityGrid.partAt(p[0], p[1]);
                     return part == dev.primordia.core.civ.CityGrid.Part.VERGE || part == dev.primordia.core.civ.CityGrid.Part.SQUARE;
                 }) && dev.primordia.core.civ.CityGrid.lamps().size() == 2 * 3 * 2 * 2 - 2 + 2); // two avenue lamps and two corners fall in the Hall
+    }
+
+    static void livingCities() {
+        var MR = dev.primordia.core.civ.rival.MarketRules.class;
+        java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
+        check("a keeper sells a free city's lot for 4 emeralds, a held city's for 3, a Partner's for 2",
+                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 4
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 3
+                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 2);
+        check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
+                && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
+        check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1
+                && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 5) == 0 && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 6) == 4);
+        check("a lot is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
+                && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
+        // Every working citizen stands somewhere clear inside their own building, on a floor.
+        boolean clear = true;
+        int jobs = 0;
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
+                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
+                    var job = dev.primordia.core.civ.CityWards.job(look, size, w);
+                    if (job.isEmpty()) continue;
+                    jobs++;
+                    var j = job.get();
+                    String at = plan.get(j.dx(), j.y(), j.dz()), head = plan.get(j.dx(), j.y() + 1, j.dz()), floor = plan.get(j.dx(), j.y() - 1, j.dz());
+                    boolean ok = w.contains(j.dx(), j.dz()) && passable(at) && passable(head) && floor != null && !passable(floor);
+                    if (!ok) { clear = false; System.out.println("  " + look + " " + size + " " + w.id() + " " + j + ": " + floor + " / " + at + " / " + head); }
+                }
+            }
+        check("every working citizen stands clear inside their building, on its floor", clear && jobs > 60);
+    }
+
+    static boolean passable(String b) {
+        if (b == null || b.equals("air")) return true;
+        String id = b.contains("[") ? b.substring(0, b.indexOf('[')) : b;
+        return id.endsWith("_carpet") || java.util.List.of("poppy", "dandelion", "orange_tulip", "cornflower", "white_tulip", "lily_of_the_valley",
+                "allium", "fern", "short_grass", "oxeye_daisy", "blue_orchid", "red_mushroom").contains(id);
     }
 
     static void cityWards() {

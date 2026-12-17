@@ -152,10 +152,11 @@ public final class Skyfall {
                 c.put(town.toString(), e);
             });
             tag.put("Cores", c);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SKYFALL);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SKYFALL);
             Data d = new Data();
             CompoundTag p = tag.getCompound("Pending");
             for (String k : p.getAllKeys()) d.pending.put(UUID.fromString(k), p.getLong(k));

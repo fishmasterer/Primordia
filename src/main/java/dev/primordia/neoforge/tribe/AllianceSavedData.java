@@ -68,10 +68,11 @@ public final class AllianceSavedData extends SavedData {
             list.add(c);
         });
         tag.put("Allies", list);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.ALLIANCES);
     }
 
-    public static AllianceSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static AllianceSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.ALLIANCES);
         AllianceSavedData d = new AllianceSavedData();
         for (Tag t : tag.getList("Allies", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

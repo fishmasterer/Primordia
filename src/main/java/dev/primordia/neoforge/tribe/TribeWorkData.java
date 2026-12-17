@@ -74,10 +74,11 @@ public final class TribeWorkData extends SavedData {
         }
         tag.put("Work", list);
         tag.putInt("Version", 1);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_WORK);
     }
 
-    static TribeWorkData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TribeWorkData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_WORK);
         TribeWorkData d = new TribeWorkData();
         for (Tag t : tag.getList("Work", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
