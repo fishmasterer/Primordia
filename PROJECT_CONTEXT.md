@@ -1,6 +1,7 @@
 # Primordia: project context (handoff)
 
-Last updated: 15 Dec 2026. Paste or upload this into the Claude Project's knowledge so a new chat starts with full context.
+Last updated: 17 Dec 2026 (cohesion pass). Paste or upload this into the Claude Project's knowledge so a new chat starts
+with full context. Read `docs/glossary.md` before writing any player-facing text.
 
 ## What it is
 A Minecraft Java mod inspired by Spore (no Spore names, art or sounds). Players design a creature, evolve it
@@ -21,21 +22,26 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   `tools/play/Play Primordia.command` downloads the newest one on every launch.
 
 ## Status
-| Milestone | State |
-| --- | --- |
-| M1 walking prototype (gait, IK, terrain, crouch, spine spring, step smoothing) | Done, tested in-game by owner |
-| M1b blocky box bodies (no GeckoLib) | Done, tested in-game by owner |
-| M2 editor (0.2.0-m2) | Built; server logic passes in-game tests; **editor screen not yet seen in-game** |
-| M3 progression (0.3.0-m3: DNA from kills/feeding/biomes, diets, Fossil blocks, Genetic Samples) | Built; passes game tests; not yet checked in-game |
-| M4 (0.4.0-m4: abilities, Bone Whistle orders, wild creatures + befriending, downed/revive, pack bonus) | Built; passes game tests; not yet checked in-game |
-| Rework 0.5.0-body: play as your creature | Built; tests pass; seen working in a real client |
-| M5 alpha 0.6.0-m5 (34 parts, Species Cards, server config, stage/species/founder in player data) | Built; tests pass; not yet played |
-| Visual polish, editor overhaul | Parked by the owner; see ROADMAP.md |
+All four playable stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is not
+playable; Civilization ends at the Star Core. The version is `mod_version` in `gradle.properties`; release notes
+are in the merged pull requests.
 
-Tests: 192 core checks (plain Java) + 35 game tests, all passing. The client was also run on a virtual display
-and screenshotted (body, walking, status screen, editor).
+| Stage | Built | Played in a real client |
+| --- | --- | --- |
+| Tide Pool | Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Not yet |
+| Creature | 83 parts, editor, diet, abilities, social stance, standing, pack and bond, Nest herd and raids, migration, alphas, apex, giants, Daily Instincts, play style, Nether life | Parts of it, at several releases |
+| Tribe | Totem, kin, roles, huts, food, rival tribes won by raids, trade or the chief's trials, tribe marks | Not yet |
+| Civilization | Town Hall, goods, streets and buildings, jobs, vehicles, rival cities won by influence, trade or force, charters, Unity Spire, Star Core | Not yet |
 
-Full scope, including later stages (tide pool, tribe, civilization, space): see ROADMAP.md.
+Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
+DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.
+
+Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests
+run with `./gradlew runGameTestServer`. Both run in CI on every pull request.
+
+Cohesion work in progress (design: https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT): one glossary, one colour per
+path, one message helper, one relationship bar, the journal as the one book, fewer keys, merged twin items and a
+recap card at each stage change.
 
 ## Architecture (key decisions)
 - `dev.primordia.core` has **no Minecraft imports**: genome, stats, validator, edits, gait planner, foot cycle,
@@ -77,7 +83,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.
 
 ## Next steps
-1. Owner checks the M2 editor in-game (layout at GUI scale 2–4, preview, sliders, save).
-2. Owner checks M3 in survival (fossils, feeding, kills, biome DNA, samples in desert pyramids).
-3. Owner checks M4 in survival. Then M5 alpha (see ROADMAP.md and the later-stages design doc https://claude.ai/artifact/QbET4B3XxRgXYfAcUPCu4N).
-4. Design rule from the owner: it must feel like Minecraft (Cobblemon-style): crafted items over commands, natural spawns, vanilla resources.
+1. Owner plays the newest release once; findings go into ROADMAP.md before more is built on top.
+2. Cohesion pass, in the design's build order (glossary, path colours, message helper, relationship bar, journal tabs,
+   keys, item merges, recap card, sound palette, pacing).
+3. Design rule from the owner: it must feel like Minecraft (Cobblemon-style): crafted items over commands, natural
+   spawns, vanilla resources.
