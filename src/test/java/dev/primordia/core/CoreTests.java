@@ -85,6 +85,8 @@ public final class CoreTests {
         validGenomePasses();
         validatorCatchesProblems();
         sizeLimit();
+        validatorRefusesBrokenNumbers();
+        editorNamesAreCleaned();
         gaitSelection();
         uprightBipeds();
         trotPairsAreDiagonal();
@@ -223,6 +225,53 @@ public final class CoreTests {
         Genome huge = genome(List.of(place("primordia:wing_membrane", 0.5, 90, 1.5, true),
                 place("primordia:leg_stout", 0.5, 90, 1.0, true)));
         check("wide wingspan flagged as too big", codes(huge, 1000, ALL_UNLOCKED).contains("too_big"));
+    }
+
+    /**
+     * Saves come from the client. A NaN is false on both sides of every "< min || > max" range check, so before the
+     * shared-core pass a NaN scale, spine radius or spine length passed validation (and a NaN size passed the size
+     * cap). Each is refused now, and so is a part pushed off its socket.
+     */
+    static void validatorRefusesBrokenNumbers() {
+        Genome ok = gravelback();
+        check("baseline creature is valid", codes(ok, 500, ALL_UNLOCKED).isEmpty());
+        double[] bad = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY};
+        for (double x : bad) {
+            List<PartPlacement> parts = new ArrayList<>(ok.parts());
+            PartPlacement leg = parts.get(0);
+            parts.set(0, new PartPlacement(leg.partId(), leg.seg(), leg.angleDeg(), Vec3.ZERO, x, leg.mirror()));
+            check("scale " + x + " refused", codes(genome(parts), 500, ALL_UNLOCKED).contains("bad_number"));
+            parts.set(0, new PartPlacement(leg.partId(), x, leg.angleDeg(), Vec3.ZERO, leg.scale(), leg.mirror()));
+            check("seg " + x + " refused", codes(genome(parts), 500, ALL_UNLOCKED).contains("bad_number"));
+            parts.set(0, new PartPlacement(leg.partId(), leg.seg(), x, Vec3.ZERO, leg.scale(), leg.mirror()));
+            check("angle " + x + " refused", codes(genome(parts), 500, ALL_UNLOCKED).contains("bad_number"));
+            parts.set(0, new PartPlacement(leg.partId(), leg.seg(), leg.angleDeg(), new Vec3(0, x, 0), leg.scale(), leg.mirror()));
+            check("offset " + x + " refused", codes(genome(parts), 500, ALL_UNLOCKED).contains("bad_number"));
+            Genome spine = new Genome(1, ok.id(), ok.name(), ok.author(),
+                    List.of(new SpineSegment(0, 0.3, 0), new SpineSegment(0.5, x, -10), new SpineSegment(1, 0.25, 15)),
+                    1.6, ok.parts(), Paint.DEFAULT, 1, 0);
+            check("spine radius " + x + " refused", codes(spine, 500, ALL_UNLOCKED).contains("bad_number"));
+            Genome length = new Genome(1, ok.id(), ok.name(), ok.author(), ok.segments(), x, ok.parts(), Paint.DEFAULT, 1, 0);
+            check("spine length " + x + " refused", codes(length, 500, ALL_UNLOCKED).contains("bad_number"));
+        }
+        List<PartPlacement> moved = new ArrayList<>(ok.parts());
+        PartPlacement leg = moved.get(0);
+        moved.set(0, new PartPlacement(leg.partId(), leg.seg(), leg.angleDeg(), new Vec3(0, -40, 0), leg.scale(), leg.mirror()));
+        check("part far off its socket refused", codes(genome(moved), 500, ALL_UNLOCKED).contains("bad_position"));
+        Genome longPattern = new Genome(1, ok.id(), ok.name(), ok.author(), ok.segments(), ok.spineLength(), ok.parts(),
+                new Paint(Paint.DEFAULT.base(), Paint.DEFAULT.accent(), Paint.DEFAULT.detail(), "x".repeat(500)), 1, 0);
+        check("overlong paint pattern refused", codes(longPattern, 500, ALL_UNLOCKED).contains("bad_paint"));
+    }
+
+    static void editorNamesAreCleaned() {
+        check("plain name kept", dev.primordia.core.genome.GenomeEdits.cleanName("Gravelback", "Old").equals("Gravelback"));
+        check("name trimmed", dev.primordia.core.genome.GenomeEdits.cleanName("  Gravelback  ", "Old").equals("Gravelback"));
+        check("colour codes dropped", dev.primordia.core.genome.GenomeEdits.cleanName("\u00a7cRed\u00a7r", "Old").equals("cRedr"));
+        check("control characters dropped", dev.primordia.core.genome.GenomeEdits.cleanName("A\nB\u0000C", "Old").equals("ABC"));
+        check("long name cut to the editor's limit",
+                dev.primordia.core.genome.GenomeEdits.cleanName("x".repeat(200), "Old").length() == dev.primordia.core.genome.GenomeEdits.MAX_NAME);
+        check("blank keeps the old name", dev.primordia.core.genome.GenomeEdits.cleanName("   ", "Old").equals("Old"));
+        check("null keeps the old name", dev.primordia.core.genome.GenomeEdits.cleanName(null, "Old").equals("Old"));
     }
 
     static Set<String> codes(Genome g, int dna, Set<String> unlocked) {
