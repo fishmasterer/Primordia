@@ -112,6 +112,7 @@ public final class HerdNests {
         if (last != null && now - last < 40 && now >= last) return;
         lastLook.put(p.getUUID(), now);
         Welcome w = welcome(p, nest.species());
+        giftFor(p, nest, level);
         Reputation.Band band = Relations.band(p, nest.species());
         CreatureGoals.Bond bond = LoopGoals.bond(p, nest.species());
         String seen = bond != CreatureGoals.Bond.NONE ? bond.displayName : band.displayName;
@@ -119,6 +120,26 @@ public final class HerdNests {
                 .append(Component.literal(HerdNestRules.describe(w)
                         + (nest.eggs() > 0 ? " " + nest.eggs() + (nest.eggs() == 1 ? " egg" : " eggs") + " in the nest"
                         + (HerdNestRules.eatsEggs(Forms.diet(p)) ? " (sneak and use it to eat one)." : ".") : "")).withStyle(ChatFormatting.GRAY)));
+    }
+
+    /**
+     * An allied herd leaves you a gift at its nest every few days: a Keepsake of one of its kind, Given (creature
+     * loot, step 2). The day of the last gift is kept on the player, per species.
+     */
+    static void giftFor(ServerPlayer p, HerdNestBlockEntity nest, ServerLevel level) {
+        if (nest.species().isEmpty() || LoopGoals.bond(p, nest.species()) != CreatureGoals.Bond.ALLIED) return;
+        var design = nest.design();
+        if (design == null) return;
+        String key = "primordia_nest_gift/" + nest.species();
+        var data = p.getPersistentData();
+        long today = dev.primordia.neoforge.clock.WorldClock.day(p.server);
+        if (!dev.primordia.core.remains.Keepsakes.giftReady(today, data.contains(key) ? data.getLong(key) : -1)) return;
+        var part = dev.primordia.core.remains.Keepsakes.pickShed(design,
+                dev.primordia.neoforge.remains.KeepsakeGrants.pieces(p, nest.species()), new java.util.Random(level.getRandom().nextLong()));
+        if (part.isEmpty()) return;
+        data.putLong(key, today);
+        p.sendSystemMessage(Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
+        dev.primordia.neoforge.remains.KeepsakeGrants.give(p, design, part.get(), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN);
     }
 
     /**

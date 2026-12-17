@@ -64,6 +64,8 @@ public class RemainsEntity extends Entity {
     private Genome genome;
     private UUID maker;
     private Rank rank = Rank.ORDINARY;
+    /** The kill was clean (soft side or staggered): Keepsakes from ordinary bodies need it. */
+    private boolean clean;
     private int age;
     /** Players who took their one piece from Remains they didn't make. */
     private final Set<UUID> finders = new HashSet<>();
@@ -81,6 +83,7 @@ public class RemainsEntity extends Entity {
         r.genome = g.get();
         r.maker = p.maker();
         r.rank = p.rank();
+        r.clean = p.clean();
         r.entityData.set(GENOME_KEY, dead.genomeKey());
         r.entityData.set(WIDTH, Math.max(0.4f, dead.getBbWidth()));
         // Lying down: the body is about as tall as it was wide, never taller than it stood.
@@ -236,6 +239,8 @@ public class RemainsEntity extends Entity {
                 spawnAtLocation(GeneticSampleItem.of(partId), 0.3f);
             p.displayClientMessage(Component.translatable("primordia.remains.took", Progression.prettyPart(partId)).withStyle(ChatFormatting.GOLD), true);
         }
+        var stamp = dev.primordia.core.remains.Keepsakes.fromTake(isMaker, rank, clean, partBurned);
+        if (stamp.isPresent() && genome != null) KeepsakeGrants.give(p, genome, partId, stamp.get());
         level().playSound(null, getX(), getY(), getZ(), dev.primordia.neoforge.sound.PrimordiaSounds.REMAINS_PICK.get(), SoundSource.PLAYERS, 0.8f, 0.8f + random.nextFloat() * 0.2f);
         afterUse();
         return InteractionResult.CONSUME;
@@ -258,6 +263,7 @@ public class RemainsEntity extends Entity {
         }
         entityData.set(GENOME_KEY, dev.primordia.neoforge.species.GenomeSync.key(genomeTag));
         if (tag.hasUUID("Maker")) maker = tag.getUUID("Maker");
+        clean = tag.getBoolean("Clean");
         rank = Rank.valueOf(tag.getString("Rank").isEmpty() ? "ORDINARY" : tag.getString("Rank"));
         age = tag.getInt("Age");
         entityData.set(WIDTH, tag.getFloat("Width"));
@@ -276,6 +282,7 @@ public class RemainsEntity extends Entity {
         tag.put("Genome", genomeTag.copy());
         if (maker != null) tag.putUUID("Maker", maker);
         tag.putString("Rank", rank.name());
+        tag.putBoolean("Clean", clean);
         tag.putInt("Age", age);
         tag.putFloat("Width", entityData.get(WIDTH));
         tag.putFloat("Height", entityData.get(HEIGHT));

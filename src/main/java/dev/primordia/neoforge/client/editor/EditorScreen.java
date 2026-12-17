@@ -525,10 +525,19 @@ public class EditorScreen extends Screen {
                 build.headTall(), EditorScreen::percent, v -> draft = draft.withBuild(draft.build().withHeadTall(v))));
         y += 20;
 
-        int third = (w - 4) / 3;
+        // "Wear its colours" (creature loot, step 2): a fourth button once you know a species' whole body.
+        var worn = wearable();
+        int cols = worn.isEmpty() ? 3 : 4;
+        int third = (w - 2 * (cols - 1)) / cols;
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.base")), b -> cyclePaint(0)).bounds(x, y, third, 16).build());
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.accent")), b -> cyclePaint(1)).bounds(x + third + 2, y, third, 16).build());
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.paint.detail")), b -> cyclePaint(2)).bounds(x + 2 * third + 4, y, third, 16).build());
+        if (!worn.isEmpty()) {
+            Button wear = tb(Component.literal(Tidepool.tr("editor.paint.wear")), b -> wearNext(worn)).bounds(x + 3 * third + 6, y, third, 16).build();
+            wear.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    Tidepool.tr("editor.paint.wear.tip", String.join(", ", worn.stream().map(dev.primordia.core.genome.Genome::name).toList())))));
+            addRenderableWidget(wear);
+        }
 
         int by = height - 22;
         int halfW = (w - 4) / 2;
@@ -544,6 +553,29 @@ public class EditorScreen extends Screen {
 
     private void updateSelected(PartPlacement p) {
         draft = GenomeEdits.setPart(draft, selected, p);
+    }
+
+    /** Species whose whole body you know (every Keepsake): their colours are yours to wear. */
+    private static List<dev.primordia.core.genome.Genome> wearable() {
+        var snap = dev.primordia.neoforge.client.ClientJournal.latest().orElse(null);
+        if (snap == null) return List.of();
+        java.util.Map<String, dev.primordia.core.genome.Genome> bodies = new java.util.HashMap<>();
+        for (var e : snap.catalogue()) e.body().ifPresent(b -> bodies.put(e.id(), b));
+        List<dev.primordia.core.genome.Genome> out = new java.util.ArrayList<>();
+        for (var row : snap.species()) {
+            var body = bodies.get(row.id());
+            if (body != null && dev.primordia.core.progress.StudyLadder.has(row.study(), dev.primordia.core.progress.StudyLadder.Rung.KNOW_BODY)) out.add(body);
+        }
+        out.sort(java.util.Comparator.comparing(dev.primordia.core.genome.Genome::name));
+        return out;
+    }
+
+    /** Puts on the next known species' paint and pattern. */
+    private void wearNext(List<dev.primordia.core.genome.Genome> worn) {
+        int idx = -1;
+        for (int i = 0; i < worn.size(); i++) if (worn.get(i).paint().equals(draft.paint())) idx = i;
+        draft = GenomeEdits.withPaint(draft, worn.get((idx + 1) % worn.size()).paint());
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 1.2f);
     }
 
     private void cyclePaint(int slot) {
