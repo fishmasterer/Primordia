@@ -183,10 +183,11 @@ public final class TribeUpgradeData extends SavedData {
             list.add(c);
         });
         tag.put("Tribes", list);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
     }
 
-    static TribeUpgradeData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TribeUpgradeData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
         TribeUpgradeData d = new TribeUpgradeData();
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

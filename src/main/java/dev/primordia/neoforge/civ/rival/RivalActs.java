@@ -113,10 +113,11 @@ public final class RivalActs {
             CompoundTag pe = new CompoundTag();
             pendingTarget.forEach((k, v) -> { CompoundTag e = new CompoundTag(); e.putUUID("Target", v); e.putLong("Due", pendingDue.getOrDefault(k, 0L)); pe.put(k.toString(), e); });
             tag.put("Pending", pe);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
             Data d = new Data();
             CompoundTag a = tag.getCompound("LastAct"), p = tag.getCompound("Partner");
             for (String k : a.getAllKeys()) d.lastAct.put(UUID.fromString(k), a.getLong(k));

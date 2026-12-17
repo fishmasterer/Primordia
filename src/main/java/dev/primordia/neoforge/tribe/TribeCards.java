@@ -132,10 +132,11 @@ public final class TribeCards extends SavedData {
             list.add(c);
         });
         tag.put("Cards", list);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS);
     }
 
-    static TribeCards load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TribeCards load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS);
         TribeCards d = new TribeCards();
         for (Tag t : tag.getList("Cards", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

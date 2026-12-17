@@ -37,6 +37,7 @@ public final class FoundationTests {
         scheduleRunsJobsInOrder();
         cooldownsWaitAndClear();
         calendarSeesNightAndDay();
+        everySaveIsVersioned();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -398,6 +399,50 @@ public final class FoundationTests {
         check("new day after a sleep", dev.primordia.core.clock.WorldCalendar.newDay(18000, 24000)
                 && !dev.primordia.core.clock.WorldCalendar.newDay(1000, 2000) && W != null);
         check("raids use the same night", dev.primordia.core.nest.RaidRules.isNight(20000) == dev.primordia.core.clock.WorldCalendar.isNight(20000));
+    }
+
+    /**
+     * Every world file and player attachment goes through a {@code SaveFormats} chain, so a later format change has
+     * an upgrade step to hang on. Until the shared-core pass, 21 tribe and civilization files and the Tide Pool
+     * attachment had none. Reads the sources, like the lang-key check in {@code CoreTests}.
+     */
+    static void everySaveIsVersioned() {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/dev/primordia/neoforge");
+        List<String> unversioned = new java.util.ArrayList<>();
+        int savedData = 0, attachments = 0;
+        try (var files = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String s = java.nio.file.Files.readString(f);
+                String name = f.getFileName().toString();
+                if (s.contains("extends SavedData")) {
+                    savedData++;
+                    if (!s.contains("Versioned.upgrade(") || !s.contains("Versioned.stamp(")) unversioned.add(name);
+                }
+                // A player attachment: its codec must be a Versioned one, wherever it is declared.
+                var m = java.util.regex.Pattern.compile("\\.serialize\\(([\\w.]+)\\)").matcher(s);
+                while (m.find()) {
+                    String codec = m.group(1);
+                    if (codec.contains("GlobalPos")) continue; // the home Nest: a plain list of positions, no format of its own
+                    attachments++;
+                    String owner = codec.substring(0, codec.lastIndexOf('.'));
+                    owner = owner.substring(owner.lastIndexOf('.') + 1);
+                    String field = codec.substring(codec.lastIndexOf('.') + 1);
+                    java.nio.file.Path decl;
+                    try (var all = java.nio.file.Files.walk(src)) {
+                        String o = owner;
+                        decl = all.filter(p -> p.getFileName().toString().equals(o + ".java")).findFirst().orElse(null);
+                    }
+                    String body = decl == null ? "" : java.nio.file.Files.readString(decl);
+                    boolean ok = java.util.regex.Pattern.compile(field + " = [\\w.]*Versioned\\.codec\\(").matcher(body).find();
+                    if (!ok) unversioned.add(codec);
+                }
+            }
+        } catch (java.io.IOException e) {
+            check("sources readable", false);
+            return;
+        }
+        check("every SavedData and player attachment is versioned (" + savedData + " files, " + attachments
+                + " attachments; unversioned " + unversioned + ")", unversioned.isEmpty() && savedData > 20 && attachments >= 5);
     }
 
     static void check(String name, boolean ok) {

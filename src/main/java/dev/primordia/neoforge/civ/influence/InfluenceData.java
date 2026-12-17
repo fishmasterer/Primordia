@@ -63,7 +63,6 @@ public final class InfluenceData extends SavedData {
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        tag.putInt("DataVersion", 1);
         ListTag list = new ListTag();
         plans.forEach((id, p) -> {
             CompoundTag c = new CompoundTag();
@@ -76,10 +75,11 @@ public final class InfluenceData extends SavedData {
             list.add(c);
         });
         tag.put("Towns", list);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.INFLUENCE);
     }
 
-    static InfluenceData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static InfluenceData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.INFLUENCE);
         InfluenceData d = new InfluenceData();
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
