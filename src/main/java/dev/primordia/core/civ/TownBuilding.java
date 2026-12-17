@@ -4,7 +4,7 @@ import java.util.Optional;
 
 /**
  * The town's buildings at level 1 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
- * districts). Each fills one 5x5 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
+ * districts). Each fills one 7x7 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
  * in {@code data/primordia/blueprints/town_<id>.json}, paid up front from the stockpile. The Shaper's Hall and the
  * Monument come later with landshaping and the Influence route.
  *

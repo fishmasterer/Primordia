@@ -7,11 +7,12 @@ import java.util.List;
  * Village, town, city (civilization-stage-research.md section 12, "Village, town, city"). Placing the Town Hall makes
  * a village. Each size has a gate; the size shown is the largest whose gate is met.
  *
- * @param rings plot rings out from the plaza in each quarter ({@link CityPlan}): how far the street grid reaches
+ * @param rings plot rings out from the square in each quarter ({@link CityPlan}): a village has the frame lots, a
+ *              town and a city the whole plan
  */
 public enum CitySize {
     VILLAGE("Village", 0, 0, 0, 0, 2),
-    TOWN("Town", 2, 24, 3, 0, 3),
+    TOWN("Town", 2, 24, 3, 0, 4),
     CITY("City", 4, 40, 4, 1, 4);
 
     public final String displayName;

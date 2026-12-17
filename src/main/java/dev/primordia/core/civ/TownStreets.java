@@ -124,7 +124,7 @@ public final class TownStreets {
     }
 
     private static List<int[]> computeCells(int rings) {
-        int edge = CityPlan.FIRST_STREET + rings * CityPlan.STEP;
+        int edge = CityPlan.edge(rings);
         List<int[]> out = new ArrayList<>();
         for (int dx = -edge; dx <= edge; dx++)
             for (int dz = -edge; dz <= edge; dz++) {
