@@ -49,6 +49,12 @@ public final class TribeTests {
     static void playerTribeRivalry() {
         check("rivalry: the loser gives a tenth of its food", dev.primordia.core.tribe.TribeRivalryRules.foodGiven(95) == 9
                 && dev.primordia.core.tribe.TribeRivalryRules.foodGiven(0) == 0);
+        check("rivalry: the Totem card names the next step, a challenge first",
+                dev.primordia.core.tribe.TribeRivalryRules.cardNote(80, true, true, false, true, false).startsWith("Challenged you")
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(80, true, false, false, false, false).equals("Friends")
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(40, false, true, false, false, false).startsWith("Offers friendship")
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(75, false, false, false, false, false).startsWith("Can be friends")
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(30, false, false, false, false, false).equals("Friends at 70"));
         check("rivalry: friends at 70, once met", dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 70).isEmpty()
                 && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 69).isPresent()
                 && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(false, false, 90).isPresent()

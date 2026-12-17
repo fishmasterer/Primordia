@@ -37,4 +37,20 @@ public final class TribeRivalryRules {
         if (eitherBusy) return Optional.of("One of you has a challenge open already.");
         return Optional.empty();
     }
+
+    /**
+     * The note on a met player tribe's card on the Totem's Rivals tab: how things stand and the next step, most
+     * pressing first (a challenge, then an offer either way, then friends, then how far to friendship). Short, as it
+     * shares a line with the tribe's size.
+     */
+    public static String cardNote(int meter, boolean friends, boolean theyOffered, boolean weOffered,
+                                  boolean challengeToUs, boolean challengeFromUs) {
+        if (challengeToUs) return "Challenged you: /tribe accept";
+        if (challengeFromUs) return "Your challenge waits";
+        if (friends) return "Friends";
+        if (theyOffered) return "Offers friendship: /tribe friend";
+        if (weOffered) return "Your offer waits";
+        if (meter >= FRIEND_MIN) return "Can be friends: /tribe friend";
+        return "Friends at " + FRIEND_MIN;
+    }
 }
