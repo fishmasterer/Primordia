@@ -492,6 +492,52 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor")
+    public static void downedAlliesAreMarkedForOwnerAndTeammatesOnly(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "Nothing marked while no one is down");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        formTeam(owner, mate);
+        try {
+            var marks = dev.primordia.neoforge.hud.DownedAllies.build(owner).markers();
+            helper.assertTrue(marks.size() == 1 && marks.get(0).entityId() == c.getId() && !marks.get(0).player(), "The owner sees their downed companion: " + marks);
+            helper.assertTrue(marks.get(0).seconds() > 0 && Math.abs(marks.get(0).x() - c.getX()) <= 0.25, "The marker carries the timer and where it lies: " + marks.get(0));
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(mate).markers().size() == 1, "A teammate sees it too");
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(stranger).markers().isEmpty(), "A stranger doesn't");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "The marker goes once it is back up");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void downedCompanionWaitsWithOwnerAndGetsUpAloneWhenSafe(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        int start = c.downedTicksForTest();
+        helper.assertTrue(start >= 60 * 20 || dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) != 60,
+                "The default revive window is 60 seconds, got " + start / 20);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(c.downedTicksForTest() == start, "The clock waits while its owner stands close");
+            owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ()); // walk away: nothing holds the clock now
+            c.setDownedTicksForTest(3);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(c.isAlive() && !c.isDowned(), "With nothing hunting it, it gets up on its own when the clock runs out");
+            helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
+            helper.succeed();
+        });
+    }
+
     /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
         ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
@@ -1872,6 +1918,25 @@ public final class CreatureGameTests {
         // step 4). Against a player it still vanishes.
         helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
                 "Not stalking in view"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 100)
+    public static void stalkerStaysSeenOnceRevealed(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        // No goals, so its target can't be dropped or swapped; its moves (stealth included) still tick.
+        c.setNoAi(true);
+        var prey = (net.minecraft.world.entity.LivingEntity) c.getTarget();
+        // Hit from afar: it shows itself, and stays shown when the hurt wears off (it used to fade again after 2 s,
+        // so a hurt alpha backing off or fleeing vanished mid-fight).
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(c.isShiftKeyDown(), "Not stalking before the hit");
+            c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1);
+        });
+        helper.runAtTickTime(80, () -> {
+            helper.assertTrue(c.getTarget() == prey, "Lost its target");
+            helper.assertTrue(!c.isShiftKeyDown(), "Faded again mid-fight");
+            helper.succeed();
+        });
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal

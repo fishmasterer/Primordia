@@ -34,8 +34,9 @@ public final class PrimordiaConfig {
         SCOREBOARD_TEAMS = b.comment("Use vanilla scoreboard teams (/team) instead of Primordia's own teams, formed with a Kinship Charm.",
                 "Co-op revive, shared DNA, Nest access and pack defence then follow the scoreboard.").define("scoreboardTeams", false);
         MAX_TEAM_SIZE = b.comment("Most players on one Primordia team.").defineInRange("maxTeamSize", 8, 2, 64);
-        DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive before dying.")
-                .defineInRange("downedSeconds", 30, 5, 300);
+        DOWNED_SECONDS = b.comment("How long a downed player or pack creature waits for a revive. The clock stops while an ally",
+                        "stands close, and if it runs out with no enemy near, they get up on their own instead of dying.")
+                .defineInRange("downedSeconds", 60, 5, 300);
         WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
                 "0 turns it off. At most 0.75, so built-in wild species always remain.")
                 .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);

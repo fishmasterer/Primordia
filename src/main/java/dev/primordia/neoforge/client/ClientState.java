@@ -21,6 +21,8 @@ public final class ClientState {
     /** The tribe strip under the pack roster (Tribe stage). */
     public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
+    /** Allies lying downed nearby, for the world markers and HUD pointers ({@link DownedMarkers}). */
+    public static volatile dev.primordia.neoforge.network.DownedAlliesPayload downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
 
     public static void set(int newDna, Set<String> newUnlocked, int newLifetime) {
         lifetimeDna = newLifetime;

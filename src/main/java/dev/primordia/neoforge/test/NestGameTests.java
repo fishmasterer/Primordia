@@ -327,4 +327,28 @@ public final class NestGameTests {
         helper.assertTrue(left == 1, "Broken Nest is forgotten");
         helper.succeed();
     }
+
+    /** Places a Nest as {@code p} would, through the block's own placement hook. */
+    private static BlockPos place(GameTestHelper helper, ServerPlayer p, BlockPos rel) {
+        helper.setBlock(rel, Primordia.NEST.get());
+        BlockPos at = helper.absolutePos(rel);
+        var state = helper.getLevel().getBlockState(at);
+        state.getBlock().setPlacedBy(helper.getLevel(), at, state, p, new net.minecraft.world.item.ItemStack(Primordia.NEST.get()));
+        return at;
+    }
+
+    /** With two Nests you respawn at the newest one, and breaking it sends you back to the other, not an empty spot. */
+    @GameTest(template = "floor", batch = "nest")
+    public static void respawnFollowsTheNewestNestAndSurvivesABreak(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        BlockPos first = place(helper, p, new BlockPos(1, 1, 1));
+        helper.assertTrue(first.above().equals(p.getRespawnPosition()), "Placing a Nest makes it your respawn");
+        BlockPos second = place(helper, p, new BlockPos(5, 1, 5));
+        helper.assertTrue(second.above().equals(p.getRespawnPosition()), "The second Nest takes over: " + p.getRespawnPosition());
+        helper.getLevel().destroyBlock(second, false);
+        helper.assertTrue(first.above().equals(p.getRespawnPosition()), "Breaking it falls back to the first: " + p.getRespawnPosition());
+        NestBlockEntity home = Nests.home(p);
+        helper.assertTrue(home != null && home.getBlockPos().equals(first), "And the first is home again");
+        helper.succeed();
+    }
 }
