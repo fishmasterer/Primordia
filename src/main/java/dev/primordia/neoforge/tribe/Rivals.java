@@ -18,6 +18,7 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.core.tribe.HutKind;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.progress.Progression;
@@ -724,6 +725,11 @@ public final class Rivals {
      * blocks north-east". Empty when every rival that has settled is won.
      */
     public static String nextRivalWords(MinecraftServer server, Tribe t) {
+        return nextRival(server, t).map(r -> "the " + r.name() + ", " + distanceWords(t, r)).orElse("");
+    }
+
+    /** The rival the scouts point at: the nearest not yet won, Overworld camps first. */
+    public static Optional<RivalTribe> nextRival(MinecraftServer server, Tribe t) {
         RivalTribe best = null;
         double bestD = Double.MAX_VALUE;
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
@@ -732,7 +738,28 @@ public final class Rivals {
             double d = Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z()) + (r.nether() ? 1e9 : 0);
             if (d < bestD) { bestD = d; best = r; }
         }
-        return best == null ? "" : "the " + best.name() + ", " + distanceWords(t, best);
+        return Optional.ofNullable(best);
+    }
+
+    /** The next rival as the goal tracker's concrete step: its route under way and a hut that would help it. */
+    public static dev.primordia.core.progress.FoundingGoals.RivalStep nextStep(MinecraftServer server, Tribe t) {
+        Optional<RivalTribe> next = nextRival(server, t);
+        if (next.isEmpty()) return null;
+        RivalTribe r = next.get();
+        Optional<RivalTribe.Route> route = r.leading();
+        String ask = route.orElse(null) == RivalTribe.Route.TRADE
+                ? r.askToday(WorldClock.day(server)).name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ') : "";
+        HutKind helps = route.map(x -> switch (x) {
+            case TRADE -> t.larders() == 0 ? HutKind.LARDER : null;
+            case RAID -> TribeRoles.work(server, t).built(HutKind.WATCH_POST) == 0 ? HutKind.WATCH_POST : null;
+            case TRIALS -> TribeRoles.work(server, t).built(HutKind.DRUM_CIRCLE) == 0 ? HutKind.DRUM_CIRCLE : null;
+        }).orElse(null);
+        // A hut already staked for this is on its own line ("Your builder is raising the Larder").
+        HutKind hut = helps != null && TribeHuts.progress(server, t.id()).map(h -> h.hut().equals(helps.id())).orElse(false) ? null : helps;
+        return new dev.primordia.core.progress.FoundingGoals.RivalStep("the " + r.name(), "the " + r.name() + ", " + distanceWords(t, r),
+                route.map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""),
+                route.map(r::progress).orElse(0), route.map(RivalTribe::target).orElse(0), ask,
+                hut == null ? "" : hut.title(), hut == null ? "" : hut.effect());
     }
 
     static String distanceWords(Tribe t, RivalTribe r) {

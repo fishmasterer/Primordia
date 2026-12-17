@@ -81,7 +81,14 @@ public final class FoundingGoals {
      */
     public record TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
                              int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival,
-                             int hutsStarted, Site site) {
+                             int hutsStarted, Site site, RivalStep rival) {
+        /** Without the next rival's route: the plain "Win ..." line. */
+        public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft,
+                          int cap, int dens, int peak, int rivalsWon, int rivalsTotal, String nextRival, int hutsStarted, Site site) {
+            this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, cap, dens, peak, rivalsWon, rivalsTotal, nextRival,
+                    hutsStarted, site, null);
+        }
+
         /** A new tribe's state: no Dens, no rivals yet. */
         public TribeState(int kin, int population, int food, int upkeepPerDay, boolean starving, boolean freeHatchesLeft) {
             this(kin, population, food, upkeepPerDay, starving, freeHatchesLeft, TribeRules.BASE_POPULATION, 0, population, 0, 0, "");
@@ -106,6 +113,55 @@ public final class FoundingGoals {
         public Site {
             if (waitingFor == null) waitingFor = "";
         }
+    }
+
+    /**
+     * The nearest rival not yet won, and how far along the route the chief has started with it (Tribe goals plan, step 1:
+     * "say the next concrete step").
+     *
+     * @param name      "the Mossback Tribe"
+     * @param words     the scouts' word on it, as {@link TribeState#nextRival}
+     * @param route     the route furthest along ("raid", "trade" or "trials"), or empty before any has started
+     * @param have      progress on that route, of {@code need}
+     * @param ask       what the rival asks for today ("berries"), for the trade line
+     * @param hut       a hut that would help this route and isn't built ("Larder"), or empty
+     * @param hutEffect what that hut gives ("unlocks Traders")
+     */
+    public record RivalStep(String name, String words, String route, int have, int need, String ask, String hut, String hutEffect) {
+        public RivalStep {
+            if (route == null) route = "";
+            if (ask == null) ask = "";
+            if (hut == null) hut = "";
+            if (hutEffect == null) hutEffect = "";
+        }
+    }
+
+    /** The town the whole stage is for, pinned above the chores: rivals won and members, out of what the town needs. */
+    public static Goal stageGoal(int rivalsWon, int rivalsNeeded, int peak) {
+        int needed = Math.max(1, rivalsNeeded);
+        int won = Math.min(rivalsWon, needed), members = Math.min(peak, TribeRules.TOWN_MEMBERS);
+        return new Goal("Found a town: rivals " + won + "/" + needed + ", members " + members + "/" + TribeRules.TOWN_MEMBERS,
+                won + members, needed + TribeRules.TOWN_MEMBERS);
+    }
+
+    /** What a town brings, said on the pinned line's look-ahead and when the tribe is ready. */
+    public static final String TOWN_BRINGS = "A town brings buildings, citizens with jobs, vehicles and rival cities to win.";
+
+    /** The next rival as concrete steps: a hut that helps the route under way, then the route's own line. */
+    static List<Goal> rivalGoals(RivalStep r, int won, int total) {
+        List<Goal> out = new ArrayList<>();
+        if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
+        out.add(switch (r.route()) {
+            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": today they ask for " + r.ask()), r.have(), r.need());
+            case "trials" -> new Goal("Trials of " + r.name() + ": use their Totem for today's trial", r.have(), r.need());
+            case "raid" -> new Goal("Raid " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
+            default -> new Goal("Win " + r.words() + ": raid, trade or trials", won, total);
+        });
+        return out;
+    }
+
+    static String lowerFirst(String s) {
+        return s.isEmpty() ? s : Character.toLowerCase(s.charAt(0)) + s.substring(1);
     }
 
     /** "minecraft:oak_planks" as "oak planks". */
@@ -142,7 +198,8 @@ public final class FoundingGoals {
         if (!sized && t.population() >= t.cap() && t.cap() < target && t.dens() < TribeRules.MAX_DENS)
             out.add(new Goal("Build a Den: room for " + TribeRules.POPULATION_PER_DEN + " more", t.dens(), TribeRules.MAX_DENS));
         // The scouts point at the next rival; with none left to win, more settle once the tribe reaches 8.
-        if (!rivalsDone && !t.nextRival().isEmpty())
+        if (!rivalsDone && t.rival() != null) out.addAll(rivalGoals(t.rival(), t.rivalsWon(), t.rivalsTotal()));
+        else if (!rivalsDone && !t.nextRival().isEmpty())
             out.add(new Goal("Win " + t.nextRival(), t.rivalsWon(), t.rivalsTotal()));
         if (t.population() < RIVALS_AT && !sized)
             out.add(new Goal(t.nextRival().isEmpty() && t.rivalsWon() > 0

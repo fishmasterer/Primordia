@@ -134,7 +134,8 @@ public final class FoundingSteps {
                 dev.primordia.neoforge.tribe.TribeHuts.progress(p.server, t.id())
                         .map(h -> new FoundingGoals.Site(dev.primordia.core.tribe.HutKind.parse(h.hut()).map(dev.primordia.core.tribe.HutKind::title).orElse("hut"),
                                 h.placed(), h.total(), h.waitingFor()))
-                        .orElse(null))));
+                        .orElse(null),
+                dev.primordia.neoforge.tribe.Rivals.nextStep(p.server, t))));
         // At dusk: the ritual, first thing while the gathering lasts.
         String ritual = dev.primordia.core.tribe.RitualRules.goal(dev.primordia.neoforge.tribe.DuskRitual.heldToday(p.server, t.id()),
                 dev.primordia.core.tribe.TribeLifeRules.phase(p.level().getDayTime()) == dev.primordia.core.tribe.TribeLifeRules.Phase.GATHER);
@@ -147,6 +148,15 @@ public final class FoundingSteps {
                     dev.primordia.core.tribe.NightRules.firesWanted(t.population())));
         }
         return goals.size() > CreatureGoals.SHOWN ? List.copyOf(goals.subList(0, CreatureGoals.SHOWN)) : goals;
+    }
+
+    /** The pinned town goal over a chief's chores, or empty if they lead no tribe or it is already ready. */
+    public static Optional<CreatureGoals.Goal> stageGoal(ServerPlayer p) {
+        Optional<Tribe> led = Tribes.ledBy(p);
+        if (led.isEmpty()) return Optional.empty();
+        var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, led.get().id());
+        if (board.readyForTown()) return Optional.empty();
+        return Optional.of(FoundingGoals.stageGoal(board.won(), board.needed(), led.get().peak()));
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {
