@@ -75,6 +75,25 @@ public final class TribeRivalry {
         return Optional.ofNullable(challenges.get(challenged));
     }
 
+    /** A player tribe {@code tribe} has met, for its Totem's Rivals tab: the other tribe, the meter between them, and how things stand. */
+    public record Met(Tribe tribe, int meter, boolean friends, String note) {}
+
+    /** Every player tribe {@code tribe} has met, by name. */
+    public static java.util.List<Met> metBy(MinecraftServer server, UUID tribe) {
+        java.util.List<Met> out = new java.util.ArrayList<>();
+        for (Tribe o : TribeSavedData.get(server).all()) {
+            if (o.id().equals(tribe) || !met(server, tribe, o.id())) continue;
+            Relation r = Relations.get(server, side(tribe), side(o.id()));
+            boolean friends = r.stance() == Stance.ALLIED;
+            Challenge toUs = challenges.get(tribe), fromUs = challenges.get(o.id());
+            String note = TribeRivalryRules.cardNote(r.meter(), friends, tribe.equals(offers.get(o.id())), o.id().equals(offers.get(tribe)),
+                    toUs != null && toUs.from.equals(o.id()), fromUs != null && fromUs.from.equals(tribe));
+            out.add(new Met(o, r.meter(), friends, note));
+        }
+        out.sort(java.util.Comparator.comparing(m -> m.tribe().name()));
+        return out;
+    }
+
     // ---- meeting ---------------------------------------------------------------------------------------------------
 
     /** A chief used another player tribe's Totem: the two tribes meet. */

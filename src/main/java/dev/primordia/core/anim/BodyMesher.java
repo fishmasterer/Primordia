@@ -85,7 +85,7 @@ public final class BodyMesher {
         out.add(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT));
         out.add(OrientedBox.between(leg.knee(), leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT));
         Vec3 foot = leg.foot();
-        Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
+        Vec3 flatForward = forward.flatDir();
         out.add(box(foot.add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL));
     }
 
@@ -123,7 +123,7 @@ public final class BodyMesher {
             out.add(new ArmourPlate(inflate(OrientedBox.between(leg.hip(), leg.knee(), w, w, forward, Paint.ACCENT), ARMOUR_PAD * 0.7), ArmourSlot.LEGS));
             Vec3 mid = leg.knee().add(leg.foot()).scale(0.5);
             out.add(new ArmourPlate(inflate(OrientedBox.between(mid, leg.foot(), w * 0.8, w * 0.8, forward, Paint.ACCENT), ARMOUR_PAD * 0.7), ArmourSlot.FEET));
-            Vec3 flatForward = new Vec3(forward.x(), 0, forward.z()).normalize();
+            Vec3 flatForward = forward.flatDir();
             out.add(new ArmourPlate(inflate(box(leg.foot().add(new Vec3(0, w * 0.4, 0)), flatForward, Vec3.UP, w * 1.3, w * 0.4, w * 1.8, Paint.DETAIL),
                     ARMOUR_PAD * 0.5), ArmourSlot.FEET));
         }
@@ -361,8 +361,7 @@ public final class BodyMesher {
 
     /** Direction around the spine: 0 = up, 90 = the creature's right (+x), 180 = down, 270 = left. */
     public static Vec3 radialDir(Vec3 forward, double angleDeg) {
-        Vec3 up = Vec3.UP.sub(forward.scale(Vec3.UP.dot(forward))).normalize();
-        if (up == Vec3.ZERO) up = new Vec3(0, 0, -1);
+        Vec3 up = forward.upAcross();
         Vec3 right = up.cross(forward).normalize(); // up x forward = +x when forward = +z
         double a = Math.toRadians(angleDeg);
         return up.scale(Math.cos(a)).add(right.scale(Math.sin(a))).normalize();

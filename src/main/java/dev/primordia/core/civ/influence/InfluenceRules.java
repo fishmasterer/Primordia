@@ -409,6 +409,82 @@ public final class InfluenceRules {
         return worn >= 1 - YIELD - 1e-9;
     }
 
+    /**
+     * The three events of rival Games (design: "a spar, a race around the square's posts on foot or by vehicle, and a
+     * display round using the Song's Call, Dance, Flare and Glow"), one per bout in that order.
+     */
+    public enum Event {
+        SPAR("spar"), RACE("race"), DISPLAY("display round");
+
+        public final String displayName;
+
+        Event(String displayName) {
+            this.displayName = displayName;
+        }
+    }
+
+    public static Event event(int bout) {
+        return Event.values()[Math.max(0, Math.min(Event.values().length - 1, bout))];
+    }
+
+    /** The race: posts north, east, south and west of the stage, this far out, touched in order and back to the first. */
+    public static final int RACE_RADIUS = 8, RACE_POSTS = 4;
+    /** How near a racer must come to a post to touch it. */
+    public static final double RACE_TOUCH = 2.5;
+
+    /** Touches that finish the race: every post once and the first again. */
+    public static int raceFinish() {
+        return RACE_POSTS + 1;
+    }
+
+    /** The post a racer with {@code touched} touches makes for, as an offset from the stage: north first, then clockwise. */
+    public static int[] racePost(int touched) {
+        return switch (Math.floorMod(touched, RACE_POSTS)) {
+            case 0 -> new int[] {0, -RACE_RADIUS};
+            case 1 -> new int[] {RACE_RADIUS, 0};
+            case 2 -> new int[] {0, RACE_RADIUS};
+            default -> new int[] {-RACE_RADIUS, 0};
+        };
+    }
+
+    /** Whether a racer at offset ({@code dx}, {@code dz}) from the stage touches the post it makes for. */
+    public static boolean touches(int touched, double dx, double dz) {
+        int[] p = racePost(touched);
+        double x = dx - p[0], z = dz - p[1];
+        return x * x + z * z <= RACE_TOUCH * RACE_TOUCH;
+    }
+
+    /**
+     * A race or display round that runs out of time goes to the side whose best did best, then the side with more
+     * in all; on a full tie the home crowd gives it to the host.
+     */
+    public static boolean hostWinsEvent(int[] ours, int[] theirs) {
+        int a = 0, b = 0, sa = 0, sb = 0;
+        for (int x : ours) { a = Math.max(a, x); sa += x; }
+        for (int x : theirs) { b = Math.max(b, x); sb += x; }
+        if (a != b) return a > b;
+        return sa >= sb;
+    }
+
+    /** The display round: six asks, one every 5 seconds; each fighter answers each ask once. */
+    public static final int DISPLAY_ASKS = 6, DISPLAY_ASK_TICKS = 100;
+
+    /** The display round's asks: any of the four displays, deterministic per seed. */
+    public static List<Display> displayAsks(long seed) {
+        return asks(seed, List.of(), DISPLAY_ASKS);
+    }
+
+    /** The ask under way {@code t} ticks into a display round, or -1 once they are done. */
+    public static int displayAsk(int t) {
+        int i = Math.max(0, t) / DISPLAY_ASK_TICKS;
+        return i < DISPLAY_ASKS ? i : -1;
+    }
+
+    /** Whether an answer {@code t} ticks into the round is still in the ask's window, by the answerer's power for it. */
+    public static boolean inWindow(int t, int power) {
+        return displayAsk(t) >= 0 && Math.floorMod(t, DISPLAY_ASK_TICKS) < Math.min(DISPLAY_ASK_TICKS, window(power));
+    }
+
     /** Best of the bouts: +1 the host town wins, -1 the guests, 0 a draw (the stake goes back). */
     public static int rivalWinner(int hostWins, int guestWins) {
         return Integer.compare(hostWins, guestWins);

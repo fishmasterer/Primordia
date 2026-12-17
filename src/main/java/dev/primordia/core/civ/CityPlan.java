@@ -5,40 +5,45 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The street grid around a Town Hall (civilization-stage-research.md section 12, "The city plan"). Coordinates are
- * block offsets from the Hall, {@code dx} east and {@code dz} south.
+ * The player's town on the 81 x 81 city plan ({@link CityGrid}, city-design/DESIGN.md section 6, step 5 of section
+ * 12). Coordinates are block offsets from the Town Hall block, which stands where the rival cities' bell stone does,
+ * in the middle of the square; {@code dx} east and {@code dz} south.
  *
  * <ul>
- *   <li><b>Plaza:</b> the 9x9 square around the Hall ({@code |dx|, |dz| <= }{@link #PLAZA}).</li>
- *   <li><b>Avenues:</b> two 3-wide roads along the axes ({@code |dx| <= 1} or {@code |dz| <= 1}) out to the gates.</li>
- *   <li><b>Streets:</b> a side street every 6 blocks, at distances 5, 11, 17, ... from the Hall on each axis.</li>
- *   <li><b>Plots:</b> 5x5 squares between the streets, at distances 6-10, 12-16, ... on both axes. Ring {@code r} is
- *       the r-th band out (0 first). The quarter a plot is in is its district.</li>
+ *   <li><b>Square:</b> 21 x 21 round the Hall block ({@code |dx|, |dz| <= }{@link #PLAZA}).</li>
+ *   <li><b>Avenues:</b> 5 wide along the axes, with a verge each side, out to the gates.</li>
+ *   <li><b>Plots:</b> 7 x 7, in bands 4-10, 11-17, 21-27 and 28-34 out on each axis. A plot is a cell
+ *       {@code (ex, ez)} of its quarter, 0 nearest. Ring 1 is the ten frame lots round the square; rings 2 and 3 are
+ *       the twelve wards, four plots each (a ward is a 2 x 2 block of them, so houses share side walls).</li>
+ *   <li><b>Streets:</b> the inner street 18-20 out between the frame lots and the wards, and the wall street 35-37.</li>
+ *   <li>The cells north of the square, where a rival city's Hall stands, are kept for your own Hall later.</li>
  * </ul>
  *
- * A village's grid reaches {@link CitySize#VILLAGE}'s rings (16 plots), a town's 3 rings (36) and a city's 4 (64).
- * The research's "about 32 at full size" assumed fewer, smaller rings; these are invented, test at the checkpoint.
+ * A village's grid is the frame lots (rings 0-1, 10 plots); a town and a city lay all of it (58 plots, as the spec
+ * counts). The quarter a plot is in is its district.
  */
 public final class CityPlan {
     private CityPlan() {}
 
-    /** Half-width of the plaza. */
-    public static final int PLAZA = 4;
-    /** Half-width of an avenue (3 wide). */
-    public static final int AVENUE = 1;
-    /** Plot side and grid step (plot plus one street). */
-    public static final int PLOT = 5, STEP = PLOT + 1;
-    /** Distance of the first side street from the Hall. */
-    public static final int FIRST_STREET = PLAZA + 1;
+    /** Half-width of the square. */
+    public static final int PLAZA = CityGrid.SQUARE;
+    /** Half-width of an avenue (5 wide), and where its verge is. */
+    public static final int AVENUE = CityGrid.AVENUE, VERGE = CityGrid.VERGE;
+    /** Plot side. */
+    public static final int PLOT = CityGrid.LOT;
+    /** Where each band of plots starts on an axis. */
+    static final int[] BANDS = {CityGrid.NEAR0, CityGrid.NEAR0 + PLOT, CityGrid.FAR0, CityGrid.FAR0 + PLOT};
+    /** The most rings a grid has. */
+    public static final int MAX_RINGS = BANDS.length;
 
     /** The four quarters, each one district (named later by its first building). */
     public enum Quarter { NORTH_EAST, SOUTH_EAST, SOUTH_WEST, NORTH_WEST }
 
-    /** What a block offset is part of. */
-    public enum Part { PLAZA, AVENUE, STREET, PLOT, VERGE, OUTSIDE }
+    /** What a block offset is part of. HALL is the ground kept north of the square. */
+    public enum Part { PLAZA, AVENUE, STREET, PLOT, VERGE, HALL, OUTSIDE }
 
     /**
-     * One plot: its quarter and its ring on each axis ({@code ex} east-west, {@code ez} north-south, 0 nearest).
+     * One plot: its quarter and its cell on each axis ({@code ex} east-west, {@code ez} north-south, 0 nearest).
      * {@link #minX}/{@link #minZ} are its north-west corner as an offset from the Hall.
      */
     public record Plot(Quarter quarter, int ex, int ez) {
@@ -54,12 +59,55 @@ public final class CityPlan {
             return south() ? start(ez) : -start(ez) - PLOT + 1;
         }
 
-        private boolean east() {
+        boolean east() {
             return quarter == Quarter.NORTH_EAST || quarter == Quarter.SOUTH_EAST;
         }
 
-        private boolean south() {
+        boolean south() {
             return quarter == Quarter.SOUTH_EAST || quarter == Quarter.SOUTH_WEST;
+        }
+
+        /** Whether this cell holds a plot at all: not the square, not the ground kept north of it. */
+        public boolean real() {
+            if (ex < 0 || ez < 0 || ex >= MAX_RINGS || ez >= MAX_RINGS) return false;
+            if (ex == 0 && ez == 0) return false;
+            return !(ex == 0 && ez == 1 && !south());
+        }
+
+        /** The four plots of this plot's ward, its anchor (nearest the Hall) first; empty for a frame lot. */
+        public Optional<List<Plot>> ward() {
+            if (ring() < 2) return Optional.empty();
+            int bx = ex & ~1, bz = ez & ~1;
+            return Optional.of(List.of(new Plot(quarter, bx, bz), new Plot(quarter, bx + 1, bz), new Plot(quarter, bx, bz + 1),
+                    new Plot(quarter, bx + 1, bz + 1)));
+        }
+
+        /** The north-west corner of this plot's ward (offsets from the Hall); the plot's own for a frame lot. */
+        public int[] wardMin() {
+            int x = Integer.MAX_VALUE, z = Integer.MAX_VALUE;
+            for (Plot p : ward().orElse(List.of(this))) {
+                x = Math.min(x, p.minX());
+                z = Math.min(z, p.minZ());
+            }
+            return new int[] {x, z};
+        }
+
+        /**
+         * The way a ward's front faces, as the rival cities' plan turns it: onto the avenue for the two wards beside
+         * one, outward for the corner ward. Empty for a frame lot.
+         */
+        public Optional<int[]> wardFront() {
+            if (ward().isEmpty()) return Optional.empty();
+            int[] m = wardMin();
+            for (CityGrid.Ward w : CityGrid.WARDS)
+                if (w.contains(m[0] + CityGrid.WARD / 2, m[1] + CityGrid.WARD / 2))
+                    return Optional.of(switch (w.turn() & 3) {
+                        case 0 -> new int[] {0, 1};
+                        case 1 -> new int[] {-1, 0};
+                        case 2 -> new int[] {0, -1};
+                        default -> new int[] {1, 0};
+                    });
+            return Optional.empty();
         }
 
         /** The plots sharing a side with this one (same quarter only; avenues split the quarters). */
@@ -67,34 +115,57 @@ public final class CityPlan {
             List<Plot> out = new ArrayList<>();
             int[][] d = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
             for (int[] o : d) {
-                int x = ex + o[0], z = ez + o[1];
-                if (x >= 0 && z >= 0 && x < rings && z < rings) out.add(new Plot(quarter, x, z));
+                Plot n = new Plot(quarter, ex + o[0], ez + o[1]);
+                if (n.ex < rings && n.ez < rings && n.real()) out.add(n);
             }
             return out;
         }
+
+        /**
+         * The way the plot's front faces, as a unit step (dx, dz): toward the square for a frame lot, and for a ward's
+         * plot onto whichever street or avenue it touches, the one nearer the Hall first.
+         */
+        public int[] front() {
+            int sx = east() ? 1 : -1, sz = south() ? 1 : -1;
+            if (ring() <= 1) {
+                // Frame lots face the square; the corner ones face out, south in the south and east or west in the north.
+                if (ex == 1 && ez == 1) return south() ? new int[] {0, sz} : new int[] {sx, 0};
+                return ex >= ez ? new int[] {-sx, 0} : new int[] {0, -sz};
+            }
+            // A ward's plot: bands 0 and 2 meet a street or avenue on their inner side, bands 1 and 3 on their outer.
+            if (ex == 0 || ex == 2) return new int[] {-sx, 0};
+            if (ez == 0 || ez == 2) return new int[] {0, -sz};
+            return new int[] {sx, 0};
+        }
     }
 
-    /** Distance from the Hall where ring {@code r}'s plots start. */
+    /** Distance from the Hall where band {@code r}'s plots start. */
     static int start(int r) {
-        return FIRST_STREET + 1 + r * STEP;
+        return BANDS[r];
     }
 
-    /** The ring a distance falls in, if it is inside a plot band; empty on a street. */
+    /** How far the streets of a grid of {@code rings} reach: the inner street for a village, the wall street after. */
+    public static int edge(int rings) {
+        return rings <= 2 ? CityGrid.INNER_STREET + 2 : CityGrid.WALL_STREET + 2;
+    }
+
+    /** The band a distance falls in, if it is inside one; empty between them. */
     static Optional<Integer> band(int a) {
-        if (a <= FIRST_STREET) return Optional.empty();
-        int off = a - FIRST_STREET - 1;
-        return off % STEP < PLOT ? Optional.of(off / STEP) : Optional.empty();
+        for (int i = 0; i < BANDS.length; i++) if (a >= BANDS[i] && a < BANDS[i] + PLOT) return Optional.of(i);
+        return Optional.empty();
     }
 
     /** What the block at this offset is part of, for a grid of {@code rings} rings. */
     public static Part partAt(int dx, int dz, int rings) {
-        int ax = Math.abs(dx), az = Math.abs(dz), edge = FIRST_STREET + rings * STEP;
-        if (ax > edge || az > edge) return Part.OUTSIDE;
+        int ax = Math.abs(dx), az = Math.abs(dz), n = Math.min(ax, az);
+        if (Math.max(ax, az) > edge(rings)) return Part.OUTSIDE;
         if (ax <= PLAZA && az <= PLAZA) return Part.PLAZA;
-        if (ax <= AVENUE || az <= AVENUE) return Part.AVENUE;
-        if (ax <= FIRST_STREET || az <= FIRST_STREET) return ax <= PLAZA || az <= PLAZA ? Part.VERGE : Part.STREET;
-        if (band(ax).isEmpty() || band(az).isEmpty()) return Part.STREET;
-        return Part.PLOT;
+        if (n <= AVENUE) return Part.AVENUE;
+        if (dz < 0 && ax <= PLAZA && az <= CityGrid.INNER_STREET) return Part.HALL;
+        if (n == VERGE) return Part.VERGE;
+        Optional<Integer> bx = band(ax), bz = band(az);
+        if (bx.isPresent() && bz.isPresent() && bx.get() < rings && bz.get() < rings) return Part.PLOT;
+        return Part.STREET;
     }
 
     /** The plot holding this offset, if it is inside a plot of a grid of {@code rings} rings. */
@@ -108,7 +179,11 @@ public final class CityPlan {
     public static List<Plot> plots(int rings) {
         List<Plot> out = new ArrayList<>();
         for (Quarter q : Quarter.values())
-            for (int x = 0; x < rings; x++) for (int z = 0; z < rings; z++) out.add(new Plot(q, x, z));
+            for (int x = 0; x < rings; x++)
+                for (int z = 0; z < rings; z++) {
+                    Plot p = new Plot(q, x, z);
+                    if (p.real()) out.add(p);
+                }
         return out;
     }
 }

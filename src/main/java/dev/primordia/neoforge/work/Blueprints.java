@@ -44,6 +44,8 @@ public final class Blueprints {
     }
 
     public static void register() {
+        // Your town's buildings in the city-design forms, one per kind and wood (TownForms); kept off the Plans list.
+        dev.primordia.core.civ.TownForms.all().forEach(REGISTRY::builtin);
         ContentPipeline.register(new ContentType<>("blueprints", BlueprintJson.CODEC, Blueprints::accept));
     }
 
@@ -64,5 +66,7 @@ public final class Blueprints {
     public static Optional<Blueprint> get(String id) { return REGISTRY.get(id); }
 
     /** Ids in a stable order, for cycling on the Building Plans. */
-    public static List<String> ids() { return REGISTRY.all().keySet().stream().sorted().toList(); }
+    public static List<String> ids() {
+        return REGISTRY.all().keySet().stream().filter(id -> !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)).sorted().toList();
+    }
 }

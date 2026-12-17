@@ -97,13 +97,16 @@ final class CityGuards {
         if (c.trait() == dev.primordia.core.civ.rival.RivalTrait.MARTIAL) sally(level, s, c, g, n);
         GuardRules.Split split = GuardRules.split(guards, g.walled());
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
-        for (int i = 0; i < split.wall(); i++) {
-            SiegeRules.Gate gate = gates[i % 4];
-            int along = dev.primordia.core.civ.CityGrid.AVENUE + 1 + i / 4;
-            int side = (i / 4) % 2 == 0 ? 1 : -1;
-            int[] o = gate.face(g.ring(), 0);
-            int x = g.x() + o[0] + (gate.dx == 0 ? side * along : 0), z = g.z() + o[1] + (gate.dz == 0 ? side * along : 0);
-            BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+        // Watchers on the wall posts: tower tops first, then the gatehouse roofs, a second round a block over.
+        java.util.List<int[]> posts = dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(g.size());
+        dev.primordia.core.civ.CityKit kit = RivalCityWorld.kit(level, c);
+        int[][] shift = {{0, 0}, {1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        for (int i = 0; i < split.wall() && !posts.isEmpty(); i++) {
+            int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
+            SiegeRules.Gate gate = SiegeRules.gateToward(p[0], p[1]);
+            int up = dev.primordia.core.civ.CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(),
+                    dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
+            BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top);
         }
         for (int i = 0; i < split.gate(); i++) {
@@ -320,7 +323,7 @@ final class CityGuards {
         Sieges.Geo g = d.geo;
         if (g.inSquare(a) || a.position().distanceTo(Vec3.atCenterOf(g.bell())) <= SiegeRules.AT_BELL + 2) return GuardRules.Doing.WORKING_OBJECTIVE;
         if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values())
-            if (Sieges.flat(a.position(), g.face(gate, 2)) <= SiegeRules.AT_GATE || Sieges.flat(a.position(), g.face(gate, -2)) <= SiegeRules.AT_WINCH)
+            if (Sieges.flat(a.position(), g.face(gate, 2)) <= SiegeRules.AT_GATE || g.atWinch(a, gate, g.ring()))
                 return GuardRules.Doing.WORKING_OBJECTIVE;
         return GuardRules.Doing.FIGHTING;
     }

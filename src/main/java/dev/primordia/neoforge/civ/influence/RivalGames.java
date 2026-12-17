@@ -32,9 +32,11 @@ import java.util.UUID;
  * Rival towns at the Games (rival multiplayer design, step 7). A host town's leader or a steward names another town
  * as guests, with an optional stake of up to {@link InfluenceRules#MAX_STAKE} wealth; the guest town's leader
  * accepts. When the host then holds the Games, up to {@link InfluenceRules#GUEST_PLAYERS} of the guests' players at
- * the stage fight the host's players, side against side. Nobody is hurt and the server's player-fighting setting
- * doesn't matter: a blow between entrants only wears the other down, and a worn-out fighter yields. A bout with no
- * guests at the stage falls back to the visiting city's champions. Best of three takes the pot.
+ * the stage meet the host's players, side against side, in three events: a spar, a race round the posts about the
+ * stage (on foot or by vehicle), and a display round answering the crowd's calls. Nobody is hurt and the server's
+ * player-fighting setting doesn't matter: in the spar a blow between entrants only wears the other down, and a
+ * worn-out fighter yields. A bout with no guests at the stage falls back to the visiting city's champions, who only
+ * spar. Best of three takes the pot.
  */
 public final class RivalGames {
     private RivalGames() {}
@@ -145,13 +147,22 @@ public final class RivalGames {
         }
         s.blows = 0;
         s.boutT = 0;
+        s.score.clear();
+        s.answered.clear();
+        InfluenceRules.Event event = InfluenceRules.event(s.bout);
+        if (event == InfluenceRules.Event.DISPLAY) s.displayAsks = InfluenceRules.displayAsks(level.getRandom().nextLong());
         List<String> names = new ArrayList<>();
         for (UUID id : s.fighters) names.add(name(server, id));
         List<String> them = new ArrayList<>();
         for (UUID id : s.rivals) them.add(name(server, id));
         String guestName = TownSavedData.get(server).get(s.guestTown).map(Town::name).orElse("?");
+        String key = switch (event) {
+            case SPAR -> "civ.rival_games.bout";
+            case RACE -> "civ.rival_games.bout_race";
+            case DISPLAY -> "civ.rival_games.bout_display";
+        };
         for (ServerPlayer p : everyone(server, s))
-            Notify.chat(p, Notify.Tone.HINT, "civ.rival_games.bout", s.bout + 1, InfluenceRules.BOUTS, String.join(" and ", names), String.join(" and ", them), guestName);
+            Notify.chat(p, Notify.Tone.HINT, key, s.bout + 1, InfluenceRules.BOUTS, String.join(" and ", names), String.join(" and ", them), guestName);
         return true;
     }
 
@@ -165,10 +176,96 @@ public final class RivalGames {
                 if (checkSides(level, s)) return s.bout >= InfluenceRules.BOUTS;
             }
         }
+        int before = s.boutT;
         s.boutT += ticks;
-        if (s.boutT >= InfluenceRules.BOUT_TICKS)
-            resolve(level, s, InfluenceRules.sideWinsOnPoints(points(s, s.fighters), points(s, s.rivals)), true);
+        switch (InfluenceRules.event(s.bout)) {
+            case RACE -> race(server, level, s, before);
+            case DISPLAY -> displayTick(server, level, s, before);
+            default -> {
+                if (s.boutT >= InfluenceRules.BOUT_TICKS)
+                    resolve(level, s, InfluenceRules.sideWinsOnPoints(points(s, s.fighters), points(s, s.rivals)), true);
+            }
+        }
         return s.bout >= InfluenceRules.BOUTS;
+    }
+
+    // ---- the race ------------------------------------------------------------------------------------------------
+
+    /**
+     * The race round: each racer makes for the posts north, east, south and west of the stage in turn and back to
+     * the first, on foot or by vehicle. The first home wins it for their side; on time, the side whose best racer got
+     * furthest.
+     */
+    static void race(MinecraftServer server, ServerLevel level, Festivals.Session s, int before) {
+        if (s.boutT / 20 != before / 20)
+            for (int i = 0; i < InfluenceRules.RACE_POSTS; i++) {
+                int[] o = InfluenceRules.racePost(i);
+                level.sendParticles(ParticleTypes.END_ROD, s.stage.getX() + 0.5 + o[0], s.stage.getY() + 1.5, s.stage.getZ() + 0.5 + o[1], 6, 0.1, 1.0, 0.1, 0.01);
+            }
+        for (UUID id : concat(s.fighters, s.rivals)) {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p == null || s.out.contains(id)) continue;
+            int touched = s.score.getOrDefault(id, 0);
+            if (!InfluenceRules.touches(touched, p.getX() - s.stage.getX() - 0.5, p.getZ() - s.stage.getZ() - 0.5)) continue;
+            touched++;
+            s.score.put(id, touched);
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 8, 0.4, 0.4, 0.4, 0);
+            if (touched >= InfluenceRules.raceFinish()) {
+                resolve(level, s, s.fighters.contains(id), false);
+                return;
+            }
+            Notify.bar(p, Notify.Tone.HINT, "civ.rival_games.race_next", touched, InfluenceRules.raceFinish(), postName(touched));
+        }
+        if (s.boutT >= InfluenceRules.BOUT_TICKS) resolve(level, s, InfluenceRules.hostWinsEvent(scores(s, s.fighters), scores(s, s.rivals)), true);
+    }
+
+    static String postName(int touched) {
+        return switch (Math.floorMod(touched, InfluenceRules.RACE_POSTS)) {
+            case 0 -> "north";
+            case 1 -> "east";
+            case 2 -> "south";
+            default -> "west";
+        };
+    }
+
+    static int[] scores(Festivals.Session s, List<UUID> side) {
+        int[] out = new int[side.size()];
+        for (int i = 0; i < side.size(); i++) out[i] = s.out.contains(side.get(i)) ? 0 : s.score.getOrDefault(side.get(i), 0);
+        return out;
+    }
+
+    // ---- the display round ------------------------------------------------------------------------------------------
+
+    /** The display round: the crowd calls a display every 5 seconds; each fighter's right answer in time scores for their side. */
+    static void displayTick(MinecraftServer server, ServerLevel level, Festivals.Session s, int before) {
+        int now = InfluenceRules.displayAsk(s.boutT);
+        if (now < 0) {
+            resolve(level, s, InfluenceRules.hostWinsEvent(scores(s, s.fighters), scores(s, s.rivals)), true);
+            return;
+        }
+        if (now != InfluenceRules.displayAsk(before) || before == 0) {
+            level.playSound(null, s.stage, dev.primordia.neoforge.sound.PrimordiaSounds.FESTIVAL_BELL.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.2f);
+            for (UUID id : concat(s.fighters, s.rivals)) {
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if (p != null) Notify.bar(p, Notify.Tone.NEWS, "civ.rival_games.display_ask", s.displayAsks.get(now).displayName, now + 1, InfluenceRules.DISPLAY_ASKS);
+            }
+        }
+    }
+
+    /**
+     * A fighter in a rival display round performs a display: a right answer inside their window scores once per ask.
+     * Returns whether the display was the round's (so it doesn't also answer a Song). Public for tests.
+     */
+    public static boolean display(ServerPlayer p, dev.primordia.core.social.Display d, int power) {
+        Festivals.Session s = sessionOf(p.getUUID());
+        if (s == null || InfluenceRules.event(s.bout) != InfluenceRules.Event.DISPLAY || s.out.contains(p.getUUID())) return false;
+        int i = InfluenceRules.displayAsk(s.boutT);
+        if (i < 0 || i >= s.displayAsks.size() || !s.answered.add(p.getUUID() + ":" + i)) return true;
+        if (s.displayAsks.get(i) == d && InfluenceRules.inWindow(s.boutT, power)) {
+            s.score.merge(p.getUUID(), 1, Integer::sum);
+            p.serverLevel().sendParticles(ParticleTypes.HEART, p.getX(), p.getY() + 2, p.getZ(), 4, 0.3, 0.3, 0.3, 0);
+        }
+        return true;
     }
 
     static double[] points(Festivals.Session s, List<UUID> side) {
@@ -202,6 +299,7 @@ public final class RivalGames {
     public static boolean blow(ServerPlayer by, ServerPlayer target, float amount) {
         Festivals.Session s = sessionOf(by.getUUID());
         if (s == null || s.out.contains(by.getUUID()) || s.out.contains(target.getUUID())) return false;
+        if (InfluenceRules.event(s.bout) != InfluenceRules.Event.SPAR) return false; // the race and display round are no place for blows
         boolean ours = s.fighters.contains(by.getUUID());
         if (!(ours ? s.rivals : s.fighters).contains(target.getUUID())) return false;
         if (ours) s.blows++;

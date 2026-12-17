@@ -125,7 +125,7 @@ final class LocomotionLook {
     static CreatureLook.Frame wingSocket(CreatureLook look, BodyMesher.Spine spine, double seg, double angle) {
         CreatureLook.Frame surface = look.surface(spine, seg, angle);
         Vec3 fwd = spine.tangentAt(seg);
-        Vec3 up = Vec3.UP.sub(fwd.scale(Vec3.UP.dot(fwd))).normalize();
+        Vec3 up = fwd.upAcross();
         Vec3 right = up.cross(fwd).normalize();
         double side = Math.sin(Math.toRadians(angle)) >= 0 ? 1 : -1;
         Vec3 out = right.scale(side);
@@ -261,7 +261,7 @@ final class LocomotionLook {
         }
         int side = leg.leg().side() >= 0 ? 1 : -1;
         Vec3 fwd = spine.tangentAt(leg.leg().seg());
-        Vec3 flat = new Vec3(fwd.x(), 0, fwd.z()).normalize();
+        Vec3 flat = fwd.flatDir();
         double s = Math.max(0.6, k);
         GeoModel.Cube sole = foot.cubes().get(0);
         double footH = sole.size().y() * PX * s;

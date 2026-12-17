@@ -66,7 +66,7 @@ public final class Caravans {
         VehicleEntity best = null;
         for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) {
             if (b.kind() != TownBuilding.MARKET || !b.done()) continue;
-            BlockPos o = TownBuildings.origin(hall, b.plot(), hall.getY());
+            BlockPos o = TownBuildings.origin(hall, b, hall.getY());
             if (!level.isLoaded(o)) continue;
             for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, new AABB(o).inflate(CaravanRules.PARK, 6, CaravanRules.PARK),
                     v -> v.isAlive() && hauler(v, town.id()) && !v.refitting() && !v.isVehicle() && route(v).filter(city::equals).isPresent()))

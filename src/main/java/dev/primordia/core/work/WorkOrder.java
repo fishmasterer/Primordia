@@ -37,6 +37,14 @@ public final class WorkOrder {
     private Status status;
     private String waitingFor = "";
     private int placed;
+    /** Times builders have done or skipped each step since the order started or reopened (not saved). */
+    private final java.util.Map<Integer, Integer> tries = new java.util.HashMap<>();
+
+    /**
+     * A step done or skipped this many times that still isn't right is given up on (counted as settled), so no block
+     * that keeps undoing itself (water flowing back, something we don't foresee) holds a building open forever.
+     */
+    public static final int MAX_TRIES = 3;
 
     public WorkOrder(UUID id, Owner owner, String blueprint, String dimension, int x, int y, int z, int turns, boolean free) {
         this(id, owner, blueprint, dimension, x, y, z, turns, free, 0, Status.ACTIVE, "", 0);
@@ -85,11 +93,11 @@ public final class WorkOrder {
     public Optional<Integer> next(List<Blueprint.Placement> steps, Predicate<Blueprint.Placement> settled) {
         if (!status.open()) return Optional.empty();
         while (cursor < steps.size()) {
-            if (!settled.test(steps.get(cursor))) return Optional.of(cursor);
+            if (!finished(steps, cursor, settled)) return Optional.of(cursor);
             cursor++;
         }
         for (int i = 0; i < steps.size(); i++) {
-            if (!settled.test(steps.get(i))) {
+            if (!finished(steps, i, settled)) {
                 cursor = i;
                 return Optional.of(i);
             }
@@ -97,6 +105,11 @@ public final class WorkOrder {
         status = Status.DONE;
         waitingFor = "";
         return Optional.empty();
+    }
+
+    /** Settled in the world, or tried {@link #MAX_TRIES} times already. */
+    private boolean finished(List<Blueprint.Placement> steps, int i, Predicate<Blueprint.Placement> settled) {
+        return tries.getOrDefault(i, 0) >= MAX_TRIES || settled.test(steps.get(i));
     }
 
     /** How far past the first open step a builder looks for a step no one else is on. */
@@ -112,7 +125,7 @@ public final class WorkOrder {
         if (first.isEmpty() || !taken.test(first.get())) return first;
         int seen = 0;
         for (int i = first.get() + 1; i < steps.size() && seen < SHARE_WINDOW; i++) {
-            if (settled.test(steps.get(i))) continue;
+            if (finished(steps, i, settled)) continue;
             if (!taken.test(i)) return Optional.of(i);
             seen++;
         }
@@ -122,6 +135,16 @@ public final class WorkOrder {
     /** A builder did step {@code index}. */
     public void stepDone(int index) {
         placed++;
+        passed(index);
+    }
+
+    /** A builder passed over step {@code index} without changing the world (it may not or cannot): not counted as placed. */
+    public void stepSkipped(int index) {
+        passed(index);
+    }
+
+    private void passed(int index) {
+        tries.merge(index, 1, Integer::sum);
         if (index == cursor) cursor++;
         if (status == Status.WAITING) resume();
     }
@@ -146,6 +169,7 @@ public final class WorkOrder {
         status = Status.ACTIVE;
         cursor = 0;
         waitingFor = "";
+        tries.clear();
     }
 
     public void cancel() {

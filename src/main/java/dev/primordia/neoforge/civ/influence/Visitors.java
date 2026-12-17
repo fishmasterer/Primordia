@@ -217,7 +217,7 @@ public final class Visitors {
         double bestFood = Double.MAX_VALUE, bestLandmark = Double.MAX_VALUE;
         for (TownBuilding.Placed b : TownSavedData.get(server).buildings(t.id())) {
             if (!b.done()) continue;
-            BlockPos o = TownBuildings.origin(hall, b.plot(), t.hall().y());
+            BlockPos o = TownBuildings.origin(hall, b, t.hall().y());
             double d = Math.hypot(c.getX() - o.getX() - 0.5, c.getZ() - o.getZ() - 0.5);
             if (b.kind() == TownBuilding.GRANARY || b.kind() == TownBuilding.MARKET) {
                 if (d <= NEAR_BUILDING) w.ate = true;

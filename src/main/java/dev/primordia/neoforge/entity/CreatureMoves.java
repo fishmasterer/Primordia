@@ -18,7 +18,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumMap;
@@ -236,10 +235,22 @@ final class CreatureMoves {
         int y = c.getBlockY();
         for (double s = 1.5; s <= 4.5; s += 1.5) {
             BlockPos p = BlockPos.containing(c.getX() + n.x * s, c.getY(), c.getZ() + n.z * s);
-            int ground = c.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ());
-            if (ground <= y - 3) return true;
+            if (openBelow(p.getX(), y, p.getZ())) return true;
         }
         return false;
+    }
+
+    /**
+     * The three blocks under this spot's feet level are open air (no footing, no water). Looks down from the
+     * creature rather than reading the heightmap, which counts a roof (a cave ceiling, an overhang) as the ground.
+     */
+    private boolean openBelow(int x, int y, int z) {
+        for (int dy = 1; dy <= 3; dy++) {
+            BlockPos q = new BlockPos(x, y - dy, z);
+            var state = c.level().getBlockState(q);
+            if (!state.getCollisionShape(c.level(), q).isEmpty() || !state.getFluidState().isEmpty()) return false;
+        }
+        return true;
     }
 
     void takeOff(Vec3 to) {

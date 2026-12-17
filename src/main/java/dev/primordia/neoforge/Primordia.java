@@ -309,6 +309,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
         MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
+        dev.primordia.neoforge.remains.Remains.register(modBus);
 
         modBus.addListener(Primordia::attributes);
         modBus.addListener(Primordia::payloads);

@@ -159,6 +159,19 @@ public final class InfluenceTests {
         double w = InfluenceRules.wear(0, 7, 20);
         check("rival games: blows wear a fighter down", Math.abs(w - 0.35) < 1e-9 && !InfluenceRules.wornOut(w));
         check("rival games: at 70% worn they yield", InfluenceRules.wornOut(InfluenceRules.wear(w, 7, 20)) && !InfluenceRules.wornOut(0.69));
+        check("rival games: a spar, a race, a display round", InfluenceRules.event(0) == InfluenceRules.Event.SPAR
+                && InfluenceRules.event(1) == InfluenceRules.Event.RACE && InfluenceRules.event(2) == InfluenceRules.Event.DISPLAY);
+        check("race: posts north, east, south, west, then north again", InfluenceRules.racePost(0)[1] < 0 && InfluenceRules.racePost(1)[0] > 0
+                && InfluenceRules.racePost(2)[1] > 0 && InfluenceRules.racePost(3)[0] < 0 && InfluenceRules.racePost(4)[1] < 0 && InfluenceRules.raceFinish() == 5);
+        check("race: a post is touched close by, not from the stage", InfluenceRules.touches(0, 1, -InfluenceRules.RACE_RADIUS + 1)
+                && !InfluenceRules.touches(0, 0, 0) && !InfluenceRules.touches(1, 0, -InfluenceRules.RACE_RADIUS));
+        check("events on time: the best does best, then the total, then the home crowd",
+                InfluenceRules.hostWinsEvent(new int[] {3, 0}, new int[] {2, 2}) && !InfluenceRules.hostWinsEvent(new int[] {2, 1}, new int[] {2, 2})
+                        && InfluenceRules.hostWinsEvent(new int[] {1}, new int[] {1}));
+        check("display round: six calls, five seconds each", InfluenceRules.displayAsks(7).size() == 6 && InfluenceRules.displayAsk(0) == 0
+                && InfluenceRules.displayAsk(599) == 5 && InfluenceRules.displayAsk(600) == -1);
+        check("display round: a weak display answers late calls too late", InfluenceRules.inWindow(50, 0) && !InfluenceRules.inWindow(70, 0)
+                && InfluenceRules.inWindow(90, 2) && !InfluenceRules.inWindow(700, 4));
         check("rival games: best of the bouts", InfluenceRules.rivalWinner(2, 1) == 1 && InfluenceRules.rivalWinner(1, 2) == -1
                 && InfluenceRules.rivalWinner(1, 1) == 0);
     }

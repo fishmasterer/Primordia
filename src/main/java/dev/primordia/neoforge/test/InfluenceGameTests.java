@@ -113,7 +113,7 @@ public final class InfluenceGameTests {
         town = new Town(town.id(), town.leader(), town.name(), town.hall(), style, town.citizensAtFounding(), town.foundedDay(), town.level());
         TownSavedData.get(p.server).put(town);
         RivalCities.ensureRing(p.server, town);
-        var plots = dev.primordia.core.civ.CityPlan.plots(1);
+        var plots = dev.primordia.core.civ.CityPlan.plots(2);
         TownSavedData.get(p.server).addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.TEMPLE, plots.get(0), UUID.randomUUID(), true));
         TownSavedData.get(p.server).addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.GRANARY, plots.get(1), UUID.randomUUID(), true));
         return town;
@@ -479,9 +479,28 @@ public final class InfluenceGameTests {
                     "A blow counts and nobody is hurt");
             helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, q, 1000) && s.wins == 1 && s.bout == 1, "The guest yields: bout to the host");
             next.run();
-            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(q, p, 1000) && s.guestWins == 1, "Bout 2 to the guests");
+            // Bout 2, the race: the guest runs the posts north, east, south, west and north again.
+            helper.assertTrue(InfluenceRules.event(s.bout) == InfluenceRules.Event.RACE, "The second bout is the race");
+            helper.assertFalse(dev.primordia.neoforge.civ.influence.RivalGames.blow(q, p, 1000), "No blows in the race");
+            for (int i = 0; i < InfluenceRules.raceFinish(); i++) {
+                int[] o = InfluenceRules.racePost(i);
+                q.moveTo(stage.getX() + 0.5 + o[0], stage.getY(), stage.getZ() + 0.5 + o[1]);
+                Festivals.advance(server, s, 5);
+            }
+            helper.assertTrue(s.guestWins == 1 && s.bout == 2, "Bout 2 to the guests, first home (" + s.score + ")");
+            q.moveTo(stage.getX() - 1.5, stage.getY(), stage.getZ() + 0.5);
             next.run();
-            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, q, 1000) && s.wins == 2 && s.bout == 3, "Bout 3 to the host");
+            // Bout 3, the display round: the host answers every call, the guest none.
+            helper.assertTrue(InfluenceRules.event(s.bout) == InfluenceRules.Event.DISPLAY && s.displayAsks.size() == InfluenceRules.DISPLAY_ASKS,
+                    "The third bout is the display round");
+            for (int i = 0; i < InfluenceRules.DISPLAY_ASKS && s.bout == 2; i++) {
+                var wrong = s.displayAsks.get(i) == dev.primordia.core.social.Display.CALL ? dev.primordia.core.social.Display.GLOW : dev.primordia.core.social.Display.CALL;
+                helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.display(q, wrong, 4), "The guest's display is the round's");
+                helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.display(p, s.displayAsks.get(i), 4), "The host answers the call");
+                dev.primordia.neoforge.civ.influence.RivalGames.display(p, s.displayAsks.get(i), 4); // a second answer to the same call counts nothing
+                for (int k = 0; k < InfluenceRules.DISPLAY_ASK_TICKS / 5; k++) Festivals.advance(server, s, 5);
+            }
+            helper.assertTrue(s.wins == 2 && s.bout == 3, "Bout 3 to the host on the crowd's calls (" + s.wins + ", " + s.bout + ")");
             for (int i = 0; i < 400 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
             helper.assertTrue(Festivals.running(town.id()).isEmpty(), "The Games are over");
             helper.assertTrue(towns.ledger(town.id()).amount(W) == hostBefore + 10 && towns.ledger(guest.id()).amount(W) == guestBefore - 10,

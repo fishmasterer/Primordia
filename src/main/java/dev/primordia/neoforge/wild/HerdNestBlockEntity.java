@@ -54,6 +54,10 @@ public class HerdNestBlockEntity extends BlockEntity {
         super(HerdNests.HERD_NEST_ENTITY.get(), pos, state);
     }
 
+    /** The herd's design, once resolved (null before the nest first ticks). */
+    @Nullable
+    public Genome design() { return design; }
+
     /** The species id living here ("" until the nest first ticks). */
     public String species() { return species; }
 

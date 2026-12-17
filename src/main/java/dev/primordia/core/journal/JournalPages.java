@@ -21,10 +21,16 @@ public final class JournalPages {
 
     /** One species the player has met. {@code bond} is "Allied", "Dominated" or empty. */
     public record SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
-                             long firstMetDay, String bond, int study) {
+                             long firstMetDay, String bond, int study, Map<String, String> pieces) {
         public SpeciesRow {
             if (bond == null) bond = "";
             study &= dev.primordia.core.progress.StudyLadder.FULL;
+            pieces = pieces == null ? Map.of() : Map.copyOf(pieces);
+        }
+
+        public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
+                          long firstMetDay, String bond, int study) {
+            this(id, name, reputation, band, befriended, hunted, firstMetDay, bond, study, Map.of());
         }
 
         public SpeciesRow(String id, String name, int reputation, Reputation.Band band, int befriended, int hunted,
@@ -576,7 +582,7 @@ public final class JournalPages {
         journal.species().forEach((id, r) -> {
             int rep = reputation.getOrDefault(id, 0);
             out.add(new SpeciesRow(id, r.name().isEmpty() ? prettyId(id) : r.name(), rep, Reputation.band(rep),
-                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study()));
+                    r.befriended(), r.hunted(), r.firstMetDay(), r.parsedBond().displayName, r.study(), r.pieces()));
         });
         reputation.forEach((id, rep) -> {
             if (!journal.hasMet(id)) out.add(new SpeciesRow(id, prettyId(id), rep, Reputation.band(rep), 0, 0, -1));

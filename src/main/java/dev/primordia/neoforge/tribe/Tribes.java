@@ -370,11 +370,36 @@ public final class Tribes {
 
     // ---- kin --------------------------------------------------------------------------------------------------
 
+    /**
+     * Brings the tribe's copy of its chief up to the chief's current body, diet and abilities, so kin hatched after
+     * the chief evolves look like the chief does now. Called when the chief saves a body at a Nest, and before any
+     * hatch while the chief is online (which also mends tribes founded before this refresh existed). The style stays.
+     */
+    public static void refreshCopy(ServerPlayer chief) {
+        Genome body = Forms.genome(chief).orElse(null);
+        if (body == null) return;
+        TribeSavedData data = TribeSavedData.get(chief.server);
+        data.ledBy(chief.getUUID()).ifPresent(t -> {
+            if (body.equals(t.copy().body())) return;
+            data.put(t.withCopy(t.copy().withBody(body, Diet.of(body, PartDataLoader.INSTANCE), Forms.abilities(chief))));
+        });
+    }
+
+    /** {@link #refreshCopy} for a tribe whose chief is online, and the tribe as it is afterwards. */
+    static Tribe refreshed(MinecraftServer server, Tribe t) {
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return t;
+        refreshCopy(chief);
+        return TribeSavedData.get(server).get(t.id()).orElse(t);
+    }
+
     static void hatchDue(MinecraftServer server) {
         TribeSavedData data = TribeSavedData.get(server);
-        for (Tribe t : data.all()) {
-            ServerLevel level = levelOf(server, t);
-            if (level == null || !level.isLoaded(totemPos(t)) || !totemStands(level, t)) continue;
+        for (Tribe due : data.all()) {
+            ServerLevel level = levelOf(server, due);
+            if (level == null || !level.isLoaded(totemPos(due)) || !totemStands(level, due)) continue;
+            if (!due.freeHatchDue(level.getGameTime(), maxMembers(server, due.id()))) continue;
+            Tribe t = refreshed(server, due);
             if (!t.freeHatchDue(level.getGameTime(), maxMembers(server, t.id())) || t.copy().body() == null) continue;
             CreatureEntity kin = spawnKin(level, t);
             if (kin == null) continue;
@@ -391,7 +416,7 @@ public final class Tribes {
      */
     public static boolean migrant(MinecraftServer server, UUID tribeId) {
         TribeSavedData data = TribeSavedData.get(server);
-        Optional<Tribe> t = data.get(tribeId);
+        Optional<Tribe> t = data.get(tribeId).map(x -> refreshed(server, x));
         if (t.isEmpty() || t.get().copy().body() == null) return false;
         ServerLevel level = levelOf(server, t.get());
         if (level == null || !level.isLoaded(totemPos(t.get())) || !totemStands(level, t.get())) return false;
@@ -651,6 +676,13 @@ public final class Tribes {
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
                     r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter()));
         }
+        // Player tribes you've met (rival multiplayer design, tribe stage): their meter on the Rivals tab beside the AI rivals.
+        for (TribeRivalry.Met m : TribeRivalry.metBy(server, t.id())) {
+            var to = m.tribe().totem();
+            rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(m.tribe().name(), 0xFFFFFF & m.tribe().id().hashCode(), "player",
+                    "", 0, 0, false, m.tribe().members().size(), "a player's tribe", "",
+                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter()));
+        }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),
                 TribeUpgradeData.of(server, t.id()).kinTier(),
@@ -763,7 +795,7 @@ public final class Tribes {
         TribeSavedData data = TribeSavedData.get(p.server);
         Optional<Tribe> found = data.get(tribeId).filter(t -> t.chief().equals(p.getUUID()));
         if (found.isEmpty()) return false;
-        Tribe t = found.get();
+        Tribe t = refreshed(p.server, found.get());
         boolean hearthbound = t.copy().effectiveStyle() == StageGoals.Style.KINDRED;
         EvolutionData evo = Evolution.get(p);
         Optional<Tribe.HatchRefusal> r = t.paidHatchRefusal(evo.dna(), maxMembers(p.server, t.id()), hearthbound);

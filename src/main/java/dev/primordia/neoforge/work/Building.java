@@ -110,11 +110,21 @@ public final class Building {
         return level.getBlockEntity(pos) != null;
     }
 
-    /** Right already, or impossible: either way builders move on. */
+    /**
+     * Right already, or impossible: either way builders move on. Impossible includes every reason {@link #step} skips
+     * a block (outside the owner's claim rights, or a player's block a tribe may not clear): a step the builders skip
+     * but that never counts as settled sends them round the order forever, as the Den that kept building past 75/75.
+     */
     public static boolean settled(ServerLevel level, WorkOrder o, Blueprint.Placement p) {
         BlockPos pos = posOf(o, p);
+        if (!level.isInWorldBounds(pos)) return true; // above the build limit: nothing can ever go there
         if (!level.isLoaded(pos)) return false;
-        return matches(level, pos, p.block()) || blocked(level, pos, p.block());
+        return inPlace(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir()) || !tribeMayClear(level, o, pos, p.block());
+    }
+
+    /** Right already, or a block no builder can replace. */
+    private static boolean inPlace(ServerLevel level, BlockPos pos, String block) {
+        return matches(level, pos, block) || blocked(level, pos, block);
     }
 
     /** The item a block costs; air for blocks with no item (paid for free). */
@@ -134,7 +144,7 @@ public final class Building {
                                   Entity builder) {
         BlockPos pos = posOf(o, p);
         if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir()) || !tribeMayClear(level, o, pos, p.block())) {
-            o.stepDone(index);
+            o.stepSkipped(index);
             return StepResult.SKIPPED;
         }
         if (p.isAir()) {
@@ -144,7 +154,7 @@ public final class Building {
         }
         Optional<BlockState> want = stateOf(p.block());
         if (want.isEmpty()) {
-            o.stepDone(index);
+            o.stepSkipped(index);
             return StepResult.SKIPPED;
         }
         Item cost = costOf(want.get());
@@ -185,7 +195,8 @@ public final class Building {
     }
 
     private static void clear(ServerLevel level, BlockPos pos, Entity builder) {
-        if (level.getBlockState(pos).getFluidState().isSource() && level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+        // Any water or lava, flowing too: destroying a flowing fluid block just puts the same fluid back.
+        if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         } else {
             level.destroyBlock(pos, true, builder);
@@ -253,8 +264,8 @@ public final class Building {
         int changed = 0;
         for (int i = 0; i < steps.size(); i++) {
             Blueprint.Placement p = steps.get(i);
-            if (settled(level, tmp, p)) continue;
             BlockPos pos = posOf(tmp, p);
+            if (!level.isLoaded(pos) || inPlace(level, pos, p.block())) continue;
             if (p.isAir()) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
             } else {
@@ -269,6 +280,38 @@ public final class Building {
             changed++;
         }
         return changed;
+    }
+
+    // ---- free buildings ------------------------------------------------------------------------------------
+
+    /**
+     * Is this block part of a building that builders raised for free (tribe huts, town buildings, creative plans), as
+     * the blueprint wants it there? Such blocks drop nothing when broken: builders put back a broken block for free,
+     * so a drop would be an endless supply (break, pick up, wait, break again).
+     */
+    public static boolean freeBuildingBlock(ServerLevel level, BlockPos pos, BlockState state) {
+        String dim = level.dimension().location().toString();
+        for (WorkOrder o : WorkData.get(level.getServer()).board().all()) {
+            if (!o.free() || !o.dimension().equals(dim)) continue;
+            Optional<Blueprint> bp = Blueprints.get(o.blueprint());
+            if (bp.isEmpty()) continue;
+            int reach = Math.max(bp.get().sizeX(), Math.max(bp.get().sizeY(), bp.get().sizeZ())) + 1;
+            if (Math.abs(pos.getX() - o.x()) > reach || Math.abs(pos.getY() - o.y()) > reach || Math.abs(pos.getZ() - o.z()) > reach) continue;
+            for (Blueprint.Placement p : steps(bp.get(), o.turns())) {
+                if (p.isAir() || !posOf(o, p).equals(pos)) continue;
+                Optional<BlockState> want = stateOf(p.block());
+                if (want.isPresent() && want.get().getBlock() == state.getBlock()) return true;
+            }
+        }
+        return false;
+    }
+
+    /** No drops (items or experience) from a free building's own blocks; see {@link #freeBuildingBlock}. */
+    static void noFreeDrops(net.neoforged.neoforge.event.level.BlockDropsEvent e) {
+        if (freeBuildingBlock(e.getLevel(), e.getPos(), e.getState())) {
+            e.getDrops().clear();
+            e.setDroppedExperience(0);
+        }
     }
 
     // ---- materials ---------------------------------------------------------------------------------------

@@ -72,8 +72,7 @@ public final class EditorGeometry {
                 bestFwd = ab.normalize();
             }
         }
-        Vec3 up = Vec3.UP.sub(bestFwd.scale(Vec3.UP.dot(bestFwd))).normalize();
-        if (up.length() < 1e-6) up = new Vec3(0, 0, -1);
+        Vec3 up = bestFwd.upAcross();
         Vec3 right = up.cross(bestFwd).normalize();
         Vec3 r = point.sub(bestOn);
         double angle = Math.toDegrees(Math.atan2(r.dot(right), r.dot(up)));
@@ -145,8 +144,7 @@ public final class EditorGeometry {
             Vec3 base = at.add(fwd.scale(r * 0.6));
             return new Vec3[]{base, base.add(fwd.scale(Math.max(reach, 0.12)))};
         }
-        Vec3 up = Vec3.UP.sub(fwd.scale(Vec3.UP.dot(fwd))).normalize();
-        if (up.length() < 1e-6) up = new Vec3(0, 0, -1);
+        Vec3 up = fwd.upAcross();
         Vec3 right = up.cross(fwd).normalize();
         double a = Math.toRadians(angleDeg);
         Vec3 radial = up.scale(Math.cos(a)).add(right.scale(Math.sin(a))).normalize();

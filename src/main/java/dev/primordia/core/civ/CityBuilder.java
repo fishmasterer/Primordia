@@ -38,6 +38,11 @@ public final class CityBuilder {
             return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
         }
 
+        /** A spot's key, as {@link #get} files it. */
+        public static long keyOf(int x, int y, int z) {
+            return key(x, y, z);
+        }
+
         public void set(int x, int y, int z, String b) {
             blocks.put(key(x, y, z), b);
         }
@@ -88,7 +93,7 @@ public final class CityBuilder {
 
     /** The whole city. */
     public static Plan build(CityKit k, CitySize size, int seed) {
-        int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : CityGrid.HALF;
+        int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF;
         Plan p = new Plan(half);
         Heights h = heights(k.look(), size);
         ground(p, k, size, seed);
@@ -108,6 +113,13 @@ public final class CityBuilder {
             for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed);
         stall(p, k);
         lamps(p, k, size);
+        wall(p, k, size);
+        return p;
+    }
+
+    /** Only the edge of a size (a player's town puts it up a few columns at a time, TownWall). */
+    public static Plan wallPlan(CityKit k, CitySize size) {
+        Plan p = new Plan(size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF);
         wall(p, k, size);
         return p;
     }
@@ -486,10 +498,36 @@ public final class CityBuilder {
 
     // ---- the wall ----------------------------------------------------------------------------------------------
 
+    /** Half-width of a town's or city's plan: the wall's towers reach 40, gate turrets and banners 41, a Martial ditch 42. */
+    public static final int WALLED_HALF = CityGrid.HALF + 2;
+    /** The rings a Martial city's ditch takes, outside the wall, and how far either side of an avenue its bridge reaches. */
+    public static final int DITCH_IN = CityGrid.HALF + 1, DITCH_OUT = CityGrid.HALF + 2, BRIDGE = 6;
+    /** The Builder's old inner wall (spec section 5): its ring, on the inner street, and its height. */
+    public static final int INNER_RING = CityGrid.INNER_STREET, INNER_HEIGHT = 5;
+
+    /** Whether a look and size get a stone wall: every city, and a Hermit town too. */
+    public static boolean stoneWall(CityKit.Look look, CitySize size) {
+        return size == CitySize.CITY || (size == CitySize.TOWN && look == CityKit.Look.HERMIT);
+    }
+
     /**
-     * The edge by size: a village's hedge and fence at its half-width, a town's palisade of sharpened logs, a city's
-     * stone wall two thick with battlements and corner towers. Gates 5 wide where the avenues meet it, with banners in
-     * the city colour. A Hermit has a low mossy wall at town size too.
+     * Where a watcher stands on a wall post, in blocks above the ground: the floor on top of a tower, or the roof of a
+     * gatehouse (spec section 9). A palisade's corner platform and gate walkway are lower.
+     */
+    public static int perch(CityKit.Look look, int wallHeight, CitySize size, boolean gate) {
+        if (stoneWall(look, size)) return gate ? wallHeight + 7 : wallHeight + 6;
+        return gate ? 7 : 6;
+    }
+
+    /**
+     * The edge by size (spec section 9, after {@code city.py}'s {@code wall_side}): a village's hedge and fence; a
+     * town's palisade of sharpened logs with a walkway, roofed corner platforms and four roofed gates; a city's stone
+     * wall two thick with battlements, a walk, 5 x 5 corner and mid towers and four gatehouses. A Hermit has a low
+     * mossy stone wall at town size too. A Martial city adds a ditch outside, bridged at the gates; a Builder town or
+     * city its old inner wall round the square, with gatehouses of its own (the Hall's passage is the fourth gate).
+     *
+     * <p>Every gate has the siege's two hooks in the same place: the winch inside the passage on the left as you face
+     * out ({@link #winch}), and the lever in the room over it ({@link #lever}).
      */
     static void wall(Plan p, CityKit k, CitySize size) {
         if (size == CitySize.VILLAGE) {
@@ -500,73 +538,252 @@ public final class CityBuilder {
             });
             return;
         }
-        boolean stone = size == CitySize.CITY || k.look() == CityKit.Look.HERMIT;
+        boolean stone = stoneWall(k.look(), size);
+        int len = 2 * CityGrid.HALF + 1, at = CityGrid.WALL - 2;
+        CityWards.Box root = new CityWards.Box(p, k, 0, 0, 1, 0, 0, 1, 0);
+        int[][] outer = {{-CityGrid.HALF, at}, {-CityGrid.HALF, -CityGrid.HALF}, {-CityGrid.HALF, -CityGrid.HALF}, {at, -CityGrid.HALF}};
+        for (int t = 0; t < 4; t++) side(root.child(outer[t][0], outer[t][1], len, 5, t), k, stone, k.wallHeight(), len, true);
+        if (k.look() == CityKit.Look.BUILDER) {
+            int il = 2 * (INNER_RING + 2) + 1, ia = INNER_RING - 2, o = INNER_RING + 2;
+            int[][] inner = {{-o, ia}, {-o, -o}, null, {ia, -o}};
+            for (int t = 0; t < 4; t++) if (inner[t] != null) side(root.child(inner[t][0], inner[t][1], il, 5, t), k, true, INNER_HEIGHT, il, false);
+        }
+        if (k.look() == CityKit.Look.MARTIAL && size == CitySize.CITY)
+            for (int r = DITCH_IN; r <= DITCH_OUT; r++) ring(r, (x, z) -> {
+                if (Math.min(Math.abs(x), Math.abs(z)) > BRIDGE) p.set(x, 0, z, "air");
+            });
+        for (int dir = 0; dir < 4; dir++) {
+            hooks(p, k, dir, CityGrid.WALL, stone);
+            if (k.look() == CityKit.Look.BUILDER && dir != 2) hooks(p, k, dir, INNER_RING, true);
+        }
+    }
+
+    /**
+     * The winch of a gate on the wall ring {@code ring}, as an offset from the centre: inside the passage, a block in
+     * from the portcullis, against its left side as you face out. Gates are numbered 0 south, 1 east, 2 north, 3 west.
+     */
+    public static int[] winch(int dir, int ring) {
+        int[] o = out(dir);
+        int[] left = {o[1], -o[0]};
+        return new int[] {o[0] * (ring - 1) + left[0] * CityGrid.AVENUE, o[1] * (ring - 1) + left[1] * CityGrid.AVENUE};
+    }
+
+    /** The portcullis lever of a gate, in the room over the passage: an offset from the centre, and its height. */
+    public static int[] lever(int dir, int ring) {
+        int[] o = out(dir);
+        return new int[] {o[0] * (ring + 1), o[1] * (ring + 1), STOREY + 2};
+    }
+
+    /** The way out through gate {@code dir} (0 south, 1 east, 2 north, 3 west). */
+    static int[] out(int dir) {
+        return switch (dir) {
+            case 0 -> new int[] {0, 1};
+            case 1 -> new int[] {1, 0};
+            case 2 -> new int[] {0, -1};
+            default -> new int[] {-1, 0};
+        };
+    }
+
+    /** A gate's winch, a ladder up to the room over the passage, and the portcullis lever there. */
+    static void hooks(Plan p, CityKit k, int dir, int ring, boolean stone) {
+        int[] o = out(dir), w = winch(dir, ring), l = lever(dir, ring);
+        int[] left = {o[1], -o[0]};
+        String[] facing = {"south", "east", "north", "west"};
+        String in = facing[(dir + 2) % 4];
+        p.set(w[0], 1, w[1], "grindstone[face=floor,facing=" + facing[dir] + "]");
+        for (int y = 2; y <= STOREY; y++) p.set(w[0], y, w[1], "chain[axis=y]");
+        // The ladder across the passage from the winch, its back to the passage's right side, up through the floor.
+        int cx = o[0] * (ring - 1), cz = o[1] * (ring - 1), a = CityGrid.AVENUE;
+        int lx = cx - left[0] * a, lz = cz - left[1] * a, sx = cx - left[0] * (a + 1), sz = cz - left[1] * (a + 1);
+        String ladder = "ladder[facing=" + direction(left[0], left[1]) + "]";
+        for (int y = 1; y <= STOREY + 2; y++) {
+            if (y > STOREY && stone) p.set(sx, y, sz, k.wallStone().at(sx, y, sz));
+            p.set(lx, y, lz, ladder);
+        }
+        p.set(l[0], l[2], l[1], stone ? "lever[face=wall,facing=" + in + "]" : "lever[face=floor,facing=" + facing[dir] + "]");
+    }
+
+    /** The compass word for a one-block step. */
+    static String direction(int dx, int dz) {
+        if (dx > 0) return "east";
+        if (dx < 0) return "west";
+        return dz > 0 ? "south" : "north";
+    }
+
+    /**
+     * One side of a wall, written with its outside on local +z: local z 2 and 3 are the wall, 0 and 1 the wall street
+     * inside, 4 the ground outside. {@code len} long, the gate in the middle, a corner tower at each end if
+     * {@code towers} (and two more along a long stone side).
+     */
+    static void side(CityWards.Box b, CityKit k, boolean stone, int h, int len, boolean towers) {
+        int mid = len / 2, g0 = mid - 4, g1 = mid + 4;
+        CityKit.Mix s = k.wallStone();
+        String hi = k.hi();
+        boolean martial = k.look() == CityKit.Look.MARTIAL, devout = k.look() == CityKit.Look.DEVOUT;
         if (!stone) {
-            int extra = k.look() == CityKit.Look.MARTIAL ? 1 : 0;
-            ring(CityGrid.WALL, (x, z) -> {
-                if (Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE) return;
-                int hgt = 4 + extra + (CampPlan.h(x, 2, z, 9) < 0.5 ? 1 : 0);
-                for (int y = 1; y <= hgt; y++) p.set(x, y, z, k.post() + "[axis=y]");
-            });
-            ring(CityGrid.WALL - 1, (x, z) -> {
-                if (Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE) return;
-                p.set(x, 3, z, k.wood() + "_slab[type=top]");
-            });
-            gates(p, k, 4 + extra, false);
+            for (int x = 0; x < len; x++) {
+                if (g0 <= x && x <= g1) continue;
+                int ht = (martial ? 5 : 4) + (x % 2);
+                for (int y = 1; y <= ht; y++) b.set(x, y, 3, y < ht || x % 2 == 0 ? k.post() + "[axis=y]" : k.fence());
+                b.set(x, 3, 2, k.wood() + "_slab[type=top]");
+                if (x % 4 == 0) { b.set(x, 1, 2, k.fence()); b.set(x, 2, 2, k.fence()); }
+                if (x % 8 == 4 && !martial) b.set(x, 4, 2, "torch");
+            }
+            if (towers)
+                for (int[] e : new int[][] {{0, 4}, {len - 5, len - 1}}) {
+                    int a = e[0], c = e[1];
+                    for (int[] xz : new int[][] {{a, 0}, {c, 0}, {a, 4}, {c, 4}}) for (int y = 1; y <= 8; y++) b.set(xz[0], y, xz[1], k.post() + "[axis=y]");
+                    b.fill(a, 5, 0, c, 5, 4, k.wood() + "_slab[type=top]");
+                    for (int x = a; x <= c; x++)
+                        for (int z = 0; z <= 4; z++)
+                            if ((x == a || x == c || z == 0 || z == 4) && b.empty(x, 6, z)) b.set(x, 6, z, k.fence());
+                    b.hip(a - 1, c + 1, -1, 5, 9, null);
+                    b.set(a + 1, 6, 1, martial ? "campfire" : "lantern");
+                }
+            for (int x : new int[] {g0, g0 + 1, g1 - 1, g1})
+                for (int z = 1; z <= 4; z++)
+                    for (int y = 1; y <= 8; y++) {
+                        if (martial) b.set(x, y, z, s);
+                        else b.set(x, y, z, k.post() + "[axis=y]");
+                    }
+            for (int x = g0 + 2; x <= g1 - 2; x++) for (int z = 0; z <= 4; z++) for (int y = 1; y <= 5; y++) b.set(x, y, z, "air");
+            b.fill(g0, 6, 1, g1, 6, 4, k.planks());
+            for (int x = g0; x <= g1; x++) for (int z : new int[] {1, 4}) b.set(x, 7, z, k.fence());
+            b.gableX(g0 - 1, g1 + 1, 0, 5, 9, k.look() == CityKit.Look.HEARTH ? CityWards.one(k.planks()) : k.wall(), true);
+            for (int x : new int[] {g0 + 1, g1 - 1}) {
+                b.set(x, 5, 5, hi + "_wall_banner[facing=south]");
+                b.set(x, 2, 5, "wall_torch[facing=south]");
+            }
             return;
         }
-        int hgt = k.wallHeight();
-        for (int r = CityGrid.WALL; r <= CityGrid.WALL + 1; r++) {
-            final int ring = r;
-            ring(r, (x, z) -> {
-                if (Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE) return;
-                for (int y = 1; y <= hgt; y++) p.set(x, y, z, k.wallStone().at(x, y, z));
-                if (ring == CityGrid.WALL + 1 && Math.floorMod(x + z, 2) == 0) p.set(x, hgt + 1, z, k.wallStone().at(x, hgt + 1, z));
-            });
-        }
-        // Corner towers, 5 x 5, three higher.
-        for (int sx : new int[] {-1, 1})
-            for (int sz : new int[] {-1, 1})
-                for (int dx = -2; dx <= 2; dx++)
-                    for (int dz = -2; dz <= 2; dz++) {
-                        int x = sx * (CityGrid.WALL + 1) - sx * 1 + dx, z = sz * (CityGrid.WALL + 1) - sz * 1 + dz;
-                        boolean edge = Math.abs(dx) == 2 || Math.abs(dz) == 2;
-                        for (int y = 1; y <= hgt + 3; y++) p.set(x, y, z, edge || y == hgt + 3 ? k.wallStone().at(x, y, z) : y == hgt ? k.floor() : "air");
-                        if (edge && Math.floorMod(dx + dz, 2) == 0) p.set(x, hgt + 4, z, k.wallStone().at(x, hgt + 4, z));
-                    }
-        gates(p, k, hgt, true);
-    }
-
-    /** Each avenue's gate: a lintel over a 5-wide, 5-high passage, flanking posts, banners outside. */
-    static void gates(Plan p, CityKit k, int hgt, boolean stone) {
-        int r = CityGrid.WALL;
-        int passage = Math.min(hgt, 5);
-        for (int dir = 0; dir < 4; dir++) {
-            for (int w = -CityGrid.AVENUE - 1; w <= CityGrid.AVENUE + 1; w++)
-                for (int d = r; d <= r + 1; d++) {
-                    int[] xz = along(dir, w, d);
-                    boolean side = Math.abs(w) == CityGrid.AVENUE + 1;
-                    for (int y = 1; y <= hgt + 1; y++) {
-                        String b = side || y > passage ? (stone ? k.wallStone().at(xz[0], y, xz[1]) : k.post() + "[axis=y]") : "air";
-                        p.set(xz[0], y, xz[1], b);
-                    }
+        for (int x = 0; x < len; x++) {
+            for (int z = 2; z <= 3; z++) for (int y = 1; y <= h; y++) b.set(x, y, z, s);
+            b.set(x, h + 1, 3, s);
+            if (x % 2 == 0) b.set(x, h + 2, 3, s);
+            if (martial) {
+                b.set(x, h, 4, CityWards.st("deepslate_brick", "north", true));
+                b.set(x, h + 1, 4, s);
+                b.set(x, h + 1, 3, "air");
+                b.set(x, h + 2, 3, "air");
+                if (x % 2 == 0) b.set(x, h + 2, 4, s);
+                b.set(x, 1, 4, CityWards.st("cobbled_deepslate", "north", false));
+            } else if (devout) {
+                if (x % 6 == 3) for (int y = 1; y <= h; y++) b.set(x, y, 3, "quartz_pillar[axis=y]");
+                if (x % 6 == 0) {
+                    b.set(x, 1, 4, "chiseled_quartz_block");
+                    b.set(x, 2, 4, (x % 12 == 0 ? hi + "_candle" : "candle") + "[lit=true]");
                 }
-            String facing = new String[] {"south", "east", "north", "west"}[dir];
-            for (int w : new int[] {-CityGrid.AVENUE - 1, CityGrid.AVENUE + 1}) {
-                int[] xz = along(dir, w, r + 2);
-                p.set(xz[0], passage, xz[1], k.hi() + "_wall_banner[facing=" + facing + "]");
+            } else if (x % 6 == 3) {
+                b.set(x, 1, 4, "stone_bricks");
+                b.set(x, 2, 4, "stone_bricks");
+                b.set(x, 3, 4, CityWards.st("stone_brick", "north", false));
+            }
+            if (x % 9 == 4) b.set(x, h + 1, 2, devout ? "candle[lit=true]" : "torch");
+        }
+        java.util.List<int[]> tw = new java.util.ArrayList<>();
+        if (towers) {
+            tw.add(new int[] {0, 4});
+            tw.add(new int[] {len - 5, len - 1});
+            if (len > 60) {
+                tw.add(new int[] {mid - 22, mid - 18});
+                tw.add(new int[] {mid + 18, mid + 22});
             }
         }
+        for (int[] e : tw) {
+            int a = e[0], c = e[1], th = h + 5;
+            for (int y = 1; y <= th; y++) {
+                for (int x = a; x <= c; x++)
+                    for (int z = 0; z <= 4; z++)
+                        if (x == a || x == c || z == 0 || z == 4) b.set(x, y, z, s);
+                        else if (y < th) b.set(x, y, z, y == h ? k.floor() : "air");
+                if (y == 3 || y == h + 3) {
+                    b.set(a + 2, y, 4, "iron_bars");
+                    b.set(c, y, 2, "iron_bars");
+                    b.set(a, y, 2, "iron_bars");
+                }
+            }
+            // A door from the wall street, a ladder to the top, and doorways onto the wall walk.
+            b.set(a + 2, 1, 0, "air");
+            b.set(a + 2, 2, 0, "air");
+            for (int x : new int[] {a, c}) for (int y = h + 1; y <= h + 2; y++) b.set(x, y, 2, "air");
+            if (towerTop(k)) {
+                b.fill(a, th, 0, c, th, 4, k.floor());
+                for (int[] xz : new int[][] {{a, 0}, {c, 0}, {a, 4}, {c, 4}}) {
+                    b.set(xz[0], th + 1, xz[1], s);
+                    b.set(xz[0], th + 2, xz[1], s);
+                }
+                for (int x = a; x <= c; x++)
+                    for (int z = 0; z <= 4; z++)
+                        if ((x == a || x == c || z == 0 || z == 4) && b.empty(x, th + 1, z)) b.set(x, th + 1, z, k.cap() + "_slab[type=bottom]");
+                b.hip(a - 1, c + 1, -1, 5, th + 3, devout ? "gold_block" : "lightning_rod");
+                b.set(c - 1, th + 1, 3, "lantern");
+            } else {
+                b.crenel(a - 1, c + 1, -1, 5, th, s, "deepslate_tile_slab[type=double]");
+                for (int x = a - 1; x <= c + 1; x++)
+                    for (int z = -1; z <= 5; z++)
+                        if (x == a - 1 || x == c + 1 || z == -1 || z == 5)
+                            b.set(x, th, z, CityWards.st("deepslate_brick", z == 5 ? "north" : z == -1 ? "south" : x == c + 1 ? "west" : "east", true));
+                b.set(c - 1, th + 1, 3, "campfire");
+                b.set(a + 1, th + 1, 3, k.fence());
+                b.set(a + 1, th + 2, 3, k.fence());
+                b.set(a + 1, th + 3, 3, hi + "_banner");
+            }
+            for (int y = 1; y <= th; y++) b.set(a + 1, y, 1, "ladder[facing=south]");
+        }
+        // The gatehouse: a 5-wide passage 5 high, the room over it, two turrets, banners outside.
+        int gh = h + 6;
+        for (int y = 1; y <= gh; y++)
+            for (int x = g0; x <= g1; x++)
+                for (int z = 0; z <= 4; z++) {
+                    boolean sideCol = x == g0 || x == g0 + 1 || x == g1 - 1 || x == g1;
+                    if ((sideCol && y <= 5) || (y > 5 && (x == g0 || x == g1 || z == 0 || z == 4 || y == gh || y == 6))) b.set(x, y, z, s);
+                    else b.set(x, y, z, "air");
+                }
+        for (int z : new int[] {0, 4}) {
+            b.set(g0 + 2, 5, z, CityWards.st(k.trim(), "west", true));
+            b.set(g1 - 2, 5, z, CityWards.st(k.trim(), "east", true));
+        }
+        for (int x = g0 + 2; x <= g1 - 2; x++) {
+            for (int z = 0; z <= 4; z++) b.set(x, 0, z, k.pave());
+            if (x % 2 == 0 || martial) b.set(x, 5, 4, "iron_bars");
+        }
+        b.set(g0 + 4, gh - 3, 4, martial ? "iron_bars" : "glass_pane");
+        b.set(g0 + 4, gh - 3, 0, "glass_pane");
+        b.crenel(g0, g1, 0, 4, gh, s, null);
+        b.fill(g0 + 1, 6, 1, g1 - 1, 6, 3, k.floor());
+        // The room over the passage: a bunk, a store and a target for practice (the winch, ladder and lever are hooks()).
+        b.bed(g1 - 1, 7, 1, "north");
+        b.set(g1 - 1, 7, 3, "barrel");
+        b.set(mid, 7, 1, "chest");
+        b.set(mid + 1, 7, 1, "barrel");
+        b.set(mid - 1, 7, 3, "grindstone");
+        b.set(mid + 2, 7, 2, "lantern");
+        b.set(mid - 2, 7, 1, "target");
+        for (int[] e : new int[][] {{g0 - 1, g0 + 1}, {g1 - 1, g1 + 1}}) {
+            int a = e[0], c = e[1];
+            for (int y = 1; y <= gh + 3; y++)
+                for (int x = a; x <= c; x++)
+                    for (int z = 3; z <= 5; z++)
+                        if (x == a || x == c || z == 3 || z == 5 || y == gh + 3) b.set(x, y, z, s);
+            if (towerTop(k)) b.hip(a - 1, c + 1, 2, 6, gh + 4, devout ? "gold_block" : "lightning_rod");
+            else {
+                b.crenel(a, c, 3, 5, gh + 3, s, null);
+                b.set(a + 1, gh + 4, 4, "campfire");
+            }
+            b.set(a + 1, 3, 5, "iron_bars");
+        }
+        for (int x : new int[] {g0 + 2, g1 - 2}) for (int y : new int[] {gh - 1, gh - 3}) b.set(x, y, 5, hi + "_wall_banner[facing=south]");
+        if (devout) {
+            b.dome(mid, 2, 2.6, gh + 2, "oxidized_cut_copper");
+            b.set(mid, gh + 5, 2, "gold_block");
+        }
+        if (k.look() == CityKit.Look.MERCHANT && towers)
+            for (int x : new int[] {g0 - 3, g1 + 3}) b.stall(x - 1, 1, -1, "white", "barrel");
     }
 
-    /** A point {@code w} across and {@code d} out along avenue {@code dir} (0 south, 1 east, 2 north, 3 west). */
-    static int[] along(int dir, int w, int d) {
-        return switch (dir) {
-            case 0 -> new int[] {w, d};
-            case 1 -> new int[] {d, w};
-            case 2 -> new int[] {w, -d};
-            default -> new int[] {-d, w};
-        };
+    /** Whether a look roofs its towers (Martial ones are open fighting platforms). */
+    static boolean towerTop(CityKit k) {
+        return k.towerRoof() != null;
     }
 
     static void ring(int r, BiConsumer<Integer, Integer> at) {

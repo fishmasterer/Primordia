@@ -1193,6 +1193,7 @@ public class JournalScreen extends Screen {
         drawStudy(g, s.study(), ix, iy, iw);
         // Under the card: what each first still pays, and a pointer to the notes.
         y = Math.max(y + ph + 6, iy + 14);
+        if (body != null) y = drawOutline(g, body, s.pieces(), x, y, w);
         int left = dev.primordia.core.progress.StudyLadder.RUNGS - dev.primordia.core.progress.StudyLadder.count(s.study());
         if (left > 0) y = drawClipped(g, Tidepool.tr("journal.species.firsts_left", left), x, y, w, T.text(), pageBottom()) + 2;
         drawClipped(g, Tidepool.tr("journal.species.notes_next"), x, y, w, T.muted(), pageBottom());
@@ -1270,6 +1271,38 @@ public class JournalScreen extends Screen {
         if (studied < dev.primordia.core.progress.StudyLadder.RUNGS)
             tip.add(Tidepool.tr("journal.species.study.complete", dev.primordia.core.progress.StudyLadder.COMPLETE_DNA));
         studyTip = tip;
+    }
+
+    /**
+     * The body outline (creature loot, step 2): one tile per part of the species' body, lit in its stamp's colour
+     * (Taken red, Given green, Found sand) once you hold a Keepsake of it. Hover names the parts.
+     */
+    private int drawOutline(GuiGraphics g, dev.primordia.core.genome.Genome body, java.util.Map<String, String> pieces, int x, int y, int w) {
+        var outline = dev.primordia.core.remains.Keepsakes.outline(body);
+        if (outline.isEmpty() || y + 20 > pageBottom()) return y;
+        int held = dev.primordia.core.remains.Keepsakes.held(outline, pieces);
+        boolean done = held == outline.size();
+        String label = done ? Tidepool.tr("journal.species.outline.done") : Tidepool.tr("journal.species.outline", held, outline.size());
+        g.drawString(font, Tidepool.fit(font, label, w), x, y, done ? GOOD_INK : T.muted(), false);
+        int ty = y + 10, dx = x;
+        List<String> tip = new java.util.ArrayList<>();
+        tip.add(Tidepool.tr("journal.species.outline.tip"));
+        for (String part : outline) {
+            if (dx + 9 > x + w) break;
+            String stamp = pieces.get(part);
+            int colour = stamp == null ? 0 : switch (stamp) {
+                case "taken" -> BAD_INK;
+                case "given" -> GOOD_INK;
+                default -> Tidepool.SAND;
+            };
+            g.fill(dx, ty, dx + 8, ty + 8, T.rule());
+            g.fill(dx + 1, ty + 1, dx + 7, ty + 7, stamp == null ? T.trough() : colour);
+            tip.add((stamp == null ? "\u25CB " : "\u2714 ") + partName(part)
+                    + (stamp == null ? "" : "  " + dev.primordia.core.remains.Keepsakes.Stamp.parse(stamp).map(st -> st.title).orElse("")));
+            dx += 10;
+        }
+        if (mouseX >= x && mouseX < x + w && mouseY >= y - 1 && mouseY < ty + 9) studyTip = tip;
+        return ty + 13;
     }
 
     private void tierLabel(GuiGraphics g, int y, boolean open, String label) {

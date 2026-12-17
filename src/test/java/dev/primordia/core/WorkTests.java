@@ -29,6 +29,7 @@ public final class WorkTests {
         turningMovesCellsAndStates();
         ordersWalkTheirStepsAndRecheck();
         ordersWaitForMaterials();
+        stepsThatNeverSettleAreGivenUp();
         boardLimitsOrdersAndBuilders();
         storesChain();
         jobsCycleAndScale();
@@ -166,6 +167,23 @@ public final class WorkTests {
         w2.add(steps.get(0));
         o2.stepDone(0);
         check("then finishes", o2.next(steps, w2::contains).isEmpty() && o2.status() == WorkOrder.Status.DONE);
+    }
+
+    /** A step that keeps undoing itself (water flowing back...) is given up after a few tries: the order finishes. */
+    static void stepsThatNeverSettleAreGivenUp() {
+        List<Blueprint.Placement> steps = hut().buildOrder(0);
+        Set<Blueprint.Placement> world = new HashSet<>(steps);
+        world.remove(steps.get(1)); // never settles, whatever the builders do
+        WorkOrder o = order(Owner.player(UUID.randomUUID()), 0);
+        int guard = 0;
+        Optional<Integer> next;
+        while ((next = o.next(steps, world::contains)).isPresent() && guard++ < 100) o.stepDone(next.get());
+        check("gives up after " + WorkOrder.MAX_TRIES + " tries: " + guard, guard == WorkOrder.MAX_TRIES && o.status() == WorkOrder.Status.DONE);
+        WorkOrder s = order(Owner.player(UUID.randomUUID()), 0);
+        s.stepSkipped(0);
+        check("a skip isn't a block placed", s.placed() == 0);
+        o.reopen();
+        check("a reopened order tries again", o.next(steps, world::contains).orElse(-1) == 1);
     }
 
     static void ordersWaitForMaterials() {

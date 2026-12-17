@@ -52,4 +52,70 @@ public final class RemainsGameTests {
                     "The take gave vanilla items");
         });
     }
+
+    /** Step 2: a Keepsake of every part of a species fills its body outline and pays "Know its body". */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesFillTheBodyOutline(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        String species = body.id().toString();
+        var outline = dev.primordia.core.remains.Keepsakes.outline(body);
+        helper.assertTrue(outline.size() >= 2, "The starter has a few parts");
+        for (int i = 0; i < outline.size(); i++) {
+            dev.primordia.neoforge.remains.KeepsakeGrants.give(p, body, outline.get(i), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN);
+            var rec = dev.primordia.neoforge.data.Journals.get(p).species().get(species);
+            helper.assertTrue(rec != null && rec.pieces().size() == i + 1, "Each piece lights a part of the outline");
+            boolean known = rec.studied(dev.primordia.core.progress.StudyLadder.Rung.KNOW_BODY);
+            helper.assertTrue(known == (i == outline.size() - 1), "Know its body only once every part has a piece");
+        }
+        int keepsakes = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+            if (p.getInventory().getItem(i).getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) keepsakes++;
+        helper.assertTrue(keepsakes == outline.size(), "Each Keepsake went into the inventory: " + keepsakes);
+        var stack = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data(outline.get(0), species, body.name(), 3, "taken"));
+        helper.assertTrue(stack.getHoverName().getString().contains(" of a "), "A Keepsake is named for its creature: " + stack.getHoverName().getString());
+        helper.succeed();
+    }
+
+    /** Step 3: a Keepsake tips the gear its family fits at a smithing table, and a rack holds three. */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesTipGearAndHangOnRacks(GameTestHelper helper) {
+        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(fang, sword, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STRING));
+        var recipe = helper.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING, input, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(), "The smithing table takes a Keepsake, a sword and string");
+        var out = recipe.get().value().assemble(input, helper.getLevel().registryAccess());
+        var tip = dev.primordia.neoforge.remains.KeepsakeTips.tip(out);
+        helper.assertTrue(tip != null && tip.is(dev.primordia.core.remains.RemainsRules.Family.FANG), "The sword is tipped with the fang");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeTips.tipped(fang, out).isEmpty(), "A tipped sword can't be tipped again");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeTips.tipped(fang, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE)).isEmpty(),
+                "A fang doesn't fit a pickaxe");
+        var noString = new net.minecraft.world.item.crafting.SmithingRecipeInput(fang, sword, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        helper.assertTrue(helper.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING, noString, helper.getLevel())
+                .filter(h -> h.value() instanceof dev.primordia.neoforge.remains.KeepsakeTips.Recipe).isEmpty(), "It needs string to tie it on");
+
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, dev.primordia.neoforge.remains.Remains.TROPHY_RACK.get());
+        var rack = (dev.primordia.neoforge.remains.TrophyRackBlockEntity) helper.getBlockEntity(at);
+        for (int i = 0; i < 3; i++) helper.assertTrue(rack.hang(fang.copy()), "Room for three");
+        helper.assertTrue(!rack.hang(fang.copy()), "No room for a fourth");
+        helper.assertTrue(rack.families().size() == 1, "Three fangs are one bonus");
+        helper.assertTrue(!rack.takeLast().isEmpty() && rack.hung().size() == 2, "Taking one back frees a hook");
+        helper.succeed();
+    }
+
+    /** Step 4: a Keepsake is wealth in a Town Chest, more from rarer creatures. */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesAreTownWealth(GameTestHelper helper) {
+        var plain = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        var alpha = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken", "alpha"));
+        var value = dev.primordia.neoforge.civ.TownGoodsMap.of(plain);
+        helper.assertTrue(value.isPresent() && value.get().good() == dev.primordia.core.sim.Resource.WEALTH, "A Keepsake is a Town Chest good: wealth");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeItem.data(alpha).parsedRank() == dev.primordia.core.remains.RemainsRules.Rank.ALPHA,
+                "An alpha's piece remembers its rank");
+        helper.succeed();
+    }
 }

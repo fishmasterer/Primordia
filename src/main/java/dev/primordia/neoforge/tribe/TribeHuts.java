@@ -199,7 +199,8 @@ public final class TribeHuts {
         var board = WorkData.get(server).board();
         Optional<WorkOrder> o = board.get(p.get().order());
         int total = o.flatMap(x -> Blueprints.get(x.blueprint())).or(() -> blueprint(p.get().kind())).map(bp -> bp.cells().size()).orElse(0);
-        return Optional.of(new HutProgress(p.get().kind().id(), p.get().order(), o.map(WorkOrder::placed).orElse(0), total,
+        // Repairs and re-placed blocks count as work too, so the count can pass the hut's size: never show 76/75.
+        return Optional.of(new HutProgress(p.get().kind().id(), p.get().order(), Math.min(total, o.map(WorkOrder::placed).orElse(0)), total,
                 board.workersOn(p.get().order()), o.map(WorkOrder::waitingFor).orElse("")));
     }
 
@@ -394,7 +395,7 @@ public final class TribeHuts {
             if (o.isEmpty() || !o.get().status().open()) continue;
             int total = Blueprints.get(o.get().blueprint()).map(bp -> bp.cells().size()).orElse(0);
             out.add(new Site(o.get().blueprint(), new BlockPos(o.get().x(), o.get().y(), o.get().z()), o.get().turns(),
-                    o.get().placed(), total, o.get().waitingFor()));
+                    Math.min(total, o.get().placed()), total, o.get().waitingFor()));
         }
         return out;
     }
@@ -527,7 +528,9 @@ public final class TribeHuts {
         List<BlockPos> out = new java.util.ArrayList<>();
         dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).ifPresent(bp -> {
             for (var p : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
-                if (!p.isAir()) out.add(dev.primordia.neoforge.work.Building.posOf(o, p));
+                // A block no longer in the game (datapack or mod removed) can never be put back: not counted.
+                if (!p.isAir() && dev.primordia.neoforge.work.Building.stateOf(p.block()).isPresent())
+                    out.add(dev.primordia.neoforge.work.Building.posOf(o, p));
         });
         return out;
     }

@@ -340,7 +340,7 @@ public final class CreatureLook {
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
                     // Asleep it wraps round toward the head on the sleeping side, the tip flicking in dreams.
                     - 0.85 * sleepSide * life.rest() + (k == Kind.TAIL3 ? 0.3 * dreaming * Math.sin(2 * Math.PI * 4 * t) : 0);
-            Vec3 flat = new Vec3(dir.x(), 0, dir.z()).normalize();
+            Vec3 flat = dir.flatDir();
             Vec3 side = Vec3.UP.cross(flat).normalize();
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
             d = BodyMesher.rotate(d, Vec3.UP, (wag + 0.6 * bend) * follow).normalize();
@@ -350,7 +350,7 @@ public final class CreatureLook {
             dir = d;
             tailEnd = end;
         }
-        Vec3 tailUp = Vec3.UP.sub(dir.scale(Vec3.UP.dot(dir))).normalize();
+        Vec3 tailUp = dir.upAcross();
         Frame tailTip = new Frame(tailEnd.sub(dir.scale(PX)), tailUp.cross(dir).normalize(), tailUp, dir);
 
         // Head: raised above the back, turned toward where the creature looks, dipping on a sniff, lagging
@@ -358,7 +358,7 @@ public final class CreatureLook {
         Piece head = piece(Kind.HEAD), neck = piece(Kind.NECK);
         Vec3 neckBase = spine.pointAt(neck.s0);
         Vec3 fwd = spine.tangentAt(1.0);
-        Vec3 flatFwd = new Vec3(fwd.x(), 0, fwd.z()).normalize();
+        Vec3 flatFwd = fwd.flatDir();
         double yaw = clamp(face.lookYaw(), -0.9, 0.9) * (face.downed() ? 0 : 1);
         double busy = life.busy();
         double sniff = face.downed() ? 0 : Quirks.sniff(seed, t) * still * (1 - busy) * (1 - acting);
@@ -390,7 +390,7 @@ public final class CreatureLook {
                 + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t); // dazed: the head wobbles
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
-        Vec3 hRight = Vec3.UP.cross(hz).normalize();
+        Vec3 hRight = hz.upAcross().cross(hz).normalize(); // world up x forward, even when the neck points straight up
         hz = BodyMesher.rotate(hz, hRight, pitch).normalize(); // positive pitch looks down
         Vec3 hy = hz.cross(hRight).normalize();
         double breathe = (0.5 + 0.5 * life.rest()) * PX * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * (t - 0.2));
@@ -752,8 +752,7 @@ public final class CreatureLook {
         Vec3 dz = to.sub(from);
         double len = dz.length();
         Vec3 az = len < 1e-9 ? new Vec3(0, 0, 1) : dz.scale(1 / len);
-        Vec3 ay = Vec3.UP.sub(az.scale(Vec3.UP.dot(az)));
-        ay = ay.length() < 1e-6 ? new Vec3(0, 0, -1) : ay.normalize();
+        Vec3 ay = az.upAcross();
         Vec3 ax = ay.cross(az).normalize();
         Vec3 c = from.add(to).scale(0.5).sub(ay.scale(dropPx * PX));
         // Pieces keep their pixel length (texture stays 1:1); the spine only places and turns them.

@@ -1768,16 +1768,31 @@ public final class CreatureGameTests {
         stays.tame(p);
         stays.setOrder(dev.primordia.core.companion.Order.STAY);
         double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 16;
+        // Both spots must be loaded, entity-visible chunks, or the moved companions drop out of the loaded-entity
+        // search and the result depends on where the batch sits. Force them, let the chunk tickets settle for a few
+        // ticks, and only then whistle. AI is off so neither companion walks or follows on its own meanwhile.
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        var held = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (double x : new double[] {p.getX() + away, p.getX() - away}) {
+            var c = new net.minecraft.world.level.ChunkPos(BlockPos.containing(x, p.getY(), p.getZ()));
+            if (level.setChunkForced(c.x, c.z, true)) held.add(c);
+            level.getChunk(c.x, c.z);
+        }
+        far.setNoAi(true);
+        stays.setNoAi(true);
         far.teleportTo(p.getX() + away, p.getY(), p.getZ());
         stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
-        int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
-        helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
-        helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
-        helper.assertTrue(stays.distanceTo(p) > away - 1, "A staying companion was moved");
-        helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
-        far.discard();
-        stays.discard();
-        helper.succeed();
+        helper.runAfterDelay(5, () -> {
+            int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
+            for (var c : held) level.setChunkForced(c.x, c.z, false);
+            helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
+            helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
+            helper.assertTrue(Math.hypot(stays.getX() - p.getX(), stays.getZ() - p.getZ()) > away - 3, "A staying companion was moved");
+            helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
+            far.discard();
+            stays.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "floor", batch = "recall")
@@ -1856,21 +1871,25 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
     public static void wingedHunterGlidesOffALedge(GameTestHelper helper) {
         clearArena(helper);
-        // A 3 by 3 ledge with the hunter in the middle: on a 1-block pillar its melee goal could step it off before its
-        // every-5-ticks tactics check saw the drop.
-        for (int x = 2; x <= 4; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 4; y++)
+        // A 3 by 3, three-high ledge in one corner (a take-off needs a 3-block drop ahead) with the hunter on its
+        // inner corner, right at the edge, so the ledge's own top doesn't hide the prey. The prey stands in the far
+        // corner, inside the arena: out at z=12 the sight line crossed the test's barrier wall, so the hunter never
+        // saw it. The test's barrier roof also hid the drop while take-off read the heightmap. AI stays off so the
+        // melee goal can't walk it off the ledge first; tactics still run in the ability tick.
+        for (int x = 0; x <= 2; x++) for (int z = 0; z <= 2; z++) for (int y = 1; y <= 3; y++)
             helper.setBlock(new BlockPos(x, y, z), net.minecraft.world.level.block.Blocks.STONE);
         CreatureEntity c = withPart(helper, "primordia:wing_membrane", 0.6, 90, true);
-        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 5, 1.5)));
-        c.setNoAi(false);
-        var prey = dummyAt(helper, 12);
+        c.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(2.5, 4, 2.5)));
+        c.setOnGround(true); // with AI off it never moves, so nothing else would mark it standing on the ledge
+        var prey = pigAt(helper, 6.5, 6.5);
         c.setTarget(prey);
         boolean[] glided = new boolean[1];
         helper.onEachTick(() -> {
             if (c.isGliding()) glided[0] = true;
             if (c.getTarget() == null) c.setTarget(prey); // a target goal stopping can clear it; this test is about the glide
         });
-        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off"));
+        helper.succeedWhen(() -> helper.assertTrue(glided[0], "Never took off (sees " + c.getSensing().hasLineOfSight(prey)
+                + ", d " + String.format("%.1f", c.distanceTo(prey)) + ", drop " + String.format("%.1f", c.getY() - prey.getY()) + ")"));
     }
 
     // ---- 0.8.0 social path ---------------------------------------------------------------------------------
