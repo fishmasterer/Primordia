@@ -225,6 +225,7 @@ public final class TribeRoles {
         TribeWorkData data = TribeWorkData.get(server);
         data.put(data.of(t).withOrder(o));
         if (o == TribeOrder.WORK) TribeGoals.releaseFollowers(t);
+        if (o == TribeOrder.RALLY) TribeGoals.answerRally(server, t);
         recheck(server, t); // jobs pause outside Work and come back with it
     }
 

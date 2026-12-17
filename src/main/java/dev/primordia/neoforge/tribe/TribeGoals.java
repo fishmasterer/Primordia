@@ -10,6 +10,8 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.ownership.Ownership;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import dev.primordia.core.tribe.TribeMember;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -477,6 +479,18 @@ public final class TribeGoals {
         FOLLOWING.keySet().removeIf(t::has);
     }
 
+    /** A rallied member gives up a target this far from its leader, or one it hasn't landed a hit on in this long. */
+    static final double STRAY = 24;
+    static final int STUCK_TICKS = 200;
+
+    /** A fresh Rally call brings everyone back: members drop whatever they were fighting. */
+    public static void answerRally(MinecraftServer server, Tribe t) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        if (level == null) return;
+        for (TribeMember m : t.members())
+            if (level.getEntity(m.id()) instanceof CreatureEntity c && c.getTarget() != null) c.setTarget(null);
+    }
+
     /** Beyond this a following member catches up at once, like a tamed wolf does past 12 blocks. */
     static final double CATCH_UP = 32;
 
@@ -513,13 +527,41 @@ public final class TribeGoals {
             setFlags(EnumSet.of(Flag.MOVE));
         }
 
+        /** The target seen at the last check, and when it was first seen. */
+        private LivingEntity lastTarget;
+        private int since;
+
         @Override
         public boolean canUse() {
-            if (slow() || c.getTarget() != null) return false;
+            if (slow()) return false;
             Optional<Tribe> t = tribe(c);
             if (t.isEmpty()) return false;
             chief = leader(c, t.get()).orElse(null);
-            return chief != null && c.distanceTo(chief) > 5;
+            if (chief == null) return false;
+            if (c.getTarget() != null && !dropStaleTarget(chief)) return false;
+            return c.distanceTo(chief) > 5;
+        }
+
+        /**
+         * A rallied member keeps following once its fight is over or can't be won. The chief's attack sets members'
+         * targets directly, with no target goal to clear them, so a dead, far-off or out-of-reach target (a flier) used
+         * to hold the member in place for good (playtest: "they stop following, and further rally cries don't bring
+         * them over"). Returns whether the target was dropped.
+         */
+        boolean dropStaleTarget(ServerPlayer leader) {
+            LivingEntity target = c.getTarget();
+            if (target != lastTarget) {
+                lastTarget = target;
+                since = c.tickCount;
+            }
+            boolean gone = !target.isAlive() || target.isRemoved() || target.level() != c.level();
+            boolean far = !gone && target.distanceTo(leader) > STRAY;
+            int lastHit = Math.max(since, c.getLastHurtMobTimestamp());
+            boolean stuck = !gone && c.tickCount - lastHit > STUCK_TICKS && c.tickCount - c.getLastHurtByMobTimestamp() > STUCK_TICKS;
+            if (!gone && !far && !stuck) return false;
+            c.setTarget(null);
+            lastTarget = null;
+            return true;
         }
 
         @Override
