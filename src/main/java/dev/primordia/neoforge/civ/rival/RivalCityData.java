@@ -46,6 +46,40 @@ public final class RivalCityData extends SavedData {
     /** Other towns a town's members have met, by town. */
     private final Map<UUID, java.util.Set<UUID>> metTowns = new LinkedHashMap<>();
 
+    /** Cities each town founded by Charter, kept off its Atlas; and how many Charters it has taken from its Hall. */
+    private final Map<UUID, List<UUID>> charters = new LinkedHashMap<>();
+    private final Map<UUID, Integer> chartersTaken = new HashMap<>();
+
+    public List<UUID> charters(UUID town) {
+        return List.copyOf(charters.getOrDefault(town, List.of()));
+    }
+
+    public boolean isCharter(UUID city) {
+        for (List<UUID> l : charters.values()) if (l.contains(city)) return true;
+        return false;
+    }
+
+    public void addCharter(UUID town, UUID city) {
+        charters.computeIfAbsent(town, k -> new ArrayList<>()).add(city);
+        setDirty();
+    }
+
+    public int chartersTaken(UUID town) {
+        return chartersTaken.getOrDefault(town, 0);
+    }
+
+    public void tookCharter(UUID town) {
+        chartersTaken.merge(town, 1, Integer::sum);
+        setDirty();
+    }
+
+    /** The cities a town holds or may hold: its Atlas, then its Charter cities. */
+    public List<UUID> citiesOf(UUID town) {
+        List<UUID> out = new ArrayList<>(atlas(town));
+        out.addAll(charters(town));
+        return out;
+    }
+
     /** A surveyed node: where, and its ClaimNodes kind name. */
     public record Node(String dim, int x, int z, String kind) {}
 
@@ -164,6 +198,7 @@ public final class RivalCityData extends SavedData {
         cities.remove(city);
         standings.values().removeIf(s -> s.city().equals(city));
         atlas.values().forEach(l -> l.remove(city));
+        charters.values().forEach(l -> l.remove(city));
         shown.remove(city);
         setDirty();
     }
@@ -171,6 +206,8 @@ public final class RivalCityData extends SavedData {
     /** A town is gone: its Atlas and standings go; the cities stay for others. */
     public void forgetTown(UUID town) {
         atlas.remove(town);
+        charters.remove(town);
+        chartersTaken.remove(town);
         standings.values().removeIf(s -> s.town().equals(town));
         mopUp.remove(town);
         nodes.remove(town);
@@ -226,6 +263,16 @@ public final class RivalCityData extends SavedData {
             mt.put(town.toString(), l);
         });
         tag.put("MetTowns", mt);
+        CompoundTag ch = new CompoundTag();
+        charters.forEach((town, list) -> {
+            ListTag l = new ListTag();
+            for (UUID id : list) l.add(StringTag.valueOf(id.toString()));
+            ch.put(town.toString(), l);
+        });
+        tag.put("Charters", ch);
+        CompoundTag ct = new CompoundTag();
+        chartersTaken.forEach((town, n) -> ct.putInt(town.toString(), n));
+        tag.put("ChartersTaken", ct);
         tag.putInt("Version", 1);
         return tag;
     }
@@ -248,6 +295,14 @@ public final class RivalCityData extends SavedData {
         }
         CompoundTag wf = tag.getCompound("WantFilled");
         for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
+        CompoundTag ch = tag.getCompound("Charters");
+        for (String k : ch.getAllKeys()) {
+            List<UUID> l = new ArrayList<>();
+            for (Tag t : ch.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
+            d.charters.put(UUID.fromString(k), l);
+        }
+        CompoundTag ct = tag.getCompound("ChartersTaken");
+        for (String k : ct.getAllKeys()) d.chartersTaken.put(UUID.fromString(k), ct.getInt(k));
         CompoundTag mu = tag.getCompound("MopUp");
         for (String k : mu.getAllKeys()) d.mopUp.put(UUID.fromString(k), mu.getLongArray(k));
         CompoundTag nd = tag.getCompound("Nodes");

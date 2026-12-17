@@ -191,7 +191,7 @@ public final class SignalPosts {
         Data data = Data.get(server);
         List<Post> out = new ArrayList<>();
         data.of(t.id()).ifPresent(out::add);
-        for (UUID city : RivalCityData.get(server).atlas(t.id())) {
+        for (UUID city : RivalCityData.get(server).citiesOf(t.id())) {
             Optional<Post> p = data.of(city);
             if (p.isEmpty() || !held(server, city, t)) continue;
             int grade = RivalCities.progress(server, city, t.id(), "trade", TradeRoute.GRADE);

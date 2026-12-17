@@ -145,7 +145,7 @@ public final class ClaimPosts {
     }
 
     /** The post standing at {@code pos}, with its town. */
-    static Optional<Map.Entry<UUID, ClaimNodes.Post>> at(MinecraftServer server, Level level, BlockPos pos) {
+    public static Optional<Map.Entry<UUID, ClaimNodes.Post>> at(MinecraftServer server, Level level, BlockPos pos) {
         TownSavedData data = TownSavedData.get(server);
         String dim = level.dimension().location().toString();
         for (Town t : data.all())
