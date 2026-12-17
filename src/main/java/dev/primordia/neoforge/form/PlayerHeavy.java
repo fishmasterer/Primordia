@@ -1,0 +1,195 @@
+package dev.primordia.neoforge.form;
+
+import dev.primordia.core.companion.HeavyMoves;
+import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.MoveRules.Kind;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * The Heavy key (combat-allies-reputation plan, C3): your body makes its part move, with the same shape a wild
+ * creature's or an ally's has. Pressing it locks your aim; after {@link HeavyMoves#WINDUP_TICKS} the move lands
+ * along that aim, so it is a commitment best spent on an opening. {@link HeavyMoves#COOLDOWN_TICKS} to recharge.
+ */
+public final class PlayerHeavy {
+    private PlayerHeavy() {}
+
+    /** The ability slot the client sends for the Heavy key. */
+    public static final int SLOT = 9;
+
+    private record Windup(Kind kind, float yaw, long strikeAt) {}
+
+    private static final Map<UUID, Windup> windups = new HashMap<>();
+    private static final Map<UUID, Long> lastUsed = new HashMap<>();
+    /** Players mid-charge: [ticks left] and the yaw they run along. */
+    private static final Map<UUID, float[]> charging = new HashMap<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> tick(e));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> forget(e.getEntity().getUUID()));
+    }
+
+    /** The heavy move for this player now (a tail slam when something is behind them), or null. */
+    public static Kind moveFor(ServerPlayer p) {
+        var body = Forms.fight(p);
+        return HeavyMoves.of(body, somethingBehind(p, body));
+    }
+
+    /** Returns true if the wind-up started. */
+    public static boolean use(ServerPlayer p) {
+        if (!Forms.isEvolved(p) || Forms.isDowned(p) || p.isSpectator()
+                || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES)) return false;
+        UUID id = p.getUUID();
+        if (windups.containsKey(id) || charging.containsKey(id)) return false;
+        Kind k = moveFor(p);
+        if (k == null) {
+            p.displayClientMessage(Component.literal("Your body has no heavy move. Tusks, claws, stout legs, a tail weapon or horns give one."), true);
+            return false;
+        }
+        long now = p.level().getGameTime();
+        long left = lastUsed.getOrDefault(id, -100000L) + HeavyMoves.COOLDOWN_TICKS - now;
+        if (left > 0) {
+            p.displayClientMessage(Component.literal("Heavy move ready in " + (left + 19) / 20 + " s").withStyle(ChatFormatting.GRAY), true);
+            return false;
+        }
+        lastUsed.put(id, now);
+        windups.put(id, new Windup(k, p.getYRot(), now + HeavyMoves.WINDUP_TICKS));
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, HeavyMoves.WINDUP_TICKS, 3, false, false));
+        dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.GROWL);
+        Stealth.reveal(p, dev.primordia.core.companion.StealthRules.Reveal.ABILITY);
+        return true;
+    }
+
+    private static void tick(PlayerTickEvent.Post e) {
+        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        tick(p, p.level().getGameTime());
+    }
+
+    /** Runs a player's wind-up and charge (also called by tests, whose mock players don't tick). */
+    public static void tick(ServerPlayer p, long now) {
+        UUID id = p.getUUID();
+        float[] run = charging.get(id);
+        if (run != null) { chargeTick(p, run); return; }
+        Windup w = windups.get(id);
+        if (w == null) return;
+        if (Forms.isDowned(p) || !p.isAlive()) { windups.remove(id); return; }
+        if (now < w.strikeAt()) {
+            if (now % 3 == 0) p.serverLevel().sendParticles(ParticleTypes.CRIT, p.getX(), p.getY(0.5), p.getZ(), 2, 0.3, 0.2, 0.3, 0);
+            return;
+        }
+        windups.remove(id);
+        if (w.kind() == Kind.CHARGE) {
+            charging.put(id, new float[]{HeavyMoves.CHARGE_TICKS, w.yaw()});
+            p.playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 1.0f);
+            return;
+        }
+        area(p, w.kind(), w.yaw());
+    }
+
+    /** Hits everything hostile inside the move's shape, along the locked aim. */
+    static int area(ServerPlayer p, Kind k, float yaw) {
+        var shape = MoveRules.shape(k);
+        double r = p.getBbWidth() / 2, dmg = attack(p) * shape.damage();
+        int hits = 0;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1),
+                e -> foe(p, e))) {
+            double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
+            if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
+            if (!e.hurt(p.damageSources().playerAttack(p), (float) dmg)) continue;
+            hits++;
+            Vec3 away = new Vec3(dx, 0, dz);
+            if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
+            away = away.normalize();
+            e.knockback(shape.knockback(), -away.x, -away.z);
+            if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
+            e.hurtMarked = true;
+        }
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.playSound(switch (k) {
+            case TAIL_SLAM -> PrimordiaSounds.TAIL_SLAM.get();
+            case STOMP -> PrimordiaSounds.STOMP.get();
+            default -> PrimordiaSounds.HIT_SWIPE.get();
+        }, 1.0f, 0.8f);
+        double fy = Math.toRadians(yaw + (k == Kind.TAIL_SLAM ? 180 : 0)), d = r + 1;
+        p.serverLevel().sendParticles(k == Kind.STOMP ? ParticleTypes.CLOUD : ParticleTypes.SWEEP_ATTACK,
+                p.getX() - Math.sin(fy) * (k == Kind.STOMP ? 0 : d), p.getY(0.4), p.getZ() + Math.cos(fy) * (k == Kind.STOMP ? 0 : d),
+                k == Kind.STOMP ? 16 : 1, k == Kind.STOMP ? 1.2 : 0, 0, k == Kind.STOMP ? 1.2 : 0, 0);
+        return hits;
+    }
+
+    private static void chargeTick(ServerPlayer p, float[] run) {
+        double yaw = Math.toRadians(run[1]), fx = -Math.sin(yaw), fz = Math.cos(yaw);
+        p.setDeltaMovement(fx * MoveRules.CHARGE_RUN_SPEED, p.getDeltaMovement().y, fz * MoveRules.CHARGE_RUN_SPEED);
+        p.hurtMarked = true;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(0.8), e -> foe(p, e))) {
+            var shape = MoveRules.shape(Kind.CHARGE);
+            e.hurt(p.damageSources().playerAttack(p), (float) (attack(p) * shape.damage()));
+            e.knockback(shape.knockback(), -fx, -fz);
+            e.hurtMarked = true;
+            // Like an ally's charge: knocks an ordinary body down, fills a quarter of a big one's stagger bar.
+            if (e instanceof CreatureEntity c && c.staggers())
+                c.addStagger(dev.primordia.core.companion.StaggerRules.capacity(c.getMaxHealth()) * dev.primordia.core.companion.SignatureMoves.CHARGE_STAGGER_SHARE);
+            else e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, dev.primordia.core.companion.SignatureMoves.CHARGE_KNOCKDOWN_TICKS, 9), p);
+            p.playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.0f, 1.0f);
+            charging.remove(p.getUUID());
+            p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
+            return;
+        }
+        if (--run[0] <= 0) {
+            charging.remove(p.getUUID());
+            p.setDeltaMovement(p.getDeltaMovement().multiply(0.2, 1, 0.2));
+        }
+    }
+
+    private static double attack(ServerPlayer p) {
+        return Math.max(2, p.getAttributeValue(Attributes.ATTACK_DAMAGE));
+    }
+
+    /** Anything you could hit with a sword, except your own pack, your team and, without PvP, other players. */
+    private static boolean foe(ServerPlayer p, LivingEntity e) {
+        if (e == p || !e.isAlive() || e.isSpectator() || !e.isAttackable()) return false;
+        if (e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.ownership.Ownership.allied(c, p))) return false;
+        if (e instanceof Player o) return p.canHarmPlayer(o) && !dev.primordia.neoforge.team.Teams.allied(p, o);
+        return !(e instanceof net.minecraft.world.entity.TamableAnimal t && t.isOwnedBy(p));
+    }
+
+    private static boolean somethingBehind(ServerPlayer p, MoveRules.Body body) {
+        if (!body.has(Kind.TAIL_SLAM)) return false;
+        double reach = MoveRules.shape(Kind.TAIL_SLAM).reach() + p.getBbWidth() / 2;
+        for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach + 1),
+                e -> e instanceof net.minecraft.world.entity.Mob && foe(p, e)))
+            if (MoveRules.zone(p.getYRot(), e.getX() - p.getX(), e.getZ() - p.getZ()) == MoveRules.Zone.REAR) return true;
+        return false;
+    }
+
+    /** Ticks until the Heavy key is ready again (0: ready). */
+    public static int cooldownLeft(ServerPlayer p) {
+        return (int) Math.max(0, lastUsed.getOrDefault(p.getUUID(), -100000L) + HeavyMoves.COOLDOWN_TICKS - p.level().getGameTime());
+    }
+
+    private static void forget(UUID id) {
+        windups.remove(id);
+        lastUsed.remove(id);
+        charging.remove(id);
+    }
+
+    /** Test hook. */
+    public static void resetForTest(ServerPlayer p) { forget(p.getUUID()); }
+}

@@ -411,6 +411,20 @@ public final class Hud {
             }
             x += 22;
         }
+        var self = ClientForms.self().orElse(null);
+        if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
+            int left = (int) Math.max(0, PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS - now);
+            Tidepool.slot(g, font, x, y, "ability_heavy", key(PlayerFormClient.HEAVY),
+                    left / (double) dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, true, tint);
+            if (left > 0) {
+                String s = String.valueOf((left + 19) / 20);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                g.drawString(font, s, x + 11 - font.width(s) / 2, y + 7, Tidepool.GILT, true);
+                g.pose().popPose();
+            }
+            x += 22;
+        }
         if (ClientState.style() != StageGoals.Style.NONE) {
             Tidepool.slot(g, font, x, y, "ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, true, Tidepool.SAND);
         }
