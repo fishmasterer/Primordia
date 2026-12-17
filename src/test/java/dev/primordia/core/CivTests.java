@@ -561,8 +561,8 @@ public final class CivTests {
         var C = dev.primordia.core.civ.CitySize.CITY;
         check("walls by size: none, palisade, stone", RivalCityLayout.Wall.of(V) == RivalCityLayout.Wall.NONE
                 && RivalCityLayout.Wall.of(T) == RivalCityLayout.Wall.PALISADE && RivalCityLayout.Wall.of(C) == RivalCityLayout.Wall.STONE);
-        check("a village is 43 across, a walled city 81, plus a block", RivalCityLayout.footprint(V) == 22 && RivalCityLayout.footprint(C) == 41
-                && RivalCityLayout.maxFootprint() == 41);
+        check("a village is 43 across, a walled city 81 with its gate turrets and ditch beyond, plus a block",
+                RivalCityLayout.footprint(V) == 22 && RivalCityLayout.footprint(C) == 43 && RivalCityLayout.maxFootprint() == 43);
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE
@@ -1051,15 +1051,66 @@ public final class CivTests {
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 int[] far = {0};
                 p.forEach((x, y, z, b) -> far[0] = Math.max(far[0], Math.max(Math.abs(x), Math.abs(z))));
-                boolean ok = p.size() > 2000 && far[0] <= (size == dev.primordia.core.civ.CitySize.VILLAGE ? 22 : 41)
+                boolean ok = p.size() > 2000 && far[0] <= (size == dev.primordia.core.civ.CitySize.VILLAGE ? 22 : dev.primordia.core.civ.CityBuilder.WALLED_HALF)
                         && "air".equals(p.get(0, 1, -14)) && p.get(0, 0, 0) != null;
                 if (size != dev.primordia.core.civ.CitySize.VILLAGE)
-                    ok &= "air".equals(p.get(0, 1, 38)) && "air".equals(p.get(38, 2, 0)) && p.get(10, 2, 38) != null && !"air".equals(p.get(10, 2, 38));
+                    ok &= "air".equals(p.get(0, 1, 38)) && "air".equals(p.get(38, 2, 0)) && p.get(10, 2, 39) != null && !"air".equals(p.get(10, 2, 39));
                 check(look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
             }
+        cityWalls();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** Walls and gatehouses (city-design spec section 9): the siege's hooks stand where the siege looks for them. */
+    static void cityWalls() {
+        int r = dev.primordia.core.civ.CityGrid.WALL, in = dev.primordia.core.civ.CityBuilder.INNER_RING;
+        boolean hooks = true, posts = true, passages = true;
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
+                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
+                for (var gate : dev.primordia.core.civ.war.SiegeRules.Gate.values()) {
+                    int[] w = gate.winch(r), l = gate.lever(r), m = gate.face(r, 0);
+                    String wb = p.get(w[0], 1, w[1]), lb = p.get(l[0], l[2], l[1]);
+                    boolean ok = wb != null && wb.startsWith("grindstone") && lb != null && lb.startsWith("lever")
+                            && dev.primordia.core.civ.CityGrid.partAt(w[0], w[1]) != dev.primordia.core.civ.CityGrid.Part.WALL;
+                    if (look == dev.primordia.core.civ.CityKit.Look.BUILDER && gate != dev.primordia.core.civ.war.SiegeRules.Gate.NORTH) {
+                        int[] iw = gate.winch(in), il = gate.lever(in);
+                        ok &= String.valueOf(p.get(iw[0], 1, iw[1])).startsWith("grindstone") && String.valueOf(p.get(il[0], il[2], il[1])).startsWith("lever");
+                    }
+                    if (!ok) { hooks = false; System.out.println("  hooks " + look + " " + size + " " + gate + ": " + wb + " / " + lb); }
+                    // The portcullis's row is open floor to lintel, 5 wide and 5 high, under something solid.
+                    for (int a = -2; a <= 2; a++) {
+                        int x = m[0] + (gate.dx == 0 ? a : 0), z = m[1] + (gate.dz == 0 ? a : 0);
+                        for (int y = 1; y <= 5; y++) if (!"air".equals(p.get(x, y, z))) { passages = false; System.out.println("  passage " + look + " " + size + " " + gate + " " + x + "," + y + "," + z + ": " + p.get(x, y, z)); }
+                        if (p.get(x, 6, z) == null || "air".equals(p.get(x, 6, z))) { passages = false; System.out.println("  lintel " + look + " " + size + " " + gate); }
+                    }
+                }
+                for (int[] post : dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(size)) {
+                    int y = dev.primordia.core.civ.CityBuilder.perch(look, k.wallHeight(), size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
+                    String below = p.get(post[0], y - 1, post[1]), at = p.get(post[0], y, post[1]), head = p.get(post[0], y + 1, post[1]);
+                    boolean ok = below != null && !below.equals("air") && (at == null || at.equals("air")) && (head == null || head.equals("air"));
+                    if (!ok) { posts = false; System.out.println("  post " + look + " " + size + " " + post[0] + "," + post[1] + " y" + y + ": " + below + " / " + at + " / " + head); }
+                }
+            }
+        check("every gate has its winch inside the passage and its lever in the room over it, the Builder's inner gates too", hooks);
+        check("every portcullis row is open 5 wide and 5 high under a lintel", passages);
+        check("every wall post has a floor for its watcher, with room to stand", posts);
+        var martial = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.MARTIAL, null, null),
+                dev.primordia.core.civ.CitySize.CITY, 7);
+        int d = dev.primordia.core.civ.CityBuilder.DITCH_IN;
+        check("a Martial city has a ditch two wide outside its wall, bridged at the gates", "air".equals(martial.get(15, 0, d))
+                && "air".equals(martial.get(-d - 1, 0, 20)) && !"air".equals(martial.get(0, 0, d)) && !"air".equals(martial.get(d, 0, 3)));
+        var merchant = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.MERCHANT, null, null),
+                dev.primordia.core.civ.CitySize.CITY, 7);
+        check("only a Martial city digs a ditch", !"air".equals(merchant.get(15, 0, d)));
+        check("a Builder's inner wall holds the square until one of its gates is open",
+                dev.primordia.core.civ.war.SiegeRules.innerHolds(dev.primordia.core.civ.rival.RivalTrait.BUILDER, true, false)
+                        && !dev.primordia.core.civ.war.SiegeRules.innerHolds(dev.primordia.core.civ.rival.RivalTrait.BUILDER, true, true)
+                        && !dev.primordia.core.civ.war.SiegeRules.innerHolds(dev.primordia.core.civ.rival.RivalTrait.MARTIAL, true, false)
+                        && !dev.primordia.core.civ.war.SiegeRules.innerHolds(dev.primordia.core.civ.rival.RivalTrait.BUILDER, false, false));
     }
 
     static void cityKits() {

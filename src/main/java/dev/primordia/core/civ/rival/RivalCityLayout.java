@@ -48,9 +48,12 @@ public final class RivalCityLayout {
         return dev.primordia.core.civ.CityGrid.WALL;
     }
 
-    /** Half-width of the ground a city of this size covers: a village's 43 across, a town's and city's 81, plus a block. */
+    /**
+     * Half-width of the ground a city of this size covers: a village's 43 across; a town's and city's 81 inside the
+     * wall's towers, with gate turrets and a Martial ditch beyond them; plus a block.
+     */
     public static int footprint(CitySize size) {
-        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF + 1 : dev.primordia.core.civ.CityGrid.HALF + 1;
+        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF + 1 : dev.primordia.core.civ.CityBuilder.WALLED_HALF + 1;
     }
 
     /** The most ground a city can ever cover: what it claims from the start, so it can grow without meeting claims. */

@@ -249,6 +249,10 @@ public final class Sieges {
         final List<UUID> guards = new ArrayList<>();
         final List<UUID> attackers = new ArrayList<>();
         final int[] winch = new int[4];
+        /** A Builder city's inner gates (in memory: after a restart they are shut again): meters, winches, open. */
+        final double[] inner = new double[4];
+        final int[] innerWinch = new int[4];
+        final boolean[] innerOpen = new boolean[4];
         final long[] ramUntil = new long[4];
         long catapultUntil;
         boolean spawned, gatesShut, rallied, yielded;
@@ -287,6 +291,36 @@ public final class Sieges {
         Vec3 face(SiegeRules.Gate g, int out) {
             int[] o = g.face(ring, out);
             return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+        }
+
+        /** The same on a Builder city's inner wall. */
+        Vec3 innerFace(SiegeRules.Gate g, int out) {
+            int[] o = g.face(dev.primordia.core.civ.CityBuilder.INNER_RING, out);
+            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+        }
+
+        /** Where a gate's winch stands, on the wall ring {@code r}. */
+        Vec3 winch(SiegeRules.Gate g, int r) {
+            int[] o = g.winch(r);
+            return new Vec3(x + o[0] + 0.5, y + 1, z + o[1] + 0.5);
+        }
+
+        /** Where a gate's portcullis lever is, in the room over the passage, on the wall ring {@code r}. */
+        Vec3 lever(SiegeRules.Gate g, int r) {
+            int[] o = g.lever(r);
+            return new Vec3(x + o[0] + 0.5, y + o[2], z + o[1] + 0.5);
+        }
+
+        /** Whether someone works a gate's winch or its lever. */
+        boolean atWinch(Entity a, SiegeRules.Gate g, int r) {
+            Vec3 w = winch(g, r), l = lever(g, r);
+            return (Math.abs(a.getY() - w.y) <= 3 && flat(a.position(), w) <= SiegeRules.AT_WINCH)
+                    || (Math.abs(a.getY() - l.y) <= 2 && flat(a.position(), l) <= SiegeRules.AT_WINCH);
+        }
+
+        /** Whether this city has the Builder's inner wall and its gates. */
+        boolean innerWall(RivalCity c) {
+            return walled() && c.trait() == RivalTrait.BUILDER;
         }
 
         BlockPos bell() {
@@ -459,6 +493,8 @@ public final class Sieges {
         boolean loaded = level.isLoaded(g.hall());
         if (g.walled() && !n.gatesShut && loaded) {
             for (SiegeRules.Gate gate : SiegeRules.Gate.values()) if (!s.open[gate.ordinal()]) setGate(level, c, g, gate, true);
+            if (g.innerWall(c))
+                for (SiegeRules.Gate gate : SiegeRules.Gate.values()) setGate(level, c, gate, true, dev.primordia.core.civ.CityBuilder.INNER_RING);
             n.gatesShut = true;
         }
         if (!n.spawned && loaded && !attackers.isEmpty()) {
@@ -483,12 +519,11 @@ public final class Sieges {
         if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
             int i = gate.ordinal();
             if (s.open[i]) continue;
-            Vec3 out = g.face(gate, 2), in = g.face(gate, -2);
+            Vec3 out = g.face(gate, 2);
             boolean atGate = false, atWinch = false;
             for (LivingEntity a : attackers) {
-                if (Math.abs(a.getY() - out.y) > 6) continue;
-                if (flat(a.position(), out) <= SiegeRules.AT_GATE) atGate = true;
-                if (flat(a.position(), in) <= SiegeRules.AT_WINCH) atWinch = true;
+                if (Math.abs(a.getY() - out.y) <= 6 && flat(a.position(), out) <= SiegeRules.AT_GATE) atGate = true;
+                if (g.atWinch(a, gate, g.ring())) atWinch = true;
             }
             s.gates[i] = SiegeRules.gateTick(s.gates[i], g.wall() == RivalCityLayout.Wall.STONE, atGate, now < n.ramUntil[i], SECOND);
             n.winch[i] = atWinch ? n.winch[i] + SECOND : 0;
@@ -499,12 +534,32 @@ public final class Sieges {
                 tell(server, t, Notify.text("civ.sieges.gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
             }
         }
+        // A Builder city's inner gates: the same work again, on foot, at the old wall round the square.
+        if (g.innerWall(c)) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+            int i = gate.ordinal(), r = dev.primordia.core.civ.CityBuilder.INNER_RING;
+            if (n.innerOpen[i]) continue;
+            Vec3 out = g.innerFace(gate, 2);
+            boolean atGate = false, atWinch = false;
+            for (LivingEntity a : attackers) {
+                if (Math.abs(a.getY() - out.y) <= 6 && flat(a.position(), out) <= SiegeRules.AT_GATE) atGate = true;
+                if (g.atWinch(a, gate, r)) atWinch = true;
+            }
+            n.inner[i] = SiegeRules.gateTick(n.inner[i], true, atGate, false, SECOND);
+            n.innerWinch[i] = atWinch ? n.innerWinch[i] + SECOND : 0;
+            if (n.inner[i] >= 1 || n.innerWinch[i] >= SiegeRules.WINCH) {
+                n.innerOpen[i] = true;
+                setGate(level, c, gate, false, r);
+                level.playSound(null, BlockPos.containing(g.innerFace(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.8f);
+                tell(server, t, Notify.text("civ.sieges.inner_gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
+            }
+        }
         Data.get(server).setDirty();
 
         switch (s.phase) {
             case OPEN -> {
                 boolean attacker = false, large = false, defender = false;
-                for (LivingEntity a : attackers) if (g.inSquare(a)) {
+                boolean held = SiegeRules.innerHolds(c.trait(), g.walled(), anyOpen(n.innerOpen));
+                for (LivingEntity a : attackers) if (g.inSquare(a) && !held) {
                     attacker = true;
                     if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
                 }
@@ -603,28 +658,48 @@ public final class Sieges {
 
     /** Drops or lifts the bars across one gateway: every air block under its lintel. */
     static void setGate(ServerLevel level, RivalCity c, Geo g, SiegeRules.Gate gate, boolean shut) {
-        for (int[] o : RivalCityLayout.wallCells(g.size())) {
-            if (RivalCityLayout.wallAt(o[0], o[1], g.size()).orElse(null) != RivalCityLayout.WallPart.GATE) continue;
-            if (SiegeRules.Gate.of(o[0], o[1], g.ring()) != gate) continue;
-            int x = c.x() + o[0], z = c.z() + o[1];
-            if (!level.isLoaded(new BlockPos(x, c.y(), z))) continue;
+        setGate(level, c, gate, shut, g.ring());
+    }
+
+    /**
+     * Drops a gate's portcullis across its passage on the wall ring {@code ring}, or lifts it: each column of the
+     * passage filled from its floor up to the lintel over it.
+     */
+    static void setGate(ServerLevel level, RivalCity c, SiegeRules.Gate gate, boolean shut, int ring) {
+        setGate(level, new BlockPos(c.x(), c.y(), c.z()), gate, shut, ring);
+    }
+
+    /** For tests: drops or lifts a portcullis round a centre at its ground level. */
+    public static void forTestsPortcullis(ServerLevel level, BlockPos centre, SiegeRules.Gate gate, boolean shut, int ring) {
+        setGate(level, centre, gate, shut, ring);
+    }
+
+    static void setGate(ServerLevel level, BlockPos centre, SiegeRules.Gate gate, boolean shut, int ring) {
+        int[] mid = gate.face(ring, 0);
+        int cy = centre.getY();
+        for (int w = -dev.primordia.core.civ.CityGrid.AVENUE; w <= dev.primordia.core.civ.CityGrid.AVENUE; w++) {
+            int x = centre.getX() + mid[0] + (gate.dx == 0 ? w : 0), z = centre.getZ() + mid[1] + (gate.dz == 0 ? w : 0);
+            if (!level.isLoaded(new BlockPos(x, cy, z))) continue;
             if (shut) {
-                // Down from the lintel to the ground.
-                int y = c.y() + 12;
-                while (y > c.y() - 8 && level.getBlockState(new BlockPos(x, y, z)).isAir()) y--;
-                if (y <= c.y() - 8) continue;
-                for (int dy = y - 1; dy > c.y() - 8; dy--) {
-                    BlockPos at = new BlockPos(x, dy, z);
+                int y = cy + 1;
+                while (y > cy - 8 && level.getBlockState(new BlockPos(x, y - 1, z)).isAir()) y--;
+                for (int top = y + 8; y < top; y++) {
+                    BlockPos at = new BlockPos(x, y, z);
                     if (!level.getBlockState(at).isAir()) break;
                     level.setBlockAndUpdate(at, CITY_GATE.get().defaultBlockState());
                 }
             } else {
-                for (int dy = c.y() - 8; dy <= c.y() + 12; dy++) {
+                for (int dy = cy - 8; dy <= cy + 12; dy++) {
                     BlockPos at = new BlockPos(x, dy, z);
                     if (level.getBlockState(at).is(CITY_GATE.get())) level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
                 }
             }
         }
+    }
+
+    static boolean anyOpen(boolean[] open) {
+        for (boolean o : open) if (o) return true;
+        return false;
     }
 
     static void bar(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Geo g, Night n) {
@@ -638,6 +713,11 @@ public final class Sieges {
                     double best = 0;
                     for (int i = 0; i < 4; i++) { anyOpen |= s.open[i]; best = Math.max(best, s.gates[i]); }
                     if (!anyOpen) b.append(", gate ").append(Math.round(best * 100)).append('%');
+                    else if (g.innerWall(c) && !anyOpen(n.innerOpen)) {
+                        double in = 0;
+                        for (double v : n.inner) in = Math.max(in, v);
+                        b.append(", inner gate ").append(Math.round(in * 100)).append('%');
+                    }
                 }
                 yield b.toString();
             }
@@ -696,7 +776,10 @@ public final class Sieges {
         }
         if (c.isPresent() && level != null) {
             Geo g = Geo.of(server, c.get());
-            if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) setGate(level, c.get(), g, gate, false);
+            if (g.walled()) for (SiegeRules.Gate gate : SiegeRules.Gate.values()) {
+                setGate(level, c.get(), g, gate, false);
+                if (g.innerWall(c.get())) setGate(level, c.get(), gate, false, dev.primordia.core.civ.CityBuilder.INNER_RING);
+            }
             for (Entity e : RivalCityWorld.folk(server, s.city)) if (e instanceof CreatureEntity ce && ce.isDowned()) ce.getUp(1);
         }
     }
