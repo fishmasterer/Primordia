@@ -45,11 +45,13 @@ public final class TownWallLayer {
 
     private static final Map<String, Work> WORK = new HashMap<>();
 
-    static Work work(String wood, CitySize size) {
-        return WORK.computeIfAbsent(wood + "/" + size, k -> {
-            CityKit kit = TownWall.kit(wood);
+    /** The work for a palette at a size, with every other look's wall in this biome as something it may replace. */
+    static Work work(String palette, List<String> others, CitySize size) {
+        return WORK.computeIfAbsent(palette + "/" + size, k -> {
+            CityKit kit = TownWall.kit(palette);
+            List<CityKit> before = others.stream().map(TownWall::kit).toList();
             CityBuilder.Plan plan = TownWall.plan(kit, size);
-            return new Work(TownWall.columns(plan), TownWall.outgrown(kit, size), TownWall.earlier(kit, size));
+            return new Work(TownWall.columns(plan), TownWall.outgrown(kit, size, before), TownWall.earlier(kit, size, before));
         });
     }
 
@@ -60,7 +62,9 @@ public final class TownWallLayer {
         if (level == null) return 0;
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         if (!level.hasChunkAt(hall)) return 0;
-        Work w = work(TownBuildings.wood(level, hall), Towns.size(server, town));
+        List<String> others = new java.util.ArrayList<>();
+        for (CityKit.Look l : CityKit.Look.values()) others.add(TownBuildings.palette(level, hall, l));
+        Work w = work(TownBuildings.palette(server, town, level, hall), others, Towns.size(server, town));
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int ground = hall.getY() - 1, done = 0;
         for (TownWall.Spot s : w.outgrown()) {

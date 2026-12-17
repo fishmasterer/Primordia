@@ -119,6 +119,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownStreetLayer::lay);
         WorldClock.every(100, TownWallLayer::lay);
         WorldClock.every(100, TownGardenLayer::plant);
+        TownLooks.register();
     }
 
     /** A plot as one number, for the item's taken list. */
@@ -141,7 +142,7 @@ public final class TownBuildings {
         List<String> kinds = built.stream().map(b -> b.kind().id).toList();
         List<Long> wards = built.stream().filter(TownBuilding.Placed::ward).map(b -> key(b.plot())).toList();
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
-        return Optional.of(new Plan(hall, Towns.size(p.server, t).rings, taken, kinds, wards, wood(p.serverLevel(), hall)));
+        return Optional.of(new Plan(hall, Towns.size(p.server, t).rings, taken, kinds, wards, palette(p.server, t, p.serverLevel(), hall)));
     }
 
     /** The plot at a block, relative to a Hall, for a grid of {@code rings} rings. */
@@ -156,8 +157,18 @@ public final class TownBuildings {
 
     /** A town's wood: its biome's, in the timber look (city-design spec decision 4). */
     public static String wood(net.minecraft.world.level.Level level, BlockPos hall) {
+        return palette(level, hall, dev.primordia.core.civ.CityKit.Look.HEARTH);
+    }
+
+    /** A town's palette in a look: the look and its wood in the Hall's biome (just the wood in the timber look). */
+    public static String palette(net.minecraft.world.level.Level level, BlockPos hall, dev.primordia.core.civ.CityKit.Look look) {
         String biome = level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
-        return dev.primordia.core.civ.TownForms.wood(dev.primordia.core.civ.CityKit.biomeWood(biome, dev.primordia.core.civ.CityKit.Look.HEARTH));
+        return dev.primordia.core.civ.TownForms.paletteIn(biome, look);
+    }
+
+    /** A town's own palette: its chosen look (the timber look until it picks a trait's) in its biome's wood. */
+    public static String palette(MinecraftServer server, Town town, net.minecraft.world.level.Level level, BlockPos hall) {
+        return palette(level, hall, TownSavedData.get(server).look(town.id()));
     }
 
     /**
@@ -240,7 +251,7 @@ public final class TownBuildings {
         TownSavedData data = TownSavedData.get(p.server);
         var ledger = data.ledger(town.id());
         var built = data.buildings(town.id());
-        Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, wood(level, hall), rings,
+        Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
                 q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY()));
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
