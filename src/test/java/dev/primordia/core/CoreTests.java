@@ -541,9 +541,12 @@ public final class CoreTests {
         check("glides down to its owner", dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 6, true));
         check("walks to an owner on its level", !dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 0, true));
         java.util.Set<String> sneak = java.util.Set.of(dev.primordia.core.companion.Abilities.STEALTH);
-        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false));
-        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false));
-        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true));
+        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, 0));
+        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false, false, 0));
+        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true, false, 0));
+        check("stays seen once revealed, even backing off", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, true, 0));
+        check("a stalk that can't close in ends",
+                !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, dev.primordia.core.companion.CreatureTactics.STALK_MAX_TICKS));
         check("wild spit has a tell", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, false));
         check("pack spit has none", !dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
         check("spit recharge matches the player's", dev.primordia.core.companion.CreatureTactics.cooldown(dev.primordia.core.companion.CreatureTactics.Move.SPIT) == 80);
