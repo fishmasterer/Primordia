@@ -46,7 +46,7 @@ public final class VehiclePreview {
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.scale(-1, 1, 1);
         Lighting.setupForEntityInInventory();
-        VehicleRenderer.drawAll(d, pieces, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        VehicleRenderer.drawAll(d, pieces, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, t);
         g.flush();
         Lighting.setupFor3DItems();
         org.joml.Matrix4f m = new org.joml.Matrix4f(ps.last().pose());
