@@ -246,6 +246,11 @@ public final class ActiveAbilities {
     // ---- Dash ----------------------------------------------------------------------------------------------
 
     private static void dash(ServerPlayer p, long now) {
+        if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
+            dev.primordia.neoforge.nether.NetherLife.blink(p);
+            dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+            return;
+        }
         Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
         double speed = CombatRules.dashSpeed(p.onGround()) * power(p, ActiveAbility.DASH.effect);
         p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);

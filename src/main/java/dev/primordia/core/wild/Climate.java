@@ -9,7 +9,42 @@ import dev.primordia.core.genome.Paint;
  * and {@code c:is_hot/overworld} biome tags. Temperate species are left exactly as before.
  */
 public enum Climate {
-    COLD, TEMPERATE, HOT;
+    COLD, TEMPERATE, HOT,
+    // The five Nether biomes (Nether integration, step 1). Each has its own coat and a short list of body plans.
+    /** Nether wastes: netherrack red-brown with an ash-grey belly, plain four-legged generalists. */
+    NETHER_WASTES(0x7A3B2E, 0x9C9893, -1, new String[]{"grazer", "stalker", "brute", "runner"}),
+    /** Crimson forest: maroon with pale wart spots, heavy low tusked grazers and the hunters that follow them. */
+    CRIMSON(0x6E1E2A, 0xD9B8A8, -1, new String[]{"tank", "brute", "grazer", "stalker"}),
+    /** Warped forest: teal with dark stripes, tall, thin, long-legged and skittish. */
+    WARPED(0x1F7A74, 0x103C3A, -1, new String[]{"strider", "longneck", "runner", "stalker"}),
+    /** Soul sand valley: bone-pale with one soul-blue detail, bony slow walkers and gliders. */
+    SOUL_SAND(0xD8D0BC, 0xB0A68E, 0x4FD6E0, new String[]{"longneck", "strider", "runner", "crawler"}),
+    /** Basalt deltas: charcoal with one magma-orange detail, small, armoured and many-legged. */
+    BASALT(0x34343A, 0x4E4E55, 0xF07A1A, new String[]{"skitter", "crawler", "critter", "hopper"});
+
+    /** Nether coats: a fixed base and accent (and detail, or -1 to keep the species' own), and the biome's plans. */
+    private final int base, accent, detail;
+    private final String[] plans;
+
+    Climate() {
+        this(-1, -1, -1, null);
+    }
+
+    Climate(int base, int accent, int detail, String[] plans) {
+        this.base = base;
+        this.accent = accent;
+        this.detail = detail;
+        this.plans = plans;
+    }
+
+    /** One of the five Nether climates. */
+    public boolean isNether() { return plans != null; }
+
+    /** Names of the body plans this climate's species use ({@link BodyPlan#ALL}), or none to use them all. */
+    public java.util.List<String> plans() { return plans == null ? java.util.List.of() : java.util.List.of(plans); }
+
+    /** How far a Nether coat keeps the species' own colour, so neighbouring species are not identical. */
+    static final float NETHER_KEEP = 0.18f;
 
     /** Chance that a cold species grows fur, when fur is native to its biome. */
     public static final double FUR_CHANCE = 0.75;
@@ -22,6 +57,10 @@ public enum Climate {
      */
     public Paint coat(Paint p) {
         if (this == TEMPERATE) return p;
+        if (isNether()) {
+            return new Paint(mix(base, p.base(), NETHER_KEEP), mix(accent, p.accent(), NETHER_KEEP),
+                    detail < 0 ? HOT.shift(p.detail(), true) : mix(detail, p.detail(), NETHER_KEEP / 2), p.pattern());
+        }
         return new Paint(shift(p.base(), false), shift(p.accent(), false), shift(p.detail(), true), p.pattern());
     }
 
@@ -38,6 +77,14 @@ public enum Climate {
             if (!detail) b = b + (1 - b) * 0.15f;
         }
         return WildDesigns.hsb(h, s, b);
+    }
+
+    /** {@code a} with a share {@code t} of {@code b} mixed in. */
+    static int mix(int a, int b, float t) {
+        int r = Math.round(((a >> 16) & 0xFF) * (1 - t) + ((b >> 16) & 0xFF) * t);
+        int g = Math.round(((a >> 8) & 0xFF) * (1 - t) + ((b >> 8) & 0xFF) * t);
+        int bl = Math.round((a & 0xFF) * (1 - t) + (b & 0xFF) * t);
+        return (r << 16) | (g << 8) | bl;
     }
 
     /** Hue, saturation and brightness (each 0 to 1) of an RGB colour. */

@@ -423,8 +423,17 @@ public final class Forms {
                     : "That didn't agree with you. You're a " + d.id() + "."), true);
             return;
         }
+        int nutrition = food.nutrition();
+        if (dev.primordia.neoforge.nether.NetherLife.isNetherPlant(e.getItem())) {
+            // Nether plants: a small meal for every body, a full one that pays DNA with a Fungal Maw.
+            boolean maw = has(p, Abilities.FUNGIVORE);
+            int extra = dev.primordia.core.wild.NetherRules.extraNutrition(maw);
+            if (extra > 0) p.getFoodData().eat(extra, dev.primordia.core.wild.NetherRules.MAW_SATURATION);
+            if (!dev.primordia.core.wild.NetherRules.paysDna(maw)) return;
+            nutrition = dev.primordia.core.wild.NetherRules.MAW_NUTRITION;
+        }
         int meals = recentMeals.getOrDefault(p.getUUID(), 0);
-        Progression.giveDna(p, DnaRewards.food(food.nutrition(), meals), "ate");
+        Progression.giveDna(p, DnaRewards.food(nutrition, meals), "ate");
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.EAT);
         recentMeals.put(p.getUUID(), meals + 1);
     }
