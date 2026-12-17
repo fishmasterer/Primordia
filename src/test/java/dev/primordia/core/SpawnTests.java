@@ -1,0 +1,199 @@
+package dev.primordia.core;
+
+import dev.primordia.core.wild.spawn.BucketOdds;
+import dev.primordia.core.wild.spawn.Habitat;
+import dev.primordia.core.wild.spawn.Habitats;
+import dev.primordia.core.wild.spawn.Niche;
+import dev.primordia.core.wild.spawn.Niche.Bucket;
+import dev.primordia.core.wild.spawn.Niche.Context;
+import dev.primordia.core.wild.spawn.SpawnConditions;
+import dev.primordia.core.wild.spawn.SpawnPoint;
+import dev.primordia.core.wild.spawn.SpawnRules;
+import dev.primordia.core.wild.spawn.TimeOfDay;
+import dev.primordia.core.wild.spawn.Weather;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeMap;
+
+/** Dependency-free checks for wild spawn rules (habitat files, niches, buckets). Run with {@code ./gradlew spawnTests}. */
+public final class SpawnTests {
+    private static int passed, failed;
+
+    public static void main(String[] args) {
+        timeAndWeather();
+        habitatMatching();
+        validation();
+        conditions();
+        bucketOdds();
+        picks();
+        System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
+        if (failed > 0) System.exit(1);
+    }
+
+    static void check(String name, boolean ok) {
+        if (ok) passed++;
+        else {
+            failed++;
+            System.out.println("FAIL: " + name);
+        }
+    }
+
+    static Niche niche(String id, Context ctx, Bucket bucket, int weight) {
+        return new Niche(id, -1, ctx, bucket, weight, 2, 4, Set.of(), Set.of(), Niche.Where.ANY, Niche.Rhythm.DIURNAL, Niche.Body.ANY);
+    }
+
+    static Niche with(Niche n, Set<TimeOfDay> times, Set<Weather> weather, Niche.Where where) {
+        return new Niche(n.id(), n.slot(), n.context(), n.bucket(), n.weight(), n.herdMin(), n.herdMax(), times, weather,
+                where, n.rhythm(), n.body());
+    }
+
+    static Niche.Where where(Boolean sky, Integer minLight, List<String> on, String fluid, int depth, boolean perch) {
+        return new Niche.Where(sky, null, null, minLight, null, on, List.of(), fluid, depth, perch);
+    }
+
+    static SpawnPoint point(Context ctx, int y, int light, boolean sky, int depth, boolean perch, Set<String> ground, Set<String> fluids) {
+        return new SpawnPoint(ctx, y, light, sky, depth, perch, ground::contains, b -> false, fluids::contains);
+    }
+
+    static SpawnPoint land() {
+        return point(Context.LAND, 70, 15, true, 0, false, Set.of("#minecraft:dirt"), Set.of());
+    }
+
+    static void timeAndWeather() {
+        check("23500 is dawn", TimeOfDay.of(23500) == TimeOfDay.DAWN);
+        check("500 is dawn", TimeOfDay.of(500) == TimeOfDay.DAWN);
+        check("6000 is day", TimeOfDay.of(6000) == TimeOfDay.DAY);
+        check("12500 is dusk", TimeOfDay.of(12500) == TimeOfDay.DUSK);
+        check("18000 is night", TimeOfDay.of(18000) == TimeOfDay.NIGHT);
+        check("day 5 at noon is day", TimeOfDay.of(5 * 24000L + 6000) == TimeOfDay.DAY);
+        check("thunder counts as rain", Weather.THUNDER.satisfies(Weather.RAIN));
+        check("rain is not thunder", !Weather.RAIN.satisfies(Weather.THUNDER));
+    }
+
+    static void habitatMatching() {
+        Habitat fallback = new Habitat(List.of("#minecraft:is_overworld"), 1, false, true, List.of(niche("f", Context.LAND, Bucket.COMMON, 1)));
+        Habitat forestTag = new Habitat(List.of("#minecraft:is_forest"), 0.8, false, false, List.of(niche("t", Context.LAND, Bucket.COMMON, 1)));
+        Habitat birch = new Habitat(List.of("minecraft:birch_forest"), 1.2, false, false, List.of(niche("b", Context.LAND, Bucket.COMMON, 1)));
+        Habitat addOn = new Habitat(List.of("#minecraft:is_forest"), 1, true, false,
+                List.of(niche("extra", Context.LAND, Bucket.RARE, 1), niche("t", Context.WATER, Bucket.COMMON, 1)));
+        Habitat mushroom = new Habitat(List.of("minecraft:mushroom_fields"), 1, false, false, List.of());
+        Map<String, Habitat> all = new TreeMap<>(Map.of("a:fallback", fallback, "a:forest", forestTag, "a:birch", birch,
+                "z:addon", addOn, "a:mushroom", mushroom));
+        var plains = Habitats.resolve(all, "minecraft:plains", Set.of("minecraft:is_overworld")::contains);
+        check("plains falls back", plains.sources().equals(List.of("a:fallback")) && plains.niches().size() == 1);
+        var forest = Habitats.resolve(all, "minecraft:forest", Set.of("minecraft:is_overworld", "minecraft:is_forest")::contains);
+        check("tag beats fallback, merge adds", forest.sources().equals(List.of("a:forest", "z:addon")) && forest.density() == 0.8);
+        check("merge niche with the same id replaces", forest.niches().size() == 2
+                && forest.niches().stream().anyMatch(n -> n.id().equals("t") && n.context() == Context.WATER));
+        var b = Habitats.resolve(all, "minecraft:birch_forest", Set.of("minecraft:is_overworld", "minecraft:is_forest")::contains);
+        check("id beats tag", b.sources().get(0).equals("a:birch") && b.density() == 1.2);
+        var m = Habitats.resolve(all, "minecraft:mushroom_fields", Set.of("minecraft:is_overworld")::contains);
+        check("an empty file keeps a biome empty", m.niches().isEmpty() && m.sources().equals(List.of("a:mushroom")));
+        var end = Habitats.resolve(all, "minecraft:the_end", Set.of("minecraft:is_end")::contains);
+        check("no match, nothing lives", end.niches().isEmpty() && end.sources().isEmpty());
+    }
+
+    static void validation() {
+        List<String> problems = new ArrayList<>();
+        Niche bad = new Niche("x", 5, Context.LAND, Bucket.COMMON, 0, 3, 2, Set.of(), Set.of(),
+                new Niche.Where(null, null, null, null, null, List.of(), List.of(), "honey", 2, false), Niche.Rhythm.DIURNAL, Niche.Body.ANY);
+        Habitats.validate(new Habitat(List.of(), -1, false, false, List.of(bad, bad)), problems::add);
+        check("bad habitat reports every problem (" + problems.size() + ")", problems.size() >= 8);
+        problems.clear();
+        Habitats.validate(new Habitat(List.of("minecraft:plains"), 1, false, false, List.of(niche("ok", Context.LAND, Bucket.COMMON, 1))), problems::add);
+        check("good habitat has no problems", problems.isEmpty());
+    }
+
+    static void conditions() {
+        Niche night = with(niche("night", Context.LAND, Bucket.COMMON, 1), Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY);
+        var day = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(land()));
+        check("night niche blocked by day", !SpawnRules.check(night, day).fits()
+                && SpawnRules.check(night, day).blocked().startsWith("wrong time"));
+        check("night niche fits at night", SpawnRules.check(night, new SpawnConditions(TimeOfDay.NIGHT, Weather.CLEAR, List.of(land()))).fits());
+        check("timed niche blocked where there is no day",
+                SpawnRules.check(night, new SpawnConditions(null, Weather.CLEAR, List.of(land()))).blocked().equals("no day and night here"));
+        check("untimed niche fits where there is no day",
+                SpawnRules.check(niche("n", Context.LAND, Bucket.COMMON, 1), new SpawnConditions(null, Weather.CLEAR, List.of(land()))).fits());
+        Niche rainy = with(niche("r", Context.LAND, Bucket.COMMON, 1), Set.of(), Set.of(Weather.RAIN), Niche.Where.ANY);
+        check("rain niche blocked when clear", !SpawnRules.check(rainy, day).fits());
+        check("rain niche fits in thunder", SpawnRules.check(rainy, new SpawnConditions(TimeOfDay.DAY, Weather.THUNDER, List.of(land()))).fits());
+
+        Niche fish = niche("fish", Context.WATER, Bucket.COMMON, 1);
+        check("water niche needs a water point", SpawnRules.check(fish, day).blocked().equals("no water spot here"));
+        Niche deep = with(fish, Set.of(), Set.of(), where(null, null, List.of(), null, 10, false));
+        var shallow = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(point(Context.WATER, 60, 8, true, 3, false, Set.of(), Set.of("water"))));
+        check("deep niche blocked in shallow water", SpawnRules.check(deep, shallow).blocked().equals("water too shallow"));
+        check("shallow water fits a plain fish", SpawnRules.check(fish, shallow).fits());
+
+        Niche lit = with(niche("lit", Context.LAND, Bucket.COMMON, 1), Set.of(), Set.of(), where(true, 9, List.of("#minecraft:dirt"), "water", 0, false));
+        check("dark ground is too dark", SpawnRules.check(lit, new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR,
+                List.of(point(Context.LAND, 70, 4, true, 0, false, Set.of("#minecraft:dirt"), Set.of("water"))))).blocked().equals("too dark"));
+        check("covered ground needs sky", SpawnRules.check(lit, new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR,
+                List.of(point(Context.LAND, 40, 12, false, 0, false, Set.of("#minecraft:dirt"), Set.of("water"))))).blocked().equals("needs open sky"));
+        check("stone is the wrong ground", SpawnRules.check(lit, new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR,
+                List.of(point(Context.LAND, 70, 15, true, 0, false, Set.of("minecraft:stone"), Set.of("water"))))).blocked().equals("wrong ground"));
+        check("dry ground has no water nearby", SpawnRules.check(lit, day).blocked().equals("no water nearby"));
+        var cave = point(Context.LAND, 30, 0, false, 0, false, Set.of("#minecraft:dirt"), Set.of());
+        var meadow = point(Context.LAND, 70, 15, true, 0, false, Set.of("#minecraft:dirt"), Set.of("water"));
+        var picked = SpawnRules.check(lit, new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(cave, meadow)));
+        check("the fitting point of two is used", picked.fits() && picked.point() == meadow);
+        Niche glider = with(niche("g", Context.AIR, Bucket.COMMON, 1), Set.of(), Set.of(), where(null, null, List.of(), null, 0, true));
+        check("air niche needs a perch", !SpawnRules.check(glider, new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR,
+                List.of(point(Context.AIR, 90, 15, true, 0, false, Set.of(), Set.of())))).fits());
+    }
+
+    static void bucketOdds() {
+        BucketOdds o = BucketOdds.DEFAULT;
+        check("default odds add to 1", Math.abs(o.chance(Bucket.COMMON) + o.chance(Bucket.UNCOMMON) + o.chance(Bucket.RARE)
+                + o.chance(Bucket.VERY_RARE) - 1) < 1e-9);
+        check("roll 0.5 is common", o.roll(0.5) == Bucket.COMMON);
+        check("roll 0.9 is uncommon", o.roll(0.9) == Bucket.UNCOMMON);
+        check("roll 0.97 is rare", o.roll(0.97) == Bucket.RARE);
+        check("roll 0.999 is very rare", o.roll(0.999) == Bucket.VERY_RARE);
+
+        var c = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(land()));
+        Niche a = niche("a", Context.LAND, Bucket.COMMON, 3), b = niche("b", Context.LAND, Bucket.COMMON, 1),
+                r = niche("r", Context.LAND, Bucket.RARE, 1), w = niche("w", Context.WATER, Bucket.COMMON, 5);
+        var ch = SpawnRules.chances(SpawnRules.check(List.of(a, b, r, w), c), o);
+        double sum = ch.values().stream().mapToDouble(Double::doubleValue).sum();
+        check("chances add to 1 when a common niche fits", Math.abs(sum - 1) < 1e-9);
+        check("rare gets rare and very rare rolls", Math.abs(ch.get(r) - 0.05) < 1e-9);
+        check("common split by weight, plus uncommon falling through", Math.abs(ch.get(a) - 0.95 * 0.75) < 1e-9
+                && Math.abs(ch.get(b) - 0.95 * 0.25) < 1e-9);
+        check("blocked niche has no chance", !ch.containsKey(w));
+        var onlyRare = SpawnRules.chances(SpawnRules.check(List.of(r), c), o);
+        check("only a rare niche: it spawns at its own rate", Math.abs(onlyRare.get(r) - 0.05) < 1e-9);
+        check("nothing fits: nothing spawns", SpawnRules.pick(SpawnRules.check(List.of(w), c), o, new Random(1)).isEmpty());
+    }
+
+    static void picks() {
+        var c = new SpawnConditions(TimeOfDay.DAY, Weather.CLEAR, List.of(land()));
+        Niche a = niche("a", Context.LAND, Bucket.COMMON, 1), u = niche("u", Context.LAND, Bucket.UNCOMMON, 1),
+                r = niche("r", Context.LAND, Bucket.RARE, 1), v = niche("v", Context.LAND, Bucket.VERY_RARE, 1);
+        var checks = SpawnRules.check(List.of(a, u, r, v), c);
+        Map<String, Integer> counts = new HashMap<>();
+        Random random = new Random(42);
+        int n = 200_000;
+        boolean herdOk = true;
+        for (int i = 0; i < n; i++) {
+            var p = SpawnRules.pick(checks, BucketOdds.DEFAULT, random).orElseThrow();
+            counts.merge(p.niche().id(), 1, Integer::sum);
+            herdOk &= p.herd() >= 2 && p.herd() <= 4 && p.point() != null;
+        }
+        check("herd sizes in range, point set", herdOk);
+        check("common about 75%", near(counts.get("a"), n, 0.75));
+        check("uncommon about 20%", near(counts.get("u"), n, 0.20));
+        check("rare about 4.5%", near(counts.get("r"), n, 0.045));
+        check("very rare about 0.5%", near(counts.get("v"), n, 0.005));
+    }
+
+    static boolean near(Integer count, int n, double expected) {
+        double got = (count == null ? 0 : count) / (double) n;
+        return Math.abs(got - expected) < Math.max(0.002, expected * 0.08);
+    }
+}
