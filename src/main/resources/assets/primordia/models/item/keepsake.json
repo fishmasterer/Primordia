@@ -1,0 +1,50 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "primordia:item/keepsake_fang"
+ },
+ "overrides": [
+  {
+   "predicate": {
+    "primordia:family": 0.125
+   },
+   "model": "primordia:item/keepsake_claw"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.25
+   },
+   "model": "primordia:item/keepsake_horn"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.375
+   },
+   "model": "primordia:item/keepsake_plate"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.5
+   },
+   "model": "primordia:item/keepsake_hide"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.625
+   },
+   "model": "primordia:item/keepsake_quill"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.75
+   },
+   "model": "primordia:item/keepsake_feather"
+  },
+  {
+   "predicate": {
+    "primordia:family": 0.875
+   },
+   "model": "primordia:item/keepsake_gland"
+  }
+ ]
+}

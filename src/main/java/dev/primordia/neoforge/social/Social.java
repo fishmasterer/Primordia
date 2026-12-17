@@ -268,6 +268,9 @@ public final class Social {
         dev.primordia.neoforge.data.Journals.befriended(p, species(c), c.getName().getString());
         dev.primordia.neoforge.progress.StudyLadders.reach(p, species(c), c.getName().getString(), dev.primordia.core.progress.StudyLadder.Rung.IMPRESS);
         dev.primordia.neoforge.progress.LoopGoals.checkMilestone(p, c);
+        // Impressed, it may shed a piece for you on the spot (creature loot, step 2).
+        if (c.getRandom().nextDouble() < dev.primordia.core.remains.Keepsakes.IMPRESS_SHED_CHANCE)
+            dev.primordia.neoforge.remains.KeepsakeGrants.shed(p, c);
     }
 
     /**
