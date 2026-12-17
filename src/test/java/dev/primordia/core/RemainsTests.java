@@ -121,6 +121,7 @@ final class RemainsTests {
         uses();
         towns();
         balance();
+        tooltip();
     }
 
     static void keepsakes() {
@@ -230,5 +231,21 @@ final class RemainsTests {
         }
         var g = dev.primordia.core.remains.Keepsakes.givenDrops(def("mouth_fangs"), new java.util.Random(1));
         check("a Given fang piece comes with bone", g.stream().anyMatch(d -> d.item().equals("minecraft:bone") && d.count() >= 2));
+    }
+
+    /** Playtest: a Keepsake's tooltip lists what it is for. */
+    static void tooltip() {
+        check("tooltip: fang gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.FANG).equals("a sword, axe or trident"));
+        check("tooltip: plate gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.PLATE).equals("a shield"));
+        check("tooltip: hide gear in words", dev.primordia.core.remains.KeepsakeUses.gearWords(Family.HIDE).equals("a chestplate"));
+        var fang = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FANG, false, dev.primordia.core.remains.Keepsakes.Stamp.TAKEN, Rank.ALPHA);
+        check("tooltip: lists smithing, rack, chest, market and outline", fang.size() == 5);
+        check("tooltip: a Taken alpha fang sells best to Blade cities", fang.get(3).contains("6 emeralds") && fang.get(3).contains("Blade"));
+        check("tooltip: an alpha is 2 wealth", fang.get(2).contains("2 wealth"));
+        var fin = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.FEATHER, true, dev.primordia.core.remains.Keepsakes.Stamp.GIVEN, Rank.ORDINARY);
+        check("tooltip: a fin piece swims", fin.get(0).contains("swim"));
+        check("tooltip: a Given feather sells best to Lantern cities", fin.get(3).contains("Lantern"));
+        var found = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.HIDE, false, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY);
+        check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 emeralds"));
     }
 }

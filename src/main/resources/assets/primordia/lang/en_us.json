@@ -898,6 +898,7 @@
   "primordia.msg.remains.keepsake.stamp": "%s on day %s",
   "primordia.msg.remains.keepsake.family": "%s",
   "primordia.msg.remains.keepsake.use": "Use: add it to your journal",
+  "primordia.msg.remains.keepsake.uses": "Also good for:",
   "primordia.msg.remains.keepsake.nest_gift": "The %s herd left you a gift at its nest.",
   "primordia.ui.journal.species.study.know_body": "Know its body",
   "primordia.ui.journal.species.outline": "Body: %s of %s pieces",

@@ -143,4 +143,43 @@ public final class KeepsakeUses {
         for (Family f : Family.values()) for (Set<Family> r : racks) if (r.contains(f)) out.add(f);
         return List.copyOf(out);
     }
+
+    // ---- the tooltip ------------------------------------------------------------------------------------------
+
+    /** The gear a family tips, as words: "a sword, axe or trident". */
+    public static String gearWords(Family f) {
+        List<String> names = new java.util.ArrayList<>();
+        for (Gear g : Gear.values()) if (tips(f, g)) names.add(g.name().toLowerCase(java.util.Locale.ROOT));
+        if (names.isEmpty()) return "";
+        String last = names.remove(names.size() - 1);
+        String first = names.isEmpty() ? last : String.join(", ", names) + " or " + last;
+        boolean vowel = "aeiou".indexOf(first.charAt(0)) >= 0;
+        return (vowel ? "an " : "a ") + first;
+    }
+
+    /**
+     * What a Keepsake can be used for, one line each, for its tooltip (playtest: Sky wanted the uses on the item,
+     * not only in the journal). The journal line and the horn call are added by the item itself.
+     */
+    public static List<String> usesFor(Family f, boolean fin, Keepsakes.Stamp stamp, RemainsRules.Rank rank) {
+        List<String> out = new java.util.ArrayList<>();
+        out.add("Smithing table, with string: tips " + gearWords(f) + " (" + tipEffect(f, fin).toLowerCase(java.util.Locale.ROOT) + ")");
+        out.add("Trophy Rack by your Totem: " + rackBonus(f).toLowerCase(java.util.Locale.ROOT) + "; in a town, Cheer");
+        int worth = baseWorth(rank);
+        out.add("Town Chest: " + worth + " wealth");
+        int best = 0;
+        CityMark bestMark = CityMark.COIN;
+        for (CityMark m : CityMark.values()) {
+            int p = cityPrice(m, f, stamp, rank);
+            if (p > best) { best = p; bestMark = m; }
+        }
+        String who = switch (bestMark) {
+            case BLADE -> "Blade cities";
+            case LANTERN -> "Lantern cities";
+            default -> "Coin cities";
+        };
+        out.add("Market keeper: up to " + best + " emeralds (" + who + " pay most)");
+        out.add("Every piece of a species: \"Know its body\" and its colours in the editor");
+        return out;
+    }
 }
