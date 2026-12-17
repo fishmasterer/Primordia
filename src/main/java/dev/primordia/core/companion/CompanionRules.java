@@ -110,6 +110,15 @@ public final class CompanionRules {
     public static final int DOWNED_TICKS = 60 * 20;
     /** Share of max health a revived companion comes back with. */
     public static final double REVIVE_HEALTH = 0.5;
+    /**
+     * Forgiving downs (0.25): while a living, standing ally player is this close, a downed ally's revive clock stops,
+     * so whoever is with them has time to find food or finish the fight.
+     */
+    public static final double DOWNED_HOLD_RANGE = 6;
+    /** When the clock runs out with no threat this close, the downed ally gets up on its own instead of dying. */
+    public static final double DOWNED_SAFE_RANGE = 16;
+    /** Share of max health an ally that got up on its own comes back with. */
+    public static final double SELF_RECOVER_HEALTH = 0.25;
 
     /** Befriended creatures that can follow you at once. */
     public static final int MAX_PACK = 3;
