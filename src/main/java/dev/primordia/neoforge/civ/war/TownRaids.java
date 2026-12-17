@@ -455,6 +455,11 @@ public final class TownRaids {
         switch (outcome) {
             case DEFENDED -> {
                 RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
+                // Cheer for each member who stood in the defence (cheer-design.md).
+                ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                        ResourceLocation.parse(t.hall().dim())));
+                if (home != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()),
+                        dev.primordia.core.civ.CheerRules.RAID, TownRaidRules.PRESENT);
                 Sieges.tell(server, t, Component.literal(t.name() + " beat off the raid from " + r.name + ".").withStyle(ChatFormatting.GREEN));
             }
             case HELD_AWAY -> Sieges.tell(server, t, Component.literal("While you were away, " + t.name() + "'s guards beat off a raid from "

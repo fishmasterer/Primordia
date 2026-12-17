@@ -217,7 +217,15 @@ public final class TownBuildings {
                 if (b.done()) continue;
                 Optional<WorkOrder> o = board.get(b.order());
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
-                else if (o.get().status() == WorkOrder.Status.DONE) data.putBuilding(t.id(), b.finished());
+                else if (o.get().status() == WorkOrder.Status.DONE) {
+                    data.putBuilding(t.id(), b.finished());
+                    // Cheer for the members who are there to see it (cheer-design.md).
+                    ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
+                            net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
+                    int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings);
+                    if (level != null) Cheer.dropForMembers(level, t, new BlockPos(o.get().x(), o.get().y(), o.get().z()),
+                            dev.primordia.core.civ.CheerRules.building(mood), dev.primordia.core.civ.CheerRules.REACH);
+                }
             }
         }
     }

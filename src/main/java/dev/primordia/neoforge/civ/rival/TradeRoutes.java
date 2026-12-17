@@ -177,6 +177,8 @@ public final class TradeRoutes {
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
+        // Carried in person: cheer (cheer-design.md). Market crews' crates earn none.
+        dev.primordia.neoforge.civ.Cheer.drop(p.serverLevel(), p.blockPosition(), p, dev.primordia.core.civ.CheerRules.DELIVERY);
         tell(p, c, t.get(), d.get());
     }
 
