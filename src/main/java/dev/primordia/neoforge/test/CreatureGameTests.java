@@ -1874,6 +1874,25 @@ public final class CreatureGameTests {
                 "Not stalking in view"));
     }
 
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 100)
+    public static void stalkerStaysSeenOnceRevealed(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        // No goals, so its target can't be dropped or swapped; its moves (stealth included) still tick.
+        c.setNoAi(true);
+        var prey = (net.minecraft.world.entity.LivingEntity) c.getTarget();
+        // Hit from afar: it shows itself, and stays shown when the hurt wears off (it used to fade again after 2 s,
+        // so a hurt alpha backing off or fleeing vanished mid-fight).
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(c.isShiftKeyDown(), "Not stalking before the hit");
+            c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1);
+        });
+        helper.runAtTickTime(80, () -> {
+            helper.assertTrue(c.getTarget() == prey, "Lost its target");
+            helper.assertTrue(!c.isShiftKeyDown(), "Faded again mid-fight");
+            helper.succeed();
+        });
+    }
+
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
     // stopping can clear it): both made it flaky in 0.16.7 runs.
     @GameTest(template = "floor", batch = "moves_glide", timeoutTicks = 200)
