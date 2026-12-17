@@ -21,7 +21,7 @@ public final class SignatureMoves {
         SPIT(Kind.SPIT, "Spit", "slows its target"),
         ROAR(Kind.ROAR, "Roar", "fills a big creature's stagger bar and scatters small ones"),
         MAUL(Kind.MAUL, "Maul", "bites for 1.5x on an open or soft target"),
-        NIP(Kind.NIP, "Nip", "a light bite that pulls its target's attention for 2 s");
+        NIP(Kind.NIP, "Nip", "nips, a light bite that pulls its target's attention for 2 s");
 
         public final Kind kind;
         public final String displayName, effect;
