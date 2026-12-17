@@ -139,7 +139,7 @@ public final class Mates {
     public static void hatched(ServerPlayer p) {
         met.remove(p.getUUID());
         ServerLevel level = p.serverLevel();
-        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TURTLE_EGG)),
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.CREATURE_EGG_ITEM.get())),
                 p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);
         level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.2, 0.2, 0.2, 0.05);
         level.playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.4f);

@@ -39,14 +39,14 @@ import java.util.Optional;
 import java.util.Random;
 
 /**
- * Nest migration: a Migration Scent (a compass that smells of somewhere else) on reaching levels 2, 3 and 4.
+ * Nest migration: a Migration Scent (a pouch that smells of somewhere else and points there like a compass) on reaching levels 2, 3 and 4.
  * Placing a Nest at the site within three days, with half your pack, pays DNA and gives the new Nest more herd
  * room. The old Nest stays as a second Nest; the new one becomes your home and respawn point.
  */
 public final class Migrations {
     private Migrations() {}
 
-    /** Marks a compass as a Migration Scent, in its custom data. */
+    /** Marks a Migration Scent, in its custom data (before 0.23.0 the scent was a renamed compass). */
     public static final String SCENT_TAG = "primordia_migration_scent";
 
     static void register() {
@@ -65,6 +65,7 @@ public final class Migrations {
 
     /** Gives a scent for a newly reached level, and lets an old one fade after three days. */
     public static void check(ServerPlayer p) {
+        swapOldCompass(p);
         if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.MIGRATION)) return;
         NestProgress np = NestFeatures.get(p);
         int level = MigrationRules.newScentLevel(np.scentsUpTo(), Evolution.get(p).level());
@@ -88,6 +89,18 @@ public final class Migrations {
         ItemStack scent = scentFor(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim), new BlockPos(np.siteX(), p.getBlockY(), np.siteZ()));
         if (!p.getInventory().add(scent)) return;
         p.displayClientMessage(Component.literal("You catch the Migration Scent again.").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** A scent from before 0.23.0 is a renamed compass: swap it for the pouch, keeping the site it leads to. */
+    static void swapOldCompass(ServerPlayer p) {
+        var inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.is(Items.COMPASS) || !isScent(s)) continue;
+            LodestoneTracker t = s.get(DataComponents.LODESTONE_TRACKER);
+            if (t == null || t.target().isEmpty()) continue;
+            inv.setItem(i, scentFor(t.target().get().dimension(), t.target().get().pos()));
+        }
     }
 
     static boolean hasScent(ServerPlayer p) {
@@ -141,9 +154,9 @@ public final class Migrations {
     }
 
     public static ItemStack scentFor(ResourceKey<net.minecraft.world.level.Level> dim, BlockPos site) {
-        ItemStack s = new ItemStack(Items.COMPASS);
+        ItemStack s = new ItemStack(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get());
         s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(dim, site)), false));
-        s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false); // a plain compass, not a glowing one
+        s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false); // a plain pouch, not a glowing one
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Migration Scent").withStyle(ChatFormatting.GOLD));
         s.set(DataComponents.LORE, new ItemLore(List.of(
                 Component.literal("Leads to a site for a new Nest.").withStyle(ChatFormatting.GRAY),
