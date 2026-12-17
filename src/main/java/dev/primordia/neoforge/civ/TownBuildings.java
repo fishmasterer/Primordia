@@ -140,18 +140,18 @@ public final class TownBuildings {
         return new BlockPos(hall.getX() + plot.minX() + CityPlan.PLOT / 2, y, hall.getZ() + plot.minZ() + CityPlan.PLOT / 2);
     }
 
-    /** A building's front faces the Hall along the plot's longer offset, so doors open toward the plaza. */
+    /** A building's front faces its plot's street: the square for a frame lot, the avenue or a street for a ward's. */
     public static int turns(CityPlan.Plot plot) {
-        boolean east = plot.minX() > 0, south = plot.minZ() > 0;
-        Direction toHall = plot.ex() >= plot.ez() ? (east ? Direction.WEST : Direction.EAST) : (south ? Direction.NORTH : Direction.SOUTH);
-        return Work.turnsToFace(toHall);
+        int[] f = plot.front();
+        Direction d = f[0] > 0 ? Direction.EAST : f[0] < 0 ? Direction.WEST : f[1] > 0 ? Direction.SOUTH : Direction.NORTH;
+        return Work.turnsToFace(d);
     }
 
     /** One chat line for a refusal. */
     static String describe(TownBuilding.Refusal r, TownBuilding kind) {
         return switch (r) {
             case NOT_LEADER -> "Only your town's leader or a steward places buildings.";
-            case NO_PLOT -> "Aim at a plot: a 5x5 square between the streets.";
+            case NO_PLOT -> "Aim at a plot: a 7x7 square round the square or in a ward.";
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";

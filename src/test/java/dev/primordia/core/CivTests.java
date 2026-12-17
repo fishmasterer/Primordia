@@ -327,33 +327,53 @@ public final class CivTests {
     }
 
     static void cityPlan() {
-        check("the Hall stands in the plaza", dev.primordia.core.civ.CityPlan.partAt(0, 0, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA
-                && dev.primordia.core.civ.CityPlan.partAt(4, -4, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA);
-        check("avenues run out along the axes", dev.primordia.core.civ.CityPlan.partAt(1, 20, 3) == dev.primordia.core.civ.CityPlan.Part.AVENUE
-                && dev.primordia.core.civ.CityPlan.partAt(-20, 0, 3) == dev.primordia.core.civ.CityPlan.Part.AVENUE);
-        check("a side street every 6 blocks", dev.primordia.core.civ.CityPlan.partAt(5, 8, 2) == dev.primordia.core.civ.CityPlan.Part.STREET
-                && dev.primordia.core.civ.CityPlan.partAt(11, 8, 2) == dev.primordia.core.civ.CityPlan.Part.STREET);
-        var first = dev.primordia.core.civ.CityPlan.plotAt(6, 6, 2);
-        check("the first plot starts just past the first street", first.isPresent() && first.get().ex() == 0 && first.get().ez() == 0
+        check("the Hall stands in the middle of a 21 x 21 square", dev.primordia.core.civ.CityPlan.partAt(0, 0, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA
+                && dev.primordia.core.civ.CityPlan.partAt(10, -10, 2) == dev.primordia.core.civ.CityPlan.Part.PLAZA && dev.primordia.core.civ.CityPlan.partAt(11, 0, 2) != dev.primordia.core.civ.CityPlan.Part.PLAZA);
+        check("5-wide avenues run out along the axes", dev.primordia.core.civ.CityPlan.partAt(2, 30, 4) == dev.primordia.core.civ.CityPlan.Part.AVENUE
+                && dev.primordia.core.civ.CityPlan.partAt(-30, -2, 4) == dev.primordia.core.civ.CityPlan.Part.AVENUE && dev.primordia.core.civ.CityPlan.partAt(3, 30, 4) == dev.primordia.core.civ.CityPlan.Part.VERGE);
+        check("the inner street and the wall street", dev.primordia.core.civ.CityPlan.partAt(19, 25, 4) == dev.primordia.core.civ.CityPlan.Part.STREET
+                && dev.primordia.core.civ.CityPlan.partAt(25, 36, 4) == dev.primordia.core.civ.CityPlan.Part.STREET && dev.primordia.core.civ.CityPlan.partAt(25, 39, 4) == dev.primordia.core.civ.CityPlan.Part.OUTSIDE);
+        check("the ground north of the square is kept for the Hall", dev.primordia.core.civ.CityPlan.partAt(6, -14, 4) == dev.primordia.core.civ.CityPlan.Part.HALL
+                && dev.primordia.core.civ.CityPlan.partAt(6, 14, 4) == dev.primordia.core.civ.CityPlan.Part.PLOT);
+        var first = dev.primordia.core.civ.CityPlan.plotAt(14, 6, 2);
+        check("a frame lot sits beside the square", first.isPresent() && first.get().ex() == 1 && first.get().ez() == 0
                 && first.get().quarter() == dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST);
-        check("plots are 5x5", dev.primordia.core.civ.CityPlan.plotAt(10, 10, 2).equals(first) && dev.primordia.core.civ.CityPlan.plotAt(12, 10, 2).get().ex() == 1);
-        check("quarters are the districts", dev.primordia.core.civ.CityPlan.plotAt(-8, -8, 2).get().quarter() == dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST);
-        check("a village's grid ends at 2 rings", dev.primordia.core.civ.CityPlan.plotAt(18, 8, 2).isEmpty()
-                && dev.primordia.core.civ.CityPlan.plotAt(18, 8, 3).isPresent());
-        check("16, 36 and 64 plots", dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.VILLAGE.rings).size() == 16
-                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.TOWN.rings).size() == 36
-                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.CITY.rings).size() == 64);
-        boolean cornersMatch = true;
-        for (var plot : dev.primordia.core.civ.CityPlan.plots(3))
-            for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++)
-                cornersMatch &= dev.primordia.core.civ.CityPlan.plotAt(plot.minX() + x, plot.minZ() + z, 3).equals(java.util.Optional.of(plot));
-        check("every plot's 25 blocks map back to it", cornersMatch);
-        check("plots have neighbours in their quarter", first.get().neighbours(2).size() == 2);
+        check("plots are 7x7", dev.primordia.core.civ.CityPlan.plotAt(11, 4, 2).equals(first) && dev.primordia.core.civ.CityPlan.plotAt(17, 10, 2).equals(first)
+                && dev.primordia.core.civ.CityPlan.plotAt(18, 10, 2).isEmpty());
+        check("quarters are the districts", dev.primordia.core.civ.CityPlan.plotAt(-14, -6, 2).get().quarter() == dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST);
+        check("a village's grid is the frame lots", dev.primordia.core.civ.CityPlan.plotAt(24, 8, 2).isEmpty() && dev.primordia.core.civ.CityPlan.plotAt(24, 8, 4).isPresent());
+        check("10 frame lots, 58 plots in all, as the spec counts", dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.VILLAGE.rings).size() == 10
+                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.TOWN.rings).size() == 58
+                && dev.primordia.core.civ.CityPlan.plots(dev.primordia.core.civ.CitySize.CITY.rings).size() == 58);
+        boolean cornersMatch = true, onGrid = true;
+        for (var plot : dev.primordia.core.civ.CityPlan.plots(4)) {
+            for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++)
+                cornersMatch &= dev.primordia.core.civ.CityPlan.plotAt(plot.minX() + x, plot.minZ() + z, 4).equals(java.util.Optional.of(plot));
+            // The plots are the rival plan's frame lots and wards, cut in 7 x 7.
+            int cx = plot.minX() + 3, cz = plot.minZ() + 3;
+            var part = dev.primordia.core.civ.CityGrid.partAt(cx, cz);
+            onGrid &= part == dev.primordia.core.civ.CityGrid.Part.LOT || part == dev.primordia.core.civ.CityGrid.Part.WARD;
+        }
+        check("every plot's 49 blocks map back to it", cornersMatch);
+        check("every plot is a frame lot or a quarter of a ward on the rival cities' plan", onGrid);
+        boolean fronts = true;
+        for (var plot : dev.primordia.core.civ.CityPlan.plots(4)) {
+            int[] f = plot.front();
+            int x = f[0] > 0 ? plot.minX() + 7 : f[0] < 0 ? plot.minX() - 1 : plot.minX() + 3;
+            int z = f[1] > 0 ? plot.minZ() + 7 : f[1] < 0 ? plot.minZ() - 1 : plot.minZ() + 3;
+            var part = dev.primordia.core.civ.CityPlan.partAt(x, z, 4);
+            boolean ok = part == dev.primordia.core.civ.CityPlan.Part.PLAZA || part == dev.primordia.core.civ.CityPlan.Part.STREET || part == dev.primordia.core.civ.CityPlan.Part.VERGE || part == dev.primordia.core.civ.CityPlan.Part.AVENUE;
+            if (!ok) System.out.println("  front " + plot + " -> " + part);
+            fronts &= ok;
+        }
+        check("every plot fronts on the square, an avenue or a street", fronts);
+        check("a ward's plots are neighbours", dev.primordia.core.civ.CityPlan.plotAt(31, 31, 4).get().neighbours(4).size() == 2
+                && first.get().neighbours(2).size() == 1);
     }
 
     static void townBuildings() {
         var house = dev.primordia.core.civ.TownBuilding.HOUSE;
-        var plot = dev.primordia.core.civ.CityPlan.plotAt(6, 6, 2);
+        var plot = dev.primordia.core.civ.CityPlan.plotAt(14, 6, 2);
         var none = java.util.List.<dev.primordia.core.civ.TownBuilding.Placed>of();
         check("a house costs 30 materials, so the first day's cap pays for it", house.materials == 30 && house.wealth == 0
                 && house.materials <= TownGoods.MIN_MATERIALS);
@@ -363,10 +383,10 @@ public final class CivTests {
         check("a paid house on a free plot is allowed", dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 30, 0).isEmpty());
         check("no plot (a street or the plaza) is refused",
                 dev.primordia.core.civ.TownBuilding.refusal(house, java.util.Optional.empty(), 2, none, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.NO_PLOT);
-        var far = dev.primordia.core.civ.CityPlan.plotAt(18, 8, 3);
+        var far = dev.primordia.core.civ.CityPlan.plotAt(24, 8, 4);
         check("a plot past the village's rings is refused",
                 dev.primordia.core.civ.TownBuilding.refusal(house, far, 2, none, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.OUTSIDE_GRID
-                        && dev.primordia.core.civ.TownBuilding.refusal(house, far, 3, none, 99, 99).isEmpty());
+                        && dev.primordia.core.civ.TownBuilding.refusal(house, far, 4, none, 99, 99).isEmpty());
         var taken = java.util.List.of(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plot.orElseThrow(), java.util.UUID.randomUUID(), false));
         check("a plot with a building is taken",
                 dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, taken, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN);
@@ -377,9 +397,9 @@ public final class CivTests {
     }
 
     static void townEffects() {
-        dev.primordia.core.civ.CityPlan.Plot a = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 0, 0);
-        dev.primordia.core.civ.CityPlan.Plot b = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
-        dev.primordia.core.civ.CityPlan.Plot c = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST, 0, 0);
+        dev.primordia.core.civ.CityPlan.Plot a = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
+        dev.primordia.core.civ.CityPlan.Plot b = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 1);
+        dev.primordia.core.civ.CityPlan.Plot c = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_WEST, 1, 0);
         var house = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, a, java.util.UUID.randomUUID(), true);
         var granaryUp = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, c, java.util.UUID.randomUUID(), false);
         var list = java.util.List.of(house, granaryUp);

@@ -260,19 +260,19 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
         BlockPos hallAt = helper.absolutePos(HALL);
-        BlockPos ground = hallAt.offset(7, 0, 7);
+        BlockPos ground = hallAt.offset(14, 0, 7);
 
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground).isEmpty(), "Empty stockpile: refused");
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 31, 0));
-        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, hallAt.offset(5, 0, 7)).isEmpty(), "A street is not a plot");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, hallAt.offset(19, 0, 7)).isEmpty(), "A street is not a plot");
         var order = dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground);
         helper.assertTrue(order.isPresent(), "A house on the first plot is planned");
         helper.assertTrue(order.get().free() && order.get().blueprint().equals("primordia:town_house"), "A free order for the town house");
         helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 1, "30 materials were paid");
         var placed = data.buildings(tribe.id());
-        helper.assertTrue(placed.size() == 1 && placed.get(0).plot().ex() == 0 && placed.get(0).plot().ez() == 0, "The plot is recorded");
+        helper.assertTrue(placed.size() == 1 && placed.get(0).plot().ex() == 1 && placed.get(0).plot().ez() == 0, "The plot is recorded");
         BlockPos o = new BlockPos(order.get().x(), order.get().y(), order.get().z());
-        helper.assertTrue(o.equals(hallAt.offset(8, 0, 8)), "The house stands on the plot's centre");
+        helper.assertTrue(o.equals(hallAt.offset(14, 0, 7)), "The house stands on the plot's centre");
 
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground.offset(1, 0, 1)).isEmpty(), "The plot is taken");
@@ -297,8 +297,8 @@ public final class TownGameTests {
         var server = p.server;
         int food = dev.primordia.neoforge.tribe.Tribes.foodCap(server, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow());
 
-        var plotA = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 0, 0);
-        var plotB = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
+        var plotA = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0);
+        var plotB = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 1);
         data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plotA, UUID.randomUUID(), false));
         helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id()) == dev.primordia.core.tribe.TribeRules.MAX_MEMBERS, "A house going up adds nothing");
         var house = data.buildings(tribe.id()).get(0);
@@ -312,10 +312,10 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.storeFood(server, tribe.id(), 3 * food) == 2 * food - t.food(), "Food fills to the doubled cap");
         helper.assertTrue(Towns.sizeState(server, town).districts() == 1, "One district named and built");
 
-        BlockPos street = HALL.offset(5, -1, 0);
+        BlockPos street = HALL.offset(11, -1, 0);
         helper.setBlock(street, Blocks.GRASS_BLOCK);
         helper.setBlock(street.above(), Blocks.SHORT_GRASS);
-        BlockPos planks = HALL.offset(5, -1, 1);
+        BlockPos planks = HALL.offset(11, -1, 1);
         helper.setBlock(planks, Blocks.OAK_PLANKS);
         for (int y = 1; y < 8; y++) { helper.setBlock(street.above(y + 1), Blocks.AIR); helper.setBlock(planks.above(y), Blocks.AIR); }
         var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
@@ -502,7 +502,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 95, 0);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town) == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "A road now");
         towns.tickOnlineDay(town.id());
-        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
         towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
         BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
@@ -546,7 +546,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, robberId, town.id(), -200, "a test grudge");
 
         // A Market with a crate in its chest: at dawn the robbers stop the caravan and take the crate.
-        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
         towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
         BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
@@ -614,7 +614,7 @@ public final class TownGameTests {
         towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
 
-        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
         towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
         BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
@@ -769,7 +769,7 @@ public final class TownGameTests {
 
         dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
         helper.assertTrue(posts.of(town.id()).isEmpty(), "No Barracks, no guard posts");
-        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 0, 0);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 1, 0);
         towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.BARRACKS, plot, UUID.randomUUID(), true));
         helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.cap(server, town) == 4, "A Barracks gives 4 posts");
         dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
@@ -996,7 +996,7 @@ public final class TownGameTests {
         tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN,
                 dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id())));
         // The east avenue, off the plaza: level grass, a one-block rise, then water.
-        BlockPos a = HALL.offset(5, -1, 0), b = HALL.offset(6, -1, 0), w = HALL.offset(7, -1, 0), tree = HALL.offset(5, -1, -1);
+        BlockPos a = HALL.offset(11, -1, 0), b = HALL.offset(12, -1, 0), w = HALL.offset(13, -1, 0), tree = HALL.offset(11, -1, -1);
         for (BlockPos c : List.of(a, b, w, tree)) for (int y = 1; y < 10; y++) helper.setBlock(c.above(y), Blocks.AIR);
         helper.setBlock(a, Blocks.GRASS_BLOCK);
         helper.setBlock(b, Blocks.DIRT);
@@ -2043,7 +2043,7 @@ public final class TownGameTests {
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
         towns.put(b);
-        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
         towns.addBuilding(a.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
         BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(a.hall().x(), a.hall().y(), a.hall().z()), plot, a.hall().y());
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());

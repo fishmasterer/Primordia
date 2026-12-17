@@ -113,7 +113,7 @@ public final class InfluenceGameTests {
         town = new Town(town.id(), town.leader(), town.name(), town.hall(), style, town.citizensAtFounding(), town.foundedDay(), town.level());
         TownSavedData.get(p.server).put(town);
         RivalCities.ensureRing(p.server, town);
-        var plots = dev.primordia.core.civ.CityPlan.plots(1);
+        var plots = dev.primordia.core.civ.CityPlan.plots(2);
         TownSavedData.get(p.server).addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.TEMPLE, plots.get(0), UUID.randomUUID(), true));
         TownSavedData.get(p.server).addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.GRANARY, plots.get(1), UUID.randomUUID(), true));
         return town;
