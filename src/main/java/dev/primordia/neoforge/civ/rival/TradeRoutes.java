@@ -134,10 +134,15 @@ public final class TradeRoutes {
      * used up. Applies the loyalty (through the trait), +{@link RivalCityRules#DELIVERY} relation and the counters.
      */
     public static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item) {
+        return deliver(server, cityId, town, item, 0);
+    }
+
+    /** As {@link #deliver(MinecraftServer, UUID, Town, String)}, with {@code extra} more allowed today (a crewed vehicle's). */
+    public static Optional<Delivered> deliver(MinecraftServer server, UUID cityId, Town town, String item, int extra) {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
         if (c.isEmpty() || !isOpen(server, cityId, town.id())) return Optional.empty();
         int done = doneToday(server, cityId, town.id());
-        if (TradeRoute.left(grade(server, cityId, town), done) <= 0) return Optional.empty();
+        if (TradeRoute.left(grade(server, cityId, town), done - extra) <= 0) return Optional.empty();
         int streakItem = get(server, cityId, town.id(), TradeRoute.STREAK_ITEM), streak = get(server, cityId, town.id(), TradeRoute.STREAK);
         int code = item.hashCode() | 1; // never 0, so "no streak" is 0
         // A want counts double only for the first crate of it today: a rival's caravan or another town may have got there first.
@@ -201,16 +206,25 @@ public final class TradeRoutes {
         RivalCityData data = RivalCityData.get(server);
         List<Container> stores = marketStores(server, town);
         Robbery.dawn(server, town, stores); // a hostile rival may stop one caravan (trade-risk-design.md)
-        if (stores.isEmpty()) return 0;
+        if (stores.isEmpty()) return 0; // no finished Market with a chest: no crews
         int made = 0;
         for (UUID cityId : data.atlas(town.id())) {
             if (!isOpen(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
             Optional<RivalCity> c = data.get(cityId);
             if (c.isEmpty()) continue;
-            while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id())) > 0) {
-                Optional<String> item = pick(stores, c.get().wants());
-                if (item.isEmpty() || deliver(server, cityId, town, item.get()).isEmpty()) break;
-                take(stores, item.get(), TradeRoute.CRATE);
+            // A cargo vehicle that knows this road, parked at the Market: its hold goes first and it carries more (caravan-design.md).
+            Optional<dev.primordia.neoforge.civ.vehicle.VehicleEntity> v = dev.primordia.neoforge.civ.vehicle.Caravans.parked(server, town, cityId);
+            int extra = v.map(dev.primordia.neoforge.civ.vehicle.Caravans::extra).orElse(0);
+            List<Container> from = stores;
+            if (v.isPresent()) {
+                from = new ArrayList<>();
+                from.add(v.get().hold());
+                from.addAll(stores);
+            }
+            while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id()) - extra) > 0) {
+                Optional<String> item = pick(from, c.get().wants());
+                if (item.isEmpty() || deliver(server, cityId, town, item.get(), extra).isEmpty()) break;
+                take(from, item.get(), TradeRoute.CRATE);
                 made++;
             }
             TradeDeals.tradingPost(server, c.get(), town, stores);
@@ -306,10 +320,11 @@ public final class TradeRoutes {
 
     static void arrive(ServerPlayer p, Town town, UUID cityId, Ride r) {
         if (!isOpen(p.server, cityId, town.id())) return;
+        String name = RivalCityData.get(p.server).get(cityId).map(RivalCity::name).orElse("the city");
+        dev.primordia.neoforge.civ.vehicle.Caravans.arrived(p, town, cityId, name);
         Optional<TradeRoute.Grade> g = TradeRoute.graded(r.samples(), r.road(), r.rail());
         if (g.isEmpty()) return;
         int now = get(p.server, cityId, town.id(), TradeRoute.GRADE);
-        String name = RivalCityData.get(p.server).get(cityId).map(RivalCity::name).orElse("the city");
         if (g.get().ordinal() > now) {
             put(p.server, cityId, town.id(), TradeRoute.GRADE, g.get().ordinal());
             TradeDeals.graded(p.server, cityId, town, g.get().ordinal());

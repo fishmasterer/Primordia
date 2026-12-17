@@ -573,6 +573,58 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "town_caravan", timeoutTicks = 200)
+    public static void aCartThatKnowsTheRoadCarriesMoreFromItsHold(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.BUILDER));
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+
+        // A cart of the town, ridden to the city: it learns the road.
+        var cart = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(helper.getLevel(), origin.above().east(2),
+                dev.primordia.core.civ.vehicle.VehicleDesign.of("Cart", dev.primordia.core.civ.vehicle.VehiclePart.CART,
+                        java.util.List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS, dev.primordia.core.civ.vehicle.VehiclePart.CARGO_CRATE),
+                        dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT), town.id(), 0);
+        try {
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Caravans.parked(server, town, cityId).isEmpty(), "A cart that doesn't know the road isn't crewed");
+            p.startRiding(cart, true);
+            dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 0, 0, 0);
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Caravans.route(cart).filter(cityId::equals).isPresent(), "Riding it to the city teaches it the road");
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Caravans.parked(server, town, cityId).isEmpty(), "Not crewed while someone rides it");
+            p.stopRiding();
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Caravans.parked(server, town, cityId).isPresent(), "Parked at the Market, it's crewed");
+
+            // The road's crates a day, and 1 more for the cart: from its hold first (sand, wanted), then the Market's chest.
+            cart.hold().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 16));
+            towns.tickOnlineDay(town.id());
+            int made = dev.primordia.neoforge.civ.rival.TradeRoutes.crews(server, town);
+            int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
+            helper.assertTrue(made == perDay + 1, "The grade's " + perDay + " + the cart's 1: " + made);
+            helper.assertTrue(cart.hold().getItem(0).isEmpty() && chest.getItem(0).getCount() == 64 - 16 * (made - 1), "The hold's sand, then the chest's cobblestone");
+        } finally {
+            cart.discard();
+            helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_trade_deals", timeoutTicks = 200)
     public static void tradeContractsLeadToABuyout(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
