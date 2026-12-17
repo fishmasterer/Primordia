@@ -68,6 +68,7 @@ public final class Work {
         Blueprints.register();
         modBus.addListener(Work::creativeTab);
         NeoForge.EVENT_BUS.addListener(Work::commands);
+        NeoForge.EVENT_BUS.addListener(Building::noFreeDrops);
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent e) {
