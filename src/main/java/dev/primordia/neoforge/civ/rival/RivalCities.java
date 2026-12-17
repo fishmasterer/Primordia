@@ -83,6 +83,7 @@ public final class RivalCities {
     static void ensureRings(MinecraftServer server) {
         if (!enabled()) return;
         for (Town t : TownSavedData.get(server).all()) ensureRing(server, t);
+        FreeCities.ensure(server);
     }
 
     /**
@@ -104,13 +105,13 @@ public final class RivalCities {
             int have = 0;
             for (UUID id : mine) {
                 var c = data.get(id);
-                if (c.isPresent() && RivalCityRules.bandAt(c.get().distanceTo(hx, hz)).filter(band::equals).isPresent()) have++;
+                if (c.isPresent() && !FreeCities.is(server, id) && RivalCityRules.bandAt(c.get().distanceTo(hx, hz)).filter(band::equals).isPresent()) have++;
             }
             if (have >= quota[b]) continue;
             // Reuse cities already in this band, nearest first.
             List<RivalCity> near = new ArrayList<>();
             for (RivalCity c : data.all())
-                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id())
+                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id())
                         && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
             near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
@@ -281,6 +282,7 @@ public final class RivalCities {
             }
             mopUp(server, t);
         }
+        FreeCities.newDay(server);
         RivalActs.newDay(server);
     }
 
@@ -309,7 +311,8 @@ public final class RivalCities {
     /** Research 8: at three quarters of a town's Atlas held, the cities it never attacked join after 2 online days. */
     static void mopUp(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
-        List<UUID> atlas = data.atlas(t.id());
+        List<UUID> atlas = new ArrayList<>(data.atlas(t.id()));
+        atlas.removeIf(id -> FreeCities.is(server, id));
         if (atlas.isEmpty()) return;
         long online = TownSavedData.get(server).onlineDays(t.id());
         int held = 0;
@@ -362,7 +365,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town), seatFree(server, city), online);
+                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
         data.put(a.standing());
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
@@ -388,7 +391,7 @@ public final class RivalCities {
 
     /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        if (FreeCities.is(server, city) || heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
         RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);

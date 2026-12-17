@@ -1956,5 +1956,10 @@
   "primordia.msg.civ.games.lost": "You yield the bout. %s of %s won.",
   "primordia.msg.civ.games.lost_on_points": "You lose the bout on points. %s of %s won.",
   "primordia.msg.civ.games.good_loss": "You yield the bout, but the crowd loved the fight. %s of %s won.",
-  "primordia.msg.civ.games.you_yield": "You yield. Step back and watch the bout."
+  "primordia.msg.civ.games.you_yield": "You yield. Step back and watch the bout.",
+  "primordia.msg.civ.free_cities.raised": "Free cities have risen between %2$s and %3$s: %1$s. Neither town can win one outright. The town with the most loyalty in a free city (at least %4$s) holds it and takes double tribute.",
+  "primordia.msg.civ.free_cities.now_hold": "Your town now holds the free city %s: your loyalty is the highest there. It pays you double tribute each day you stay ahead.",
+  "primordia.msg.civ.free_cities.lost_hold": "%s has passed your loyalty at the free city %s and holds it now. Trade and festivals there can win it back.",
+  "primordia.msg.civ.free_cities.let_go": "Your loyalty at the free city %s fell below %s. Nobody holds it now.",
+  "primordia.msg.civ.free_cities.no_siege": "%s is a free city. It can't be besieged: the town with the most loyalty holds it, so court it with trade and festivals."
 }

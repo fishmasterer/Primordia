@@ -1806,6 +1806,54 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "free_cities", timeoutTicks = 200)
+    public static void freeCitiesBetweenTwoTownsGoToTheMostLoyal(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 900, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        towns.put(b);
+        try {
+            List<UUID> made = dev.primordia.neoforge.civ.rival.FreeCities.forTestsRaise(server, a, b);
+            helper.assertTrue(!made.isEmpty() && made.size() <= dev.primordia.core.civ.rival.FreeCityRules.PER_PAIR, "Free cities rise between the towns");
+            UUID city = made.get(0);
+            var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+            helper.assertTrue(data.atlas(a.id()).contains(city) && data.atlas(b.id()).contains(city), "On both towns' Atlases");
+            helper.assertTrue(dev.primordia.neoforge.civ.Spire.banners(server, a).stream().noneMatch(x -> made.contains(x.city())),
+                    "Free cities never count for the Spire");
+
+            dev.primordia.neoforge.civ.rival.RivalCities.addLoyalty(server, city, a.id(), 100, dev.primordia.core.civ.rival.LoyaltySource.TRADE, false);
+            helper.assertFalse(data.existing(city, a.id()).orElseThrow().holds(), "Full loyalty still never joins a free city");
+            helper.assertFalse(dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, a.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
+                    "Nor can it be joined outright");
+
+            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, a.id(), 40, "test");
+            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 30, "test");
+            long before = towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+            dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "Most loyalty holds it");
+            helper.assertTrue(towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH) > before, "The holder takes tribute");
+
+            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 40, "test");
+            dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "A tie keeps the holder");
+            dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 55, "test");
+            dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(b.id())), "Passed: the other town holds it");
+        } finally {
+            dev.primordia.neoforge.civ.rival.FreeCities.forTestsForget(server, a, b);
+            dev.primordia.neoforge.civ.rival.RivalCityData.get(server).forgetTown(b.id());
+            towns.remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 100)
     public static void aRouteBetweenTwoTeamsTownsPaysBothEnds(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();

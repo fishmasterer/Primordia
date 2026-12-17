@@ -107,7 +107,7 @@ public final class Atlas {
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
                     s.loyalty(), cap.value(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
-                    AtlasView.card(c, s, hx, hz, meter, standing, blocked, names)));
+                    free(server, id, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names))));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();
@@ -154,5 +154,14 @@ public final class Atlas {
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.chat(p, Notify.Tone.NEWS, "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
+    }
+
+    /** A free city's card opens with who holds it and how (research 13.5). */
+    static List<String> free(net.minecraft.server.MinecraftServer server, UUID city, List<String> card) {
+        if (!FreeCities.is(server, city)) return card;
+        List<String> out = new ArrayList<>();
+        out.add(FreeCities.cardLine(server, city));
+        out.addAll(card);
+        return out;
     }
 }
