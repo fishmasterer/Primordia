@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/magma_treads",
  "slot": "leg",
+ "family": "plate",
  "socket": "side",
  "complexity": 9,
  "cost": 60,

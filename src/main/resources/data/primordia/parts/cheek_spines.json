@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/cheek_spines",
  "slot": "detail",
+ "family": "quill",
  "socket": "surface",
  "complexity": 4,
  "cost": 26,

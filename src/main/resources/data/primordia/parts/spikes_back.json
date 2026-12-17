@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/spikes_back",
  "slot": "detail",
+ "family": "quill",
  "socket": "surface",
  "complexity": 9,
  "cost": 60, "tiers": 3,

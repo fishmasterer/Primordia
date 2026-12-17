@@ -72,7 +72,7 @@ public final class PartTiers {
         UnlockRule unlock = new UnlockRule(UnlockRule.Type.REFINE, id(base.id(), t - 1), 0);
         // One complexity point a tier (tiers spec), so the level cap still bites.
         return new PartDefinition(id(base.id(), t), base.slot(), base.complexity() + (t - 1), cost(base.cost(), t), better,
-                base.abilities(), base.reach(), base.diet(), unlock, display, base.moves(), base.guard());
+                base.abilities(), base.reach(), base.diet(), unlock, display, base.moves(), base.guard(), base.family());
     }
 
     /** Only good stats grow: a shell's speed penalty stays as it was. */

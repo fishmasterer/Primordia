@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_tail_club",
  "slot": "detail",
+ "family": "quill",
  "socket": "surface",
  "complexity": 13,
  "cost": 90,

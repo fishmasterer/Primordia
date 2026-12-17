@@ -888,7 +888,29 @@ public class CreatureEntity extends TamableAnimal {
     public void remove(RemovalReason reason) {
         clearApexBar();
         clearStaggerBar();
+        // The death animation is over: the body stays as Remains (creature loot, step 1).
+        if (reason == RemovalReason.KILLED && pendingRemains != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            var r = pendingRemains;
+            pendingRemains = null;
+            dev.primordia.neoforge.remains.RemainsEntity.leave(sl, this, r);
+        }
         super.remove(reason);
+    }
+
+    /** How the last hit landed (null for none, or one with no side), for a clean kill. Server only. */
+    private dev.primordia.core.companion.MoveRules.HitKind lastHitKind;
+    /** Set at death when this body will lie as Remains once its death animation ends. Server only. */
+    private dev.primordia.neoforge.remains.RemainsEntity.Pending pendingRemains;
+
+    /** A clean kill: the last hit landed on the soft side, or on a staggered or spent body. */
+    public boolean lastHitClean() {
+        return lastHitKind == dev.primordia.core.companion.MoveRules.HitKind.SOFT
+                || lastHitKind == dev.primordia.core.companion.MoveRules.HitKind.OPEN;
+    }
+
+    /** Marks this dying body to lie as Remains (see Progression's kill handler). */
+    public void leaveRemains(dev.primordia.neoforge.remains.RemainsEntity.Pending pending) {
+        this.pendingRemains = pending;
     }
 
     /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
@@ -1498,6 +1520,7 @@ public class CreatureEntity extends TamableAnimal {
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
+        if (!level().isClientSide) lastHitKind = hit;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
