@@ -1,0 +1,74 @@
+{
+  "biomes": [
+    "minecraft:soul_sand_valley",
+    "minecraft:basalt_deltas"
+  ],
+  "density": 0.5,
+  "ground": [
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:gravel"
+  ],
+  "niches": [
+    {
+      "id": "sparse_runners",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        1,
+        3
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "runner",
+          "strider",
+          "critter",
+          "crawler"
+        ]
+      }
+    },
+    {
+      "id": "ash_crawlers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "rhythm": "restless"
+    },
+    {
+      "id": "lone_hunter",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "restless",
+      "body": {
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "deep_brute",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "restless"
+    }
+  ]
+}

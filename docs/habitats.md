@@ -25,6 +25,8 @@ fixes which generated species fills it.
 | `density` | default 1.0 | Scales the local herd cap |
 | `merge` | default false | Add niches to the biome's habitat instead of replacing it |
 | `fallback` | default false | Dimension-wide default, used only when nothing else matches |
+| `ground` | ids or `#tags` | Ground for land niches that set no `where.on` |
+| `closed` | default false | Merge files add nothing to these biomes |
 | niche `id` | text | Same id in a merge file replaces the niche |
 | niche `slot` | 0 to 3 | Keeps one of the biome's four original species |
 | niche `context` | `land`, `water`, `surface`, `air` | Where the spawn point is looked for |
@@ -38,7 +40,12 @@ fixes which generated species fills it.
 | niche `body` | `diet`, `plans`, `abilities`, `move`, `scale` | Limits on the generated body |
 
 Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Every matching
-`"merge": true` file adds its niches on top. A file with no niches keeps a biome empty on purpose.
+`"merge": true` file adds its niches on top, unless the base file is `"closed": true` (the mushroom island and
+the deep dark). A file with no niches keeps a biome empty on purpose.
+
+The four species a biome had before habitat files are matched to the land niches of its base habitat by body
+plan and diet, so worlds keep their species and reputations; extra niches get species of their own. The journal's
+species page shows each one's rarity, time of day and herd size.
 
 ## The spawner
 

@@ -1,0 +1,82 @@
+{
+  "biomes": [
+    "minecraft:nether_wastes"
+  ],
+  "ground": [
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:gravel"
+  ],
+  "niches": [
+    {
+      "id": "grazers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        3,
+        4
+      ],
+      "rhythm": "restless",
+      "body": {
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "runners",
+      "context": "land",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        2,
+        4
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "runner",
+          "strider",
+          "critter"
+        ]
+      }
+    },
+    {
+      "id": "stalker_pair",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        2
+      ],
+      "rhythm": "restless",
+      "body": {
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "brute",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "brute",
+          "tank"
+        ]
+      }
+    }
+  ]
+}

@@ -36,13 +36,24 @@ public final class WildSpawnGameTests {
         helper.assertTrue(Habitats.REGISTRY.contains("primordia:overworld_fallback")
                 && Habitats.REGISTRY.contains("primordia:nether_fallback"), "Fallbacks missing: " + Habitats.REGISTRY.ids());
         var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
-        for (String id : List.of("minecraft:plains", "minecraft:jungle", "minecraft:deep_ocean", "minecraft:nether_wastes",
-                "minecraft:soul_sand_valley")) {
+        for (String id : List.of("minecraft:plains", "minecraft:jungle", "minecraft:birch_forest", "minecraft:badlands",
+                "minecraft:snowy_taiga", "minecraft:swamp", "minecraft:windswept_hills", "minecraft:nether_wastes",
+                "minecraft:soul_sand_valley", "minecraft:crimson_forest")) {
             var holder = biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
-            var r = Habitats.resolve(SpawnProbe.biomeId(holder), SpawnProbe.biomeTags(holder));
-            var slots = r.niches().stream().filter(n -> n.context() == Niche.Context.LAND).map(Niche::slot).sorted().toList();
-            helper.assertTrue(slots.equals(List.of(0, 1, 2, 3)), id + " land slots " + slots + " from " + r.sources());
+            var r = dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(helper.getLevel(), holder);
+            var slots = r.niches().stream().filter(n -> n.context() == Niche.Context.LAND && n.slot() >= 0).map(Niche::slot).sorted().toList();
+            helper.assertTrue(slots.equals(List.of(0, 1, 2, 3)), id + " keeps its four species, slots " + slots + " from " + r.sources());
         }
+        for (String id : List.of("minecraft:mushroom_fields", "minecraft:deep_dark")) {
+            var holder = biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
+            helper.assertTrue(dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(helper.getLevel(), holder).niches().isEmpty(), id + " stays empty");
+        }
+        var plains = dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(helper.getLevel(),
+                biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse("minecraft:plains"))));
+        helper.assertTrue(plains.niches().stream().anyMatch(n -> n.id().equals("pale_crawlers") && n.slot() < 0),
+                "Caves add their own crawlers under the plains");
+        var soul = Habitats.resolve("minecraft:soul_sand_valley", t -> t.equals("minecraft:is_nether"));
+        helper.assertTrue(soul.density() == 0.5, "Soul sand valley is sparse: " + soul.density());
         helper.succeed();
     }
 

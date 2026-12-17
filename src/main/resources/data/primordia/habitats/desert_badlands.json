@@ -1,0 +1,109 @@
+{
+  "biomes": [
+    "minecraft:desert",
+    "#minecraft:is_badlands"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "niches": [
+    {
+      "id": "runners",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "runner",
+          "strider",
+          "critter"
+        ]
+      }
+    },
+    {
+      "id": "night_crawlers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 2,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "plans": [
+          "crawler",
+          "skitter"
+        ]
+      }
+    },
+    {
+      "id": "burrowers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "skitter",
+          "runner"
+        ]
+      }
+    },
+    {
+      "id": "tank",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "tank",
+          "brute"
+        ]
+      }
+    }
+  ]
+}

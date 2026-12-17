@@ -79,6 +79,27 @@ public final class WildSpawns {
                 climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
+    /**
+     * The species of a niche no original species fills (a slot-less niche): its own design, the same every time in a
+     * world, built on one of the niche's allowed body plans.
+     */
+    public static Genome designForNiche(ServerLevel level, String biomeId, net.minecraft.core.Holder<Biome> biome,
+                                        dev.primordia.core.wild.spawn.Niche niche) {
+        long seed = level.getSeed() * 31 + biomeId.hashCode() * 0x9E3779B97F4A7C15L + niche.id().hashCode() * 0x632BE59BD9B4E019L;
+        List<PartDefinition> common = new ArrayList<>();
+        for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
+            if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
+        }
+        var climate = climate(biome);
+        List<Integer> allowed = new ArrayList<>();
+        var plans = dev.primordia.core.wild.BodyPlan.ALL;
+        for (int i = 0; i < plans.size(); i++) if (niche.body().plans().contains(plans.get(i).name())) allowed.add(i);
+        int plan = allowed.isEmpty()
+                ? dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
+                : allowed.get(Math.floorMod(seed, allowed.size()));
+        return WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+    }
+
     /** A biome's climate: a Nether biome's own, or from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */
     public static dev.primordia.core.wild.Climate climate(net.minecraft.core.Holder<Biome> biome) {
         // The five Nether biomes each have their own coat and body plans (see NetherRules).

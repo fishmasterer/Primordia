@@ -1,0 +1,8 @@
+{
+  "biomes": [
+    "minecraft:mushroom_fields",
+    "minecraft:deep_dark"
+  ],
+  "closed": true,
+  "niches": []
+}
