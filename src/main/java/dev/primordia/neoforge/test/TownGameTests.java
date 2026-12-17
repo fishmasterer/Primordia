@@ -101,6 +101,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
         signals.remove(t.id());
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1285,6 +1286,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
 
         // A city leaving later takes its banner down but never undoes the ending.
         data.forgetCity(atlas.get(0));
@@ -1294,6 +1296,45 @@ public final class TownGameTests {
         for (var hk : hooks) level.setBlockAndUpdate(stone.offset(hk.dx(), hk.dy(), hk.dz()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(stone, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.Data.get(server).stone(town.id()).isEmpty(), "Breaking the stone forgets it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_skyfall", timeoutTicks = 100)
+    public static void aStarFallsAndItsCoreIsBoundToTheTown(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        // Open ground well past the town's land, loaded.
+        BlockPos h = helper.absolutePos(HALL);
+        int x = h.getX() + 400, z = h.getZ();
+        for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+            for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+
+        BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+        helper.assertTrue(level.getBlockState(core).is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE.get()), "The core lies in the crater");
+        helper.assertTrue(core.getY() < ground.getY(), "Below the old ground: " + core + " vs " + ground);
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).core(town.id()).map(s -> s.pos().equals(core)).orElse(false), "Saved");
+        helper.assertTrue(level.getBlockState(ground).isAir(), "The ground there is dug out");
+
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(stranger, core);
+        helper.assertTrue(stranger.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())),
+                "A stranger gets nothing");
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+        var cores = p.getInventory().items.stream().filter(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())).toList();
+        helper.assertTrue(cores.size() == 1 && cores.get(0).get(dev.primordia.neoforge.civ.Skyfall.BOUND.get()).town().equals(town.id()),
+                "A member takes one core, bound to the town");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Skyfall.TAKEN), "The advancement");
+
+        level.setBlockAndUpdate(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+            for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
         cleanUp(helper, tribe);
         helper.succeed();
     }
