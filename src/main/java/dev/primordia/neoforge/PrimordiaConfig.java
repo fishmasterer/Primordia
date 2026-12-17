@@ -50,7 +50,7 @@ public final class PrimordiaConfig {
         RAIDS = b.comment("Night raids on Nests and tribes (wild packs and hostile rivals). Also off on Peaceful or with doMobSpawning false.")
                 .define("raids", true);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
-        ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids at the Call Horn and call for help.")
+        ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")

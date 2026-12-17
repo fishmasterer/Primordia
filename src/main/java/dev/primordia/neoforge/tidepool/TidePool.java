@@ -520,8 +520,8 @@ public final class TidePool {
     }
 
     /**
-     * The status key (B). As in Spore's cell stage, where the editor only opens after a mate call, B opens the Swim
-     * Editor only once a mate has been met and not yet used; before that it says how to find one.
+     * The journal's Swim Editor link. As in Spore's cell stage, where the editor only opens after a mate call, it opens
+     * the Swim Editor only once a mate has been met and not yet used; before that it says how to find one.
      */
     public static boolean openSwimEditorByKey(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;

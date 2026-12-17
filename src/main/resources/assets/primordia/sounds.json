@@ -3,7 +3,7 @@
     "subtitle": "subtitles.primordia.reward.chime",
     "sounds": [
       {
-        "name": "minecraft:random/levelup",
+        "name": "primordia:reward/chime",
         "weight": 12
       }
     ]
@@ -12,7 +12,7 @@
     "subtitle": "subtitles.primordia.reward.milestone",
     "sounds": [
       {
-        "name": "minecraft:random/levelup",
+        "name": "primordia:reward/milestone",
         "weight": 12
       }
     ]
@@ -21,8 +21,7 @@
     "subtitle": "subtitles.primordia.goal.complete",
     "sounds": [
       {
-        "name": "minecraft:ui/toast/challenge_complete",
-        "volume": 0.6,
+        "name": "primordia:reward/goal",
         "weight": 12
       }
     ]
@@ -31,8 +30,7 @@
     "subtitle": "subtitles.primordia.stage.advance",
     "sounds": [
       {
-        "name": "minecraft:ui/toast/challenge_complete",
-        "volume": 0.6,
+        "name": "primordia:stage/advance",
         "weight": 12
       }
     ]
@@ -41,7 +39,7 @@
     "subtitle": "subtitles.primordia.stage.emerge",
     "sounds": [
       {
-        "name": "minecraft:liquid/heavy_splash",
+        "name": "primordia:stage/emerge",
         "weight": 12
       }
     ]
@@ -50,7 +48,7 @@
     "subtitle": "subtitles.primordia.stage.totem",
     "sounds": [
       {
-        "name": "minecraft:mob/ghast/fireball4",
+        "name": "primordia:stage/totem",
         "weight": 12
       }
     ]
@@ -59,8 +57,7 @@
     "subtitle": "subtitles.primordia.hint.chime",
     "sounds": [
       {
-        "name": "minecraft:block/amethyst/shimmer",
-        "volume": 0.2,
+        "name": "primordia:ui/hint",
         "weight": 12
       }
     ]
@@ -3333,37 +3330,39 @@
     "subtitle": "subtitles.primordia.ui.page_turn",
     "sounds": [
       {
-        "name": "minecraft:item/book/open_flip1",
-        "pitch": 0.94
+        "name": "primordia:ui/page1",
+        "volume": 0.7,
+        "weight": 12
       },
       {
-        "name": "minecraft:item/book/open_flip1"
+        "name": "primordia:ui/page2",
+        "volume": 0.7,
+        "weight": 12
       },
       {
-        "name": "minecraft:item/book/open_flip1",
-        "pitch": 1.06
+        "name": "primordia:ui/page3",
+        "volume": 0.7,
+        "weight": 12
+      }
+    ]
+  },
+  "ui.click": {
+    "subtitle": "subtitles.primordia.ui.click",
+    "sounds": [
+      {
+        "name": "primordia:ui/click1",
+        "volume": 0.6,
+        "weight": 12
       },
       {
-        "name": "minecraft:item/book/open_flip2",
-        "pitch": 0.94
+        "name": "primordia:ui/click2",
+        "volume": 0.6,
+        "weight": 12
       },
       {
-        "name": "minecraft:item/book/open_flip2"
-      },
-      {
-        "name": "minecraft:item/book/open_flip2",
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:item/book/open_flip3",
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:item/book/open_flip3"
-      },
-      {
-        "name": "minecraft:item/book/open_flip3",
-        "pitch": 1.06
+        "name": "primordia:ui/click3",
+        "volume": 0.6,
+        "weight": 12
       }
     ]
   },

@@ -50,27 +50,61 @@ public class BoneWhistleItem extends Item {
             // Plain use (at the sky) with a command standing: the party and the pack fall back in behind you.
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp) {
-            List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
-                    new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned()
-                            // Your pack only: tribe members take the tribe order (sneak-use) instead. A Stay meant for
-                            // the pack froze every builder in the village (0.16.0 playtest).
-                            && c.groupOwner().isEmpty()
-                            // Creatures living at your Nest are only called back one at a time, by clicking them.
-                            && c.order().inPack());
-            if (mine.isEmpty()) {
-                // None in earshot: the whistle carries to every companion that travels with you, wherever it is.
-                if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
-                    sp.displayClientMessage(Notify.text("progress.bone_whistle_item.none_creatures_can_hear"), true);
-            } else {
-                // Everyone switches to the order after the nearest creature's, so a mixed group gets in step.
-                CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
-                Order next = nearest.order().groupNext();
-                mine.forEach(c -> c.setOrder(next));
-                announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next, "");
-            }
+            orderPack(sp, null);
             player.getCooldowns().addCooldown(this, 10);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+    }
+
+    /**
+     * Orders the pack in earshot: {@code order}, or with null the order after the nearest creature's, so a mixed group
+     * gets in step. With none in earshot the whistle calls back every companion that travels with you.
+     */
+    public static void orderPack(ServerPlayer sp, Order order) {
+        List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
+                new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned()
+                        // Your pack only: tribe members take the tribe order instead. A Stay meant for
+                        // the pack froze every builder in the village (0.16.0 playtest).
+                        && c.groupOwner().isEmpty()
+                        // Creatures living at your Nest are only called back one at a time, by clicking them.
+                        && c.order().inPack());
+        if (mine.isEmpty()) {
+            if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
+                sp.displayClientMessage(Notify.text("progress.bone_whistle_item.none_creatures_can_hear"), true);
+            return;
+        }
+        CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
+        Order next = order != null ? order : nearest.order().groupNext();
+        mine.forEach(c -> c.setOrder(next));
+        announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next, "");
+    }
+
+    /** When each player may next call their team (the Call Horn's 30 second wait, kept off the whistle's own cooldown). */
+    private static final java.util.Map<java.util.UUID, Long> nextTeamCall = new java.util.HashMap<>();
+
+    /**
+     * The order wheel's Call your team (the Call Horn, merged into the whistle in cohesion step 8): teammates hear
+     * where you are, you glow, your side's pack comes running, and at an allied rival's Totem it asks for a war party.
+     * Returns false while the call is resting.
+     */
+    public static boolean callTeam(ServerPlayer sp) {
+        long now = sp.serverLevel().getGameTime();
+        Long next = nextTeamCall.get(sp.getUUID());
+        if (next != null && now < next) {
+            Notify.bar(sp, Notify.Tone.NOTE, "progress.bone_whistle_item.call_team_resting", (int) Math.ceil((next - now) / 20.0));
+            return false;
+        }
+        nextTeamCall.put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
+        dev.primordia.neoforge.goods.CallHornItem.call(sp);
+        dev.primordia.neoforge.tribe.Alliances.horn(sp);
+        return true;
+    }
+
+    /** Calls the party and the pack back behind you, or every travelling companion if no command stands. */
+    public static void callBack(ServerPlayer sp) {
+        if (dev.primordia.neoforge.tribe.Party.recall(sp) | PackCommands.recall(sp)) return;
+        if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
+            sp.displayClientMessage(Notify.text("progress.bone_whistle_item.none_creatures_can_hear"), true);
     }
 
     /** Pointing at a block: the party gathers, raids or holds there, and the pack holds there. */

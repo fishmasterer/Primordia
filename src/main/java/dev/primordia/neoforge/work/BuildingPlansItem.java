@@ -36,11 +36,12 @@ import java.util.UUID;
 /**
  * Building Plans: pick a blueprint and mark where it goes; your builders do the rest with materials from chests and
  * barrels next to the site.
+ * They behave like the Town Blueprint (cohesion step 8): the same card picks the building, and a ghost shows it.
  * <ul>
- *   <li>Sneak + right-click in the air: next blueprint.</li>
+ *   <li>Right-click in the air: the card, which shows the building in 3D and picks it.</li>
  *   <li>Right-click a block: plan the blueprint there, its front facing you.</li>
  *   <li>Sneak + right-click a block: cancel your nearest plan within 8 blocks.</li>
- *   <li>Right-click in the air: what your open plans still need.</li>
+ *   <li>Sneak + right-click in the air: what your open plans still need.</li>
  * </ul>
  */
 public class BuildingPlansItem extends Item {
@@ -58,18 +59,12 @@ public class BuildingPlansItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (!(player instanceof ServerPlayer sp)) return InteractionResultHolder.success(stack);
-        if (sp.isShiftKeyDown()) {
-            List<String> ids = Blueprints.ids();
-            if (ids.isEmpty()) return InteractionResultHolder.fail(stack);
-            String next = ids.get((ids.indexOf(blueprintOf(stack)) + 1) % ids.size());
-            stack.set(Work.PLANS_BLUEPRINT.get(), next);
-            Blueprint bp = Blueprints.get(next).get();
-            Notify.bar(sp, Notify.Tone.NEWS, "work.building_plans_item.plans_blocks", bp.name(), bp.sizeX(), bp.sizeZ(), total(bp.cost()));
-            sp.playNotifySound(PrimordiaSounds.PAGE_TURN.get(), SoundSource.PLAYERS, 1, 1);
-        } else {
-            report(sp);
+        if (level.isClientSide) {
+            if (!player.isShiftKeyDown()) dev.primordia.neoforge.client.ClientHooks.openPlansCard(blueprintOf(stack));
+            return InteractionResultHolder.success(stack);
         }
+        if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) report(sp);
+        else if (player instanceof ServerPlayer sp) sp.playNotifySound(PrimordiaSounds.PAGE_TURN.get(), SoundSource.PLAYERS, 1, 1);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 

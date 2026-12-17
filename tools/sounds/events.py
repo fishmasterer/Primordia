@@ -13,14 +13,14 @@ SPREAD = (0.94, 1.0, 1.06)
 
 # CONST: (event path, subtitle, [(source, pitch, volume, weight)], options)
 EVENTS = {
-    # ---- progress, goals and rewards -------------------------------------------------------------------
-    "REWARD_CHIME": ("reward.chime", "Reward chimes", [("entity.player.levelup", 1, 1, 1)], {}),
-    "MILESTONE": ("reward.milestone", "Milestone reached", [("entity.player.levelup", 1, 1, 1)], {}),
-    "GOAL_COMPLETE": ("goal.complete", "Goal completed", [("ui.toast.challenge_complete", 1, 1, 1)], {}),
-    "STAGE_ADVANCE": ("stage.advance", "A new stage begins", [("ui.toast.challenge_complete", 1, 1, 1)], {}),
-    "STAGE_EMERGE": ("stage.emerge", "Creature crawls ashore", [("entity.player.splash.high_speed", 1, 1, 1)], {}),
-    "STAGE_TOTEM": ("stage.totem", "Totem flares", [("item.firecharge.use", 1, 1, 1)], {}),
-    "INSTINCT_CHIME": ("hint.chime", "Instinct chimes", [("block.amethyst_block.chime", 1, 1, 1)], {}),
+    # ---- progress, goals and rewards (the palette: tools/sounds/palette.py) -----------------------------
+    "REWARD_CHIME": ("reward.chime", "Reward chimes", [("primordia:reward/chime", 1, 1, 1)], {}),
+    "MILESTONE": ("reward.milestone", "Milestone reached", [("primordia:reward/milestone", 1, 1, 1)], {}),
+    "GOAL_COMPLETE": ("goal.complete", "Goal completed", [("primordia:reward/goal", 1, 1, 1)], {}),
+    "STAGE_ADVANCE": ("stage.advance", "A new stage begins", [("primordia:stage/advance", 1, 1, 1)], {}),
+    "STAGE_EMERGE": ("stage.emerge", "Creature crawls ashore", [("primordia:stage/emerge", 1, 1, 1)], {}),
+    "STAGE_TOTEM": ("stage.totem", "Totem flares", [("primordia:stage/totem", 1, 1, 1)], {}),
+    "INSTINCT_CHIME": ("hint.chime", "Instinct chimes", [("primordia:ui/hint", 1, 1, 1)], {}),
     "SCENT": ("scent.sniff", "Scent picked up", [("entity.fox.sniff", 1, 1, 1)], {"spread": True}),
     "PATH_KINDRED": ("path.kindred", "Kindred instinct awakens", [("entity.allay.ambient_with_item", 1, 1, 1)], {}),
     "PATH_ADAPTIVE": ("path.adaptive", "Adaptive instinct awakens", [("item.goat_horn.sound.0", 1, 1, 1)], {}),
@@ -135,7 +135,9 @@ EVENTS = {
     "EDITOR_REMOVE": ("editor.remove", "Part removed", [("primordia:editor/remove1", 1, 1, 1), ("primordia:editor/remove2", 1, 1, 1)], {"spread": True}),
     "EDITOR_TICK": ("editor.tick", "Part reshaped", [("primordia:editor/tick", 1, 1, 1)], {}),
     "EDITOR_PAINT": ("editor.paint", "Paint applied", [("primordia:editor/paint1", 1, 1, 1), ("primordia:editor/paint2", 1, 1, 1)], {"spread": True}),
-    "PAGE_TURN": ("ui.page_turn", "Page turns", [("item.book.page_turn", 1, 0.5, 1)], {"spread": True}),
+    "PAGE_TURN": ("ui.page_turn", "Page turns", [("primordia:ui/page1", 1, 0.7, 1), ("primordia:ui/page2", 1, 0.7, 1), ("primordia:ui/page3", 1, 0.7, 1)], {}),
+    # The palette's button (cohesion step 10): every Tidepool button and journal link.
+    "UI_CLICK": ("ui.click", "Button clicks", [("primordia:ui/click1", 1, 0.6, 1), ("primordia:ui/click2", 1, 0.6, 1), ("primordia:ui/click3", 1, 0.6, 1)], {}),
     # ---- added after the first pass (0.22 to 0.23 features) -------------------------------------------------
     "FIN_DODGE": ("tidepool.dodge", "Spawnling darts aside", [("entity.fish.swim", 1, 1, 1)], {"spread": True}),
     "REMAINS_EAT": ("remains.eat", "Remains eaten", [("entity.generic.eat", 1, 1, 1)], {"spread": True}),

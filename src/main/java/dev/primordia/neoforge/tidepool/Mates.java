@@ -2,7 +2,6 @@ package dev.primordia.neoforge.tidepool;
 
 import dev.primordia.neoforge.util.Notify;
 
-import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
@@ -68,7 +67,7 @@ public final class Mates {
         if (!TidePool.isSpawnling(p)) return false;
         dev.primordia.neoforge.progress.Prompts.meet(p, "tidepool_dangers");
         if (met(p)) {
-            p.displayClientMessage(Notify.text("tidepool.mates.ve_found_mate_press").append(Keys.status()).append(" to evolve."), true);
+            TidePool.openSwimEditor(p); // the mate is found: the call key reopens the Swim Editor
             return false;
         }
         if (waiting(p)) {

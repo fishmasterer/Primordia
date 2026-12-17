@@ -262,6 +262,7 @@ public final class Festivals {
         MinecraftServer server = host.server;
         Optional<Town> t = RivalCities.townOf(server, host.getUUID());
         if (t.isEmpty()) return refuse(host, "Found a town first.");
+        if (!dev.primordia.neoforge.civ.Roles.check(host, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return Optional.empty();
         Optional<BlockPos> stage = host.level().dimension().location().toString().equals(t.get().hall().dim())
                 ? stageNear(server, t.get(), host.blockPosition(), STAGE_RANGE) : Optional.empty();
         if (stage.isEmpty()) return refuse(host, "Stand on your Temple's stage to hold a festival.");
@@ -326,8 +327,7 @@ public final class Festivals {
                 .withStyle(ChatFormatting.GOLD));
         if (kind == InfluenceRules.Kind.FAIR) Fair.announce(host, s);
         if (kind == InfluenceRules.Kind.GAMES)
-            host.sendSystemMessage(Component.literal("Stay by the stage. Three bouts: a sparring partner, a veteran, then their champion. Nobody is hurt.")
-                    .withStyle(ChatFormatting.YELLOW));
+            Notify.chat(host, Notify.Tone.HINT, "civ.festivals.stay_by_stage_three");
         if (kind == InfluenceRules.Kind.SONG)
             Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;

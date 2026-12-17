@@ -121,7 +121,7 @@ public final class TownBuildings {
 
     /** The plan the holder's town has now, or empty if they lead none. */
     public static Optional<Plan> planOf(ServerPlayer p) {
-        Optional<Town> town = Towns.ledBy(p);
+        Optional<Town> town = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (town.isEmpty()) return Optional.empty();
         Town t = town.get();
         var built = TownSavedData.get(p.server).buildings(t.id());
@@ -150,7 +150,7 @@ public final class TownBuildings {
     /** One chat line for a refusal. */
     static String describe(TownBuilding.Refusal r, TownBuilding kind) {
         return switch (r) {
-            case NOT_LEADER -> "Only your town's leader places buildings.";
+            case NOT_LEADER -> "Only your town's leader or a steward places buildings.";
             case NO_PLOT -> "Aim at a plot: a 5x5 square between the streets.";
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
@@ -166,7 +166,7 @@ public final class TownBuildings {
      * empty with the reason sent to the player.
      */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground) {
-        Optional<Town> led = Towns.ledBy(p);
+        Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
         Town town = led.get();
         if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);

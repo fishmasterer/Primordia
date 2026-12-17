@@ -451,8 +451,7 @@ public class VehicleWorkshopScreen extends Screen {
     }
 
     private void playClick() {
-        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK, 1.0f));
+        dev.primordia.neoforge.client.ui.Tidepool.click();
     }
 
     @Override

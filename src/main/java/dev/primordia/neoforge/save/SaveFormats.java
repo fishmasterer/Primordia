@@ -157,6 +157,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_roles} (Roles): stewards and when each leader was last seen. */
+    public static final Migrations<CompoundTag> TOWN_ROLES = Versioned.nbt("town_roles")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())

@@ -231,6 +231,57 @@ public final class GoodsGameTests {
         helper.succeed();
     }
 
+    /** Cohesion step 8: a raised banner keeps the ground and takes over the keeper's own Scent Posts nearby. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void speciesBannerReplacesScentPosts(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer p = player(helper), stranger = player(helper);
+        net.minecraft.core.BlockPos postAt = AT.east(3), otherAt = AT.west(3);
+        helper.setBlock(postAt, Goods.SCENT_POST.get());
+        ((dev.primordia.neoforge.goods.ScentPostBlockEntity) helper.getBlockEntity(postAt)).mark(p);
+        helper.setBlock(otherAt, Goods.SCENT_POST.get());
+        ((dev.primordia.neoforge.goods.ScentPostBlockEntity) helper.getBlockEntity(otherAt)).mark(stranger);
+        helper.setBlock(AT, Goods.SPECIES_BANNER.get());
+        var banner = (dev.primordia.neoforge.goods.SpeciesBannerBlockEntity) helper.getBlockEntity(AT);
+        banner.raise(p);
+        helper.assertTrue(banner.replacePosts(helper.getLevel()) == 1, "Only the keeper's own post comes down");
+        helper.assertTrue(!helper.getBlockState(postAt).is(Goods.SCENT_POST.get()) && helper.getBlockState(otherAt).is(Goods.SCENT_POST.get()),
+                "The stranger's post stays");
+        stranger.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 1, 4)));
+        helper.assertTrue(dev.primordia.neoforge.goods.ScentPostBlockEntity.guard(helper.getLevel(), helper.absolutePos(AT), banner.keepers(),
+                new java.util.HashMap<>()) >= 1, "The banner warns strangers as the post did");
+        helper.succeed();
+    }
+
+    /** Cohesion step 8: the Call Horn's rally is the whistle's Call your team, with the horn's wait. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void whistleCallsTheTeam(GameTestHelper helper) {
+        clear(helper);
+        ServerPlayer p = player(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
+        var pet = petOf(helper, p);
+        pet.setOrder(dev.primordia.core.companion.Order.STAY);
+        helper.assertTrue(dev.primordia.neoforge.progress.BoneWhistleItem.callTeam(p) && pet.order() == dev.primordia.core.companion.Order.FOLLOW,
+                "The pack answers the call");
+        helper.assertFalse(dev.primordia.neoforge.progress.BoneWhistleItem.callTeam(p), "The call rests before it can be made again");
+        helper.succeed();
+    }
+
+    /** Cohesion step 8: the Building Plans pick from a card, as the Town Blueprint does. */
+    @GameTest(template = "floor", batch = "goods")
+    public static void buildingPlansPickFromTheCard(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        var ids = dev.primordia.neoforge.work.Blueprints.ids();
+        helper.assertTrue(!ids.isEmpty(), "Blueprints are loaded");
+        String last = ids.get(ids.size() - 1);
+        helper.assertFalse(dev.primordia.neoforge.network.PlansPickPayload.pick(p, last), "No plans in hand, nothing set");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.work.Work.BUILDING_PLANS.get()));
+        helper.assertTrue(dev.primordia.neoforge.network.PlansPickPayload.pick(p, last)
+                && dev.primordia.neoforge.work.BuildingPlansItem.blueprintOf(p.getMainHandItem()).equals(last), "The card's pick is set");
+        helper.assertFalse(dev.primordia.neoforge.network.PlansPickPayload.pick(p, "primordia:nope"), "An unknown blueprint is refused");
+        helper.succeed();
+    }
+
     /** A rival hears one drum performance a day from each player. */
     @GameTest(template = "floor", batch = "goods")
     public static void hideDrumPerformsOnceADay(GameTestHelper helper) {
