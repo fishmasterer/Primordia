@@ -54,7 +54,7 @@ public final class VehicleGameTests {
                 hall.getX(), hall.getY(), hall.getZ()), TownStyle.MERCANTILE, 14, 0);
         TownSavedData data = TownSavedData.get(p.server);
         data.put(t);
-        if (workshop) data.addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.WORKSHOP, CityPlan.plots(1).get(0), UUID.randomUUID(), true));
+        if (workshop) data.addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.WORKSHOP, CityPlan.plots(2).get(0), UUID.randomUUID(), true));
         return t;
     }
 
