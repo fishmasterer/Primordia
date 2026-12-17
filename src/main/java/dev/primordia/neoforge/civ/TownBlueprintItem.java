@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.TownBuilding;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -65,9 +67,9 @@ public class TownBlueprintItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         TownBuilding k = TownBuildings.kindOf(stack);
         lines.add(Component.literal(k.effect).withStyle(ChatFormatting.GREEN));
-        lines.add(Component.literal(k.materials + " materials" + (k.wealth > 0 ? ", " + k.wealth + " wealth" : "") + " from the stockpile")
+        lines.add(Notify.text("civ.town_blueprint_item.materials_from_stockpile", k.materials, (k.wealth > 0 ? ", " + k.wealth + " wealth" : ""))
                 .withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Right-click air: see it and pick another").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.literal("Right-click a plot: build it there").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

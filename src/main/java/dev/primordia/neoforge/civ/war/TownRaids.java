@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
@@ -161,7 +163,7 @@ public final class TownRaids {
             this.city = city;
             this.name = name;
             this.count = count;
-            bar = new ServerBossEvent(Component.literal("Raid by " + name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
+            bar = new ServerBossEvent(Notify.text("civ.town_raids.raid_by", name), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10);
         }
     }
 
@@ -220,14 +222,13 @@ public final class TownRaids {
             p.next = Math.max(p.next, online + 1);
             data.setDirty();
             long days = p.next - online;
-            Sieges.tell(server, t, Component.literal("A messenger from " + city.get().name() + ": they will raid " + t.name() + " at dusk "
-                    + (days <= 1 ? "tomorrow" : "in " + days + " days") + ". Man your posts.").withStyle(ChatFormatting.RED));
+            Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_they_will", city.get().name(), t.name(), (days <= 1 ? "tomorrow" : "in " + days + " days")).withStyle(ChatFormatting.RED));
             return;
         }
         if (online < p.next || !night || p.lastRaidDay == online) return;
         Optional<RivalCity> city = RivalCityData.get(server).get(p.raider);
         if (city.isEmpty() || !city.get().placed() || barred(server, city.get(), t)) {
-            Sieges.tell(server, t, Component.literal("The raid on " + t.name() + " is called off.").withStyle(ChatFormatting.GRAY));
+            Sieges.tell(server, t, Notify.text("civ.town_raids.raid_on_called_off", t.name()).withStyle(ChatFormatting.GRAY));
             scheduleNext(server, p, online);
             return;
         }
@@ -247,8 +248,7 @@ public final class TownRaids {
         p.raider = c.id();
         p.next = online + 1;
         Data.get(server).setDirty();
-        Sieges.tell(server, t, Component.literal("A messenger from " + c.name() + ", a Martial city that sees " + t.name()
-                + " as weak: they will raid at dusk tomorrow. Man your posts.").withStyle(ChatFormatting.RED));
+        Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_martial_city", c.name(), t.name()).withStyle(ChatFormatting.RED));
         return true;
     }
 
@@ -298,7 +298,7 @@ public final class TownRaids {
         }
         active.put(t.id(), r);
         level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
-        Sieges.tell(server, t, Component.literal(count + " raiders from " + c.name() + " come for your square!").withStyle(ChatFormatting.RED));
+        Sieges.tell(server, t, Notify.text("civ.town_raids.raiders_from_come_for", count, c.name()).withStyle(ChatFormatting.RED));
         return Optional.of(r);
     }
 
@@ -328,8 +328,8 @@ public final class TownRaids {
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
             e.getPersistentData().putUUID(TAG_CITY, c.id());
-            if (i == 0) e.setCustomName(Component.literal(c.name() + " raid leader").withStyle(ChatFormatting.GOLD));
-            else e.setCustomName(Component.literal(c.name() + " raider").withStyle(ChatFormatting.RED));
+            if (i == 0) e.setCustomName(Notify.text("civ.town_raids.raid_leader", c.name()).withStyle(ChatFormatting.GOLD));
+            else e.setCustomName(Notify.text("civ.town_raids.raider", c.name()).withStyle(ChatFormatting.RED));
             ours.add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
@@ -422,7 +422,7 @@ public final class TownRaids {
     }
 
     static void bar(ServerLevel level, Town t, Raid r) {
-        r.bar.setName(Component.literal("Raid by " + r.name + ": square " + Math.round(r.meter * 100) + "%"));
+        r.bar.setName(Notify.text("civ.town_raids.raid_by_square", r.name, Math.round(r.meter * 100)));
         r.bar.setProgress((float) Math.max(0, Math.min(1, r.meter)));
         List<UUID> members = RivalCities.members(level.getServer(), t);
         for (ServerPlayer p : List.copyOf(r.bar.getPlayers())) if (p.isRemoved() || p.level() != level) r.bar.removePlayer(p);
@@ -461,11 +461,10 @@ public final class TownRaids {
                         ResourceLocation.parse(t.hall().dim())));
                 if (home != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()),
                         dev.primordia.core.civ.CheerRules.RAID, TownRaidRules.PRESENT);
-                Sieges.tell(server, t, Component.literal(t.name() + " beat off the raid from " + r.name + ".").withStyle(ChatFormatting.GREEN));
+                Sieges.tell(server, t, Notify.text("civ.town_raids.beat_off_raid_from", t.name(), r.name).withStyle(ChatFormatting.GREEN));
             }
-            case HELD_AWAY -> Sieges.tell(server, t, Component.literal("While you were away, " + t.name() + "'s guards beat off a raid from "
-                    + r.name + ".").withStyle(ChatFormatting.GREEN));
-            case GAVE_UP -> Sieges.tell(server, t, Component.literal("Dawn: the " + r.name + " raiders give up and head home.").withStyle(ChatFormatting.YELLOW));
+            case HELD_AWAY -> Sieges.tell(server, t, Notify.text("civ.town_raids.while_were_away_guards", t.name(), r.name).withStyle(ChatFormatting.GREEN));
+            case GAVE_UP -> Sieges.tell(server, t, Notify.text("civ.town_raids.dawn_raiders_give_up", r.name).withStyle(ChatFormatting.YELLOW));
             case LOST, LOST_AWAY -> {
                 String taken = plunder(server, t, r.city);
                 p.adaptation = TownRaidRules.BEATEN;

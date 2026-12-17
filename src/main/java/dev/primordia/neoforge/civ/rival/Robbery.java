@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RobberyRules;
@@ -196,8 +198,7 @@ public final class Robbery {
         Data d = Data.get(server);
         d.ambushes.put(town.id(), a);
         d.setDirty();
-        tell(server, town, Component.literal("Robbers from " + robber.name() + " lie in wait on the road to " + c.name() + ", near "
-                + at.getX() + ", " + at.getZ() + ", with your caravan's crate of " + name(item) + ". Clear them by dawn and it goes through.")
+        tell(server, town, Notify.text("civ.robbery.robbers_from_lie_in", robber.name(), c.name(), at.getX(), at.getZ(), name(item))
                 .withStyle(ChatFormatting.RED));
         return a;
     }
@@ -212,9 +213,7 @@ public final class Robbery {
         d.robbed.put(key, n);
         d.setDirty();
         String city = RivalCityData.get(server).get(a.city()).map(RivalCity::name).orElse("the city");
-        tell(server, town, Component.literal(a.robberName() + "'s robbers carried off the crate of " + name(a.item()) + " bound for " + city
-                + (RobberyRules.red(n) ? ". The road to " + city + " is red: they have robbed it " + n + " times. A Waystation near "
-                        + a.x() + ", " + a.z() + " would guard it." : ".")).withStyle(ChatFormatting.RED));
+        tell(server, town, Notify.text("civ.robbery.robbers_carried_off_crate", a.robberName(), name(a.item()), city, (RobberyRules.red(n) ? ". The road to " + city + " is red: they have robbed it " + n + " times. A Waystation near " + a.x() + ", " + a.z() + " would guard it." : ".")).withStyle(ChatFormatting.RED));
     }
 
     /** A route guarded end to end is no longer red. */
@@ -302,7 +301,7 @@ public final class Robbery {
             e.setGroupOwner(Owner.settlement(a.robber()));
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
-            e.setCustomName(Component.literal(a.robberName() + " robber").withStyle(ChatFormatting.RED));
+            e.setCustomName(Notify.text("civ.robbery.robber", a.robberName()).withStyle(ChatFormatting.RED));
             ours.add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
@@ -310,7 +309,7 @@ public final class Robbery {
         }
         level.playSound(null, new BlockPos(a.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z()), a.z()),
                 PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, 1.3f);
-        tell(level.getServer(), town, Component.literal("Ambush! " + out.size() + " robbers from " + a.robberName() + " hold your crate.")
+        tell(level.getServer(), town, Notify.text("civ.robbery.ambush_robbers_from_hold", out.size(), a.robberName())
                 .withStyle(ChatFormatting.RED));
     }
 
@@ -326,14 +325,12 @@ public final class Robbery {
         String city = c.map(RivalCity::name).orElse("the city");
         Optional<TradeRoutes.Delivered> got = TradeRoutes.deliver(server, a.city(), town, a.item());
         if (got.isPresent()) {
-            tell(server, town, Component.literal("The robbers are beaten: the crate of " + name(a.item()) + " reached " + city
-                    + ", loyalty +" + got.get().loyaltyGained() + ".").withStyle(ChatFormatting.GOLD));
+            tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_crate", name(a.item()), city, got.get().loyaltyGained()).withStyle(ChatFormatting.GOLD));
         } else {
             // The road carried all it could today (or the route closed): the crate is yours to take back.
             BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(a.item()))
                     .ifPresent(i -> Block.popResource(level, at, new ItemStack(i, TradeRoute.CRATE)));
-            tell(server, town, Component.literal("The robbers are beaten. The crate of " + name(a.item()) + " lies on the road near "
-                    + a.x() + ", " + a.z() + ": " + city + " can take no more today.").withStyle(ChatFormatting.GOLD));
+            tell(server, town, Notify.text("civ.robbery.robbers_are_beaten_crate_2", name(a.item()), a.x(), a.z(), city).withStyle(ChatFormatting.GOLD));
         }
         Cheer.dropForMembers(level, town, at, RobberyRules.CHEER, RobberyRules.SPRING);
     }

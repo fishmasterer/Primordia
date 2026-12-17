@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.influence.InfluenceRules;
@@ -196,7 +198,7 @@ public final class Visitors {
         e.setGenome(body.get());
         e.setGroupOwner(Owner.settlement(city.id())); // nobody commands a visitor
         e.getPersistentData().putUUID(TAG, city.id());
-        e.setCustomName(Component.literal("Visitor from " + city.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        e.setCustomName(Notify.text("civ.visitors.visitor_from", city.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
         e.restrictTo(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), IN_TOWN);
         walking.put(e.getUUID(), new Walk(t.id(), city.id(), now + InfluenceRules.VISIT_TICKS));
         if (!level.addFreshEntity(e)) {
@@ -244,10 +246,9 @@ public final class Visitors {
             int got = Influence.gain(server, t, city.get(), v.value(), LoyaltySource.VISITOR, Influence.renown(server, t).total());
             int n = RivalCities.progress(server, w.city, t.id(), Influence.ROUTE, Influence.IMPRESSED);
             RivalCities.putProgress(server, w.city, t.id(), Influence.ROUTE, Influence.IMPRESSED, n + 1);
-            Influence.tell(server, t, Component.literal("A visitor from " + city.get().name() + " went home impressed"
-                    + (w.greeted ? " by your greeting" : "") + " (+" + got + " loyalty).").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Influence.tell(server, t, Notify.text("civ.visitors.visitor_from_went_home", city.get().name(), (w.greeted ? " by your greeting" : ""), got).withStyle(ChatFormatting.LIGHT_PURPLE));
         } else {
-            Influence.tell(server, t, Component.literal("A visitor from " + city.get().name() + " went home unimpressed: " + v.why() + ".")
+            Influence.tell(server, t, Notify.text("civ.visitors.visitor_from_went_home_2", city.get().name(), v.why())
                     .withStyle(ChatFormatting.GRAY));
         }
     }
@@ -263,11 +264,9 @@ public final class Visitors {
                 w.greeted = true;
                 p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 3, 0.2, 0.1, 0.2, 0);
                 dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
-                p.displayClientMessage(Component.literal(c.getName().getString() + " loved your " + d.displayName.toLowerCase() + ".")
-                        .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                Notify.bar(p, Notify.Tone.NEWS, "civ.visitors.loved", c.getName().getString(), d.displayName.toLowerCase());
             } else {
-                p.displayClientMessage(Component.literal(c.getName().getString() + " watches politely. Its kind likes other displays.")
-                        .withStyle(ChatFormatting.GRAY), true);
+                Notify.bar(p, Notify.Tone.NOTE, "civ.visitors.watches_politely_kind_likes", c.getName().getString());
             }
         }
     }

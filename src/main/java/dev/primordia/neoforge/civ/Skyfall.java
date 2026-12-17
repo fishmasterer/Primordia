@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -313,9 +315,9 @@ public final class Skyfall {
             if (members.contains(p.getUUID())) {
                 String where = spire.map(s -> (int) Math.hypot(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " blocks "
                         + Spire.compass(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " of the Spire").orElse("near your city");
-                p.sendSystemMessage(Component.literal("A star has fallen " + where + ". Its core waits in the crater.").withStyle(ChatFormatting.GOLD));
+                Notify.chat(p, Notify.Tone.NEWS, "civ.skyfall.star_has_fallen_core", where);
             } else {
-                p.sendSystemMessage(Component.literal("A star falls in the distance.").withStyle(ChatFormatting.GRAY));
+                Notify.chat(p, Notify.Tone.NOTE, "civ.skyfall.star_falls_in_distance");
             }
         }
         return core;
@@ -336,22 +338,22 @@ public final class Skyfall {
         Optional<UUID> town = Data.get(server).townOfCore(p.level().dimension().location().toString(), pos);
         Optional<Town> t = town.flatMap(id -> TownSavedData.get(server).get(id));
         if (t.isEmpty()) {
-            p.displayClientMessage(Component.literal("The star's light is cold. No town claims it.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.skyfall.star_light_cold_no");
             return;
         }
         if (!RivalCities.members(server, t.get()).contains(p.getUUID())) {
-            p.displayClientMessage(Component.literal("This star fell for " + t.get().name() + ".").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.skyfall.this_star_fell_for", t.get().name());
             return;
         }
         if (carries(p, t.get().id())) {
-            p.displayClientMessage(Component.literal("You already carry its Star Core.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.skyfall.already_carry_star_core");
             return;
         }
         ItemStack core = new ItemStack(STAR_CORE_ITEM.get());
         core.set(BOUND.get(), new Bound(t.get().id(), t.get().name()));
         if (!p.getInventory().add(core)) p.drop(core, false);
         p.level().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_SHARD.get(), SoundSource.BLOCKS, 1.5f, 1f);
-        p.sendSystemMessage(Component.literal("You take the Star Core. The Launch Pad it powers comes with Voyage.").withStyle(ChatFormatting.GOLD));
+        Notify.toast(p, "civ.toast.star_core", Notify.text("civ.skyfall.take_star_core_launch"));
         Transitions.award(p, TAKEN);
     }
 

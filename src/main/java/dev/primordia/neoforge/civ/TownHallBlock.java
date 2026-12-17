@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.civ.TownFounding;
 import net.minecraft.ChatFormatting;
@@ -101,7 +103,7 @@ public class TownHallBlock extends BaseEntityBlock {
             Towns.moveHall(p, hall);
             return;
         }
-        p.sendSystemMessage(Component.literal("Use the Town Hall when you are ready to found your town.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.town_hall_block.use_town_hall_when");
     }
 
     /** Only the town's leader may break a founded Hall; the town itself is kept. */

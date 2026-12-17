@@ -30,6 +30,17 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.socialStance = msg.on());
     }
 
+    /** A Primordia toast (util.Notify.toast): something earned or unlocked. */
+    public static void toast(dev.primordia.neoforge.network.NotifyToastPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> {
+            var mc = Minecraft.getInstance();
+            var id = net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION;
+            mc.getToasts().addToast(msg.detail().getString().isEmpty()
+                    ? new net.minecraft.client.gui.components.toasts.SystemToast(id, msg.title(), null)
+                    : net.minecraft.client.gui.components.toasts.SystemToast.multiline(mc, id, msg.title(), msg.detail()));
+        });
+    }
+
     public static void instinctPrompt(dev.primordia.neoforge.network.InstinctPromptPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> Hud.prompt(msg.id(), msg.text()));
     }
