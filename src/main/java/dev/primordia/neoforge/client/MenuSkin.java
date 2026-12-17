@@ -156,14 +156,24 @@ public final class MenuSkin {
         Component title = s.getTitle();
         if (st.drawnTitleY >= 0) {
             // Vanilla draws this title itself, centred; paint over it with what lies beneath.
-            g.flush();   // vanilla's title text is still batched; draw it now so the repaint lands over it
+            // Vanilla's title text is still batched, and shadowed text sits a little above z 0 (the font lifts the
+            // face over its shadow), so draw it now and paint over it from higher up; otherwise it shows through.
+            g.flush();
             int tw = font.width(title);
             int x0 = s.width / 2 - tw / 2 - 2, y0 = st.drawnTitleY - 1;
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 1);
+            RenderSystem.disableDepthTest();
             g.enableScissor(x0, y0, x0 + tw + 4, y0 + 11);
             backdrop(g, k, s.width, s.height);
             drawPanel(g, p);
+            g.flush();
             g.disableScissor();
+            RenderSystem.enableDepthTest();
+            g.pose().popPose();
         }
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 1);
         switch (k) {
             case SETTINGS -> tab(g, title, p.x + p.w / 2 - (font.width(title) + 24) / 2, p.y, GOLD, GOLD_D);
             case LIST -> tab(g, title, p.x + 10, p.y, TEAL, TEAL_D);
@@ -176,6 +186,7 @@ public final class MenuSkin {
             }
             default -> {}
         }
+        g.pose().popPose();
     }
 
     /** Tooltips in the menus: ink with a teal rim. Item tooltips in game keep their own colours. */
