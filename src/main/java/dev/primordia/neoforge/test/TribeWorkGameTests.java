@@ -113,6 +113,61 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** Food goes both ways: a player takes a real meal back out of the store, at what it would add going in. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void totemGivesMealsBack(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, new ArrayList<>());
+        @SuppressWarnings("removal") ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        helper.assertTrue(Tribes.takeMeal(p, t.id()).isEmpty(), "an empty store has no meal");
+        Tribes.storeFood(server, t.id(), 30);
+        var meal = Tribes.takeMeal(p, t.id());
+        helper.assertTrue(meal.is(net.minecraft.world.item.Items.BREAD), "an omnivore gets bread, got " + meal);
+        int left = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.assertTrue(left == 30 - Tribes.foodValue(meal), "costs what it's worth going in: " + left);
+        cleanUp(helper, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.succeed();
+    }
+
+    /** Raiders are creatures, not monsters: guards still go for them, other workers don't unless told to defend. */
+    @GameTest(template = "floor", batch = "tribe_nights", timeoutTicks = 200)
+    public static void guardsMeetRaiders(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 2, kin);
+        t = t.withRole(kin.get(0).getUUID(), Roles.GUARD);
+        TribeSavedData.get(server).put(t);
+        targets(helper, t, Roles.GUARD, 1);
+        CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        raider.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        raider.getPersistentData().putBoolean("PrimordiaRivalRaid", true);
+        raider.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(kin.get(0)), "the guard meets raiders");
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(kin.get(1)), "an idle member doesn't");
+        Tribe done = t;
+        helper.succeedWhen(() -> {
+            helper.assertTrue(kin.get(0).getTarget() == raider, "guard targets the raider");
+            cleanUp(helper, done);
+        });
+    }
+
+    /** A hunter with nothing to hunt gathers instead of standing by the Totem. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void huntersWithNoPreyGather(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        t = t.withRole(kin.get(0).getUUID(), Roles.HUNTER);
+        TribeSavedData.get(server).put(t);
+        targets(helper, t, Roles.HUNTER, 1);
+        CreatureEntity hunter = kin.get(0);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "a hunter that hasn't looked yet hunts");
+        hunter.getPersistentData().putLong(dev.primordia.neoforge.tribe.TribeGoals.NO_PREY, helper.getLevel().getGameTime());
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.gathers(hunter), "with no prey about it gathers");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /** The dusk ritual feeds the tribe's feast and quickens its members, once a day. */
     @GameTest(template = "floor", batch = "tribe_nights")
     public static void duskRitualFeastsAndBlesses(GameTestHelper helper) {
