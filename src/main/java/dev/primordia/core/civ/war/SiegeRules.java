@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.war;
 
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.rival.RivalTrait;
 
 /**
  * The siege's meters (civilization-win-routes.md 4.3 and 4.4), the same for a siege on a rival city and a raid on
@@ -118,7 +119,15 @@ public final class SiegeRules {
     /** Online days an Occupied city works at half output (4.6). */
     public static final int UNREST_DAYS = 3;
 
-    /** Attackers this close to a gate's outer face work it; this close to its inner face, they hold the winch. */
+    /**
+     * A Builder city's old inner wall (city-design spec section 5) has gates of its own: the square's meter only rises
+     * for attackers once one of them is open.
+     */
+    public static boolean innerHolds(RivalTrait trait, boolean walled, boolean anyInnerOpen) {
+        return trait == RivalTrait.BUILDER && walled && !anyInnerOpen;
+    }
+
+    /** Attackers this close to a gate's outer face work it; this close to its winch or its lever, they work those. */
     public static final double AT_GATE = 4, AT_WINCH = 3, AT_BELL = 2.5;
 
     /** The stages of a siege. */
@@ -154,6 +163,26 @@ public final class SiegeRules {
         /** The middle of the gateway, {@code out} blocks outside the ring (negative: inside). */
         public int[] face(int ring, int out) {
             return new int[]{dx * (ring + out), dz * (ring + out)};
+        }
+
+        /** This gate's number in {@link dev.primordia.core.civ.CityBuilder}'s order: 0 south, 1 east, 2 north, 3 west. */
+        public int dir() {
+            return switch (this) {
+                case SOUTH -> 0;
+                case EAST -> 1;
+                case NORTH -> 2;
+                case WEST -> 3;
+            };
+        }
+
+        /** Where this gate's winch stands, inside the passage on the left as you face out (offset from the centre). */
+        public int[] winch(int ring) {
+            return dev.primordia.core.civ.CityBuilder.winch(dir(), ring);
+        }
+
+        /** Where this gate's portcullis lever is, in the room over the passage: x and z offsets, then its height. */
+        public int[] lever(int ring) {
+            return dev.primordia.core.civ.CityBuilder.lever(dir(), ring);
         }
     }
 

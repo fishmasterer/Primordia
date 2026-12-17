@@ -138,13 +138,16 @@ public final class VehicleTests {
         check("a village has no wall posts and no gate", SiegeHooks.wallPosts(CitySize.VILLAGE).isEmpty()
                 && SiegeHooks.gateTouched(CitySize.VILLAGE, -100, -100, 100, 100) == null);
         int r = RivalCityLayout.wallRing(CitySize.TOWN);
-        check("a town has 12 wall posts, all on its wall", SiegeHooks.wallPosts(CitySize.TOWN).size() == 12
-                && SiegeHooks.wallPosts(CitySize.TOWN).stream().allMatch(p -> RivalCityLayout.wallAt(p[0], p[1], CitySize.TOWN).orElse(null) == RivalCityLayout.WallPart.WALL));
+        check("a town has 8 wall posts on its ring: 4 corner platforms and 4 gates", SiegeHooks.wallPosts(CitySize.TOWN).size() == 8
+                && SiegeHooks.wallPosts(CitySize.TOWN).stream().allMatch(p -> RivalCityLayout.wallAt(p[0], p[1], CitySize.TOWN).isPresent())
+                && SiegeHooks.wallPosts(CitySize.TOWN).stream().filter(SiegeHooks::gatePost).count() == 4);
+        check("a city adds two towers along each side: 16 posts", SiegeHooks.wallPosts(CitySize.CITY).size() == 16
+                && SiegeHooks.wallPosts(CitySize.CITY).stream().allMatch(p -> RivalCityLayout.wallAt(p[0], p[1], CitySize.CITY).isPresent()));
         check("a ram outside the north gate touches it", SiegeHooks.gateTouched(CitySize.TOWN, -0.8, -r - 2.6, 0.8, -r - 0.6) != null);
         check("a ram 3 blocks out does not", SiegeHooks.gateTouched(CitySize.TOWN, -0.8, -r - 5, 0.8, -r - 3) == null);
         check("a ram against plain wall does not", SiegeHooks.gateTouched(CitySize.TOWN, 6, -r - 2.6, 7.6, -r - 0.6) == null);
         int[] t = SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 12);
-        check("a catapult 12 out targets a gate-side post", t != null && Math.abs(t[0]) == dev.primordia.core.civ.CityGrid.AVENUE + 1 && t[1] == -r);
+        check("a catapult 12 out targets the gatehouse", t != null && t[0] == 0 && t[1] == -r);
         check("an ally sends half its guards, at least one", dev.primordia.core.civ.war.SiegeRules.relief(8) == 4
                 && dev.primordia.core.civ.war.SiegeRules.relief(1) == 1 && dev.primordia.core.civ.war.SiegeRules.relief(0) == 0);
         check("allies: a trade partner, an absorber or absorbed city, or the same species",
