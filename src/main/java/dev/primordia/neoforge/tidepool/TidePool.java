@@ -630,8 +630,8 @@ public final class TidePool {
      * it earns the crawl-out DNA; the Tide Pool is recorded as finished and the creature stage begins.
      */
     public static boolean crawlAshore(ServerPlayer p) {
-        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ASHORE);
         if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ASHORE);
         if (data(p).newGeneration()) return grownUp(p);
         PlayerForm form = Forms.get(p);
         Genome swim = form.genome().orElseThrow();

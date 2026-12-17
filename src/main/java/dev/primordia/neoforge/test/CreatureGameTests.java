@@ -1648,7 +1648,10 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves", timeoutTicks = 60)
     public static void stealthyHunterFadesWhileStalking(GameTestHelper helper) {
         CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
-        helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
+        // Stalking a pig: it creeps in crouched and stays in view, so a watching player sees the stalk (onboarding
+        // step 4). Against a player it still vanishes.
+        helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
+                "Not stalking in view"));
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal

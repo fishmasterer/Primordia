@@ -763,7 +763,10 @@ public class CreatureEntity extends TamableAnimal {
             if (noRoomFor > 0) noRoomFor--;
             if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
-            if (canBeImpressed()) impress.tick(this);
+            if (canBeImpressed()) {
+                impress.tick(this);
+                if (tickCount % 20 == 0 && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+            }
             if (isApex() && !isTame() && isAlive()) {
                 if (tickCount % 10 == 0) apexBarTick();
                 chargeTick();
@@ -1557,7 +1560,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.seed(getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits()); // picks its temperament
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, isGliding()),
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
     }

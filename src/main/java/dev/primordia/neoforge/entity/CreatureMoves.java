@@ -292,9 +292,15 @@ final class CreatureMoves {
         boolean hurtRecently = c.hurtTime > 0 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 40);
         boolean stalk = t != null && CreatureTactics.stalks(c.abilities(), true, c.distanceTo(t), hurtRecently);
         if (stalk) {
-            c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
+            // It crouches low as it creeps in (onboarding step 4: stealth is seen before it is owned). Against a
+            // player it vanishes as before; against other prey it stays in view, crouched and shedding a faint haze,
+            // so a player watching a hunt sees the stalk and the ambush.
+            c.setShiftKeyDown(true);
+            if (t instanceof net.minecraft.world.entity.player.Player) c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
+            else if (c.tickCount % 10 == 0) ((ServerLevel) c.level()).sendParticles(ParticleTypes.WHITE_ASH, c.getX(), c.getY(0.5), c.getZ(), 4, 0.3, 0.3, 0.3, 0);
         } else if (stalking) {
             // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
+            c.setShiftKeyDown(false);
             c.removeEffect(MobEffects.INVISIBILITY);
             if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
             c.playSound(PrimordiaSounds.AMBUSH_RUSTLE.get(), 1.0f, 0.8f);

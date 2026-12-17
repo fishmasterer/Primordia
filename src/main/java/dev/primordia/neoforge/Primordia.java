@@ -250,6 +250,7 @@ public final class Primordia {
         dev.primordia.neoforge.team.PlayerProperty.register();
         dev.primordia.neoforge.social.Social.register();
         dev.primordia.neoforge.progress.Prompts.register();
+        dev.primordia.neoforge.wild.FirstNeighbours.register();
         dev.primordia.neoforge.voice.Voices.register();
         dev.primordia.neoforge.form.Forms.register();
         dev.primordia.neoforge.stage.Stages.register();

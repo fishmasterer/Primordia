@@ -60,6 +60,9 @@ public final class HerdNests {
             BLOCK_ENTITIES.register("herd_nest", () -> BlockEntityType.Builder.of(HerdNestBlockEntity::new, HERD_NEST.get()).build(null));
     public static final DeferredHolder<Feature<?>, HerdNestFeature> HERD_NEST_FEATURE =
             FEATURES.register("herd_nest", () -> new HerdNestFeature(NoneFeatureConfiguration.CODEC));
+    /** Bones on the surface over shallow fossil veins (onboarding step 4). */
+    public static final DeferredHolder<Feature<?>, FossilMarkerFeature> FOSSIL_MARKER_FEATURE =
+            FEATURES.register("fossil_marker", () -> new FossilMarkerFeature(NoneFeatureConfiguration.CODEC));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
