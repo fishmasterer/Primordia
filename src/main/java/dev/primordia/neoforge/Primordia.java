@@ -105,6 +105,11 @@ public final class Primordia {
             () -> new FossilBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.STONE)
                     .strength(3.0f, 3.0f).requiresCorrectToolForDrops().sound(SoundType.BONE_BLOCK)));
     public static final DeferredItem<BlockItem> FOSSIL_ITEM = ITEMS.registerSimpleBlockItem("fossil", FOSSIL);
+    /** A fossil set in netherrack, soul soil or basalt: the same block in Nether stone (Nether integration). */
+    public static final DeferredBlock<FossilBlock> NETHER_FOSSIL = BLOCKS.register("nether_fossil",
+            () -> new FossilBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.NETHER)
+                    .strength(2.0f, 3.0f).requiresCorrectToolForDrops().sound(SoundType.BONE_BLOCK)));
+    public static final DeferredItem<BlockItem> NETHER_FOSSIL_ITEM = ITEMS.registerSimpleBlockItem("nether_fossil", NETHER_FOSSIL);
 
     public static final DeferredItem<GeneticSampleItem> GENETIC_SAMPLE = ITEMS.registerItem("genetic_sample",
             GeneticSampleItem::new, new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
@@ -239,6 +244,7 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.nether.NetherLife.register(modBus);
         dev.primordia.neoforge.form.Stealth.register();
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
@@ -327,6 +333,7 @@ public final class Primordia {
             e.accept(TOWN_HALL_ITEM.get());
             e.accept(TOWN_CHEST_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
+            e.accept(NETHER_FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {

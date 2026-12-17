@@ -63,12 +63,16 @@ public final class WildSpawns {
         for (PartDefinition def : PartDataLoader.INSTANCE.all().values()) {
             if (def.unlock().type() == UnlockRule.Type.STARTER) common.add(def);
         }
-        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index), climate(biome), common, nativeParts(biome),
-                PartDataLoader.INSTANCE);
+        var climate = climate(biome);
+        return WildDesigns.generate(new Random(seed), dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, index, climate),
+                climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
     }
 
-    /** A biome's climate, from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */
+    /** A biome's climate: a Nether biome's own, or from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */
     public static dev.primordia.core.wild.Climate climate(net.minecraft.core.Holder<Biome> biome) {
+        // The five Nether biomes each have their own coat and body plans (see NetherRules).
+        var nether = biome.unwrapKey().flatMap(k -> dev.primordia.core.wild.NetherRules.climateOf(k.location().toString()));
+        if (nether.isPresent()) return nether.get();
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_COLD_OVERWORLD)) return dev.primordia.core.wild.Climate.COLD;
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_HOT_OVERWORLD)) return dev.primordia.core.wild.Climate.HOT;
         return dev.primordia.core.wild.Climate.TEMPERATE;
