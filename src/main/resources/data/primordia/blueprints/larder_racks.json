@@ -6,7 +6,7 @@
     "B": "minecraft:barrel[facing=up]",
     "H": "minecraft:hay_block[axis=y]",
     "F": "minecraft:spruce_fence",
-    "S": "minecraft:spruce_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     "N": "primordia:tribe_pennant",
     ".": "minecraft:air"
   },

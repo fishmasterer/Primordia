@@ -5,7 +5,7 @@
     "D": "primordia:painted_planks",
     "B": "minecraft:barrel[facing=up]",
     "H": "minecraft:hay_block[axis=y]",
-    "S": "minecraft:cobblestone_slab[type=bottom]",
+    "S": "minecraft:hay_block[axis=y]",
     "N": "primordia:tribe_pennant",
     ".": "minecraft:air"
   },
