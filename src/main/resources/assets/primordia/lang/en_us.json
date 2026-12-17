@@ -796,6 +796,8 @@
   "block.primordia.guard_post": "Guard Post",
   "block.primordia.war_banner": "War Banner",
   "block.primordia.signal_post": "Signal Post",
+  "block.primordia.spire_stone": "Spire Stone",
+  "block.primordia.spire_stone.tip": "The foot of the Unity Spire. Use it to count the banners; your leader raises the last one here.",
   "item.primordia.charter": "Charter",
   "item.primordia.charter.tip": "Granted by your Town Hall at levels 3 and 5. Use it on one of your Claim Posts, 256 blocks or more from your Hall and any city, to found a city of your own there.",
   "block.primordia.signal_post.tip": "One in your town and one in each city you hold. Linked once a Road or Rail route joins them: use to pick a destination, sneak-use to ring and travel after 5 seconds standing still.",

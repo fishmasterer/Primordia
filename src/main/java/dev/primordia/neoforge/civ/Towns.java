@@ -251,10 +251,14 @@ public final class Towns {
         int citizens = tribe.map(Tribe::population).orElse(0);
         var ledger = TownSavedData.get(server).ledger(town);
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
-        return dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
+        var steps = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
                 citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
                 dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town)),
                 TownSavedData.get(server).get(town).map(Town::level).orElse(0)));
+        // Once the first steps are done, the stage's goal: every Atlas city's banner on the Unity Spire.
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        if (!steps.isEmpty() || t.isEmpty() || Spire.raised(server, town)) return steps;
+        return List.of(Spire.goal(server, t.get()));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -458,6 +462,7 @@ public final class Towns {
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = 0;
         for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        parts.add(Spire.line(server, town));
         if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);

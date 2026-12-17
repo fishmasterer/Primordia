@@ -1,0 +1,141 @@
+{
+  "name": "Unity Spire",
+  "palette": {
+    "S": "minecraft:smooth_stone",
+    "B": "minecraft:stone_bricks",
+    "C": "minecraft:chiseled_stone_bricks",
+    "G": "minecraft:gold_block",
+    "R": "minecraft:end_rod[facing=up]",
+    "L": "minecraft:lantern[hanging=false,waterlogged=false]",
+    "O": "primordia:spire_stone",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS",
+      "SSSSS"
+    ],
+    [
+      "BB.BB",
+      "BL..B",
+      "B.O.B",
+      "B...B",
+      "BBBBB"
+    ],
+    [
+      "BB.BB",
+      "B...B",
+      "B...B",
+      "B...B",
+      "BBBBB"
+    ],
+    [
+      "CBBBC",
+      "BBBBB",
+      "BBBBB",
+      "BBBBB",
+      "CBBBC"
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".CCC.",
+      ".CCC.",
+      ".CCC.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".CCC.",
+      ".CCC.",
+      ".CCC.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".CCC.",
+      ".CCC.",
+      ".CCC.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BBB.",
+      ".BBB.",
+      ".BBB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".BGB.",
+      ".GGG.",
+      ".BGB.",
+      "....."
+    ],
+    [
+      ".....",
+      ".....",
+      "..R..",
+      ".....",
+      "....."
+    ]
+  ]
+}
