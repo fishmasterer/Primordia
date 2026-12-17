@@ -54,6 +54,11 @@ public final class Stealth {
     }
 
     /** Whether this player may hide at all right now. */
+    /** Whether this player's body can hide at all (a stealth part, the right stage). */
+    public static boolean canHideNow(Player p) {
+        return canHide(p);
+    }
+
     static boolean canHide(Player p) {
         return Forms.has(p, Abilities.STEALTH) && Stages.allows(p, StageRules.Feature.ACTIVE_ABILITIES)
                 && !Forms.isDowned(p) && !p.isSpectator() && p.isAlive();
@@ -142,6 +147,7 @@ public final class Stealth {
             level.sendParticles(ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 18, 0.3, 0.3, 0.3, 0.35);
             level.playSound(null, v.getX(), v.getY(), v.getZ(), PrimordiaSounds.HIT_AMBUSH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             attacker.displayClientMessage(Component.literal("Ambush!").withStyle(ChatFormatting.GOLD), true);
+            dev.primordia.neoforge.progress.Prompts.done(attacker, dev.primordia.core.journal.InstinctPrompts.Prompt.STEALTH);
         }
         if (e.getEntity() instanceof ServerPlayer victim && isHidden(victim) && e.getSource().getEntity() != null) {
             reveal(victim, Reveal.HURT);

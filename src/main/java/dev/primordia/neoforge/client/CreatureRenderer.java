@@ -208,6 +208,19 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                     net.minecraft.client.renderer.LightTexture.FULL_BRIGHT, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY,
                     poseStack, buffers, entity.level(), entity.getId());
             poseStack.popPose();
+            // Your own encounter's bubble names the key that answers it (onboarding step 2).
+            var wished = ClientState.hud.impressId() == entity.getId()
+                    ? dev.primordia.neoforge.social.ImpressEncounter.displayOf(icon) : java.util.Optional.<dev.primordia.core.social.Display>empty();
+            if (wished.isPresent()) {
+                String k = PlayerFormClient.ABILITY[wished.get().ordinal()].getTranslatedKeyMessage().getString();
+                if (k.length() > 2) k = k.substring(0, 1);
+                poseStack.pushPose();
+                poseStack.translate(0.32, -0.12, 0);
+                poseStack.scale(0.03f, -0.03f, 0.03f);
+                getFont().drawInBatch(k, -getFont().width(k) / 2f, 0, 0xFFFFFFFF, true, poseStack.last().pose(), buffers,
+                        net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0x80000000, net.minecraft.client.renderer.LightTexture.FULL_BRIGHT);
+                poseStack.popPose();
+            }
         }
         // Rapport bar: 20 "pixels" wide, filled in pink.
         poseStack.translate(0, -0.32, 0);

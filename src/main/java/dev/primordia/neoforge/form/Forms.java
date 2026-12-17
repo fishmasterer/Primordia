@@ -462,6 +462,7 @@ public final class Forms {
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         guardian.ifPresent(c -> c.standOver(p));
         downed.put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
+        dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
         if (!team) return;
         for (ServerPlayer o : p.serverLevel().players()) {

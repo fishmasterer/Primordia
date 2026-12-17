@@ -1837,7 +1837,10 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves", timeoutTicks = 60)
     public static void stealthyHunterFadesWhileStalking(GameTestHelper helper) {
         CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
-        helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
+        // Stalking a pig: it creeps in crouched and stays in view, so a watching player sees the stalk (onboarding
+        // step 4). Against a player it still vanishes.
+        helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
+                "Not stalking in view"));
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
@@ -1878,6 +1881,35 @@ public final class CreatureGameTests {
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
         dev.primordia.neoforge.social.Social.setStance(p, true);
         return p;
+    }
+
+    /** Onboarding step 2: an empty-handed right-click on a calm wild creature turns on stance and opens the Impress. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void rightClickGreets(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Starts in combat stance");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var result = wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(result.consumesAction(), "The click is used: " + result);
+        helper.assertTrue(dev.primordia.neoforge.social.Social.inStance(p), "Greeting turns on social stance");
+        helper.assertTrue(wild.impress().isWith(p) && wild.impress().wish().isPresent(), "Greeting opens the Impress");
+        helper.assertTrue(wild.getLastHurtByMob() == null, "Greeting does no harm");
+        helper.succeed();
+    }
+
+    /** A creature already set on you is not greeted, and stance stays as it was. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void angryCreatureIsNotGreeted(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        wild.setTarget(p);
+        wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertFalse(wild.impress().active(), "No encounter with an angry creature");
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Stance unchanged");
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
