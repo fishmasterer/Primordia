@@ -83,7 +83,9 @@ public final class RivalCityWorld {
                     .sound(SoundType.WOOD).noLootTable()));
 
     static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole";
-    static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen";
+    static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:";
+    /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
+    public static final int WORKERS = 8;
     /** Shown citizens besides the chief and keeper, at most (camps show 6 in all; so does a city). */
     public static final int CITIZENS_SHOWN = 4;
     public static final int SHOW_RANGE = 64, HIDE_RANGE = 96;
@@ -473,6 +475,64 @@ public final class RivalCityWorld {
             int p = RivalCityLayout.SQUARE - 2;
             if (spawn(level, c, CITIZEN, new BlockPos(c.x() + rng.nextInt(2 * p + 1) - p, c.y() + 1, c.z() + rng.nextInt(2 * p + 1) - p)) == null) break;
         }
+        builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
+                .ifPresent(size -> workers(level, c, size, have));
+    }
+
+    /** By day, a citizen at work in each ward building with a trade; at night they have gone home. */
+    static void workers(ServerLevel level, RivalCity c, CitySize size, Map<String, Integer> have) {
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        boolean day = level.isDay();
+        int n = 0;
+        for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
+            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(look, size, w);
+            if (job.isEmpty()) continue;
+            if (n++ >= WORKERS) break;
+            String role = WORKER + w.id();
+            boolean there = have.getOrDefault(role, 0) > 0;
+            if (!day) {
+                if (there) dismiss(level.getServer(), c.id(), role);
+                continue;
+            }
+            if (there) continue;
+            BlockPos at = new BlockPos(c.x() + job.get().dx(), c.y() + job.get().y(), c.z() + job.get().dz());
+            CreatureEntity e = spawn(level, c, role, at);
+            if (e == null) continue;
+            e.setCustomName(Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+            e.restrictTo(at, 3);
+        }
+    }
+
+    /** Sends one role's shown citizens home (out of the world). */
+    static void dismiss(MinecraftServer server, UUID city, String role) {
+        List<UUID> list = shown.get(city);
+        if (list == null) return;
+        list.removeIf(id -> {
+            Entity e = find(server, id);
+            if (e == null || !role.equals(e.getPersistentData().getString(TAG_ROLE))) return false;
+            ours.remove(id);
+            e.discard();
+            return true;
+        });
+    }
+
+    /** Shows a city's working citizens now, as if a player stood near (tests). */
+    public static void forTestsShowWorkers(ServerLevel level, RivalCity c, CitySize size) {
+        workers(level, c, size, new HashMap<>());
+    }
+
+    /** Takes a city's shown folk out of the world (tests). */
+    public static void forTestsHide(MinecraftServer server, UUID city) {
+        hide(server, city);
+    }
+
+    /** The working citizens a city shows now (tests). */
+    public static List<String> forTestsWorkers(MinecraftServer server, UUID city) {
+        List<String> out = new ArrayList<>();
+        for (UUID id : shown.getOrDefault(city, List.of()))
+            if (find(server, id) instanceof CreatureEntity e && e.getPersistentData().getString(TAG_ROLE).startsWith(WORKER))
+                out.add(e.getCustomName() == null ? "" : e.getCustomName().getString());
+        return out;
     }
 
     @Nullable
@@ -574,6 +634,10 @@ public final class RivalCityWorld {
             else TradeRoutes.open(p, city);
             return;
         }
+        if (town.isPresent() && held.is(net.minecraft.world.item.Items.EMERALD)) {
+            KeeperMarket.buy(p, c, town.get(), held);
+            return;
+        }
         if (open && !held.isEmpty()) {
             TradeRoutes.handOver(p, c, held);
             return;
@@ -583,6 +647,7 @@ public final class RivalCityWorld {
         p.sendSystemMessage(Component.literal(c.name() + " wants " + String.join(", ", wants) + ". It sells "
                 + itemName(c.speciality()) + ".").withStyle(ChatFormatting.YELLOW));
         if (town.isEmpty()) return;
+        p.sendSystemMessage(Component.literal(KeeperMarket.offer(p.server, c, town.get())).withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal(open
                 ? "Your route: " + dev.primordia.core.civ.rival.TradeRoute.describe(TradeRoutes.grade(p.server, city, town.get()),
                         TradeRoutes.doneToday(p.server, city, town.get().id())) + ". Hand me a crate of " + dev.primordia.core.civ.rival.TradeRoute.CRATE + "."

@@ -625,6 +625,44 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** The market keeper sells its speciality: 4 lots a day, cheaper once the city is yours. Its wards put citizens to work by day. */
+    @GameTest(template = "floor", batch = "town_living_cities", timeoutTicks = 200)
+    public static void aWonCityHasAMarketAndCitizensAtWork(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(city.wants(), "minecraft:clay_ball", city.wantsDay());
+        BlockPos centre = helper.absolutePos(new BlockPos(1, 1, 1));
+        data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.MARTIAL).at(centre.getX(), centre.getY(), centre.getZ()));
+        city = data.get(cityId).orElseThrow();
+        var emeralds = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 20);
+        int bought = 0;
+        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town, emeralds)) bought++;
+        helper.assertTrue(bought == 4 && emeralds.getCount() == 4, "4 lots at 4 emeralds, then sold out: " + bought + ", " + emeralds.getCount() + " left");
+        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
+        towns.tickOnlineDay(town.id());
+        emeralds.setCount(2);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town, emeralds) && emeralds.isEmpty(),
+                "The next day it has stock again, and a Partner city sells a lot for 2");
+
+        // By day the Martial city's barracks, drill yards and workshop are worked.
+        helper.getLevel().setDayTime(1000);
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsShowWorkers(helper.getLevel(), data.get(cityId).orElseThrow(), dev.primordia.core.civ.CitySize.CITY);
+        var workers = dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsWorkers(server, cityId);
+        dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsHide(server, cityId);
+        helper.assertTrue(workers.size() >= 4 && workers.stream().anyMatch(n -> n.startsWith("Soldier of ")) && workers.stream().anyMatch(n -> n.startsWith("Smith of ")),
+                "Soldiers and a smith at work: " + workers);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_trade_deals", timeoutTicks = 200)
     public static void tradeContractsLeadToABuyout(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
