@@ -51,6 +51,43 @@ final class LookTests {
         sculptedParts();
         vertebraeShapeTheKit();
         mouthsAndEyesResize();
+        extremeBends();
+    }
+
+    /**
+     * Sky's bug: bending every vertebra all the way up or down broke the model and the head vanished. The spine then
+     * heads straight up or down, where "flat forward" has no length; every box must still be whole, the head included.
+     */
+    static void extremeBends() {
+        ArtLookup art = LookPreview.classpathArt();
+        Genome base = LookPreview.starter(Paint.DEFAULT);
+        for (double bend : new double[]{dev.primordia.core.genome.GenomeEdits.MAX_PITCH, -dev.primordia.core.genome.GenomeEdits.MAX_PITCH,
+                0.9 * dev.primordia.core.genome.GenomeEdits.MAX_PITCH, -0.9 * dev.primordia.core.genome.GenomeEdits.MAX_PITCH}) {
+            for (boolean headOnly : new boolean[]{false, true}) {
+                List<dev.primordia.core.genome.SpineSegment> segs = new java.util.ArrayList<>();
+                for (int i = 0; i < base.segments().size(); i++) {
+                    var s = base.segments().get(i);
+                    boolean bent = !headOnly || i == base.segments().size() - 1;
+                    segs.add(new dev.primordia.core.genome.SpineSegment(s.t(), s.radius(), bent ? bend : s.pitchDeg()));
+                }
+                Genome g = base.withSegments(segs);
+                CreatureRig rig = new CreatureRig(g, LookPreview.PARTS);
+                CreatureLook look = CreatureLook.build(g, LookPreview.PARTS, rig, art);
+                String name = "bend " + bend + (headOnly ? " at the head" : " on every vertebra");
+                for (CreatureRig.Motion m : List.of(new CreatureRig.Motion(0, 0, 0, 0), new CreatureRig.Motion(0.3, 2.5, 0.3, 1))) {
+                    var pose = rig.pose(m, CreatureRig.FLAT);
+                    var mesh = look.mesh(LookPreview.PARTS, rig, pose, m, 0.2, new FaceInput(0.3, -0.1, 7, false, false));
+                    boolean ok = true;
+                    for (OrientedBox b : mesh.boxes()) {
+                        ok &= b.hx() > 0 && b.hy() > 0 && b.hz() > 0 && Double.isFinite(b.center().x() + b.center().y() + b.center().z());
+                        ok &= Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
+                    }
+                    check(name + ": every box is whole", ok);
+                    var h = mesh.head();
+                    check(name + ": the head has a proper frame", Math.abs(Math.abs(h.x().dot(h.y().cross(h.z()))) - 1) < 1e-6);
+                }
+            }
+        }
     }
 
     /** Sky's bug: the size slider did nothing on mouths and eyes. Every mouth and eye grows at 150% and shrinks at 50%. */
