@@ -13,7 +13,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -140,7 +139,7 @@ public final class Cheer {
         item.discard();
         if (t.isEmpty()) return;
         Data.get(p.server).add(t.get().id(), n);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.6f, 1.4f);
+        p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CHEER.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
         p.displayClientMessage(Component.literal("+" + n + " cheer (" + banked(p.server, t.get().id()) + ")").withStyle(ChatFormatting.LIGHT_PURPLE), true);
     }
 

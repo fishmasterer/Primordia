@@ -90,6 +90,21 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
+    /** Onboarding step 2: with no water by the Nest, the Sea card says how far away the nearest pool is, and which way. */
+    @GameTest(template = "floor", batch = "tide_pool_hint")
+    public static void seaCardPointsToWater(GameTestHelper helper) {
+        pool(helper);
+        BlockPos nest = new BlockPos(25, 1 + TidePoolRules.SEA_START_RANGE, 3);
+        String reason = TidePool.seaBlocked(helper.getLevel(), helper.absolutePos(nest));
+        BlockPos mid = helper.absolutePos(new BlockPos(3, 2, 3));
+        helper.assertTrue(reason.startsWith("hatch.sea.water_at|"), "Points to water: " + reason + "; surface at the pool "
+                + helper.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, mid.getX(), mid.getZ())
+                + ", pool top " + mid.getY() + ", found " + TidePool.nearestWater(helper.getLevel(), helper.absolutePos(nest), 64));
+        String[] parts = reason.split("\\|");
+        helper.assertTrue(parts.length == 3 && Integer.parseInt(parts[1]) <= 26, "Distance to the pool: " + reason);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tide_pool")
     public static void spawnlingsSkipLandSystems(GameTestHelper helper) {
         pool(helper);
@@ -678,6 +693,26 @@ public final class TidePoolGameTests {
         helper.assertTrue(TidePool.data(p).parent().isEmpty(), "Spawnling data cleared");
         helper.assertTrue(Stages.allows(p, Feature.PACK) && Stages.allows(p, Feature.LAND_EDITOR), "Land systems again");
         helper.assertTrue(p.getAttributeValue(Attributes.SCALE) >= TidePoolRules.scale(5) - 1e-6, "Land size");
+        helper.succeed();
+    }
+
+    /**
+     * A player who came through the Tide Pool has it in their finished stages. Logging in mid new generation used to
+     * run the stage catch-up, which saw "in the finished Tide Pool" and made them a creature in the hatchling's body.
+     */
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void newGenerationSurvivesALogin(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = landOwner(helper);
+        var d = Evolution.get(p);
+        var done = new java.util.HashSet<>(d.stages().completed());
+        done.add(Stage.TIDE_POOL);
+        Evolution.set(p, d.withStages(d.stages().withCompleted(done)));
+        helper.assertTrue(TidePool.startNewGeneration(p, nest(helper)), "Starts a new generation");
+        var hatchling = Forms.genome(p).orElseThrow();
+        Stages.loggedIn(p);
+        helper.assertTrue(Stages.isSpawnling(p) && Forms.get(p).stage().equals(Stage.TIDE_POOL), "Still a Spawnling after logging in: " + Forms.get(p).stage());
+        helper.assertTrue(Forms.genome(p).orElseThrow().equals(hatchling) && TidePool.data(p).newGeneration(), "Same hatchling, parent kept");
         helper.succeed();
     }
 

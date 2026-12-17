@@ -42,7 +42,7 @@ public final class SeaDefence {
         var g = Forms.get(p).genome();
         if (g.isEmpty() || !dev.primordia.core.tidepool.SwimParts.dodges(g.get(), p.getRandom().nextDouble())) return false;
         p.serverLevel().sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + p.getBbHeight() / 2, p.getZ(), 6, 0.15, 0.1, 0.15, 0.05);
-        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.FISH_SWIM, SoundSource.PLAYERS, 0.5f, 1.8f);
+        p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.FIN_DODGE.get(), SoundSource.PLAYERS, 0.5f, 1.8f);
         p.displayClientMessage(net.minecraft.network.chat.Component.literal("Dodged!").withStyle(net.minecraft.ChatFormatting.AQUA), true);
         return true;
     }

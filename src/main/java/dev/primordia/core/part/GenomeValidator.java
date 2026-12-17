@@ -20,6 +20,9 @@ public final class GenomeValidator {
     public static final double MAX_LENGTH = 3.0, MAX_WIDTH = 2.0, MAX_HEIGHT = 2.0;
     /** Fraction of a leg's reach that sticks out sideways (matches the IK pole splay in the renderer). */
     static final double LEG_SPLAY = 0.3;
+    /** The editor never moves a part off its socket; a hand-made file may nudge it, but not out of the body. */
+    public static final double MAX_OFFSET = 0.5;
+    public static final int MAX_PATTERN = 32;
 
     public record Violation(String code, String message) {}
 
@@ -38,6 +41,15 @@ public final class GenomeValidator {
         if (after.format() != Genome.CURRENT_FORMAT) {
             out.add(new Violation("format", "Unsupported creature format " + after.format()));
         }
+        // Every number comes from the client or a file. NaN slips through every "< min || > max" check below
+        // (both are false), so non-finite values are refused first and the range checks can trust what is left.
+        if (!finiteNumbers(after)) {
+            out.add(new Violation("bad_number", "Creature has a broken number in it"));
+            return out;
+        }
+        if (after.paint() != null && after.paint().pattern() != null && after.paint().pattern().length() > MAX_PATTERN) {
+            out.add(new Violation("bad_paint", "Unknown paint pattern"));
+        }
         checkSpine(after, out);
 
         for (PartPlacement p : after.parts()) {
@@ -51,6 +63,9 @@ public final class GenomeValidator {
             }
             if (p.scale() < MIN_SCALE || p.scale() > MAX_SCALE) {
                 out.add(new Violation("bad_scale", "Part scale must be 0.5 to 1.5: " + p.partId()));
+            }
+            if (p.offset() != null && p.offset().length() > MAX_OFFSET) {
+                out.add(new Violation("bad_position", "Part moved too far from its socket: " + p.partId()));
             }
             if (!p.shape().valid()) {
                 out.add(new Violation("bad_shape", "Part stretched or turned too far: " + p.partId()));
@@ -92,6 +107,22 @@ public final class GenomeValidator {
 
         checkSize(after, parts, out);
         return out;
+    }
+
+    /** Whether every number in the body is a real, finite value. */
+    static boolean finiteNumbers(Genome g) {
+        if (!Double.isFinite(g.spineLength())) return false;
+        for (SpineSegment s : g.segments())
+            if (!Double.isFinite(s.t()) || !Double.isFinite(s.radius()) || !Double.isFinite(s.pitchDeg())) return false;
+        for (PartPlacement p : g.parts()) {
+            if (!Double.isFinite(p.seg()) || !Double.isFinite(p.angleDeg()) || !Double.isFinite(p.scale())) return false;
+            var o = p.offset();
+            if (o != null && (!Double.isFinite(o.x()) || !Double.isFinite(o.y()) || !Double.isFinite(o.z()))) return false;
+            var sh = p.shape();
+            if (!Double.isFinite(sh.length()) || !Double.isFinite(sh.width()) || !Double.isFinite(sh.bend())
+                    || !Double.isFinite(sh.pitch()) || !Double.isFinite(sh.yaw()) || !Double.isFinite(sh.roll())) return false;
+        }
+        return true;
     }
 
     private static void checkSpine(Genome g, List<Violation> out) {

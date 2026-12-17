@@ -441,7 +441,7 @@ public final class Vehicles {
         if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), v.driver().getBbHeight()))
             note = " (too heavy for them to pull: it stays put)";
         p.displayClientMessage(Component.literal(v.design().name() + ": " + next.describe() + note).withStyle(ChatFormatting.GOLD), true);
-        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS, 0.8f,
+        p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CREW_ORDER.get(), SoundSource.PLAYERS, 0.8f,
                 0.8f + next.ordinal() * 0.2f);
     }
 

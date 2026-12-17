@@ -25,7 +25,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
@@ -182,7 +181,7 @@ public final class JobBoards {
         if (!p.getAbilities().instabuild) stack.shrink(1);
         d.boards.put(at(p.level(), pos), new Board(b.town(), one));
         d.setDirty();
-        p.serverLevel().playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1, 1);
+        p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_POSTED.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
         describe(p, pos);
         return true;
@@ -196,7 +195,7 @@ public final class JobBoards {
         d.boards.put(at(p.level(), pos), new Board(b.town(), ItemStack.EMPTY));
         d.setDirty();
         if (!p.getInventory().add(b.hung().copy())) p.drop(b.hung().copy(), false);
-        p.serverLevel().playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1, 1);
+        p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_TAKEN_DOWN.get(), SoundSource.BLOCKS, 1, 1);
         apply(p.server, b.town());
         describe(p, pos);
     }

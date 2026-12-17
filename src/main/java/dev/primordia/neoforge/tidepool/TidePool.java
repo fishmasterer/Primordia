@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
@@ -183,8 +184,47 @@ public final class TidePool {
     /** Why a sea start isn't possible at this Nest, as a lang key under {@code primordia.ui.}; empty if it is. */
     public static String seaBlocked(ServerLevel level, BlockPos nest) {
         if (!enabled()) return "hatch.sea.soon";
-        if (findPool(level, nest).isEmpty()) return "hatch.sea.no_water";
+        if (findPool(level, nest).isEmpty()) {
+            // Onboarding: say where the nearest water is, so the player can pick the Nest up and move it there.
+            return nearestWater(level, nest, WATER_HINT_RANGE)
+                    .map(w -> "hatch.sea.water_at|" + Math.round(Math.sqrt(w.distSqr(nest))) + "|"
+                            + dev.primordia.core.journal.JournalPages.GoalPlace.heading(w.getX() - nest.getX(), w.getZ() - nest.getZ()))
+                    .orElse("hatch.sea.no_water");
+        }
         return "";
+    }
+
+    /** How far the Sea card looks for water to point at, when there is none by the Nest. */
+    static final int WATER_HINT_RANGE = 64;
+    /** How far below a column's top block the water may lie (under leaves, an overhang or a lily pad). */
+    static final int WATER_HINT_DEPTH = 6;
+
+    /**
+     * The nearest open water surface (a source with enough water around it) within {@code r} blocks of {@code from},
+     * by the surface heightmap: one lookup per column, so it is cheap enough for a click.
+     */
+    public static Optional<BlockPos> nearestWater(ServerLevel level, BlockPos from, int r) {
+        BlockPos best = null;
+        long bestDist = Long.MAX_VALUE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            long d = (long) dx * dx + (long) dz * dz;
+            if (d >= bestDist || d > (long) r * r) continue;
+            int x = from.getX() + dx, z = from.getZ() + dz;
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            // From the top block down a few, past leaves, lily pads or an overhang, to the first open water.
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            for (int y = top; y > top - WATER_HINT_DEPTH; y--) {
+                m.set(x, y, z);
+                if (!isWater(level, m)) continue;
+                if (level.getFluidState(m).isSource() && waterAround(level, m.below()) >= TidePoolRules.SEA_START_MIN_WATER) {
+                    best = m.immutable();
+                    bestDist = d;
+                }
+                break;
+            }
+        }
+        return Optional.ofNullable(best);
     }
 
     /** Hatches the player as a Spawnling in the water by the Nest at {@code nest}. False if there is no water. */
@@ -208,7 +248,8 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (V) and swim to it. Stay in the water: you dry out on land.")
+        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (")
+                .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
     }
@@ -381,7 +422,8 @@ public final class TidePool {
             // Full grown: crawling ashore ends the stage for good, so it takes a deliberate choice (holding sneak on
             // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
             if (canCrawlOutHere(p)) {
-                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold sneak on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
+                dev.primordia.neoforge.progress.Prompts.ashore(p, true);
+                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold ").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
                 int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
                 set(p, d.withAshore(t));
                 if (p.isShiftKeyDown() && t == 2) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
@@ -389,8 +431,14 @@ public final class TidePool {
                     crawlAshore(p);
                     return;
                 }
-            } else if (d.ashore() != 0) set(p, d.withAshore(0));
-        } else if (d.ashore() != 0) set(p, data(p).withAshore(0));
+            } else {
+                dev.primordia.neoforge.progress.Prompts.ashore(p, false);
+                if (d.ashore() != 0) set(p, d.withAshore(0));
+            }
+        } else {
+            dev.primordia.neoforge.progress.Prompts.ashore(p, false);
+            if (d.ashore() != 0) set(p, data(p).withAshore(0));
+        }
         if (p.tickCount % 5 == 0) {
             // Fins push hard in water and flop on land.
             if (p.isInWater()) {
@@ -477,8 +525,8 @@ public final class TidePool {
     public static boolean openSwimEditorByKey(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
         if (!Mates.met(p)) {
-            p.displayClientMessage(Component.literal(Mates.waiting(p) ? "Your mate is waiting for you. Follow the glow."
-                    : "Find a mate to evolve: press V to call one, then swim to it."), true);
+            p.displayClientMessage(Mates.waiting(p) ? Component.literal("Your mate is waiting for you. Follow the glow.")
+                    : Component.literal("Find a mate to evolve: press ").append(Keys.stance()).append(" to call one, then swim to it."), true);
             return false;
         }
         return openSwimEditor(p);
@@ -583,6 +631,7 @@ public final class TidePool {
      */
     public static boolean crawlAshore(ServerPlayer p) {
         if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ASHORE);
         if (data(p).newGeneration()) return grownUp(p);
         PlayerForm form = Forms.get(p);
         Genome swim = form.genome().orElseThrow();

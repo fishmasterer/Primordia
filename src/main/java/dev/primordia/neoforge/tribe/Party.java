@@ -329,7 +329,7 @@ public final class Party {
             store.setChanged();
             cmd.done.add(c.getUUID());
             c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-            level.playSound(null, cmd.pos, net.minecraft.sounds.SoundEvents.BARREL_OPEN, SoundSource.NEUTRAL, 0.7f, 1.1f);
+            level.playSound(null, cmd.pos, dev.primordia.neoforge.sound.PrimordiaSounds.PARTY_SUPPLY.get(), SoundSource.NEUTRAL, 0.7f, 1.1f);
             int kept = food > 0 ? Tribes.storeFood(level.getServer(), t.get().id(), food) : 0;
             boolean empty = true;
             for (int i = 0; i < store.getContainerSize(); i++) if (Tribes.foodValue(store.getItem(i)) > 0) empty = false;

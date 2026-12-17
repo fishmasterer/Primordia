@@ -499,7 +499,7 @@ public class EditorScreen extends Screen {
     private void buildRightPanel() {
         int x = rightX, w = rightW, y = 20;
         EditBox name = new EditBox(font, x, y, w, 16, Component.literal(Tidepool.tr("editor.name")));
-        name.setMaxLength(24);
+        name.setMaxLength(dev.primordia.core.genome.GenomeEdits.MAX_NAME);
         name.setValue(nameValue);
         name.setResponder(v -> { nameValue = v; draft = GenomeEdits.withName(draft, v); });
         addRenderableWidget(name);

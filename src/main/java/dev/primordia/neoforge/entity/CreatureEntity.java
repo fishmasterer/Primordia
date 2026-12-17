@@ -789,6 +789,7 @@ public class CreatureEntity extends TamableAnimal {
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && tickCount % 20 == 0) remember();
+                if (tickCount % 20 == 0 && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if (isApex() && !isTame() && isAlive()) {
                 if (tickCount % 10 == 0) apexBarTick();
@@ -970,8 +971,11 @@ public class CreatureEntity extends TamableAnimal {
         playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.3), getZ(), 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0);
-            for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24))
+            for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24)) {
                 dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.35));
+                dev.primordia.neoforge.progress.Prompts.show(p, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
+                dev.primordia.neoforge.progress.Prompts.meet(p, "fighting");
+            }
         }
     }
 
@@ -1549,6 +1553,9 @@ public class CreatureEntity extends TamableAnimal {
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
+        if (!level().isClientSide && source.getEntity() instanceof ServerPlayer striker
+                && combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED)
+            dev.primordia.neoforge.progress.Prompts.done(striker, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
         // A raider close to its living leader shrugs off part of each hit (plan C2): take the leader down first.
@@ -1689,7 +1696,7 @@ public class CreatureEntity extends TamableAnimal {
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
         animator.seed(getUUID().getMostSignificantBits() ^ getUUID().getLeastSignificantBits()); // picks its temperament
         animator.tick(r.plan(), genome.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(getX() - xo, getZ() - zo, getY() - yo,
-                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), false, isGliding()),
+                onGround(), net.minecraft.util.Mth.wrapDegrees(yBodyRot - yBodyRotO), 1, isInWater(), isShiftKeyDown(), isGliding()),
                 new dev.primordia.core.anim.RigAnimator.Cues(hurtTime, activity(), eatTicks > 0, celebrateTicks > 0,
                         getHealth() / Math.max(1, getMaxHealth()), happy, night && !isAggressive() && !isDowned(), true, combatCue()));
     }
@@ -1786,6 +1793,12 @@ public class CreatureEntity extends TamableAnimal {
                 if (player.isShiftKeyDown()) Bonds.openPouch(this, sp);
                 else Bonds.groom(this, sp);
             }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
+        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && !isTame() && !isDowned() && genome != null
+                && !dev.primordia.neoforge.stage.Stages.isSpawnling(player)) {
+            // Right-click greets (onboarding step 2): stance and the Impress open together.
+            if (!level().isClientSide && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Social.greet(sp, this);
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         FoodProperties food = stack.get(DataComponents.FOOD);
