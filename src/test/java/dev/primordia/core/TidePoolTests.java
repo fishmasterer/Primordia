@@ -87,6 +87,7 @@ public final class TidePoolTests {
         theGulperChokesOnSpines();
         crawlOutSaysWhatCarriedOver();
         huntingIsAGameOfItsOwn();
+        spikesGuardTheSideTheySitOn();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -560,6 +561,34 @@ public final class TidePoolTests {
         check("a strike on a shell still counts", dev.primordia.core.tidepool.SwimHunting.bite(2f, true, shell, plain) == 1.5f);
         check("a fish or no body is just a bite", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, null, null) == 2f);
         check("only Glimmerfry dart", dev.primordia.core.tidepool.SwimHunting.darts(fry) && !dev.primordia.core.tidepool.SwimHunting.darts(shell) && H != null);
+    }
+
+    /** Placement matters: back spikes guard the side they are placed on. */
+    static void spikesGuardTheSideTheySitOn() {
+        var D = dev.primordia.core.tidepool.SwimDefence.class;
+        Genome tail = SwimParts.starter(new UUID(1, 2), "S").withParts(List.of(
+                new PartPlacement("primordia:spikes_back", 0.05, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("tail spikes prick a chaser from behind", dev.primordia.core.tidepool.SwimDefence.thornsToward(tail, 0, 0, -1) == 1.5f);
+        check("tail spikes don't guard the front", dev.primordia.core.tidepool.SwimDefence.thornsToward(tail, 0, 0, 1) == 0f);
+        Genome head = tail.withParts(List.of(new PartPlacement("primordia:spikes_back", 0.95, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("head spikes guard the front", dev.primordia.core.tidepool.SwimDefence.thornsToward(head, 0, 0, 1) == 1.5f
+                && dev.primordia.core.tidepool.SwimDefence.thornsToward(head, 0, 0, -1) == 0f);
+        Genome top = tail.withParts(List.of(new PartPlacement("primordia:spikes_back", 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("mid-back spikes guard above and level, not below", dev.primordia.core.tidepool.SwimDefence.thornsToward(top, 0, 1, 0) == 1.5f
+                && dev.primordia.core.tidepool.SwimDefence.thornsToward(top, 1, 0, 0) == 1.5f
+                && dev.primordia.core.tidepool.SwimDefence.thornsToward(top, 0, -1, 0) == 0f);
+        Genome right = tail.withParts(List.of(new PartPlacement("primordia:spikes_back", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("side spikes guard their side only", dev.primordia.core.tidepool.SwimDefence.thornsToward(right, 1, 0, 0) == 1.5f
+                && dev.primordia.core.tidepool.SwimDefence.thornsToward(right, -1, 0, 0) == 0f);
+        Genome both = tail.withParts(List.of(new PartPlacement("primordia:spikes_back", 0.5, 90, dev.primordia.core.anim.Vec3.ZERO, 1, true)));
+        check("mirrored side spikes guard both sides", dev.primordia.core.tidepool.SwimDefence.thornsToward(both, -1, 0, 0) == 1.5f && D != null);
+        Genome armoured = tail.withParts(List.of(
+                new PartPlacement("primordia:spikes_back", 0.05, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:spikes_back", 0.2, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false),
+                new PartPlacement("primordia:spikes_back", 0.95, 0, dev.primordia.core.anim.Vec3.ZERO, 1, false)));
+        check("only the facing sets add up", dev.primordia.core.tidepool.SwimDefence.thornsToward(armoured, 0, 0, -1) == 3f);
+        check("no direction falls back to all spikes", dev.primordia.core.tidepool.SwimDefence.thornsToward(armoured, 0, 0, 0)
+                == dev.primordia.core.tidepool.SwimDefence.thorns(armoured));
     }
 
     static void check(String name, boolean ok) {

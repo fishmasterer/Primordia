@@ -235,9 +235,14 @@ public final class SeaLifeGameTests {
         ServerPlayer p = spawnling(helper);
         var body = dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow();
         var parts = new java.util.ArrayList<>(body.parts());
-        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:spikes_back", 0.4, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        // Spikes by the tail guard the Spawnling's back: it faces south (+z), so a biter to the north meets them.
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:spikes_back", 0.05, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
         p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withBody(java.util.Optional.of(body.withParts(parts))));
-        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 3.5)), 0, 0);
+        MicroSwimmer ahead = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 4.8));
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, ahead);
+        helper.assertTrue(ahead.getHealth() == ahead.getMaxHealth() && !ahead.isWary(), "Tail spikes don't guard the front");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.2));
         // (A fresh mock player is spawn-protected, so the bite itself is skipped: what follows a bite is tested.)
         dev.primordia.neoforge.tidepool.SeaDefence.prick(p, needle);
         helper.assertTrue(needle.getHealth() < needle.getMaxHealth(), "Pricked: " + needle.getHealth());
