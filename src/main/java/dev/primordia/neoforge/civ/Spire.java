@@ -254,10 +254,10 @@ public final class Spire {
         }
         p.sendSystemMessage(Component.literal(c.line()).withStyle(ChatFormatting.GOLD));
         String next = switch (no.get()) {
-            case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. The last banner is raised."
+            case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.")
                     : c.full() ? "Every banner is in. Your leader can raise the last one here." : missing(server, t, pos);
             case NOT_BUILT -> "Your builders haven't finished the Spire yet.";
-            case RAISED -> t.name() + " is one. The last banner is raised.";
+            case RAISED -> t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.");
             case NOT_FULL -> missing(server, t, pos);
         };
         p.sendSystemMessage(Component.literal(next).withStyle(ChatFormatting.GRAY));
@@ -312,6 +312,11 @@ public final class Spire {
             Transitions.award(m, RAISED);
         }
         Progression.giveDna(leader, SpireRules.RAISED_DNA, "raised the last banner");
+        Skyfall.raised(server, t.id(), level.getGameTime());
+        for (UUID id : RivalCities.members(server, t)) {
+            ServerPlayer m = server.getPlayerList().getPlayer(id);
+            if (m != null) m.sendSystemMessage(Component.literal("Watch the sky: a star will fall near the Spire at nightfall.").withStyle(ChatFormatting.GRAY));
+        }
         server.getPlayerList().broadcastSystemMessage(Component.literal(leader.getName().getString()
                 + " raised the last banner on the Unity Spire. " + t.name() + " is one.").withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));

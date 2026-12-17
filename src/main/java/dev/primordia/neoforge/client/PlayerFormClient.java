@@ -53,6 +53,8 @@ public final class PlayerFormClient {
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
+    /** Hold with the Bone Whistle in hand: the radial of orders for your town's guards (whistle-orders-design.md). */
+    public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
     /** Client-side guess of when each ability was last used, for the HUD; the server has the real cooldown. */
@@ -67,6 +69,7 @@ public final class PlayerFormClient {
             e.register(STATUS);
             e.register(TEAM);
             e.register(STANCE);
+            e.register(ORDERS);
             e.register(JOURNAL);
             e.register(STYLE_ABILITY);
             for (KeyMapping k : ABILITY) e.register(k);
@@ -165,6 +168,11 @@ public final class PlayerFormClient {
             while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
             while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
+            while (ORDERS.consumeClick()) {
+                if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
+                        || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)
+                    mc.setScreen(new WhistleOrdersScreen());
+            }
             while (STANCE.consumeClick()) {
                 // A Spawnling's call key calls a mate (it has no social stance yet).
                 if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player)) {

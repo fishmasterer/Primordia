@@ -101,6 +101,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
         signals.remove(t.id());
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1285,6 +1286,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
         helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
         helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
 
         // A city leaving later takes its banner down but never undoes the ending.
         data.forgetCity(atlas.get(0));
@@ -1294,6 +1296,96 @@ public final class TownGameTests {
         for (var hk : hooks) level.setBlockAndUpdate(stone.offset(hk.dx(), hk.dy(), hk.dz()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(stone, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         helper.assertTrue(dev.primordia.neoforge.civ.Spire.Data.get(server).stone(town.id()).isEmpty(), "Breaking the stone forgets it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_skyfall", timeoutTicks = 100)
+    public static void aStarFallsAndItsCoreIsBoundToTheTown(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        // Open ground well past the town's land, loaded.
+        BlockPos h = helper.absolutePos(HALL);
+        int x = h.getX() + 400, z = h.getZ();
+        for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+            for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+        BlockPos ground = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)).below();
+
+        BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.id(), ground);
+        helper.assertTrue(level.getBlockState(core).is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE.get()), "The core lies in the crater");
+        helper.assertTrue(core.getY() < ground.getY(), "Below the old ground: " + core + " vs " + ground);
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).core(town.id()).map(s -> s.pos().equals(core)).orElse(false), "Saved");
+        helper.assertTrue(level.getBlockState(ground).isAir(), "The ground there is dug out");
+
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(stranger, core);
+        helper.assertTrue(stranger.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())),
+                "A stranger gets nothing");
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+        dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+        var cores = p.getInventory().items.stream().filter(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())).toList();
+        helper.assertTrue(cores.size() == 1 && cores.get(0).get(dev.primordia.neoforge.civ.Skyfall.BOUND.get()).town().equals(town.id()),
+                "A member takes one core, bound to the town");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Skyfall.TAKEN), "The advancement");
+
+        level.setBlockAndUpdate(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
+            for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_whistle", timeoutTicks = 100)
+    public static void theWhistleOrdersYourGuards(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var W = dev.primordia.core.civ.war.WhistleRules.Order.FOLLOW;
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+
+        // Eight guards of the tribe, near the player.
+        Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        java.util.List<dev.primordia.core.tribe.TribeMember> members = new java.util.ArrayList<>(now.members());
+        java.util.List<dev.primordia.neoforge.entity.CreatureEntity> guards = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 4, 1, 3 + i / 4));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            guards.add(c);
+            members.add(new dev.primordia.core.tribe.TribeMember(c.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GUARD, members.size() + 1));
+        }
+        now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
+        TribeSavedData.get(server).put(now);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        var post = guards.get(0).work.post().orElseThrow();
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 0, "No whistle in hand, no order");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 6, "Follow takes the war party of 6");
+        long following = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).count();
+        helper.assertTrue(following == 6, "Six follow: " + following);
+        var f = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(f).orElseThrow().equals(p.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(f) == 12, "A follower is anchored on you, 12 blocks out");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.HOLD) == 8, "Hold reaches all 8");
+        var g = guards.get(7);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(g).orElseThrow().equals(g.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(g) == 4, "A holder stands where it is");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.POSTS) == 8, "Back to posts");
+        helper.assertTrue(guards.stream().noneMatch(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent())
+                && dev.primordia.neoforge.civ.war.WhistleOrders.anchor(guards.get(0)).orElseThrow().equals(post), "Each back on its post");
+
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+        guards.forEach(net.minecraft.world.entity.Entity::discard);
         cleanUp(helper, tribe);
         helper.succeed();
     }
