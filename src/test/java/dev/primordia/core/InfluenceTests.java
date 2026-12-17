@@ -27,6 +27,7 @@ public final class InfluenceTests {
         festivals();
         song();
         grandFestival();
+        games();
         kindred();
         System.out.println("Influence tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -114,6 +115,20 @@ public final class InfluenceTests {
         check("the same seed asks the same", InfluenceRules.asks(9, List.of(Display.CALL), 12).equals(InfluenceRules.asks(9, List.of(Display.CALL), 12)));
         check("stars by asks answered", InfluenceRules.songStars(5, 12) == 0 && InfluenceRules.songStars(6, 12) == 1
                 && InfluenceRules.songStars(9, 12) == 2 && InfluenceRules.songStars(11, 12) == 3 && InfluenceRules.songStars(0, 0) == 0);
+    }
+
+    static void games() {
+        check("the Games are a festival kind", Kind.valueOf("GAMES").displayName.equals("Games"));
+        check("three bouts, each stronger", InfluenceRules.BOUTS == 3
+                && InfluenceRules.champion(0).health() < InfluenceRules.champion(1).health()
+                && InfluenceRules.champion(1).health() < InfluenceRules.champion(2).health()
+                && InfluenceRules.champion(0).damage() < InfluenceRules.champion(2).damage());
+        check("a bout past the last is the champion", InfluenceRules.champion(7).equals(InfluenceRules.champion(2)));
+        check("a fighter yields at 30% health", InfluenceRules.yields(10, 4, 20) && !InfluenceRules.yields(10, 3.9, 20));
+        check("a timed-out bout goes on points", InfluenceRules.hostWinsOnPoints(12, 20, 10, 20)
+                && !InfluenceRules.hostWinsOnPoints(10, 20, 10, 20) && !InfluenceRules.hostWinsOnPoints(8, 20, 12, 20));
+        check("stars are bouts won, 0 to 3", InfluenceRules.gamesStars(0) == 0 && InfluenceRules.gamesStars(2) == 2 && InfluenceRules.gamesStars(5) == 3);
+        check("a Games night is valued like the others", InfluenceRules.value(Kind.GAMES, 3, new Extras(false, false, false), 0, true) == 22);
     }
 
     static void grandFestival() {

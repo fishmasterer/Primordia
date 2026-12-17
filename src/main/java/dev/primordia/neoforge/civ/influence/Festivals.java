@@ -63,7 +63,7 @@ import java.util.UUID;
 /**
  * Festivals (win-routes 3.3 and 3.5): held on your Temple's stage at dusk, with you there. Prepare the feast table (the
  * town's food and wealth, plus a barrel or chest of foods by the lectern for variety), invite up to two guests of
- * honour in person, then hold a Feast or a Song. In a Song the crowd asks for displays in turn and you answer with
+ * honour in person, then hold a Feast, a Song or the Games (three sparring bouts, see {@link Games}). In a Song the crowd asks for displays in turn and you answer with
  * Call, Dance, Flare or Glow; your body's power for each sets how long you have. A city that has sent an envoy joins
  * the night it is your only guest of honour at a festival of two stars or more.
  */
@@ -91,6 +91,9 @@ public final class Festivals {
         public final UUID grand;
         public boolean fireworks;
         public int t, hits, asked;
+        /** The Games: the city sending champions, the bout under way, bouts won, ticks into the bout, pause left. */
+        public UUID rival, champion;
+        public int bout, wins, boutT, pause;
         int answeredAsk = -1;
 
         Session(UUID town, UUID host, InfluenceRules.Kind kind, String dim, BlockPos stage, List<UUID> guests, List<Display> asks,
@@ -110,7 +113,11 @@ public final class Festivals {
         }
 
         public int length() {
-            return kind == InfluenceRules.Kind.SONG ? InfluenceRules.LEAD_TICKS + asks.size() * InfluenceRules.ASK_TICKS : FEAST_TICKS;
+            return switch (kind) {
+                case SONG -> InfluenceRules.LEAD_TICKS + asks.size() * InfluenceRules.ASK_TICKS;
+                case GAMES -> InfluenceRules.LEAD_TICKS + InfluenceRules.BOUTS * (InfluenceRules.BOUT_TICKS + InfluenceRules.BOUT_PAUSE + 2 * STEP);
+                default -> FEAST_TICKS;
+            };
         }
 
         /** The ask under way, if the performance has reached one. */
@@ -130,7 +137,11 @@ public final class Festivals {
         }
 
         public int stars() {
-            return kind == InfluenceRules.Kind.SONG ? InfluenceRules.songStars(hits, asks.size()) : InfluenceRules.feastStars(foods);
+            return switch (kind) {
+                case SONG -> InfluenceRules.songStars(hits, asks.size());
+                case GAMES -> InfluenceRules.gamesStars(wins);
+                default -> InfluenceRules.feastStars(foods);
+            };
         }
     }
 
@@ -139,8 +150,16 @@ public final class Festivals {
     static void register() {
         NeoForge.EVENT_BUS.addListener(Festivals::commands);
         NeoForge.EVENT_BUS.addListener(Festivals::lecternUsed);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            for (Session s : running.values()) Games.clear(e.getServer(), s);
+            running.clear();
+        });
         WorldClock.every(STEP, Festivals::step);
+        Games.register();
+    }
+
+    static java.util.Collection<Session> all() {
+        return running.values();
     }
 
     public static Optional<Session> running(UUID town) {
@@ -242,6 +261,8 @@ public final class Festivals {
         if (stage.isEmpty()) return refuse(host, "Stand on your Temple's stage to hold a festival.");
         Optional<String> no = refusal(server, t.get(), host, anyTime);
         if (no.isPresent()) return refuse(host, no.get());
+        if (kind == InfluenceRules.Kind.GAMES && Games.rival(server, t.get(), InfluenceData.get(server).plan(t.get().id()).guests()).isEmpty())
+            return refuse(host, "No city will send champions yet. Meet a neighbour first.");
         return Optional.of(begin(host, t.get(), kind, stage.get()));
     }
 
@@ -287,11 +308,15 @@ public final class Festivals {
         }
         List<Display> asks = kind == InfluenceRules.Kind.SONG ? InfluenceRules.asks(level.getRandom().nextLong(), likes, InfluenceRules.ASKS) : List.of();
         Session s = new Session(t.id(), host.getUUID(), kind, t.hall().dim(), stage, guests, asks, foods, music, banners, free, grand);
+        if (kind == InfluenceRules.Kind.GAMES) s.rival = Games.rival(server, t, guests).map(RivalCity::id).orElse(null);
         running.put(t.id(), s);
         level.playSound(null, stage, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
         Influence.tell(server, t, Notify.text("civ.festivals.begins_at_temple_with", (grand != null ? "The Grand Festival" : "A " + kind.displayName), t.name(), who, foods, (foods == 1 ? " food" : " foods"))
                 .withStyle(ChatFormatting.GOLD));
+        if (kind == InfluenceRules.Kind.GAMES)
+            host.sendSystemMessage(Component.literal("Stay by the stage. Three bouts: a sparring partner, a veteran, then their champion. Nobody is hurt.")
+                    .withStyle(ChatFormatting.YELLOW));
         if (kind == InfluenceRules.Kind.SONG)
             Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;
@@ -340,6 +365,7 @@ public final class Festivals {
         if (host == null || host.isRemoved() || !host.level().dimension().location().toString().equals(s.dim)
                 || host.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) {
             running.remove(s.town);
+            Games.clear(server, s);
             Influence.tell(server, t.get(), Notify.text("civ.festivals.festival_broke_up_host").withStyle(ChatFormatting.RED));
             return;
         }
@@ -362,6 +388,7 @@ public final class Festivals {
             if (s.sinceAsk() < window)
                 Notify.bar(host, Notify.Tone.NEWS, "civ.festivals.crowd_asks_for", s.asks.get(now).displayName);
         }
+        if (s.kind == InfluenceRules.Kind.GAMES && Games.tick(server, level, host, s, ticks)) { finish(server, t.get(), s); return; }
         if (s.t >= s.length()) finish(server, t.get(), s);
     }
 
@@ -397,6 +424,7 @@ public final class Festivals {
     /** The result: loyalty to every city in range (full to guests of honour), and the Grand Festival's win. */
     static void finish(MinecraftServer server, Town t, Session s) {
         running.remove(s.town);
+        Games.clear(server, s);
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         boolean call = host != null && Social.power(host, Display.CALL) > 0;
         int stars = s.stars();
@@ -406,7 +434,11 @@ public final class Festivals {
         if (cheerLevel != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(cheerLevel, t, s.stage,
                 dev.primordia.core.civ.CheerRules.festival(stars), dev.primordia.core.civ.CheerRules.REACH);
         int full = InfluenceRules.value(s.kind, stars, new InfluenceRules.Extras(s.music, s.fireworks, s.banners), s.foods, call);
-        LoyaltySource source = s.kind == InfluenceRules.Kind.SONG ? LoyaltySource.SONG : LoyaltySource.FEAST;
+        LoyaltySource source = switch (s.kind) {
+            case SONG -> LoyaltySource.SONG;
+            case GAMES -> LoyaltySource.GAMES;
+            default -> LoyaltySource.FEAST;
+        };
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         int renown = Influence.renown(server, t).total();
@@ -428,7 +460,8 @@ public final class Festivals {
         }
         InfluenceData.get(server).put(t.id(), InfluenceData.get(server).plan(t.id()).held(online, s.free));
         String starText = stars + (stars == 1 ? " star" : " stars");
-        Influence.tell(server, t, Notify.text("civ.festivals.over", s.kind.displayName, starText, (s.kind == InfluenceRules.Kind.SONG ? " (" + s.hits + " of " + s.asks.size() + " asks answered)" : ""))
+        Influence.tell(server, t, Notify.text("civ.festivals.over", s.kind.displayName, starText, (s.kind == InfluenceRules.Kind.SONG ? " (" + s.hits + " of " + s.asks.size() + " asks answered)"
+                : s.kind == InfluenceRules.Kind.GAMES ? " (" + s.wins + " of " + InfluenceRules.BOUTS + " bouts won)" : ""))
                 .withStyle(ChatFormatting.GOLD));
         if (!lines.isEmpty()) Influence.tell(server, t, Component.literal(String.join(", ", lines)).withStyle(ChatFormatting.LIGHT_PURPLE));
         else Influence.tell(server, t, Notify.text("civ.festivals.no_city_in_range").withStyle(ChatFormatting.GRAY));
@@ -487,6 +520,7 @@ public final class Festivals {
                 .executes(c -> status(c))
                 .then(Commands.literal("feast").executes(c -> hold(c, InfluenceRules.Kind.FEAST)))
                 .then(Commands.literal("song").executes(c -> hold(c, InfluenceRules.Kind.SONG)))
+                .then(Commands.literal("games").executes(c -> hold(c, InfluenceRules.Kind.GAMES)))
                 .then(Commands.literal("invite").executes(c -> Influence.invite(c.getSource().getPlayerOrException()) ? 1 : 0)));
     }
 
