@@ -108,10 +108,11 @@ public final class Waystations {
                 list.add(e);
             });
             tag.put("Posts", list);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.WAYSTATIONS);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.WAYSTATIONS);
             Data d = new Data();
             for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;

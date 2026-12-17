@@ -77,7 +77,7 @@ public final class TribeUpgradeData extends SavedData {
         TribeUpgrades.State s = of(p.server, t.get().id());
         var refusal = TribeUpgrades.kinRefusal(s, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
         if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextKinDna());
-        pay(p, s.nextKinDna());
+        if (!pay(p, s.nextKinDna())) return false;
         TribeUpgrades.State after = s.trainKin();
         get(p.server).put(t.get().id(), after);
         for (ServerLevel level : p.server.getAllLevels()) for (TribeMember m : t.get().members())
@@ -97,7 +97,7 @@ public final class TribeUpgradeData extends SavedData {
         TribeUpgrades.State s = of(p.server, t.get().id());
         var refusal = TribeUpgrades.masteryRefusal(s, role, Evolution.get(p).dna(), hasTown(p.server, t.get().id()));
         if (refusal.isPresent()) return refuse(p, refusal.get(), s.nextMasteryDna(role));
-        pay(p, s.nextMasteryDna(role));
+        if (!pay(p, s.nextMasteryDna(role))) return false;
         TribeUpgrades.State after = s.master(role);
         get(p.server).put(t.get().id(), after);
         p.sendSystemMessage(Component.literal("Mastery " + after.rank(role) + " of " + TribeUpgrades.MASTERY_DNA.length + " for every "
@@ -106,9 +106,10 @@ public final class TribeUpgradeData extends SavedData {
         return true;
     }
 
-    private static void pay(ServerPlayer p, int dna) {
-        EvolutionData d = Evolution.get(p);
-        Evolution.set(p, d.withDna(d.dna() - dna));
+    private static boolean pay(ServerPlayer p, int dna) {
+        var paid = Evolution.get(p).spend(dna);
+        paid.ifPresent(d -> Evolution.set(p, d));
+        return paid.isPresent();
     }
 
     private static boolean refuse(ServerPlayer p, TribeUpgrades.Refusal r, int cost) {
@@ -183,10 +184,11 @@ public final class TribeUpgradeData extends SavedData {
             list.add(c);
         });
         tag.put("Tribes", list);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
     }
 
-    static TribeUpgradeData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TribeUpgradeData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBE_UPGRADES);
         TribeUpgradeData d = new TribeUpgradeData();
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;

@@ -37,6 +37,9 @@ public final class FoundationTests {
         scheduleRunsJobsInOrder();
         cooldownsWaitAndClear();
         calendarSeesNightAndDay();
+        everySaveIsVersioned();
+        dnaNeverWrapsOrGoesNegative();
+        stageCompleteLinesFitTheNextStage();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -398,6 +401,73 @@ public final class FoundationTests {
         check("new day after a sleep", dev.primordia.core.clock.WorldCalendar.newDay(18000, 24000)
                 && !dev.primordia.core.clock.WorldCalendar.newDay(1000, 2000) && W != null);
         check("raids use the same night", dev.primordia.core.nest.RaidRules.isNight(20000) == dev.primordia.core.clock.WorldCalendar.isNight(20000));
+    }
+
+    /**
+     * Every world file and player attachment goes through a {@code SaveFormats} chain, so a later format change has
+     * an upgrade step to hang on. Until the shared-core pass, 21 tribe and civilization files and the Tide Pool
+     * attachment had none. Reads the sources, like the lang-key check in {@code CoreTests}.
+     */
+    static void everySaveIsVersioned() {
+        java.nio.file.Path src = java.nio.file.Path.of("src/main/java/dev/primordia/neoforge");
+        List<String> unversioned = new java.util.ArrayList<>();
+        int savedData = 0, attachments = 0;
+        try (var files = java.nio.file.Files.walk(src)) {
+            for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
+                String s = java.nio.file.Files.readString(f);
+                String name = f.getFileName().toString();
+                if (s.contains("extends SavedData")) {
+                    savedData++;
+                    if (!s.contains("Versioned.upgrade(") || !s.contains("Versioned.stamp(")) unversioned.add(name);
+                }
+                // A player attachment: its codec must be a Versioned one, wherever it is declared.
+                var m = java.util.regex.Pattern.compile("\\.serialize\\(([\\w.]+)\\)").matcher(s);
+                while (m.find()) {
+                    String codec = m.group(1);
+                    if (codec.contains("GlobalPos")) continue; // the home Nest: a plain list of positions, no format of its own
+                    attachments++;
+                    String owner = codec.substring(0, codec.lastIndexOf('.'));
+                    owner = owner.substring(owner.lastIndexOf('.') + 1);
+                    String field = codec.substring(codec.lastIndexOf('.') + 1);
+                    java.nio.file.Path decl;
+                    try (var all = java.nio.file.Files.walk(src)) {
+                        String o = owner;
+                        decl = all.filter(p -> p.getFileName().toString().equals(o + ".java")).findFirst().orElse(null);
+                    }
+                    String body = decl == null ? "" : java.nio.file.Files.readString(decl);
+                    boolean ok = java.util.regex.Pattern.compile(field + " = [\\w.]*Versioned\\.codec\\(").matcher(body).find();
+                    if (!ok) unversioned.add(codec);
+                }
+            }
+        } catch (java.io.IOException e) {
+            check("sources readable", false);
+            return;
+        }
+        check("every SavedData and player attachment is versioned (" + savedData + " files, " + attachments
+                + " attachments; unversioned " + unversioned + ")", unversioned.isEmpty() && savedData > 20 && attachments >= 5);
+    }
+
+    static void dnaNeverWrapsOrGoesNegative() {
+        check("dna adds", dev.primordia.core.progress.DnaBalance.add(10, 5) == 15);
+        check("dna caps instead of wrapping", dev.primordia.core.progress.DnaBalance.add(2_000_000_000, 2_000_000_000) == Integer.MAX_VALUE);
+        check("dna floors at 0", dev.primordia.core.progress.DnaBalance.add(3, -10) == 0);
+        check("lifetime ignores spending", dev.primordia.core.progress.DnaBalance.lifetimeAfter(100, -40) == 100);
+        check("lifetime caps", dev.primordia.core.progress.DnaBalance.lifetimeAfter(Integer.MAX_VALUE - 1, 50) == Integer.MAX_VALUE);
+        check("spend pays", dev.primordia.core.progress.DnaBalance.spend(50, 30).getAsInt() == 20);
+        check("spend exact", dev.primordia.core.progress.DnaBalance.spend(30, 30).getAsInt() == 0);
+        check("spend refuses short", dev.primordia.core.progress.DnaBalance.spend(29, 30).isEmpty());
+        check("negative cost refunds", dev.primordia.core.progress.DnaBalance.spend(10, -5).getAsInt() == 15);
+        check("free costs nothing", dev.primordia.core.progress.DnaBalance.spend(0, 0).getAsInt() == 0);
+    }
+
+    static void stageCompleteLinesFitTheNextStage() {
+        var toCreature = StageFlow.complete(Stage.TIDE_POOL, Set.of());
+        check("tide pool welcomes to creature", StageFlow.completionLine(Stage.TIDE_POOL, toCreature).equals("Tide Pool stage complete. Welcome to the creature stage."));
+        var creature = StageFlow.complete(Stage.CREATURE, Set.of(Stage.TIDE_POOL));
+        check("creature is ready to found a tribe", StageFlow.completionLine(Stage.CREATURE, creature).equals("Creature stage complete. You are ready to found a tribe."));
+        var civ = StageFlow.complete(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE));
+        String line = StageFlow.completionLine(Stage.CIVILIZATION, civ);
+        check("an unbuilt stage isn't offered as an act (" + line + ")", line.equals("Civilization stage complete. The voyage stage comes in a later version."));
     }
 
     static void check(String name, boolean ok) {

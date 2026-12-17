@@ -113,10 +113,11 @@ public final class Robbery {
             CompoundTag r = new CompoundTag();
             robbed.forEach(r::putInt);
             tag.put("Robbed", r);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.ROBBERY);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.ROBBERY);
             Data d = new Data();
             for (Tag t : tag.getList("Ambushes", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;

@@ -270,6 +270,9 @@ public final class CreatureRig {
         double walkBob = -0.02 * Math.cos(2 * Math.PI * 2 * m.cyclePhase()) * m.moving();
         // Resting bodies breathe slower and deeper.
         double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
+        // Asleep: a deep sigh now and then, and the body curls round to its sleeping side, head toward tail.
+        breathe += SIGH * sigh(life.seed(), t) * life.rest();
+        double bend = m.bend() + SLEEP_CURL * life.rest() * life.sleepSide();
         Extra extra = extra(m, life, onGround);
         extra = new Extra(extra.slope(), extra.sway(), extra.back(), extra.shake(), extra.time(), flight(m), m.glide(), flapAngle(t));
 
@@ -291,7 +294,7 @@ public final class CreatureRig {
         for (int i = 0; i < n; i++) {
             GaitPlanner.LegPhase lp = plan.legs().get(i);
             GaitPlanner.Leg leg = lp.leg();
-            attach[i] = shape(spinePoint(leg.seg()), terrain, m.bend(), bob, waveAmp, m.cyclePhase(), extra);
+            attach[i] = shape(spinePoint(leg.seg()), terrain, bend, bob, waveAmp, m.cyclePhase(), extra);
             double r = radiusAt(leg.seg());
             hip[i] = attach[i].add(new Vec3(leg.side() * r * 0.8, -r * HIP_DROP, 0));
 
@@ -324,6 +327,17 @@ public final class CreatureRig {
                 hanging = hanging.add(inAir.sub(hanging).scale(fly));
             }
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
+            // Dreaming: now and then the paws paddle as if running.
+            double dream = dream(life.seed(), t) * life.rest() * onGround;
+            if (dream > 0) target[i] = target[i].add(new Vec3(0, 0, 0.12 * leg.reach() * dream * Math.sin(2 * Math.PI * 5 * t + i * 1.7)));
+            // Scratching: one hind leg on the sleeping side lifts to scratch behind the shoulder.
+            double scratch = life.actHold(Personality.Act.SCRATCH) * onGround;
+            if (scratch > 0 && i == scratchLeg(life.sleepSide())) {
+                Vec3 itch = new Vec3(hip[i].x() + leg.side() * 0.25 * leg.reach(), hip[i].y() - 0.15 * leg.reach(),
+                        hip[i].z() + 0.55 * leg.reach() + 0.12 * leg.reach() * Math.sin(2 * Math.PI * 7 * t));
+                target[i] = target[i].add(itch.sub(target[i]).scale(scratch));
+                planted[i] = false;
+            }
 
             if (planted[i] && onGround > 0) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
         }
@@ -334,16 +348,20 @@ public final class CreatureRig {
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
         double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
-                + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH))
+                + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
+                // Idle acts: sitting settles the rear, a stretch dips low, a scratch sits back a little.
+                + 0.14 * life.actHold(Personality.Act.SIT) + 0.1 * life.actHold(Personality.Act.STRETCH) + 0.1 * life.actHold(Personality.Act.SCRATCH))
                 * onGround * (n == 0 ? 0.3 : 1);
         double maxCrouch = MAX_CROUCH + (REST_DROP + 0.1 - MAX_CROUCH) * Math.min(1, life.rest());
         crouch = Math.min(crouch + squat * bodyHeight, Math.max(MAX_CROUCH, maxCrouch) * bodyHeight);
         // A celebration hops the whole body, feet and all.
-        double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround;
+        double hop = CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(2 * Math.PI * 0.9 * t)) * life.celebrate() * onGround
+                // A playful hop on the spot: three quick bounces.
+                + 0.7 * CELEBRATE_HOP * bodyHeight * Math.abs(Math.sin(Math.PI * 3 * life.actT())) * life.actHold(Personality.Act.HOP) * onGround;
         Vec3 down = new Vec3(0, hop - crouch, 0);
 
         List<Vec3> spine = new ArrayList<>();
-        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, m.bend(), bob, waveAmp, m.cyclePhase(), extra).add(down));
+        for (int i = 0; i <= 8; i++) spine.add(shape(spinePoint(i / 8.0), terrain, bend, bob, waveAmp, m.cyclePhase(), extra).add(down));
 
         List<LegPose> legs = new ArrayList<>();
         for (int i = 0; i < n; i++) {
@@ -450,6 +468,39 @@ public final class CreatureRig {
     /** A spent body sags this fraction of its height. */
     static final double SPENT_DROP = 0.1;
 
+    /** Asleep, the body curls this much (spine curvature, as for turning) toward its sleeping side. */
+    static final double SLEEP_CURL = 1.0;
+    /** A sleeping sigh lifts the body this far, blocks. */
+    static final double SIGH = 0.035;
+    /** A play-bow stretch tips the front down this much, and sitting tips it up this much (rise over run). */
+    static final double STRETCH_DIP = 0.42, SIT_TILT = 0.38;
+
+    /** A deep sigh in sleep: a 2.5-second swell every 12 to 25 seconds, 0..1. */
+    static double sigh(long seed, double t) {
+        double f = dev.primordia.core.look.Quirks.burst(seed ^ 0x51A7L, t, 12, 13, 2.5);
+        return f < 0 ? 0 : Math.sin(Math.PI * f / 2.5);
+    }
+
+    /** A dream: paws paddle and ears twitch for a second every 7 to 18 seconds of sleep, 0..1. */
+    public static double dream(long seed, double t) {
+        double f = dev.primordia.core.look.Quirks.burst(seed ^ 0xD8EAL, t, 7, 11, 1.1);
+        return f < 0 ? 0 : Math.sin(Math.PI * f / 1.1);
+    }
+
+    /** The hind leg that scratches: the back-most leg on the sleeping side, or -1 for a legless body. */
+    int scratchLeg(int side) {
+        int best = -1;
+        double seg = Double.MAX_VALUE;
+        for (int i = 0; i < plan.legs().size(); i++) {
+            GaitPlanner.Leg l = plan.legs().get(i).leg();
+            if (Math.signum(l.side()) == side && l.seg() < seg) {
+                seg = l.seg();
+                best = i;
+            }
+        }
+        return best;
+    }
+
     Extra extra(Motion m, Life life, double onGround) {
         double len = Math.max(0.1, genome.spineLength());
         double t = m.timeSeconds(), still = 1 - m.moving();
@@ -461,7 +512,11 @@ public final class CreatureRig {
                 + TELL_REAR * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) - 0.14 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) - 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
                 - 0.06 * life.spent() + 0.025 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
                 // A stomp rears the front right up; a swipe leans in; a tail slam dips the front to lift the tail.
-                + TELL_REAR_UP * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) - 0.05 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) - 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)) * onGround;
+                + TELL_REAR_UP * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) - 0.05 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) - 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
+                // Idle acts: a play-bow stretch dips the front, sitting drops the rear, a yawn and a scratch lift the
+                // front a little.
+                - STRETCH_DIP * life.actHold(Personality.Act.STRETCH) + SIT_TILT * life.actHold(Personality.Act.SIT)
+                + 0.06 * life.actHold(Personality.Act.YAWN) + 0.18 * life.actHold(Personality.Act.SCRATCH)) * onGround;
         double fidget = still * (1 - life.busy());
         double sway = WEIGHT_SHIFT * len * Math.sin(2 * Math.PI * 0.17 * t) * fidget
                 + 0.05 * len * Math.sin(2 * Math.PI * 0.9 * t) * life.celebrate();

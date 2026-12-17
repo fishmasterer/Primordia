@@ -511,6 +511,78 @@ public final class CoreTests {
         check("a flinch pulls the body back", flinch.spine().get(4).z() < base.spine().get(4).z() - 0.01);
         check("no life is the old pose", rig.pose(still.withLife(n), CreatureRig.FLAT).spine().get(8).equals(base.spine().get(8)));
 
+        // Personality: idle acts, sleep curl, dreams and the wake-up stretch.
+        {
+            check("a temperament is fixed by the seed", dev.primordia.core.anim.Personality.of(42) == dev.primordia.core.anim.Personality.of(42));
+            java.util.Set<dev.primordia.core.anim.Personality> seen = new java.util.HashSet<>();
+            for (long k = 1; k < 64; k++) seen.add(dev.primordia.core.anim.Personality.of(k * 7919));
+            check("creatures get different temperaments", seen.size() == dev.primordia.core.anim.Personality.values().length);
+            java.util.Set<dev.primordia.core.anim.Personality.Act> acts = new java.util.HashSet<>();
+            for (int k = 0; k < 200; k++) acts.add(dev.primordia.core.anim.Personality.PLAYFUL.pick(9, k));
+            check("a playful creature plays several acts", acts.size() >= 5 && !acts.contains(dev.primordia.core.anim.Personality.Act.NONE));
+
+            long seed = 0x1234_5678_9ABCL;
+            var idler = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            var standing = dev.primordia.core.anim.RigAnimator.Move.walking(0, 0, 0, true, 0);
+            var npcCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true);
+            boolean played = false;
+            for (int i = 0; i < 20 * 30 && !played; i++) {
+                idler.tick(rig.plan(), 1.6, standing, npcCue);
+                played = idler.motion(1f).life().act() != dev.primordia.core.anim.Personality.Act.NONE;
+            }
+            check("a creature standing about plays an idle act", played);
+            for (int i = 0; i < 10; i++) idler.tick(rig.plan(), 1.6, dev.primordia.core.anim.RigAnimator.Move.walking(0, 0.2, 0, true, 0), npcCue);
+            check("and stops it when it walks off", idler.motion(1f).life().actBlend() < 0.05);
+            var player = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            boolean playerActs = false;
+            var playerCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, false);
+            for (int i = 0; i < 20 * 30; i++) {
+                player.tick(rig.plan(), 1.6, standing, playerCue);
+                playerActs |= player.motion(1f).life().act() != dev.primordia.core.anim.Personality.Act.NONE;
+            }
+            check("a player's own body never plays idle acts", !playerActs);
+
+            var sleeper = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            var restCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.REST, false, false, 1, false, false, true);
+            for (int i = 0; i < 150; i++) sleeper.tick(rig.plan(), 1.6, standing, restCue);
+            var asleep = sleeper.motion(1f);
+            int side = asleep.life().sleepSide();
+            var curled = rig.pose(asleep, CreatureRig.FLAT);
+            check("asleep the body curls to its side", Math.signum(curled.spine().get(8).x()) == side && Math.signum(curled.spine().get(0).x()) == side);
+            sleeper.tick(rig.plan(), 1.6, standing, npcCue);
+            check("waking calmly starts with a stretch", sleeper.motion(1f).life().act() == dev.primordia.core.anim.Personality.Act.STRETCH);
+            boolean yawned = false;
+            for (int i = 0; i < 80; i++) {
+                sleeper.tick(rig.plan(), 1.6, standing, npcCue);
+                yawned |= sleeper.motion(1f).life().act() == dev.primordia.core.anim.Personality.Act.YAWN;
+            }
+            check("then a yawn", yawned);
+
+            double dreamAt = -1;
+            for (double t = 0; t < 60 && dreamAt < 0; t += 0.05) if (CreatureRig.dream(seed, t) > 0.9) dreamAt = t;
+            check("a sleeper dreams now and then", dreamAt > 0);
+            var sleepLife = new dev.primordia.core.anim.Life(0, 0, 0, 0, 1, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.NONE, 0, 0, seed);
+            double quiet = dreamAt + 30;
+            while (CreatureRig.dream(seed, quiet) > 0) quiet += 0.5;
+            double peak = dreamAt + 0.05, maxDz = 0;
+            var dreamPose = rig.pose(new CreatureRig.Motion(0, peak, 0, 0).withLife(sleepLife), CreatureRig.FLAT);
+            var calmPose = rig.pose(new CreatureRig.Motion(0, quiet, 0, 0).withLife(sleepLife), CreatureRig.FLAT);
+            for (int k = 0; k < dreamPose.legs().size(); k++) maxDz = Math.max(maxDz, Math.abs(dreamPose.legs().get(k).foot().z() - calmPose.legs().get(k).foot().z()));
+            check("dreaming paws paddle", maxDz > 0.01);
+
+            var scratching = new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.SCRATCH, 0.5, 1, seed);
+            var sp = rig.pose(still.withLife(scratching), CreatureRig.FLAT);
+            check("a scratch lifts one hind foot", sp.legs().stream().filter(l -> l.foot().y() > 0.05).count() == 1);
+            var bow = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.STRETCH, 0.5, 1, seed)), CreatureRig.FLAT);
+            check("a stretch bows the front down", bow.spine().get(8).y() < bow.spine().get(0).y());
+            var sat = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.SIT, 0.5, 1, seed)), CreatureRig.FLAT);
+            check("sitting drops the rear", sat.spine().get(0).y() < sat.spine().get(8).y() - 0.1);
+        }
+
         // The animator: a still creature allowed to rest lies down after a while and gets up when hit.
         var plan = rig.plan();
         dev.primordia.core.anim.RigAnimator a = new dev.primordia.core.anim.RigAnimator();

@@ -227,7 +227,12 @@ public final class Tribes {
         }
         Genome body = Forms.get(p).genome().orElse(null);
         if (body == null) return Optional.empty();
-        Evolution.set(p, evo.withDna(evo.dna() - TribeRules.FOUNDING_DNA));
+        Optional<EvolutionData> paid = evo.spend(TribeRules.FOUNDING_DNA);
+        if (paid.isEmpty()) {
+            p.sendSystemMessage(refusal(Founding.Refusal.NO_DNA));
+            return Optional.empty();
+        }
+        Evolution.set(p, paid.get());
 
         UUID id = UUID.randomUUID();
         String tribeName = name == null || name.isBlank() ? body.name() + " Tribe" : cleanName(name);
@@ -774,9 +779,11 @@ public final class Tribes {
             r.ifPresent(x -> p.sendSystemMessage(Component.literal(hatchRefusal(x)).withStyle(ChatFormatting.RED)));
             return false;
         }
+        Optional<EvolutionData> paid = evo.spend(TribeRules.HATCH_DNA);
+        if (paid.isEmpty()) return false;
         CreatureEntity kin = spawnKin(level, t);
         if (kin == null) return false;
-        Evolution.set(p, evo.withDna(evo.dna() - TribeRules.HATCH_DNA));
+        Evolution.set(p, paid.get());
         data.put(t.hatchPaid(kin.getUUID(), maxMembers(p.server, t.id()), hearthbound));
         return true;
     }
