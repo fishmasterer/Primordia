@@ -300,6 +300,34 @@ public final class TribeGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "tribe_hatch", timeoutTicks = 100)
+    public static void kinHatchedAfterEvolvingWearTheNewBody(GameTestHelper helper) {
+        ServerPlayer p = player(helper, true);
+        TotemBlockEntity t = totem(helper, p);
+        ownNestsAround(helper, p);
+        freeLand(helper);
+        Tribe tribe = Tribes.found(p, t, null).orElseThrow();
+        var data = TribeSavedData.get(p.server);
+        // The chief evolves after founding (playtest: kin kept hatching in the old body).
+        dev.primordia.core.genome.Genome evolved = Presets.ALL.get("hexapod").apply(p.getUUID());
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(evolved));
+        helper.assertFalse(evolved.equals(data.get(tribe.id()).orElseThrow().copy().body()), "The copy still holds the founding body");
+        Tribe now = data.get(tribe.id()).orElseThrow();
+        data.put(new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), 0, now.members(), 0, 0, 0,
+                TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, now.joinCounter()));
+        Tribes.storeFood(p.server, tribe.id(), TribeRules.HATCH_FOOD);
+        Evolution.set(p, Evolution.get(p).withDna(TribeRules.HATCH_DNA));
+        helper.assertTrue(Tribes.hatchPaid(p, tribe.id()), "The paid hatch went through");
+        Tribe after = data.get(tribe.id()).orElseThrow();
+        helper.assertTrue(evolved.equals(after.copy().body()), "The tribe's copy took the chief's new body");
+        boolean kinWearsIt = false;
+        for (var m : after.members())
+            if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.genome().filter(evolved::equals).isPresent()) kinWearsIt = true;
+        helper.assertTrue(kinWearsIt, "The new kin hatched in the chief's current body");
+        cleanUp(helper, after);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_stores", timeoutTicks = 200)
     public static void hoppersFeedTheTotem(GameTestHelper helper) {
         ServerPlayer p = player(helper, true);

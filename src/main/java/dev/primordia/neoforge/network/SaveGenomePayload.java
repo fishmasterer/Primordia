@@ -70,6 +70,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Validated v = validateAndCharge(player, before, proposed);
         if (!v.result().ok()) return v.result();
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
+        dev.primordia.neoforge.tribe.Tribes.refreshCopy(player); // kin hatched from now on wear the new body
         return v.result();
     }
 
