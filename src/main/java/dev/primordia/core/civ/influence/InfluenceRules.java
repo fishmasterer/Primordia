@@ -379,4 +379,38 @@ public final class InfluenceRules {
     public static int pushback(boolean kindred) {
         return kindred ? KINDRED_PUSHBACK : PUSHBACK;
     }
+
+    // ---- rival towns at the Games (rival multiplayer design, step 7) ---------------------------------------------
+
+    /** Wealth each leader may put in the pot, at most. */
+    public static final int MAX_STAKE = 20;
+    /** Players a guest town may send. */
+    public static final int GUEST_PLAYERS = 4;
+
+    /** A stake asked for, held to 0..{@link #MAX_STAKE}. */
+    public static int stake(int asked) {
+        return Math.max(0, Math.min(MAX_STAKE, asked));
+    }
+
+    /** The stake both towns actually put in: the asked stake if both can pay it, else nothing. */
+    public static int stakePaid(int stake, long hostWealth, long guestWealth) {
+        return hostWealth >= stake && guestWealth >= stake ? stake : 0;
+    }
+
+    /**
+     * Between players nobody is hurt: each blow wears a fighter down by its damage over their health, and at
+     * {@code 1 - YIELD} worn they yield, as a champion does at the yield line.
+     */
+    public static double wear(double worn, double amount, double maxHealth) {
+        return worn + amount / Math.max(1e-9, maxHealth);
+    }
+
+    public static boolean wornOut(double worn) {
+        return worn >= 1 - YIELD - 1e-9;
+    }
+
+    /** Best of the bouts: +1 the host town wins, -1 the guests, 0 a draw (the stake goes back). */
+    public static int rivalWinner(int hostWins, int guestWins) {
+        return Integer.compare(hostWins, guestWins);
+    }
 }

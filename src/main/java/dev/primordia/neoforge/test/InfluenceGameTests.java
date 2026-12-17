@@ -431,4 +431,71 @@ public final class InfluenceGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "influence_rival_games", timeoutTicks = 200)
+    public static void aGuestTownFightsTheHostsForTheStake(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        var level = helper.getLevel();
+        var towns = TownSavedData.get(server);
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = towns.buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        level.setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
+            level.setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        }
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        q.moveTo(stage.getX() - 1.5, stage.getY(), stage.getZ() + 0.5);
+        Town guest = new Town(java.util.UUID.randomUUID(), q.getUUID(), "Rivalton",
+                new Town.Hall(town.hall().dim(), town.hall().x() + 900, town.hall().y(), town.hall().z()), dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        towns.put(guest);
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 20));
+        towns.putLedger(guest.id(), towns.ledger(guest.id()).receive(W, 20));
+        long hostBefore = towns.ledger(town.id()).amount(W), guestBefore = towns.ledger(guest.id()).amount(W);
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        try {
+            helper.assertFalse(dev.primordia.neoforge.civ.influence.RivalGames.invite(p, guest.id(), 10), "Unmet towns can't be invited");
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, town.id(), guest.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.invite(p, guest.id(), 10), "Invited with a stake of 10");
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.accept(q, town.id()), "The guests' leader accepts");
+
+            var s = Festivals.start(p, InfluenceRules.Kind.GAMES, true).orElseThrow();
+            helper.assertTrue(guest.id().equals(s.guestTown) && s.stake == 10, "Rival Games with the stake in");
+            helper.assertTrue(towns.ledger(town.id()).amount(W) == hostBefore - 10 && towns.ledger(guest.id()).amount(W) == guestBefore - 10,
+                    "Each town put in 10");
+            Runnable next = () -> { for (int i = 0; i < 200 && s.rivals.isEmpty() && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5); };
+
+            next.run();
+            helper.assertTrue(s.fighters.contains(p.getUUID()) && s.rivals.contains(q.getUUID()) && s.champs.isEmpty(), "Host against guest, no champions");
+            helper.assertFalse(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, p, 1000), "No blows on your own side");
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, q, 5) && q.getHealth() == q.getMaxHealth(),
+                    "A blow counts and nobody is hurt");
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, q, 1000) && s.wins == 1 && s.bout == 1, "The guest yields: bout to the host");
+            next.run();
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(q, p, 1000) && s.guestWins == 1, "Bout 2 to the guests");
+            next.run();
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.RivalGames.blow(p, q, 1000) && s.wins == 2 && s.bout == 3, "Bout 3 to the host");
+            for (int i = 0; i < 400 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+            helper.assertTrue(Festivals.running(town.id()).isEmpty(), "The Games are over");
+            helper.assertTrue(towns.ledger(town.id()).amount(W) == hostBefore + 10 && towns.ledger(guest.id()).amount(W) == guestBefore - 10,
+                    "The host takes the pot (" + towns.ledger(town.id()).amount(W) + ")");
+        } finally {
+            Festivals.forTestsEnd(server, town.id());
+            dev.primordia.neoforge.civ.influence.RivalGames.forTestsClear();
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(town.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(guest.id());
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(guest.id()));
+            towns.remove(guest.id());
+            cleanUp(helper, tribe);
+            InfluenceData.get(server).forget(town.id());
+        }
+        helper.succeed();
+    }
 }

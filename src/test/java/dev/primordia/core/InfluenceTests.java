@@ -30,6 +30,7 @@ public final class InfluenceTests {
         games();
         fair();
         teamGames();
+        rivalGames();
         kindred();
         System.out.println("Influence tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -149,6 +150,17 @@ public final class InfluenceTests {
         check("no wants: everyday goods only", InfluenceRules.fairLots(1, List.of(), everyday, 6).stream().noneMatch(l -> l.wanted()));
         check("a want pays more", new InfluenceRules.Lot("x", 1, true).pay() > new InfluenceRules.Lot("x", 1, false).pay());
         check("stars as a Song", InfluenceRules.fairStars(6, 6) == 3 && InfluenceRules.fairStars(3, 6) == 1 && InfluenceRules.fairStars(2, 6) == 0);
+    }
+
+    static void rivalGames() {
+        check("rival games: stake held to 0..20", InfluenceRules.stake(50) == 20 && InfluenceRules.stake(-3) == 0 && InfluenceRules.stake(7) == 7);
+        check("rival games: both pay the stake or neither", InfluenceRules.stakePaid(10, 10, 30) == 10 && InfluenceRules.stakePaid(10, 9, 30) == 0
+                && InfluenceRules.stakePaid(10, 30, 9) == 0);
+        double w = InfluenceRules.wear(0, 7, 20);
+        check("rival games: blows wear a fighter down", Math.abs(w - 0.35) < 1e-9 && !InfluenceRules.wornOut(w));
+        check("rival games: at 70% worn they yield", InfluenceRules.wornOut(InfluenceRules.wear(w, 7, 20)) && !InfluenceRules.wornOut(0.69));
+        check("rival games: best of the bouts", InfluenceRules.rivalWinner(2, 1) == 1 && InfluenceRules.rivalWinner(1, 2) == -1
+                && InfluenceRules.rivalWinner(1, 1) == 0);
     }
 
     static void teamGames() {
