@@ -43,8 +43,17 @@ public final class BreedingRules {
      * counting up to 0. Adults have age 0 or a positive breeding cooldown.
      */
     public static double growth(int age) {
+        return growth(age, GROWTH_TICKS);
+    }
+
+    /**
+     * {@link #growth(int)} for a creature that hatched with {@code total} ticks to grow (a tribe's first kin grow up in
+     * a minute, not a day), so it still starts at hatchling size and grows evenly to full.
+     */
+    public static double growth(int age, int total) {
         if (age >= 0) return 1.0;
-        return Math.max(0.0, 1.0 + (double) age / GROWTH_TICKS);
+        int t = total > 0 ? total : GROWTH_TICKS;
+        return Math.max(0.0, Math.min(1.0, 1.0 + (double) age / t));
     }
 
     /** Body size multiplier for a given growth: the hatchling size rising evenly to 1. */

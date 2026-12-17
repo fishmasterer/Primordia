@@ -324,6 +324,17 @@ public final class TribeGameTests {
         for (var m : after.members())
             if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.genome().filter(evolved::equals).isPresent()) kinWearsIt = true;
         helper.assertTrue(kinWearsIt, "The new kin hatched in the chief's current body");
+        for (var m : after.members())
+            if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c)
+                helper.assertTrue(c.growth() == 0f && c.getAgeScale() < 0.5f, "A paid kin hatches hatchling-sized: " + c.getAgeScale());
+        // The first free kin grow up in a minute but still hatch small (playtest: they came out adult-sized).
+        CreatureEntity quick = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
+        quick.setGenome(evolved);
+        quick.hatchYoung(TribeRules.FREE_KIN_GROWTH_TICKS);
+        helper.assertTrue(quick.growth() == 0f && quick.getAgeScale() < 0.5f, "A free kin hatches hatchling-sized: " + quick.getAgeScale());
+        quick.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS / 2);
+        helper.assertTrue(Math.abs(quick.growth() - 0.5f) < 0.01f, "Half its minute in, it is half grown: " + quick.growth());
+        quick.discard();
         cleanUp(helper, after);
         helper.succeed();
     }

@@ -739,6 +739,7 @@ public class CreatureEntity extends TamableAnimal {
         work.save(tag, registryAccess());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
+        if (growTicks != dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS) tag.putInt("GrowTicks", growTicks);
         tag.putString("AlphaPart", alphaPart);
         if (heatproof) tag.putBoolean("Heatproof", true);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
@@ -763,6 +764,8 @@ public class CreatureEntity extends TamableAnimal {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(RANK, tag.getInt("Rank"));
+        growTicks = tag.contains("GrowTicks") ? Math.max(1, tag.getInt("GrowTicks")) : dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS;
+        entityData.set(GROWTH, (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks));
         moultDay = tag.contains("MoultDay") ? tag.getLong("MoultDay") : -1;
         fedSinceMoult = tag.getBoolean("FedSinceMoult");
         alphaPart = tag.getString("AlphaPart");
@@ -1882,12 +1885,28 @@ public class CreatureEntity extends TamableAnimal {
     /** Meals in the last few minutes; each one makes the next worth less DNA. One is forgotten per minute. */
     private int recentMeals;
 
+    /** How many ticks this creature had to grow when it hatched: a day for eggs and paid kin, a minute for free kin. */
+    private int growTicks = dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS;
+
+    /** Hatches young with {@code ticks} to grow up: hatchling size now, full size when the time is up. */
+    public void hatchYoung(int ticks) {
+        growTicks = Math.max(1, ticks);
+        setAge(-growTicks);
+    }
+
+    /** Keeps the synced growth (and so the size) in step with the age at once, so a hatchling never shows full size. */
+    @Override
+    public void setAge(int age) {
+        super.setAge(age);
+        if (!level().isClientSide) entityData.set(GROWTH, (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks));
+    }
+
     @Override
     public void aiStep() {
         super.aiStep();
         if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
         if (!level().isClientSide && tickCount % 20 == 0) {
-            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge());
+            float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
             if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
         }
     }
@@ -2123,6 +2142,7 @@ public class CreatureEntity extends TamableAnimal {
     protected void ageBoundaryReached() {
         super.ageBoundaryReached();
         if (!level().isClientSide && genome != null) {
+            if (!isBaby()) growTicks = dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS; // a fresh day for its own young
             entityData.set(GROWTH, isBaby() ? 0f : 1f);
             applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
             if (!isBaby() && getOwner() instanceof ServerPlayer owner) {
