@@ -70,6 +70,7 @@ public final class TribeGoals {
     }
 
     public static void add(CreatureEntity c, GoalSelector goals, GoalSelector targets) {
+        goals.addGoal(ORDER_PRIORITY - 1, new Party.PartyGoal(c)); // a party command comes before following
         goals.addGoal(ORDER_PRIORITY, new RallyGoal(c));
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
@@ -77,6 +78,9 @@ public final class TribeGoals {
         TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
+        // Night prowlers after the Totem's food: every grown member fights them, whatever the order.
+        targets.addGoal(3, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, true, false,
+                e -> NightProwlers.isProwler(e) && !c.isBaby() && tribe(c).isPresent()));
     }
 
     // ---- shared -----------------------------------------------------------------------------------------------
@@ -413,7 +417,9 @@ public final class TribeGoals {
         int meat = meatValue(e.getEntity());
         if (meat == 0) return;
         Optional<Tribe> t = TribeRoles.tribeOf(hunter);
-        if (t.isEmpty() || !TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
+        if (t.isEmpty()) return;
+        if (Party.sharedKill(hunter, t.get(), meat)) return; // a party's kill goes straight to the Totem
+        if (!TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
         boolean omnivore = t.get().copy().diet() == Diet.OMNIVORE;
         carry(hunter, TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore));
     }

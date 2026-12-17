@@ -495,6 +495,28 @@ public final class Rivals {
                 || dev.primordia.neoforge.team.Teams.allied(p.server, t.chief(), p.getUUID())).orElse(false);
     }
 
+    /**
+     * A theft from a rival's store (the chief sneaking at its Totem, or a party raiding a camp barrel): the rival
+     * loses the food and takes it badly, and the food goes to the thief's Totem. Returns the food kept, or -1 if
+     * their store was empty.
+     */
+    static int steal(MinecraftServer server, RivalTribe r) {
+        RivalTribe.Theft t = r.stealFood();
+        if (t.taken() == 0) return -1;
+        RivalSavedData.get(server).put(t.rival());
+        Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
+        Alliances.ripple(server, r, t.meterDelta());
+        return Tribes.storeFood(server, r.tribe(), t.taken());
+    }
+
+    /** The rival whose camp holds {@code pos}, if any: within its camp's square. */
+    static Optional<RivalTribe> campAround(MinecraftServer server, String dim, BlockPos pos) {
+        for (RivalTribe r : RivalSavedData.get(server).all())
+            if (r.camp().dim().equals(dim) && Math.abs(r.camp().x() - pos.getX()) <= CAMP_HALF + 1
+                    && Math.abs(r.camp().z() - pos.getZ()) <= CAMP_HALF + 1 && Math.abs(r.camp().y() - pos.getY()) <= 8) return Optional.of(r);
+        return Optional.empty();
+    }
+
     /** Whether the Totem at {@code pos}, if it is a rival's, may be broken by {@code p}. */
     public static boolean mayBreakTotem(ServerPlayer p, BlockPos pos) {
         ServerLevel level = p.serverLevel();
@@ -584,15 +606,11 @@ public final class Rivals {
             return true;
         }
         if (held.isEmpty() && p.isShiftKeyDown()) {
-            RivalTribe.Theft t = r.stealFood();
-            if (t.taken() == 0) {
+            int kept = steal(p.server, r);
+            if (kept < 0) {
                 p.displayClientMessage(Component.literal("Their store is empty."), true);
                 return true;
             }
-            RivalSavedData.get(p.server).put(t.rival());
-            Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
-            Alliances.ripple(p.server, r, t.meterDelta());
-            int kept = Tribes.storeFood(p.server, r.tribe(), t.taken());
             p.displayClientMessage(Component.literal("You stole " + kept + " food from the " + r.name() + "."), true);
             return true;
         }
