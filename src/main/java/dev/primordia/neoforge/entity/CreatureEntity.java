@@ -470,6 +470,8 @@ public class CreatureEntity extends TamableAnimal {
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
+        // A chestplate tipped with this species' hide: it notices you later (creature loot, step 3).
+        flee *= (float) dev.primordia.neoforge.remains.KeepsakeTips.noticeFactor(p, dev.primordia.neoforge.social.Social.species(this));
         return flee > 0 && distanceTo(p) < flee;
     }
 
@@ -864,7 +866,10 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
-            if (tickCount % 200 == 0) moultTick();
+            if (tickCount % 200 == 0) {
+                moultTick();
+                dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
+            }
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
             if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);

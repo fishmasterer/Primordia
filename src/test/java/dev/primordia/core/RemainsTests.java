@@ -113,6 +113,7 @@ final class RemainsTests {
         check("remains: a look past the ends stays in range", Zone.along(0, 0, 50, 1) == 1 && Zone.along(0, 0, -50, 1) == -1);
 
         keepsakes();
+        uses();
     }
 
     static void keepsakes() {
@@ -165,5 +166,23 @@ final class RemainsTests {
         check("keepsake: a piece of a species you never met journals it", j.hasMet("sp") && j.species().get("sp").pieces().containsKey("primordia:leg_stout"));
         check("keepsake: Know its body is the sixth study rung", dev.primordia.core.progress.StudyLadder.RUNGS == 6
                 && dev.primordia.core.progress.StudyLadder.Rung.KNOW_BODY.ordinal() == 5);
+    }
+
+    static void uses() {
+        check("tip: a fang tips a sword, not a pickaxe", dev.primordia.core.remains.KeepsakeUses.tips(Family.FANG, dev.primordia.core.remains.KeepsakeUses.Gear.SWORD)
+                && !dev.primordia.core.remains.KeepsakeUses.tips(Family.FANG, dev.primordia.core.remains.KeepsakeUses.Gear.PICKAXE));
+        boolean everyFamily = true;
+        for (Family f : Family.values()) {
+            boolean any = false;
+            for (var g : dev.primordia.core.remains.KeepsakeUses.Gear.values()) any |= dev.primordia.core.remains.KeepsakeUses.tips(f, g);
+            everyFamily &= any && !dev.primordia.core.remains.KeepsakeUses.tipEffect(f, false).isEmpty() && !dev.primordia.core.remains.KeepsakeUses.rackBonus(f).isEmpty();
+        }
+        check("tip: every family tips something and says what it does", everyFamily);
+        check("tip: a fin's piece on boots swims, a feather's falls", !dev.primordia.core.remains.KeepsakeUses.tipEffect(Family.FEATHER, true)
+                .equals(dev.primordia.core.remains.KeepsakeUses.tipEffect(Family.FEATHER, false)));
+        check("rack: three fangs are one fang", dev.primordia.core.remains.KeepsakeUses.rackFamilies(List.of(Family.FANG, Family.FANG, Family.FANG)).size() == 1);
+        check("rack: only three Keepsakes count", dev.primordia.core.remains.KeepsakeUses.rackFamilies(List.of(Family.FANG, Family.CLAW, Family.HORN, Family.PLATE)).size() == 3);
+        check("rack: two racks share their families once", dev.primordia.core.remains.KeepsakeUses.tribeFamilies(List.of(
+                java.util.Set.of(Family.FANG, Family.HIDE), java.util.Set.of(Family.HIDE, Family.GLAND))).equals(List.of(Family.FANG, Family.HIDE, Family.GLAND)));
     }
 }
