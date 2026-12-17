@@ -273,6 +273,44 @@ public final class InfluenceRules {
         return Math.max(0, Math.min(BOUTS, wins));
     }
 
+    // Teammates in the ring (rival-multiplayer step 4): any member at the stage can enter, two of them fight two
+    // champions, and the crowd scores what it saw, so a lost bout fought well still counts for something.
+
+    /** Blows landed on the champions in a lost bout that make it a good loss. */
+    public static final int STYLE_HITS = 4;
+
+    /** A lost bout is a good loss when the crowd saw enough of a fight. */
+    public static boolean goodLoss(int hitsLanded) {
+        return hitsLanded >= STYLE_HITS;
+    }
+
+    /** Stars from wins (two points each) and good losses (one each), halved, up to three. */
+    public static int gamesStars(int wins, int goodLosses) {
+        return Math.max(0, Math.min(BOUTS, (2 * Math.max(0, wins) + Math.max(0, goodLosses)) / 2));
+    }
+
+    /** Two against two once two members stand at the stage, otherwise one against one. */
+    public static int sideSize(int entrants) {
+        return entrants >= 2 ? 2 : 1;
+    }
+
+    /** Which entrants (by index) fight bout {@code bout}: the entrants take turns. */
+    public static List<Integer> boutFighters(int entrants, int bout) {
+        List<Integer> out = new ArrayList<>();
+        if (entrants <= 0) return out;
+        int size = sideSize(entrants);
+        for (int i = 0; i < size; i++) out.add(Math.floorMod(bout * size + i, entrants));
+        return out;
+    }
+
+    /** A timed-out bout between sides goes to the side with more health left in total (shares), the champions on a tie. */
+    public static boolean sideWinsOnPoints(double[] ours, double[] theirs) {
+        double a = 0, b = 0;
+        for (double x : ours) a += x;
+        for (double x : theirs) b += x;
+        return a > b;
+    }
+
     // ---- the Fair (after Stardew Valley's fair and Moonlighter's shop: stocked stalls, buyers with wants) ----------
 
     /** Six buyers, one at a time, each waiting this long at the stalls. */

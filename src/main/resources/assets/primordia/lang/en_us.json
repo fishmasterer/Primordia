@@ -1949,5 +1949,12 @@
   "primordia.msg.civ.town_trade.wanted": ", more for a good they wanted",
   "primordia.msg.civ.town_trade.their_wants": "Wants %s.",
   "primordia.msg.ui.open_trade": "[Open trade route]",
-  "primordia.msg.ui.open_trade_hover": "Crates you bring pay your town wealth, and fill their Market. War closes it."
+  "primordia.msg.ui.open_trade_hover": "Crates you bring pay your town wealth, and fill their Market. War closes it.",
+  "primordia.msg.civ.games.in_the_ring": "In the ring: %s, against %s of their champions.",
+  "primordia.msg.civ.games.won": "You win the bout. %s of %s won.",
+  "primordia.msg.civ.games.won_on_points": "You win the bout on points. %s of %s won.",
+  "primordia.msg.civ.games.lost": "You yield the bout. %s of %s won.",
+  "primordia.msg.civ.games.lost_on_points": "You lose the bout on points. %s of %s won.",
+  "primordia.msg.civ.games.good_loss": "You yield the bout, but the crowd loved the fight. %s of %s won.",
+  "primordia.msg.civ.games.you_yield": "You yield. Step back and watch the bout."
 }

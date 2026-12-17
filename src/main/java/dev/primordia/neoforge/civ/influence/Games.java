@@ -33,7 +33,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -80,55 +82,100 @@ public final class Games {
     static boolean tick(MinecraftServer server, ServerLevel level, ServerPlayer host, Festivals.Session s, int ticks) {
         if (s.t < InfluenceRules.LEAD_TICKS) return false;
         if (s.bout >= InfluenceRules.BOUTS) return true;
-        CreatureEntity champ = champion(level, s);
-        if (champ == null) {
-            if (s.champion != null) { // lost (unloaded or removed): the bout is void and the next comes on
-                s.champion = null;
-                s.bout++;
-                s.pause = InfluenceRules.BOUT_PAUSE;
-                return s.bout >= InfluenceRules.BOUTS;
-            }
+        if (s.champs.isEmpty()) {
             if (s.pause > 0) { s.pause -= ticks; return false; }
             spawn(server, level, host, s);
-            return false;
+            return s.bout >= InfluenceRules.BOUTS;
+        }
+        if (standing(level, s, s.champs).isEmpty() && s.champs.stream().noneMatch(s.out::contains)) {
+            // lost (unloaded or removed): the bout is void and the next comes on
+            clearBout(level, s);
+            s.bout++;
+            s.pause = InfluenceRules.BOUT_PAUSE;
+            return s.bout >= InfluenceRules.BOUTS;
         }
         s.boutT += ticks;
-        if (s.boutT >= InfluenceRules.BOUT_TICKS)
-            resolve(level, host, s, InfluenceRules.hostWinsOnPoints(host.getHealth(), host.getMaxHealth(), champ.getHealth(), champ.getMaxHealth()), true);
+        if (s.boutT >= InfluenceRules.BOUT_TICKS) {
+            List<double[]> sides = new ArrayList<>();
+            for (List<UUID> side : List.of(s.fighters, s.champs)) {
+                double[] h = new double[side.size()];
+                for (int i = 0; i < side.size(); i++) {
+                    Entity e = level.getEntity(side.get(i));
+                    if (e == null) e = server.getPlayerList().getPlayer(side.get(i));
+                    h[i] = s.out.contains(side.get(i)) || !(e instanceof LivingEntity l) ? 0 : l.getHealth() / Math.max(1e-9, l.getMaxHealth());
+                }
+                sides.add(h);
+            }
+            resolve(level, s, InfluenceRules.sideWinsOnPoints(sides.get(0), sides.get(1)), true);
+        }
         return s.bout >= InfluenceRules.BOUTS;
     }
 
-    static CreatureEntity champion(ServerLevel level, Festivals.Session s) {
-        if (s.champion == null) return null;
-        Entity e = level.getEntity(s.champion);
-        return e instanceof CreatureEntity c && c.isAlive() ? c : null;
+    /** The bout's creatures still standing. */
+    static List<CreatureEntity> standing(ServerLevel level, Festivals.Session s, List<UUID> ids) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : ids)
+            if (!s.out.contains(id) && level.getEntity(id) instanceof CreatureEntity c && c.isAlive()) out.add(c);
+        return out;
+    }
+
+    /** Members of the host's town at the stage, the host first: who may enter the ring. */
+    static List<ServerPlayer> entrants(MinecraftServer server, ServerPlayer host, Festivals.Session s) {
+        List<ServerPlayer> out = new ArrayList<>();
+        if (host != null) out.add(host);
+        var town = dev.primordia.neoforge.civ.TownSavedData.get(server).get(s.town);
+        if (town.isEmpty()) return out;
+        List<UUID> members = new ArrayList<>(dev.primordia.neoforge.civ.rival.RivalCities.members(server, town.get()));
+        members.sort(null);
+        for (UUID m : members) {
+            ServerPlayer p = server.getPlayerList().getPlayer(m);
+            if (p == null || out.contains(p) || !p.level().dimension().location().toString().equals(s.dim)
+                    || p.blockPosition().distSqr(s.stage) > (double) Festivals.STAGE_RANGE * Festivals.STAGE_RANGE) continue;
+            out.add(p);
+        }
+        return out;
     }
 
     static void spawn(MinecraftServer server, ServerLevel level, ServerPlayer host, Festivals.Session s) {
         RivalCity city = RivalCityData.get(server).get(s.rival).orElse(null);
-        BlockPos at = ring(level, host);
-        CreatureEntity e = city == null ? null : guest(server, level, city, at);
-        if (e == null) { // nobody to fight: the bout is skipped, unwon
-            s.bout++;
-            s.pause = InfluenceRules.BOUT_PAUSE;
-            return;
-        }
+        List<ServerPlayer> entrants = entrants(server, host, s);
+        List<ServerPlayer> fighters = new ArrayList<>();
+        for (int i : InfluenceRules.boutFighters(entrants.size(), s.bout)) fighters.add(entrants.get(i));
         InfluenceRules.Champion kit = InfluenceRules.champion(s.bout);
-        scale(e.getAttribute(Attributes.MAX_HEALTH), HEALTH, kit.health());
-        scale(e.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE, kit.damage());
-        e.setHealth(e.getMaxHealth());
-        e.setCustomName(Component.literal(city.name() + " " + kit.title()).withStyle(ChatFormatting.GOLD));
-        e.goalSelector.addGoal(0, new SparGoal(e, s));
-        if (!level.addFreshEntity(e)) {
+        List<CreatureEntity> made = new ArrayList<>();
+        for (int i = 0; city != null && i < fighters.size(); i++) {
+            BlockPos at = ring(level, fighters.get(i));
+            CreatureEntity e = guest(server, level, city, at);
+            if (e == null) break;
+            scale(e.getAttribute(Attributes.MAX_HEALTH), HEALTH, kit.health());
+            scale(e.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE, kit.damage());
+            e.setHealth(e.getMaxHealth());
+            e.setCustomName(Component.literal(city.name() + " " + kit.title()).withStyle(ChatFormatting.GOLD));
+            e.goalSelector.addGoal(0, new SparGoal(e, s));
+            if (level.addFreshEntity(e)) made.add(e);
+        }
+        if (made.isEmpty()) { // nobody to fight: the bout is skipped, unwon
             s.bout++;
             s.pause = InfluenceRules.BOUT_PAUSE;
             return;
         }
-        s.champion = e.getUUID();
+        s.out.clear();
+        s.champs.clear();
+        s.fighters.clear();
+        for (CreatureEntity e : made) s.champs.add(e.getUUID());
+        for (ServerPlayer f : fighters) {
+            s.fighters.add(f.getUUID());
+            f.setHealth(f.getMaxHealth()); // rested between bouts
+        }
+        s.blows = 0;
         s.boutT = 0;
-        host.setHealth(host.getMaxHealth()); // rested between bouts
-        level.playSound(null, at, PrimordiaSounds.FESTIVAL_BELL.get(), SoundSource.BLOCKS, 1.0f, 0.8f + 0.1f * s.bout);
-        Notify.chat(host, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
+        level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_BELL.get(), SoundSource.BLOCKS, 1.0f, 0.8f + 0.1f * s.bout);
+        List<String> names = new ArrayList<>();
+        for (ServerPlayer f : fighters) names.add(f.getGameProfile().getName());
+        for (ServerPlayer e : entrants)
+            Notify.chat(e, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
+        if (fighters.size() > 1 || entrants.size() > 1)
+            for (ServerPlayer e : entrants) Notify.chat(e, Notify.Tone.NOTE, "civ.games.in_the_ring", String.join(" and ", names), made.size());
     }
 
     /** A creature of the city's species, made for a festival (not yet added to the level). */
@@ -162,33 +209,50 @@ public final class Games {
         return h;
     }
 
-    /** The bout's end: the champion bows out, the host is told, the next bout follows a short pause. */
-    static void resolve(ServerLevel level, ServerPlayer host, Festivals.Session s, boolean hostWon, boolean onPoints) {
-        CreatureEntity champ = champion(level, s);
-        if (champ != null) {
-            level.sendParticles(ParticleTypes.POOF, champ.getX(), champ.getY() + 0.5, champ.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
-            champ.discard();
+    /** The bout's end: the champions bow out, the fighters are told, the next bout follows a short pause. */
+    static void resolve(ServerLevel level, Festivals.Session s, boolean won, boolean onPoints) {
+        MinecraftServer server = level.getServer();
+        boolean good = !won && InfluenceRules.goodLoss(s.blows);
+        List<ServerPlayer> told = new ArrayList<>();
+        for (UUID f : s.fighters) {
+            ServerPlayer p = server.getPlayerList().getPlayer(f);
+            if (p != null) told.add(p);
         }
-        s.champion = null;
-        if (hostWon) s.wins++;
+        clearBout(level, s);
+        if (won) s.wins++;
+        else if (good) s.goodLosses++;
         s.bout++;
         s.pause = InfluenceRules.BOUT_PAUSE;
-        if (hostWon) {
+        if (won) {
             level.sendParticles(ParticleTypes.HEART, s.stage.getX() + 0.5, s.stage.getY() + 1.5, s.stage.getZ() + 0.5, 6, 2, 0.5, 2, 0);
             level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.0f, 1.0f + s.wins / 6f);
         } else {
             level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_BASS.get(), SoundSource.BLOCKS, 1.0f, 0.6f);
         }
-        if (host != null) host.sendSystemMessage(Component.literal((hostWon ? "You win the bout" : "You yield the bout")
-                + (onPoints ? " on points" : "") + ". " + s.wins + " of " + s.bout + " won.")
-                .withStyle(hostWon ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+        for (ServerPlayer p : told)
+            Notify.chat(p, won ? Notify.Tone.NEWS : Notify.Tone.NOTE, won ? (onPoints ? "civ.games.won_on_points" : "civ.games.won")
+                    : good ? "civ.games.good_loss" : (onPoints ? "civ.games.lost_on_points" : "civ.games.lost"), s.wins, s.bout);
+    }
+
+    static void clearBout(ServerLevel level, Festivals.Session s) {
+        for (UUID id : s.champs) {
+            Entity champ = level.getEntity(id);
+            if (champ == null) continue;
+            level.sendParticles(ParticleTypes.POOF, champ.getX(), champ.getY() + 0.5, champ.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
+            champ.discard();
+        }
+        s.champs.clear();
+        s.fighters.clear();
+        s.out.clear();
     }
 
     /** Ends the Games early (the host left, or the festival is over): the champion leaves. */
     static void clear(MinecraftServer server, Festivals.Session s) {
-        discard(server, s.champion);
+        for (UUID id : s.champs) discard(server, id);
         discard(server, s.buyer);
-        s.champion = null;
+        s.champs.clear();
+        s.fighters.clear();
+        s.out.clear();
         s.buyer = null;
     }
 
@@ -201,43 +265,58 @@ public final class Games {
     }
 
     static Festivals.Session sessionOfChampion(Entity e) {
-        for (Festivals.Session s : Festivals.all()) if (e.getUUID().equals(s.champion)) return s;
+        for (Festivals.Session s : Festivals.all()) if (s.champs.contains(e.getUUID())) return s;
         return null;
     }
 
     static Festivals.Session sessionOfGuest(Entity e) {
-        for (Festivals.Session s : Festivals.all()) if (e.getUUID().equals(s.champion) || e.getUUID().equals(s.buyer)) return s;
+        for (Festivals.Session s : Festivals.all()) if (s.champs.contains(e.getUUID()) || e.getUUID().equals(s.buyer)) return s;
         return null;
     }
 
-    /** Nobody is hurt: blows that would carry a fighter past the yield line end the bout instead. */
+    /** Nobody is hurt: blows that would carry a fighter past the yield line take them out of the bout instead. */
     static void hurt(LivingIncomingDamageEvent e) {
         LivingEntity v = e.getEntity();
-        if (v.level().isClientSide || !(v.level() instanceof ServerLevel level)) return;
+        if (v.level().isClientSide || !(v.level() instanceof ServerLevel)) return;
         Entity by = e.getSource().getEntity();
-        if (v.getTags().contains(TAG) && sessionOfGuest(v) != null && !v.getUUID().equals(sessionOfGuest(v).champion)) {
+        if (v.getTags().contains(TAG) && sessionOfGuest(v) != null && sessionOfChampion(v) == null) {
             e.setCanceled(true); // a Fair's buyer is a guest
             return;
         }
-        Festivals.Session s = v.getTags().contains(TAG) ? sessionOfChampion(v) : null;
-        if (s != null) {
-            if (by == null || !by.getUUID().equals(s.host)) { e.setCanceled(true); return; } // only the host spars it
-            if (InfluenceRules.yields(v.getHealth(), e.getAmount(), v.getMaxHealth())) {
-                e.setCanceled(true);
-                resolve(level, (ServerPlayer) by, s, true, false);
-            }
+        if (v.getTags().contains(TAG) && sessionOfChampion(v) != null) {
+            if (championHit(v, by, e.getAmount())) e.setCanceled(true);
             return;
         }
-        if (v instanceof ServerPlayer p && hostHit(p, by, e.getAmount())) e.setCanceled(true);
+        if (v instanceof ServerPlayer p && fighterHit(p, by, e.getAmount())) e.setCanceled(true);
     }
 
-    /** A champion's blow on its host: past the yield line, the host yields the bout and the blow is cancelled (returns true). */
-    public static boolean hostHit(ServerPlayer p, Entity by, float amount) {
+    /**
+     * A blow on a champion. Only a fighter still in the bout can land one; one past the yield line takes the champion
+     * out (and the last one out wins the bout). Returns whether the blow is cancelled. Public for tests.
+     */
+    public static boolean championHit(LivingEntity champ, Entity by, float amount) {
+        Festivals.Session s = sessionOfChampion(champ);
+        if (s == null) return false;
+        if (by == null || !s.fighters.contains(by.getUUID()) || s.out.contains(by.getUUID()) || s.out.contains(champ.getUUID())) return true;
+        s.blows++;
+        if (!InfluenceRules.yields(champ.getHealth(), amount, champ.getMaxHealth())) return false;
+        ServerLevel level = (ServerLevel) champ.level();
+        s.out.add(champ.getUUID());
+        level.sendParticles(ParticleTypes.POOF, champ.getX(), champ.getY() + 0.5, champ.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
+        champ.discard();
+        if (s.champs.stream().allMatch(s.out::contains)) resolve(level, s, true, false);
+        return true;
+    }
+
+    /** A champion's blow on a fighter: past the yield line the fighter yields (and the last one out loses the bout). Public for tests. */
+    public static boolean fighterHit(ServerPlayer p, Entity by, float amount) {
         if (by == null) return false;
         for (Festivals.Session g : Festivals.all())
-            if (g.host.equals(p.getUUID()) && by.getUUID().equals(g.champion)) {
+            if (g.fighters.contains(p.getUUID()) && g.champs.contains(by.getUUID())) {
                 if (!InfluenceRules.yields(p.getHealth(), amount, p.getMaxHealth())) return false;
-                resolve(p.serverLevel(), p, g, false, false);
+                g.out.add(p.getUUID());
+                Notify.bar(p, Notify.Tone.NOTE, "civ.games.you_yield");
+                if (g.fighters.stream().allMatch(g.out::contains)) resolve(p.serverLevel(), g, false, false);
                 return true;
             }
         return false;
@@ -256,7 +335,7 @@ public final class Games {
         if (factor != 1) a.addPermanentModifier(new AttributeModifier(id, factor - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
-    /** The champion closes on the host and strikes, once a second. */
+    /** A champion closes on the nearest fighter still in the bout and strikes, once a second. */
     static final class SparGoal extends Goal {
         private final CreatureEntity c;
         private final Festivals.Session s;
@@ -270,7 +349,7 @@ public final class Games {
 
         @Override
         public boolean canUse() {
-            return c.isAlive() && c.getUUID().equals(s.champion);
+            return c.isAlive() && s.champs.contains(c.getUUID()) && !s.out.contains(c.getUUID());
         }
 
         @Override
@@ -287,8 +366,13 @@ public final class Games {
         public void tick() {
             if (cooldown > 0) cooldown--;
             if (!(c.level() instanceof ServerLevel level)) return;
-            ServerPlayer host = level.getServer().getPlayerList().getPlayer(s.host);
-            if (host == null || host.level() != level) return;
+            ServerPlayer host = null; // the nearest fighter still in the bout
+            for (UUID f : s.fighters) {
+                ServerPlayer p = level.getServer().getPlayerList().getPlayer(f);
+                if (p == null || p.level() != level || s.out.contains(f)) continue;
+                if (host == null || p.distanceTo(c) < host.distanceTo(c)) host = p;
+            }
+            if (host == null) return;
             c.getLookControl().setLookAt(host, 30, 30);
             if (c.getNavigation().isDone() || c.tickCount % 10 == 0) c.getNavigation().moveTo(host, 1.15);
             double reach = c.getBbWidth() / 2 + host.getBbWidth() / 2 + 1.5;

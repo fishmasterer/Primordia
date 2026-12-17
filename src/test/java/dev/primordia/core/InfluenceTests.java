@@ -29,6 +29,7 @@ public final class InfluenceTests {
         grandFestival();
         games();
         fair();
+        teamGames();
         kindred();
         System.out.println("Influence tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -148,6 +149,17 @@ public final class InfluenceTests {
         check("no wants: everyday goods only", InfluenceRules.fairLots(1, List.of(), everyday, 6).stream().noneMatch(l -> l.wanted()));
         check("a want pays more", new InfluenceRules.Lot("x", 1, true).pay() > new InfluenceRules.Lot("x", 1, false).pay());
         check("stars as a Song", InfluenceRules.fairStars(6, 6) == 3 && InfluenceRules.fairStars(3, 6) == 1 && InfluenceRules.fairStars(2, 6) == 0);
+    }
+
+    static void teamGames() {
+        check("a lost bout with 4 blows landed is a good loss", InfluenceRules.goodLoss(4) && !InfluenceRules.goodLoss(3));
+        check("stars: 3 wins 3, 2 wins and a good loss 2, three good losses 1", InfluenceRules.gamesStars(3, 0) == 3
+                && InfluenceRules.gamesStars(2, 1) == 2 && InfluenceRules.gamesStars(0, 3) == 1 && InfluenceRules.gamesStars(0, 1) == 0);
+        check("one against one alone, two against two with company", InfluenceRules.sideSize(1) == 1 && InfluenceRules.sideSize(4) == 2);
+        check("entrants take turns", InfluenceRules.boutFighters(3, 0).equals(List.of(0, 1)) && InfluenceRules.boutFighters(3, 1).equals(List.of(2, 0))
+                && InfluenceRules.boutFighters(1, 2).equals(List.of(0)) && InfluenceRules.boutFighters(0, 0).isEmpty());
+        check("a side wins on total health left", InfluenceRules.sideWinsOnPoints(new double[] {0.5, 0.6}, new double[] {0.9, 0.1})
+                && !InfluenceRules.sideWinsOnPoints(new double[] {0.5}, new double[] {0.5}));
     }
 
     static void grandFestival() {

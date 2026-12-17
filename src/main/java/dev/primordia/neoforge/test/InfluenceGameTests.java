@@ -272,8 +272,8 @@ public final class InfluenceGameTests {
         helper.assertTrue(c.id().equals(s.rival), "The nearest met city sends the champions");
 
         java.util.function.Supplier<dev.primordia.neoforge.entity.CreatureEntity> next = () -> {
-            for (int i = 0; i < 200 && s.champion == null && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
-            return s.champion == null ? null : (dev.primordia.neoforge.entity.CreatureEntity) level.getEntity(s.champion);
+            for (int i = 0; i < 200 && s.champs.isEmpty() && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+            return s.champs.isEmpty() ? null : (dev.primordia.neoforge.entity.CreatureEntity) level.getEntity(s.champs.get(0));
         };
 
         // Bout 1: only the host can hurt it, and it yields before it falls.
@@ -293,7 +293,7 @@ public final class InfluenceGameTests {
         var second = next.get();
         helper.assertTrue(second != null && second.getMaxHealth() > full, "Bout 2: the veteran is tougher");
         // (The blow is put to the rule directly: a mock player's own hurt() is shielded at the test server.)
-        helper.assertTrue(dev.primordia.neoforge.civ.influence.Games.hostHit(p, second, 1000), "A blow past the yield line is cancelled");
+        helper.assertTrue(dev.primordia.neoforge.civ.influence.Games.fighterHit(p, second, 1000), "A blow past the yield line is cancelled");
         helper.assertTrue(p.isAlive() && p.getHealth() > 0 && s.wins == 1 && s.bout == 2 && second.isRemoved(), "The host yields the bout, unharmed (hp " + p.getHealth() + ", bout " + s.bout + ")");
 
         // Bout 3: a minute on, it goes on points.
@@ -369,6 +369,66 @@ public final class InfluenceGameTests {
 
         cleanUp(helper, tribe);
         InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "influence_team_games", timeoutTicks = 200)
+    public static void teammatesAtTheStageFightTwoAgainstTwo(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = TownSavedData.get(server).buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        level.setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
+            level.setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        }
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+        ServerPlayer b = helper.makeMockServerPlayerInLevel();
+        var charm = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.KINSHIP_CHARM.get());
+        charm.interactLivingEntity(p, b, net.minecraft.world.InteractionHand.MAIN_HAND);
+        charm.interactLivingEntity(b, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        b.moveTo(stage.getX() - 1.5, stage.getY(), stage.getZ() + 0.5);
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        try {
+            var s = Festivals.start(p, InfluenceRules.Kind.GAMES, true).orElseThrow();
+            java.util.function.Supplier<java.util.List<dev.primordia.neoforge.entity.CreatureEntity>> next = () -> {
+                for (int i = 0; i < 200 && s.champs.isEmpty() && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+                java.util.List<dev.primordia.neoforge.entity.CreatureEntity> out = new java.util.ArrayList<>();
+                for (var id : s.champs) out.add((dev.primordia.neoforge.entity.CreatureEntity) level.getEntity(id));
+                return out;
+            };
+
+            // Bout 1: both members enter, two champions come; each fighter brings one to yield.
+            var two = next.get();
+            helper.assertTrue(two.size() == 2 && s.fighters.size() == 2 && s.fighters.contains(b.getUUID()), "Two against two");
+            two.get(0).hurt(level.damageSources().playerAttack(b), 1000);
+            helper.assertTrue(two.get(0).isRemoved() && s.bout == 0, "One champion yields to the teammate; the bout goes on");
+            two.get(1).hurt(level.damageSources().playerAttack(p), 1000);
+            helper.assertTrue(s.wins == 1 && s.bout == 1, "The last champion yields: the bout is won");
+
+            // Bout 2: a fight the crowd liked, but lost: a good loss.
+            var pair = next.get();
+            for (int i = 0; i < InfluenceRules.STYLE_HITS; i++) {
+                pair.get(0).invulnerableTime = 0;
+                pair.get(0).hurt(level.damageSources().playerAttack(p), 0.5f);
+            }
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.Games.fighterHit(p, pair.get(0), 1000), "The host yields");
+            helper.assertTrue(s.bout == 1, "Their teammate still fights");
+            helper.assertTrue(dev.primordia.neoforge.civ.influence.Games.fighterHit(b, pair.get(1), 1000), "The teammate yields");
+            helper.assertTrue(s.bout == 2 && s.wins == 1 && s.goodLosses == 1, "A good loss (" + s.blows + " blows, " + s.goodLosses + ")");
+            helper.assertTrue(s.stars() == 1, "A win and a good loss: one star so far");
+        } finally {
+            Festivals.forTestsEnd(server, town.id());
+            dev.primordia.neoforge.team.Teams.leave(b);
+            cleanUp(helper, tribe);
+            InfluenceData.get(server).forget(town.id());
+        }
         helper.succeed();
     }
 }
