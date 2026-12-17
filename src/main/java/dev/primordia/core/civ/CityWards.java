@@ -104,6 +104,44 @@ public final class CityWards {
         }
     }
 
+    // ---- who works where (living-won-cities-design.md, part 2) ------------------------------------------------------
+
+    /** A working citizen's trade and where they stand: offsets from the city's centre, and the floor height. */
+    public record Job(String name, int dx, int y, int dz) {}
+
+    /** The job a ward building gives, at a clear spot inside it; empty for houses, gardens with houses and groves. */
+    public static java.util.Optional<Job> job(CityKit.Look look, CitySize size, CityGrid.Ward w) {
+        Kind kind = kindOf(look, size, w);
+        int[] at = switch (kind) {
+            case WORKSHOP -> new int[] {11, 1, 2};
+            case GARDENS -> new int[] {6, 1, 8};
+            case HOMES_GARDEN -> new int[] {10, 1, 5};
+            case GRANARY -> new int[] {9, 1, 11};
+            case CLOISTER -> new int[] {11, 1, 6};
+            case TEMPLE -> new int[] {5, 2, 9};
+            case CHAPEL, GRAVES -> new int[] {3, 1, 3};
+            case BARRACKS -> new int[] {7, 1, 8};
+            case DRILL -> new int[] {7, 1, 4};
+            case WAREHOUSES -> new int[] {3, 1, 12};
+            case MARKET_YARD -> new int[] {6, 1, 7};
+            case MARKET_HALL -> new int[] {3, 1, 3};
+            case SITE -> new int[] {6, 1, 11};
+            default -> null;
+        };
+        if (at == null) return java.util.Optional.empty();
+        String name = switch (kind) {
+            case WORKSHOP -> "Smith";
+            case GARDENS, HOMES_GARDEN, GRANARY -> "Farmer";
+            case CLOISTER, TEMPLE, CHAPEL, GRAVES -> "Shrine keeper";
+            case BARRACKS, DRILL -> "Soldier";
+            case WAREHOUSES -> "Porter";
+            case MARKET_YARD, MARKET_HALL -> "Stall-holder";
+            default -> "Mason";
+        };
+        Box b = Box.of(null, null, w.x0(), w.z0(), CityGrid.WARD, w.turn());
+        return java.util.Optional.of(new Job(name, b.wx(at[0], at[2]), at[1], b.wz(at[0], at[2])));
+    }
+
     // ---- a turned box of local coordinates -----------------------------------------------------------------------
 
     /**
