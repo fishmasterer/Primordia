@@ -28,6 +28,8 @@ import java.util.List;
  * A rally call. Blowing it tells every online teammate where you are (direction and distance, with the horn heard
  * from your side), makes you glow for a few seconds so they can find you, and brings every befriended creature of
  * your side within {@link #PACK_RANGE} blocks running to you. Your own creatures switch to following you.
+ * <p>Retired in cohesion step 8: the Bone Whistle's Call your team wedge does this now. Horns in old saves still
+ * work, but there is no recipe and no creative-tab entry.
  */
 public class CallHornItem extends Item {
     public static final int COOLDOWN = 20 * 30, GLOW_TICKS = 20 * 8;
@@ -72,7 +74,8 @@ public class CallHornItem extends Item {
             c.getNavigation().moveTo(p, 1.3);
             answered++;
         }
-        p.displayClientMessage(Component.literal(answered == 0 ? "You blow the horn." : "You blow the horn. " + answered + " creatures answer."), true);
+        if (answered == 0) Notify.bar(p, Notify.Tone.NOTE, "goods.call_horn_item.you_call");
+        else Notify.bar(p, Notify.Tone.NOTE, "goods.call_horn_item.you_call_answered", answered);
         return answered;
     }
 

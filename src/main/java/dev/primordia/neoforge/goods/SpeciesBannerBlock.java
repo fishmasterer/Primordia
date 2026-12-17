@@ -51,12 +51,23 @@ public class SpeciesBannerBlock extends BaseEntityBlock {
     }
 
     @Nullable @Override
+    public <T extends BlockEntity> net.minecraft.world.level.block.entity.BlockEntityTicker<T> getTicker(Level level, BlockState state, net.minecraft.world.level.block.entity.BlockEntityType<T> type) {
+        return level.isClientSide ? null : createTickerHelper(type, Goods.SPECIES_BANNER_ENTITY.get(), SpeciesBannerBlockEntity::serverTick);
+    }
+
+    @Nullable @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new SpeciesBannerBlockEntity(pos, state); }
 
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (placer instanceof Player p && level.getBlockEntity(pos) instanceof SpeciesBannerBlockEntity be) be.raise(p);
+        if (placer instanceof Player p && level.getBlockEntity(pos) instanceof SpeciesBannerBlockEntity be) {
+            be.raise(p);
+            if (p instanceof net.minecraft.server.level.ServerPlayer sp && level instanceof net.minecraft.server.level.ServerLevel sl) {
+                int n = be.replacePosts(sl);
+                if (n > 0) dev.primordia.neoforge.util.Notify.bar(sp, dev.primordia.neoforge.util.Notify.Tone.NOTE, "goods.species_banner_block.replaces_posts", n);
+            }
+        }
     }
 
     @Override

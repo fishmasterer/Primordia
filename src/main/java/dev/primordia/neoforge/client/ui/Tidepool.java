@@ -234,6 +234,12 @@ public final class Tidepool {
 
     // ---- icons -------------------------------------------------------------------------------------------------
 
+    /** The palette's button click (cohesion step 10), for buttons and links drawn by hand. */
+    public static void click() {
+        net.minecraft.client.Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                dev.primordia.neoforge.sound.PrimordiaSounds.UI_CLICK.get(), 1f));
+    }
+
     /** A 9x9 icon: stats (health, speed, attack, armour, senses, jump), dna, complexity, parts, level, diet_*, order_*, lock, downed, miss, miss_empty. */
     public static void icon(GuiGraphics g, String name, int x, int y) {
         g.blitSprite(sprite("icon_" + name), x, y, 9, 9);

@@ -1,6 +1,9 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.core.civ.war.WhistleRules;
+import dev.primordia.core.companion.Order;
+import dev.primordia.core.companion.OrderWheel;
+import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.WhistleOrders;
 import io.netty.buffer.ByteBuf;
@@ -10,8 +13,14 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
+import dev.primordia.neoforge.progress.BoneWhistleItem;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.util.Notify;
 
-/** Client → server: an order picked on the Bone Whistle's radial. The server checks the whistle, the town and range. */
+/**
+ * Client → server: a wedge picked on the order wheel ({@link OrderWheel.Entry} index). The server checks the whistle,
+ * that the wedge belongs to the player's stage, and then the pack, tribe or town and range.
+ */
 public record WhistleOrderPayload(int order) implements CustomPacketPayload {
     public static final Type<WhistleOrderPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "whistle_order"));
     public static final StreamCodec<ByteBuf, WhistleOrderPayload> STREAM_CODEC = StreamCodec.composite(
@@ -22,7 +31,29 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
 
     public static void handle(WhistleOrderPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) WhistleOrders.give(p, WhistleRules.Order.byIndex(msg.order()));
+            if (ctx.player() instanceof ServerPlayer p) give(p, OrderWheel.Entry.byIndex(msg.order()));
         });
+    }
+
+    /** Carries out a wedge of the order wheel. */
+    public static void give(ServerPlayer p, OrderWheel.Entry e) {
+        if (!OrderWheel.offered(dev.primordia.neoforge.form.Forms.get(p).stage(), e)) return;
+        if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return;
+        switch (e) {
+            case FOLLOW -> BoneWhistleItem.orderPack(p, Order.FOLLOW);
+            case STAY -> BoneWhistleItem.orderPack(p, Order.STAY);
+            case HUNT -> BoneWhistleItem.orderPack(p, Order.HUNT);
+            case CALL_BACK -> BoneWhistleItem.callBack(p);
+            case CALL_TEAM -> BoneWhistleItem.callTeam(p);
+            case WORK, RALLY, DEFEND -> {
+                if (!TribeRoles.giveOrder(p, TribeOrder.valueOf(e.name())))
+                    Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
+            }
+            case MOVE -> WhistleOrders.give(p, WhistleRules.Order.MOVE);
+            case GUARD_FOLLOW -> WhistleOrders.give(p, WhistleRules.Order.FOLLOW);
+            case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE);
+            case HOLD -> WhistleOrders.give(p, WhistleRules.Order.HOLD);
+            case POSTS -> WhistleOrders.give(p, WhistleRules.Order.POSTS);
+        }
     }
 }

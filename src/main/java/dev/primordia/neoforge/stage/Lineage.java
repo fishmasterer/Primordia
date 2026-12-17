@@ -60,6 +60,9 @@ public final class Lineage {
         }
     }
 
+    /** Ticks between a mark and its recap card: the length of the stage title. */
+    static final int RECAP_DELAY = 100;
+
     static void record(ServerPlayer p, String stage, Mark mark, String detail) {
         record(p, stage, mark, detail, Forms.genome(p));
     }
@@ -73,6 +76,11 @@ public final class Lineage {
         Evolution.set(p, d.withStages(after));
         p.sendSystemMessage(Notify.text("stage.lineage.lineage_mark", mark.displayName).withStyle(ChatFormatting.GOLD)
                 .append(Notify.text("stage.lineage.in_next_stage", mark.effect).withStyle(ChatFormatting.GRAY)));
+        // The recap card (cohesion step 9), once the stage title has had its five seconds.
+        var recap = new dev.primordia.neoforge.network.RecapPayload(mark.name(), detail);
+        Transitions.later(p.server, RECAP_DELAY, () -> {
+            if (!p.hasDisconnected()) dev.primordia.neoforge.network.Net.send(p, recap);
+        });
     }
 
     // ---- reading ---------------------------------------------------------------------------------------------

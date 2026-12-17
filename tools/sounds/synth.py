@@ -303,6 +303,8 @@ def render():
     for i in range(2):
         S[f"voice/proboscis/drone{i + 1}"] = (230 + i, lambda r, i=i: proboscis_call(r, 0.6 + 0.08 * i, 1.1, False))
     S.update(voices.render())
+    import palette  # the interface, reward and stage-change family (cohesion step 10)
+    S.update(palette.render())
     return S
 
 

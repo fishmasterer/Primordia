@@ -135,7 +135,6 @@ public final class Prompts {
     private static Component key(String token) {
         return switch (token) {
             case "stance" -> Keys.stance();
-            case "status" -> Keys.status();
             case "sneak" -> Keys.sneak();
             case "style" -> Keys.style();
             case "orders" -> Keys.orders();

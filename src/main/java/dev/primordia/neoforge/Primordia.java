@@ -386,6 +386,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.stance(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.RecapPayload.TYPE, dev.primordia.neoforge.network.RecapPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RecapCard.show(msg.mark(), msg.detail())));
         r.playToClient(dev.primordia.neoforge.network.NotifyToastPayload.TYPE, dev.primordia.neoforge.network.NotifyToastPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.InstinctPromptPayload.TYPE, dev.primordia.neoforge.network.InstinctPromptPayload.STREAM_CODEC,
@@ -398,6 +400,8 @@ public final class Primordia {
                 dev.primordia.neoforge.network.OpenJournalPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TrackSpeciesPayload.TYPE, dev.primordia.neoforge.network.TrackSpeciesPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TrackSpeciesPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.SyncHomePayload.TYPE, dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receiveHome(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncJournalPayload.TYPE, dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientJournal.receive(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TeamActionPayload.TYPE, dev.primordia.neoforge.network.TeamActionPayload.STREAM_CODEC,
@@ -426,6 +430,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.RerollInstinctPayload.TYPE, dev.primordia.neoforge.network.RerollInstinctPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.RerollInstinctPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PlansPickPayload.TYPE, dev.primordia.neoforge.network.PlansPickPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PlansPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownBlueprintPickPayload.TYPE, dev.primordia.neoforge.network.TownBlueprintPickPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,

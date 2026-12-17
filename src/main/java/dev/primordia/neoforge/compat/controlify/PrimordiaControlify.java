@@ -54,8 +54,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         key(api, category, "style_ability", PlayerFormClient.STYLE_ABILITY, "ability_style");
         key(api, category, "stance", PlayerFormClient.STANCE, "stance_social");
         key(api, category, "glow", PlayerFormClient.GLOW, "display_glow");
-        key(api, category, "status", PlayerFormClient.STATUS, "nest_evolve");
-        key(api, category, "team", PlayerFormClient.TEAM, "team");
+        key(api, category, "orders", PlayerFormClient.ORDERS, "team");
         keyWithIcon(api, category, "journal", PlayerFormClient.JOURNAL, ResourceLocation.withDefaultNamespace("item/writable_book"));
 
         editorZoomIn = api.registerBinding(b -> b.id(Primordia.MODID, "editor_zoom_in").category(category)
