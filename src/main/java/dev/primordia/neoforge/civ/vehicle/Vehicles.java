@@ -267,7 +267,7 @@ public final class Vehicles {
             int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
             p.displayClientMessage(Component.literal("Refitting into \"" + d.get().name() + "\": ready in " + minutes + " minutes.")
                     .withStyle(ChatFormatting.GREEN), false);
-            p.level().playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+            p.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
             return;
         }
         if (action != WorkshopPayloads.Action.BUILD) return;
