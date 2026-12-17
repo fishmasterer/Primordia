@@ -1,1 +1,10 @@
-{ "values": ["primordia:totem", "primordia:rival_totem", "primordia:painted_planks", "primordia:tribe_pennant", "primordia:vehicle_workshop"] }
+{
+  "values": [
+    "primordia:totem",
+    "primordia:rival_totem",
+    "primordia:painted_planks",
+    "primordia:tribe_pennant",
+    "primordia:vehicle_workshop",
+    "primordia:job_board"
+  ]
+}

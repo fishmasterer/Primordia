@@ -44,6 +44,7 @@ public final class CivTests {
         spireRules();
         skyfallRules();
         whistleRules();
+        jobBoardRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -722,6 +723,18 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void jobBoardRules() {
+        check("no board, the Totem's numbers stand", dev.primordia.core.civ.JobBoardRules.targets(0, java.util.List.of(), 3).isEmpty());
+        var t = dev.primordia.core.civ.JobBoardRules.targets(4, java.util.List.of(dev.primordia.core.civ.JobBoardRules.Tool.HOE,
+                dev.primordia.core.civ.JobBoardRules.Tool.HOE, dev.primordia.core.civ.JobBoardRules.Tool.AXE), 2).orElseThrow();
+        check("each hung tool is one job, each guard post one guard, an empty board none",
+                t.get("gatherer") == 2 && t.get("builder") == 1 && t.get("hunter") == 0 && t.get("trader") == 0 && t.get("guard") == 2);
+        check("pickaxe and axe both make builders, emerald a trader",
+                dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.PICKAXE).equals("builder")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.EMERALD).equals("trader")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SWORD).equals("hunter"));
     }
 
     static void whistleRules() {

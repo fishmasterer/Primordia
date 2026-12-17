@@ -102,6 +102,7 @@ public final class TownGameTests {
         signals.remove(t.id());
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1386,6 +1387,43 @@ public final class TownGameTests {
 
         dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
         guards.forEach(net.minecraft.world.entity.Entity::discard);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_jobs", timeoutTicks = 100)
+    public static void jobBoardsSetTheTownsJobs(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var work = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 0));
+        helper.setBlock(new BlockPos(4, 1, 0), dev.primordia.neoforge.civ.JobBoards.JOB_BOARD.get().defaultBlockState());
+
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "No board, the Totem sets jobs");
+        dev.primordia.neoforge.civ.JobBoards.forTestsPlaced(p, at);
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "A board on town land governs");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.TribeRoles.setTarget(p, town.id(), dev.primordia.core.sim.Roles.GATHERER, 5),
+                "The Totem's numbers are set by the boards now");
+
+        var hoe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HOE);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hoe);
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, p.getMainHandItem()), "The hoe hangs");
+        var tribeNow = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 1
+                && work.of(tribeNow).target(dev.primordia.core.sim.Roles.BUILDER) == 0, "One gatherer, from the hoe: " + work.of(tribeNow).targets());
+        helper.assertTrue(p.getMainHandItem().isEmpty(), "The hoe is on the board");
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD)),
+                "One tool to a board");
+
+        dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at);
+        helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.DIAMOND_HOE)), "The same diamond hoe comes back");
+        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 0, "No gatherer now");
+
+        helper.setBlock(new BlockPos(4, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "Breaking the board forgets it");
         cleanUp(helper, tribe);
         helper.succeed();
     }
