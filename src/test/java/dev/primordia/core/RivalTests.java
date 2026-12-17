@@ -155,6 +155,14 @@ public final class RivalTests {
         }
         check("camps land 150 to 400 blocks away", allIn);
         check("a spot at 100 is too close", !RivalRules.inRing(C, 0, 0, 100, 0));
+        boolean edges = true;
+        for (int i = 0; i < 3600; i++) {
+            double a = i * Math.PI / 1800;
+            var near = RivalRules.ringPoint(C, 7, -3, a, C.minDistance());
+            var far = RivalRules.ringPoint(C, 7, -3, a, C.maxDistance());
+            edges &= Math.hypot(near.x() - 7, near.z() + 3) >= C.minDistance() && Math.hypot(far.x() - 7, far.z() + 3) <= C.maxDistance();
+        }
+        check("spots at the ring's edges never round outside it", edges);
         boolean sized = true;
         for (int i = 0; i < 100; i++) { int n = RivalRules.raidSize(10, rng); sized &= n >= 4 && n <= 6; }
         check("raids of 4 to 6", sized);

@@ -258,7 +258,8 @@ public final class Rivals {
         for (int k = 1; k <= 12; k++)
             for (int sign = -1; sign <= 1; sign += 2) {
                 double a = a0 + sign * k * Math.PI / 18;
-                int x = (int) Math.round(cx + Math.cos(a) * d), z = (int) Math.round(cz + Math.sin(a) * d);
+                RivalRules.Spot spot = RivalRules.ringPoint(config, t.get().totem().x(), t.get().totem().z(), a, d);
+                int x = spot.x(), z = spot.z();
                 Site s = site(server, level, r, x, z);
                 if (s == Site.GOOD) return Optional.of(new int[]{x, z});
                 if (s == Site.UNKNOWN && unknown == null) unknown = new int[]{x, z};
