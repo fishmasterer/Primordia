@@ -172,6 +172,22 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** Defend calls a member a long way off straight home to the Totem. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void defendCallsFarMembersHome(GameTestHelper helper) {
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity c = kin.get(0);
+        BlockPos totem = helper.absolutePos(TOTEM);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.callHome(c, totem), "a member close by walks");
+        c.moveTo(totem.getX() + 40.5, totem.getY() + 1, totem.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.callHome(c, totem), "a far one is called");
+        double d = c.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(totem));
+        helper.assertTrue(d < 8, "home at the Totem, " + d + " away");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     /** A hunter with nothing to hunt gathers instead of standing by the Totem. */
     @GameTest(template = "floor", batch = "tribe_nights")
     public static void huntersWithNoPreyGather(GameTestHelper helper) {
