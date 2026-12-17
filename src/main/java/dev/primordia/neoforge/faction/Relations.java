@@ -133,6 +133,9 @@ public final class Relations {
         if (b != Reputation.Band.ALLIED && !species.isEmpty() && dev.primordia.neoforge.nether.NetherParts.netherBorn(p)
                 && dev.primordia.neoforge.nether.NetherParts.nativeSpecies(p.server).contains(species))
             b = Reputation.Band.values()[b.ordinal() + 1];
+        // A Nether rival of this species won by trade or trials: its kind is calm to the tribe across the Nether.
+        if (b.ordinal() < Reputation.Band.FRIENDLY.ordinal() && dev.primordia.neoforge.tribe.NetherCamps.calmedByAlly(p, species))
+            b = Reputation.Band.FRIENDLY;
         return b;
     }
 
