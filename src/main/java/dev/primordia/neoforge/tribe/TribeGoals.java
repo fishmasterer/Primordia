@@ -78,6 +78,9 @@ public final class TribeGoals {
         TribeLife.add(c, goals);
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> !(e instanceof Creeper) && defending(c) && inClaim(c, e)));
+        // Night prowlers after the Totem's food: every grown member fights them, whatever the order.
+        targets.addGoal(3, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, true, false,
+                e -> NightProwlers.isProwler(e) && !c.isBaby() && tribe(c).isPresent()));
     }
 
     // ---- shared -----------------------------------------------------------------------------------------------

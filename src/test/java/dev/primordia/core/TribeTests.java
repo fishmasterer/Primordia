@@ -34,6 +34,7 @@ public final class TribeTests {
         foundingSteps();
         combat();
         party();
+        nights();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -267,6 +268,18 @@ public final class TribeTests {
         check("party line", dev.primordia.core.tribe.PartyRules.announce(3, k).equals("3 members: gather here")
                 && dev.primordia.core.tribe.PartyRules.announce(1, dev.primordia.core.tribe.PartyRules.Kind.ATTACK).equals("1 member: attack"));
         check("gathering lasts longest", dev.primordia.core.tribe.PartyRules.ticks(k) > dev.primordia.core.tribe.PartyRules.ticks(dev.primordia.core.tribe.PartyRules.Kind.STEAL));
+    }
+
+    static void nights() {
+        check("small tribes are left alone", dev.primordia.core.tribe.NightRules.prowlers(2, 0, 0) == 0);
+        check("a lucky night is quiet", dev.primordia.core.tribe.NightRules.prowlers(10, 0, 99) == 0);
+        check("ten members draw three", dev.primordia.core.tribe.NightRules.prowlers(10, 0, 0) == 3);
+        check("each fire keeps one off", dev.primordia.core.tribe.NightRules.prowlers(10, 2, 0) == 1);
+        check("enough fires hold them all", dev.primordia.core.tribe.NightRules.firesHeld(10, 3, 0)
+                && !dev.primordia.core.tribe.NightRules.firesHeld(10, 3, 99));
+        check("never more than the cap", dev.primordia.core.tribe.NightRules.prowlers(40, 0, 0) == dev.primordia.core.tribe.NightRules.MAX_PROWLERS);
+        check("tracker asks for fires until there are enough", dev.primordia.core.tribe.NightRules.fireGoal(6, 0).startsWith("Light 2 campfires")
+                && dev.primordia.core.tribe.NightRules.fireGoal(6, 2) == null && dev.primordia.core.tribe.NightRules.fireGoal(2, 0) == null);
     }
 
     static void combat() {

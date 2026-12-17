@@ -66,6 +66,7 @@ public final class Tribes {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
         WorldClock.every(HATCH_CHECK, Tribes::milestones);
         TribeHud.register();
+        NightProwlers.register();
         TribeView.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {

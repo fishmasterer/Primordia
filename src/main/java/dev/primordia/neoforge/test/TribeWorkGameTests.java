@@ -89,6 +89,30 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** A prowler that reaches the Totem steals food and runs; members fight prowlers; campfires are counted. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void prowlersStealAtTheTotem(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        Tribes.storeFood(server, t.id(), 60);
+        int before = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.CAMPFIRE);
+        helper.assertTrue(dev.primordia.neoforge.tribe.NightProwlers.fires(helper.getLevel(), helper.absolutePos(TOTEM)) == 1, "one lit campfire counted");
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.AIR);
+        CreatureEntity prowler = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 1));
+        prowler.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        dev.primordia.neoforge.tribe.NightProwlers.track(prowler, t);
+        helper.assertTrue(dev.primordia.neoforge.tribe.NightProwlers.isProwler(prowler), "tagged");
+        dev.primordia.neoforge.tribe.NightProwlers.check(server);
+        int after = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.assertTrue(before - after == dev.primordia.core.tribe.NightRules.STEAL_FOOD, "stole " + (before - after) + " of " + before);
+        helper.assertTrue(prowler.isRemoved(), "and ran off");
+        dev.primordia.neoforge.tribe.NightProwlers.reset();
+        cleanUp(helper, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.succeed();
+    }
+
     private static void cleanUp(GameTestHelper helper, Tribe t) {
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }

@@ -126,7 +126,7 @@ public final class FoundingSteps {
         if (led.isEmpty()) return List.of();
         Tribe t = led.get();
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());
-        return FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
+        List<CreatureGoals.Goal> goals = new java.util.ArrayList<>(FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
                 TribeRules.UPKEEP_PER_MEMBER * t.population(), t.starving(),
                 t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers(p.server, t.id())),
                 t.cap(Tribes.maxMembers(p.server, t.id())), t.dens(), t.peak(), board.won(), board.needed(),
@@ -135,7 +135,16 @@ public final class FoundingSteps {
                 dev.primordia.neoforge.tribe.TribeHuts.progress(p.server, t.id())
                         .map(h -> new FoundingGoals.Site(dev.primordia.core.tribe.HutKind.parse(h.hut()).map(dev.primordia.core.tribe.HutKind::title).orElse("hut"),
                                 h.placed(), h.total(), h.waitingFor()))
-                        .orElse(null)));
+                        .orElse(null))));
+        // Nights are dangerous: ask for campfires by the Totem, after any hunger warning.
+        int fires = dev.primordia.neoforge.tribe.NightProwlers.firesAt(p.server, t);
+        String fireGoal = dev.primordia.core.tribe.NightRules.fireGoal(t.population(), fires);
+        if (fireGoal != null) {
+            goals.add(Math.min(1, goals.size()), new CreatureGoals.Goal(fireGoal, fires,
+                    dev.primordia.core.tribe.NightRules.firesWanted(t.population())));
+            if (goals.size() > CreatureGoals.SHOWN) goals = goals.subList(0, CreatureGoals.SHOWN);
+        }
+        return goals;
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {
