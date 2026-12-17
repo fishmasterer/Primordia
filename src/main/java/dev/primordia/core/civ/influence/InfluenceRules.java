@@ -145,7 +145,8 @@ public final class InfluenceRules {
     public enum Kind {
         FEAST("Feast", "Food variety is worth double. No performance."),
         SONG("Song", "The crowd asks for displays and you answer them."),
-        GAMES("Games", "Spar three of their champions in the ring. Nobody is hurt: the loser yields.");
+        GAMES("Games", "Spar three of their champions in the ring. Nobody is hurt: the loser yields."),
+        FAIR("Fair", "Stock the stalls by the stage. Buyers come one by one for goods, and pay in emeralds.");
 
         public final String displayName, description;
 
@@ -270,6 +271,47 @@ public final class InfluenceRules {
     /** The Games' stars are the bouts won. */
     public static int gamesStars(int wins) {
         return Math.max(0, Math.min(BOUTS, wins));
+    }
+
+    // ---- the Fair (after Stardew Valley's fair and Moonlighter's shop: stocked stalls, buyers with wants) ----------
+
+    /** Six buyers, one at a time, each waiting this long at the stalls. */
+    public static final int FAIR_BUYERS = 6, BUYER_TICKS = 400;
+    /** The share of buyers after the guests' market wants; the rest want everyday goods. */
+    public static final double WANTED_BUYER = 0.6;
+    /** Emeralds a sale pays into the stall, and the extra for a good the city's board wants. */
+    public static final int FAIR_PAY = 2, FAIR_WANT_PAY = 1;
+
+    /** A buyer's order: an item id, how many, and whether the city's board wants it. */
+    public record Lot(String item, int count, boolean wanted) {
+        public int pay() {
+            return FAIR_PAY + (wanted ? FAIR_WANT_PAY : 0);
+        }
+    }
+
+    /**
+     * The night's buyers, half a market lot each: mostly the guests' board wants, the rest everyday goods
+     * ({@code everyday} item → count). Deterministic per seed.
+     */
+    public static List<Lot> fairLots(long seed, List<String> wants, java.util.Map<String, Integer> everyday, int n) {
+        Random r = new Random(seed ^ 0x6A1F_C0DEL);
+        List<String> plain = new ArrayList<>(new java.util.TreeSet<>(everyday.keySet()));
+        List<Lot> out = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            if (!wants.isEmpty() && (plain.isEmpty() || r.nextDouble() < WANTED_BUYER)) {
+                String w = wants.get(r.nextInt(wants.size()));
+                out.add(new Lot(w, dev.primordia.core.civ.rival.MarketRules.lotSize(w) / 2, true));
+            } else if (!plain.isEmpty()) {
+                String it = plain.get(r.nextInt(plain.size()));
+                out.add(new Lot(it, everyday.get(it), false));
+            }
+        }
+        return out;
+    }
+
+    /** A Fair's stars from the buyers served: half one star, 70% two, 85% three (as a Song). */
+    public static int fairStars(int sold, int buyers) {
+        return songStars(sold, buyers);
     }
 
     // ---- the Grand Festival (3.5) ------------------------------------------------------------------------------
