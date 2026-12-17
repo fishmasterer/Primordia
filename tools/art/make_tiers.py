@@ -30,6 +30,8 @@ DATA = os.path.join(HERE, "..", "..", "src", "main", "resources", "data", "primo
 
 HORN_DARK, HORN_ROOT = (0x6B, 0x5E, 0x4C), (0x8F, 0x80, 0x66)
 SIDES = ("east", "north", "west", "south")
+# Drawn by hand at every tier (tools/art/redesign/nether.py): left alone here.
+HAND_TIERS = {"cinder_hide", "hollow_bones", "slag_plates", "magma_treads", "fungal_maw", "warp_gland", "soul_howl", "thermal_sails"}
 FLAT_BONES = {"socket", "tail_end", "fin", "fin_tip", "sail", "flare", "wing_arm", "wing_hand", "jaw", "spout", "sac"}
 
 
@@ -304,7 +306,7 @@ def main():
         text = open(os.path.join(DATA, f)).read()
         m = re.search(r'"tiers"\s*:\s*(\d)', text)
         part = f[:-5]
-        if not m or not os.path.isdir(os.path.join(ART, part)):
+        if not m or part in HAND_TIERS or not os.path.isdir(os.path.join(ART, part)):
             continue
         slot = re.search(r'"slot"\s*:\s*"([^"]+)"', text).group(1)
         geo = json.load(open(os.path.join(ART, part, "geo.json")))

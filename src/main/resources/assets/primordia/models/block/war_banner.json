@@ -1,14 +1,10 @@
 {
   "parent": "minecraft:block/block",
-  "textures": { "post": "minecraft:block/stripped_dark_oak_log", "cloth": "minecraft:block/red_wool", "trim": "minecraft:block/black_wool", "particle": "minecraft:block/red_wool" },
+  "render_type": "minecraft:cutout",
+  "textures": {"b": "primordia:block/war_banner", "particle": "primordia:block/war_banner"},
   "elements": [
-    { "from": [7.5, 0, 7.5], "to": [8.5, 16, 8.5],
-      "faces": { "north": {"texture": "#post"}, "south": {"texture": "#post"}, "east": {"texture": "#post"}, "west": {"texture": "#post"}, "up": {"texture": "#post"}, "down": {"texture": "#post"} } },
-    { "from": [2, 15, 7.5], "to": [14, 16, 8.5],
-      "faces": { "north": {"texture": "#post"}, "south": {"texture": "#post"}, "east": {"texture": "#post"}, "west": {"texture": "#post"}, "up": {"texture": "#post"}, "down": {"texture": "#post"} } },
-    { "from": [3, 4, 8.5], "to": [13, 15, 9],
-      "faces": { "north": {"texture": "#cloth"}, "south": {"texture": "#cloth"}, "east": {"texture": "#cloth"}, "west": {"texture": "#cloth"}, "up": {"texture": "#cloth"}, "down": {"texture": "#cloth"} } },
-    { "from": [3, 3, 8.5], "to": [13, 4, 9],
-      "faces": { "north": {"texture": "#trim"}, "south": {"texture": "#trim"}, "east": {"texture": "#trim"}, "west": {"texture": "#trim"}, "up": {"texture": "#trim"}, "down": {"texture": "#trim"} } }
+    {"from": [3, 0, 7], "to": [5, 16, 9], "faces": {"south": {"uv": [3, 0, 5, 16], "texture": "#b"}, "north": {"uv": [5, 0, 3, 16], "texture": "#b"}, "east": {"uv": [3, 0, 5, 16], "texture": "#b"}, "west": {"uv": [3, 0, 5, 16], "texture": "#b"}, "up": {"uv": [3, 0, 5, 1], "texture": "#b"}, "down": {"uv": [3, 15, 5, 16], "texture": "#b"}}},
+    {"from": [5, 13, 7], "to": [14, 15, 9], "faces": {"south": {"uv": [5, 1, 14, 3], "texture": "#b"}, "north": {"uv": [14, 1, 5, 3], "texture": "#b"}, "east": {"uv": [13, 1, 14, 3], "texture": "#b"}, "west": {"uv": [5, 1, 6, 3], "texture": "#b"}, "up": {"uv": [5, 1, 14, 2], "texture": "#b"}, "down": {"uv": [5, 2, 14, 3], "texture": "#b"}}},
+    {"from": [5, 0, 9], "to": [13, 13, 9.5], "faces": {"south": {"uv": [5, 3, 13, 16], "texture": "#b"}, "north": {"uv": [13, 3, 5, 16], "texture": "#b"}, "east": {"uv": [12, 3, 13, 16], "texture": "#b"}, "west": {"uv": [5, 3, 6, 16], "texture": "#b"}, "up": {"uv": [5, 3, 13, 4], "texture": "#b"}, "down": {"uv": [5, 15, 13, 16], "texture": "#b"}}}
   ]
 }

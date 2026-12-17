@@ -1641,6 +1641,26 @@ public final class CoreTests {
         check("the Nether lair's ribs arch highest in the middle and fit its headroom (" + mid + ", " + end + ")",
                 mid > end && mid < dev.primordia.core.wild.NetherRules.LAIR_HEADROOM && dev.primordia.core.wild.NetherRules.ribHeight(0, r, r) == -1
                         && dev.primordia.core.wild.NetherRules.ribHeight(0, r - 1, r) == 0);
+        {
+            var N = new Object() {
+                boolean grows = true;
+            };
+            for (int t = 1; t < 3; t++) {
+                N.grows &= dev.primordia.core.wild.NetherRules.heatReserveSeconds(t + 1) > dev.primordia.core.wild.NetherRules.heatReserveSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.blinkRange(t + 1) > dev.primordia.core.wild.NetherRules.blinkRange(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.lavaSpeed(t + 1) > dev.primordia.core.wild.NetherRules.lavaSpeed(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.hollowFall(t + 1) < dev.primordia.core.wild.NetherRules.hollowFall(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.slagKnockback(t + 1) > dev.primordia.core.wild.NetherRules.slagKnockback(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.muskSeconds(t + 1) > dev.primordia.core.wild.NetherRules.muskSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.thermalReach(t + 1) > dev.primordia.core.wild.NetherRules.thermalReach(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.howlSlowTicks(t + 1) > dev.primordia.core.wild.NetherRules.howlSlowTicks(t);
+            }
+            check("every Nether part's effect grows with its tier", N.grows);
+            check("Blink reaches 10 blocks at tier III but still stops short of a wall",
+                    dev.primordia.core.wild.NetherRules.blinkDistance(20, 3) == 10 && dev.primordia.core.wild.NetherRules.blinkDistance(4, 3) == 3.5);
+            check("a campfire on hay doubles Thermal Sails' reach from tier II",
+                    dev.primordia.core.wild.NetherRules.thermalReach(1, true) == 8 && dev.primordia.core.wild.NetherRules.thermalReach(2, true) == 24);
+        }
         check("Nether plants are a small meal, a full one that pays DNA with a Fungal Maw",
                 dev.primordia.core.wild.NetherRules.extraNutrition(false) == 0 && !dev.primordia.core.wild.NetherRules.paysDna(false)
                         && dev.primordia.core.wild.NetherRules.PLANT_NUTRITION + dev.primordia.core.wild.NetherRules.extraNutrition(true) == dev.primordia.core.wild.NetherRules.MAW_NUTRITION

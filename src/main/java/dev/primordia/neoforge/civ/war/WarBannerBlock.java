@@ -29,7 +29,7 @@ import java.util.List;
  */
 public class WarBannerBlock extends Block {
     public static final MapCodec<WarBannerBlock> CODEC = simpleCodec(WarBannerBlock::new);
-    static final VoxelShape SHAPE = Block.box(6, 0, 6, 10, 16, 10);
+    static final VoxelShape SHAPE = Block.box(3, 0, 6, 14, 16, 10); // pole on the left, cloth hanging to the right
 
     public WarBannerBlock(Properties props) {
         super(props);
