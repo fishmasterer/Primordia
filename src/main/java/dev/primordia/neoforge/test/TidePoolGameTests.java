@@ -317,6 +317,9 @@ public final class TidePoolGameTests {
         ServerPlayer p = spawnling(helper);
         var puffer = helper.spawn(net.minecraft.world.entity.EntityType.PUFFERFISH, new BlockPos(4, 1, 4));
         helper.runAfterDelay(80, () -> {
+            // The puffer may have stung on its own during the wait: clear the hurt cooldown, or vanilla only deals
+            // the difference over that last hit (3 instead of 4 on CI).
+            p.invulnerableTime = 0;
             float before = p.getHealth();
             p.hurt(p.damageSources().mobAttack(puffer), 2);
             float expected = Math.min(4, p.getMaxHealth() * 0.4f);
