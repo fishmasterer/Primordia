@@ -70,6 +70,47 @@ public final class DriftFood {
         if (p.tickCount % POPULATE_TICKS == 0) MicroSwimmer.populate(p);
         if (p.tickCount % 20 == 0) TidePool.giantsSnap(p);
         if (p.tickCount % 20 == 10) SeaDefence.poison(p);
+        if (p.tickCount % SwimParts.FILTER_TICKS == 0) filter(p);
+    }
+
+    // ---- filter feeding --------------------------------------------------------------------------------------
+
+    /** Where each Spawnling was at the last filter check, and the growth it has filtered toward its next logged plant. */
+    private static final java.util.Map<java.util.UUID, Vec3> filterAt = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Integer> filtered = new java.util.HashMap<>();
+    private static final java.util.Set<java.util.UUID> toldFilter = new java.util.HashSet<>();
+
+    /**
+     * A filter mouth held still in open deep water strains plankton ({@link SwimParts#filters}): a little growth
+     * each check, and a plant in the food log for every plant morsel's worth, so it still points to a plant diet.
+     */
+    public static void filter(ServerPlayer p) {
+        Vec3 last = filterAt.put(p.getUUID(), p.position());
+        if (last == null || Forms.isDowned(p)) return;
+        double speed = last.distanceTo(p.position()) / SwimParts.FILTER_TICKS;
+        SpawnlingData d = TidePool.data(p);
+        var body = Forms.genome(p);
+        if (body.isEmpty() || !TidePool.inWater(p) || !SwimParts.filters(body.get(), TidePool.deepWater(p), SeaDefence.inCover(p), speed,
+                TidePoolRules.fullSize(d.growth()))) return;
+        int f = filtered.merge(p.getUUID(), SwimParts.FILTER_GROWTH, Integer::sum);
+        FoodLog food = d.food();
+        if (f >= SwimParts.FILTER_PER_PLANT) {
+            filtered.remove(p.getUUID());
+            food = food.eat(false);
+            p.getFoodData().eat(PLANT_HUNGER, 0.3f);
+        }
+        grow(p, d, SwimParts.FILTER_GROWTH, food);
+        p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
+                p.getX(), p.getY() + p.getBbHeight() * 0.6, p.getZ(), 3, 0.1, 0.05, 0.1, 0.01);
+        if (toldFilter.add(p.getUUID()))
+            p.displayClientMessage(Component.literal("Holding still, your filter mouth strains plankton from the water.").withStyle(ChatFormatting.AQUA), true);
+    }
+
+    /** Forgets a player's filter state when they leave (called on logout). */
+    public static void forget(java.util.UUID id) {
+        filterAt.remove(id);
+        filtered.remove(id);
+        toldFilter.remove(id);
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------
@@ -195,17 +236,21 @@ public final class DriftFood {
         }
         SpawnlingData d = TidePool.data(p);
         int before = d.growth();
-        int after = before + (meat ? TidePoolRules.MEAT_GROWTH : TidePoolRules.PLANT_GROWTH);
-        FoodLog food = d.food().eat(meat);
-        TidePool.set(p, d.withGrowth(after).withFood(food));
         p.getFoodData().eat(meat ? MEAT_HUNGER : PLANT_HUNGER, 0.3f);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EAT.get(), SoundSource.PLAYERS, 0.25f, 1.9f);
         // Food pays no DNA (TidePoolRules.PLANT_DNA and MEAT_DNA are 0): growth steps, kills and crawling ashore do.
         if (!TidePoolRules.fullSize(before) && (meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA) > 0)
             Progression.giveDna(p, meat ? TidePoolRules.MEAT_DNA : TidePoolRules.PLANT_DNA, TidePool.DNA_DRIFT);
+        grow(p, d, meat ? TidePoolRules.MEAT_GROWTH : TidePoolRules.PLANT_GROWTH, d.food().eat(meat));
+        return true;
+    }
+
+    /** Adds growth and the new food log, and pays out any growth steps reached. */
+    private static void grow(ServerPlayer p, SpawnlingData d, int gain, FoodLog food) {
+        int before = d.growth(), after = before + gain;
+        TidePool.set(p, d.withGrowth(after).withFood(food));
         for (int step : TidePoolRules.stepsReached(before, after)) grew(p, step);
         TidePool.syncProgress(p);
-        return true;
     }
 
     /** A growth step reached: bigger, DNA, new swim parts, and at full size the call to go ashore. */
