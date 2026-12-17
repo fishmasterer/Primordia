@@ -209,6 +209,27 @@ final class CityGuards {
         }
     }
 
+    /**
+     * Relief from an ally (win-routes 4.5): {@code count} of the ally's folk, in its body and name, come to the gate
+     * facing it and charge the square. They fight as the besieged city's guards, and must get in the way you did.
+     */
+    static int relief(ServerLevel level, RivalCity c, RivalCity ally, Sieges.Geo g, Sieges.Night n, SiegeRules.Gate gate, int count) {
+        var body = dev.primordia.neoforge.species.SpeciesRegistry.get(level.getServer()).find(ally.species()).map(sp -> sp.body());
+        int came = 0;
+        for (int i = 0; i < count; i++) {
+            Vec3 out = g.face(gate, 6 + i % 3);
+            BlockPos at = ground(level, new Vec3(out.x + (gate.dx == 0 ? i / 3 - 1 : 0), out.y, out.z + (gate.dz == 0 ? i / 3 - 1 : 0)));
+            CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, at);
+            if (e == null) continue;
+            body.ifPresent(e::setGenome);
+            e.setCustomName(Component.literal(ally.name() + " relief").withStyle(ChatFormatting.RED));
+            Duty d = duties.get(e.getUUID());
+            if (d != null) d.charge = true;
+            came++;
+        }
+        return came;
+    }
+
     /** Full meter: the chief stands by the bell with two honour guards (Wardens). */
     static void captain(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         CreatureEntity chief = null;

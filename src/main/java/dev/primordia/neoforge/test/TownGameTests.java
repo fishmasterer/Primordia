@@ -944,6 +944,43 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A besieged city's allies send relief, unless a treaty or holding them keeps them out. */
+    @GameTest(template = "floor", batch = "town_relief", timeoutTicks = 200)
+    public static void alliesSendReliefUnlessATreatyKeepsThemOut(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID aId = ring.get(0), bId = ring.get(1);
+        BlockPos h = helper.absolutePos(new BlockPos(1, 1, 1));
+        data.put(withTrait(data.get(aId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 3000, h.getY(), h.getZ()));
+        data.put(withTrait(data.get(bId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MERCHANT).at(h.getX() + 3150, h.getY(), h.getZ()));
+        var a = data.get(aId).orElseThrow();
+        boolean kin = a.species().equals(data.get(bId).orElseThrow().species());
+        var acts = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server);
+        try {
+            if (!kin) helper.assertTrue(dev.primordia.neoforge.civ.war.Relief.senders(server, a, town.id()).isEmpty(), "Strangers send nothing");
+            acts.forTestsPartner(bId, aId);
+            var senders = dev.primordia.neoforge.civ.war.Relief.senders(server, a, town.id());
+            helper.assertTrue(senders.size() == 1 && senders.get(0).city().id().equals(bId) && senders.get(0).count() >= 1,
+                    "Its trade partner sends relief: " + senders);
+            long online = TownSavedData.get(server).onlineDays(town.id());
+            data.put(data.standing(bId, town.id(), online).withTreaty(true));
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Relief.senders(server, a, town.id()).isEmpty(), "A treaty with the partner keeps it out");
+            data.put(data.standing(bId, town.id(), online).withTreaty(false));
+            dev.primordia.neoforge.civ.rival.RivalCities.join(server, bId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.Relief.senders(server, a, town.id()).isEmpty(), "So does holding it");
+        } finally {
+            acts.forget(aId);
+            acts.forget(bId);
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** Streets follow the ground a block at a time with a slab on each step, bridge water and clear trees. */
     @GameTest(template = "floor", batch = "town_streets", timeoutTicks = 200)
     public static void streetsStepBridgeAndClearTrees(GameTestHelper helper) {

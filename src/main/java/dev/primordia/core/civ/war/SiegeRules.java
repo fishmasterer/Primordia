@@ -204,4 +204,38 @@ public final class SiegeRules {
     public static int warParty(boolean martialTown) {
         return martialTown ? GuardRules.WAR_PARTY_MARTIAL : GuardRules.WAR_PARTY;
     }
+
+    // ---- relief (win-routes 4.5; after Total War and Mount & Blade reinforcements) ----------------------------------------
+
+    /** Relief reaches the besieged city's gate this long after its alarm. */
+    public static final int RELIEF_DELAY = 4 * MINUTE;
+    /** Allies within this many blocks of the besieged city send relief; never more than {@link #RELIEF_CAP} in all. */
+    public static final int RELIEF_RANGE = 256, RELIEF_CAP = 6;
+
+    /** Half an ally's guards come, at least one. */
+    public static int relief(int allyGuards) {
+        return allyGuards <= 0 ? 0 : Math.max(1, allyGuards / 2);
+    }
+
+    /**
+     * Whether a neighbour counts as the besieged city's ally: its trade partner either way, the city that absorbed it
+     * or one it absorbed, or a city of the same species.
+     */
+    public static boolean allied(boolean tradePartners, boolean absorbedEitherWay, boolean sameSpecies) {
+        return tradePartners || absorbedEitherWay || sameSpecies;
+    }
+
+    /**
+     * Whether an ally sends relief tonight: free (no town holds it), not under siege itself, not at peace with the
+     * besiegers (a treaty, or the besiegers hold it), and with guards to spare.
+     */
+    public static boolean sends(boolean heldByATown, boolean besiegedItself, boolean treatyWithBesiegers, int guardsUp, double distance) {
+        return !heldByATown && !besiegedItself && !treatyWithBesiegers && guardsUp > 0 && distance <= RELIEF_RANGE;
+    }
+
+    /** The gate an ally's relief comes to: the one facing it. */
+    public static Gate gateToward(int dx, int dz) {
+        if (Math.abs(dx) >= Math.abs(dz)) return dx >= 0 ? Gate.EAST : Gate.WEST;
+        return dz >= 0 ? Gate.SOUTH : Gate.NORTH;
+    }
 }
