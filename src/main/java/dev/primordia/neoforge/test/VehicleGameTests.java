@@ -308,6 +308,39 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "vehicle_crew", timeoutTicks = 120)
+    public static void guardsCrewAVehicleAndFollowTheWhistle(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(5.5, 1, 6.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT), null, 180);
+        v.setYRot(180); // facing away from the player
+        var guard = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        guard.tame(p);
+        guard.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        dev.primordia.neoforge.work.Work.setJob(guard, dev.primordia.core.work.Job.GUARD);
+        var idle = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 1));
+        idle.tame(p);
+        idle.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+
+        Vehicles.whistleCrew(p, v);
+        helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW, "First whistle: follow");
+        helper.assertTrue(guard.getVehicle() == v && idle.getVehicle() == null, "Only the guard boards");
+        helper.runAfterDelay(60, () -> {
+            // It turned round from facing away and drove up to you, stopping at the follow gap.
+            double gap = Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ());
+            helper.assertTrue(gap <= dev.primordia.core.civ.vehicle.CrewOrders.FOLLOW_GAP + 0.5, "The crew drove it up to you: " + gap + " blocks away");
+            helper.assertTrue(Math.abs(dev.primordia.core.civ.vehicle.CrewOrders.wrap(v.getYRot() - 180)) > 45, "It turned round");
+            Vehicles.whistleCrew(p, v);
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK && guard.getVehicle() == v, "Second whistle: park and work it");
+            Vehicles.whistleCrew(p, v);
+            helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && guard.getVehicle() == null, "Third whistle: climb down");
+            v.discard();
+            helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "vehicle_stone", timeoutTicks = 80)
     public static void aCatapultStoneFliesAndLands(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
