@@ -21,6 +21,7 @@ public final class CivTests {
 
     public static void main(String[] args) {
         townChestGoods();
+        townRoles();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -54,6 +55,36 @@ public final class CivTests {
         livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void townRoles() {
+        java.util.UUID lead = new java.util.UUID(0, 1), stew = new java.util.UUID(0, 2), cit = new java.util.UUID(0, 3);
+        java.util.Set<java.util.UUID> stewards = java.util.Set.of(stew);
+        check("roles: the founder leads", dev.primordia.core.civ.TownRoles.rank(lead, lead, stewards) == dev.primordia.core.civ.TownRoles.Rank.LEADER);
+        check("roles: a named steward", dev.primordia.core.civ.TownRoles.rank(stew, lead, stewards) == dev.primordia.core.civ.TownRoles.Rank.STEWARD);
+        check("roles: everyone else a citizen", dev.primordia.core.civ.TownRoles.rank(cit, lead, stewards) == dev.primordia.core.civ.TownRoles.Rank.CITIZEN);
+        var Ct = dev.primordia.core.civ.TownRoles.Rank.CITIZEN;
+        var St = dev.primordia.core.civ.TownRoles.Rank.STEWARD;
+        var Ld = dev.primordia.core.civ.TownRoles.Rank.LEADER;
+        check("roles: a pair has no ranks in practice", dev.primordia.core.civ.TownRoles.acting(Ct, 2) == St && dev.primordia.core.civ.TownRoles.acting(Ct, 3) == Ct);
+        boolean ok = true;
+        for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
+            ok &= dev.primordia.core.civ.TownRoles.may(Ld, a);
+            ok &= !dev.primordia.core.civ.TownRoles.may(Ct, a);
+            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a != dev.primordia.core.civ.TownRoles.Act.LEAD);
+        }
+        check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        check("roles: one steward per 3 members, at least one", dev.primordia.core.civ.TownRoles.stewardCap(2) == 1
+                && dev.primordia.core.civ.TownRoles.stewardCap(6) == 2 && dev.primordia.core.civ.TownRoles.stewardCap(10) == 3);
+        check("roles: appoint within the cap", dev.primordia.core.civ.TownRoles.appointRefusal(true, false, false, 0, 4).isEmpty()
+                && dev.primordia.core.civ.TownRoles.appointRefusal(true, false, false, 1, 4).isPresent()
+                && dev.primordia.core.civ.TownRoles.appointRefusal(false, false, false, 0, 4).isPresent()
+                && dev.primordia.core.civ.TownRoles.appointRefusal(true, true, false, 0, 4).isPresent());
+        long day = 24L * 60 * 60 * 1000;
+        check("roles: a leader away 14 days may be succeeded", dev.primordia.core.civ.TownRoles.leaderAbsent(0 + day, 15 * day)
+                && !dev.primordia.core.civ.TownRoles.leaderAbsent(day, 14 * day) && !dev.primordia.core.civ.TownRoles.leaderAbsent(0, 99 * day));
+        check("roles: the longest-serving steward succeeds", dev.primordia.core.civ.TownRoles.successor(java.util.Map.of(stew, 50L, cit, 10L)).orElseThrow().equals(cit)
+                && dev.primordia.core.civ.TownRoles.successor(java.util.Map.of()).isEmpty());
     }
 
     static void townChestGoods() {

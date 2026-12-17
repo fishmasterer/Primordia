@@ -72,6 +72,7 @@ public final class Towns {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Towns::onStageCompleted);
+        Roles.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && (readyToFound(p) || ledBy(p).isPresent())) unlockRecipe(p);
         });
@@ -385,8 +386,8 @@ public final class Towns {
                 openScreen(p, hall);
             }
             case TownHallActionPayload.BLUEPRINT -> {
-                // One Town Blueprint for the leader; another only if they have none.
-                if (hall.town().isEmpty() || ledBy(p).filter(t -> t.id().equals(hall.town().get())).isEmpty()) return;
+                // One Town Blueprint for the leader or a steward; another only if they have none.
+                if (hall.town().isEmpty() || Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isEmpty()) return;
                 if (p.getInventory().countItem(TownBuildings.TOWN_BLUEPRINT.get()) > 0) {
                     Notify.bar(p, Notify.Tone.NOTE, "civ.towns.already_carry_town_blueprint");
                     return;
@@ -396,8 +397,9 @@ public final class Towns {
                 if (!p.getInventory().add(bp)) p.drop(bp, false);
             }
             case TownHallActionPayload.RING -> {
-                if (hall.town().isPresent() && ledBy(p).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
+                if (hall.town().isPresent() && Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
             }
+            case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             default -> {}
         }
     }
@@ -481,7 +483,7 @@ public final class Towns {
      * the ledger, both are spent and the town goes up a level. Otherwise one line says what is missing.
      */
     public static boolean ring(ServerPlayer p, TownHallBlockEntity hall) {
-        Optional<Town> led = ledBy(p);
+        Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty() || hall.town().filter(led.get().id()::equals).isEmpty() || !(hall.getLevel() instanceof ServerLevel level)) return false;
         Town town = led.get();
         var have = have(p, town);
