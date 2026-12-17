@@ -265,7 +265,7 @@
  "primordia.ui.editor.water.fin_jet": "In water: swim 12% faster per jet fin (24% at most). Found on Glimmerfry.",
  "primordia.ui.editor.water.mouth_fangs": "In water: eats meat bits only. Found on Needlemaws.",
  "primordia.ui.editor.water.detail_quills": "In water: poison hunters that chase you close, and a Gulper that bites you chokes. Found on Stingbells.",
- "primordia.ui.editor.water.spikes_back": "In water: prick whatever bites you, so it leaves you alone for a while, and a Gulper that bites you chokes. Found on Shellmites.",
+ "primordia.ui.editor.water.spikes_back": "In water: prick whatever bites you from the side they sit on (tail spikes guard your back, head spikes your front), so it leaves you alone for a while. A Gulper that bites you chokes. Found on Shellmites.",
  "primordia.ui.editor.water.snout_barb": "In water: adds 0.75 to your bite (1.5 at most). Found on Lurkjaws.",
  "primordia.ui.editor.d.complexity": "complexity %s",
  "primordia.ui.editor.d.title": "%s (%s DNA)",

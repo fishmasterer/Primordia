@@ -48,6 +48,7 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
 | 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
 | 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
+| 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
 seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.
@@ -63,7 +64,9 @@ drops one bit per food plant found, up to 3, looking as far as 6 blocks below yo
 In open water plankton never runs out: with fewer than 5 plant bits around you, every shed adds one.
 
 **Staying alive without hunting** (`core/tidepool/SwimDefence`, `neoforge/tidepool/SeaDefence`). Back spikes prick
-whatever bites you (1.5 damage per pair, at most 4) and the biter leaves Spawnlings alone for 10 seconds, like
+whatever bites you from the side they sit on (1.5 damage per facing set, at most 4): spikes by the tail guard your
+back against a chaser, by the head your front, on top above and level, on a side that side (both when mirrored), so
+where you put them in the Swim Editor matters, as in Spore's cell editor and the biter leaves Spawnlings alone for 10 seconds, like
 Spore's defensive cell parts. A snout barb adds 0.75 to your bite (at most 1.5), and a jet fin adds 12% swim speed
 (at most 24%): the attack and speed parts, so builds differ. Quills poison a hunter chasing you within 0.8 blocks (1 a second per set, at most 3)
 and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles, hunters lose sight of you unless

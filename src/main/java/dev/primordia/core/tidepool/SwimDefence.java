@@ -48,9 +48,42 @@ public final class SwimDefence {
         return n;
     }
 
-    /** Damage a biter takes from this body's back spikes. */
+    /** Damage a biter takes from this body's back spikes, wherever it bites from. */
     public static float thorns(Genome g) {
         return Math.min(THORNS_MAX, count(g, "spikes_back") * THORNS_PER_PART);
+    }
+
+    /**
+     * Placement matters (research/similar-games-routes-and-stage-links.md: Spore's designer says the cell editor was
+     * the one where design changed play): a set of back spikes only guards the side it sits on. Spikes near the
+     * tail guard against a hunter chasing from behind, spikes by the head against one met face on, spikes on top
+     * against a strike from above, and so on. A set faces a bite when the direction to the biter is within about
+     * 100 degrees of the way the spikes point ({@link #GUARD_DOT}), so one well-placed set covers a wide side.
+     *
+     * @param right, up, forward the direction to the biter in the body's frame (any length)
+     */
+    public static float thornsToward(Genome g, double right, double up, double forward) {
+        double len = Math.sqrt(right * right + up * up + forward * forward);
+        if (len < 1e-9) return thorns(g);
+        double r = right / len, u = up / len, f = forward / len;
+        int facing = 0;
+        for (PartPlacement p : g.parts()) {
+            if (!p.partId().equals("primordia:spikes_back")) continue;
+            if (faces(p.seg(), p.angleDeg(), r, u, f) || p.mirror() && faces(p.seg(), 360 - p.angleDeg(), r, u, f)) facing++;
+        }
+        return Math.min(THORNS_MAX, facing * THORNS_PER_PART);
+    }
+
+    /** How far off the spikes' own direction a bite may come and still meet them, as a dot product (about 100 degrees). */
+    public static final double GUARD_DOT = -0.2;
+
+    /** Whether spikes at this spot point toward a unit direction (right, up, forward) in the body's frame. */
+    static boolean faces(double seg, double angleDeg, double r, double u, double f) {
+        double a = Math.toRadians(angleDeg);
+        // Around the spine: 0 = top, 90 = right, 180 = underside. Along it: the tail end points back, the head forward.
+        double sr = Math.sin(a), su = Math.cos(a), sf = (seg - 0.5) * 2;
+        double n = Math.sqrt(sr * sr + su * su + sf * sf);
+        return (sr * r + su * u + sf * f) / n > GUARD_DOT;
     }
 
     /** Poison per second this body's quills give hunters close by. */

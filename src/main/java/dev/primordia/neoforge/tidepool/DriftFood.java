@@ -283,6 +283,7 @@ public final class DriftFood {
             case SHELLMITE -> "Slow and armoured, it creeps along the bottom. Hard to crack, full of meat.";
             case LURKJAW -> "It lies still on the seabed and lunges at what swims close. Watch the bottom.";
             case GULPER -> "Bigger than you will ever be here. Everything flees it, and so should you.";
+            case KELPCOIL -> "It hunts in the kelp and seagrass, where hiding no longer saves you, but it never leaves the weeds. Open water is safe from it.";
             default -> "";
         };
     }
