@@ -89,7 +89,7 @@ public final class RivalCityLayout {
     }
 
     /** Where the market keeper stands: in front of the stall on the square's south-east side. */
-    public static final int[] KEEPER = {6, 8};
+    public static final int[] KEEPER = {4, 8};
 
     /** Rows of the city stamped in one pass, and the ticks between passes: a whole city goes down in about half a minute. */
     public static final int PER_PASS = 6, PASS_TICKS = 40;
