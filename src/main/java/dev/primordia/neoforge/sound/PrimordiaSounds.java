@@ -187,6 +187,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WORKSHOP_DESIGN = register("vehicle.design");
     /** Vehicle built. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_BUILT = register("vehicle.built");
+    /** Vehicle being refitted. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_REFIT = register("vehicle.refit");
     /** Vehicle breaks apart. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_WRECK = register("vehicle.wreck");
     /** Wheels rumble. */

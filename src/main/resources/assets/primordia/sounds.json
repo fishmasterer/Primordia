@@ -2861,6 +2861,44 @@
       }
     ]
   },
+  "vehicle.refit": {
+    "subtitle": "subtitles.primordia.vehicle.refit",
+    "sounds": [
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3",
+        "pitch": 1.06
+      }
+    ]
+  },
   "vehicle.wreck": {
     "subtitle": "subtitles.primordia.vehicle.wreck",
     "sounds": [

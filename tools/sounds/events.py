@@ -121,6 +121,7 @@ EVENTS = {
     # ---- vehicles -------------------------------------------------------------------------------------
     "WORKSHOP_DESIGN": ("vehicle.design", "Vehicle design saved", [("block.smithing_table.use", 1, 1, 1)], {}),
     "VEHICLE_BUILT": ("vehicle.built", "Vehicle built", [("block.anvil.use", 1, 1, 1)], {}),
+    "VEHICLE_REFIT": ("vehicle.refit", "Vehicle being refitted", [("block.smithing_table.use", 1, 1, 1)], {"spread": True}),
     "VEHICLE_WRECK": ("vehicle.wreck", "Vehicle breaks apart", [("entity.zombie.break_wooden_door", 1, 1, 1)], {}),
     "VEHICLE_ROLL": ("vehicle.roll", "Wheels rumble", [("primordia:vehicle/cart_loop", 1, 1, 1)], {"attenuation_distance": 24}),
     "VEHICLE_SAIL": ("vehicle.sail", "Hull cuts through water", [("primordia:vehicle/hull_loop", 1, 1, 1)], {"attenuation_distance": 24}),
