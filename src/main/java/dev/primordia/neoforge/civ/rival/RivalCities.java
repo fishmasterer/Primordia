@@ -287,6 +287,7 @@ public final class RivalCities {
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
+        dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {

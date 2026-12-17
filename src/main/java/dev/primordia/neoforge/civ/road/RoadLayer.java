@@ -60,11 +60,14 @@ public final class RoadLayer {
         Roads.Data d = Roads.Data.get(server);
         boolean dirty = false;
         for (Roads.Road r : d.all()) {
+            if (!r.line.usable()) continue;
             Optional<Town> town = TownSavedData.get(server).get(r.builder);
-            if (town.isEmpty() || !r.line.usable()) continue;
-            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(town.get().hall().dim())));
+            Optional<String> dim = town.map(t -> t.hall().dim())
+                    .or(() -> dev.primordia.neoforge.civ.rival.RivalCityData.get(server).get(r.builder).map(c -> c.dim()));
+            if (dim.isEmpty()) continue;
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim.get())));
             if (level == null) continue;
-            dirty |= layRoad(server, level, town.get(), r, PER_PASS);
+            dirty |= layRoad(server, level, town, r, PER_PASS);
         }
         if (dirty) d.setDirty();
         crews(server);
@@ -72,13 +75,20 @@ public final class RoadLayer {
 
     /** One pass over one road. Returns whether its record changed. */
     public static boolean layRoad(MinecraftServer server, ServerLevel level, Town town, Roads.Road r, int budget) {
-        int tier = Roads.tier(server, town);
-        boolean changed = resurvey(level, r);
+        return layRoad(server, level, Optional.of(town), r, budget);
+    }
+
+    /** As above, for a town's road or (no town) a rival city's. */
+    public static boolean layRoad(MinecraftServer server, ServerLevel level, Optional<Town> builderTown, Roads.Road r, int budget) {
+        int tier = Roads.tier(server, r);
+        boolean changed = resurvey(level, r) | surveyAhead(level, r, budget * 4);
+        if (builderTown.isEmpty()) changed |= autoPay(r); // a city builds its own bridges and cuttings
         List<RouteLine.Point> cols = r.columns();
         RoadRules.Plan plan = r.plan();
         int n = r.length();
-        // A stretch paved by hand at the road head counts, free.
-        while (r.laid == r.progress && r.progress < plan.reach() && handPaved(level, cols.get(r.progress))) {
+        // A stretch paved by hand (or by another road sharing it) at the road head counts, free.
+        java.util.Set<Long> shared = Roads.laidByOthers(server, r);
+        while (r.laid == r.progress && r.progress < plan.reach() && (handPaved(level, cols.get(r.progress)) || shared.contains(cols.get(r.progress).key()))) {
             r.progress++;
             r.laid++;
             changed = true;
@@ -89,14 +99,19 @@ public final class RoadLayer {
             if (!level.isLoaded(new BlockPos(c.x(), 0, c.z()))) break;
             // Crews change wild land and their own town's, never land someone else has claimed.
             var owner = dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), new BlockPos(c.x(), 0, c.z()));
-            if (owner.isEmpty() || owner.get().id().equals(r.builder)) layColumn(level, cols, r.laid, plan, tier);
+            if (owner.isEmpty() || owner.get().id().equals(r.builder) || owner.get().id().equals(r.target)) layColumn(level, cols, r.laid, plan, tier);
             r.laid++;
             laidNow++;
             changed = true;
         }
+        changed |= repair(server, level, r, plan, tier);
+        if (builderTown.isEmpty()) {
+            if (!r.finished && r.laid >= n && n > 0) { r.finished = true; changed = true; }
+            return changed;
+        }
+        Town town = builderTown.get();
         changed |= projects(server, level, town, r, plan);
         changed |= stakes(level, town, r, tier);
-        changed |= repair(server, level, r, plan, tier);
         if (!r.finished && r.laid >= n && n > 0) {
             r.finished = true;
             changed = true;
@@ -122,6 +137,33 @@ public final class RoadLayer {
             changed |= !java.util.Objects.equals(before, r.survey.get(cols.get(i).key()));
         }
         if (changed) r.changed();
+        return changed;
+    }
+
+    /** Ground nobody has surveyed yet, just ahead of the paving, is looked at once loaded (a rival's road is drawn, not ridden). */
+    static boolean surveyAhead(ServerLevel level, Roads.Road r, int count) {
+        List<RouteLine.Point> cols = r.columns();
+        boolean changed = false;
+        for (int i = r.laid; i < Math.min(cols.size(), Math.max(r.progress, r.laid) + 1) && count > 0; i++) {
+            if (r.survey.containsKey(cols.get(i).key())) continue;
+            if (!Roads.survey(level, cols.get(i), r.survey)) break;
+            changed = true;
+            count--;
+        }
+        if (changed) r.changed();
+        return changed;
+    }
+
+    /** A city's crew answers its own stops: bridges, cuttings and tunnels alike. */
+    static boolean autoPay(Roads.Road r) {
+        boolean changed = false;
+        for (int k = 0; k < 16; k++) {
+            RoadRules.Plan plan = r.plan();
+            if (plan.stop().isEmpty() || !plan.stop().get().project()) break;
+            r.paid.add(plan.stop().get().index());
+            r.changed();
+            changed = true;
+        }
         return changed;
     }
 

@@ -532,6 +532,8 @@ public final class TownGameTests {
         var server = p.server;
         var towns = TownSavedData.get(server);
         UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        cities.put(withTrait(cities.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER));
         towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         // A strip of grass with a stream across it, and the route's line along it.
@@ -566,6 +568,89 @@ public final class TownGameTests {
             helper.assertTrue(view.roads().size() == 1 && view.roads().get(0).paved() == view.roads().get(0).xs().size(), "The Atlas draws it paved");
         } finally {
             dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
+        }
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_outposts", timeoutTicks = 200)
+    public static void waystationsGrowAndCaravansWalkTheRoad(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var towns = TownSavedData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        cities.put(withTrait(cities.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER));
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10)
+                .receive(dev.primordia.core.sim.Resource.MATERIALS, 200));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+            for (int y = 1; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
+        var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
+                new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), cityId, line);
+        BlockPos post = helper.absolutePos(new BlockPos(3, 1, 5));
+        level.setBlockAndUpdate(post, dev.primordia.neoforge.civ.travel.Waystations.WAYSTATION.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, post), "The Waystation stands");
+        var stone = new dev.primordia.neoforge.civ.Spire.Stone(level.dimension().location().toString(), post);
+        var posts = dev.primordia.neoforge.civ.travel.Waystations.Data.get(server);
+        for (int i = 0; i < 20; i++)
+            dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        helper.assertTrue(posts.crates(stone) == 20 && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP,
+                "20 crates passed: a rest stop (" + posts.crates(stone) + ", " + posts.stage(stone) + ")");
+        dev.primordia.neoforge.civ.road.Outposts.forTestsPass(server);
+        // The test floor is walled with barriers, so only what fits inside it is checked; the rest is left to the barriers.
+        helper.assertTrue(posts.built(stone) == 1 && level.getBlockState(post.offset(3, 0, 1)).is(Blocks.SPRUCE_FENCE)
+                && !level.getBlockState(post.offset(2, 0, -3)).is(Blocks.OAK_FENCE), "Its lean-to is built, and nothing on the road");
+
+        // The day's caravan walks the road in the morning, where the timetable has it: a trader of the town's body.
+        var tribes = TribeSavedData.get(server);
+        var tr = tribes.get(town.id()).orElseThrow();
+        tribes.put(tr.withCopy(new ChiefCopy(dev.primordia.neoforge.form.Forms.genome(p).orElseThrow(), Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED)));
+        long was = level.getDayTime();
+        level.setDayTime(was - Math.floorMod(was, 24000L) + 3000);
+        try {
+            dev.primordia.neoforge.civ.road.RoadCaravans.forTestsTick(server);
+            var shown = dev.primordia.neoforge.civ.road.RoadCaravans.forTestsShown(town.id(), cityId);
+            helper.assertTrue(shown.isPresent() && dev.primordia.neoforge.civ.road.RoadCaravans.isCaravanOf(shown.get(), town.id()),
+                    "A member nearby sees the town's caravan on the road");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.forTestsFoe(server, town, shown.get()), "Robbers would go for the cart");
+            level.setDayTime(was - Math.floorMod(was, 24000L) + 13000);
+            dev.primordia.neoforge.civ.road.RoadCaravans.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.road.RoadCaravans.forTestsShown(town.id(), cityId).isEmpty() && shown.get().isRemoved(), "Gone by dusk");
+        } finally {
+            level.setDayTime(was);
+        }
+
+        // 60 crates and 40 materials: an outpost, whose Signal Post joins the town's network.
+        for (int i = 0; i < 40; i++)
+            dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, i % 2 == 0 ? "minecraft:sand" : "minecraft:oak_log", 1000);
+        long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsRaise(p, post)
+                && posts.stage(stone) == dev.primordia.core.civ.road.WaystationRules.Stage.OUTPOST
+                && towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == m - 40, "Raised to an outpost for 40 materials");
+        dev.primordia.neoforge.civ.road.Outposts.forTestsPass(server);
+        helper.assertTrue(posts.built(stone) == 2, "Its palisade, tower and stall are built");
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).stream()
+                .anyMatch(sp -> sp.land().equals(dev.primordia.neoforge.civ.road.Outposts.land(stone))), "Its Signal Post links to the town's");
+        helper.assertTrue(dev.primordia.neoforge.civ.road.RoadCaravans.rest(server, town.id(), cityId) >= 0, "Caravans rest here");
+
+        dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).remove(dev.primordia.neoforge.civ.road.Outposts.land(stone));
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) for (int y = 0; y <= 6; y++) {
+            BlockPos at = post.offset(x, y, z);
+            var st = level.getBlockState(at);
+            if (st.is(Blocks.CAMPFIRE) || st.is(Blocks.RED_BED) || st.is(Blocks.SPRUCE_FENCE) || st.is(Blocks.SPRUCE_SLAB) || st.is(Blocks.OAK_FENCE)
+                    || st.is(Blocks.COBBLESTONE) || st.is(Blocks.SPRUCE_LOG) || st.is(Blocks.SPRUCE_PLANKS) || st.is(Blocks.LADDER) || st.is(Blocks.BARREL)
+                    || st.is(Blocks.RED_WOOL) || st.is(dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get()))
+                level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
         }
         for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
         cleanUp(helper, tribe);

@@ -223,4 +223,24 @@ public final class RoadRules {
             case UNKNOWN -> "unsurveyed land";
         };
     }
+
+    // ---- caravans on the road -----------------------------------------------------------------------------------
+
+    /** A caravan's timetable, in ticks of the day (0 is dawn): it leaves, rests at midday, and arrives before dusk. */
+    public static final int LEAVE = 1000, REST_FROM = 5500, REST_TO = 6500, ARRIVE = 11000;
+    /** A member this near where the timetable puts a caravan sees it there. */
+    public static final int SEE_CARAVAN = 96;
+
+    /**
+     * How far along a road of {@code length} a caravan is at {@code dayTime} (0 to 23999), resting at {@code rest}
+     * blocks along it over midday; empty while it isn't on the road.
+     */
+    public static java.util.OptionalDouble caravanAt(long dayTime, double length, double rest) {
+        long t = Math.floorMod(dayTime, 24000L);
+        if (t < LEAVE || t >= ARRIVE || length <= 0) return java.util.OptionalDouble.empty();
+        rest = Math.max(0, Math.min(length, rest));
+        if (t < REST_FROM) return java.util.OptionalDouble.of(rest * (t - LEAVE) / (double) (REST_FROM - LEAVE));
+        if (t < REST_TO) return java.util.OptionalDouble.of(rest);
+        return java.util.OptionalDouble.of(rest + (length - rest) * (t - REST_TO) / (double) (ARRIVE - REST_TO));
+    }
 }

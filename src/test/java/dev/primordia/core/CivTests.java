@@ -805,6 +805,37 @@ public final class CivTests {
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> unknown = i -> i < 20 ? new dev.primordia.core.civ.road.RoadRules.Ground(64, false) : null;
         var u = dev.primordia.core.civ.road.RoadRules.plan(80, unknown, java.util.Set.of());
         check("road plan: unsurveyed ground waits, but is no project", u.reach() == 20 && !u.stop().get().project());
+        // Step 4: the caravan's timetable.
+        var R2 = dev.primordia.core.civ.road.RoadRules.class;
+        check("caravan: off the road before it leaves and after it arrives", dev.primordia.core.civ.road.RoadRules.caravanAt(500, 400, 200).isEmpty()
+                && dev.primordia.core.civ.road.RoadRules.caravanAt(12000, 400, 200).isEmpty());
+        check("caravan: rests at midday where the rest stop is", dev.primordia.core.civ.road.RoadRules.caravanAt(6000, 400, 150).getAsDouble() == 150);
+        double early = dev.primordia.core.civ.road.RoadRules.caravanAt(3000, 400, 200).getAsDouble(), late = dev.primordia.core.civ.road.RoadRules.caravanAt(9000, 400, 200).getAsDouble();
+        check("caravan: walks out in the morning and on in the afternoon", early > 0 && early < 200 && late > 200 && late < 400);
+        // Step 5: rival lines.
+        var g = dev.primordia.core.civ.road.RouteLine.gate(0, 0, 45, 300, 40);
+        check("rival road: leaves by the gate facing the partner", g.x() == 45 && g.z() == 0);
+        var straight = dev.primordia.core.civ.road.RouteLine.straight(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(160, 0));
+        check("rival road: a point every 16 blocks", straight.size() == 11);
+        var existing = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(40, 20),
+                new dev.primordia.core.civ.road.RouteLine.Point(80, 20), new dev.primordia.core.civ.road.RouteLine.Point(120, 20)));
+        var merged = dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(existing));
+        check("rival road: joins a road within 32 blocks instead of running beside it", merged.contains(new dev.primordia.core.civ.road.RouteLine.Point(80, 20))
+                && merged.get(0).equals(straight.get(0)) && merged.get(merged.size() - 1).equals(straight.get(straight.size() - 1)));
+        var far = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(40, 90),
+                new dev.primordia.core.civ.road.RouteLine.Point(80, 90), new dev.primordia.core.civ.road.RouteLine.Point(120, 90)));
+        check("rival road: past the end of a road it doesn't join", !dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(existing))
+                .contains(new dev.primordia.core.civ.road.RouteLine.Point(160, 20)));
+        check("rival road: a road far off is left alone", dev.primordia.core.civ.road.RouteLine.merge(straight, java.util.List.of(far)).equals(straight));
+        check("partner road: the line run from the other end", existing.reversed().points().get(0).equals(new dev.primordia.core.civ.road.RouteLine.Point(120, 20)));
+        // Step 6: Waystations grow.
+        var W = dev.primordia.core.civ.road.WaystationRules.Stage.class;
+        check("waystation: a rest stop at 20 crates, by itself", dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.POST, 19)
+                == dev.primordia.core.civ.road.WaystationRules.Stage.POST && dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.POST, 20)
+                == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP);
+        check("waystation: an outpost only paid for, at 60 crates", !dev.primordia.core.civ.road.WaystationRules.mayRaiseOutpost(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 59)
+                && dev.primordia.core.civ.road.WaystationRules.mayRaiseOutpost(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 60)
+                && dev.primordia.core.civ.road.WaystationRules.grown(dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP, 200) == dev.primordia.core.civ.road.WaystationRules.Stage.REST_STOP);
         check("job boards: a shovel is the Earthworks job, four at most",
                 dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL).equals(dev.primordia.core.sim.Roles.EARTHWORKS)
                 && dev.primordia.core.civ.JobBoardRules.targets(1, java.util.Collections.nCopies(6, dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL), 0)

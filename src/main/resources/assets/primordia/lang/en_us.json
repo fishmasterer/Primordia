@@ -866,7 +866,7 @@
   "block.primordia.spire_stone": "Spire Stone",
   "block.primordia.job_board": "Job Board",
   "block.primordia.waystation": "Waystation",
-  "block.primordia.waystation.tip": "Costs your town 20 materials. Guards your trade routes from robbers for 128 blocks either way, on any route that passes within 64 blocks.",
+  "block.primordia.waystation.tip": "Costs your town 20 materials. Guards your trade routes from robbers for 128 blocks either way, on any route that passes within 64 blocks. Grows into a rest stop after 20 crates, then (sneak-use, 40 materials) an outpost after 60.",
   "item.primordia.migration_scent": "Migration Scent",
   "item.primordia.wish_call": "Call",
   "item.primordia.wish_dance": "Dance",
@@ -2035,5 +2035,14 @@
   "primordia.msg.civ.roads.marker_cutting": "The road to %s waits at %s. Sneak-use this marker to pay %s materials for a cutting, dig it down by hand, or walk a gentler line with a Survey Flag.",
   "primordia.msg.civ.roads.marker_poor": "That costs %s materials; your town has %s.",
   "primordia.msg.civ.roads.marker_paid": "Paid %s materials. Your Earthworks crew builds on toward %s from the next dawn.",
-  "primordia.msg.civ.roads.finished": "The road to %s is paved, all %s blocks. It counts as a Road for your trade route from now on."
+  "primordia.msg.civ.roads.finished": "The road to %s is paved, all %s blocks. It counts as a Road for your trade route from now on.",
+  "primordia.ui.road.caravan_name": "%s caravan",
+  "primordia.ui.road.guard_name": "Outpost guard",
+  "primordia.msg.civ.waystations.grew_rest_stop": "The Waystation near %s has seen enough crates to grow into a rest stop: a lean-to with a bed, a campfire, a well and a hitching rail. Caravans rest there at midday.",
+  "primordia.msg.civ.waystations.outpost_poor": "An outpost costs %s materials; your town has %s.",
+  "primordia.msg.civ.waystations.outpost_raised": "Outpost raised for %s materials: a palisade, a watchtower, a stall selling the route city's speciality and a Signal Post linked to your town's. Its %s guards come to an ambush within %s blocks.",
+  "primordia.msg.civ.waystations.stage_line": "%s: %s crates have passed it; %s.",
+  "primordia.msg.civ.waystations.stall_not_yours": "This stall sells to its own town's citizens.",
+  "primordia.msg.civ.waystations.stall_no_route": "This outpost stands on no open trade route, so its stall has nothing to sell.",
+  "primordia.msg.civ.roads.partner_paves": "%s has signed a Partnership: its crew paves your road from its own gate, and the two road heads will meet."
 }

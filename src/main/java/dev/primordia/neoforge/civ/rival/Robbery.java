@@ -266,17 +266,28 @@ public final class Robbery {
         }
         if (alive.isEmpty() && !gone) { cleared(server, level, town, a); return; }
         if (alive.isEmpty()) { despawn(town.id()); return; } // unloaded: they wait for a member to come back
+        dev.primordia.neoforge.civ.road.Outposts.step(town.id(), alive);
         for (CreatureEntity c : alive) {
             LivingEntity target = c.getTarget();
-            if (target == null || !target.isAlive() || !TownRaids.foe(server, town, target)) {
+            if (target == null || !target.isAlive() || !foe(server, town, target)) {
                 LivingEntity best = null;
-                for (LivingEntity f : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(16), f -> TownRaids.foe(server, town, f)))
+                for (LivingEntity f : level.getEntitiesOfClass(LivingEntity.class, c.getBoundingBox().inflate(16), f -> foe(server, town, f)))
                     if (best == null || f.distanceToSqr(c) < best.distanceToSqr(c)) best = f;
                 c.setTarget(best);
                 if (best == null && c.getNavigation().isDone() && c.blockPosition().distSqr(new BlockPos(a.x(), c.getBlockY(), a.z())) > 64)
                     c.getNavigation().moveTo(a.x() + 0.5, c.getY(), a.z() + 0.5, 1.0);
             }
         }
+    }
+
+    /** Who robbers fight: the town's people, its caravan on the road (they go for the cart) and its outpost guards. */
+    static boolean foe(MinecraftServer server, Town town, LivingEntity f) {
+        return TownRaids.foe(server, town, f) || f.isAlive() && (dev.primordia.neoforge.civ.road.RoadCaravans.isCaravanOf(f, town.id())
+                || dev.primordia.neoforge.civ.road.Outposts.isGuardOf(f, town.id()));
+    }
+
+    public static boolean forTestsFoe(MinecraftServer server, Town town, LivingEntity f) {
+        return foe(server, town, f);
     }
 
     static List<ServerPlayer> near(MinecraftServer server, ServerLevel level, Town town, BlockPos spot) {
@@ -314,6 +325,7 @@ public final class Robbery {
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             out.add(e);
         }
+        dev.primordia.neoforge.civ.road.Outposts.ambush(level, town, new BlockPos(a.x(), 0, a.z()));
         level.playSound(null, new BlockPos(a.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z()), a.z()),
                 PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 3, 1.3f);
         tell(level.getServer(), town, Notify.text("civ.robbery.ambush_robbers_from_hold", out.size(), a.robberName())
@@ -343,6 +355,7 @@ public final class Robbery {
     }
 
     static void despawn(UUID town) {
+        dev.primordia.neoforge.civ.road.Outposts.dismiss(town);
         List<CreatureEntity> robbers = standing.remove(town);
         if (robbers == null) return;
         for (CreatureEntity c : robbers) {

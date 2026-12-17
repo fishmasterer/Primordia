@@ -162,6 +162,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
         if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
+        dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
         return Optional.of(new Delivered(w, gained));
     }

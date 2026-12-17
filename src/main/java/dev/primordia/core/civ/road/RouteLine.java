@@ -169,4 +169,55 @@ public record RouteLine(List<Point> points) {
         for (Point p : points.subList(to, points.size())) if (!p.equals(out.get(out.size() - 1))) out.add(p);
         return new RouteLine(out);
     }
+
+    // ---- rival roads (roads design, step 5) ---------------------------------------------------------------------
+
+    /** A new rival line that comes this near an existing road joins it there. */
+    public static final int MERGE = 32;
+
+    /** Where a road leaves a city of half-width {@code half} at (cx, cz) toward (tx, tz): out of the gate on that side. */
+    public static Point gate(int cx, int cz, int half, int tx, int tz) {
+        int dx = tx - cx, dz = tz - cz;
+        if (Math.abs(dx) >= Math.abs(dz)) return new Point(cx + Integer.signum(dx) * half, cz);
+        return new Point(cx, cz + Integer.signum(dz) * half);
+    }
+
+    /** A straight line from a to b, a point every {@link #POINT_EVERY} blocks. */
+    public static List<Point> straight(Point a, Point b) {
+        List<Point> out = new ArrayList<>();
+        int n = Math.max(1, (int) Math.ceil(a.dist(b) / POINT_EVERY));
+        for (int i = 0; i <= n; i++)
+            out.add(new Point((int) Math.round(a.x + (b.x - a.x) * (double) i / n), (int) Math.round(a.z + (b.z - a.z) * (double) i / n)));
+        return out;
+    }
+
+    /**
+     * Joins a new line to the roads already there: each point between its ends that comes within {@link #MERGE} of an
+     * existing road moves onto it, so the two share that stretch and meet at crossroads instead of running side by side.
+     */
+    public static List<Point> merge(List<Point> pts, List<RouteLine> existing) {
+        List<Point> out = new ArrayList<>(pts);
+        for (int i = 1; i < out.size() - 1; i++) {
+            Point p = out.get(i);
+            double best = MERGE + 1;
+            Point snap = null;
+            for (RouteLine l : existing) {
+                if (!l.usable()) continue;
+                Point on = l.at(l.project(p.x, p.z).t()); // clamped to the road's ends
+                double off = on.dist(p);
+                if (off < best) { best = off; snap = on; }
+            }
+            if (snap != null && best <= MERGE) out.set(i, snap);
+        }
+        List<Point> clean = new ArrayList<>();
+        for (Point p : out) if (clean.isEmpty() || !clean.get(clean.size() - 1).equals(p)) clean.add(p);
+        return clean;
+    }
+
+    /** The line run the other way: a partner city's crew paves your road from its end. */
+    public RouteLine reversed() {
+        List<Point> r = new ArrayList<>(points);
+        java.util.Collections.reverse(r);
+        return new RouteLine(r);
+    }
 }

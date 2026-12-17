@@ -89,6 +89,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
 | Survey Flag | The item that moves a stretch of a road to the way you walk | |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a tunnel | |
+| Rest stop, Outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. (A Claim Post in the Nether is a "Nether outpost".) | fort, camp |
 
 ## Messages
 

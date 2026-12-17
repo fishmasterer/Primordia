@@ -54,9 +54,12 @@ public final class Roads {
     static void register() {
         WorldClock.everyPlayer(20, Roads::flagStep);
         WorldClock.every(100, RoadLayer::pass);
+        WorldClock.every(20, RoadCaravans::tick);
+        WorldClock.every(100, Outposts::pass);
+        Outposts.register();
         // A crew shown at a road head is never kept: one saved with its chunk is gone when the chunk comes back.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
-            if (e.loadedFromDisk() && RoadLayer.isCrew(e.getEntity())) e.setCanceled(true);
+            if (e.loadedFromDisk() && (RoadLayer.isCrew(e.getEntity()) || RoadCaravans.isCaravan(e.getEntity()) || Outposts.isGuard(e.getEntity()))) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             walks.remove(e.getEntity().getUUID());
@@ -453,6 +456,10 @@ public final class Roads {
                 : Notify.text("civ.roads.stopped_project", name(server, r.target), RoadRules.obstacle(s), at.x(), at.z(), price));
     }
 
+    public static void tellTown(MinecraftServer server, Town town, Component text) {
+        tell(server, town, text);
+    }
+
     static void tell(MinecraftServer server, Town town, Component text) {
         for (UUID m : RivalCities.members(server, town)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
@@ -463,6 +470,24 @@ public final class Roads {
     static String name(MinecraftServer server, UUID city) {
         return RivalCityData.get(server).get(city).map(RivalCity::name)
                 .orElseGet(() -> TownSavedData.get(server).get(city).map(Town::name).orElse("the city"));
+    }
+
+    /** The surface a road's builder lays: its town's, or a rival city's by its size. */
+    static int tier(MinecraftServer server, Road r) {
+        Optional<Town> t = TownSavedData.get(server).get(r.builder);
+        if (t.isPresent()) return tier(server, t.get());
+        return RivalCityData.get(server).get(r.builder).map(c -> dev.primordia.core.civ.TownStreets.tier(c.size())).orElse(0);
+    }
+
+    /** Columns other roads have paved: a road sharing them (a merged rival road, a partner's half) takes them as done. */
+    static Set<Long> laidByOthers(MinecraftServer server, Road self) {
+        Set<Long> out = new HashSet<>();
+        for (Road r : Data.get(server).all()) {
+            if (r == self) continue;
+            List<RouteLine.Point> cols = r.columns();
+            for (int i = 0; i < Math.min(r.laid, cols.size()); i++) out.add(cols.get(i).key());
+        }
+        return out;
     }
 
     static int tier(MinecraftServer server, Town town) {

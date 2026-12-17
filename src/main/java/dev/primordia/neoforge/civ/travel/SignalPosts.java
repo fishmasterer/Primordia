@@ -10,6 +10,7 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
@@ -109,6 +110,10 @@ public final class SignalPosts {
             return Optional.empty();
         }
 
+        public void putPost(Post p) {
+            put(p);
+        }
+
         void put(Post p) {
             posts.put(p.land(), p);
             setDirty();
@@ -193,6 +198,9 @@ public final class SignalPosts {
         Data data = Data.get(server);
         List<Post> out = new ArrayList<>();
         data.of(t.id()).ifPresent(out::add);
+        // An outpost's Signal Post links to the town's (roads design, step 6).
+        for (Spire.Stone s : Waystations.outposts(server, t.id()))
+            data.of(dev.primordia.neoforge.civ.road.Outposts.land(s)).ifPresent(out::add);
         for (UUID city : RivalCityData.get(server).citiesOf(t.id())) {
             Optional<Post> p = data.of(city);
             if (p.isEmpty() || !held(server, city, t)) continue;
@@ -203,7 +211,8 @@ public final class SignalPosts {
     }
 
     static String name(MinecraftServer server, Post p) {
-        if (!p.city()) return TownSavedData.get(server).get(p.land()).map(Town::name).orElse("your town");
+        if (!p.city()) return TownSavedData.get(server).get(p.land()).map(Town::name)
+                .orElse(dev.primordia.neoforge.civ.road.Outposts.isOutpostLand(server, p.land()) ? "the outpost near " + Waystations.where(p.pos()) : "your town");
         return RivalCityData.get(server).get(p.land()).map(c -> c.name()).orElse("a city");
     }
 
