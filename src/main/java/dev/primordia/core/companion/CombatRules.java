@@ -155,6 +155,29 @@ public final class CombatRules {
 
     /** Share of the smaller of body attack and weapon damage that still counts when both are present. */
     public static final double WEAPON_OVERLAP = 0.25;
+
+    /**
+     * Body attack above a bare hand that counts in full on a player: about a set of fangs (Tribe playtest, Dec 2026).
+     * Parts stack freely, so a body of horns, scythes and a crusher reached 20 or more and three-shot a rival chief
+     * with a stone sword. Past this point each point of part attack counts for {@link #BODY_ATTACK_FALLOFF}.
+     */
+    public static final double BODY_ATTACK_FULL = 4;
+    /** Share of part attack past {@link #BODY_ATTACK_FULL} that still counts on a player. */
+    public static final double BODY_ATTACK_FALLOFF = 0.5;
+    /** The most a player's body adds to a bare hand: a maxed-out body punches like a netherite sword (8), no harder. */
+    public static final double BODY_ATTACK_CAP = 7;
+
+    /**
+     * A player's attack from their body, above a bare hand: in full up to {@link #BODY_ATTACK_FULL}, then at half
+     * rate, never above {@link #BODY_ATTACK_CAP}. Pack and wild creatures keep their part attack as it is.
+     *
+     * @param raw the body's attack stat minus the bare hand's 1
+     */
+    public static double playerBodyAttack(double raw) {
+        raw = Math.max(0, raw);
+        if (raw <= BODY_ATTACK_FULL) return raw;
+        return Math.min(BODY_ATTACK_CAP, BODY_ATTACK_FULL + (raw - BODY_ATTACK_FULL) * BODY_ATTACK_FALLOFF);
+    }
     /** Share of the smaller of body defence and worn armour that still counts when both are present. */
     public static final double ARMOUR_OVERLAP = 0.5;
 
