@@ -1854,5 +1854,7 @@
   "primordia.ui.journal.home.fact.cities": "Cities won",
   "primordia.ui.journal.home.fact.raids": "Raids",
   "primordia.ui.journal.pack.team": "Your team",
-  "primordia.ui.team.you": "(you)"
+  "primordia.ui.team.you": "(you)",
+  "primordia.msg.civ.festivals.stay_by_stage_three": "Stay by the stage. Three bouts: a sparring partner, a veteran, then their champion. Nobody is hurt.",
+  "primordia.msg.civ.games.bout_steps_into_ring": "Bout %s of %s: %s's %s steps into the ring. Bring them to yield; yield yourself before you are hurt."
 }

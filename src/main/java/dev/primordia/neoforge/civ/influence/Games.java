@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.influence.InfluenceRules;
@@ -133,9 +135,7 @@ public final class Games {
         s.boutT = 0;
         host.setHealth(host.getMaxHealth()); // rested between bouts
         level.playSound(null, at, PrimordiaSounds.FESTIVAL_BELL.get(), SoundSource.BLOCKS, 1.0f, 0.8f + 0.1f * s.bout);
-        host.sendSystemMessage(Component.literal("Bout " + (s.bout + 1) + " of " + InfluenceRules.BOUTS + ": " + city.name() + "'s "
-                + kit.title() + " steps into the ring. Bring them to yield; yield yourself before you are hurt.")
-                .withStyle(ChatFormatting.YELLOW));
+        Notify.chat(host, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
     }
 
     /** A free spot a few blocks from the host, on the host's floor. */

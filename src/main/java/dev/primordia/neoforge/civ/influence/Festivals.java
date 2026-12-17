@@ -315,8 +315,7 @@ public final class Festivals {
         Influence.tell(server, t, Notify.text("civ.festivals.begins_at_temple_with", (grand != null ? "The Grand Festival" : "A " + kind.displayName), t.name(), who, foods, (foods == 1 ? " food" : " foods"))
                 .withStyle(ChatFormatting.GOLD));
         if (kind == InfluenceRules.Kind.GAMES)
-            host.sendSystemMessage(Component.literal("Stay by the stage. Three bouts: a sparring partner, a veteran, then their champion. Nobody is hurt.")
-                    .withStyle(ChatFormatting.YELLOW));
+            Notify.chat(host, Notify.Tone.HINT, "civ.festivals.stay_by_stage_three");
         if (kind == InfluenceRules.Kind.SONG)
             Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;
