@@ -134,21 +134,42 @@ public final class TribeWorkGameTests {
     public static void guardsMeetRaiders(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
-        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 2, kin);
-        t = t.withRole(kin.get(0).getUUID(), Roles.GUARD);
+        // One member: with two equal members the periodic role re-check may hand the guard post to the other one.
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        CreatureEntity guard = kin.get(0);
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(guard), "an idle member doesn't meet raiders");
+        t = t.withRole(guard.getUUID(), Roles.GUARD);
         TribeSavedData.get(server).put(t);
         targets(helper, t, Roles.GUARD, 1);
         CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
         raider.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
         raider.getPersistentData().putBoolean("PrimordiaRivalRaid", true);
         raider.setNoAi(true);
-        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(kin.get(0)), "the guard meets raiders");
-        helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(kin.get(1)), "an idle member doesn't");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(guard), "the guard meets raiders");
         Tribe done = t;
+        // Seen once is enough: the guard may land the kill (and clear its target) before a later tick looks.
+        java.util.concurrent.atomic.AtomicBoolean seen = new java.util.concurrent.atomic.AtomicBoolean();
         helper.succeedWhen(() -> {
-            helper.assertTrue(kin.get(0).getTarget() == raider, "guard targets the raider");
+            if (guard.getTarget() == raider || guard.getLastHurtMob() == raider) seen.set(true);
+            helper.assertTrue(seen.get(), "guard targets the raider");
             cleanUp(helper, done);
         });
+    }
+
+    /** A Rally call brings members off whatever they were stuck fighting. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void rallyCallsMembersOffOldFights(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
+        Cow cow = helper.spawn(EntityType.COW, new BlockPos(6, 1, 6));
+        cow.setNoAi(true);
+        kin.get(0).setTarget(cow);
+        TribeRoles.setOrder(server, t, TribeOrder.RALLY);
+        helper.assertTrue(kin.get(0).getTarget() == null, "the rally call drops the old target");
+        TribeRoles.setOrder(server, t, TribeOrder.WORK);
+        cleanUp(helper, t);
+        helper.succeed();
     }
 
     /** A hunter with nothing to hunt gathers instead of standing by the Totem. */
