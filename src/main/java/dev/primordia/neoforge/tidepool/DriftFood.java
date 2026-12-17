@@ -270,6 +270,11 @@ public final class DriftFood {
             String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
             p.sendSystemMessage(Component.literal("You grew! Growth " + step + "/" + TidePoolRules.STEPS
                     + (parts.isEmpty() ? "." : ". New swim parts: " + parts + ".")).withStyle(ChatFormatting.AQUA));
+            // Say how to use them now, while it matters: the mate call is the only way into the Swim Editor.
+            if (!parts.isEmpty() && !Mates.met(p) && !Mates.waiting(p))
+                p.sendSystemMessage(Component.literal(Evolution.get(p).dna() >= TidePoolRules.MATE_CALL_DNA
+                        ? "Press V to call a mate and try them on." : "Earn " + TidePoolRules.MATE_CALL_DNA + " DNA, then press V to call a mate and try them on.")
+                        .withStyle(ChatFormatting.GRAY));
         }
         // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.
         for (MicroSwimmers.Kind k : MicroSwimmers.newAt(step))
