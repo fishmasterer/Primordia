@@ -1834,12 +1834,33 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.faction.Relations.atWar(server, dev.primordia.core.faction.Side.town(a.id()), dev.primordia.core.faction.Side.town(b.id()))
                     && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).map(w -> w.aim() == dev.primordia.core.civ.TownDiplomacy.Aim.TRIBUTE).orElse(false),
                     "At war, with the aim kept");
+            // A siege on Rivalton: declared by day near its Hall, then the tribute aim settles it.
+            helper.assertFalse(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), true), "Too far from their Hall");
+            p.moveTo(b.hall().x() + 20.5, b.hall().y(), b.hall().z() + 0.5);
+            helper.assertFalse(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), false), "Not by night");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), true), "A siege is set");
+            dev.primordia.neoforge.civ.war.PlayerSieges.dusk(server);
+            helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.pending(server, b.id()).isPresent()
+                    && dev.primordia.neoforge.civ.war.PlayerSieges.active(b.id()).isEmpty(), "No defender was on at midday: it waits");
+            var WEALTH = dev.primordia.core.sim.Resource.WEALTH;
+            towns.putLedger(b.id(), towns.ledger(b.id()).receive(WEALTH, 50));
+            long mine = towns.ledger(a.id()).amount(WEALTH);
+            dev.primordia.neoforge.civ.war.PlayerSieges.finish(server, a.id(), b.id(), true, false);
+            helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == mine + 10 && towns.ledger(b.id()).amount(WEALTH) == 40, "A fifth of their wealth");
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
+            dev.primordia.neoforge.civ.war.PlayerSieges.finish(server, a.id(), b.id(), true, false);
+            helper.assertFalse(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), true), "Safe days after a siege");
+            q.hurt(q.damageSources().generic(), 3);
+            dev.primordia.neoforge.civ.war.PlayerSieges.knockOut(server, q, new BlockPos(b.hall().x(), b.hall().y(), b.hall().z()));
+            helper.assertTrue(q.getHealth() == q.getMaxHealth(), "Knocked out: up again, whole");
+
             helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.peace(q, a.id()), "Rivalton offers peace");
             helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.peace(p, b.id()), "Accepting waits out the stance cooldown");
             helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isPresent(), "Still at war until it passes");
         } finally {
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
             dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
             dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(a.id());
             dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(b.id());
             dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(a.id()));
