@@ -1,0 +1,70 @@
+{
+  "biomes": [
+    "minecraft:swamp",
+    "minecraft:mangrove_swamp"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "mud_tanks",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "tank",
+          "grazer"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "bog_skitters",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "plans": [
+          "skitter",
+          "critter"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    }
+  ]
+}

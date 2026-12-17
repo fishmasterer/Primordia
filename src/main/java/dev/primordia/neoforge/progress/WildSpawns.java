@@ -104,7 +104,14 @@ public final class WildSpawns {
         int plan = allowed.isEmpty()
                 ? dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
-        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        // A niche's diet and abilities are part of what it is: try a few designs until one fits (else keep the first).
+        var natives = nativeParts(biome);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, natives, PartDataLoader.INSTANCE);
+        for (int i = 1; i < DESIGN_TRIES && !fits(g, niche); i++) {
+            Genome next = WildDesigns.generate(new Random(seed + i * 0x9E3779B97F4A7C15L), plan, climate, common, natives, PartDataLoader.INSTANCE);
+            if (fits(next, niche)) g = next;
+        }
+        if (!niche.body().diet().isEmpty() && !fits(g, niche)) g = withDiet(g, niche.body().diet(), common, natives, seed);
         boolean water = niche.context() == dev.primordia.core.wild.spawn.Niche.Context.WATER
                 || niche.context() == dev.primordia.core.wild.spawn.Niche.Context.SURFACE;
         if (water && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
@@ -118,6 +125,45 @@ public final class WildSpawns {
             if (wings.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, wings.get());
         }
         return g;
+    }
+
+    /** How many designs a niche tries for one that matches its diet and abilities. */
+    static final int DESIGN_TRIES = 24;
+
+    /** The design with its mouths swapped for a wild mouth of one of {@code diets} (same placement), if there is one. */
+    static Genome withDiet(Genome g, List<String> diets, List<PartDefinition> common, List<PartDefinition> natives, long seed) {
+        List<PartDefinition> mouths = new ArrayList<>();
+        for (List<PartDefinition> pool : List.of(common, natives))
+            for (PartDefinition d : pool)
+                if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id()) && !mouths.contains(d)) mouths.add(d);
+        if (mouths.isEmpty()) // none in this biome's pool: any mouth wild life may carry (starter and fossil parts)
+            for (PartDefinition d : PartDataLoader.INSTANCE.all().values())
+                if (d.slot().is(dev.primordia.core.part.PartSlot.MOUTH) && diets.contains(d.diet().id())
+                        && dev.primordia.core.wild.PlayerDesigns.wildPart(d)) mouths.add(d);
+        if (mouths.isEmpty()) return g;
+        mouths.sort(java.util.Comparator.comparing(PartDefinition::id));
+        PartDefinition mouth = mouths.get(Math.floorMod(seed, mouths.size()));
+        List<dev.primordia.core.genome.PartPlacement> parts = new ArrayList<>();
+        for (var p : g.parts()) {
+            var def = PartDataLoader.INSTANCE.get(p.partId());
+            parts.add(def.isPresent() && def.get().slot().is(dev.primordia.core.part.PartSlot.MOUTH)
+                    ? new dev.primordia.core.genome.PartPlacement(mouth.id(), p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape())
+                    : p);
+        }
+        Genome out = g.withParts(parts);
+        if (dev.primordia.core.progress.Diet.of(out, PartDataLoader.INSTANCE) == dev.primordia.core.progress.Diet.NONE)
+            out = dev.primordia.core.genome.GenomeEdits.addPart(out, mouth); // it had no mouth at all
+        return out;
+    }
+
+    /** Whether a design has a diet the niche allows and every ability it asks for. */
+    static boolean fits(Genome g, dev.primordia.core.wild.spawn.Niche niche) {
+        var body = niche.body();
+        if (!body.diet().isEmpty() && !body.diet().contains(dev.primordia.core.progress.Diet.of(g, PartDataLoader.INSTANCE).id())) return false;
+        if (body.abilities().isEmpty()) return true;
+        var have = dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities();
+        for (String a : body.abilities()) if (!have.contains(a)) return false;
+        return true;
     }
 
     /** A biome's climate: a Nether biome's own, or from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */

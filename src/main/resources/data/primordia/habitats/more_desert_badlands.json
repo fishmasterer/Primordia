@@ -1,0 +1,71 @@
+{
+  "biomes": [
+    "minecraft:desert",
+    "#minecraft:is_badlands"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "dune_striders",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "scavenger_pack",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "runner",
+          "stalker"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    }
+  ]
+}
