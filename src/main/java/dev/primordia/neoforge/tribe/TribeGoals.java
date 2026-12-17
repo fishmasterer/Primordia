@@ -81,6 +81,18 @@ public final class TribeGoals {
         // Night prowlers after the Totem's food: every grown member fights them, whatever the order.
         targets.addGoal(3, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, true, false,
                 e -> NightProwlers.isProwler(e) && !c.isBaby() && tribe(c).isPresent()));
+        // Rival raiders on the tribe's land: guards always meet them, and so does everyone told to defend. Raiders are
+        // creatures, not monsters, so the guard job's own monster goal never saw them (playtest: guards idle in a raid).
+        targets.addGoal(2, new NearestAttackableTargetGoal<>(c, CreatureEntity.class, 10, false, false,
+                e -> RivalRaids.isRaider(e) && !c.isBaby() && meetsRaiders(c) && inClaim(c, e)));
+    }
+
+    /** A guard not out with the chief's party, or any member under the Defend order. */
+    public static boolean meetsRaiders(CreatureEntity c) {
+        Optional<Tribe> t = tribe(c);
+        if (t.isEmpty()) return false;
+        return order(c, t.get()) == TribeOrder.DEFEND
+                || (!follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.GUARD));
     }
 
     // ---- shared -----------------------------------------------------------------------------------------------
@@ -104,8 +116,13 @@ public final class TribeGoals {
      * Gatherers gather, and so do builders with no hut to build, so a new tribe's builder helps feed it instead of
      * standing by the Totem (0.19.0 playtest).
      */
-    static boolean gathers(CreatureEntity c) {
+    public static final String NO_PREY = "PrimordiaNoPrey";
+    static final int NO_PREY_TICKS = 400;
+
+    public static boolean gathers(CreatureEntity c) {
         if (doing(c, Roles.GATHERER)) return true;
+        // A hunter with nothing to hunt (a jungle start, the herds all at their floor) gathers until prey turns up.
+        if (doing(c, Roles.HUNTER)) return c.level().getGameTime() - c.getPersistentData().getLong(NO_PREY) < NO_PREY_TICKS;
         if (!doing(c, Roles.BUILDER)) return false;
         return tribe(c).map(t -> TribeHuts.progress(c.getServer(), t.id()).isEmpty()).orElse(false);
     }
@@ -389,6 +406,8 @@ public final class TribeGoals {
                 }
             }
             if (best != null) c.setTarget(best);
+            if (best == null) c.getPersistentData().putLong(NO_PREY, c.level().getGameTime());
+            else c.getPersistentData().remove(NO_PREY);
             return best == null && carried(c) > 0; // nothing left to hunt: bring home what it has
         }
 

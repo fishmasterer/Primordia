@@ -557,6 +557,22 @@ public final class Tribes {
         return data.get(tribeId).map(t -> data.intakeRoom(t, WorldClock.day(server))).orElse(0);
     }
 
+    /**
+     * A meal from the tribe's store for a player who lives in it: cooked meat for a meat-eater, bread otherwise. It costs
+     * exactly what the same item would add if it were put back, so food goes both ways without being made or lost.
+     * Returns the item, or empty if the store can't pay for it.
+     */
+    public static net.minecraft.world.item.ItemStack takeMeal(net.minecraft.server.level.ServerPlayer p, UUID tribeId) {
+        Diet d = Forms.diet(p);
+        net.minecraft.world.item.ItemStack meal = new net.minecraft.world.item.ItemStack(d.eatsMeat() && !d.eatsPlants()
+                ? net.minecraft.world.item.Items.COOKED_BEEF : net.minecraft.world.item.Items.BREAD);
+        int cost = foodValue(meal);
+        Optional<Tribe> t = TribeSavedData.get(p.server).get(tribeId);
+        if (t.isEmpty() || t.get().food() < cost) return net.minecraft.world.item.ItemStack.EMPTY;
+        takeFood(p.server, tribeId, cost);
+        return meal;
+    }
+
     /** Removes up to {@code points} food from a tribe (rival raiders) and returns how much was taken. */
     public static int takeFood(MinecraftServer server, UUID tribeId, int points) {
         TribeSavedData data = TribeSavedData.get(server);
