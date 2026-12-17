@@ -31,8 +31,9 @@ import java.util.Map;
  * sides, mast, rear, under); the Looks tab the two paints, the crest and up to three trims, each on an anchor. Both
  * can also be picked by clicking the markers on the turning vehicle in the middle. The right card shows what the
  * parts give, what it costs against what you carry, and anything stopping the build; looks never change a stat
- * (research 14.3). A design copies to the clipboard as a share code and pastes back from one. Click a button to step
- * forward, right-click to step back.
+ * (research 14.3). A design copies to the clipboard as a share code and pastes back from one. With a town vehicle
+ * parked by the Workshop, Refit changes that vehicle instead of building a new one: same chassis, only new parts and
+ * trims paid for, half the build time. Click a button to step forward, right-click to step back.
  */
 public class VehicleWorkshopScreen extends Screen {
     private static final Theme T = Theme.CAMP;
@@ -47,11 +48,15 @@ public class VehicleWorkshopScreen extends Screen {
     private EditBox name;
     private boolean looksTab;
     private String note = "";
+    /** The vehicle parked by the Workshop that could be refitted, and whether the screen is refitting it. */
+    private VehicleDesign refitFrom;
+    private boolean refitMode;
 
     public VehicleWorkshopScreen(WorkshopPayloads.Open msg) {
         super(Component.literal("Vehicle Workshop"));
         this.msg = msg;
         this.design = VehicleDesign.decode(msg.design()).orElse(VehicleDesign.starter(VehicleLooks.DEFAULT));
+        this.refitFrom = VehicleDesign.decode(msg.refit()).orElse(null);
         palette.add(design.looks().paint());
         palette.add(design.looks().accent());
         for (DyeColor c : DyeColor.values()) palette.add(c.getTextureDiffuseColor() & 0xFFFFFF);
@@ -63,6 +68,8 @@ public class VehicleWorkshopScreen extends Screen {
 
     void refresh(WorkshopPayloads.Open m) {
         msg = m;
+        refitFrom = VehicleDesign.decode(m.refit()).orElse(null);
+        if (refitFrom == null) refitMode = false;
         rebuildWidgets();
     }
 
@@ -147,7 +154,8 @@ public class VehicleWorkshopScreen extends Screen {
 
         String typed = name != null ? name.getValue() : design.name();
         if (!looksTab) {
-            add(x, y, w, "Chassis: " + design.chassis().title, by -> setDesign(design.withChassis(step(CHASSIS, design.chassis(), by))));
+            add(x, y, w, "Chassis: " + design.chassis().title + (refitMode ? " (kept)" : ""),
+                    by -> setDesign(design.withChassis(step(CHASSIS, design.chassis(), by)))).active = !refitMode;
             y += 19;
             for (Mount m : Mount.values()) {
                 int room = m.room(design.chassis());
@@ -200,12 +208,23 @@ public class VehicleWorkshopScreen extends Screen {
                 });
             });
         }
+        if (refitFrom != null) {
+            var toggle = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.fit(font, refitMode ? "New build instead" : "Refit " + refitFrom.name(), 84)), b -> {
+                refitMode = !refitMode;
+                design = refitMode ? refitFrom : VehicleDesign.decode(msg.design()).orElse(design);
+                if (name != null) name.setValue(design.name());
+                rebuildWidgets();
+            }, refitX(f), by, 92, Tidepool.BUTTON_H).theme(T));
+            toggle.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+                    "Change the vehicle parked by the Workshop: pay only for new parts and trims, and it's back in half a build time.")));
+        }
         addRenderableWidget(TidepoolButton.of("Save design", b -> send(WorkshopPayloads.Action.SAVE), f.right() - 12 - 90 - 6 - 80, by, 80).theme(T));
-        var build = addRenderableWidget(TidepoolButton.tide(Component.literal("Build"), b -> {
-            send(WorkshopPayloads.Action.BUILD);
+        var build = addRenderableWidget(TidepoolButton.tide(Component.literal(refitMode ? "Refit" : "Build"), b -> {
+            send(refitMode ? WorkshopPayloads.Action.REFIT : WorkshopPayloads.Action.BUILD);
             onClose();
         }).bounds(f.right() - 12 - 90, by, 90, Tidepool.BUTTON_H).theme(T).primary().build());
-        build.active = VehicleRules.valid(current()) && msg.building().isEmpty() && affordable();
+        build.active = refitMode ? VehicleRules.refitProblems(refitFrom, current()).isEmpty() && affordable()
+                : VehicleRules.valid(current()) && msg.building().isEmpty() && affordable();
     }
 
     private void tab(int x, int y, int w, String label, boolean on, boolean looks) {
@@ -253,11 +272,20 @@ public class VehicleWorkshopScreen extends Screen {
         return name == null ? design : design.withName(name.getValue());
     }
 
+    private int refitX(Tidepool.Rect f) {
+        return f.right() - 12 - 90 - 6 - 80 - 6 - 92;
+    }
+
+    /** What pressing Build (or Refit) takes. */
+    private Map<String, Integer> cost() {
+        return refitMode ? VehicleRules.refitCost(refitFrom, current()) : VehicleRules.cost(current());
+    }
+
     private boolean affordable() {
         var p = Minecraft.getInstance().player;
         if (p == null) return false;
         if (p.getAbilities().instabuild) return true;
-        for (var e : VehicleRules.cost(current()).entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
+        for (var e : cost().entrySet()) if (Vehicles.count(p, e.getKey()) < e.getValue()) return false;
         return true;
     }
 
@@ -329,14 +357,16 @@ public class VehicleWorkshopScreen extends Screen {
             for (VehiclePart p : d.on(m)) if (p.plating()) jobs.add((m == Mount.FRONT ? "front" : "sides") + " armoured");
         if (s.needsPull()) jobs.add("needs a large body to pull");
         if (!jobs.isEmpty()) y = line(g, String.join(", ", jobs), x, y, tw, T.cardMuted());
-        y = line(g, "Parts " + d.parts().size() + "/" + VehicleRules.slots(d.chassis()) + ". Builds in " + s.buildTicks() / 1200
-                + " min. Upkeep 1 wealth a day.", x, y, tw, T.cardMuted());
+        y = line(g, "Parts " + d.parts().size() + "/" + VehicleRules.slots(d.chassis()) + (refitMode
+                ? ". Refit takes " + Math.max(1, VehicleRules.refitTicks(d) / 1200) + " min." : ". Builds in " + s.buildTicks() / 1200
+                + " min. Upkeep 1 wealth a day."), x, y, tw, T.cardMuted());
         y += 4;
 
-        T.heading(g, font, "Cost (carry it here)", x, y, tw);
+        T.heading(g, font, refitMode ? "Refit cost (new parts)" : "Cost (carry it here)", x, y, tw);
         y += 14;
         var p = Minecraft.getInstance().player;
-        for (Map.Entry<String, Integer> e : VehicleRules.cost(d).entrySet()) {
+        if (refitMode && cost().isEmpty()) y = line(g, "Nothing new to pay for.", x, y, tw, T.cardMuted());
+        for (Map.Entry<String, Integer> e : cost().entrySet()) {
             int have = p == null ? 0 : Vehicles.count(p, e.getKey());
             boolean ok = (p != null && p.getAbilities().instabuild) || have >= e.getValue();
             String text = e.getValue() + " " + Vehicles.itemWords(e.getKey()) + "  (" + have + ")";
@@ -344,7 +374,7 @@ public class VehicleWorkshopScreen extends Screen {
             y += 10;
         }
         y += 4;
-        for (String pr : VehicleRules.problems(d)) y = line(g, pr, x, y, tw, BAD);
+        for (String pr : refitMode ? VehicleRules.refitProblems(refitFrom, d) : VehicleRules.problems(d)) y = line(g, pr, x, y, tw, BAD);
 
         int fy = f.bottom() - 26;
         String foot = !msg.building().isEmpty()
@@ -352,7 +382,8 @@ public class VehicleWorkshopScreen extends Screen {
                 : !note.isEmpty() ? note : msg.status();
         if (!foot.isEmpty()) {
             int fx = f.x() + 16 + (msg.book().isEmpty() ? 0 : 110);
-            line(g, foot, fx, fy - 2, f.right() - 12 - 90 - 6 - 80 - 6 - fx, msg.building().isEmpty() && note.isEmpty() ? BAD : T.text());
+            int fr = refitFrom != null ? refitX(f) - 6 : f.right() - 12 - 90 - 6 - 80 - 6;
+            line(g, foot, fx, fy - 2, fr - fx, msg.building().isEmpty() && note.isEmpty() ? BAD : T.text());
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         for (Marker mk : markers)

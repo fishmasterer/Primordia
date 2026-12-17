@@ -75,6 +75,9 @@ public final class VehicleMeshExport {
         sample("war-barge", v("War barge", BARGE, trims(RED, F, VehicleLooks.Trim.FIGUREHEAD, R, VehicleLooks.Trim.SHIELDS, B, VehicleLooks.Trim.LANTERN),
                 f(OARS, Mount.SIDES), f(BANNER_MAST, Mount.MAST), f(IRON_PLATING, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), t, 0);
         sample("catapult-thrown", v("Catapult", CART, trims(SLATE, R, VehicleLooks.Trim.BUNTING), f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK)), 0, 1);
+        for (double arm : new double[]{0.0, 0.7, 1.0})
+            sample("ram-strike-" + (int) (arm * 10), v("War wagon", WAGON, RED, f(WHEELS, Mount.UNDER), f(RAM, Mount.FRONT), f(IRON_PLATING, Mount.SIDES),
+                    f(SPRING_ENGINE, Mount.DECK)), 0, arm);
         // The same four parts on different mounts.
         sample("siege-wagon-a", v("Siege wagon A", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.REAR), f(IRON_PLATING, Mount.SIDES)), 0, 0);
         sample("siege-wagon-b", v("Siege wagon B", WAGON, SLATE, f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK), f(CARGO_CRATE, Mount.DECK), f(IRON_PLATING, Mount.FRONT)), 0, 0);

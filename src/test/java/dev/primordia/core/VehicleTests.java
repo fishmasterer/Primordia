@@ -227,6 +227,21 @@ public final class VehicleTests {
                             > VehicleMesh.pieces(base, 0, false, 0).size());
                 }
         }
+        // Refits.
+        var cargoCart = d(CART, WHEELS, CARGO_CRATE);
+        var catCart = d(CART, WHEELS, CATAPULT);
+        check("a refit pays only for new parts", VehicleRules.refitCost(cargoCart, catCart).equals(CATAPULT.cost));
+        check("taking a part off pays nothing back and costs nothing", VehicleRules.refitCost(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE), d(WAGON, WHEELS, CARGO_CRATE)).isEmpty());
+        check("a refit keeps the chassis", !VehicleRules.refitProblems(cargoCart, d(WAGON, WHEELS)).isEmpty());
+        check("a refit must change something", !VehicleRules.refitProblems(cargoCart, cargoCart).isEmpty()
+                && VehicleRules.refitProblems(cargoCart, catCart).isEmpty());
+        check("a new trim is a refit too", VehicleRules.refitProblems(cargoCart, cargoCart.withLooks(VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL))).isEmpty()
+                && VehicleRules.refitCost(cargoCart, cargoCart.withLooks(VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL))).equals(VehicleLooks.Trim.BELL.cost));
+        check("an unbuildable refit is refused", !VehicleRules.refitProblems(cargoCart, d(CART, CARGO_CRATE)).isEmpty());
+        check("a refit takes half a build", VehicleRules.refitTicks(catCart) == VehicleRules.LIGHT_BUILD_TICKS / 2);
+        check("the ram strikes back then forward", VehicleMesh.pieces(d(WAGON, WHEELS, RAM), 0, false, 0.5).stream().mapToDouble(VehicleMesh.Piece::z).max().orElse(0)
+                < VehicleMesh.pieces(d(WAGON, WHEELS, RAM), 0, false, 1.0).stream().mapToDouble(VehicleMesh.Piece::z).max().orElse(0));
+        check("the sail ripples in the wind, even at rest", !VehicleMesh.pieces(d(SKIFF, SAIL), 3, false, 0).equals(VehicleMesh.pieces(d(SKIFF, SAIL), 13, false, 0)));
         // Share codes.
         var full = d(WAGON, WHEELS, CATAPULT, CARGO_CRATE, IRON_PLATING).withLooks(l).withName("Stone thrower");
         check("a design round-trips through its share code", VehicleDesign.decode(full.encode()).orElse(null) != null

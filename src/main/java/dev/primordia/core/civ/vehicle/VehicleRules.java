@@ -189,6 +189,40 @@ public final class VehicleRules {
         return out;
     }
 
+    // ---- refits -----------------------------------------------------------------------------------------------
+
+    /** How near the Workshop a vehicle must be parked to be refitted. */
+    public static final int REFIT_RANGE = 8;
+
+    /**
+     * Why a built vehicle can't be refitted to a new design, if it can't (vehicle-design-review.md 3.5): the chassis
+     * stays (a new chassis is a new vehicle), the new design must be buildable, and it must change something.
+     */
+    public static List<String> refitProblems(VehicleDesign from, VehicleDesign to) {
+        List<String> out = new ArrayList<>(problems(to));
+        if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
+        else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks())) out.add("Nothing to change.");
+        return out;
+    }
+
+    /**
+     * What a refit takes: for each item, what the new design costs beyond what the old one already holds, so only new
+     * parts and trims are paid for and nothing comes back for parts taken off (no free swaps, research 4.4).
+     */
+    public static Map<String, Integer> refitCost(VehicleDesign from, VehicleDesign to) {
+        Map<String, Integer> had = cost(from), out = new LinkedHashMap<>();
+        cost(to).forEach((k, v) -> {
+            int more = v - had.getOrDefault(k, 0);
+            if (more > 0) out.put(k, more);
+        });
+        return out;
+    }
+
+    /** A refit takes half the new design's build time. */
+    public static int refitTicks(VehicleDesign to) {
+        return stats(to).buildTicks() / 2;
+    }
+
     /** A wreck gives back half of what the vehicle cost, rounded down (section 9.6). */
     public static Map<String, Integer> wreck(VehicleDesign d) {
         Map<String, Integer> out = new LinkedHashMap<>();

@@ -241,4 +241,93 @@ public final class VehicleGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "vehicle_refit", timeoutTicks = 100)
+    public static void aParkedVehicleIsRefittedForItsNewPartsOnly(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        Town t = town(helper, p, true);
+        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        try {
+            VehicleEntity cart = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, 1, 5)), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), t.id(), 0);
+            cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
+            VehicleDesign catapult = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT).withName("Stone thrower");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), catapult).isPresent(), "Refused without the new parts' materials");
+            p.getInventory().add(new ItemStack(Items.OAK_LOG, 4));
+            p.getInventory().add(new ItemStack(Items.REDSTONE, 8));
+            p.getInventory().add(new ItemStack(Items.STRING, 6));
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), design(VehiclePart.WAGON, VehiclePart.WHEELS)).isPresent(),
+                    "A refit keeps the chassis");
+            var why = Vehicles.startRefit(p, workshop, t.id(), catapult);
+            helper.assertTrue(why.isEmpty(), "Refit started: " + why.orElse(""));
+            helper.assertTrue(Vehicles.count(p, "minecraft:redstone") == 0 && Vehicles.count(p, "#minecraft:logs") == 0,
+                    "Only the catapult's materials were taken, the wheels and cart were already paid");
+            helper.assertTrue(cart.refitting() && cart.refitTicksLeft() == VehicleRules.LIGHT_BUILD_TICKS / 2, "Half a build time: 1 minute");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), catapult).isPresent(), "It is already in the shop");
+            cart.finishRefit();
+            helper.assertTrue(!cart.refitting() && cart.design().equals(catapult), "It is the new design");
+            helper.assertTrue(cart.holdSlots() == 9 && cart.hold().getItem(15).isEmpty(), "The smaller hold lets go of what it can't keep");
+            int wheat = 0;
+            for (ItemEntity e : level.getEntitiesOfClass(ItemEntity.class, new AABB(cart.blockPosition()).inflate(3)))
+                if (e.getItem().is(Items.WHEAT)) wheat += e.getItem().getCount();
+            helper.assertTrue(wheat == 9, "The wheat is set down beside it");
+            helper.assertTrue(VehicleSavedData.get(level.getServer()).fleet(t.id()).containsValue("Stone thrower"), "The fleet knows its new name");
+
+            CompoundTag tag = new CompoundTag();
+            cart.startRefit(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), level.getGameTime() + 500);
+            cart.saveWithoutId(tag);
+            VehicleEntity copy = Vehicles.VEHICLE.get().create(level);
+            copy.load(tag);
+            helper.assertTrue(copy.refitting() && copy.refitTo().has(VehiclePart.CARGO_CRATE), "A refit in progress survives a save");
+            cart.discard();
+            level.getEntitiesOfClass(ItemEntity.class, new AABB(workshop).inflate(10)).forEach(ItemEntity::discard);
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_armour")
+    public static void platingTurnsHitsFromTheWayItFaces(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        VehicleDesign d = new VehicleDesign("Shield", VehiclePart.WAGON, List.of(
+                new VehicleDesign.Fitted(VehiclePart.WHEELS, dev.primordia.core.civ.vehicle.Mount.UNDER),
+                new VehicleDesign.Fitted(VehiclePart.IRON_PLATING, dev.primordia.core.civ.vehicle.Mount.FRONT)), VehicleLooks.DEFAULT);
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)), d, null, 0);
+        v.setYRot(0); // facing +z
+        var arrow = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .getHolderOrThrow(net.minecraft.world.damagesource.DamageTypes.ARROW);
+        var ahead = new net.minecraft.world.damagesource.DamageSource(arrow, v.position().add(0, 1, 10));
+        var beside = new net.minecraft.world.damagesource.DamageSource(arrow, v.position().add(10, 1, 0));
+        helper.assertTrue(Math.abs(v.armour(ahead) - VehicleRules.IRON_ARMOUR) < 1e-6, "Front plating turns a shot from ahead: " + v.armour(ahead));
+        helper.assertTrue(v.armour(beside) == 1.0, "Not one from the side");
+        v.setYRot(90); // now facing -x, so the shot from +x is behind it
+        helper.assertTrue(v.armour(ahead) == 1.0, "Turned away, the plating doesn't face the shooter");
+        v.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_stone", timeoutTicks = 80)
+    public static void aCatapultStoneFliesAndLands(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        RivalCity c = townCity(helper, 8000);
+        int r = RivalCityLayout.wallRing(CitySize.TOWN);
+        level.getChunk(c.x() >> 4, (c.z() - r - 16) >> 4);
+        VehicleEntity cat = Vehicles.spawn(level, new BlockPos(c.x(), c.y(), c.z() - r - 12), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT), null, 0);
+        cat.moveTo(c.x() + 0.5, c.y(), c.z() - r - 12, 0, 0);
+        helper.assertTrue(Vehicles.throwCatapult(level, cat), "It throws");
+        // Looked up through the flights: the test city's chunk is loaded but not ticking, so a level search can't see it.
+        var stones = Vehicles.stonesInFlight().stream().filter(e -> e.level() == level && e.distanceToSqr(cat) < 16).toList();
+        helper.assertTrue(stones.size() == 1 && stones.get(0).getTags().contains("primordia_catapult_stone"), "A stone is in the air");
+        var stone = stones.get(0);
+        net.minecraft.world.phys.Vec3 start = stone.position();
+        helper.runAfterDelay(6, () -> helper.assertTrue(stone.position().distanceTo(start) > 2, "It flies toward the wall"));
+        helper.runAfterDelay(Vehicles.STONE_FLIGHT_TICKS + 4, () -> {
+            helper.assertTrue(stone.isRemoved(), "It is gone once it lands");
+            cat.discard();
+            RivalCityWorld.forget(level.getServer(), c.id());
+            helper.succeed();
+        });
+    }
 }
