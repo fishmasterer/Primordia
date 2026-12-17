@@ -26,6 +26,14 @@ public final class ClientPayloadHandlers {
     }
 
     /** A creature design arrived: store it and show any creatures that were waiting for it. */
+    public static void stance(dev.primordia.neoforge.network.StanceSyncPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.socialStance = msg.on());
+    }
+
+    public static void instinctPrompt(dev.primordia.neoforge.network.InstinctPromptPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> Hud.prompt(msg.id(), msg.text()));
+    }
+
     public static void genomeDef(dev.primordia.neoforge.network.GenomeDefPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             dev.primordia.neoforge.species.ClientGenomes.put(msg.key(), msg.genome());

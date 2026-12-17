@@ -198,8 +198,10 @@ public final class Progression {
             boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {
                 // Wild creatures always count (they also change your standing with their species).
-                int dna = DnaRewards.kill(maxHealth, hostile, counts, recordKill(player, victim));
+                int recent = recordKill(player, victim);
+                int dna = DnaRewards.kill(maxHealth, hostile, counts, recent);
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(dev.primordia.neoforge.social.Social.killed(player, wild, dna), DailyInstincts.night(player)), "hunt");
+                if (recent >= DnaRewards.KILL_FREE_REPEATS) Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.FRESH_SPECIES);
                 hunted(player);
             } else if (counts) {
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)),
