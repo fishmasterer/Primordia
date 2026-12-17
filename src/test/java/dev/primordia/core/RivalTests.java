@@ -26,6 +26,7 @@ public final class RivalTests {
 
     public static void main(String[] args) {
         schedule();
+        campLooks();
         placement();
         mood();
         raidRoute();
@@ -372,6 +373,45 @@ public final class RivalTests {
             if (!t.won()) { other += t.meterDelta(); cold = t.rival(); }
         }
         check("...and gifts and trials still bring it back to Friendly", RivalRules.mood(other) == Mood.FRIENDLY);
+    }
+
+    static void campLooks() {
+        check("five rivals, five colours", new java.util.HashSet<>(java.util.List.of(dev.primordia.core.tribe.CampPlan.colour(0),
+                dev.primordia.core.tribe.CampPlan.colour(1), dev.primordia.core.tribe.CampPlan.colour(2), dev.primordia.core.tribe.CampPlan.colour(3),
+                dev.primordia.core.tribe.CampPlan.colour(4))).size() == 5);
+        check("biomes pick kits", dev.primordia.core.tribe.CampPlan.biome("minecraft:snowy_taiga") == dev.primordia.core.tribe.CampPlan.SNOW
+                && dev.primordia.core.tribe.CampPlan.biome("minecraft:mangrove_swamp") == dev.primordia.core.tribe.CampPlan.SWAMP
+                && dev.primordia.core.tribe.CampPlan.biome("minecraft:desert") == dev.primordia.core.tribe.CampPlan.DESERT
+                && dev.primordia.core.tribe.CampPlan.biome("minecraft:bamboo_jungle") == dev.primordia.core.tribe.CampPlan.JUNGLE
+                && dev.primordia.core.tribe.CampPlan.biome("minecraft:old_growth_pine_taiga") == dev.primordia.core.tribe.CampPlan.TAIGA
+                && dev.primordia.core.tribe.CampPlan.biome("minecraft:savanna_plateau") == dev.primordia.core.tribe.CampPlan.SAVANNA
+                && dev.primordia.core.tribe.CampPlan.biome("modded:weird") == dev.primordia.core.tribe.CampPlan.PLAINS);
+        check("the hash matches the design's renders (values from parts.py)", dev.primordia.core.tribe.CampPlan.h(3, -2, 7, 0) == 0.1107025146484375
+                && dev.primordia.core.tribe.CampPlan.h(-17, 9, -4, 0) == 0.118438720703125);
+        for (var b : dev.primordia.core.tribe.CampPlan.ALL)
+            for (var m : dev.primordia.core.tribe.CampPlan.Mood.values())
+                for (int k = 0; k < 4; k++) {
+                    var plan = dev.primordia.core.tribe.CampPlan.turned(dev.primordia.core.tribe.CampPlan.camp(b, "cyan", 7, m), k);
+                    var t = dev.primordia.core.tribe.CampPlan.totem(k);
+                    boolean totem = dev.primordia.core.tribe.CampPlan.TOTEM_LOWER.equals(plan.get(t))
+                            && dev.primordia.core.tribe.CampPlan.TOTEM_UPPER.equals(plan.get(new dev.primordia.core.tribe.CampPlan.Pos(t.x(), t.y() + 1, t.z())));
+                    boolean cityless = plan.values().stream().noneMatch(v -> v.contains("glass") || v.contains("door") || v.contains("lantern")
+                            || v.contains("stairs") || v.contains("torch"));
+                    long colour = plan.values().stream().filter(v -> v.startsWith("minecraft:cyan_")).count();
+                    boolean inReach = plan.keySet().stream().allMatch(p -> Math.abs(p.x()) <= dev.primordia.core.tribe.CampPlan.REACH + 1
+                            && Math.abs(p.z()) <= dev.primordia.core.tribe.CampPlan.REACH + 1);
+                    if (!totem || !cityless || colour < 10 || !inReach)
+                        check(b.name() + " " + m + " turn " + k + ": totem " + totem + ", no city blocks " + cityless + ", colour " + colour + ", in reach " + inReach, false);
+                }
+        check("every kit, mood and turn: Totem in place, colour shows, nothing from a city", true);
+        var proud = dev.primordia.core.tribe.CampPlan.camp(dev.primordia.core.tribe.CampPlan.PLAINS, "red", 1, dev.primordia.core.tribe.CampPlan.Mood.PROUD);
+        var calm = dev.primordia.core.tribe.CampPlan.camp(dev.primordia.core.tribe.CampPlan.PLAINS, "red", 1, dev.primordia.core.tribe.CampPlan.Mood.CAUTIOUS);
+        check("a proud camp has skull posts and dummies", proud.values().stream().filter(v -> v.equals("minecraft:carved_pumpkin[facing=south]")).count() == 3);
+        check("a cautious camp has flowers", calm.values().stream().anyMatch(v -> v.equals("minecraft:poppy")));
+        check("swamp huts stand on stilts", dev.primordia.core.tribe.CampPlan.camp(dev.primordia.core.tribe.CampPlan.SWAMP, "red", 1,
+                dev.primordia.core.tribe.CampPlan.Mood.PLAIN).values().stream().anyMatch(v -> v.startsWith("minecraft:ladder")));
+        check("turning turns states", dev.primordia.core.tribe.CampPlan.turn("minecraft:red_wall_banner[facing=south]", 1).endsWith("facing=west]")
+                && dev.primordia.core.tribe.CampPlan.turn("minecraft:oak_log[axis=x]", 1).endsWith("axis=z]"));
     }
 
     static void check(String name, boolean ok) {
