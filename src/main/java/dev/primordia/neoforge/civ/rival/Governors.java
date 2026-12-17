@@ -99,7 +99,7 @@ public final class Governors {
         }
         if (h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED && s.loyalty() < dev.primordia.core.civ.rival.RivalCityRules.REBEL_BELOW + 10)
             return "Near rebellion";
-        return "";
+        return CityRequests.note(server, c, t).orElse("");
     }
 
     public static void forTestsHallUsed(ServerPlayer p, RivalCity c, Town t, long online) {
