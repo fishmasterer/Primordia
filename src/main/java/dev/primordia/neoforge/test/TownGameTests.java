@@ -267,7 +267,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, hallAt.offset(19, 0, 7)).isEmpty(), "A street is not a plot");
         var order = dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground);
         helper.assertTrue(order.isPresent(), "A house on the first plot is planned");
-        helper.assertTrue(order.get().free() && order.get().blueprint().equals("primordia:town_house"), "A free order for the town house");
+        helper.assertTrue(order.get().free() && order.get().blueprint().startsWith("primordia:town_form/house_"), "A free order for the town house, in its timber form");
         helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 1, "30 materials were paid");
         var placed = data.buildings(tribe.id());
         helper.assertTrue(placed.size() == 1 && placed.get(0).plot().ex() == 1 && placed.get(0).plot().ez() == 0, "The plot is recorded");
@@ -283,6 +283,38 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
         helper.assertTrue(data.buildings(tribe.id()).isEmpty(), "A cancelled order frees the plot");
         cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A big building aimed into a free ward fills exactly that ward, facing its avenue or the outside, in the town's wood. */
+    @GameTest(template = "floor", batch = "town_blueprint")
+    public static void aWardBuildingFillsItsWard(GameTestHelper helper) {
+        for (String id : dev.primordia.core.civ.TownForms.all().keySet())
+            helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(id).isPresent(), "Form loaded: " + id);
+        helper.assertTrue(dev.primordia.neoforge.work.Blueprints.ids().stream().noneMatch(i -> i.startsWith(dev.primordia.core.civ.TownForms.PREFIX)),
+                "Forms are kept off the Building Plans list");
+        BlockPos hall = helper.absolutePos(HALL);
+        for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
+            var plot = dev.primordia.core.civ.CityPlan.plotAt(w.x0() + 10, w.z0() + 3, 4).orElseThrow();
+            var site = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", 4, q -> false, hall.getY());
+            helper.assertTrue(site.ward() && site.blueprint().equals(dev.primordia.core.civ.TownForms.id(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true)),
+                    "A Workshop fills ward " + w.id());
+            var bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint()).orElseThrow();
+            int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+            for (BlockPos c : dev.primordia.neoforge.tribe.TribeHuts.footprint(bp, site.origin(), site.turns())) {
+                minX = Math.min(minX, c.getX()); maxX = Math.max(maxX, c.getX());
+                minZ = Math.min(minZ, c.getZ()); maxZ = Math.max(maxZ, c.getZ());
+            }
+            helper.assertTrue(minX == hall.getX() + w.x0() && minZ == hall.getZ() + w.z0() && maxX == minX + 13 && maxZ == minZ + 13,
+                    "Ward " + w.id() + " is filled exactly: " + minX + "," + minZ + " to " + maxX + "," + maxZ);
+            var house = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.HOUSE, "spruce", 4, q -> false, hall.getY());
+            helper.assertTrue(!house.ward() && house.size() == 7, "A house takes one plot");
+            var full = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.GRANARY, "spruce", 4,
+                    q -> q.equals(plot.ward().get().get(3)), hall.getY());
+            helper.assertTrue(!full.ward(), "A ward with a house in it takes a small Granary on the aimed plot");
+            var village = dev.primordia.neoforge.civ.TownBuildings.site(hall, plot, dev.primordia.core.civ.TownBuilding.GRANARY, "spruce", 2, q -> false, hall.getY());
+            helper.assertTrue(!village.ward(), "A village has no wards");
+        }
         helper.succeed();
     }
 

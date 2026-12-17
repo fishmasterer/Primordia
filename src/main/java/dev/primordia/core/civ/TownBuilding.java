@@ -64,9 +64,18 @@ public enum TownBuilding {
     /**
      * A building on a plot: its kind, the plot, the work order raising it, and whether it is finished.
      */
-    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
+    public record Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done, boolean ward) {
+        public Placed(TownBuilding kind, CityPlan.Plot plot, java.util.UUID order, boolean done) {
+            this(kind, plot, order, done, false);
+        }
+
         public Placed finished() {
-            return new Placed(kind, plot, order, true);
+            return new Placed(kind, plot, order, true, ward);
+        }
+
+        /** The plots it stands on: its ward's four when it fills one, else its own. */
+        public java.util.List<CityPlan.Plot> plots() {
+            return ward ? plot.ward().orElse(java.util.List.of(plot)) : java.util.List.of(plot);
         }
     }
 
@@ -84,10 +93,16 @@ public enum TownBuilding {
      */
     public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, int rings,
                                             java.util.Collection<Placed> placed, long materials, long wealth) {
+        return refusal(kind, plot, false, rings, placed, materials, wealth);
+    }
+
+    /** The same, for a building filling the plot's whole ward when {@code ward}. */
+    public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, boolean ward, int rings,
+                                            java.util.Collection<Placed> placed, long materials, long wealth) {
         if (plot.isEmpty()) return Optional.of(Refusal.NO_PLOT);
-        CityPlan.Plot p = plot.get();
-        if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
-        for (Placed b : placed) if (b.plot().equals(p)) return Optional.of(Refusal.TAKEN);
+        java.util.List<CityPlan.Plot> need = ward ? plot.get().ward().orElse(java.util.List.of(plot.get())) : java.util.List.of(plot.get());
+        for (CityPlan.Plot p : need) if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
+        for (Placed b : placed) for (CityPlan.Plot p : need) if (b.plots().contains(p)) return Optional.of(Refusal.TAKEN);
         if (kind.unique()) for (Placed b : placed) if (b.kind() == kind) return Optional.of(Refusal.ONE_ONLY);
         if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
         return Optional.empty();

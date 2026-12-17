@@ -119,7 +119,8 @@ public final class HutStakePreview {
         var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.CITY.rings);
         if (plot.isEmpty()) return;
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
-        Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.blueprint());
+        var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY());
+        Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(site.blueprint());
         boolean ok = plot.get().ex() < plan.rings() && plot.get().ez() < plan.rings() && !plan.isTaken(plot.get());
         PoseStack pose = e.getPoseStack();
         Vec3 cam = e.getCamera().getPosition();
@@ -127,12 +128,12 @@ public final class HutStakePreview {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-cam.x, -cam.y, -cam.z);
-        int x0 = plan.hall().getX() + plot.get().minX(), z0 = plan.hall().getZ() + plot.get().minZ();
-        AABB floor = new AABB(x0, ground.getY(), z0, x0 + dev.primordia.core.civ.CityPlan.PLOT, ground.getY() + 0.06, z0 + dev.primordia.core.civ.CityPlan.PLOT);
+        int x0 = site.x0(), z0 = site.z0();
+        AABB floor = new AABB(x0, ground.getY(), z0, x0 + site.size(), ground.getY() + 0.06, z0 + site.size());
         if (ok) LevelRenderer.renderLineBox(pose, lines, floor, 1.0f, 0.82f, 0.25f, 0.9f);
         else LevelRenderer.renderLineBox(pose, lines, floor.setMaxY(ground.getY() + 1.0), 1.0f, 0.25f, 0.2f, 0.9f);
-        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(plan.hall(), plot.get(), ground.getY());
-        int turns = dev.primordia.neoforge.civ.TownBuildings.turns(plot.get());
+        BlockPos origin = site.origin();
+        int turns = site.turns();
         if (ok && bp.isPresent())
             for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns))
                 if (!TribeHuts.clearable(mc.level.getBlockState(c)))
@@ -146,9 +147,10 @@ public final class HutStakePreview {
         if (!ok) return;
         var placed = plan.placed();
         double y = (bp.map(Blueprint::sizeY).orElse(3)) + 0.5;
-        String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).displayName + " district";
+        String district = dev.primordia.core.civ.TownEffects.districtFor(placed, plot.get().quarter(), kind).displayName + " district"
+                + (site.ward() ? ", fills the ward" : "");
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
-        for (var link : dev.primordia.core.civ.TownEffects.links(placed, plot.get(), kind, plan.rings())) {
+        for (var link : dev.primordia.core.civ.TownEffects.links(placed, site.plot(), kind, plan.rings())) {
             y -= 0.3;
             label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), (link.cheer() > 0 ? "+" : "") + link.cheer() + " mood: " + link.text(),
                     link.cheer() > 0 ? 0xFF8CE08C : 0xFFFF8060);

@@ -61,23 +61,33 @@ public final class TownBuildings {
      * Where the holder's town plan is: the Hall and how many plot rings its size reaches. Written by the server while
      * the leader holds it, so the client can snap the ghost to plots without asking.
      */
-    public record Plan(BlockPos hall, int rings, List<Long> taken, List<String> kinds) {
+    public record Plan(BlockPos hall, int rings, List<Long> taken, List<String> kinds, List<Long> wards, String wood) {
+        public Plan(BlockPos hall, int rings, List<Long> taken, List<String> kinds) {
+            this(hall, rings, taken, kinds, List.of(), dev.primordia.core.civ.TownForms.wood(null));
+        }
+
         public static final com.mojang.serialization.Codec<Plan> CODEC = com.mojang.serialization.codecs.RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("hall").forGetter(Plan::hall),
                 com.mojang.serialization.Codec.INT.fieldOf("rings").forGetter(Plan::rings),
                 com.mojang.serialization.Codec.LONG.listOf().fieldOf("taken").forGetter(Plan::taken),
-                com.mojang.serialization.Codec.STRING.listOf().optionalFieldOf("kinds", List.of()).forGetter(Plan::kinds)
+                com.mojang.serialization.Codec.STRING.listOf().optionalFieldOf("kinds", List.of()).forGetter(Plan::kinds),
+                com.mojang.serialization.Codec.LONG.listOf().optionalFieldOf("wards", List.of()).forGetter(Plan::wards),
+                com.mojang.serialization.Codec.STRING.optionalFieldOf("wood", "oak").forGetter(Plan::wood)
         ).apply(i, Plan::new));
         public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, Plan> STREAM = net.minecraft.network.codec.StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Plan::hall,
                 net.minecraft.network.codec.ByteBufCodecs.VAR_INT, Plan::rings,
                 net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::taken,
                 net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::kinds,
+                net.minecraft.network.codec.ByteBufCodecs.VAR_LONG.apply(net.minecraft.network.codec.ByteBufCodecs.list()), Plan::wards,
+                net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, Plan::wood,
                 Plan::new);
 
-        /** Whether a plot already has a building. */
+        /** Whether a plot already has a building, its own or a ward building over it. */
         public boolean isTaken(CityPlan.Plot p) {
-            return taken.contains(key(p));
+            if (taken.contains(key(p))) return true;
+            for (CityPlan.Plot w : p.ward().orElse(List.of())) if (wards.contains(key(w))) return true;
+            return false;
         }
 
         /** The buildings in the order placed, for the links shown on the ghost. */
@@ -87,7 +97,7 @@ public final class TownBuildings {
                 long k = taken.get(i);
                 CityPlan.Plot plot = new CityPlan.Plot(CityPlan.Quarter.values()[(int) (k >> 16)], (int) (k >> 8) & 0xFF, (int) k & 0xFF);
                 int at = i;
-                TownBuilding.byId(kinds.get(i)).ifPresent(kind -> out.add(new TownBuilding.Placed(kind, plot, new UUID(0, at), true)));
+                TownBuilding.byId(kinds.get(i)).ifPresent(kind -> out.add(new TownBuilding.Placed(kind, plot, new UUID(0, at), true, wards.contains(k))));
             }
             return out;
         }
@@ -127,7 +137,9 @@ public final class TownBuildings {
         var built = TownSavedData.get(p.server).buildings(t.id());
         List<Long> taken = built.stream().map(b -> key(b.plot())).toList();
         List<String> kinds = built.stream().map(b -> b.kind().id).toList();
-        return Optional.of(new Plan(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), Towns.size(p.server, t).rings, taken, kinds));
+        List<Long> wards = built.stream().filter(TownBuilding.Placed::ward).map(b -> key(b.plot())).toList();
+        BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        return Optional.of(new Plan(hall, Towns.size(p.server, t).rings, taken, kinds, wards, wood(p.serverLevel(), hall)));
     }
 
     /** The plot at a block, relative to a Hall, for a grid of {@code rings} rings. */
@@ -140,11 +152,61 @@ public final class TownBuildings {
         return new BlockPos(hall.getX() + plot.minX() + CityPlan.PLOT / 2, y, hall.getZ() + plot.minZ() + CityPlan.PLOT / 2);
     }
 
+    /** A town's wood: its biome's, in the timber look (city-design spec decision 4). */
+    public static String wood(net.minecraft.world.level.Level level, BlockPos hall) {
+        String biome = level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+        return dev.primordia.core.civ.TownForms.wood(dev.primordia.core.civ.CityKit.biomeWood(biome, dev.primordia.core.civ.CityKit.Look.HEARTH));
+    }
+
+    /**
+     * Where and how a building goes when aimed at a plot: on the plot itself, or (a Granary, Market, Barracks,
+     * Workshop or Temple aimed into a free ward) across the whole ward; its blueprint, origin and turns, and the
+     * outline it fills.
+     */
+    public record Site(CityPlan.Plot plot, boolean ward, String blueprint, BlockPos origin, int turns, int x0, int z0, int size) {}
+
+    public static Site site(BlockPos hall, CityPlan.Plot plot, TownBuilding kind, String wood, int rings,
+                            java.util.function.Predicate<CityPlan.Plot> taken, int y) {
+        boolean ward = dev.primordia.core.civ.TownForms.wardSized(kind) && plot.ward().isPresent()
+                && plot.ward().get().stream().allMatch(p -> p.ex() < rings && p.ez() < rings && !taken.test(p));
+        if (ward) {
+            CityPlan.Plot anchor = plot.ward().get().get(0);
+            String id = dev.primordia.core.civ.TownForms.id(kind, wood, true);
+            int[] f = anchor.wardFront().orElse(anchor.front()), m = anchor.wardMin();
+            int turns = Work.turnsToFace(face(f));
+            int size = dev.primordia.core.civ.CityGrid.WARD;
+            BlockPos origin = new BlockPos(hall.getX() + m[0] + size / 2, y, hall.getZ() + m[1] + size / 2);
+            // Line the turned blueprint's footprint up with the ward (an even width turns a block off centre).
+            Optional<Blueprint> bp = Blueprints.get(id);
+            if (bp.isPresent()) {
+                int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+                for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns)) {
+                    minX = Math.min(minX, c.getX());
+                    minZ = Math.min(minZ, c.getZ());
+                }
+                origin = origin.offset(hall.getX() + m[0] - minX, 0, hall.getZ() + m[1] - minZ);
+            }
+            return new Site(anchor, true, id, origin, turns, hall.getX() + m[0], hall.getZ() + m[1], size);
+        }
+        String id = dev.primordia.core.civ.TownForms.plotForm(kind) ? dev.primordia.core.civ.TownForms.id(kind, wood, false) : kind.blueprint();
+        return new Site(plot, false, id, origin(hall, plot, y), turns(plot), hall.getX() + plot.minX(), hall.getZ() + plot.minZ(), CityPlan.PLOT);
+    }
+
+    /** Where a placed building stands: its plot's centre, or its ward's. */
+    public static BlockPos origin(BlockPos hall, TownBuilding.Placed b, int y) {
+        if (!b.ward()) return origin(hall, b.plot(), y);
+        int[] m = b.plot().wardMin();
+        int half = dev.primordia.core.civ.CityGrid.WARD / 2;
+        return new BlockPos(hall.getX() + m[0] + half, y, hall.getZ() + m[1] + half);
+    }
+
+    static Direction face(int[] f) {
+        return f[0] > 0 ? Direction.EAST : f[0] < 0 ? Direction.WEST : f[1] > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
     /** A building's front faces its plot's street: the square for a frame lot, the avenue or a street for a ward's. */
     public static int turns(CityPlan.Plot plot) {
-        int[] f = plot.front();
-        Direction d = f[0] > 0 ? Direction.EAST : f[0] < 0 ? Direction.WEST : f[1] > 0 ? Direction.SOUTH : Direction.NORTH;
-        return Work.turnsToFace(d);
+        return Work.turnsToFace(face(plot.front()));
     }
 
     /** One chat line for a refusal. */
@@ -172,15 +234,20 @@ public final class TownBuildings {
         if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int rings = Towns.size(p.server, town).rings;
-        Optional<CityPlan.Plot> plot = plotAt(hall, ground, CitySize.CITY.rings);
+        Optional<CityPlan.Plot> aimed = plotAt(hall, ground, CitySize.CITY.rings);
         TownSavedData data = TownSavedData.get(p.server);
         var ledger = data.ledger(town.id());
-        Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, rings, data.buildings(town.id()),
+        var built = data.buildings(town.id());
+        Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, wood(level, hall), rings,
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY()));
+        Optional<CityPlan.Plot> plot = site.map(Site::plot);
+        boolean ward = site.map(Site::ward).orElse(false);
+        Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
                 ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH));
-        Optional<Blueprint> bp = Blueprints.get(kind.blueprint());
+        Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
-        BlockPos origin = plot.map(pl -> origin(hall, pl, ground.getY())).orElse(ground);
-        int turns = plot.map(TownBuildings::turns).orElse(0);
+        BlockPos origin = site.map(Site::origin).orElse(ground);
+        int turns = site.map(Site::turns).orElse(0);
         if (no.isEmpty()) {
             dev.primordia.core.claim.Claimant land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
             for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns)) {
@@ -190,7 +257,7 @@ public final class TownBuildings {
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
 
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), kind.blueprint(), town.hall().dim(),
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), site.get().blueprint(), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");
@@ -198,7 +265,7 @@ public final class TownBuildings {
         }
         WorkData.get(p.server).setDirty();
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
-        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false));
+        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.chat(p, Notify.Tone.NEWS, "civ.town_buildings.planned_builders_raise_from", kind.displayName);
         return Optional.of(o);

@@ -74,6 +74,42 @@ public final class CityPlan {
             return !(ex == 0 && ez == 1 && !south());
         }
 
+        /** The four plots of this plot's ward, its anchor (nearest the Hall) first; empty for a frame lot. */
+        public Optional<List<Plot>> ward() {
+            if (ring() < 2) return Optional.empty();
+            int bx = ex & ~1, bz = ez & ~1;
+            return Optional.of(List.of(new Plot(quarter, bx, bz), new Plot(quarter, bx + 1, bz), new Plot(quarter, bx, bz + 1),
+                    new Plot(quarter, bx + 1, bz + 1)));
+        }
+
+        /** The north-west corner of this plot's ward (offsets from the Hall); the plot's own for a frame lot. */
+        public int[] wardMin() {
+            int x = Integer.MAX_VALUE, z = Integer.MAX_VALUE;
+            for (Plot p : ward().orElse(List.of(this))) {
+                x = Math.min(x, p.minX());
+                z = Math.min(z, p.minZ());
+            }
+            return new int[] {x, z};
+        }
+
+        /**
+         * The way a ward's front faces, as the rival cities' plan turns it: onto the avenue for the two wards beside
+         * one, outward for the corner ward. Empty for a frame lot.
+         */
+        public Optional<int[]> wardFront() {
+            if (ward().isEmpty()) return Optional.empty();
+            int[] m = wardMin();
+            for (CityGrid.Ward w : CityGrid.WARDS)
+                if (w.contains(m[0] + CityGrid.WARD / 2, m[1] + CityGrid.WARD / 2))
+                    return Optional.of(switch (w.turn() & 3) {
+                        case 0 -> new int[] {0, 1};
+                        case 1 -> new int[] {-1, 0};
+                        case 2 -> new int[] {0, -1};
+                        default -> new int[] {1, 0};
+                    });
+            return Optional.empty();
+        }
+
         /** The plots sharing a side with this one (same quarter only; avenues split the quarters). */
         public List<Plot> neighbours(int rings) {
             List<Plot> out = new ArrayList<>();
