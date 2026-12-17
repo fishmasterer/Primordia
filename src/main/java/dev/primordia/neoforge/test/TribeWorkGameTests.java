@@ -361,6 +361,34 @@ public final class TribeWorkGameTests {
         }
         helper.assertTrue(tried, "The hut has a step where the wall stands");
         helper.assertTrue(helper.getLevel().getBlockState(wallAt).is(Blocks.COBBLESTONE), "The player's block still stands");
+        // ...and that step counts as settled, so builders finish instead of skipping it again forever (the Den that
+        // kept building past 75/75).
+        for (var p : steps)
+            if (dev.primordia.neoforge.work.Building.posOf(order.get(), p).equals(wallAt))
+                helper.assertTrue(dev.primordia.neoforge.work.Building.settled(helper.getLevel(), order.get(), p), "The skipped step is settled");
+
+        // A hut block broken drops nothing: builders put it back for free, so a drop would be endless blocks.
+        var level = helper.getLevel();
+        BlockPos hutAt = null;
+        net.minecraft.world.level.block.state.BlockState hutState = null;
+        for (var p : steps) {
+            BlockPos at = dev.primordia.neoforge.work.Building.posOf(order.get(), p);
+            var want = dev.primordia.neoforge.work.Building.stateOf(p.block());
+            if (p.isAir() || at.equals(wallAt) || want.isEmpty() || want.get().hasBlockEntity()
+                    || dev.primordia.neoforge.work.Building.costOf(want.get()) == net.minecraft.world.item.Items.AIR) continue;
+            hutAt = at;
+            hutState = want.get();
+            break;
+        }
+        helper.assertTrue(hutAt != null, "The hut has a plain block");
+        level.setBlockAndUpdate(hutAt, hutState);
+        helper.assertTrue(dev.primordia.neoforge.work.Building.freeBuildingBlock(level, hutAt, hutState), "It is a free hut's block");
+        level.destroyBlock(hutAt, true, chief);
+        var box = new net.minecraft.world.phys.AABB(hutAt).inflate(2);
+        helper.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box).isEmpty(), "Broken, it drops nothing");
+        helper.assertFalse(dev.primordia.neoforge.work.Building.freeBuildingBlock(level, hutAt, Blocks.DIAMOND_BLOCK.defaultBlockState()),
+                "A block the hut doesn't want there still drops");
+        level.setBlockAndUpdate(hutAt, Blocks.AIR.defaultBlockState());
 
         helper.assertTrue(TribeHuts.cancel(chief, t.id(), order.get().id()), "The chief cancels");
         helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 100, "Cancelling gives the food back");
