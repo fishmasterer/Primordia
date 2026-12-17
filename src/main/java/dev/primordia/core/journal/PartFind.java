@@ -12,6 +12,8 @@ public enum PartFind {
     SWIMMER("Taken from a swimmer"),
     /** A repeat find that raised a part to its next tier. */
     REFINED("Refined by finding it again"),
+    /** Tier IV, from winning a rival city whose species wears it (BodyGrowth). */
+    CITY("Won with a rival city"),
     OTHER("Given");
 
     public final String displayName;

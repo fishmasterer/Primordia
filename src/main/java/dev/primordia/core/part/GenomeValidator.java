@@ -13,7 +13,8 @@ import java.util.Set;
  * to show red highlights, but only the server's answer counts.
  */
 public final class GenomeValidator {
-    public static final int MAX_COMPLEXITY = 110;
+    /** The hard ceiling: the Creature stage's 110 plus every Tribe and Civilization raise ({@code BodyGrowth}). */
+    public static final int MAX_COMPLEXITY = dev.primordia.core.progress.BodyGrowth.MAX_CAP;
     public static final int MAX_PLACED_PARTS = 24;
     public static final int MIN_SEGMENTS = 2, MAX_SEGMENTS = 8;
     public static final double MIN_SCALE = 0.5, MAX_SCALE = 1.5;
@@ -93,8 +94,8 @@ public final class GenomeValidator {
                 && (before == null || profile.complexity() > StatCalculator.profile(before, parts).complexity())) {
             // Your level's cap: a body already over it (from before caps, or a tide pool design) may still be
             // edited, as long as the edit doesn't make it more complex.
-            out.add(new Violation("over_level_cap", "Over your level's complexity cap (" + profile.complexity() + "/" + cap
-                    + "): level up to grow more complex"));
+            out.add(new Violation("over_level_cap", "Over your complexity cap (" + profile.complexity() + "/" + cap
+                    + "): level up, win rival tribes or raise your town to grow more complex"));
         }
         if (!profile.canMove()) {
             out.add(new Violation("no_locomotion", "Needs at least one way to move"));

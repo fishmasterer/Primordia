@@ -51,6 +51,18 @@ public final class TownChests {
         return TribeSavedData.get(server).get(town).map(Tribe::population).orElse(0);
     }
 
+    /**
+     * The citizens the chests' daily cap counts: an Industrious tribe's town (its Tribe mark) takes in a quarter more
+     * a day, as if it had a quarter more citizens.
+     */
+    public static int capCitizens(MinecraftServer server, UUID town) {
+        int c = citizens(server, town);
+        boolean industrious = TownSavedData.get(server).get(town)
+                .map(t -> dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.INDUSTRIOUS)
+                .orElse(false);
+        return industrious ? (int) Math.round(c * dev.primordia.core.lineage.LineageRules.TOWN_MARK) : c;
+    }
+
     /** Players in the town leader's team, the leader included (the cap grows with co-op, {@link TownGoods#coop}). */
     public static int players(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).get(town)
@@ -59,7 +71,7 @@ public final class TownChests {
 
     /** How much more of {@code good} the town's chests may take in today at full value. */
     public static int room(MinecraftServer server, UUID town, Resource good) {
-        return TownSavedData.get(server).ledger(town).room(good, citizens(server, town), players(server, town), WorldClock.day(server));
+        return TownSavedData.get(server).ledger(town).room(good, capCitizens(server, town), players(server, town), WorldClock.day(server));
     }
 
     /** Converts what it can of the chest's items. Returns whether anything changed. */
@@ -70,7 +82,7 @@ public final class TownChests {
         UUID id = town.get().id();
         TownSavedData data = TownSavedData.get(server);
         long today = WorldClock.day(server);
-        int citizens = citizens(server, id), players = players(server, id);
+        int citizens = capCitizens(server, id), players = players(server, id);
         TownGoods.Ledger ledger = data.ledger(id), before = ledger;
         boolean changed = false;
         for (ItemStack stack : chest.slots()) {

@@ -219,6 +219,7 @@ public final class TribeGameTests {
             Evolution.set(p, Evolution.get(p).withDna(1000));
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.trainKin(p), "Kin training bought");
             helper.assertTrue(kinE.getMaxHealth() > before, "Trained kin have more health (" + before + " to " + kinE.getMaxHealth() + ")");
+            helper.assertTrue(kinE.training() == 1, "Trained kin wear the first training mark, a crest");
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "hunter"), "Hunter mastery bought");
             helper.assertTrue(Evolution.get(p).dna() == 1000 - 150 - 60, "Both paid in DNA: " + Evolution.get(p).dna());
             helper.assertFalse(dev.primordia.neoforge.tribe.TribeUpgradeData.master(p, "dancer"), "Not a role");

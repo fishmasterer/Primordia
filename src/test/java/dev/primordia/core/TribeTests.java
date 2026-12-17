@@ -337,7 +337,7 @@ public final class TribeTests {
     static void combat() {
         var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
         check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
-        check("fully trained kin have 90%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) + 0.10) < 1e-9);
+        check("fully trained kin have 120%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) - 0.20) < 1e-9);
         check("a skilled hunter with a spear hits 40% harder",
                 Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, true) - 0.40) < 1e-9);
         check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, false) + 0.25) < 1e-9);

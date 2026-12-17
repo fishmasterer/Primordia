@@ -21,12 +21,14 @@ import java.util.Optional;
 public final class PartTiers {
     private PartTiers() {}
 
-    /** The highest tier a part file may ask for. */
-    public static final int MAX = 3;
+    /** The highest tier: tier IV comes only from winning a rival city ({@code BodyGrowth#tierFour}). */
+    public static final int MAX = 4;
+    /** The highest tier a part file may ask for, and the highest that finding a part again refines it to. */
+    public static final int FOUND_MAX = 3;
     /** Good stats grow by this share of the base per tier above I. */
     public static final double STAT_STEP = 0.4;
     /** DNA price of each tier as a multiple of tier I, roughly Spore's 25, 75, 150 ladder scaled down. */
-    private static final double[] COST = {1, 1, 2, 3.5};
+    private static final double[] COST = {1, 1, 2, 3.5, 5};
     /** An active ability's cooldown shrinks by this share per level above 1. */
     public static final double COOLDOWN_STEP = 0.15;
     /** An active ability's strength grows by this share per level above 1. */
@@ -50,11 +52,15 @@ public final class PartTiers {
         return tierOf(id) == 1 ? id : id.substring(0, id.lastIndexOf('_'));
     }
 
-    /** The part file's own definition plus one derived definition per tier above I, in tier order. */
+    /**
+     * The part file's own definition plus one derived definition per tier above I, in tier order. A part with all
+     * {@link #FOUND_MAX} found tiers also gets tier IV, which only a rival city's win gives.
+     */
     public static Map<String, PartDefinition> expand(PartDefinition base, int tiers) {
         Map<String, PartDefinition> out = new LinkedHashMap<>();
         out.put(base.id(), base);
-        for (int t = 2; t <= Math.min(MAX, tiers); t++) {
+        int top = tiers >= FOUND_MAX ? MAX : Math.min(FOUND_MAX, tiers);
+        for (int t = 2; t <= top; t++) {
             PartDefinition d = derive(base, t);
             out.put(d.id(), d);
         }
@@ -92,7 +98,7 @@ public final class PartTiers {
     public static Optional<String> onFind(String id, Collection<String> unlocked, PartLookup parts) {
         String base = baseOf(id);
         if (!unlocked.contains(base)) return Optional.of(base);
-        for (int t = 2; t <= MAX; t++) {
+        for (int t = 2; t <= FOUND_MAX; t++) {
             String next = id(base, t);
             if (parts.get(next).isEmpty()) return Optional.empty();
             if (!unlocked.contains(next)) return Optional.of(next);
@@ -105,7 +111,6 @@ public final class PartTiers {
         return onFind(id, unlocked, parts).isPresent();
     }
 
-    /** Roman numeral for a tier: "", "II", "III". */
     /**
      * How much bigger a tier looks than tier 1: about a fifth per tier for horns, spikes, quills and tail clubs,
      * less for wings and fins so the span stays sane. Legs, arms, mouths and the body never grow; they get their
@@ -116,10 +121,12 @@ public final class PartTiers {
         return 1 + (t - 1) * (wingOrFin ? 0.15 : 0.2);
     }
 
+    /** Roman numeral for a tier: "", "II", "III", "IV". */
     public static String numeral(int tier) {
         return switch (tier) {
             case 2 -> "II";
             case 3 -> "III";
+            case 4 -> "IV";
             default -> "";
         };
     }
@@ -137,12 +144,12 @@ public final class PartTiers {
         return out;
     }
 
-    /** Share of the normal cooldown an active ability at {@code level} waits: 1, 0.85, 0.7. */
+    /** Share of the normal cooldown an active ability at {@code level} waits: 1, 0.85, 0.7, 0.55. */
     public static double cooldownShare(int level) {
         return 1 - COOLDOWN_STEP * (Math.max(1, Math.min(MAX, level)) - 1);
     }
 
-    /** How strong an active ability at {@code level} hits: 1, 1.2, 1.4. */
+    /** How strong an active ability at {@code level} hits: 1, 1.2, 1.4, 1.6. */
     public static double power(int level) {
         return 1 + POWER_STEP * (Math.max(1, Math.min(MAX, level)) - 1);
     }

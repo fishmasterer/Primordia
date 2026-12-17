@@ -10,7 +10,8 @@ import java.util.Optional;
 /**
  * Things a chief can buy with DNA at the Totem (0.17), so the Tribe stage's DNA has a use and the tribe visibly
  * improves: kin training (three tiers) and role mastery (two ranks per role). Modelled on Palworld's Pal
- * Condensation: spend a surplus for a few percent of health and attack, and a point of work suitability.
+ * Condensation: spend a surplus for health and attack, and a point of work suitability. Since 0.26 each training tier
+ * is 15% and shows on the kin themselves.
  * About 1,300 DNA in all for a typical chief who trains kin fully and masters three roles.
  *
  * <p>Citizen training (0.20): once the tribe has founded a town, two more kin tiers and a third mastery rank open, so
@@ -20,9 +21,40 @@ import java.util.Optional;
 public final class TribeUpgrades {
     private TribeUpgrades() {}
 
-    /** DNA for each kin training tier, and the health and attack it adds to every kin. */
+    /**
+     * DNA for each kin training tier, and the health and attack it adds to every kin. The three Tribe tiers are 15%
+     * each, big enough to feel, and each puts a mark on every kin you can see ({@link KinMark}); citizen training adds
+     * 5% more a tier (Fable's gameplay review, step 1: a 5% step can't be felt).
+     */
     public static final int[] KIN_TRAINING_DNA = {150, 250, 400, 650, 1000};
-    public static final double[] KIN_TRAINING_BONUS = {0.05, 0.10, 0.15, 0.20, 0.25};
+    public static final double[] KIN_TRAINING_BONUS = {0.15, 0.30, 0.45, 0.50, 0.55};
+
+    /** What each Tribe training tier shows on every kin. */
+    public enum KinMark {
+        /** A crest on the head, in the tribe's accent colour. */
+        CREST("A crest"),
+        /** Pale war paint stripes along the flanks. */
+        WAR_PAINT("War paint"),
+        /** A tenth larger. */
+        LARGER("A larger build");
+
+        public final String displayName;
+
+        KinMark(String displayName) { this.displayName = displayName; }
+
+        /** The mark a training tier adds, if it adds one (tiers 1 to 3). */
+        public static Optional<KinMark> of(int kinTier) {
+            return kinTier >= 1 && kinTier <= values().length ? Optional.of(values()[kinTier - 1]) : Optional.empty();
+        }
+
+        /** Whether kin trained to {@code kinTier} wear this mark. */
+        public boolean worn(int kinTier) {
+            return kinTier > ordinal();
+        }
+    }
+
+    /** How much larger the {@link KinMark#LARGER} tier draws kin (and their hitbox). */
+    public static final double KIN_SIZE_BONUS = 0.1;
     /** Kin tiers open in the Tribe stage; the rest need a founded town (citizen training). */
     public static final int TRIBE_KIN_TIERS = 3;
     /** DNA for each role mastery rank, and the role skill each rank adds to every member in that role. */
@@ -78,7 +110,7 @@ public final class TribeUpgrades {
             return new State(kinTier, m);
         }
 
-        /** Health and attack added to kin, as a share (0.15 at tier 3, 0.25 at tier 5). */
+        /** Health and attack added to kin, as a share (0.45 at tier 3, 0.55 at tier 5). */
         public double kinBonus() {
             return kinTier == 0 ? 0 : KIN_TRAINING_BONUS[kinTier - 1];
         }
