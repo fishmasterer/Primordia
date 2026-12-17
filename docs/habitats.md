@@ -65,3 +65,20 @@ and nobody is within 48 blocks. Never removed: owned creatures, nest herds, gian
 ridden or leashed creatures, anything fighting, downed or mid-Impress, and for three days anything someone fed,
 handled or impressed. Taming or joining a tribe clears the mark for good. Wild creatures from worlds saved before the
 spawner drain away the same way (with a day's grace), except nest herds, ranked, persistent and impressed ones.
+
+## Daily rhythm
+
+Wild herds follow their niche's `rhythm` instead of wandering at random:
+
+| Rhythm | Forage | Drink | Gather | Sleep |
+| --- | --- | --- | --- | --- |
+| `diurnal` | morning and afternoon | around noon | dusk | night |
+| `nocturnal` | night | dusk | dawn (to cover) | day, out of the sky |
+| `crepuscular` | dawn and dusk | before the midday rest | late dusk | midday and midnight |
+| `restless` | three minutes at a time | | | 40 seconds at a time |
+
+Plant-eaters stop to graze. A herd drinks at water within 32 blocks. Nest herds go home at dusk. One member of
+a sleeping herd stays up as a sentry. Sleepers notice a walking player within 8 blocks and never a crouching one,
+while the sentry notices anyone within 16. Its call wakes the herd for two calm minutes. Rain sends foragers under
+trees, and thunder wakes sleepers. Fights, fleeing, Impress and nest defence always come first. Owned creatures
+keep their orders.
