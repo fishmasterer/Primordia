@@ -14,6 +14,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.IntValue MAX_TEAM_SIZE;
     public static final ModConfigSpec.IntValue DOWNED_SECONDS;
     public static final ModConfigSpec.DoubleValue WILD_PLAYER_DESIGNS;
+    public static final ModConfigSpec.DoubleValue WILD_DENSITY;
+    public static final ModConfigSpec.ConfigValue<java.util.List<? extends Double>> WILD_BUCKET_ODDS;
     public static final ModConfigSpec.BooleanValue ROAMING_GIANTS;
     public static final ModConfigSpec.BooleanValue NEW_GENERATIONS;
     public static final ModConfigSpec.BooleanValue RAIDS;
@@ -36,6 +38,11 @@ public final class PrimordiaConfig {
         WILD_PLAYER_DESIGNS = b.comment("Share of natural wild herds that are players' own designs (species at the creature stage or later).",
                 "0 turns it off. At most 0.75, so built-in wild species always remain.")
                 .defineInRange("wildPlayerDesigns", dev.primordia.core.wild.PlayerDesigns.DEFAULT_CHANCE, 0.0, dev.primordia.core.wild.PlayerDesigns.MAX_CHANCE);
+        WILD_DENSITY = b.comment("How much wildlife Primordia's spawner keeps around each player: scales the herd caps.",
+                "1 is normal, 0 turns wild spawning off, up to 3.").defineInRange("wildDensity", 1.0, 0.0, 3.0);
+        WILD_BUCKET_ODDS = b.comment("Chance, in percent, of a new herd coming from each rarity bucket: common, uncommon, rare, very rare.")
+                .defineList("wildBucketOdds", java.util.List.of(75.0, 20.0, 4.5, 0.5), () -> 10.0,
+                        o -> o instanceof Number n && n.doubleValue() >= 0 && n.doubleValue() <= 100);
         ROAMING_GIANTS = b.comment("Let rare giant creatures roam the overworld near players at evolution level 2 or above.")
                 .define("roamingGiants", true);
         NEW_GENERATIONS = b.comment("Let creature-stage players start a new generation at their Nest: hatch again as a Spawnling in",
