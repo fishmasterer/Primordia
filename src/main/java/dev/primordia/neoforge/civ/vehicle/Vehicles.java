@@ -346,6 +346,7 @@ public final class Vehicles {
         if (v == null) return;
         if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.playSound(null, workshop, PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
         if (p != null) p.displayClientMessage(Component.literal("\"" + d.name() + "\" is ready at the Workshop.").withStyle(ChatFormatting.GREEN), false);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
@@ -444,6 +445,7 @@ public final class Vehicles {
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             BlockPos at = new BlockPos(px, top, pz);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
+            level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.NEUTRAL, 1.0f, 0.8f);
             level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.2f, 0.5f);
             // A stone you can watch fly, then a puff on the post. No block is changed.
             launchStone(level, new net.minecraft.world.phys.Vec3(v.getX(), v.getY() + 2.2, v.getZ()),

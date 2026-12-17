@@ -44,6 +44,12 @@ EVENTS = {
     "EGG_BREAK": ("egg.break", "Egg breaks", [("entity.turtle.egg_break", 1, 1, 1)], {"spread": True}),
     "EGG_LAY": ("egg.lay", "Egg laid", [("block.sniffer_egg.plop", 1, 1, 1)], {"spread": True}),
 
+    # ---- voices made for Primordia (mouths vanilla has nothing close to) -------------------------------------
+    "MANDIBLE_CHITTER": ("creature.mandibles.chitter", "Mandibles chitter", [("primordia:voice/mandibles/chitter1", 1, 1, 1), ("primordia:voice/mandibles/chitter2", 1, 1, 1), ("primordia:voice/mandibles/chitter3", 1, 1, 1)], {"spread": True}),
+    "MANDIBLE_THREAT": ("creature.mandibles.threat", "Mandibles rattle", [("primordia:voice/mandibles/threat1", 1, 1, 1), ("primordia:voice/mandibles/threat2", 1, 1, 1)], {"spread": True}),
+    "PROBOSCIS_CALL": ("creature.proboscis.call", "Creature pipes", [("primordia:voice/proboscis/call1", 1, 1, 1), ("primordia:voice/proboscis/call2", 1, 1, 1), ("primordia:voice/proboscis/call3", 1, 1, 1)], {"spread": True}),
+    "PROBOSCIS_DRONE": ("creature.proboscis.drone", "Creature drones", [("primordia:voice/proboscis/drone1", 1, 1, 1), ("primordia:voice/proboscis/drone2", 1, 1, 1)], {"spread": True}),
+
     # ---- tide pool -------------------------------------------------------------------------------------
     "TIDE_SPLASH": ("tidepool.splash", "Spawnling splashes", [("entity.player.splash", 1, 1, 1)], {"spread": True}),
     "TIDE_MATE": ("tidepool.mate", "Mate calls", [("entity.axolotl.idle_water", 1, 1, 1)], {}),
@@ -60,7 +66,7 @@ EVENTS = {
     "BONE_CRACK": ("combat.bone_crack", "Bone cracks", [("block.bone_block.break", 1, 1, 1)], {"spread": True}),
     "CRUNCH": ("combat.crunch", "Jaws crunch", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {"spread": True}),
     "TAIL_SLAM": ("combat.tail_slam", "Tail slams", [("entity.player.attack.knockback", 1, 1, 1)], {"spread": True}),
-    "STOMP": ("combat.stomp", "Ground shakes", [("entity.generic.explode", 1, 1, 1)], {"spread": True}),
+    "STOMP": ("combat.stomp", "Ground shakes", [("primordia:combat/stomp1", 1, 1, 1), ("primordia:combat/stomp2", 1, 1, 1)], {"spread": True}),
     "CHARGE_PAW": ("combat.charge_paw", "Creature paws the ground", [("entity.ravager.step", 1, 1, 1)], {"spread": True}),
     "CHARGE_HIT": ("combat.charge_hit", "Charge hits", [("entity.ravager.attack", 1, 1, 1)], {"spread": True}),
     "CHARGE_CRASH": ("combat.charge_crash", "Creature crashes", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {}),
@@ -69,9 +75,9 @@ EVENTS = {
     "LEAP": ("move.leap", "Creature leaps", [("entity.goat.long_jump", 1, 1, 1)], {"spread": True}),
     "SPIT": ("move.spit", "Creature spits", [("entity.llama.spit", 1, 1, 1)], {"spread": True}),
     "SPIT_HIT": ("move.spit_hit", "Spit splatters", [("entity.slime.squish_small", 1, 1, 1)], {"spread": True}),
-    "WING_BEAT": ("move.wing_beat", "Wings beat", [("entity.phantom.flap", 1, 1, 1)], {"spread": True}),
+    "WING_BEAT": ("move.wing_beat", "Wings beat", [("primordia:move/wing1", 1, 1, 1), ("primordia:move/wing2", 1, 1, 1), ("primordia:move/wing3", 1, 1, 1)], {"spread": True}),
     "AMBUSH_RUSTLE": ("move.ambush", "Leaves rustle", [("block.sweet_berry_bush.break", 1, 1, 1)], {"spread": True}),
-    "GIANT_STEP": ("giant.step", "Giant stomps", [("entity.ravager.step", 1, 1, 1)], {"spread": True}),
+    "GIANT_STEP": ("giant.step", "Giant stomps", [("primordia:giant/step1", 1, 1, 1), ("primordia:giant/step2", 1, 1, 1), ("primordia:giant/step3", 1, 1, 1)], {"spread": True, "attenuation_distance": 48}),
 
     # ---- tribe ----------------------------------------------------------------------------------------
     "TRIBE_DRUM": ("tribe.drum", "Drum beats", [("block.note_block.basedrum", 1, 1, 1)], {}),
@@ -107,6 +113,7 @@ EVENTS = {
 
     # ---- sieges and guards ----------------------------------------------------------------------------
     "SIEGE_ALARM": ("siege.alarm", "Alarm bell rings", [("block.bell.use", 1, 1, 1)], {}),
+    "SIEGE_DRUM": ("siege.drum", "War drums pound", [("primordia:siege/war_drum1", 1, 1, 1), ("primordia:siege/war_drum2", 1, 1, 1), ("primordia:siege/war_drum3", 1, 1, 1)], {"spread": True, "attenuation_distance": 64}),
     "SIEGE_GATE": ("siege.gate", "Gate grinds open", [("block.iron_door.open", 1, 1, 1)], {}),
     "GUARD_POST": ("guard.post", "Guard takes post", [("item.armor.equip_generic", 1, 1, 1)], {}),
     "GUARD_SHOOT": ("guard.shoot", "Guard shoots", [("entity.skeleton.shoot", 1, 1, 1)], {"spread": True}),
@@ -115,11 +122,18 @@ EVENTS = {
     "WORKSHOP_DESIGN": ("vehicle.design", "Vehicle design saved", [("block.smithing_table.use", 1, 1, 1)], {}),
     "VEHICLE_BUILT": ("vehicle.built", "Vehicle built", [("block.anvil.use", 1, 1, 1)], {}),
     "VEHICLE_WRECK": ("vehicle.wreck", "Vehicle breaks apart", [("entity.zombie.break_wooden_door", 1, 1, 1)], {}),
+    "VEHICLE_ROLL": ("vehicle.roll", "Wheels rumble", [("primordia:vehicle/cart_loop", 1, 1, 1)], {"attenuation_distance": 24}),
+    "VEHICLE_SAIL": ("vehicle.sail", "Hull cuts through water", [("primordia:vehicle/hull_loop", 1, 1, 1)], {"attenuation_distance": 24}),
+    "VEHICLE_CREAK": ("vehicle.creak", "Timbers creak", [("primordia:vehicle/creak1", 1, 1, 1), ("primordia:vehicle/creak2", 1, 1, 1), ("primordia:vehicle/creak3", 1, 1, 1)], {"spread": True}),
     "RAM_HIT": ("vehicle.ram", "Ram hits", [("entity.zombie.attack_wooden_door", 1, 1, 1)], {"spread": True}),
     "LAUNCHER_FIRE": ("vehicle.launch", "Launcher fires", [("item.crossbow.shoot", 1, 1, 1)], {"spread": True}),
     "LAUNCHER_HIT": ("vehicle.shot_lands", "Shot lands", [("entity.generic.explode", 1, 1, 1)], {"spread": True}),
 
     # ---- interface ------------------------------------------------------------------------------------
+    "EDITOR_PLACE": ("editor.place", "Part added", [("primordia:editor/place1", 1, 1, 1), ("primordia:editor/place2", 1, 1, 1), ("primordia:editor/place3", 1, 1, 1)], {"spread": True}),
+    "EDITOR_REMOVE": ("editor.remove", "Part removed", [("primordia:editor/remove1", 1, 1, 1), ("primordia:editor/remove2", 1, 1, 1)], {"spread": True}),
+    "EDITOR_TICK": ("editor.tick", "Part reshaped", [("primordia:editor/tick", 1, 1, 1)], {}),
+    "EDITOR_PAINT": ("editor.paint", "Paint applied", [("primordia:editor/paint1", 1, 1, 1), ("primordia:editor/paint2", 1, 1, 1)], {"spread": True}),
     "PAGE_TURN": ("ui.page_turn", "Page turns", [("item.book.page_turn", 1, 0.5, 1)], {"spread": True}),
 }
 
