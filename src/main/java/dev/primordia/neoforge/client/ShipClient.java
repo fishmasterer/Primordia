@@ -3,7 +3,6 @@ package dev.primordia.neoforge.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.voyage.ShipMesh;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -39,7 +38,7 @@ public final class ShipClient {
     }
 
     /**
-     * Draws a ship from {@link ShipMesh}'s boxes in the vehicle textures, painted in the owner's species colours. It
+     * Draws a ship from {@link ShipMesh}'s model and its own texture, the trim in the owner's species colour. It
      * banks into turns and noses up or down with its climb, like a plane, and flashes red when hit.
      */
     public static class ShipRenderer extends EntityRenderer<ShipEntity> {
@@ -48,9 +47,32 @@ public final class ShipClient {
             shadowRadius = 1.0f;
         }
 
+        private static final java.util.Map<dev.primordia.core.voyage.Hull, java.util.List<ShipMesh.Face>> FACES =
+                new java.util.EnumMap<>(dev.primordia.core.voyage.Hull.class);
+
+        static java.util.List<ShipMesh.Face> faces(dev.primordia.core.voyage.Hull h) {
+            return FACES.computeIfAbsent(h, ShipMesh::faces);
+        }
+
+        /** Each hull's own texture, painted by tools/ship-preview/paint.py. */
+        static ResourceLocation texture(dev.primordia.core.voyage.Hull h) {
+            return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/ship/" + h.id + ".png");
+        }
+
+        static float[] normal(char side) {
+            return switch (side) {
+                case 'u' -> new float[]{0, 1, 0};
+                case 'd' -> new float[]{0, -1, 0};
+                case 's' -> new float[]{0, 0, 1};
+                case 'n' -> new float[]{0, 0, -1};
+                case 'e' -> new float[]{1, 0, 0};
+                default -> new float[]{-1, 0, 0};
+            };
+        }
+
         @Override
         public ResourceLocation getTextureLocation(ShipEntity s) {
-            return CreatureRenderer.SKIN;
+            return texture(s.hull());
         }
 
         @Override
@@ -66,28 +88,29 @@ public final class ShipClient {
             pose.mulPose(Axis.XP.rotationDegrees(-pitch));
             pose.mulPose(Axis.ZP.rotationDegrees(bank));
             pose.translate(0, -0.5, 0);
-            int paint = 0xEDE6D6, accent = 0x3E8E9E;
+            int paint = 0x368CA0;
             var owner = s.owner() == null ? null : s.level().getPlayerByUUID(s.owner());
             if (owner != null) {
                 var g = dev.primordia.neoforge.form.Forms.get(owner).genome();
                 if (g.isPresent()) {
                     paint = g.get().paint().base() & 0xFFFFFF;
-                    accent = g.get().paint().accent() & 0xFFFFFF;
                 }
             }
             int overlay = OverlayTexture.pack(0, OverlayTexture.v(s.hurtTime > 0));
-            double t = s.tickCount + partial;
+            VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(s.hull())));
             var last = pose.last();
-            for (VehicleMesh.Piece p : ShipMesh.pieces(s.hull(), t, s.thrust())) {
-                boolean glow = p.role() == VehicleMesh.Role.GLOW;
-                VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(VehicleRenderer.texture(p.role())));
-                int rgb = switch (p.role()) {
-                    case PAINT, HULL -> paint;
-                    case ACCENT, CLOTH -> accent;
-                    default -> 0xFFFFFF;
-                };
-                VehicleRenderer.drawBox(vc, last, p, glow ? VehicleRenderer.flicker(t, p) : 0xFF000000 | rgb,
-                        glow ? LightTexture.FULL_BRIGHT : light, overlay);
+            float aw = ShipMesh.ATLAS_W, ah = ShipMesh.atlasHeight(s.hull());
+            for (ShipMesh.Face f : faces(s.hull())) {
+                ShipMesh.Mat m = f.box().mat();
+                int argb = 0xFF000000 | (m == ShipMesh.Mat.TRIM ? paint : 0xFFFFFF);
+                int lit = m.lit() ? LightTexture.FULL_BRIGHT : light;
+                float[] n = normal(f.side());
+                float[][] uv = {{f.u(), f.v()}, {f.u() + f.w(), f.v()}, {f.u() + f.w(), f.v() + f.h()}, {f.u(), f.v() + f.h()}};
+                for (int k = 0; k < 4; k++) {
+                    float[] c = f.corners()[k];
+                    vc.addVertex(last, c[0] / 16f, c[1] / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
+                            .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
+                }
             }
             pose.popPose();
             super.render(s, yaw, partial, pose, buffers, light);

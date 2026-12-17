@@ -3,13 +3,22 @@ package dev.primordia.core;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipMesh;
 
-/** Prints each hull's boxes for tools/vehicle-preview/render.py (same format as {@link VehicleMeshExport}). */
+/**
+ * Prints every hull's faces for {@code tools/ship-preview/paint.py}, which paints the textures and the previews:
+ * {@code # hull width height}, then one face a line: side, material, texels wide and high, place on the texture,
+ * and the four corners in pixels.
+ */
 public final class ShipMeshExport {
     public static void main(String[] args) {
         for (Hull h : Hull.values()) {
-            System.out.println("# " + h.id + " ede6d6 3e8e9e LAND");
-            for (var p : ShipMesh.pieces(h, 0, 0.8))
-                System.out.println(p.x() + " " + p.y() + " " + p.z() + " " + p.hx() + " " + p.hy() + " " + p.hz() + " " + p.role() + " " + p.turn() + " " + p.roll() + " " + p.yaw());
+            System.out.println("# " + h.id + " " + ShipMesh.ATLAS_W + " " + ShipMesh.atlasHeight(h));
+            for (ShipMesh.Face f : ShipMesh.faces(h)) {
+                StringBuilder b = new StringBuilder();
+                b.append(f.side()).append(' ').append(f.box().mat()).append(' ').append(f.w()).append(' ').append(f.h())
+                        .append(' ').append(f.u()).append(' ').append(f.v());
+                for (float[] c : f.corners()) b.append(' ').append(c[0]).append(' ').append(c[1]).append(' ').append(c[2]);
+                System.out.println(b);
+            }
         }
     }
 }

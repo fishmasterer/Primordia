@@ -1,6 +1,5 @@
 package dev.primordia.core;
 
-import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.Hull;
@@ -117,22 +116,35 @@ public final class VoyageTests {
 
     static void meshes() {
         for (Hull h : Hull.values()) {
-            var pieces = ShipMesh.pieces(h, 0, 1);
-            check(h.id + " has a body, a canopy, a star core and engines",
-                    pieces.stream().anyMatch(p -> p.role() == VehicleMesh.Role.PAINT)
-                            && pieces.stream().anyMatch(p -> p.role() == VehicleMesh.Role.DIAMOND)
-                            && pieces.stream().anyMatch(p -> p.role() == VehicleMesh.Role.GOLD)
-                            && pieces.stream().filter(p -> p.role() == VehicleMesh.Role.GLOW).count() == 2);
+            var boxes = ShipMesh.boxes(h);
+            check(h.id + " has hull, trim, glass, a Star Core and engine ports",
+                    java.util.Arrays.stream(ShipMesh.Mat.values()).allMatch(m -> boxes.stream().anyMatch(b -> b.mat() == m)));
             boolean sane = true;
-            for (var p : pieces) if (p.hx() <= 0 || p.hy() <= 0 || p.hz() <= 0 || p.y() - p.hy() < -0.01) sane = false;
-            check(h.id + "'s boxes have size and sit above the ground", sane);
+            for (var b : boxes) if (b.x1() <= b.x0() || b.y1() <= b.y0() || b.z1() <= b.z0() || b.y0() < 0) sane = false;
+            check(h.id + "'s boxes have size and stand on the ground", sane);
+            boolean symmetric = true;
+            for (var b : boxes) if (boxes.stream().noneMatch(o -> o.mat() == b.mat() && o.x0() == -b.x1() && o.x1() == -b.x0()
+                    && o.y0() == b.y0() && o.z0() == b.z0())) symmetric = false;
+            check(h.id + " is symmetric", symmetric);
+            var faces = ShipMesh.faces(h);
+            check(h.id + " has six faces a box", faces.size() == boxes.size() * 6);
+            boolean inside = true, apart = true;
+            int ah = ShipMesh.atlasHeight(h);
+            for (var f : faces) if (f.u() < 0 || f.u() + f.w() > ShipMesh.ATLAS_W || f.v() + f.h() > ah) inside = false;
+            for (int i = 0; i < faces.size() && apart; i++)
+                for (int j = i + 1; j < faces.size(); j++) {
+                    var a = faces.get(i);
+                    var b = faces.get(j);
+                    if (a.u() < b.u() + b.w() && b.u() < a.u() + a.w() && a.v() < b.v() + b.h() && b.v() < a.v() + a.h()) { apart = false; break; }
+                }
+            check(h.id + "'s faces fit the texture", inside && Integer.bitCount(ah) == 1);
+            check(h.id + "'s faces don't overlap on the texture", apart);
+            check(h.id + " fits a 256 by 256 texture at most", ah <= 256);
             for (int s = 0; s < h.seats; s++) {
                 double[] seat = ShipMesh.seat(h, s);
-                check(h.id + " seat " + s + " is on the ship", Math.abs(seat[2]) <= ShipMesh.frame(h).hl() + 0.5);
+                check(h.id + " seat " + s + " is on the ship", Math.abs(seat[2]) <= ShipMesh.frame(h).hl() && Math.abs(seat[0]) < ShipMesh.frame(h).hw());
             }
         }
-        check("only the Hauler carries crates", ShipMesh.pieces(Hull.HAULER, 0, 0).stream().anyMatch(p -> p.role() == VehicleMesh.Role.CRATE)
-                && ShipMesh.pieces(Hull.DART, 0, 0).stream().noneMatch(p -> p.role() == VehicleMesh.Role.CRATE));
     }
 
     static boolean near(double a, double b) {

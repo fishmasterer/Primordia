@@ -23,7 +23,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 
 ## Status
 All four earlier stages are built and on main: Tide Pool, Creature, Tribe and Civilization. Voyage is being built
-in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.24.0. The version is `mod_version` in `gradle.properties`; release notes
+in the steps of `research/space-stage-plan.md` (project files); step 1 (Launch Pad, ship, flying at home) is 0.25.0. The version is `mod_version` in `gradle.properties`; release notes
 are in the merged pull requests.
 
 | Stage | Built | Played in a real client |
