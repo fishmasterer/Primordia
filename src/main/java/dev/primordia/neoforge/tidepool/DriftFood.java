@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
@@ -115,7 +116,7 @@ public final class DriftFood {
 
     // ---- shedding ------------------------------------------------------------------------------------------
 
-    static boolean isFoodPlant(BlockState s) {
+    public static boolean isFoodPlant(BlockState s) {
         return s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.SEA_PICKLE);
     }
 
@@ -273,7 +274,8 @@ public final class DriftFood {
             // Say how to use them now, while it matters: the mate call is the only way into the Swim Editor.
             if (!parts.isEmpty() && !Mates.met(p) && !Mates.waiting(p))
                 p.sendSystemMessage(Component.literal(Evolution.get(p).dna() >= TidePoolRules.MATE_CALL_DNA
-                        ? "Press V to call a mate and try them on." : "Earn " + TidePoolRules.MATE_CALL_DNA + " DNA, then press V to call a mate and try them on.")
+                        ? "Press " : "Earn " + TidePoolRules.MATE_CALL_DNA + " DNA, then press ")
+                        .append(Keys.stance()).append(" to call a mate and try them on.")
                         .withStyle(ChatFormatting.GRAY));
         }
         // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.

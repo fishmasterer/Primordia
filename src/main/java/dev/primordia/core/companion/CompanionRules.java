@@ -106,14 +106,6 @@ public final class CompanionRules {
 
     // ---- co-op ------------------------------------------------------------------------------------------
 
-    /** Each other friendly creature attacking the same target adds this much damage, up to the cap. */
-    public static final double PACK_BONUS_PER_ALLY = 0.2, PACK_BONUS_CAP = 1.6;
-    public static final double PACK_RADIUS = 10;
-
-    public static double packMultiplier(int alliesOnSameTarget) {
-        return Math.min(PACK_BONUS_CAP, 1 + PACK_BONUS_PER_ALLY * Math.max(0, alliesOnSameTarget));
-    }
-
     /** A companion that would die is knocked down for this long; feeding it in time revives it. */
     public static final int DOWNED_TICKS = 60 * 20;
     /** Share of max health a revived companion comes back with. */

@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/warp_gland",
  "slot": "detail",
+ "family": "gland",
  "socket": "surface",
  "complexity": 12,
  "cost": 90,

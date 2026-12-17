@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
-  "textures": { "post": "minecraft:block/stripped_spruce_log", "flag": "minecraft:block/red_wool", "particle": "minecraft:block/stripped_spruce_log" },
+  "render_type": "minecraft:cutout",
+  "textures": {"post": "primordia:block/claim_post", "particle": "primordia:block/claim_post"},
   "elements": [
-    { "from": [7, 0, 7], "to": [9, 16, 9],
-      "faces": { "north": {"texture": "#post"}, "south": {"texture": "#post"}, "east": {"texture": "#post"}, "west": {"texture": "#post"}, "up": {"texture": "#post"}, "down": {"texture": "#post"} } },
-    { "from": [9, 9, 7.5], "to": [15, 15, 8.5],
-      "faces": { "north": {"texture": "#flag"}, "south": {"texture": "#flag"}, "east": {"texture": "#flag"}, "west": {"texture": "#flag"}, "up": {"texture": "#flag"}, "down": {"texture": "#flag"} } }
+    {"from": [5, 14, 5], "to": [11, 16, 11], "faces": {"south": {"uv": [5, 0, 11, 2], "texture": "#post"}, "north": {"uv": [11, 0, 5, 2], "texture": "#post"}, "east": {"uv": [5, 0, 11, 2], "texture": "#post"}, "west": {"uv": [5, 0, 11, 2], "texture": "#post"}, "up": {"uv": [5, 0, 11, 1], "texture": "#post"}, "down": {"uv": [5, 1, 11, 2], "texture": "#post"}}},
+    {"from": [6, 0, 6], "to": [10, 14, 10], "faces": {"south": {"uv": [6, 2, 10, 16], "texture": "#post"}, "north": {"uv": [10, 2, 6, 16], "texture": "#post"}, "east": {"uv": [6, 2, 10, 16], "texture": "#post"}, "west": {"uv": [6, 2, 10, 16], "texture": "#post"}, "up": {"uv": [6, 2, 10, 3], "texture": "#post"}, "down": {"uv": [6, 15, 10, 16], "texture": "#post"}}},
+    {"from": [10, 10, 7.5], "to": [15, 13, 8.5], "faces": {"south": {"uv": [10, 3, 15, 6], "texture": "#post"}, "north": {"uv": [15, 3, 10, 6], "texture": "#post"}, "east": {"uv": [14, 3, 15, 6], "texture": "#post"}, "west": {"uv": [10, 3, 11, 6], "texture": "#post"}, "up": {"uv": [10, 3, 15, 4], "texture": "#post"}, "down": {"uv": [10, 5, 15, 6], "texture": "#post"}}}
   ]
 }

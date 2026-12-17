@@ -53,11 +53,11 @@ public final class JournalScenes {
             new Scene("tidepool_grow", List.of(
                     step("Eat plants or meat.", "Kelp and seagrass, or fish and micro-swimmers.", you(Spot.LEFT), item("minecraft:kelp", Spot.MID), item("minecraft:cod", Spot.RIGHT)),
                     step("Every bite grows you.", "Five steps to full size.", you(Spot.MID), bar(0.6, Spot.ABOVE_MID)),
-                    step("Each step pays DNA.", "New swim parts open at your Nest.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), item("primordia:nest", Spot.RIGHT)),
+                    step("Each step pays DNA.", "Call a mate with [key:stance] to try new parts.", you(Spot.LEFT), glyph("gem_dna", Spot.ABOVE_LEFT), key("stance", Spot.RIGHT)),
                     step("Your meals pick your mouth.", "Mostly plants, mostly meat, or a mix.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_LEFT), item("minecraft:salmon", Spot.ABOVE_RIGHT)))),
             new Scene("tidepool_ashore", List.of(
                     step("Grow to full size.", "All five growth steps.", you(Spot.LEFT), bar(1.0, Spot.ABOVE_LEFT)),
-                    step("Climb onto dry ground.", "Stay there a moment.", you(Spot.MID), item("minecraft:sand", Spot.RIGHT)),
+                    step("Climb onto dry ground.", "Hold [key:sneak] there.", you(Spot.MID), item("minecraft:sand", Spot.RIGHT), key("sneak", Spot.ABOVE_MID)),
                     step("You crawl ashore.", "Legs, a land mouth and 60 DNA.", you(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
             new Scene("nest", List.of(
                     step("Break grass for seeds.", "You need 2 seeds and 2 sticks.", item("minecraft:short_grass", Spot.MID), item("minecraft:wheat_seeds", Spot.ABOVE_MID)),
@@ -103,6 +103,11 @@ public final class JournalScenes {
                     step("Dig fossils for the lair map.", "From level 3. The Goal Scent helps too.", you(Spot.LEFT), item("primordia:fossil", Spot.MID), item("minecraft:map", Spot.ABOVE_MID)),
                     step("Fight it, or calm it.", "Calming needs an Ally from its biome.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.5, Spot.ABOVE_MID)),
                     step("300 DNA and two parts.", "Then the Tribe stage opens.", you(Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_LEFT), item("primordia:totem", Spot.RIGHT)))),
+            new Scene("nether", List.of(
+                    step("Take a portal to the Nether.", "Optional. Your pack comes too.", you(Spot.LEFT), item("minecraft:obsidian", Spot.MID), wild(Spot.RIGHT)),
+                    step("Dig Nether Fossils.", "Heat-adapted parts, found nowhere else.", you(Spot.LEFT), item("primordia:nether_fossil", Spot.MID), item("primordia:genetic_sample", Spot.ABOVE_MID)),
+                    step("Eat fungus and wart.", "A Fungal Maw makes them full meals.", you(Spot.LEFT), item("minecraft:crimson_fungus", Spot.MID), item("minecraft:nether_wart", Spot.RIGHT)),
+                    step("Face the soul sand apex.", "Its howl slows everything it hits.", you(Spot.LEFT), item("minecraft:bone_block", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("tribe", List.of(
                     step("Gather for a Totem.", "3 stripped logs, 2 bone blocks, 2 feathers.", item("minecraft:stripped_oak_log", Spot.LEFT), item("minecraft:bone_block", Spot.MID), item("minecraft:feather", Spot.RIGHT)),
                     step("Add a Species Card and craft it.", "Paper and an ink sac make the card.", item("primordia:species_card", Spot.LEFT), item("primordia:totem", Spot.RIGHT)),
@@ -139,6 +144,34 @@ public final class JournalScenes {
                     step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Trade, influence or force.", "Partner, Kindred or Occupied.", item("minecraft:emerald", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
                     step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
+            new Scene("tidepool_dangers", List.of(
+                    step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
+                    step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
+                    step("Call a mate.", "Press [key:stance], then swim to it.", you(Spot.LEFT), key("stance", Spot.ABOVE_LEFT), item("minecraft:tropical_fish", Spot.RIGHT)))),
+            new Scene("fighting", List.of(
+                    step("It winds up.", "Then it strikes.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_RIGHT)),
+                    step("Step aside.", "A late sidestep makes a lunge miss.", you(Spot.ABOVE_LEFT), wild(Spot.MID)),
+                    step("Fill its stagger bar.", "Then strike while it is down.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.9, Spot.ABOVE_RIGHT)))),
+            new Scene("stealth", List.of(
+                    step("Crouch and keep still.", "Hold [key:sneak].", you(Spot.MID), key("sneak", Spot.ABOVE_MID)),
+                    step("You fade from sight.", "Hunters lose track of you.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Strike from hiding.", "An ambush hits twice as hard.", you(Spot.MID), wild(Spot.RIGHT), glyph("ability_lunge", Spot.ABOVE_MID)))),
+            new Scene("giants", List.of(
+                    step("The ground shakes.", "Wild creatures run from it.", wild(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Sneak past it.", "It never notices a sneaking player.", you(Spot.LEFT), key("sneak", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Or fell it.", "DNA, a part sample and bones.", you(Spot.LEFT), item("minecraft:bone", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_RIGHT)))),
+            new Scene("style", List.of(
+                    step("Befriend or hunt.", "Each act counts toward your lean.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Your lean gives an ability.", "Late in the Creature stage.", you(Spot.MID), glyph("ability_style", Spot.ABOVE_MID)),
+                    step("Press [key:style] to use it.", "It locks when the stage ends.", you(Spot.MID), key("style", Spot.ABOVE_MID)))),
+            new Scene("downed", List.of(
+                    step("A teammate is near.", "A killing blow downs you instead.", you(Spot.LEFT), you(Spot.RIGHT)),
+                    step("They feed you.", "You get back up.", you(Spot.MID), item("minecraft:apple", Spot.ABOVE_MID)),
+                    step("Or you die.", "You come back at your Nest.", you(Spot.LEFT), item("primordia:nest", Spot.RIGHT)))),
+            new Scene("orders", List.of(
+                    step("Hold the Bone Whistle.", "Your guards must be near.", you(Spot.MID), item("primordia:bone_whistle", Spot.ABOVE_MID)),
+                    step("Hold [key:orders].", "Pick an order.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("journal", List.of(
                     step("Press [key:journal] to open this book.", "Or use the book itself.", you(Spot.MID), item("primordia:journal", Spot.ABOVE_MID)),
                     step("You: what to do next.", "The compass points to your goal.", you(Spot.MID), glyph("nest_home", Spot.ABOVE_MID)),

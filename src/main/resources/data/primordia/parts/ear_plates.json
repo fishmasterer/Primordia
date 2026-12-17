@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/ear_plates",
  "slot": "detail",
+ "family": "plate",
  "socket": "surface",
  "complexity": 4,
  "cost": 25,

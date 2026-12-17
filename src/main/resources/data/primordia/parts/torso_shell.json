@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/torso_shell",
  "slot": "body",
+ "family": "plate",
  "socket": "surface",
  "complexity": 7,
  "cost": 55,

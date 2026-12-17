@@ -3,6 +3,7 @@ package dev.primordia.core.tribe;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tribe.RivalRules.Trial;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -205,7 +206,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     public RivalRules.Ask askToday(long day) {
-        return RivalRules.askOn(diet, seed, day);
+        if (!nether()) return RivalRules.askOn(diet, seed, day);
+        List<RivalRules.Ask> asks = NetherCampRules.asksFor(diet);
+        return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
+    }
+
+    /** Whether this camp is in the Nether (step 3 of the Nether design): it never raids, and barters Nether goods. */
+    public boolean nether() {
+        return NetherCampRules.NETHER.equals(camp.dim());
     }
 
     // ---- the chief's trials -----------------------------------------------------------------------------------

@@ -29,13 +29,13 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
      * a Bond.Want ordinal, or -1 when it wants nothing.
      */
     public record Member(int entityId, String name, float health, float maxHealth, int order, boolean downed, int downedSeconds,
-                         boolean near, int bond, int want) {
+                         boolean near, int bond, int want, boolean moveReady) {
         public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Member decode(ByteBuf b) {
                 return new Member(ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), b.readFloat(), b.readFloat(),
                         ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(), ByteBufCodecs.VAR_INT.decode(b), b.readBoolean(),
-                        ByteBufCodecs.VAR_INT.decode(b), b.readByte());
+                        ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readBoolean());
             }
 
             @Override
@@ -50,6 +50,7 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
                 b.writeBoolean(m.near);
                 ByteBufCodecs.VAR_INT.encode(b, m.bond);
                 b.writeByte(m.want);
+                b.writeBoolean(m.moveReady);
             }
         };
     }

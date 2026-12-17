@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/horns_ram",
  "slot": "detail",
+ "family": "horn",
  "socket": "surface",
  "complexity": 6,
  "cost": 40, "tiers": 3,

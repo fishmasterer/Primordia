@@ -110,6 +110,28 @@ public final class TownGameTests {
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
 
+    /** 0.23.0: Job Boards and Guard Posts take the tribe's own role tools; Minecraft's tools still work. */
+    @GameTest(template = "floor", batch = "town_found")
+    public static void boardsAndPostsTakeTribeTools(GameTestHelper helper) {
+        java.util.function.Function<String, net.minecraft.world.item.ItemStack> tool =
+                id -> new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool(id));
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_basket")).orElseThrow() == dev.primordia.core.civ.JobBoardRules.Tool.HOE, "Basket: gatherer");
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_spear")).orElseThrow() == dev.primordia.core.civ.JobBoardRules.Tool.SWORD, "Spear: hunter");
+        helper.assertTrue(dev.primordia.core.civ.JobBoardRules.role(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_mallet")).orElseThrow()).equals(dev.primordia.core.sim.Roles.BUILDER), "Mallet: builder");
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("trade_tally")).orElseThrow() == dev.primordia.core.civ.JobBoardRules.Tool.EMERALD, "Trade Tally: trader");
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HOE)).orElseThrow() == dev.primordia.core.civ.JobBoardRules.Tool.HOE, "A Minecraft hoe still works");
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_shield")).isEmpty(), "A shield sets no job");
+        var shield = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_SHIELD;
+        var bow = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_BOW;
+        helper.assertTrue(shield.token() == dev.primordia.core.civ.war.GuardRules.Token.SHIELD && bow.token() == dev.primordia.core.civ.war.GuardRules.Token.BOW, "Tribe Shield and Tribe Bow are a Warden's and a Watcher's kit");
+        helper.assertTrue(shield.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield")) && bow.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow")), "Taking them down gives the tribe tools back");
+        // Every role tool can be crafted.
+        var recipes = helper.getLevel().getServer().getRecipeManager();
+        for (String id : java.util.List.of("tribe_basket", "tribe_spear", "tribe_mallet", "tribe_shield", "tribe_bow", "trade_tally", "tribe_pack"))
+            helper.assertTrue(recipes.byKey(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, id)).isPresent(), "A recipe for " + id);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_found")
     public static void foundingATown(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();
@@ -659,6 +681,26 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.RivalCityWorld.forTestsHide(server, cityId);
         helper.assertTrue(workers.size() >= 4 && workers.stream().anyMatch(n -> n.startsWith("Soldier of ")) && workers.stream().anyMatch(n -> n.startsWith("Smith of ")),
                 "Soldiers and a smith at work: " + workers);
+
+        // Held and built, it has a citizen's request each day: fill it in person for loyalty and a lot of clay.
+        data.setShown(cityId, 0, dev.primordia.core.civ.CitySize.CITY.ordinal() + 1);
+        var today = dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).orElseThrow();
+        var ask = today.request().ask();
+        long before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+        int clay = p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL);
+        var wrong = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 64);
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.CityRequests.fill(p, data.get(cityId).orElseThrow(), town, today, wrong) && wrong.getCount() == 64,
+                "The wrong thing isn't taken");
+        var right = new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.parse(ask.item())), ask.count());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.fill(p, data.get(cityId).orElseThrow(), town, today, right) && right.isEmpty(),
+                "The " + today.request().job() + "'s request is filled");
+        helper.assertTrue(data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty() >= Math.min(100, before + 1)
+                && p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == clay + 16, "Loyalty and 16 clay");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isEmpty(), "Closed for today");
+        towns.tickOnlineDay(town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityRequests.today(server, data.get(cityId).orElseThrow(), town).isPresent(), "A new one tomorrow");
+        data.setShown(cityId, 0, 0);
         cleanUp(helper, tribe);
         helper.succeed();
     }

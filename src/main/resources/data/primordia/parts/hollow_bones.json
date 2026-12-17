@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/hollow_bones",
  "slot": "body",
+ "family": "fang",
  "socket": "surface",
  "complexity": 4,
  "cost": 35,

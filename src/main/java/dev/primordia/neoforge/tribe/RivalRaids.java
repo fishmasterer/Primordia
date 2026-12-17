@@ -138,7 +138,9 @@ public final class RivalRaids {
             if (dist > RivalRaidRules.CHIEF_RANGE) continue; // roll later tonight, if the chief comes home
             rolled.put(t.id(), today);
             if (!RivalRaidRules.eligible(enabled, true, dist, today, data.lastRaidDay(t.id()))) continue;
-            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()), r -> Rivals.meter(server, r));
+            // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
+            Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
+                    r -> Rivals.meter(server, r));
             if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale())) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS);
             data.raided(t.id(), today);

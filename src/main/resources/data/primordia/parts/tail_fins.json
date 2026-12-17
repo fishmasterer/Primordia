@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/tail_fins",
  "slot": "detail",
+ "family": "feather",
  "socket": "spine_end",
  "complexity": 6,
  "cost": 40, "tiers": 3,

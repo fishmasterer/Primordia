@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/coarse_dirt",
-    "floor": "minecraft:block/coarse_dirt",
-    "straw": "minecraft:block/hay_block_side",
-    "straw_top": "minecraft:block/hay_block_top",
-    "bone": "minecraft:block/bone_block_side",
-    "bone_top": "minecraft:block/bone_block_top"
+    "particle": "primordia:block/nest_side",
+    "floor": "primordia:block/nest_lining",
+    "straw": "primordia:block/nest_side",
+    "straw_top": "primordia:block/nest_rim",
+    "bone": "primordia:block/herd_nest_bone",
+    "bone_top": "primordia:block/herd_nest_bone"
   },
   "elements": [
     {
@@ -238,6 +238,93 @@
             12,
             14
           ],
+          "texture": "#bone"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        6,
+        2
+      ],
+      "to": [
+        7,
+        7,
+        3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bone"
+        },
+        "south": {
+          "texture": "#bone"
+        },
+        "east": {
+          "texture": "#bone"
+        },
+        "west": {
+          "texture": "#bone"
+        },
+        "up": {
+          "texture": "#bone"
+        }
+      }
+    },
+    {
+      "from": [
+        10,
+        6,
+        13
+      ],
+      "to": [
+        13,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bone"
+        },
+        "south": {
+          "texture": "#bone"
+        },
+        "east": {
+          "texture": "#bone"
+        },
+        "west": {
+          "texture": "#bone"
+        },
+        "up": {
+          "texture": "#bone"
+        }
+      }
+    },
+    {
+      "from": [
+        2,
+        6,
+        11
+      ],
+      "to": [
+        3,
+        7,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#bone"
+        },
+        "south": {
+          "texture": "#bone"
+        },
+        "east": {
+          "texture": "#bone"
+        },
+        "west": {
+          "texture": "#bone"
+        },
+        "up": {
           "texture": "#bone"
         }
       }

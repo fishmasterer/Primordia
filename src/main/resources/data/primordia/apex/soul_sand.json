@@ -1,0 +1,10 @@
+{
+  "name": "Ashen Ribwalker",
+  "length": 2.4,
+  "paint": { "base": "D8D0BC", "accent": "8E8676", "detail": "4FD6E0", "pattern": "stripes" },
+  "parts": [
+    "primordia:leg_strider", "primordia:leg_strider",
+    "primordia:mouth_fangs", "primordia:eyes_glow", "primordia:spikes_back",
+    "primordia:hollow_bones", "primordia:cinder_hide", "primordia:wing_membrane", "primordia:soul_howl"
+  ]
+}

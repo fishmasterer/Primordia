@@ -15,6 +15,7 @@ import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.TribeWorkData;
 import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.tribe.TribeHuts;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -143,6 +144,11 @@ public final class JobBoards {
 
     /** What a tool stands for on a board, if anything. */
     public static Optional<JobBoardRules.Tool> tool(ItemStack s) {
+        // The tribe's own role tools (0.23.0); Minecraft's tools still work.
+        if (TribeHuts.isTool(s, "tribe_basket")) return Optional.of(JobBoardRules.Tool.HOE);
+        if (TribeHuts.isTool(s, "tribe_spear")) return Optional.of(JobBoardRules.Tool.SWORD);
+        if (TribeHuts.isTool(s, "tribe_mallet")) return Optional.of(JobBoardRules.Tool.AXE);
+        if (TribeHuts.isTool(s, "trade_tally") || TribeHuts.isTool(s, "tribe_pack")) return Optional.of(JobBoardRules.Tool.EMERALD);
         if (s.is(ItemTags.HOES)) return Optional.of(JobBoardRules.Tool.HOE);
         if (s.is(ItemTags.SWORDS)) return Optional.of(JobBoardRules.Tool.SWORD);
         if (s.is(ItemTags.PICKAXES)) return Optional.of(JobBoardRules.Tool.PICKAXE);
@@ -163,8 +169,8 @@ public final class JobBoards {
         d.boards.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY));
         d.setDirty();
         apply(p.server, t.get().id());
-        p.sendSystemMessage(Component.literal("Job board set. Hang a hoe for a gatherer, a sword for a hunter, a pickaxe or axe for a builder, "
-                + "or an emerald for a trader. Your town's boards now set its jobs, and each guard post is a guard.").withStyle(ChatFormatting.YELLOW));
+        p.sendSystemMessage(Component.literal("Job board set. Hang a Gatherer's Basket or hoe for a gatherer, a Hunter's Spear or sword for a hunter, "
+                + "a Builder's Mallet, pickaxe or axe for a builder, or a Trade Tally or emerald for a trader. Your town's boards now set its jobs, and each guard post is a guard.").withStyle(ChatFormatting.YELLOW));
     }
 
     static boolean hang(ServerPlayer p, BlockPos pos, ItemStack stack) {
@@ -212,7 +218,7 @@ public final class JobBoards {
             return;
         }
         String job = tool(b.hung()).map(t -> JobBoardRules.role(t)).map(r -> "One " + r + " (" + b.hung().getHoverName().getString() + ")")
-                .orElse("Empty: hang a hoe, sword, pickaxe, axe or emerald");
+                .orElse("Empty: hang a tribe tool (basket, spear, mallet or Trade Tally) or a hoe, sword, pickaxe, axe or emerald");
         p.displayClientMessage(Component.literal(job).withStyle(ChatFormatting.YELLOW), true);
     }
 

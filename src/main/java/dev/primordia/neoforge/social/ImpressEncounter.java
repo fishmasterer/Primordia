@@ -73,11 +73,20 @@ public final class ImpressEncounter {
             return new ItemStack(food == Items.AIR ? Items.APPLE : food);
         }
         return new ItemStack(switch (wish.display().get()) {
-            case CALL -> Items.NOTE_BLOCK;
-            case DANCE -> Items.RABBIT_FOOT;
-            case FLARE -> Items.BLAZE_POWDER;
-            case GLOW -> Items.GLOWSTONE_DUST;
+            case CALL -> dev.primordia.neoforge.Primordia.WISH_CALL.get();
+            case DANCE -> dev.primordia.neoforge.Primordia.WISH_DANCE.get();
+            case FLARE -> dev.primordia.neoforge.Primordia.WISH_FLARE.get();
+            case GLOW -> dev.primordia.neoforge.Primordia.WISH_GLOW.get();
         });
+    }
+
+    /** The display a wish bubble's item stands for ({@link #icon}), or empty for a food wish. */
+    public static Optional<Display> displayOf(ItemStack icon) {
+        if (icon.is(Items.NOTE_BLOCK)) return Optional.of(Display.CALL);
+        if (icon.is(Items.RABBIT_FOOT)) return Optional.of(Display.DANCE);
+        if (icon.is(Items.BLAZE_POWDER)) return Optional.of(Display.FLARE);
+        if (icon.is(Items.GLOWSTONE_DUST)) return Optional.of(Display.GLOW);
+        return Optional.empty();
     }
 
     /** Server tick from the creature: start, run and end encounters. */
@@ -89,25 +98,7 @@ public final class ImpressEncounter {
             if (c.tickCount % 10 != 0) return;
             for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, c.getBoundingBox().inflate(SocialRules.RANGE))) {
                 if (!Social.inStance(p) || p.isSpectator() || p.distanceTo(c) > SocialRules.RANGE) continue;
-                if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) continue;
-                if (c.wasImpressedBy(p.getUUID())) {
-                    // Already won over (its pack was full then): it joins once there is room, and pays nothing again.
-                    if (CreatureEntity.hasRoomFor(p)) {
-                        c.befriendBy(p);
-                        return;
-                    }
-                    if (c.tickCount % 100 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            c.getName().getString() + " already likes you. Make room in your pack or a Nest to take it in."), true);
-                    continue;
-                }
-                if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) continue;
-                if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
-                    if (c.tickCount % 100 == 0) p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                            "The apex ignores you. Only a creature Allied with a species of its biome can calm it."), true);
-                    continue;
-                }
-                start(c, p, now);
-                return;
+                if (tryStart(c, p, now, c.tickCount % 100 == 0, false) != Opening.REFUSED) return;
             }
             return;
         }
@@ -139,10 +130,65 @@ public final class ImpressEncounter {
         }
     }
 
+    /** What came of a player's approach: an encounter started, the creature joined at once, or it turned them away. */
+    public enum Opening { STARTED, JOINED, REFUSED }
+
+    /**
+     * Opens an encounter with {@code p} if the creature will have one. {@code tell} says why not, when it won't (the
+     * tick tells every five seconds, a greeting always); a snub or a hostile species is only explained to a greeting,
+     * since a player merely walking past in stance didn't ask.
+     */
+    private Opening tryStart(CreatureEntity c, ServerPlayer p, long now, boolean tell, boolean greeting) {
+        if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) {
+            if (greeting) say(p, c.getName().getString() + " is bored of you today. Try another creature.");
+            return Opening.REFUSED;
+        }
+        if (c.wasImpressedBy(p.getUUID())) {
+            // Already won over (its pack was full then): it joins once there is room, and pays nothing again.
+            if (CreatureEntity.hasRoomFor(p)) {
+                c.befriendBy(p);
+                return Opening.JOINED;
+            }
+            if (tell) say(p, c.getName().getString() + " already likes you. Make room in your pack or a Nest to take it in.");
+            return Opening.REFUSED;
+        }
+        if (Social.band(p, c) == dev.primordia.core.social.Reputation.Band.HOSTILE) {
+            if (greeting) say(p, c.getName().getString() + "'s kind hates you. It won't be greeted.");
+            return Opening.REFUSED;
+        }
+        if (c.isApex() && !dev.primordia.neoforge.progress.Goals.mayCalm(p, c)) {
+            if (tell) say(p, "The apex ignores you. Only a creature Allied with a species of its biome can calm it.");
+            return Opening.REFUSED;
+        }
+        start(c, p, now);
+        return Opening.STARTED;
+    }
+
+    private static void say(ServerPlayer p, String text) {
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal(text), true);
+    }
+
+    /**
+     * A greeting (onboarding step 2): the player right-clicked this creature with an empty hand, which is how a Spore
+     * player says hello. Opens the encounter at once instead of waiting for the next scan. The caller has already
+     * put the player in social stance.
+     */
+    public Opening greet(CreatureEntity c, ServerPlayer p) {
+        if (!(c.level() instanceof ServerLevel level) || c.isTame() || c.genome().isEmpty()
+                || dev.primordia.neoforge.civ.influence.Visitors.isVisitor(c)) return Opening.REFUSED;
+        if (isWith(p)) return Opening.STARTED;
+        if (active()) {
+            say(p, c.getName().getString() + " is busy with someone else.");
+            return Opening.REFUSED;
+        }
+        return tryStart(c, p, level.getGameTime(), true, true);
+    }
+
     private void start(CreatureEntity c, ServerPlayer p, long now) {
         player = p.getUUID();
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
         misses = 0;
         foodGifts = 0;
         foodGiven = false;

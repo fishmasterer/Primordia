@@ -58,6 +58,7 @@ final class CreatureMoves {
         }
         Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now));
         if (m == Move.NONE) return;
+        if (CreatureTactics.needsTell(m, c.isTame()) && !c.combat().slotFree(t)) return; // two already on it: wait
         lastUsed.put(CreatureTactics.cooldownGroup(m), now);
         if (CreatureTactics.needsTell(m, c.isTame())) {
             // Tell first, then the move; a lunge reports its own end when it lands, the rest are over at once.
@@ -118,7 +119,7 @@ final class CreatureMoves {
 
     // ---- Spit ----------------------------------------------------------------------------------------------
 
-    private void spit(LivingEntity t) {
+    void spit(LivingEntity t) {
         float damage = (float) CombatRules.spitDamage(c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         SpitGlob.launchAt(c, t, damage, CombatRules.spitSpeed(c.getScale()));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
@@ -127,7 +128,7 @@ final class CreatureMoves {
 
     // ---- Roar ----------------------------------------------------------------------------------------------
 
-    private void roar() {
+    void roar() {
         ServerLevel level = (ServerLevel) c.level();
         double scale = c.getScale() * c.getAgeScale(), radius = CombatRules.roarRadius(scale);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
@@ -146,6 +147,7 @@ final class CreatureMoves {
             e.hurtMarked = true;
             if (e instanceof net.minecraft.world.entity.monster.Creeper cr) cr.setSwellDir(-1);
             if (e instanceof ServerPlayer p) {
+                if (c.staggers()) dev.primordia.neoforge.progress.Prompts.hitByBigMove(p, "roar");
                 double shake = CombatRules.roarShake(scale, d, radius);
                 if (shake > 0) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(shake));
             }
@@ -175,7 +177,12 @@ final class CreatureMoves {
         if (t == null) { endLunge(); return; }
         double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.8;
         if (c.distanceTo(t) > reach) {
-            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) endLunge(); // landed short
+            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) {
+                // Landed short. A big creature's told lunge that misses a player: they stepped aside.
+                if (lungeRecovers && c.staggers() && t instanceof net.minecraft.server.level.ServerPlayer sp)
+                    dev.primordia.neoforge.progress.Prompts.dodgedBigMove(sp);
+                endLunge();
+            }
             return;
         }
         endLunge();
@@ -185,6 +192,7 @@ final class CreatureMoves {
         c.setLastHurtMob(t);
         Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
         t.knockback(CombatRules.LUNGE_KNOCKBACK, -dir.x, -dir.z);
+        if (c.staggers() && t instanceof net.minecraft.server.level.ServerPlayer sp) dev.primordia.neoforge.progress.Prompts.hitByBigMove(sp, "lunge");
         c.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
@@ -284,9 +292,15 @@ final class CreatureMoves {
         boolean hurtRecently = c.hurtTime > 0 || (c.getLastHurtByMob() != null && c.tickCount - c.getLastHurtByMobTimestamp() < 40);
         boolean stalk = t != null && CreatureTactics.stalks(c.abilities(), true, c.distanceTo(t), hurtRecently);
         if (stalk) {
-            c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
+            // It crouches low as it creeps in (onboarding step 4: stealth is seen before it is owned). Against a
+            // player it vanishes as before; against other prey it stays in view, crouched and shedding a faint haze,
+            // so a player watching a hunt sees the stalk and the ambush.
+            c.setShiftKeyDown(true);
+            if (t instanceof net.minecraft.world.entity.player.Player) c.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 10, 0, false, false));
+            else if (c.tickCount % 10 == 0) ((ServerLevel) c.level()).sendParticles(ParticleTypes.WHITE_ASH, c.getX(), c.getY(0.5), c.getZ(), 4, 0.3, 0.3, 0.3, 0);
         } else if (stalking) {
             // Out of hiding: a rustle and puff as the tell, then the first strike lands as an ambush.
+            c.setShiftKeyDown(false);
             c.removeEffect(MobEffects.INVISIBILITY);
             if (t != null && !hurtRecently) ambushUntil = now + CreatureTactics.AMBUSH_WINDOW_TICKS;
             c.playSound(PrimordiaSounds.AMBUSH_RUSTLE.get(), 1.0f, 0.8f);

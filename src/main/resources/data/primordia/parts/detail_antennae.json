@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_antennae",
  "slot": "detail",
+ "family": "gland",
  "socket": "surface",
  "complexity": 5,
  "cost": 35,

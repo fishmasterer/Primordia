@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
@@ -63,8 +64,9 @@ public final class Mates {
     /** The call key. False (with a message) when the call can't be made. */
     public static boolean call(ServerPlayer p) {
         if (!TidePool.isSpawnling(p)) return false;
+        dev.primordia.neoforge.progress.Prompts.meet(p, "tidepool_dangers");
         if (met(p)) {
-            p.displayClientMessage(Component.literal("You've found your mate. Press B to evolve."), true);
+            p.displayClientMessage(Component.literal("You've found your mate. Press ").append(Keys.status()).append(" to evolve."), true);
             return false;
         }
         if (waiting(p)) {
@@ -169,7 +171,7 @@ public final class Mates {
     public static void hatched(ServerPlayer p) {
         setMet(p, false);
         ServerLevel level = p.serverLevel();
-        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TURTLE_EGG)),
+        level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.CREATURE_EGG_ITEM.get())),
                 p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);
         level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.2, 0.2, 0.2, 0.05);
         level.playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.4f);

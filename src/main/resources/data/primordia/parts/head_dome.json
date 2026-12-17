@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/head_dome",
  "slot": "detail",
+ "family": "horn",
  "socket": "surface",
  "complexity": 5,
  "cost": 35,

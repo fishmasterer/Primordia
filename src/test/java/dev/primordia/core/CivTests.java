@@ -798,6 +798,22 @@ public final class CivTests {
                 }
             }
         check("every working citizen stands clear inside their building, on its floor", clear && jobs > 60);
+        var jobsList = java.util.List.of("Soldier", "Smith", "Farmer");
+        var r1 = dev.primordia.core.civ.rival.RequestRules.today(42, 7, jobsList);
+        check("one citizen asks each day, the same all day", r1.isPresent() && r1.equals(dev.primordia.core.civ.rival.RequestRules.today(42, 7, jobsList)));
+        java.util.Set<Integer> who = new java.util.HashSet<>();
+        for (int d = 0; d < 30; d++) who.add(dev.primordia.core.civ.rival.RequestRules.today(42, d, jobsList).orElseThrow().worker());
+        check("over a month every working citizen gets a turn", who.size() == 3);
+        check("nobody at work, no request", dev.primordia.core.civ.rival.RequestRules.today(42, 7, java.util.List.of()).isEmpty());
+        boolean everyTrade = true;
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var w : dev.primordia.core.civ.CityGrid.WARDS)
+                for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY})
+                    everyTrade &= dev.primordia.core.civ.CityWards.job(look, size, w).map(j -> dev.primordia.core.civ.rival.RequestRules.ASKS.containsKey(j.name())).orElse(true);
+        check("every trade has something to ask for", everyTrade);
+        check("a request filled today is closed until tomorrow; a new city's is open on day 0",
+                !dev.primordia.core.civ.rival.RequestRules.open(8, 7) && dev.primordia.core.civ.rival.RequestRules.open(8, 8)
+                        && dev.primordia.core.civ.rival.RequestRules.open(0, 0));
     }
 
     static boolean passable(String b) {

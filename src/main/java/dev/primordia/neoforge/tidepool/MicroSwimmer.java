@@ -187,6 +187,11 @@ public class MicroSwimmer extends CreatureEntity {
         // it sees into the weeds but lets go of anything that swims out of them.
         if (tickCount % 20 == 5 && getTarget() instanceof Player tp && !sees(tp))
             setTarget(null);
+        // Small fish hide too (onboarding step 4): a hunter loses a fish that made it into the weeds, so a hatchling
+        // sees the trick before it needs it.
+        if (tickCount % 20 == 5 && getTarget() instanceof MicroSwimmer fish && !k.weedHunter() && fish.inWeeds())
+            setTarget(null);
+        if (tickCount % 10 == 3 && k.role == MicroSwimmers.Role.PREY && !inWeeds()) hideFromHunters();
         if (k.weedHunter() && getTarget() == null && tickCount % 40 == 0 && home != null && position().distanceTo(Vec3.atCenterOf(home)) > HOME_RANGE)
             getNavigation().moveTo(home.getX() + 0.5, home.getY() + 0.5, home.getZ() + 0.5, 1.0);
         if (!isInWater()) return;
@@ -251,7 +256,30 @@ public class MicroSwimmer extends CreatureEntity {
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
                 e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step(), TidePool.seenStep(p)) && !isWary() && !isChoking()
                         && sees(p)
-                        : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
+                        : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed() && (kind().weedHunter() || !m.inWeeds())));
+    }
+
+    /** Whether this one sits in kelp, seagrass or sea pickles. */
+    public boolean inWeeds() {
+        return DriftFood.isFoodPlant(level().getBlockState(blockPosition()));
+    }
+
+    /** How far a small fish looks for weeds to dart into when something hunts it. */
+    static final int HIDE_RANGE = 6;
+
+    /** A small fish with a hunter on it darts for the nearest weeds. */
+    private void hideFromHunters() {
+        boolean hunted = !level().getEntitiesOfClass(MicroSwimmer.class, getBoundingBox().inflate(8), m -> m.getTarget() == this).isEmpty();
+        if (!hunted) return;
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
+        BlockPos at = blockPosition();
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-HIDE_RANGE, -2, -HIDE_RANGE), at.offset(HIDE_RANGE, 2, HIDE_RANGE))) {
+            if (!DriftFood.isFoodPlant(level().getBlockState(b))) continue;
+            double d = b.distSqr(at);
+            if (d < bestDist) { bestDist = d; best = b.immutable(); }
+        }
+        if (best != null) getNavigation().moveTo(best.getX() + 0.5, best.getY() + 0.3, best.getZ() + 0.5, 1.5);
     }
 
     /** Whether this one can see a Spawnling: hunters lose it in cover, a Kelpcoil only sees it there. */

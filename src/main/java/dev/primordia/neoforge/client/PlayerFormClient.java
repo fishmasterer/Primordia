@@ -50,6 +50,10 @@ public final class PlayerFormClient {
             new KeyMapping("key.primordia.ability3", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CATEGORY),
             GLOW};
 
+    /** Your body's heavy part move (plan C3); its hint is hidden when the body has none. */
+    public static final KeyMapping HEAVY = new KeyMapping("key.primordia.heavy", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Y, CATEGORY);
+    /** Client guess of when Heavy was last used, for the HUD. */
+    static long heavyUsed = -100000;
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
     public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
@@ -72,6 +76,7 @@ public final class PlayerFormClient {
             e.register(ORDERS);
             e.register(JOURNAL);
             e.register(STYLE_ABILITY);
+            e.register(HEAVY);
             for (KeyMapping k : ABILITY) e.register(k);
         }
     }
@@ -189,10 +194,18 @@ public final class PlayerFormClient {
                     while (ABILITY[i].consumeClick()) {
                         long now = mc.level.getGameTime();
                         if (now - lastDisplay[i] >= dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS) lastDisplay[i] = now;
+                        KeyLearning.pressed(4 + i, now);
                         PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
                     }
                 }
                 return;
+            }
+            while (HEAVY.consumeClick()) {
+                var self = ClientForms.self().orElse(null);
+                if (self == null || !hasHeavy(self.genome)) continue;
+                long now = mc.level.getGameTime();
+                if (now - heavyUsed >= dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS) heavyUsed = now;
+                PacketDistributor.sendToServer(new UseAbilityPayload(dev.primordia.neoforge.form.PlayerHeavy.SLOT));
             }
             for (int i = 0; i < ABILITY.length; i++) {
                 while (ABILITY[i].consumeClick()) {
@@ -201,6 +214,7 @@ public final class PlayerFormClient {
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
+                    if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
                 }
             }
@@ -232,5 +246,10 @@ public final class PlayerFormClient {
 
     static Set<String> selfAbilities() {
         return ClientForms.self().map(f -> StatCalculator.profile(f.genome, PartDataLoader.INSTANCE).abilities()).orElse(Set.of());
+    }
+
+    /** Whether a body has a heavy part move (the Heavy key does nothing, and its hint hides, without one). */
+    static boolean hasHeavy(dev.primordia.core.genome.Genome g) {
+        return dev.primordia.core.companion.HeavyMoves.has(dev.primordia.core.companion.MoveRules.Body.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
     }
 }

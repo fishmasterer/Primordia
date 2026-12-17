@@ -39,7 +39,7 @@ public final class Progression {
 
     /** How close (blocks) your creature must be for your own kills to count. */
     public static final double COMPANION_RANGE = 16;
-    /** Chance that a wild creature drops a Genetic Sample of one of its parts when killed. */
+    /** Chance that a take from a wild creature's Remains gives a Genetic Sample of the part taken. */
     public static final double WILD_SAMPLE_CHANCE = 0.3;
 
     /** Recent kills per player and mob type, for {@link DnaRewards#kill(double, boolean, boolean, int)}. */
@@ -159,8 +159,9 @@ public final class Progression {
         if (victim instanceof dev.primordia.neoforge.tidepool.MicroSwimmer) return; // Tide Pool life pays only Spawnlings (DriftFood)
         Entity killer = e.getSource().getEntity();
         boolean hostile = victim instanceof Enemy;
-        // A wild creature that falls to you or your creature may leave a sample of one of its parts.
-        // Alphas and apexes always leave parts (see Goals).
+        // A wild creature that falls to you or your creature lies as Remains: you take the part you look at, and
+        // an ordinary one's 30% sample chance goes with that take (RemainsRules). Alphas and apexes still always
+        // leave parts (see Goals).
         ServerPlayer credited = killer instanceof ServerPlayer sp ? sp
                 : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
         // A human (unhatched) earns no creature-stage credit: no alpha or apex goals and no Genetic Samples (0.15.7).
@@ -169,29 +170,39 @@ public final class Progression {
             if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
             else if (ranked.isGiant()) Giants.felled(credited, ranked);
             else Goals.alphaDealt(credited, ranked);
-        } else if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent()
-                && credited != null
-                && victim.getRandom().nextDouble() < WILD_SAMPLE_CHANCE) {
-            var parts = wild.genome().get().parts();
-            if (!parts.isEmpty()) wild.spawnAtLocation(GeneticSampleItem.of(parts.get(victim.getRandom().nextInt(parts.size())).partId()));
+        }
+        if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent() && credited != null) {
+            var rank = wild.isApex() ? dev.primordia.core.remains.RemainsRules.Rank.APEX
+                    : wild.isGiant() ? dev.primordia.core.remains.RemainsRules.Rank.GIANT
+                    : wild.isAlpha() ? dev.primordia.core.remains.RemainsRules.Rank.ALPHA
+                    : dev.primordia.core.remains.RemainsRules.Rank.ORDINARY;
+            boolean burned = wild.isOnFire() || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FIRE);
+            wild.leaveRemains(new dev.primordia.neoforge.remains.RemainsEntity.Pending(credited.getUUID(), rank, wild.lastHitClean(), burned));
+            // Your pack feeds first: the creature that made the kill heals a little.
+            if (killer instanceof CreatureEntity hunter && hunter.isAlive())
+                hunter.heal((float) (hunter.getMaxHealth() * dev.primordia.core.remains.RemainsRules.PACK_FEED_HEAL));
         }
         double maxHealth = victim.getMaxHealth();
 
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
+            dev.primordia.neoforge.social.Social.defended(owner, victim); // your pack's deeds are yours, good ones too
             int dna = DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim));
             if (victim instanceof CreatureEntity wild && !wild.isTame()) dna = dev.primordia.neoforge.social.Social.killed(owner, wild, dna);
             giveDna(owner, dev.primordia.core.progress.Instincts.atNight(dna, DailyInstincts.night(owner)), creature.getName().getString() + " hunted");
             hunted(owner);
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
+            dev.primordia.neoforge.social.Social.defended(player, victim);
             if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.WILD_DNA) && dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // the Tide Pool pays its own way
             boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {
                 // Wild creatures always count (they also change your standing with their species).
-                int dna = DnaRewards.kill(maxHealth, hostile, counts, recordKill(player, victim));
+                int recent = recordKill(player, victim);
+                int dna = DnaRewards.kill(maxHealth, hostile, counts, recent);
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(dev.primordia.neoforge.social.Social.killed(player, wild, dna), DailyInstincts.night(player)), "hunt");
+                if (recent >= DnaRewards.KILL_FREE_REPEATS) Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.FRESH_SPECIES);
                 hunted(player);
             } else if (counts) {
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)),

@@ -689,7 +689,8 @@ public class JournalScreen extends Screen {
 
     /** A lesson of your stage's chapter that you haven't done or opened yet. */
     private boolean isNewLesson(String id) {
-        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id);
+        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
+                && JournalGuide.open(id, snap.lessonsDone());
     }
 
     /** A chapter heading with its state, or a lesson with its mark: a tick, the gem of your goal, or a new-dot. */
@@ -709,6 +710,11 @@ public class JournalScreen extends Screen {
         }
         String id = it.page();
         x += 9;
+        if (!JournalGuide.open(id, snap.lessonsDone())) {
+            // A field note not met yet: a greyed "?" line, so the player knows more exists (onboarding step 5).
+            g.drawString(font, "?", x, y + 2, T.muted(), false);
+            return;
+        }
         boolean done = snap.lessonsDone().contains(id);
         boolean goal = id.equals(snap.goal().lesson());
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.guide." + id + ".title"), listW() - 22), x, y + 2, done ? T.muted() : rowText(sel), false);
@@ -740,6 +746,12 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalGuide.Page p = JournalGuide.page(it.page());
+        if (!JournalGuide.open(p.id(), snap.lessonsDone())) {
+            pager(g, pageX() + pageW());
+            int top = pageTitle(g, "?", "");
+            drawWrapped(g, Tidepool.tr("journal.guide.unmet"), pageX(), top, pageW(), T.muted());
+            return;
+        }
         var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
         String lesson = Tidepool.tr("journal.guide.lesson", JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(it.chapter()))
                 .findFirst().map(c -> c.pages().indexOf(p.id()) + 1).orElse(1), JournalGuide.CHAPTERS.stream()
@@ -1741,6 +1753,8 @@ public class JournalScreen extends Screen {
         int pct = (int) Math.round(dev.primordia.core.companion.Bond.MAX_STAT_BONUS * 100 * c.bond() / dev.primordia.core.companion.Bond.MAX);
         int hold = (int) Math.round(dev.primordia.core.companion.Bond.HOLD_ON_CHANCE[tier.ordinal()] * 100);
         String gives = hold > 0 ? Tidepool.tr("journal.pack.gives_hold", pct, hold) : Tidepool.tr("journal.pack.gives", pct);
+        if (tier != dev.primordia.core.companion.Bond.Tier.WARY) // what this tier unlocks in a fight (plan A4)
+            gives += " " + Tidepool.tr("journal.pack.in_fight", dev.primordia.core.companion.BondPerks.describe(tier));
         if (tier.ordinal() + 1 < tiers.length) {
             var next = tiers[tier.ordinal() + 1];
             gives += " " + Tidepool.tr("journal.pack.next", Tidepool.tr("journal.pack.tier." + next.id()), next.from - c.bond());
@@ -1757,6 +1771,10 @@ public class JournalScreen extends Screen {
         }
         var profile = dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
         y = statChips(g, profile.stats(), x, y, w) + 3;
+        // Its signature move (plan A2): set by its body, the one it opens with when you point the whistle.
+        var sig = dev.primordia.core.companion.SignatureMoves.of(dev.primordia.core.companion.MoveRules.Body.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+        y = section(g, Tidepool.tr("journal.pack.signature"), sig.displayName, y);
+        y = drawClipped(g, sig.effect.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + sig.effect.substring(1) + ".", x, y, w, T.text(), bottom - 36) + 2;
         // What it can do, for you as a companion.
         y = section(g, Tidepool.tr("journal.pack.can_do"), "", y);
         List<String> abilities = new ArrayList<>(profile.abilities());

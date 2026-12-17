@@ -78,4 +78,100 @@ public final class NetherGameTests {
                 "a Warp Gland gives Dash on its own");
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "nether")
+    public static void netherApexIsOptionalAndGivesSoulHowl(GameTestHelper helper) {
+        var p = helper.makeMockServerPlayerInLevel();
+        Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), dev.primordia.neoforge.progress.ApexDesigns.SOUL_SAND));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherApex.is(apex), "the soul sand apex is the Nether apex");
+        dev.primordia.neoforge.progress.Goals.apexDealt(p, apex, "defeated");
+        var goals = dev.primordia.neoforge.data.Evolution.get(p).goals();
+        helper.assertTrue(goals.nether().dealt(), "the Nether apex is recorded");
+        helper.assertFalse(goals.apexDealt(), "it never counts as the stage's apex");
+        var drops = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, apex.getBoundingBox().inflate(4));
+        helper.assertTrue(drops.stream().anyMatch(e -> dev.primordia.neoforge.nether.NetherApex.SOUL_HOWL.equals(
+                e.getItem().get(Primordia.SAMPLE_PART.get()))), "it leaves a Soul Howl sample");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "nether")
+    public static void netherLairSavesAndLoads(GameTestHelper helper) {
+        var lair = dev.primordia.neoforge.stage.CreatureProgress.Goals.NONE.nether().at(120, -40).withDealt();
+        var g = dev.primordia.neoforge.stage.CreatureProgress.Goals.NONE.withNether(lair);
+        var tag = dev.primordia.neoforge.stage.CreatureProgress.Goals.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, g).getOrThrow();
+        var back = dev.primordia.neoforge.stage.CreatureProgress.Goals.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+        helper.assertTrue(back.nether().equals(lair), "the Nether lair round-trips: " + back.nether());
+        var old = dev.primordia.neoforge.stage.CreatureProgress.Goals.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, new CompoundTag()).getOrThrow();
+        helper.assertTrue(old.nether().equals(dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair.NONE), "old saves have no Nether lair");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "nether")
+    public static void netherPartEffectsFollowTheirTier(GameTestHelper helper) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        Genome g = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:cinder_hide_3").orElseThrow()));
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 3, "a tier III hide is tier 3");
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:cinder_hide").orElseThrow()));
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 1, "a tier I hide is tier 1");
+        c.setGenome(g);
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 0, "no hide, no tier");
+        helper.succeed();
+    }
+
+    /**
+     * Step 3: a tribe's first Nether rival settles below its Totem by the 8 to 1 rule without taking an Overworld
+     * rival's place; once won by trade it barters, calms its species, and a second Nether rival settles.
+     */
+    @GameTest(template = "floor", batch = "nether")
+    public static void netherRivalsSettleBelowTheTotem(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var p = helper.makeMockServerPlayerInLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var t = dev.primordia.core.tribe.Tribe.found(java.util.UUID.randomUUID(), p.getUUID(), "Deep Tribe",
+                new dev.primordia.core.tribe.Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, java.util.Set.of(),
+                        dev.primordia.core.progress.StageGoals.Style.KINDRED), 0, 0, 0);
+        t = new dev.primordia.core.tribe.Tribe(t.id(), t.chief(), t.name(), t.totem(), t.copy(), 0,
+                java.util.List.of(new dev.primordia.core.tribe.TribeMember(java.util.UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN,
+                        dev.primordia.core.sim.Roles.TRADER, 0)), 1, 1, 1, t.freeHatched(), t.nextFreeHatch(), 0, t.foundedDay(), 1);
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        tribes.put(t);
+        var data = dev.primordia.neoforge.tribe.RivalSavedData.get(server);
+        try {
+            var first = dev.primordia.neoforge.tribe.NetherCamps.ensure(server, t);
+            helper.assertTrue(first.size() == 1 && first.get(0).nether(), "one Nether rival at first, had " + first.size());
+            var r = first.get(0);
+            double d = Math.hypot(r.camp().x() - Math.floorDiv(at.getX(), 8), r.camp().z() - Math.floorDiv(at.getZ(), 8));
+            helper.assertTrue(d <= dev.primordia.core.tribe.NetherCampRules.MAX_DISTANCE + 1, "near the spot under the Totem, " + d);
+            int over = (int) dev.primordia.neoforge.tribe.Rivals.appear(server, t).stream().filter(x -> !x.nether()).count();
+            helper.assertTrue(over >= 1 && over == dev.primordia.core.tribe.RivalRules.due(dev.primordia.neoforge.tribe.Rivals.config(), t.population()),
+                    "the Overworld rivals still come, had " + over);
+            helper.assertTrue(dev.primordia.neoforge.tribe.NetherCamps.ensure(server, t).size() == 1, "no second until the first is won");
+            // Win it by trade.
+            for (int i = 1; !r.won() && i < 50; i++) r = r.deliver(i, (long) i * dev.primordia.core.tribe.RivalRules.DELIVERY_GAP_TICKS).rival();
+            helper.assertTrue(r.won(), "the trade route wins it");
+            data.put(r);
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.band(p, r.species().toString()).ordinal()
+                    >= dev.primordia.core.social.Reputation.Band.FRIENDLY.ordinal(), "its species is calm to the tribe");
+            ItemStack hay = new ItemStack(Items.HAY_BLOCK, 3);
+            helper.assertTrue(dev.primordia.neoforge.tribe.NetherCamps.barter(p, r, hay), "it barters");
+            helper.assertTrue(hay.getCount() == 2, "one hay bale paid, " + hay.getCount() + " left");
+            boolean gotGood = false;
+            for (var g : dev.primordia.core.tribe.NetherCampRules.GOODS)
+                gotGood |= p.getInventory().countItem(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(g.item()))) > 0;
+            helper.assertTrue(gotGood, "a Nether good in return");
+            helper.assertTrue(dev.primordia.neoforge.tribe.NetherCamps.ensure(server, t).size() == 2, "a second once the first is won");
+            helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.isAsk(dev.primordia.core.tribe.RivalRules.Ask.WATER,
+                    new ItemStack(Items.WATER_BUCKET)), "a water bucket is water");
+        } finally {
+            dev.primordia.neoforge.tribe.Rivals.forget(server, t.id());
+            tribes.remove(t.id());
+        }
+        helper.succeed();
+    }
 }

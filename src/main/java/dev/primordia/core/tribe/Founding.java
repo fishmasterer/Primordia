@@ -18,6 +18,8 @@ public final class Founding {
     public enum Refusal {
         /** The creature stage isn't finished (level 5 and the apex). */
         GATE,
+        /** A Totem can't stand in the Nether (first version of the Nether design). */
+        NETHER,
         /** The player already leads a tribe. */
         HAS_TRIBE,
         /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
@@ -47,6 +49,7 @@ public final class Founding {
     /** Checks for placing the uncarved Totem. Overlap is checked at the grown claim size, so growth never collides. */
     public static Optional<Refusal> placeRefusal(Site s, String dim, int x, int z) {
         if (!s.creatureDone()) return Optional.of(Refusal.GATE);
+        if (NetherCampRules.NETHER.equals(dim)) return Optional.of(Refusal.NETHER);
         if (s.leadsTribe()) return Optional.of(Refusal.HAS_TRIBE);
         if (!s.nestInRange()) return Optional.of(Refusal.NO_NEST);
         for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN)) {

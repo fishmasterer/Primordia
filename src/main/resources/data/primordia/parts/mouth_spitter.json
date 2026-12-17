@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/mouth_spitter",
  "slot": "mouth",
+ "family": "gland",
  "socket": "spine_end",
  "complexity": 9,
  "cost": 60, "tiers": 3,
