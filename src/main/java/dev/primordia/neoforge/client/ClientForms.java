@@ -82,6 +82,7 @@ public final class ClientForms {
         for (var e : forms.entrySet()) {
             if (level.getEntity(e.getKey()) instanceof Player p) {
                 Form f = e.getValue();
+                f.animator.seed(p.getUUID().getMostSignificantBits() ^ p.getUUID().getLeastSignificantBits());
                 f.animator.tick(f.rig().plan(), f.genome.spineLength(), new RigAnimator.Move(
                         p.getX() - p.xo, p.getZ() - p.zo, p.getY() - p.yo, p.onGround(), Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO),
                         f.drawScale(p), p.isInWater(), p.isCrouching(), dev.primordia.neoforge.form.Movement.isGliding(p)),
