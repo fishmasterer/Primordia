@@ -185,6 +185,12 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         return roof + "_slab[type=bottom]";
     }
 
+    /** A pot with the look's i-th flower (grass has no pot, so it takes a fern). */
+    public String potted(int i) {
+        String f = flowers.get(Math.floorMod(i, flowers.size()));
+        return "potted_" + (f.equals("short_grass") ? "fern" : f);
+    }
+
     public String wool() {
         return hi + "_wool";
     }

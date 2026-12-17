@@ -30,7 +30,7 @@ public final class CityBuilder {
         final Map<Long, String> blocks = new LinkedHashMap<>();
         public final int half;
 
-        Plan(int half) {
+        public Plan(int half) {
             this.half = half;
         }
 
@@ -105,12 +105,7 @@ public final class CityBuilder {
             }
         }
         if (size != CitySize.VILLAGE)
-            for (CityGrid.Ward w : CityGrid.WARDS) {
-                Frame f = new Frame(w.x0(), w.z0(), CityGrid.WARD, w.turn());
-                int s = seed + w.x0() * 31 + w.z0();
-                if (k.look() == CityKit.Look.HERMIT || CampPlan.h(w.x0(), 3, w.z0(), seed) < 0.25) grove(p, f, k, s);
-                else garden(p, f, k, s, true);
-            }
+            for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed);
         stall(p, k);
         lamps(p, k, size);
         wall(p, k, size);
@@ -155,7 +150,7 @@ public final class CityBuilder {
     static void verge(Plan p, CityKit k, int x, int z, int seed) {
         if (CityGrid.partAt(x, z) != CityGrid.Part.VERGE) return;
         switch (k.look()) {
-            case MERCHANT -> { p.set(x, 1, z, "barrel[facing=up]"); p.set(x, 2, z, "potted_" + k.flowers().get(Math.floorMod(x + z, k.flowers().size()))); }
+            case MERCHANT -> { p.set(x, 1, z, "barrel[facing=up]"); p.set(x, 2, z, k.potted(x + z)); }
             case MARTIAL -> { p.set(x, 1, z, k.fence()); p.set(x, 2, z, k.fence()); p.set(x, 3, z, k.banner()); }
             case BUILDER -> lamp(p, k, x, z);
             default -> tree(p, k, x, 1, z, 4, seed);
@@ -301,7 +296,7 @@ public final class CityBuilder {
                     for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 3, n, "air");
                     for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 2, n, "air");
                 } else {
-                    f.set(p, 1, 1, 5, "potted_" + k.flowers().get(Math.floorMod(seed, k.flowers().size())));
+                    f.set(p, 1, 1, 5, k.potted(seed));
                 }
                 f.set(p, 3, 1, n, k.door() + "[facing=south,half=lower,hinge=left]");
                 f.set(p, 3, 2, n, k.door() + "[facing=south,half=upper,hinge=left]");
@@ -383,20 +378,6 @@ public final class CityBuilder {
             f.set(p, n - 1, 0, 1, "grass_block");
             f.set(p, n - 1, 1, 1, "composter");
         }
-    }
-
-    /** An orchard or a grove: trees on grass, flowers between. */
-    static void grove(Plan p, Frame f, CityKit k, int seed) {
-        int n = f.s() - 1;
-        for (int lx = 0; lx <= n; lx++) for (int lz = 0; lz <= n; lz++) f.set(p, lx, 0, lz, "grass_block");
-        for (int lx = 3; lx <= n - 3; lx += 6)
-            for (int lz = 3; lz <= n - 3; lz += 6) tree(p, k, f.wx(lx, lz), 1, f.wz(lx, lz), 4 + (int) (CampPlan.h(lx, 0, lz, seed) * 2), seed);
-        for (int lx = 1; lx < n; lx++)
-            for (int lz = 1; lz < n; lz++) {
-                double r = CampPlan.h(f.wx(lx, lz), 1, f.wz(lx, lz), seed);
-                if (r < 0.08 && p.get(f.wx(lx, lz), 1, f.wz(lx, lz)) == null)
-                    f.set(p, lx, 1, lz, k.flowers().get((int) (r * 1000) % k.flowers().size()));
-            }
     }
 
     // ---- the Hall ----------------------------------------------------------------------------------------------

@@ -96,6 +96,26 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** Every block a rival city is built from, in every look and size, is a real block with real states. */
+    @GameTest(template = "floor", batch = "rival_city_blocks")
+    public static void everyCityBlockIsARealBlock(GameTestHelper helper) {
+        java.util.Set<String> seen = new java.util.HashSet<>(), bad = new java.util.TreeSet<>();
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var size : dev.primordia.core.civ.CitySize.values())
+                for (String wood : new String[] {null, "spruce", "mangrove", "acacia"})
+                    dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, wood, null), size, 3).forEach((x, y, z, b) -> {
+                        if (!seen.add(b)) return;
+                        try {
+                            net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(
+                                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), b, false);
+                        } catch (Exception e) {
+                            bad.add(b);
+                        }
+                    });
+        helper.assertTrue(bad.isEmpty(), "Unknown blocks or states: " + bad);
+        helper.succeed();
+    }
+
     /** Levelling takes a tall trunk out whole instead of cutting it and leaving the top floating. */
     @GameTest(template = "floor", batch = "rival_city_lay")
     public static void levellingTakesTreesOutWhole(GameTestHelper helper) {
