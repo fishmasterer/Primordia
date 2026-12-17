@@ -19,18 +19,50 @@ public final class SeaDefence {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(SeaDefence::bitten);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.LOWEST, SeaDefence::chokingHit);
     }
 
-    /** Back spikes prick a sea creature that bites a Spawnling; a micro-swimmer then leaves Spawnlings alone a while. */
+    /**
+     * A sea creature bites a Spawnling: side fins may twist it aside (a Stingbell's sting is contact, not a bite, and
+     * always lands), otherwise back spikes prick the biter and a micro-swimmer then leaves Spawnlings alone a while.
+     */
     private static void bitten(LivingIncomingDamageEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !TidePool.isSpawnling(p)) return;
         if (!(e.getSource().getDirectEntity() instanceof LivingEntity biter) || biter instanceof Player) return;
+        if (dodged(p, biter)) {
+            e.setCanceled(true);
+            return;
+        }
         prick(p, biter);
     }
 
-    /** The Spawnling's back spikes prick a creature that bit it. */
+    /** Whether the Spawnling's side fins dodge this bite (in water only: fins do nothing on land). */
+    static boolean dodged(ServerPlayer p, LivingEntity biter) {
+        if (!TidePool.inWater(p) || biter instanceof MicroSwimmer m && m.kind().role == dev.primordia.core.tidepool.MicroSwimmers.Role.DRIFTER) return false;
+        var g = Forms.get(p).genome();
+        if (g.isEmpty() || !dev.primordia.core.tidepool.SwimParts.dodges(g.get(), p.getRandom().nextDouble())) return false;
+        p.serverLevel().sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + p.getBbHeight() / 2, p.getZ(), 6, 0.15, 0.1, 0.15, 0.05);
+        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.FISH_SWIM, SoundSource.PLAYERS, 0.5f, 1.8f);
+        p.displayClientMessage(net.minecraft.network.chat.Component.literal("Dodged!").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        return true;
+    }
+
+    /** A choking Gulper takes {@link SwimDefence#CHOKE_DAMAGE} times the damage: its weak point is open. */
+    private static void chokingHit(LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof MicroSwimmer m && m.isChoking()) e.setAmount(e.getAmount() * SwimDefence.CHOKE_DAMAGE);
+    }
+
+    /** The Spawnling's back spikes prick a creature that bit it, and a Gulper chokes on spikes or quills. */
     public static void prick(ServerPlayer p, LivingEntity biter) {
-        float thorns = Forms.get(p).genome().map(SwimDefence::thorns).orElse(0f);
+        var body = Forms.get(p).genome();
+        if (body.isEmpty()) return;
+        if (biter instanceof MicroSwimmer gulper && !gulper.isChoking() && SwimDefence.chokes(gulper.kind(), body.get())) {
+            gulper.choke();
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("The Gulper chokes on your spines! Bite it now, or swim.")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            p.serverLevel().playSound(null, gulper.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.HOSTILE, 0.8f, 0.6f);
+        }
+        float thorns = SwimDefence.thorns(body.get());
         if (thorns <= 0) return;
         // No attacker on the source: the Spawnling bite rule would otherwise turn it into an ordinary bite.
         biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);

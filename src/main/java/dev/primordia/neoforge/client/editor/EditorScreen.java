@@ -325,7 +325,7 @@ public class EditorScreen extends Screen {
                     })
                     .bounds(8, top + (i - from) * rowH, leftW, 16)
                     .tooltip(Tooltip.create(Component.literal(unlocked
-                            ? describe(def)
+                            ? swimEditor() ? describeInWater(def) : describe(def)
                             : Tidepool.tr("editor.locked", def.unlock().hint()))))
                     .cost(def.cost())
                     .build();
@@ -1272,6 +1272,13 @@ public class EditorScreen extends Screen {
         if (def.diet() != dev.primordia.core.progress.Diet.NONE) bits.add(Tidepool.tr("editor.d.diet", Tidepool.tr("diet." + def.diet().id())));
         bits.add(Tidepool.tr("editor.d.complexity", def.complexity()));
         return Tidepool.tr("editor.d.title", prettyName(def.id()), def.cost()) + "\n" + String.join(", ", bits);
+    }
+
+    /** A swim part in the Swim Editor: what it does in the water, since land stats mean nothing to a Spawnling. */
+    private static String describeInWater(PartDefinition def) {
+        String key = dev.primordia.core.tidepool.SwimParts.waterTipKey(def.id());
+        if (key == null) return describe(def);
+        return Tidepool.tr("editor.d.title", prettyName(def.id()), def.cost()) + "\n" + Tidepool.tr(key);
     }
 
     private static String angleName(double a) {
