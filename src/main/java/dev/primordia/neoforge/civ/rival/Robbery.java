@@ -182,7 +182,7 @@ public final class Robbery {
         var rng = server.overworld().getRandom();
         RivalCity c = routes.get(rng.nextInt(routes.size()));
         double roll = forTestsForce ? 0 : rng.nextDouble();
-        if (!RobberyRules.robs(TradeRoutes.grade(server, c.id(), town), roll)) return;
+        if (!RobberyRules.robs(TradeRoutes.grade(server, c.id(), town), TradeRoutes.nether(server, c.id(), town.id()), roll)) return;
         if (TradeRoute.left(TradeRoutes.grade(server, c.id(), town), TradeRoutes.doneToday(server, c.id(), town.id())) <= 0) return;
         Optional<String> item = TradeRoutes.pick(stores, c.wants());
         if (item.isEmpty()) return;
@@ -191,13 +191,17 @@ public final class Robbery {
     }
 
     static Ambush mark(MinecraftServer server, Town town, RivalCity c, RivalCity robber, String item, long today, BlockPos spot) {
-        BlockPos at = spot != null ? spot : Waystations.point(town, c, Waystations.gap(server, town, c).orElse(Waystations.length(town, c) / 2));
-        Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today);
+        // On a Nether road the ambush is set in the Nether, where the fight is harder.
+        boolean nether = spot == null && TradeRoutes.nether(server, c.id(), town.id());
+        BlockPos at = spot != null ? spot : Waystations.point(server, town, c,
+                Waystations.gap(server, town, c).orElse(Waystations.length(server, town, c) / 2));
+        Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, nether ? Waystations.roadDim(server, town, c) : town.hall().dim(),
+                at.getX(), at.getZ(), today);
         Data d = Data.get(server);
         d.ambushes.put(town.id(), a);
         d.setDirty();
-        tell(server, town, Component.literal("Robbers from " + robber.name() + " lie in wait on the road to " + c.name() + ", near "
-                + at.getX() + ", " + at.getZ() + ", with your caravan's crate of " + name(item) + ". Clear them by dawn and it goes through.")
+        tell(server, town, Component.literal("Robbers from " + robber.name() + " lie in wait on the " + (nether ? "Nether road" : "road")
+                + " to " + c.name() + ", near " + at.getX() + ", " + at.getZ() + (nether ? " in the Nether" : "") + ", with your caravan's crate of " + name(item) + ". Clear them by dawn and it goes through.")
                 .withStyle(ChatFormatting.RED));
         return a;
     }
@@ -214,7 +218,8 @@ public final class Robbery {
         String city = RivalCityData.get(server).get(a.city()).map(RivalCity::name).orElse("the city");
         tell(server, town, Component.literal(a.robberName() + "'s robbers carried off the crate of " + name(a.item()) + " bound for " + city
                 + (RobberyRules.red(n) ? ". The road to " + city + " is red: they have robbed it " + n + " times. A Waystation near "
-                        + a.x() + ", " + a.z() + " would guard it." : ".")).withStyle(ChatFormatting.RED));
+                        + a.x() + ", " + a.z() + (a.dim().equals(net.minecraft.world.level.Level.NETHER.location().toString()) ? " in the Nether" : "")
+                        + " would guard it." : ".")).withStyle(ChatFormatting.RED));
     }
 
     /** A route guarded end to end is no longer red. */
@@ -294,7 +299,10 @@ public final class Robbery {
             double angle = rng.nextDouble() * Math.PI * 2, dist = 3 + rng.nextDouble() * 4;
             int x = a.x() + (int) Math.round(Math.cos(angle) * dist), z = a.z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = level.dimensionType().hasCeiling()
+                    ? dev.primordia.neoforge.tribe.NetherCamps.floorNear(level, x, z, 64, 40).orElse(-999)
+                    : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (y == -999) continue;
             CreatureEntity e = Primordia.CREATURE.get().create(level);
             if (e == null) continue;
             e.setGenome(body.get());
@@ -366,15 +374,18 @@ public final class Robbery {
         RivalCityData cities = RivalCityData.get(server);
         List<String> parts = new ArrayList<>();
         d.of(town.id()).ifPresent(a -> parts.add("Robbers from " + a.robberName() + " hold a crate on the road to "
-                + cities.get(a.city()).map(RivalCity::name).orElse("a city") + " near " + a.x() + ", " + a.z()));
+                + cities.get(a.city()).map(RivalCity::name).orElse("a city") + " near " + a.x() + ", " + a.z()
+                + (a.dim().equals(net.minecraft.world.level.Level.NETHER.location().toString()) ? " in the Nether" : "")));
         d.robbed.forEach((k, n) -> {
             String[] p = k.split(" ");
             if (!p[0].equals(town.id().toString()) || !RobberyRules.red(n)) return;
             Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
             OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x)).orElse(OptionalDouble.empty());
             if (c.isEmpty() || gap.isEmpty()) return;
-            BlockPos at = Waystations.point(town, c.get(), gap.getAsDouble());
-            parts.add("The road to " + c.get().name() + " is red (robbed " + n + " times): a Waystation near " + at.getX() + ", " + at.getZ() + " would guard it");
+            BlockPos at = Waystations.point(server, town, c.get(), gap.getAsDouble());
+            boolean nether = TradeRoutes.nether(server, c.get().id(), town.id());
+            parts.add("The " + (nether ? "Nether road" : "road") + " to " + c.get().name() + " is red (robbed " + n + " times): a Waystation near "
+                    + at.getX() + ", " + at.getZ() + (nether ? " in the Nether" : "") + " would guard it");
         });
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(". ", parts));
     }

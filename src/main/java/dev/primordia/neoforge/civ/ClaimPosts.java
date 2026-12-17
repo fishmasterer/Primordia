@@ -77,6 +77,7 @@ public final class ClaimPosts {
 
     /** What the land around {@code pos} holds, for {@link ClaimNodes#classify}. */
     public static ClaimNodes.Survey survey(ServerLevel level, BlockPos pos) {
+        if (level.dimension() == Level.NETHER) return netherSurvey(level, pos);
         int ores = 0, farmland = 0, water = 0;
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         for (int dx = -8; dx <= 8; dx++)
@@ -92,6 +93,22 @@ public final class ClaimPosts {
         var biome = level.getBiome(pos);
         return new ClaimNodes.Survey(ores, farmland, water, biome.is(BiomeTags.IS_RIVER),
                 biome.is(BiomeTags.IS_BEACH) || biome.is(BiomeTags.IS_OCEAN));
+    }
+
+    /**
+     * The Nether's survey: quartz, Nether gold, gilded blackstone and glowstone within 8 blocks round the post, up
+     * and down. Ancient debris never counts, so netherite stays something a player digs for.
+     */
+    static ClaimNodes.Survey netherSurvey(ServerLevel level, BlockPos pos) {
+        int ores = 0;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -8; dx <= 8; dx++)
+            for (int dz = -8; dz <= 8; dz++)
+                for (int dy = -12; dy <= 12; dy++) {
+                    BlockState s = level.getBlockState(m.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz));
+                    if (s.is(Blocks.NETHER_QUARTZ_ORE) || s.is(Blocks.NETHER_GOLD_ORE) || s.is(Blocks.GILDED_BLACKSTONE) || s.is(Blocks.GLOWSTONE)) ores++;
+                }
+        return new ClaimNodes.Survey(ores, 0, 0, false, false);
     }
 
     static String describe(ClaimNodes.Refusal r, int cap) {
@@ -121,8 +138,10 @@ public final class ClaimPosts {
         Optional<Claimant> owner = Claims.ownerAt(p.server, level.dimension(), pos);
         if (owner.isPresent() && !owner.get().equals(land(town.id()))) return refuse(p, describe(ClaimNodes.Refusal.CLAIMED, 0));
         ClaimNodes.Survey s = survey(level, pos);
-        Optional<ClaimNodes.Kind> kind = ClaimNodes.classify(s);
-        if (kind.isEmpty()) return refuse(p, ClaimNodes.missing(s));
+        Optional<ClaimNodes.Kind> kind = ClaimNodes.classify(s, dim);
+        if (kind.isEmpty()) return refuse(p, ClaimNodes.NETHER.equals(dim)
+                ? "No node here. A Nether Mine needs " + ClaimNodes.CAVE_ORES + " quartz, gold or glowstone blocks around it (" + s.ores() + ")."
+                : ClaimNodes.missing(s));
         boolean own = false;
         if (owner.isEmpty()) {
             ClaimMap.Result r = Claims.claim(p.server, Claims.chunk(level.dimension(), pos), land(town.id()), 0, p.getUUID());
@@ -131,7 +150,14 @@ public final class ClaimPosts {
         }
         ClaimNodes.Post post = new ClaimNodes.Post(UUID.randomUUID(), dim, pos.getX(), pos.getY(), pos.getZ(), kind.get(), day, own);
         data.putPost(town.id(), post);
-        int y = ClaimNodes.dailyYield(kind.get(), post.distanceTo(town.hall().x(), town.hall().z()));
+        int y = ClaimNodes.dailyYield(kind.get(), post.fromHall(town.hall().x(), town.hall().z()));
+        if (kind.get() == ClaimNodes.Kind.NETHER_MINE) {
+            level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
+            p.sendSystemMessage(Component.literal("Nether Mine claimed for " + town.name() + ": an outpost that sends " + (2 * y) + " quartz, "
+                    + (2 * y) + " gold nuggets and " + y + " glowstone dust to your Market each day, 1 wealth upkeep. Visit within "
+                    + ClaimNodes.FADE_DAYS + " days you play or it fades.").withStyle(ChatFormatting.GOLD));
+            return Optional.of(post);
+        }
         level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         p.sendSystemMessage(Component.literal(kind.get().displayName + " claimed for " + town.name() + ": " + y + " "
                 + kind.get().good.name().toLowerCase() + " a day, 1 wealth upkeep. Visit within " + ClaimNodes.FADE_DAYS
@@ -211,8 +237,36 @@ public final class ClaimPosts {
             if (e.getKey() == Resource.FOOD) Tribes.storeFood(server, t.id(), e.getValue());
             else ledger = ledger.receive(e.getKey(), e.getValue());
         }
+        // Nether Mines send their goods to the Market's stores; what doesn't fit (or with no Market) pays as wealth.
+        var stores = dev.primordia.neoforge.civ.rival.TradeRoutes.marketStores(server, t);
+        for (int y : ClaimNodes.mines(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z())) {
+            boolean all = true;
+            for (var g : ClaimNodes.mineGoods(y).entrySet()) {
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse(g.getKey()));
+                all &= deposit(stores, new net.minecraft.world.item.ItemStack(item, g.getValue()));
+            }
+            if (!all) ledger = ledger.receive(Resource.WEALTH, y);
+        }
         data.putLedger(t.id(), ledger);
         return true;
+    }
+
+    /** Puts {@code s} into the first stores with room. Returns whether all of it fit. */
+    static boolean deposit(java.util.List<net.minecraft.world.Container> stores, net.minecraft.world.item.ItemStack s) {
+        for (var c : stores) {
+            for (int i = 0; i < c.getContainerSize() && !s.isEmpty(); i++) {
+                var have = c.getItem(i);
+                if (have.isEmpty()) { c.setItem(i, s.copy()); s.setCount(0); }
+                else if (net.minecraft.world.item.ItemStack.isSameItemSameComponents(have, s)) {
+                    int n = Math.min(s.getCount(), have.getMaxStackSize() - have.getCount());
+                    have.grow(n);
+                    s.shrink(n);
+                }
+            }
+            c.setChanged();
+            if (s.isEmpty()) return true;
+        }
+        return s.isEmpty();
     }
 
     static void tell(MinecraftServer server, Town t, String text) {

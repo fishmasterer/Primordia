@@ -30,6 +30,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -132,28 +133,55 @@ public final class Waystations {
     public static List<RobberyRules.Along> along(MinecraftServer server, Town t, RivalCity c) {
         List<RobberyRules.Along> out = new ArrayList<>();
         if (!c.dim().equals(t.hall().dim())) return out;
+        String dim = roadDim(server, t, c);
+        double[] e = ends(server, t, c);
         for (Spire.Stone s : Data.get(server).of(t.id()))
-            if (s.dim().equals(t.hall().dim()))
-                out.add(RobberyRules.along(t.hall().x(), t.hall().z(), c.x(), c.z(), s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
+            if (s.dim().equals(dim))
+                out.add(RobberyRules.along(e[0], e[1], e[2], e[3], s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
         return out;
     }
 
-    /** The route's length, from the Hall to the city. */
+    /** The world the road runs through: the Nether for a Nether road, else the town's own. */
+    public static String roadDim(MinecraftServer server, Town t, RivalCity c) {
+        return TradeRoutes.nether(server, c.id(), t.id()) ? Level.NETHER.location().toString() : t.hall().dim();
+    }
+
+    /** The road's ends (hall x, z, city x, z) in its own world's blocks: one eighth of the surface for a Nether road. */
+    static double[] ends(MinecraftServer server, Town t, RivalCity c) {
+        double k = TradeRoutes.nether(server, c.id(), t.id()) ? RobberyRules.NETHER_SCALE : 1;
+        return new double[]{t.hall().x() / k, t.hall().z() / k, c.x() / k, c.z() / k};
+    }
+
+    /** The route's length on the surface, from the Hall to the city. */
     public static double length(Town t, RivalCity c) {
         return Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z());
     }
 
-    /** How far along the route to {@code c} the first unguarded stretch's middle lies, or empty when it's guarded. */
-    public static OptionalDouble gap(MinecraftServer server, Town t, RivalCity c) {
-        return RobberyRules.gap(length(t, c), along(server, t, c));
+    /** The route's length in its own world's blocks: a Nether road is one eighth of the surface distance. */
+    public static double length(MinecraftServer server, Town t, RivalCity c) {
+        double[] e = ends(server, t, c);
+        return Math.hypot(e[2] - e[0], e[3] - e[1]);
     }
 
-    /** The block column {@code along} blocks out on the route to {@code c}. */
+    /** How far along the route to {@code c} the first unguarded stretch's middle lies, or empty when it's guarded. */
+    public static OptionalDouble gap(MinecraftServer server, Town t, RivalCity c) {
+        return RobberyRules.gap(length(server, t, c), along(server, t, c));
+    }
+
+    /** The block column {@code along} blocks out on the surface route to {@code c}. */
     public static BlockPos point(Town t, RivalCity c, double along) {
         double len = Math.max(1, length(t, c));
         double f = along / len;
         return new BlockPos((int) Math.round(t.hall().x() + (c.x() - t.hall().x()) * f), t.hall().y(),
                 (int) Math.round(t.hall().z() + (c.z() - t.hall().z()) * f));
+    }
+
+    /** As above, in the road's own world: on a Nether road, Nether blocks out from the spot under the Hall. */
+    public static BlockPos point(MinecraftServer server, Town t, RivalCity c, double along) {
+        double[] e = ends(server, t, c);
+        double len = Math.max(1, Math.hypot(e[2] - e[0], e[3] - e[1])), f = along / len;
+        boolean nether = TradeRoutes.nether(server, c.id(), t.id());
+        return new BlockPos((int) Math.round(e[0] + (e[2] - e[0]) * f), nether ? 64 : t.hall().y(), (int) Math.round(e[1] + (e[3] - e[1]) * f));
     }
 
     // ---- placing and using --------------------------------------------------------------------------------------
@@ -163,7 +191,8 @@ public final class Waystations {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         String no = null;
         if (t.isEmpty()) no = "A Waystation is a town's: found or join one first.";
-        else if (!t.get().hall().dim().equals(p.level().dimension().location().toString())) no = "A Waystation guards roads in your town's own world.";
+        else if (!t.get().hall().dim().equals(p.level().dimension().location().toString()) && p.level().dimension() != Level.NETHER)
+            no = "A Waystation guards roads in your town's own world, or its Nether roads.";
         else {
             var data = TownSavedData.get(p.server);
             var ledger = data.ledger(t.get().id());
@@ -207,10 +236,13 @@ public final class Waystations {
         for (UUID id : cities.atlas(t.get().id())) {
             Optional<RivalCity> c = cities.get(id);
             if (c.isEmpty() || !dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.get().id())) continue;
-            RobberyRules.Along a = RobberyRules.along(t.get().hall().x(), t.get().hall().z(), c.get().x(), c.get().z(), pos.getX() + 0.5, pos.getZ() + 0.5);
-            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(t.get(), c.get()) + RobberyRules.REACH) continue;
+            if (!roadDim(server, t.get(), c.get()).equals(p.level().dimension().location().toString())) continue;
+            double[] e = ends(server, t.get(), c.get());
+            RobberyRules.Along a = RobberyRules.along(e[0], e[1], e[2], e[3], pos.getX() + 0.5, pos.getZ() + 0.5);
+            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(server, t.get(), c.get()) + RobberyRules.REACH) continue;
             OptionalDouble gap = gap(server, t.get(), c.get());
-            lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(t.get(), c.get(), gap.getAsDouble())) + ")"));
+            lines.add(c.get().name() + (TradeRoutes.nether(server, c.get().id(), t.get().id()) ? " by the Nether" : "")
+                    + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(server, t.get(), c.get(), gap.getAsDouble())) + ")"));
         }
         p.sendSystemMessage(Component.literal(lines.isEmpty() ? "This Waystation is on none of your open trade routes yet."
                 : "This Waystation guards the road to " + String.join(", ", lines) + ".").withStyle(ChatFormatting.YELLOW));
