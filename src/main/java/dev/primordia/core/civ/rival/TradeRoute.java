@@ -14,10 +14,6 @@ public final class TradeRoute {
 
     /** The progress record's route name and keys. */
     public static final String ROUTE = "trade";
-    /** Progress key: 1 once the route runs through the Nether (a portal at each end, travelled once). */
-    public static final String NETHER = "nether";
-    /** A Nether road opens between portals within this many blocks of the town's land and of the city's land. */
-    public static final int NETHER_PORTAL_REACH = 64;
     public static final String OPEN = "open", GRADE = "grade", DAY = "day", TODAY = "today", STREAK_ITEM = "streakItem",
             STREAK = "streak", DELIVERIES = "deliveries", LAST_DELIVERY = "lastDelivery";
 

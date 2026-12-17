@@ -583,14 +583,6 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.rival.Robbery.forTestsDawn(server, town, dev.primordia.neoforge.civ.rival.TradeRoutes.marketStores(server, town));
             helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "A guarded road isn't robbed");
 
-            // A Nether road: measured in Nether blocks, so the Overworld posts no longer guard it, and the open stretch lies in the Nether.
-            helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.makeNether(server, cityId, town.id()), "The route becomes a Nether road");
-            double netherLength = dev.primordia.neoforge.civ.travel.Waystations.length(server, town, city);
-            helper.assertTrue(Math.abs(netherLength - length / 8) < 1, "An eighth of the surface: " + netherLength + " of " + length);
-            helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.roadDim(server, town, city).equals("minecraft:the_nether"), "It runs through the Nether");
-            // 600 surface blocks are 75 Nether blocks: the town's own first stretch (128) covers it all.
-            helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isEmpty(), "A short Nether road is guarded from home");
-
             // A Nether Mine outpost sends quartz, gold and glowstone to the Market's chest at dawn.
             towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 5));
             var mine = new dev.primordia.core.civ.ClaimNodes.Post(UUID.randomUUID(), "minecraft:the_nether", h.getX() / 8, 64, h.getZ() / 8,

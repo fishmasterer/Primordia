@@ -70,18 +70,6 @@ public final class TradeRoutes {
         RivalCities.putProgress(server, city, town, R, key, value);
     }
 
-    /** Whether the route runs through the Nether: measured in Nether blocks, robbed one grade worse when unguarded. */
-    public static boolean nether(MinecraftServer server, UUID city, UUID town) {
-        return get(server, city, town, TradeRoute.NETHER) > 0;
-    }
-
-    /** Marks the route a Nether road (a portal at each end, travelled once). Returns whether it was new. */
-    public static boolean makeNether(MinecraftServer server, UUID city, UUID town) {
-        if (nether(server, city, town)) return false;
-        put(server, city, town, TradeRoute.NETHER, 1);
-        return true;
-    }
-
     public static boolean isOpen(MinecraftServer server, UUID city, UUID town) {
         return get(server, city, town, TradeRoute.OPEN) > 0;
     }

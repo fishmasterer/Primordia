@@ -42,24 +42,6 @@ public final class RobberyRules {
         return roll < chance(grade);
     }
 
-    /** One Nether block is this many surface blocks: a Nether road is measured in Nether blocks. */
-    public static final int NETHER_SCALE = 8;
-    /** An unguarded Nether road's Trail is robbed this often (one grade worse than Trail). */
-    public static final double NETHER_TRAIL = 0.6;
-
-    /**
-     * The chance a route is robbed today. An unguarded Nether road is robbed one grade worse than its surface grade
-     * (Nether design, step 4): Rail as Road, Road as Trail, Trail at 60%.
-     */
-    public static double chance(TradeRoute.Grade grade, boolean nether) {
-        if (!nether) return chance(grade);
-        return grade == TradeRoute.Grade.TRAIL ? NETHER_TRAIL : chance(TradeRoute.Grade.of(grade.ordinal() - 1));
-    }
-
-    public static boolean robs(TradeRoute.Grade grade, boolean nether, double roll) {
-        return roll < chance(grade, nether);
-    }
-
     public static int raiders(double roll) {
         return RAIDERS + (roll < 0.5 ? 1 : 0);
     }

@@ -579,19 +579,6 @@ public final class CivTests {
         var mineDay = dev.primordia.core.civ.ClaimNodes.day(java.util.List.of(mine), 0, 320, 0);
         check("a mine's goods go to the Market, not the ledger, but it pays upkeep", mineDay.yields().isEmpty() && mineDay.upkeep() == 1
                 && dev.primordia.core.civ.ClaimNodes.mines(java.util.List.of(mine), 0, 320, 0).equals(java.util.List.of(3)));
-
-        // Nether roads: robbed one grade worse.
-        check("an unguarded Nether road is robbed one grade worse",
-                dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, true)
-                        == dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD)
-                && dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, true)
-                        == dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.TRAIL)
-                && dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.TRAIL, true) == 0.6
-                && dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, false) == 0.1);
-        // One Waystation guards a 2,000-block Nether road (250 Nether blocks): home covers 128, a post at 200 the rest.
-        check("one Waystation guards a city 2,000 blocks off by the Nether", dev.primordia.core.civ.rival.RobberyRules.gap(2000.0 / 8,
-                java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(200, 0))).isEmpty()
-                && dev.primordia.core.civ.rival.RobberyRules.gap(2000.0, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(200, 0))).isPresent());
     }
 
     static void check(String name, boolean ok) {
