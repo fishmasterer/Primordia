@@ -13,7 +13,7 @@ import java.util.UUID;
  *
  * <ul>
  *   <li>Kin have {@link #KIN_SHARE} of their body's health and attack, so the chief stays the strongest in the
- *       village. Kin training raises the share ({@link TribeUpgrades#KIN_TRAINING_BONUS}).</li>
+ *       village until it trains them. Kin training raises the share ({@link TribeUpgrades#KIN_TRAINING_BONUS}).</li>
  *   <li>Hunters and guards fight with their role skill: each 0.1 of skill above or below 1.0 is 5% attack. A hunter
  *       with the spear (Watch Post) hits {@link #SPEAR_ATTACK} harder; a guard with the shield takes the armour of
  *       {@link #SHIELD_ARMOUR}.</li>
@@ -47,7 +47,7 @@ public final class TribeCombatRules {
 
     /**
      * Kin health and attack as an attribute multiplier change from their body's (ADD_MULTIPLIED_BASE): -0.25 untrained,
-     * -0.20, -0.15, -0.10 with training.
+     * then -0.10, +0.05 and +0.20 with the three Tribe training tiers: fully trained kin outgrow a 75% share.
      */
     public static double kinShareDelta(TribeUpgrades.State training) {
         return KIN_SHARE - 1 + training.kinBonus();

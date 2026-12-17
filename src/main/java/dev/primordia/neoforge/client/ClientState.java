@@ -15,6 +15,8 @@ public final class ClientState {
     private static volatile Set<String> unlocked = Set.of();
 
     private static volatile int lifetimeDna;
+    /** The complexity cap as the server counts it (-1 until the first sync: then it comes from lifetime DNA alone). */
+    static volatile int complexityCap = -1;
     /** Social stance, as this client last asked for it. */
     public static volatile boolean socialStance;
     /** Pack, pack limit and Impress encounter for the HUD (HudStatePayload). */
@@ -59,7 +61,12 @@ public final class ClientState {
     public static Set<String> unlocked() { return unlocked; }
 
     public static GenomeValidator.PlayerContext context() {
-        return new GenomeValidator.PlayerContext(unlocked, dna,
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna()));
+        return new GenomeValidator.PlayerContext(unlocked, dna, complexityCap());
+    }
+
+    /** The complexity cap, Tribe and Civilization raises included. */
+    public static int complexityCap() {
+        int cap = complexityCap;
+        return cap >= 0 ? cap : dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna());
     }
 }

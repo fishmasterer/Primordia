@@ -154,6 +154,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         drawLook(boxes, genome, look, last, buffers, packedLight, overlay,
                 entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF);
+        // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0) {
+            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+            for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
+                drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
+        }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, last, buffers, packedLight, overlay);
         }

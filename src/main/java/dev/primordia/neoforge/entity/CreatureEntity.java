@@ -161,6 +161,9 @@ public class CreatureEntity extends TamableAnimal {
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
+    private static final EntityDataAccessor<Integer> TRAINING =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
     @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
@@ -197,6 +200,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
+        builder.define(TRAINING, 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -217,6 +221,13 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setWaitingFor(String itemId) {
         if (!itemId.equals(waitingFor())) entityData.set(WAITING_FOR, itemId);
+    }
+
+    /** Kin training tier for the marks it wears (0 for anything that isn't trained kin). */
+    public int training() { return entityData.get(TRAINING); }
+
+    public void setTraining(int tier) {
+        if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
     }
 
     public void setTribeTool(String tool) {

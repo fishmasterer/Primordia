@@ -729,6 +729,7 @@ public final class Rivals {
             return;
         }
         TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
+        dev.primordia.neoforge.progress.BodyGrowthEvents.rivalWon(chief, o.rival().id()); // and room on your body for it (0.26)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
         else Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
         if (route == RivalTribe.Route.RAID) {
