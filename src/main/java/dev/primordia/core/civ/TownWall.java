@@ -39,9 +39,9 @@ public final class TownWall {
         }
     }
 
-    /** Your town's kit: the timber look in a wood. */
-    public static CityKit kit(String wood) {
-        return CityKit.of(CityKit.Look.HEARTH, TownForms.wood(wood), null);
+    /** Your town's kit: its palette's look and wood (just a wood: the timber look). */
+    public static CityKit kit(String palette) {
+        return TownForms.kit(palette);
     }
 
     /** The wall of a size, as a plan. */
@@ -69,26 +69,42 @@ public final class TownWall {
      * and platforms inside a city's stone. Air in those plans is left out (there is nothing to take down).
      */
     public static List<Spot> outgrown(CityKit k, CitySize size) {
+        return outgrown(k, size, List.of());
+    }
+
+    /** As {@link #outgrown(CityKit, CitySize)}, and the walls of looks the town had before ({@code others}), at its size too. */
+    public static List<Spot> outgrown(CityKit k, CitySize size, List<CityKit> others) {
         CityBuilder.Plan now = plan(k, size);
         Map<Long, Spot> out = new LinkedHashMap<>();
-        for (CitySize s : CitySize.values()) {
-            if (s.ordinal() >= size.ordinal()) break;
-            plan(k, s).forEach((x, y, z, b) -> {
-                if (now.get(x, y, z) == null && !isAir(b)) out.put(CityBuilder.Plan.key(x, y, z), new Spot(x, y, z, b));
+        for (CityBuilder.Plan before : before(k, size, others))
+            before.forEach((x, y, z, b) -> {
+                if (now.get(x, y, z) == null && !isAir(b)) out.putIfAbsent(CityBuilder.Plan.key(x, y, z), new Spot(x, y, z, b));
             });
-        }
         return List.copyOf(out.values());
+    }
+
+    /** The walls that may have stood before: this look's smaller ones, and every size up to this one in the other looks. */
+    static List<CityBuilder.Plan> before(CityKit k, CitySize size, List<CityKit> others) {
+        List<CityBuilder.Plan> out = new ArrayList<>();
+        for (CitySize s : CitySize.values()) {
+            if (s.ordinal() < size.ordinal()) out.add(plan(k, s));
+            if (s.ordinal() <= size.ordinal()) for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s));
+        }
+        return out;
     }
 
     /** The blocks smaller sizes' walls put at each spot, so a bigger wall may build over them. */
     public static Map<Long, List<String>> earlier(CityKit k, CitySize size) {
+        return earlier(k, size, List.of());
+    }
+
+    /** As {@link #earlier(CityKit, CitySize)}, with the walls of the town's other looks. */
+    public static Map<Long, List<String>> earlier(CityKit k, CitySize size, List<CityKit> others) {
         Map<Long, List<String>> out = new HashMap<>();
-        for (CitySize s : CitySize.values()) {
-            if (s.ordinal() >= size.ordinal()) break;
-            plan(k, s).forEach((x, y, z, b) -> {
+        for (CityBuilder.Plan before : before(k, size, others))
+            before.forEach((x, y, z, b) -> {
                 if (!isAir(b)) out.computeIfAbsent(CityBuilder.Plan.key(x, y, z), kk -> new ArrayList<>()).add(Blueprint.blockId(b));
             });
-        }
         return out;
     }
 

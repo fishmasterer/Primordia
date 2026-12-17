@@ -35,6 +35,8 @@ public final class TownSavedData extends SavedData {
     private final Map<UUID, List<dev.primordia.core.civ.TownBuilding.Placed>> buildings = new LinkedHashMap<>();
     private final Map<UUID, List<dev.primordia.core.civ.ClaimNodes.Post>> posts = new LinkedHashMap<>();
     private final Map<UUID, Long> onlineDays = new LinkedHashMap<>();
+    /** Each town's look when it isn't the timber look (TownForms): a trait's stone, plaster and roofs. */
+    private final Map<UUID, dev.primordia.core.civ.CityKit.Look> looks = new LinkedHashMap<>();
 
     public static TownSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -59,7 +61,7 @@ public final class TownSavedData extends SavedData {
     }
 
     public void remove(UUID id) {
-        boolean gone = towns.remove(id) != null | buildings.remove(id) != null | posts.remove(id) != null | onlineDays.remove(id) != null;
+        boolean gone = towns.remove(id) != null | buildings.remove(id) != null | posts.remove(id) != null | onlineDays.remove(id) != null | looks.remove(id) != null;
         if (ledgers.remove(id) != null || gone) setDirty();
     }
 
@@ -125,6 +127,17 @@ public final class TownSavedData extends SavedData {
         setDirty();
     }
 
+    /** The town's look: the timber look unless it chose a trait's. */
+    public dev.primordia.core.civ.CityKit.Look look(UUID town) {
+        return looks.getOrDefault(town, dev.primordia.core.civ.CityKit.Look.HEARTH);
+    }
+
+    public void setLook(UUID town, dev.primordia.core.civ.CityKit.Look look) {
+        if (look == dev.primordia.core.civ.CityKit.Look.HEARTH) looks.remove(town);
+        else looks.put(town, look);
+        setDirty();
+    }
+
     public void putLedger(UUID town, TownGoods.Ledger ledger) {
         ledgers.put(town, ledger);
         setDirty();
@@ -172,6 +185,9 @@ public final class TownSavedData extends SavedData {
         CompoundTag days = new CompoundTag();
         onlineDays.forEach((id, d) -> days.putLong(id.toString(), d));
         tag.put("OnlineDays", days);
+        CompoundTag lookTag = new CompoundTag();
+        looks.forEach((id, l) -> lookTag.putString(id.toString(), l.name()));
+        tag.put("Looks", lookTag);
         tag.putInt("Version", 2);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWNS);
     }
@@ -207,6 +223,10 @@ public final class TownSavedData extends SavedData {
         CompoundTag days = tag.getCompound("OnlineDays");
         for (String k : days.getAllKeys()) {
             try { d.onlineDays.put(UUID.fromString(k), days.getLong(k)); } catch (IllegalArgumentException ignored) {}
+        }
+        CompoundTag lookTag = tag.getCompound("Looks");
+        for (String k : lookTag.getAllKeys()) {
+            try { d.looks.put(UUID.fromString(k), dev.primordia.core.civ.CityKit.Look.valueOf(lookTag.getString(k))); } catch (IllegalArgumentException ignored) {}
         }
         return d;
     }

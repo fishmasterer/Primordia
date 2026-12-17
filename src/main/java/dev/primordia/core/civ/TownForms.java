@@ -13,12 +13,15 @@ import java.util.Map;
  * ward buildings the rival cities stand in, in the timber look with your biome's wood, turned into blueprints your
  * builders raise block by block. A House fills a 7 x 7 plot; a Granary, Market, Barracks, Workshop or Temple placed in
  * a free ward fills the whole 14 x 14 of it. The Watchtower and the Spire keep their own blueprints.
+ *
+ * <p>A town may swap the timber look for a trait's (Merchant, Devout, Martial, Builder or Hermit: its stone, plaster
+ * and roofs). A form's palette is then {@code "martial:spruce"}; the timber look's is just the wood, as before.
  */
 public final class TownForms {
     private TownForms() {}
 
     /** The woods a town can be built in: the timber look's own and the ones its biome gives (CityKit.biomeWood). */
-    public static final List<String> WOODS = List.of("oak", "spruce", "birch", "acacia", "jungle", "mangrove");
+    public static final List<String> WOODS = List.of("oak", "spruce", "birch", "acacia", "jungle", "mangrove", "dark_oak");
     /** Blueprint ids start with this; they are kept off the Building Plans list. */
     public static final String PREFIX = "primordia:town_form/";
     /** Storeys of a town's houses and ward buildings. */
@@ -41,9 +44,53 @@ public final class TownForms {
         return kind == TownBuilding.HOUSE;
     }
 
-    /** The form's blueprint id for a kind in a wood. */
-    public static String id(TownBuilding kind, String wood, boolean ward) {
-        return PREFIX + kind.id + (ward ? "_ward_" : "_") + wood;
+    /** The form's blueprint id for a kind in a palette (a wood for the timber look, else "look:wood"). */
+    public static String id(TownBuilding kind, String palette, boolean ward) {
+        CityKit.Look look = look(palette);
+        String wood = woodOf(palette);
+        String style = look == CityKit.Look.HEARTH ? wood : look.name().toLowerCase(java.util.Locale.ROOT) + "_" + wood;
+        return PREFIX + kind.id + (ward ? "_ward_" : "_") + style;
+    }
+
+    /** A town's palette: the wood alone in the timber look, else the look and the wood. */
+    public static String palette(CityKit.Look look, String wood) {
+        if (look == null || look == CityKit.Look.HEARTH) return wood(wood);
+        return look.name().toLowerCase(java.util.Locale.ROOT) + ":" + wood(wood);
+    }
+
+    /**
+     * The looks a town may build in: always the timber look, and a trait's once the town holds a city of that trait
+     * (it learns their builders' ways).
+     */
+    public static java.util.List<CityKit.Look> looksOpen(java.util.Collection<dev.primordia.core.civ.rival.RivalTrait> held) {
+        java.util.List<CityKit.Look> out = new ArrayList<>();
+        out.add(CityKit.Look.HEARTH);
+        for (CityKit.Look l : CityKit.Look.values())
+            if (l != CityKit.Look.HEARTH && held.stream().anyMatch(t -> CityKit.Look.of(t) == l)) out.add(l);
+        return out;
+    }
+
+    /** A palette's look: the timber look unless one is named. */
+    public static CityKit.Look look(String palette) {
+        if (palette == null || palette.indexOf(':') < 0) return CityKit.Look.HEARTH;
+        String name = palette.substring(0, palette.indexOf(':')).toUpperCase(java.util.Locale.ROOT);
+        for (CityKit.Look l : CityKit.Look.values()) if (l.name().equals(name)) return l;
+        return CityKit.Look.HEARTH;
+    }
+
+    /** A palette's wood. */
+    public static String woodOf(String palette) {
+        return wood(palette == null ? null : palette.substring(palette.indexOf(':') + 1));
+    }
+
+    /** A palette's kit. */
+    public static CityKit kit(String palette) {
+        return CityKit.of(look(palette), woodOf(palette), null);
+    }
+
+    /** The palette a town in a biome gets in a look: the look's wood in that biome (spec section 3). */
+    public static String paletteIn(String biomeId, CityKit.Look look) {
+        return palette(look, CityKit.biomeWood(biomeId, look));
     }
 
     /** A known wood, or the timber look's own. */
@@ -64,11 +111,13 @@ public final class TownForms {
     /** Every form, by id: the House and each ward-sized kind, in every wood. */
     public static Map<String, Blueprint> all() {
         Map<String, Blueprint> out = new LinkedHashMap<>();
-        for (String w : WOODS)
-            for (TownBuilding kind : TownBuilding.values()) {
-                if (plotForm(kind)) out.put(id(kind, w, false), blueprint(kind, w, false));
-                if (wardSized(kind)) out.put(id(kind, w, true), blueprint(kind, w, true));
-            }
+        for (CityKit.Look look : CityKit.Look.values())
+            for (String w : WOODS)
+                for (TownBuilding kind : TownBuilding.values()) {
+                    String pal = palette(look, w);
+                    if (plotForm(kind)) out.put(id(kind, pal, false), blueprint(kind, pal, false));
+                    if (wardSized(kind)) out.put(id(kind, pal, true), blueprint(kind, pal, true));
+                }
         return out;
     }
 
@@ -77,8 +126,8 @@ public final class TownForms {
      * middle of its ground layer. The ground layer is part of it; grass and flowers on the two layers above are
      * cleared where the form leaves the ground open.
      */
-    public static Blueprint blueprint(TownBuilding kind, String wood, boolean ward) {
-        CityKit k = CityKit.of(CityKit.Look.HEARTH, wood(wood), null);
+    public static Blueprint blueprint(TownBuilding kind, String palette, boolean ward) {
+        CityKit k = kit(palette);
         CityBuilder.Plan p = new CityBuilder.Plan(64);
         int n = ward ? WARD : LOT;
         // Turned twice, the spec's forms (written front to the south) face north.
@@ -91,7 +140,7 @@ public final class TownForms {
             at.put(key(x, y, z), b);
         });
         for (long key : at.keySet()) top = Math.max(top, (int) (key >> 32));
-        Map<String, String> palette = new LinkedHashMap<>();
+        Map<String, String> keys = new LinkedHashMap<>();
         Map<String, Character> chars = new HashMap<>();
         List<List<String>> layers = new ArrayList<>();
         for (int y = 0; y <= top; y++) {
@@ -106,7 +155,7 @@ public final class TownForms {
                     if (c == null) {
                         c = (char) (0x100 + chars.size());
                         chars.put(b, c);
-                        palette.put(String.valueOf(c), b);
+                        keys.put(String.valueOf(c), b);
                     }
                     row.append(c);
                 }
@@ -114,8 +163,10 @@ public final class TownForms {
             }
             layers.add(rows);
         }
-        String name = (ward ? kind.displayName + " (ward)" : kind.displayName) + ", " + wood(wood);
-        return Blueprint.of(name, palette, layers, new int[] {n / 2, 0, n / 2});
+        CityKit.Look look = look(palette);
+        String name = (ward ? kind.displayName + " (ward)" : kind.displayName) + ", " + woodOf(palette).replace('_', ' ')
+                + (look == CityKit.Look.HEARTH ? "" : ", " + look.displayName);
+        return Blueprint.of(name, keys, layers, new int[] {n / 2, 0, n / 2});
     }
 
     static long key(int x, int y, int z) {

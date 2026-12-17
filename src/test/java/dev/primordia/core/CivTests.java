@@ -420,7 +420,7 @@ public final class CivTests {
             int n = e.getKey().contains("_ward_") ? 14 : 7;
             sized &= bp.sizeX() == n && bp.sizeZ() == n && bp.sizeY() >= 6 && !bp.cost().isEmpty();
         }
-        check("every form is a blueprint 7 or 14 wide, in all six woods", forms.size() == 6 * 6 && sized);
+        check("every form is a blueprint 7 or 14 wide, in every look and wood", forms.size() == 6 * 7 * 6 && sized);
         var wb = dev.primordia.core.civ.TownForms.blueprint(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true);
         int doorAir = 0, frontSolid = 0;
         for (var c : wb.cells()) if (c.y() >= 1 && c.y() <= 4) {
@@ -1117,9 +1117,42 @@ public final class CivTests {
         cityWalls();
         townWall();
         townGardens();
+        townLooks();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** A town's look: timber in its wood until it holds a trait's city, then that trait's stone and roofs if it likes. */
+    static void townLooks() {
+        var H = dev.primordia.core.civ.CityKit.Look.HEARTH;
+        var M = dev.primordia.core.civ.CityKit.Look.MARTIAL;
+        check("Timber palettes are just the wood, as before", dev.primordia.core.civ.TownForms.palette(H, "spruce").equals("spruce")
+                && dev.primordia.core.civ.TownForms.id(dev.primordia.core.civ.TownBuilding.HOUSE, "spruce", false).equals("primordia:town_form/house_spruce"));
+        String pal = dev.primordia.core.civ.TownForms.palette(M, "spruce");
+        check("A trait palette names its look", pal.equals("martial:spruce") && dev.primordia.core.civ.TownForms.look(pal) == M
+                && dev.primordia.core.civ.TownForms.woodOf(pal).equals("spruce") && dev.primordia.core.civ.TownForms.kit(pal).look() == M);
+        check("A trait form has its own id", dev.primordia.core.civ.TownForms.id(dev.primordia.core.civ.TownBuilding.GRANARY, pal, true)
+                .equals("primordia:town_form/granary_ward_martial_spruce"));
+        check("A Merchant town in the plains builds in dark oak", dev.primordia.core.civ.TownForms.paletteIn("minecraft:plains",
+                dev.primordia.core.civ.CityKit.Look.MERCHANT).equals("merchant:dark_oak"));
+        var all = dev.primordia.core.civ.TownForms.all();
+        check("Every look has every form in every wood", all.size() == 6 * 7 * 6 && all.containsKey("primordia:town_form/house_martial_spruce")
+                && all.containsKey("primordia:town_form/house_oak"));
+        check("Only the timber look is open at first", dev.primordia.core.civ.TownForms.looksOpen(java.util.Set.of()).equals(java.util.List.of(H)));
+        check("Holding a Martial city opens the Martial look", dev.primordia.core.civ.TownForms.looksOpen(
+                java.util.Set.of(dev.primordia.core.civ.rival.RivalTrait.MARTIAL)).equals(java.util.List.of(M, H).reversed()));
+        var timber = dev.primordia.core.civ.TownWall.kit("oak");
+        var martial = dev.primordia.core.civ.TownWall.kit("martial:oak");
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        var old = dev.primordia.core.civ.TownWall.plan(timber, T);
+        var before = dev.primordia.core.civ.TownWall.earlier(martial, T, java.util.List.of(timber));
+        check("A new look's wall may go up over the old look's", before.containsKey(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39))
+                && before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)).contains(dev.primordia.core.work.Blueprint.blockId(old.get(10, 1, 39))));
+        var now = dev.primordia.core.civ.TownWall.plan(martial, T);
+        check("and the old look's leftovers come down", dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).stream()
+                .allMatch(sp -> now.get(sp.x(), sp.y(), sp.z()) == null)
+                && dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).size() > dev.primordia.core.civ.TownWall.outgrown(martial, T).size());
     }
 
     /** Crop fields in your town's empty wards: inside the ward's own ground, every crop near water, built-on wards skipped. */
