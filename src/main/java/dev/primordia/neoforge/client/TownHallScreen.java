@@ -79,7 +79,7 @@ public class TownHallScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(ledger ? Tidepool.tr("town.ledger_back") : Tidepool.tr("town.ledger", hall.held().size()),
                     b -> { ledger = !ledger; rebuildWidgets(); }, f.x() + 12, f.bottom() - 30, 80).theme(T));
         if (!ledger)
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.citizens"), b -> { send(TownHallActionPayload.CITIZENS, ""); onClose(); },
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.citizens_list"), b -> { send(TownHallActionPayload.CITIZENS, ""); onClose(); },
                     f.x() + 12 + (hall.held().isEmpty() ? 0 : 86), f.bottom() - 30, 70).theme(T));
         if (!ledger)
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.towns"), b -> { send(TownHallActionPayload.TOWNS, ""); onClose(); },
