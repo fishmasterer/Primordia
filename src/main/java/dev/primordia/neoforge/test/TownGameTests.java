@@ -104,6 +104,8 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
+        dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -491,6 +493,82 @@ public final class TownGameTests {
         helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_robbery", timeoutTicks = 200)
+    public static void robbersHoldACaravanAndWaystationsGuardTheRoad(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID cityId = ring.get(0), robberId = ring.get(1);
+        BlockPos h = helper.absolutePos(HALL);
+        // The route runs 600 blocks south to a Builder city; the robbers' city stands to the west and hates the town.
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX(), h.getY(), h.getZ() + 600));
+        data.put(data.get(robberId).orElseThrow().at(h.getX() - 400, h.getY(), h.getZ()));
+        city = data.get(cityId).orElseThrow();
+        var robber = data.get(robberId).orElseThrow();
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, robberId, town.id(), -200, "a test grudge");
+
+        // A Market with a crate in its chest: at dawn the robbers stop the caravan and take the crate.
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 32));
+        dev.primordia.neoforge.civ.rival.Robbery.forTestsForce = true;
+        try {
+            int made = dev.primordia.neoforge.civ.rival.TradeRoutes.crews(server, town);
+            var held = dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id());
+            helper.assertTrue(held.isPresent() && held.get().city().equals(cityId) && held.get().robber().equals(robberId), "The least-liked city robs the route: " + held);
+            helper.assertTrue(made == 0 && chest.getItem(0).getCount() == 16, "The caravan is held with its crate, and carries nothing else: " + made);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.line(server, town).orElse("").contains("hold a crate"), "The ledger names the ambush");
+
+            // Ride out to it: the robbers spring, and beating them sends the crate on.
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsMark(server, town, city, robber, "minecraft:sand", p.blockPosition());
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, town);
+            var robbers = dev.primordia.neoforge.civ.rival.Robbery.forTestsRobbers(town.id());
+            helper.assertTrue(robbers.size() >= 3, "3 or 4 robbers: " + robbers.size());
+            helper.assertTrue(robbers.stream().allMatch(dev.primordia.neoforge.civ.rival.Robbery::isRobber), "Tagged as robbers");
+            int before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+            for (var r : java.util.List.copyOf(robbers)) r.kill();
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, town);
+            int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "Settled");
+            helper.assertTrue(after > before && dev.primordia.neoforge.civ.rival.TradeRoutes.doneToday(server, cityId, town.id()) == 1, "The crate got through: " + before + " -> " + after);
+
+            // Waystations every 200 blocks along the road guard it: no more robbery, and each costs 20 materials.
+            double length = dev.primordia.neoforge.civ.travel.Waystations.length(town, city);
+            for (double at = 250; dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isPresent() && at < length + 200; at += 200) {
+                towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 20));
+                long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+                helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, dev.primordia.neoforge.civ.travel.Waystations.point(town, city, at)), "Placed");
+                helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == m - 20, "Paid for");
+            }
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isEmpty(), "Guarded end to end");
+            towns.tickOnlineDay(town.id());
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsDawn(server, town, dev.primordia.neoforge.civ.rival.TradeRoutes.marketStores(server, town));
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "A guarded road isn't robbed");
+
+            // With no materials, a Waystation won't stand.
+            towns.putLedger(town.id(), towns.ledger(town.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.MATERIALS,
+                    towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS))));
+            helper.assertTrue(!dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, p.blockPosition().above(3)), "Too poor to build one");
+        } finally {
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsForce = false;
+        }
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
         cleanUp(helper, tribe);
         helper.succeed();
     }

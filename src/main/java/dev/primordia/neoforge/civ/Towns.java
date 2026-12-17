@@ -467,6 +467,7 @@ public final class Towns {
         if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
+        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(parts::add);
         return String.join(" · ", parts);
     }
 

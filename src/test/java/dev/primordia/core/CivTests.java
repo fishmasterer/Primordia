@@ -45,6 +45,7 @@ public final class CivTests {
         skyfallRules();
         whistleRules();
         jobBoardRules();
+        robberyRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -732,6 +733,33 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void robberyRules() {
+        check("a poor road is robbed more", dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.TRAIL)
+                > dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD)
+                && dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD)
+                > dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL));
+        check("rail is rarely robbed", dev.primordia.core.civ.rival.RobberyRules.robs(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, 0.05)
+                && !dev.primordia.core.civ.rival.RobberyRules.robs(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, 0.2));
+        check("3 or 4 robbers", dev.primordia.core.civ.rival.RobberyRules.raiders(0.9) == 3 && dev.primordia.core.civ.rival.RobberyRules.raiders(0.1) == 4);
+        var a = dev.primordia.core.civ.rival.RobberyRules.along(0, 0, 100, 0, 40, -30);
+        check("a post is placed along the route and off its line", Math.abs(a.t() - 40) < 1e-9 && Math.abs(a.off() - 30) < 1e-9);
+        java.util.List<dev.primordia.core.civ.rival.RobberyRules.Along> none = java.util.List.of();
+        check("a city within the home stretch is never robbed", dev.primordia.core.civ.rival.RobberyRules.gap(120, none).isEmpty());
+        var gap = dev.primordia.core.civ.rival.RobberyRules.gap(300, none);
+        check("the ambush is in the middle of the open stretch", gap.isPresent() && Math.abs(gap.getAsDouble() - 214) < 1e-9);
+        check("one Waystation at 250 guards a 300-block road",
+                dev.primordia.core.civ.rival.RobberyRules.gap(300, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 10))).isEmpty());
+        check("too far off the line, it guards nothing",
+                dev.primordia.core.civ.rival.RobberyRules.gap(300, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 70))).isPresent());
+        var mid = dev.primordia.core.civ.rival.RobberyRules.gap(700, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 0),
+                new dev.primordia.core.civ.rival.RobberyRules.Along(640, 0)));
+        check("a hole between posts is where they wait", mid.isPresent() && Math.abs(mid.getAsDouble() - 445) < 1e-9);
+        check("three posts guard 700 blocks", dev.primordia.core.civ.rival.RobberyRules.gap(700, java.util.List.of(
+                new dev.primordia.core.civ.rival.RobberyRules.Along(250, 0), new dev.primordia.core.civ.rival.RobberyRules.Along(500, 0),
+                new dev.primordia.core.civ.rival.RobberyRules.Along(640, 0))).isEmpty());
+        check("red after three", !dev.primordia.core.civ.rival.RobberyRules.red(2) && dev.primordia.core.civ.rival.RobberyRules.red(3));
     }
 
     static void jobBoardRules() {
