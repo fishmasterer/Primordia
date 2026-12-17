@@ -48,7 +48,7 @@ public final class TownForms {
 
     /** A known wood, or the timber look's own. */
     public static String wood(String wood) {
-        return WOODS.contains(wood) ? wood : CityKit.Look.HEARTH.defaultWood;
+        return wood != null && WOODS.contains(wood) ? wood : CityKit.Look.HEARTH.defaultWood;
     }
 
     static CityWards.Kind wardKind(TownBuilding kind) {

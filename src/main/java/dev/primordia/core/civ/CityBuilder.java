@@ -38,6 +38,11 @@ public final class CityBuilder {
             return ((long) (x + 512) << 40) | ((long) (y + 512) << 20) | (z + 512);
         }
 
+        /** A spot's key, as {@link #get} files it. */
+        public static long keyOf(int x, int y, int z) {
+            return key(x, y, z);
+        }
+
         public void set(int x, int y, int z, String b) {
             blocks.put(key(x, y, z), b);
         }
@@ -108,6 +113,13 @@ public final class CityBuilder {
             for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed);
         stall(p, k);
         lamps(p, k, size);
+        wall(p, k, size);
+        return p;
+    }
+
+    /** Only the edge of a size (a player's town puts it up a few columns at a time, TownWall). */
+    public static Plan wallPlan(CityKit k, CitySize size) {
+        Plan p = new Plan(size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF);
         wall(p, k, size);
         return p;
     }
