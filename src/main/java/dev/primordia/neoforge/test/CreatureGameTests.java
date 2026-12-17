@@ -1877,10 +1877,15 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves", timeoutTicks = 100)
     public static void stalkerStaysSeenOnceRevealed(GameTestHelper helper) {
         CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        // No goals, so its target can't be dropped or swapped; its moves (stealth included) still tick.
+        c.setNoAi(true);
         var prey = (net.minecraft.world.entity.LivingEntity) c.getTarget();
         // Hit from afar: it shows itself, and stays shown when the hurt wears off (it used to fade again after 2 s,
         // so a hurt alpha backing off or fleeing vanished mid-fight).
-        helper.runAtTickTime(5, () -> c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1));
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(c.isShiftKeyDown(), "Not stalking before the hit");
+            c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1);
+        });
         helper.runAtTickTime(80, () -> {
             helper.assertTrue(c.getTarget() == prey, "Lost its target");
             helper.assertTrue(!c.isShiftKeyDown(), "Faded again mid-fight");
