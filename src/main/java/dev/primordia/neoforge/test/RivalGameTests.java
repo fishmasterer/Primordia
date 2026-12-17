@@ -110,6 +110,21 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** Every block every camp kit, mood and turn asks for is a real block with real states. */
+    @GameTest(template = "floor")
+    public static void campPlansUseRealBlocks(GameTestHelper helper) {
+        java.util.Set<String> bad = new java.util.TreeSet<>();
+        for (var b : dev.primordia.core.tribe.CampPlan.ALL)
+            for (var m : dev.primordia.core.tribe.CampPlan.Mood.values())
+                for (int k = 0; k < 4; k++)
+                    for (String block : dev.primordia.core.tribe.CampPlan.turned(dev.primordia.core.tribe.CampPlan.camp(b, "light_blue", 3, m), k).values())
+                        if (dev.primordia.neoforge.work.Building.stateOf(block).isEmpty()) bad.add(block);
+        helper.assertTrue(bad.isEmpty(), "unknown blocks: " + bad);
+        helper.assertTrue(dev.primordia.neoforge.work.Building.stateOf(dev.primordia.core.tribe.CampPlan.TOTEM_UPPER)
+                .map(s -> s.is(Primordia.RIVAL_TOTEM.get())).orElse(false), "the Totem's halves resolve");
+        helper.succeed();
+    }
+
     /** A rival with its camp at {@code camp} in the test area, wild species registered. */
     private static RivalTribe rivalAt(GameTestHelper helper, Tribe t, BlockPos camp) {
         var server = helper.getLevel().getServer();
