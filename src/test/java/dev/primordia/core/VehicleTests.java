@@ -28,6 +28,7 @@ public final class VehicleTests {
         encoding();
         siege();
         mesh();
+        crew();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -264,4 +265,26 @@ public final class VehicleTests {
             System.out.println("FAIL: " + name);
         }
     }
+
+    static void crew() {
+        check("the whistle cycles follow, work, climb down", dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE.next().id.equals("follow")
+                && dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW.next().id.equals("work")
+                && dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK.next().id.equals("none"));
+        check("crew modes round-trip by id", dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId("work").id.equals("work")
+                && dev.primordia.core.civ.vehicle.CrewOrders.Mode.byId("junk").id.equals("none"));
+        var close = dev.primordia.core.civ.vehicle.CrewOrders.follow(0, 3, 0);
+        check("a crew stops close to its leader", close.throttle() == 0);
+        var ahead = dev.primordia.core.civ.vehicle.CrewOrders.follow(0, 20, 0);
+        check("a crew drives at a leader straight ahead", ahead.throttle() == 1.0 && ahead.yaw() == 0f);
+        var behind = dev.primordia.core.civ.vehicle.CrewOrders.follow(0, -20, 0);
+        check("a crew turns slowly toward a leader behind it", behind.throttle() < 1.0 && Math.abs(behind.yaw()) == 4f);
+        var left = dev.primordia.core.civ.vehicle.CrewOrders.follow(-20, 0, 0);
+        check("a leader at −x (yaw 90) turns it positive", left.yaw() == 4f);
+        check("yawTowards matches Minecraft (−x is 90)", Math.abs(dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(-1, 0) - 90) < 1e-4);
+        check("a lost leader stops the crew", dev.primordia.core.civ.vehicle.CrewOrders.follow(0, 100, 0).throttle() == 0);
+        check("a working ram creeps until blocked", dev.primordia.core.civ.vehicle.CrewOrders.work(true, false, 0).throttle() > 0
+                && dev.primordia.core.civ.vehicle.CrewOrders.work(true, true, 0).throttle() == 0);
+        check("a working catapult stays parked", dev.primordia.core.civ.vehicle.CrewOrders.work(false, false, 0).throttle() == 0);
+    }
+
 }
