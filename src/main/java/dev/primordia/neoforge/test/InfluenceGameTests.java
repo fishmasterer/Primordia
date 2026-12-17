@@ -292,12 +292,8 @@ public final class InfluenceGameTests {
         // Bout 2: the host yields instead of falling.
         var second = next.get();
         helper.assertTrue(second != null && second.getMaxHealth() > full, "Bout 2: the veteran is tougher");
-        // Mob blows on players scale with difficulty (none at the test server's Peaceful): test at Normal.
-        var difficulty = server.getWorldData().getDifficulty();
-        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
-        p.invulnerableTime = 0;
-        p.hurt(level.damageSources().mobAttack(second), 1000);
-        server.setDifficulty(difficulty, true);
+        // (The blow is put to the rule directly: a mock player's own hurt() is shielded at the test server.)
+        helper.assertTrue(dev.primordia.neoforge.civ.influence.Games.hostHit(p, second, 1000), "A blow past the yield line is cancelled");
         helper.assertTrue(p.isAlive() && p.getHealth() > 0 && s.wins == 1 && s.bout == 2 && second.isRemoved(), "The host yields the bout, unharmed (hp " + p.getHealth() + ", bout " + s.bout + ")");
 
         // Bout 3: a minute on, it goes on points.
@@ -314,5 +310,65 @@ public final class InfluenceGameTests {
         InfluenceData.get(server).forget(town.id());
         helper.succeed();
         });
+    }
+
+    @GameTest(template = "floor", batch = "influence_fair", timeoutTicks = 200)
+    public static void aFairsBuyersTakeGoodsFromTheStallsAndPay(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = TownSavedData.get(server).buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        level.setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
+            level.setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        }
+        BlockPos stall = stage.offset(2, 0, 2);
+        level.setBlockAndUpdate(stall, Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) level.getBlockEntity(stall);
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+
+        helper.assertTrue(Festivals.start(p, InfluenceRules.Kind.FAIR, true).isEmpty(), "No city met: nobody sends buyers");
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        var data = RivalCityData.get(server);
+        int before = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        var s = Festivals.start(p, InfluenceRules.Kind.FAIR, true).orElseThrow();
+        helper.assertTrue(c.id().equals(s.rival) && s.lots.size() == InfluenceRules.FAIR_BUYERS, "Six buyers from the nearest met city");
+
+        // The first buyer's order waits in the stall; the second finds nothing at first, then it is fetched in time.
+        var first = s.lots.get(0);
+        var second = s.lots.get(1);
+        java.util.function.Function<InfluenceRules.Lot, net.minecraft.world.item.ItemStack> stack = l ->
+                new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                        net.minecraft.resources.ResourceLocation.parse(l.item())), l.count());
+        chest.setItem(0, stack.apply(first));
+        while (s.t < InfluenceRules.LEAD_TICKS + 5) Festivals.advance(server, s, 5);
+        int left = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(stack.apply(first).getItem()) && !chest.getItem(i).is(net.minecraft.world.item.Items.EMERALD)) left += chest.getItem(i).getCount();
+        helper.assertTrue(s.sold == 1 && left == 0, "The first buyer takes their order (" + first + ")");
+        int emeralds = 0;
+        for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.EMERALD)) emeralds += chest.getItem(i).getCount();
+        helper.assertTrue(emeralds == first.pay(), "and pays in emeralds (" + emeralds + ")");
+        helper.assertTrue(s.buyer != null && level.getEntity(s.buyer) != null, "The buyer stands at the stalls");
+        while (s.t < InfluenceRules.LEAD_TICKS + InfluenceRules.BUYER_TICKS + 50) Festivals.advance(server, s, 5);
+        helper.assertTrue(s.sold == 1, "The second buyer waits: the stalls lack " + second.item());
+        chest.setItem(20, stack.apply(second));
+        Festivals.advance(server, s, 5);
+        helper.assertTrue(s.sold == 2, "Fetched while they wait: sold");
+
+        var buyer = s.buyer;
+        for (int i = 0; i < 2000 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+        helper.assertTrue(Festivals.running(town.id()).isEmpty() && s.stars() == InfluenceRules.fairStars(2, 6), "Two of six served");
+        helper.assertTrue(buyer == null || level.getEntity(buyer) == null, "The buyers go home");
+        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().loyalty() > before, "The watching city gains loyalty");
+
+        cleanUp(helper, tribe);
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
     }
 }

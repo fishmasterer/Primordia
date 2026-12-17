@@ -106,20 +106,13 @@ public final class Games {
 
     static void spawn(MinecraftServer server, ServerLevel level, ServerPlayer host, Festivals.Session s) {
         RivalCity city = RivalCityData.get(server).get(s.rival).orElse(null);
-        var body = city == null ? Optional.<dev.primordia.core.genome.Genome>empty()
-                : SpeciesRegistry.get(server).find(city.species()).map(sp -> sp.body());
-        CreatureEntity e = body.isEmpty() ? null : Primordia.CREATURE.get().create(level);
+        BlockPos at = ring(level, host);
+        CreatureEntity e = city == null ? null : guest(server, level, city, at);
         if (e == null) { // nobody to fight: the bout is skipped, unwon
             s.bout++;
             s.pause = InfluenceRules.BOUT_PAUSE;
             return;
         }
-        BlockPos at = ring(level, host);
-        e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
-        e.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
-        e.setGenome(body.get());
-        e.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(city.id()));
-        e.addTag(TAG);
         InfluenceRules.Champion kit = InfluenceRules.champion(s.bout);
         scale(e.getAttribute(Attributes.MAX_HEALTH), HEALTH, kit.health());
         scale(e.getAttribute(Attributes.ATTACK_DAMAGE), DAMAGE, kit.damage());
@@ -138,9 +131,25 @@ public final class Games {
         Notify.chat(host, Notify.Tone.HINT, "civ.games.bout_steps_into_ring", (s.bout + 1), InfluenceRules.BOUTS, city.name(), kit.title());
     }
 
+    /** A creature of the city's species, made for a festival (not yet added to the level). */
+    static CreatureEntity guest(MinecraftServer server, ServerLevel level, RivalCity city, BlockPos at) {
+        var body = SpeciesRegistry.get(server).find(city.species()).map(sp -> sp.body());
+        CreatureEntity e = body.isEmpty() ? null : Primordia.CREATURE.get().create(level);
+        if (e == null) return null;
+        e.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+        e.finalizeSpawn(level, level.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        e.setGenome(body.get());
+        e.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(city.id()));
+        e.addTag(TAG);
+        return e;
+    }
+
     /** A free spot a few blocks from the host, on the host's floor. */
     static BlockPos ring(ServerLevel level, ServerPlayer host) {
-        BlockPos h = host.blockPosition();
+        return ring(level, host.blockPosition());
+    }
+
+    static BlockPos ring(ServerLevel level, BlockPos h) {
         int[][] tries = {{4, 0}, {-4, 0}, {0, 4}, {0, -4}, {3, 3}, {-3, -3}, {2, 0}, {-2, 0}};
         for (int[] d : tries)
             for (int dy = 0; dy <= 2; dy++)
@@ -177,16 +186,27 @@ public final class Games {
 
     /** Ends the Games early (the host left, or the festival is over): the champion leaves. */
     static void clear(MinecraftServer server, Festivals.Session s) {
-        if (s.champion == null) return;
+        discard(server, s.champion);
+        discard(server, s.buyer);
+        s.champion = null;
+        s.buyer = null;
+    }
+
+    static void discard(MinecraftServer server, UUID id) {
+        if (id == null) return;
         for (ServerLevel l : server.getAllLevels()) {
-            Entity e = l.getEntity(s.champion);
+            Entity e = l.getEntity(id);
             if (e != null) e.discard();
         }
-        s.champion = null;
     }
 
     static Festivals.Session sessionOfChampion(Entity e) {
         for (Festivals.Session s : Festivals.all()) if (e.getUUID().equals(s.champion)) return s;
+        return null;
+    }
+
+    static Festivals.Session sessionOfGuest(Entity e) {
+        for (Festivals.Session s : Festivals.all()) if (e.getUUID().equals(s.champion) || e.getUUID().equals(s.buyer)) return s;
         return null;
     }
 
@@ -195,6 +215,10 @@ public final class Games {
         LivingEntity v = e.getEntity();
         if (v.level().isClientSide || !(v.level() instanceof ServerLevel level)) return;
         Entity by = e.getSource().getEntity();
+        if (v.getTags().contains(TAG) && sessionOfGuest(v) != null && !v.getUUID().equals(sessionOfGuest(v).champion)) {
+            e.setCanceled(true); // a Fair's buyer is a guest
+            return;
+        }
         Festivals.Session s = v.getTags().contains(TAG) ? sessionOfChampion(v) : null;
         if (s != null) {
             if (by == null || !by.getUUID().equals(s.host)) { e.setCanceled(true); return; } // only the host spars it
@@ -204,21 +228,25 @@ public final class Games {
             }
             return;
         }
-        if (!(v instanceof ServerPlayer p) || by == null) return;
+        if (v instanceof ServerPlayer p && hostHit(p, by, e.getAmount())) e.setCanceled(true);
+    }
+
+    /** A champion's blow on its host: past the yield line, the host yields the bout and the blow is cancelled (returns true). */
+    public static boolean hostHit(ServerPlayer p, Entity by, float amount) {
+        if (by == null) return false;
         for (Festivals.Session g : Festivals.all())
             if (g.host.equals(p.getUUID()) && by.getUUID().equals(g.champion)) {
-                if (InfluenceRules.yields(p.getHealth(), e.getAmount(), p.getMaxHealth())) {
-                    e.setCanceled(true);
-                    resolve(level, p, g, false, false);
-                }
-                return;
+                if (!InfluenceRules.yields(p.getHealth(), amount, p.getMaxHealth())) return false;
+                resolve(p.serverLevel(), p, g, false, false);
+                return true;
             }
+        return false;
     }
 
     /** A champion left over from a festival that is gone (a restart) walks off. */
     static void joined(EntityJoinLevelEvent e) {
         if (!e.getLevel().isClientSide() && e.getEntity().getTags().contains(TAG) && e.loadedFromDisk()
-                && sessionOfChampion(e.getEntity()) == null)
+                && sessionOfGuest(e.getEntity()) == null)
             e.setCanceled(true);
     }
 
