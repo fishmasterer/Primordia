@@ -106,14 +106,15 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | Key | Id | Does |
 | --- | --- | --- |
 | Z X C | `ability1` to `ability3` | Abilities; displays in social stance |
-| G | `display4` | Fourth display (Glow) |
+| G | `display4` | Ability 4; the Glow display in social stance |
 | V | `stance` | Switch stance |
 | Y | `heavy` | Heavy move |
 | R | `style_ability` | Play-style ability |
 | J | `journal` | The journal |
-| B | `status` | Status screen (folds into the journal's You page in step 6) |
-| K | `team` | Team screen (folds into the journal's Pack page in step 6) |
-| H | `orders` | Order wheel |
+| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
+
+Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had
+keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.
 

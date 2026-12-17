@@ -195,6 +195,29 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** Cohesion step 7: the order wheel's tribe wedges need the whistle in hand and the tribe stage. */
+    @GameTest(template = "floor", batch = "tribe_work")
+    public static void orderWheelGivesTribeOrders(GameTestHelper helper) {
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        var wheel = dev.primordia.core.companion.OrderWheel.Entry.class;
+        chief.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.TRIBE));
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.DEFEND);
+        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK, "No whistle in hand, no order");
+        chief.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.Primordia.BONE_WHISTLE.get()));
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.DEFEND);
+        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.DEFEND, "The Defend wedge");
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.WORK);
+        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK, "The Work wedge");
+        chief.setData(dev.primordia.neoforge.Primordia.FORM, dev.primordia.neoforge.form.Forms.get(chief).withStage(dev.primordia.core.stage.Stage.CREATURE));
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(chief, dev.primordia.core.companion.OrderWheel.Entry.RALLY);
+        helper.assertTrue(TribeRoles.order(server, t.id()) == TribeOrder.WORK && wheel != null, "A creature's wheel has no tribe wedges");
+        cleanUp(helper, t);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_work_field", timeoutTicks = 600)
     public static void gathererHarvestsAndReplants(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

@@ -114,7 +114,7 @@ public class JournalScreen extends Screen {
         applySkin();
     }
 
-    /** The next opening's tab: the You page (B) or the team row of the Pack page (K). Cleared once used. */
+    /** The next opening's tab, set by {@link #request}. Cleared once used. */
     private static Tab pendingTab;
 
     /** Asks the server for the journal and opens it on {@code t}; {@code Tab.PACK} lands on the team row. */
@@ -2085,7 +2085,9 @@ public class JournalScreen extends Screen {
 
         // Links for the stage.
         if (Stage.TIDE_POOL.equals(stage)) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.swim_editor"), w), x, y, T.muted(), false);
+            // The Swim Editor (the old status key's job for a Spawnling): the server checks the mate and the water.
+            link(g, Tidepool.fit(font, Tidepool.tr("journal.you.swim_editor"), w), x, y, false,
+                    () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.INSTANCE));
             y += 10;
         } else if (Stage.TRIBE.equals(stage)) {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.totem"), w), x, y, T.muted(), false);
@@ -2095,7 +2097,7 @@ public class JournalScreen extends Screen {
             y += 10;
         }
         if (!Stage.TIDE_POOL.equals(stage)) {
-            String status = Tidepool.tr(card.isEmpty() ? "journal.you.status" : "journal.you.status_body", ClientJournal.keyName("status"));
+            String status = Tidepool.tr(card.isEmpty() ? "journal.you.status" : "journal.you.status_body");
             link(g, Tidepool.fit(font, status, w), x, y, false, () -> Minecraft.getInstance().setScreen(new StatusScreen()));
             y += 10;
         }

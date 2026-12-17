@@ -10,7 +10,6 @@ public final class Keys {
     private Keys() {}
 
     public static Component stance() { return Component.keybind("key.primordia.stance"); }
-    public static Component status() { return Component.keybind("key.primordia.status"); }
     public static Component style() { return Component.keybind("key.primordia.style_ability"); }
     public static Component orders() { return Component.keybind("key.primordia.orders"); }
     public static Component sneak() { return Component.keybind("key.sneak"); }
