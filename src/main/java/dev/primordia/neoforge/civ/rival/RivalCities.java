@@ -259,6 +259,7 @@ public final class RivalCities {
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
             long online = towns.onlineDays(t.id());
             for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);

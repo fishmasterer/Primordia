@@ -152,6 +152,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_roads} (Roads): each road's line, surveyed ground and how far it is paved. */
+    public static final Migrations<CompoundTag> ROADS = Versioned.nbt("roads")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_vehicles} (VehicleSavedData). */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())

@@ -84,6 +84,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Atlas | The item that maps rival cities | |
+| Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
+| Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |
+| Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
+| Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Road Marker | Where the crew stopped: a bridge site, a cutting or a tunnel | |
 
 ## Messages
 

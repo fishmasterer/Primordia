@@ -20,7 +20,7 @@ public final class RoleAssignment {
     public record Unlocks(Diet diet, int watchPosts, int larders) {
         public boolean unlocked(String role) {
             return switch (role) {
-                case Roles.GATHERER, Roles.BUILDER -> true;
+                case Roles.GATHERER, Roles.BUILDER, Roles.EARTHWORKS -> true;
                 case Roles.HUNTER -> diet == Diet.CARNIVORE || diet == Diet.OMNIVORE;
                 case Roles.GUARD -> watchPosts > 0;
                 case Roles.TRADER -> larders > 0;
@@ -66,7 +66,7 @@ public final class RoleAssignment {
         String best = Roles.IDLE;
         int bestGap = 0;
         double bestSkill = -1;
-        for (String r : RoleSkills.ROLES) {
+        for (String r : RoleSkills.ASSIGNABLE) {
             if (!eligible(m, r, u)) continue;
             int gap = targets.getOrDefault(r, 0) - counts.getOrDefault(r, 0);
             if (gap <= 0) continue;

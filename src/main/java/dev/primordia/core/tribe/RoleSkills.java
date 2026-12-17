@@ -58,6 +58,8 @@ public final class RoleSkills {
 
     /** The tribe roles in screen order. */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);
+    /** Every role a member can take: the screen's five, and Earthworks, which only a town's job boards set. */
+    public static final List<String> ASSIGNABLE = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER, Roles.EARTHWORKS);
 
     /** The named features of a body. Unknown part ids are skipped. */
     public static Map<String, Double> features(Genome body, PartLookup parts) {

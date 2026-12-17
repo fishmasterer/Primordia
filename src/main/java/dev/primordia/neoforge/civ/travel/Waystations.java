@@ -133,25 +133,54 @@ public final class Waystations {
     public static List<RobberyRules.Along> along(MinecraftServer server, Town t, RivalCity c) {
         List<RobberyRules.Along> out = new ArrayList<>();
         if (!c.dim().equals(t.hall().dim())) return out;
+        Optional<dev.primordia.core.civ.road.RouteLine> line = dev.primordia.neoforge.civ.road.Roads.line(server, t.id(), c.id());
         for (Spire.Stone s : Data.get(server).of(t.id()))
             if (s.dim().equals(t.hall().dim()))
-                out.add(RobberyRules.along(t.hall().x(), t.hall().z(), c.x(), c.z(), s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
+                out.add(alongRoute(t, c, line, s.pos().getX() + 0.5, s.pos().getZ() + 0.5));
         return out;
     }
 
-    /** The route's length, from the Hall to the city. */
-    public static double length(Town t, RivalCity c) {
-        return Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z());
+    /**
+     * Where (x, z) lies on the route to {@code c}: measured along the real road once a ride has made its line (roads
+     * design, step 1), along the straight line from the Hall before that.
+     */
+    static RobberyRules.Along alongRoute(Town t, RivalCity c, Optional<dev.primordia.core.civ.road.RouteLine> line, double x, double z) {
+        if (line.isEmpty()) return RobberyRules.along(t.hall().x(), t.hall().z(), c.x(), c.z(), x, z);
+        // The line starts at the edge of the town's land: the stretch from the Hall to there comes first.
+        var start = line.get().points().get(0);
+        double home = Math.hypot(start.x() - t.hall().x(), start.z() - t.hall().z());
+        RobberyRules.Along a = line.get().project(x, z);
+        return new RobberyRules.Along(a.t() + home, a.off());
+    }
+
+    /** The route's length, from the Hall to the city: along its road once it has a line. */
+    public static double length(MinecraftServer server, Town t, RivalCity c) {
+        Optional<dev.primordia.core.civ.road.RouteLine> line = dev.primordia.neoforge.civ.road.Roads.line(server, t.id(), c.id());
+        if (line.isEmpty()) return Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z());
+        var start = line.get().points().get(0);
+        return Math.hypot(start.x() - t.hall().x(), start.z() - t.hall().z()) + line.get().length();
     }
 
     /** How far along the route to {@code c} the first unguarded stretch's middle lies, or empty when it's guarded. */
     public static OptionalDouble gap(MinecraftServer server, Town t, RivalCity c) {
-        return RobberyRules.gap(length(t, c), along(server, t, c));
+        return RobberyRules.gap(length(server, t, c), along(server, t, c));
     }
 
-    /** The block column {@code along} blocks out on the route to {@code c}. */
-    public static BlockPos point(Town t, RivalCity c, double along) {
-        double len = Math.max(1, length(t, c));
+    /** The block column {@code along} blocks out on the route to {@code c}: on its road once it has one. */
+    public static BlockPos point(MinecraftServer server, Town t, RivalCity c, double along) {
+        Optional<dev.primordia.core.civ.road.RouteLine> line = dev.primordia.neoforge.civ.road.Roads.line(server, t.id(), c.id());
+        if (line.isPresent()) {
+            var start = line.get().points().get(0);
+            double home = Math.hypot(start.x() - t.hall().x(), start.z() - t.hall().z());
+            if (along >= home) {
+                var p = line.get().at(along - home);
+                return new BlockPos(p.x(), t.hall().y(), p.z());
+            }
+            double f = home < 1 ? 0 : along / home;
+            return new BlockPos((int) Math.round(t.hall().x() + (start.x() - t.hall().x()) * f), t.hall().y(),
+                    (int) Math.round(t.hall().z() + (start.z() - t.hall().z()) * f));
+        }
+        double len = Math.max(1, Math.hypot(c.x() - t.hall().x(), c.z() - t.hall().z()));
         double f = along / len;
         return new BlockPos((int) Math.round(t.hall().x() + (c.x() - t.hall().x()) * f), t.hall().y(),
                 (int) Math.round(t.hall().z() + (c.z() - t.hall().z()) * f));
@@ -207,10 +236,10 @@ public final class Waystations {
         for (UUID id : cities.atlas(t.get().id())) {
             Optional<RivalCity> c = cities.get(id);
             if (c.isEmpty() || !dev.primordia.neoforge.civ.rival.TradeRoutes.isOpen(server, id, t.get().id())) continue;
-            RobberyRules.Along a = RobberyRules.along(t.get().hall().x(), t.get().hall().z(), c.get().x(), c.get().z(), pos.getX() + 0.5, pos.getZ() + 0.5);
-            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(t.get(), c.get()) + RobberyRules.REACH) continue;
+            RobberyRules.Along a = alongRoute(t.get(), c.get(), dev.primordia.neoforge.civ.road.Roads.line(server, t.get().id(), id), pos.getX() + 0.5, pos.getZ() + 0.5);
+            if (a.off() > RobberyRules.LANE || a.t() < -RobberyRules.REACH || a.t() > length(server, t.get(), c.get()) + RobberyRules.REACH) continue;
             OptionalDouble gap = gap(server, t.get(), c.get());
-            lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(t.get(), c.get(), gap.getAsDouble())) + ")"));
+            lines.add(c.get().name() + (gap.isEmpty() ? " (guarded all the way)" : " (still open near " + where(point(server, t.get(), c.get(), gap.getAsDouble())) + ")"));
         }
         p.sendSystemMessage(Component.literal(lines.isEmpty() ? "This Waystation is on none of your open trade routes yet."
                 : "This Waystation guards the road to " + String.join(", ", lines) + ".").withStyle(ChatFormatting.YELLOW));

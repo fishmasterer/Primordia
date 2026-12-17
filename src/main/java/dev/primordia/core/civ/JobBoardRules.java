@@ -16,7 +16,7 @@ public final class JobBoardRules {
     private JobBoardRules() {}
 
     /** What a hung tool stands for, by kind. */
-    public enum Tool { HOE, SWORD, PICKAXE, AXE, EMERALD }
+    public enum Tool { HOE, SWORD, PICKAXE, AXE, EMERALD, SHOVEL }
 
     public static String role(Tool t) {
         return switch (t) {
@@ -24,11 +24,14 @@ public final class JobBoardRules {
             case SWORD -> Roles.HUNTER;
             case PICKAXE, AXE -> Roles.BUILDER;
             case EMERALD -> Roles.TRADER;
+            case SHOVEL -> Roles.EARTHWORKS;
         };
     }
 
     /** The jobs boards can set. Guards come from guard posts. */
-    public static final java.util.List<String> BOARD_ROLES = java.util.List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.TRADER);
+    public static final java.util.List<String> BOARD_ROLES = java.util.List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.TRADER, Roles.EARTHWORKS);
+    /** At most this many citizens hold the Earthworks job, however many shovels hang. */
+    public static final int MAX_EARTHWORKS = 4;
 
     /**
      * The town's job counts from its boards' hung tools and its guard posts, or empty while it has no board (the
@@ -40,6 +43,7 @@ public final class JobBoardRules {
         for (String r : BOARD_ROLES) out.put(r, 0);
         for (Tool t : hung) out.merge(role(t), 1, Integer::sum);
         out.put(Roles.GUARD, guardPosts);
+        out.put(Roles.EARTHWORKS, Math.min(MAX_EARTHWORKS, out.get(Roles.EARTHWORKS)));
         return Optional.of(out);
     }
 }

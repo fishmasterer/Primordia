@@ -85,6 +85,13 @@ public final class Robbery {
             return town + " " + city + " " + robber;
         }
 
+        /** Whether any one rival has robbed this route often enough to make it a red road. */
+        public boolean red(UUID town, UUID city) {
+            String pre = town + " " + city + " ";
+            for (var e : robbed.entrySet()) if (e.getKey().startsWith(pre) && RobberyRules.red(e.getValue())) return true;
+            return false;
+        }
+
         public int robbed(UUID town, UUID city, UUID robber) {
             return robbed.getOrDefault(key(town, city, robber), 0);
         }
@@ -193,7 +200,7 @@ public final class Robbery {
     }
 
     static Ambush mark(MinecraftServer server, Town town, RivalCity c, RivalCity robber, String item, long today, BlockPos spot) {
-        BlockPos at = spot != null ? spot : Waystations.point(town, c, Waystations.gap(server, town, c).orElse(Waystations.length(town, c) / 2));
+        BlockPos at = spot != null ? spot : Waystations.point(server, town, c, Waystations.gap(server, town, c).orElse(Waystations.length(server, town, c) / 2));
         Ambush a = new Ambush(c.id(), robber.id(), robber.name(), item, town.hall().dim(), at.getX(), at.getZ(), today);
         Data d = Data.get(server);
         d.ambushes.put(town.id(), a);
@@ -370,7 +377,7 @@ public final class Robbery {
             Optional<RivalCity> c = cities.get(UUID.fromString(p[1]));
             OptionalDouble gap = c.map(x -> Waystations.gap(server, town, x)).orElse(OptionalDouble.empty());
             if (c.isEmpty() || gap.isEmpty()) return;
-            BlockPos at = Waystations.point(town, c.get(), gap.getAsDouble());
+            BlockPos at = Waystations.point(server, town, c.get(), gap.getAsDouble());
             parts.add("The road to " + c.get().name() + " is red (robbed " + n + " times): a Waystation near " + at.getX() + ", " + at.getZ() + " would guard it");
         });
         return parts.isEmpty() ? Optional.empty() : Optional.of(String.join(". ", parts));

@@ -128,11 +128,12 @@ public final class Atlas {
                 others.add(new OpenAtlasPayload.OtherTown(o.name(), o.hall().x(), o.hall().z(), stance.name().toLowerCase()));
                 points.add(new int[]{o.hall().x(), o.hall().z()});
             });
+        List<OpenAtlasPayload.Road> roads = dev.primordia.neoforge.civ.road.Roads.atlas(server, t);
         boolean here = p.level().dimension().location().toString().equals(dim);
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
         int radius = AtlasView.radius(hx, hz, points);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others));
+                p.getYRot(), cities, posts, nodes, others, roads));
     }
 
     /** Sneak-use: survey the ground here as a Claim Post would; a hit is marked for the whole town. */

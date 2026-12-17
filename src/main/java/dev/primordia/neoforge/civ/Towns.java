@@ -472,6 +472,7 @@ public final class Towns {
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
         dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(parts::add);
+        dev.primordia.neoforge.civ.road.Roads.ledgerLine(server, town).ifPresent(parts::add);
         return String.join(" · ", parts);
     }
 

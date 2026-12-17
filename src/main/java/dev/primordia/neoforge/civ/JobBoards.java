@@ -155,6 +155,7 @@ public final class JobBoards {
         if (s.is(ItemTags.PICKAXES)) return Optional.of(JobBoardRules.Tool.PICKAXE);
         if (s.is(ItemTags.AXES)) return Optional.of(JobBoardRules.Tool.AXE);
         if (s.is(Items.EMERALD)) return Optional.of(JobBoardRules.Tool.EMERALD);
+        if (s.is(ItemTags.SHOVELS)) return Optional.of(JobBoardRules.Tool.SHOVEL);
         return Optional.empty();
     }
 
@@ -218,7 +219,7 @@ public final class JobBoards {
             return;
         }
         String job = tool(b.hung()).map(t -> JobBoardRules.role(t)).map(r -> "One " + r + " (" + b.hung().getHoverName().getString() + ")")
-                .orElse("Empty: hang a tribe tool (basket, spear, mallet or Trade Tally) or a hoe, sword, pickaxe, axe or emerald");
+                .orElse("Empty: hang a tribe tool (basket, spear, mallet or Trade Tally) or a hoe, sword, pickaxe, axe, emerald or shovel (Earthworks)");
         p.displayClientMessage(Component.literal(job).withStyle(ChatFormatting.YELLOW), true);
     }
 
