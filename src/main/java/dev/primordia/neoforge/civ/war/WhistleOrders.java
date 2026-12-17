@@ -132,6 +132,7 @@ public final class WhistleOrders {
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1f,
                 switch (order) { case MOVE -> 1.0f; case FOLLOW -> 1.2f; case CHARGE -> 1.5f; case HOLD -> 0.7f; case POSTS -> 0.55f; });
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ORDERS);
+        dev.primordia.neoforge.progress.Prompts.meet(p, "orders");
         return n;
     }
 

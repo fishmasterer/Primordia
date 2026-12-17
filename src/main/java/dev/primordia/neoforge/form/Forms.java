@@ -454,6 +454,7 @@ public final class Forms {
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         downed.put(p.getUUID(), ticks);
+        dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()

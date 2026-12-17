@@ -247,6 +247,7 @@ public final class Goals {
                 .append(Component.literal(" (" + s.effect + "). Press ").append(Keys.style())
                         .append(" to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
         Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.STYLE, s.ability);
+        Prompts.meet(player, "style");
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 

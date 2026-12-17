@@ -64,6 +64,7 @@ public final class Mates {
     /** The call key. False (with a message) when the call can't be made. */
     public static boolean call(ServerPlayer p) {
         if (!TidePool.isSpawnling(p)) return false;
+        dev.primordia.neoforge.progress.Prompts.meet(p, "tidepool_dangers");
         if (met(p)) {
             p.displayClientMessage(Component.literal("You've found your mate. Press ").append(Keys.status()).append(" to evolve."), true);
             return false;

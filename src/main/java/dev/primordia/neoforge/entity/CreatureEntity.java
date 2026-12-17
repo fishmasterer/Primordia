@@ -927,6 +927,7 @@ public class CreatureEntity extends TamableAnimal {
             for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24)) {
                 dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.35));
                 dev.primordia.neoforge.progress.Prompts.show(p, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
+                dev.primordia.neoforge.progress.Prompts.meet(p, "fighting");
             }
         }
     }

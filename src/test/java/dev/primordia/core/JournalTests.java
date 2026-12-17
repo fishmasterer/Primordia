@@ -67,6 +67,10 @@ public final class JournalTests {
                 && !dev.primordia.core.journal.InstinctPrompts.ashoreStuck(true, 40, true) && !dev.primordia.core.journal.InstinctPrompts.ashoreStuck(false, 99, false));
         Journal j = Journal.EMPTY.learn("prompt:greet");
         check("marks are kept", j.hasLearned("prompt:greet") && j.meet("a", "A", 1).giveBook().hasLearned("prompt:greet") && j.learn("prompt:greet") == j);
+        for (String id : dev.primordia.core.journal.JournalGuide.FIELD_NOTES)
+            check("field note " + id + " sits in a chapter", dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().anyMatch(c -> c.pages().contains(id)));
+        check("a field note is shut until met", !dev.primordia.core.journal.JournalGuide.open("stealth", Set.of())
+                && dev.primordia.core.journal.JournalGuide.open("stealth", Set.of("stealth")) && dev.primordia.core.journal.JournalGuide.open("nest", Set.of()));
         check("studying keeps seen species", Journal.EMPTY.see("b").meet("a", "A", 1).study("a", dev.primordia.core.progress.StudyLadder.Rung.values()[0]).hasSeen("b"));
     }
 

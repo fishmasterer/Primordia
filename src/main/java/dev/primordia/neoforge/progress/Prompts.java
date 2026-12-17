@@ -141,10 +141,33 @@ public final class Prompts {
         };
     }
 
+    // ---- field notes (onboarding step 5) -----------------------------------------------------------------------
+
+    /**
+     * The player has met a system: its Guide page is written, with a small note on the action bar ("Field note:
+     * Stealth (J)"). Nothing happens if it was already met.
+     */
+    public static void meet(ServerPlayer p, String page) {
+        if (!dev.primordia.core.journal.JournalGuide.FIELD_NOTES.contains(page)) return;
+        String mark = "page:" + page;
+        if (Journals.get(p).hasLearned(mark)) return;
+        Journals.update(p, j -> j.learn(mark));
+        String title = dev.primordia.core.journal.JournalGuide.page(page).title();
+        p.displayClientMessage(Component.literal("Field note: " + title + " (").append(Component.keybind("key.primordia.journal")).append(")")
+                .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.INSTINCT_CHIME.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 0.8f);
+    }
+
+    /** Whether a field note has been met. */
+    public static boolean met(ServerPlayer p, String page) {
+        return Journals.get(p).hasLearned("page:" + page);
+    }
+
     // ---- hooks from the systems -------------------------------------------------------------------------------
 
     /** A big creature's move (a lunge or roar) knocked this player back. The second time: "step aside". */
     public static void hitByBigMove(ServerPlayer p, String move) {
+        meet(p, "fighting");
         if (retired(p, Prompt.DODGE)) return;
         int hits = moveHits.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).merge(move, 1, Integer::sum);
         if (hits >= InstinctPrompts.DODGE_HITS) show(p, Prompt.DODGE);
@@ -176,11 +199,14 @@ public final class Prompts {
         greet(p, c);
         nest(p);
         orders(p);
+        if (!met(p, "giants") && !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(48),
+                CreatureEntity::isGiant).isEmpty()) meet(p, "giants");
     }
 
     private static void spawnling(ServerPlayer p) {
         boolean chased = !p.serverLevel().getEntitiesOfClass(MicroSwimmer.class, p.getBoundingBox().inflate(16),
                 m -> m.getTarget() == p).isEmpty();
+        if (chased) meet(p, "tidepool_dangers");
         if (!chased || retired(p, Prompt.HIDE)) return;
         if (SeaDefence.inCover(p)) { done(p, Prompt.HIDE); return; }
         if (weedsNear(p, InstinctPrompts.HIDE_WEED_RANGE)) show(p, Prompt.HIDE);
@@ -214,7 +240,9 @@ public final class Prompts {
     }
 
     private static void stealth(ServerPlayer p, int[] c) {
-        if (retired(p, Prompt.STEALTH) || !dev.primordia.neoforge.form.Stealth.canHideNow(p)) { c[1] = 0; return; }
+        boolean can = dev.primordia.neoforge.form.Stealth.canHideNow(p);
+        if (can) meet(p, "stealth");
+        if (retired(p, Prompt.STEALTH) || !can) { c[1] = 0; return; }
         boolean prey = p.isShiftKeyDown() && !dev.primordia.neoforge.form.Stealth.isHidden(p)
                 && !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(InstinctPrompts.STEALTH_PREY_RANGE),
                 w -> !w.isTame() && w.genome().isPresent()).isEmpty();
@@ -239,6 +267,9 @@ public final class Prompts {
     private static void orders(ServerPlayer p) {
         if (retired(p, Prompt.ORDERS)) return;
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return;
-        if (dev.primordia.neoforge.civ.war.WhistleOrders.hasGuardsNear(p)) show(p, Prompt.ORDERS);
+        if (dev.primordia.neoforge.civ.war.WhistleOrders.hasGuardsNear(p)) {
+            meet(p, "orders");
+            show(p, Prompt.ORDERS);
+        }
     }
 }

@@ -53,8 +53,7 @@ public final class JournalGuide {
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.",
-                    "Late in the Creature stage, how you play (friendly acts or hunts) gives you one more ability on [key:style]. The Status screen shows which way you lean.")),
+                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
@@ -104,8 +103,7 @@ public final class JournalGuide {
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
                     "Place it on your tribe's land and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
-                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.",
-                    "With a Bone Whistle in hand, hold [key:orders] to give your town's guards orders.")),
+                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
             new Page("goods", "Materials and wealth", List.of(
                     "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
@@ -121,6 +119,32 @@ public final class JournalGuide {
                     "Use your Atlas to see the rival cities around your town: 7 for a solo player, 2 more for each extra team member. Sneak-use it to survey for a resource node, and claim one with a Claim Post.",
                     "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Kindred). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
+            new Page("tidepool_dangers", "Dangers and mates", List.of(
+                    "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you.",
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it, then press [key:status] for the Swim Editor.",
+                    "Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+            new Page("fighting", "Fighting", List.of(
+                    "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",
+                    "Alphas, giants and the apex have a stagger bar. Fill it with hits and the creature falls, stunned and open. Strike then.",
+                    "Where you hit matters. Armoured sides take less and soft sides more, and a creature that has just struck is open for a moment.")),
+            new Page("stealth", "Stealth", List.of(
+                    "Some parts let you hide, such as padded feet. Crouch and keep still to fade from sight.",
+                    "Your next strike from hiding is an ambush and hits twice as hard. Sprinting, swimming, an ability key or being hurt gives you away.",
+                    "Hunters already after you lose track once you are hidden, unless they are close.")),
+            new Page("giants", "Giants", List.of(
+                    "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
+                    "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.")),
+            new Page("style", "Play style", List.of(
+                    "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
+                    "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
+            new Page("downed", "Going down", List.of(
+                    "With a teammate close by, a blow that would kill you knocks you down instead. You have a short while to be saved.",
+                    "A teammate revives you by feeding you. If nobody does, or you leave the game, you die.",
+                    "When you die, you come back at your Nest as your species.")),
+            new Page("orders", "Whistle orders", List.of(
+                    "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",
+                    "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
@@ -136,11 +160,24 @@ public final class JournalGuide {
     }
 
     public static final List<Chapter> CHAPTERS = List.of(
-            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing", "apex", "nether")),
+            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_ashore")),
+            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing",
+                    "fighting", "stealth", "giants", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
-            new Chapter("civilization", List.of("town", "goods", "building", "cities")),
+            new Chapter("civilization", List.of("town", "goods", "building", "cities", "orders")),
             new Chapter("journal", List.of("journal")));
+
+    /**
+     * Field notes (onboarding step 5): pages written the first time the player meets their system. Until then they
+     * show in their chapter as a greyed "?" line, so the player knows more exists. Every other page is open from
+     * the start.
+     */
+    public static final Set<String> FIELD_NOTES = Set.of("tidepool_dangers", "fighting", "stealth", "giants", "style", "downed", "orders");
+
+    /** Whether a page can be read yet: an ordinary page always, a field note once it is met (in {@code done}). */
+    public static boolean open(String pageId, Set<String> done) {
+        return !FIELD_NOTES.contains(pageId) || done.contains(pageId);
+    }
 
     /** The chapter a page is in ("creature" for "nest"), or "journal" for a page in none. */
     public static String chapterOf(String pageId) {

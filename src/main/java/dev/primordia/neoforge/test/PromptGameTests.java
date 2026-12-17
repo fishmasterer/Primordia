@@ -109,4 +109,18 @@ public final class PromptGameTests {
         helper.assertTrue(keybind, "Orders prompt names the bound key: " + text);
         helper.succeed();
     }
+
+    /** Onboarding step 5: a field note is shut until its system is met, then written once. */
+    @GameTest(template = "floor", batch = "prompts")
+    public static void fieldNotesArriveWhenMet(GameTestHelper helper) {
+        ServerPlayer p = hatched(helper);
+        helper.assertFalse(Journals.snapshot(p).lessonsDone().contains("stealth"), "Stealth not met yet");
+        Prompts.meet(p, "stealth");
+        helper.assertTrue(Prompts.met(p, "stealth") && Journals.snapshot(p).lessonsDone().contains("stealth"), "Stealth page written");
+        Prompts.meet(p, "nest");
+        helper.assertFalse(Journals.get(p).hasLearned("page:nest"), "Ordinary pages need no meeting");
+        Prompts.hitByBigMove(p, "lunge");
+        helper.assertTrue(Prompts.met(p, "fighting"), "A big creature's hit writes the Fighting page");
+        helper.succeed();
+    }
 }
