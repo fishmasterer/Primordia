@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:block/cube_all",
   "textures": {
-    "all": "minecraft:block/sea_lantern"
+    "all": "primordia:block/star_core"
   }
 }

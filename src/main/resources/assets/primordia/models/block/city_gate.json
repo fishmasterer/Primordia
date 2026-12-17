@@ -1,1 +1,8 @@
-{ "parent": "minecraft:block/cube_column", "textures": { "side": "minecraft:block/iron_bars", "end": "minecraft:block/dark_oak_planks" } }
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "primordia:block/city_gate_side",
+    "end": "primordia:block/city_gate_top",
+    "particle": "primordia:block/city_gate_side"
+  }
+}
