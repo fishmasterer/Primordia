@@ -29,14 +29,15 @@ parts of each that are out of date.
 
 ## How the game works now
 
-Four stages are playable. Each player moves through them on their own.
+Four stages are playable, and the first step of the fifth. Each player moves through them on their own.
 
 | Stage | How it works | Ends |
 | --- | --- | --- |
 | Tide Pool (optional, chosen at a Nest by water) | You are a tiny Spawnling. Eat plants or meat to grow, hide from hunters in kelp, find a mate. What you ate sets your mouth and your mark (Grazer, Forager or Stalker). | Crawl ashore at full size. Skipping the stage gives the Landborn mark. |
 | Creature | You are your body. Evolve at your Nest with DNA from firsts, kills, meals, biomes, fossils, Daily Instincts and befriending. Impress or hunt wild species; standing with each species sets how it treats you. Befriended creatures form your pack, the rest live at the Nest. Alphas, giants, raids and migrations along the way. | Level 5 and the apex dealt with. Your play style (Kindred, Adaptive or Hunter) gives a lasting ability. |
 | Tribe (starts when you place a Totem) | You are chief. Kin hatch at the Totem, take roles, eat from its stores and live in huts you stake. Rival tribes nearby are won by raids, trade or the chief's trials. | Every rival won and 14 members. The route you won most sets your mark (Welcoming, Industrious or Aggressive). |
-| Civilization (starts when the chief places a Town Hall) | Your town turns items in Town Chests into food, materials and wealth, lays streets, raises buildings and grows from village to town to city. Citizens take jobs; you build vehicles. Rival cities on the Atlas are won by influence, trade or force. | The last banner at the Unity Spire; a star falls and leaves the Star Core. Voyage, which uses it, is not built yet. |
+| Civilization (starts when the chief places a Town Hall) | Your town turns items in Town Chests into food, materials and wealth, lays streets, raises buildings and grows from village to town to city. Citizens take jobs; you build vehicles. Rival cities on the Atlas are won by influence, trade or force. | The last banner at the Unity Spire; a star falls and leaves the Star Core. Taking it finishes the stage. |
+| Voyage (starts when you place the Launch Pad, crafted from the Star Core, in your town) | First step only (0.24.0): the pad makes your ship, a Dart, from vanilla materials and calls it back for free. You fly it over your own world, teammates of any land stage ride along, and a wrecked ship is remade for half. The star chart, planets, colonies and the Kiln follow `research/space-stage-plan.md`. | Not yet: the Kiln ends it. |
 
 Shared by every stage: DNA as the one currency, the journal (J), one goal tracker on the HUD, lineage marks, land
 claims, the world clock and one UI kit with a skin per stage. Words, path colours, message channels and keys are in
@@ -74,6 +75,7 @@ playthrough is measured against them before anything is tuned.
 | 0.13.0 | Look and editor foundation | Planned |
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
 | 0.12.0 to 0.23.0 | Shared foundations, Tribe, Civilization, combat depth, bond, Nether life, onboarding | Built and merged; see the pull requests for each release. Most of it not yet played |
+| 0.24.0 | Voyage step 1: Launch Pad, entering the stage, the ship record and the Dart flying at home | Built, passes core and game tests, not yet played |
 
 Later stages get version numbers when they start.
 

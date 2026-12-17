@@ -71,6 +71,10 @@ public final class LoopGoals {
 
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
+        if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))
+                || dev.primordia.neoforge.stage.Stages.readyToEnter(p)
+                && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)))
+            return dev.primordia.neoforge.voyage.Voyage.goals(p);
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
             if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id());
