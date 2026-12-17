@@ -4120,6 +4120,1322 @@
       }
     ]
   },
+  "creature.critter.idle": {
+    "subtitle": "subtitles.primordia.creature.critter.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/critter/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.critter.call": {
+    "subtitle": "subtitles.primordia.creature.critter.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/critter/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.critter.roar": {
+    "subtitle": "subtitles.primordia.creature.critter.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/critter/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.critter.growl": {
+    "subtitle": "subtitles.primordia.creature.critter.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/critter/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/critter/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.bird.idle": {
+    "subtitle": "subtitles.primordia.creature.bird.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/bird/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.bird.call": {
+    "subtitle": "subtitles.primordia.creature.bird.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/bird/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.bird.roar": {
+    "subtitle": "subtitles.primordia.creature.bird.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/bird/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.bird.growl": {
+    "subtitle": "subtitles.primordia.creature.bird.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/bird/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/bird/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.hunter.idle": {
+    "subtitle": "subtitles.primordia.creature.hunter.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/hunter/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.hunter.call": {
+    "subtitle": "subtitles.primordia.creature.hunter.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/hunter/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.hunter.roar": {
+    "subtitle": "subtitles.primordia.creature.hunter.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/hunter/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.hunter.growl": {
+    "subtitle": "subtitles.primordia.creature.hunter.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/hunter/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/hunter/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.brute.idle": {
+    "subtitle": "subtitles.primordia.creature.brute.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/brute/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.brute.call": {
+    "subtitle": "subtitles.primordia.creature.brute.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/brute/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.brute.roar": {
+    "subtitle": "subtitles.primordia.creature.brute.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/brute/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.brute.growl": {
+    "subtitle": "subtitles.primordia.creature.brute.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/brute/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/brute/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.tusker.idle": {
+    "subtitle": "subtitles.primordia.creature.tusker.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/tusker/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.tusker.call": {
+    "subtitle": "subtitles.primordia.creature.tusker.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/tusker/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.tusker.roar": {
+    "subtitle": "subtitles.primordia.creature.tusker.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/tusker/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.tusker.growl": {
+    "subtitle": "subtitles.primordia.creature.tusker.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/tusker/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/tusker/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.grazer.idle": {
+    "subtitle": "subtitles.primordia.creature.grazer.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/grazer/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.grazer.call": {
+    "subtitle": "subtitles.primordia.creature.grazer.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/grazer/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.grazer.roar": {
+    "subtitle": "subtitles.primordia.creature.grazer.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/grazer/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.grazer.growl": {
+    "subtitle": "subtitles.primordia.creature.grazer.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/grazer/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/grazer/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.drifter.idle": {
+    "subtitle": "subtitles.primordia.creature.drifter.idle",
+    "sounds": [
+      {
+        "name": "primordia:voice/drifter/idle1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/idle3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.drifter.call": {
+    "subtitle": "subtitles.primordia.creature.drifter.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/drifter/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.drifter.roar": {
+    "subtitle": "subtitles.primordia.creature.drifter.roar",
+    "sounds": [
+      {
+        "name": "primordia:voice/drifter/roar1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/roar3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.drifter.growl": {
+    "subtitle": "subtitles.primordia.creature.drifter.growl",
+    "sounds": [
+      {
+        "name": "primordia:voice/drifter/growl1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/drifter/growl3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
   "voice.block.amethyst_block.chime": {
     "subtitle": "subtitles.primordia.creature.glow",
     "sounds": [
@@ -4251,28 +5567,6 @@
       }
     ]
   },
-  "voice.entity.axolotl.idle_air": {
-    "subtitle": "subtitles.primordia.creature.growl",
-    "sounds": [
-      {
-        "name": "minecraft:mob/axolotl/idle_air1"
-      },
-      {
-        "name": "minecraft:mob/axolotl/idle_air2"
-      },
-      {
-        "name": "minecraft:mob/axolotl/idle_air3",
-        "pitch": 1.2,
-        "volume": 0.8
-      },
-      {
-        "name": "minecraft:mob/axolotl/idle_air4"
-      },
-      {
-        "name": "minecraft:mob/axolotl/idle_air5"
-      }
-    ]
-  },
   "voice.entity.axolotl.idle_water": {
     "subtitle": "subtitles.primordia.creature.idle",
     "sounds": [
@@ -4342,43 +5636,6 @@
       }
     ]
   },
-  "voice.entity.camel.ambient": {
-    "subtitle": "subtitles.primordia.creature.growl",
-    "sounds": [
-      {
-        "name": "minecraft:mob/camel/ambient1",
-        "volume": 0.45
-      },
-      {
-        "name": "minecraft:mob/camel/ambient2",
-        "volume": 0.45
-      },
-      {
-        "name": "minecraft:mob/camel/ambient3",
-        "volume": 0.5
-      },
-      {
-        "name": "minecraft:mob/camel/ambient4",
-        "volume": 0.5
-      },
-      {
-        "name": "minecraft:mob/camel/ambient5",
-        "volume": 0.5
-      },
-      {
-        "name": "minecraft:mob/camel/ambient6",
-        "volume": 0.5
-      },
-      {
-        "name": "minecraft:mob/camel/ambient7",
-        "volume": 0.3
-      },
-      {
-        "name": "minecraft:mob/camel/ambient8",
-        "volume": 0.3
-      }
-    ]
-  },
   "voice.entity.camel.death": {
     "subtitle": "subtitles.primordia.creature.death",
     "sounds": [
@@ -4429,35 +5686,6 @@
       },
       {
         "name": "minecraft:mob/camel/hurt4"
-      }
-    ]
-  },
-  "voice.entity.dolphin.ambient": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:mob/dolphin/blowhole1"
-      },
-      {
-        "name": "minecraft:mob/dolphin/blowhole2"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle1"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle2"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle3"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle4"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle5"
-      },
-      {
-        "name": "minecraft:mob/dolphin/idle6"
       }
     ]
   },
@@ -4536,63 +5764,6 @@
       }
     ]
   },
-  "voice.entity.fox.aggro": {
-    "subtitle": "subtitles.primordia.creature.roar",
-    "sounds": [
-      {
-        "name": "minecraft:mob/fox/aggro1",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro2",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro3",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro4",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro5",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro6",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/fox/aggro7",
-        "volume": 0.65
-      }
-    ]
-  },
-  "voice.entity.fox.ambient": {
-    "subtitle": "subtitles.primordia.creature.idle",
-    "sounds": [
-      {
-        "name": "minecraft:mob/fox/idle1",
-        "volume": 0.8
-      },
-      {
-        "name": "minecraft:mob/fox/idle2"
-      },
-      {
-        "name": "minecraft:mob/fox/idle3"
-      },
-      {
-        "name": "minecraft:mob/fox/idle4"
-      },
-      {
-        "name": "minecraft:mob/fox/idle5"
-      },
-      {
-        "name": "minecraft:mob/fox/idle6"
-      }
-    ]
-  },
   "voice.entity.fox.bite": {
     "subtitle": "subtitles.primordia.creature.bite",
     "sounds": [
@@ -4661,31 +5832,6 @@
       {
         "name": "minecraft:mob/fox/hurt4",
         "volume": 0.75
-      }
-    ]
-  },
-  "voice.entity.fox.screech": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "attenuation_distance": 32,
-        "name": "minecraft:mob/fox/screech1",
-        "volume": 0.45
-      },
-      {
-        "attenuation_distance": 32,
-        "name": "minecraft:mob/fox/screech2",
-        "volume": 0.45
-      },
-      {
-        "attenuation_distance": 32,
-        "name": "minecraft:mob/fox/screech3",
-        "volume": 0.45
-      },
-      {
-        "attenuation_distance": 32,
-        "name": "minecraft:mob/fox/screech4",
-        "volume": 0.4
       }
     ]
   },
@@ -4788,43 +5934,6 @@
       }
     ]
   },
-  "voice.entity.goat.ambient": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:mob/goat/idle1",
-        "volume": 0.82
-      },
-      {
-        "name": "minecraft:mob/goat/idle2",
-        "volume": 0.82
-      },
-      {
-        "name": "minecraft:mob/goat/idle3",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle4",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle5",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle6",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle7",
-        "volume": 0.83
-      },
-      {
-        "name": "minecraft:mob/goat/idle8",
-        "volume": 0.84
-      }
-    ]
-  },
   "voice.entity.goat.ram_impact": {
     "subtitle": "subtitles.primordia.creature.bite",
     "sounds": [
@@ -4839,172 +5948,6 @@
       {
         "name": "minecraft:mob/goat/impact2",
         "volume": 0.8
-      }
-    ]
-  },
-  "voice.entity.goat.screaming.ambient": {
-    "subtitle": "subtitles.primordia.creature.roar",
-    "sounds": [
-      {
-        "name": "minecraft:mob/goat/idle1",
-        "volume": 0.82
-      },
-      {
-        "name": "minecraft:mob/goat/idle2",
-        "volume": 0.82
-      },
-      {
-        "name": "minecraft:mob/goat/idle3",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle4",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle5",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle6",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/idle7",
-        "volume": 0.83
-      },
-      {
-        "name": "minecraft:mob/goat/idle8",
-        "volume": 0.84
-      },
-      {
-        "name": "minecraft:mob/goat/scream1",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream2",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream3",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream4",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream5",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream6",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream7",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream8",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/goat/scream9",
-        "volume": 0.9
-      }
-    ]
-  },
-  "voice.entity.guardian.ambient": {
-    "subtitle": "subtitles.primordia.creature.roar",
-    "sounds": [
-      {
-        "name": "minecraft:entity/guardian/ambient1",
-        "volume": 0.1
-      },
-      {
-        "name": "minecraft:entity/guardian/ambient2",
-        "volume": 0.1
-      },
-      {
-        "name": "minecraft:entity/guardian/ambient3",
-        "volume": 0.1
-      },
-      {
-        "name": "minecraft:entity/guardian/ambient4",
-        "volume": 0.1
-      }
-    ]
-  },
-  "voice.entity.hoglin.ambient": {
-    "subtitle": "subtitles.primordia.creature.idle",
-    "sounds": [
-      {
-        "name": "minecraft:mob/hoglin/idle1",
-        "volume": 0.65
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle2",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle3",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle4",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle5",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle6",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle7",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle8",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle9",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle10",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/hoglin/idle11",
-        "volume": 0.9
-      }
-    ]
-  },
-  "voice.entity.hoglin.angry": {
-    "subtitle": "subtitles.primordia.creature.roar",
-    "sounds": [
-      {
-        "name": "minecraft:mob/hoglin/angry1"
-      },
-      {
-        "name": "minecraft:mob/hoglin/angry2"
-      },
-      {
-        "name": "minecraft:mob/hoglin/angry3"
-      },
-      {
-        "name": "minecraft:mob/hoglin/angry4"
-      },
-      {
-        "name": "minecraft:mob/hoglin/angry5"
-      },
-      {
-        "name": "minecraft:mob/hoglin/angry6"
       }
     ]
   },
@@ -5069,35 +6012,6 @@
       }
     ]
   },
-  "voice.entity.parrot.ambient": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:mob/parrot/idle1",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/parrot/idle2",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/parrot/idle3",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/parrot/idle4",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/parrot/idle5",
-        "volume": 0.7
-      },
-      {
-        "name": "minecraft:mob/parrot/idle6",
-        "volume": 0.7
-      }
-    ]
-  },
   "voice.entity.parrot.death": {
     "subtitle": "subtitles.primordia.creature.death",
     "sounds": [
@@ -5134,7 +6048,7 @@
     ]
   },
   "voice.entity.parrot.hurt": {
-    "subtitle": "subtitles.primordia.creature.growl",
+    "subtitle": "subtitles.primordia.creature.hurt",
     "sounds": [
       {
         "name": "minecraft:mob/parrot/hurt1",
@@ -5198,35 +6112,6 @@
       }
     ]
   },
-  "voice.entity.ravager.ambient": {
-    "subtitle": "subtitles.primordia.creature.growl",
-    "sounds": [
-      {
-        "name": "minecraft:mob/ravager/idle1"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle2"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle3"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle4"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle5"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle6"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle7"
-      },
-      {
-        "name": "minecraft:mob/ravager/idle8"
-      }
-    ]
-  },
   "voice.entity.ravager.attack": {
     "subtitle": "subtitles.primordia.creature.bite",
     "sounds": [
@@ -5238,17 +6123,6 @@
       },
       {
         "name": "minecraft:mob/ravager/bite3"
-      }
-    ]
-  },
-  "voice.entity.ravager.celebrate": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:mob/ravager/celebrate1"
-      },
-      {
-        "name": "minecraft:mob/ravager/celebrate2"
       }
     ]
   },
@@ -5280,27 +6154,6 @@
       },
       {
         "name": "minecraft:mob/ravager/hurt4"
-      }
-    ]
-  },
-  "voice.entity.ravager.roar": {
-    "subtitle": "subtitles.primordia.creature.roar",
-    "sounds": [
-      {
-        "attenuation_distance": 35,
-        "name": "minecraft:mob/ravager/roar1"
-      },
-      {
-        "attenuation_distance": 35,
-        "name": "minecraft:mob/ravager/roar2"
-      },
-      {
-        "attenuation_distance": 35,
-        "name": "minecraft:mob/ravager/roar3"
-      },
-      {
-        "attenuation_distance": 35,
-        "name": "minecraft:mob/ravager/roar4"
       }
     ]
   },
@@ -5441,50 +6294,11 @@
       }
     ]
   },
-  "voice.entity.wolf.ambient": {
-    "subtitle": "subtitles.primordia.creature.idle",
-    "sounds": [
-      {
-        "name": "minecraft:mob/wolf/bark1"
-      },
-      {
-        "name": "minecraft:mob/wolf/bark2"
-      },
-      {
-        "name": "minecraft:mob/wolf/bark3"
-      }
-    ]
-  },
   "voice.entity.wolf.death": {
     "subtitle": "subtitles.primordia.creature.death",
     "sounds": [
       {
         "name": "minecraft:mob/wolf/death"
-      }
-    ]
-  },
-  "voice.entity.wolf.growl": {
-    "subtitle": "subtitles.primordia.creature.growl",
-    "sounds": [
-      {
-        "name": "minecraft:mob/wolf/growl1"
-      },
-      {
-        "name": "minecraft:mob/wolf/growl2"
-      },
-      {
-        "name": "minecraft:mob/wolf/growl3"
-      }
-    ]
-  },
-  "voice.entity.wolf.howl": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:mob/wolf/howl1"
-      },
-      {
-        "name": "minecraft:mob/wolf/howl2"
       }
     ]
   },
@@ -5522,14 +6336,6 @@
       },
       {
         "name": "minecraft:item/armor/equip_leather6"
-      }
-    ]
-  },
-  "voice.item.goat_horn.sound.0": {
-    "subtitle": "subtitles.primordia.creature.call",
-    "sounds": [
-      {
-        "name": "minecraft:item/goat_horn/call0"
       }
     ]
   },

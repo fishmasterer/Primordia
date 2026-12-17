@@ -157,6 +157,16 @@ EVENTS = {
     "BLINK": ("nether.blink", "Creature blinks away", [("entity.enderman.teleport", 1, 1, 1)], {"spread": True}),
 }
 
+# Synthesised voices for the land mouths (tools/sounds/voices.py): one event per mouth and slot, three variants each.
+VOICE_MOUTHS = {"critter": "Small creature", "bird": "Beaked creature", "hunter": "Fanged creature", "brute": "Heavy creature",
+                "tusker": "Tusked creature", "grazer": "Grazer", "drifter": "Filter-feeder"}
+VOICE_VERBS = {"idle": "murmurs", "call": "calls", "roar": "roars", "growl": "growls"}
+for _mouth, _who in VOICE_MOUTHS.items():
+    for _slot, _verb in VOICE_VERBS.items():
+        EVENTS[f"VOICE_{_mouth.upper()}_{_slot.upper()}"] = (
+            f"creature.{_mouth}.{_slot}", f"{_who} {_verb}",
+            [(f"primordia:voice/{_mouth}/{_slot}{n}", 1, 1, 1) for n in (1, 2, 3)], {"spread": True})
+
 # The creature voice ids in core/voice/Voice.java get an event each, "primordia:voice.<vanilla path>", playing the
 # same vanilla files, so subtitles say what the creature is doing instead of naming a vanilla mob.
 VOICE_SUBTITLES = {

@@ -24,7 +24,8 @@ import java.util.random.RandomGenerator;
  *   <li>Every repeat wobbles a little, as vanilla's voice pitch does, so calls never sound copied.</li>
  *   <li>A wild creature performs the display it wants to see, so you can copy it by ear as well as by eye.</li>
  * </ul>
- * Most sounds are vanilla sound ids played with new pitch and volume; mandibles and proboscis use Primordia's own
+ * Calls, roars, growls and idles are Primordia's own synthesised voices; hurt, death, bite and eat are vanilla sound
+ * ids played with new pitch and volume. Mandibles and proboscis use Primordia's own
  * synthesised sounds. Nothing comes from other games.
  * The Minecraft side only looks the ids up and plays them; everything that decides what is heard lives here.
  */
@@ -75,27 +76,29 @@ public final class Voice {
     public static final float SECOND_VOLUME = 0.45f;
 
     // ---- timbres (one per mouth) -------------------------------------------------------------------------
+    // Idle, call, roar and growl are Primordia's own synthesised voices (tools/sounds/voices.py), made for each
+    // mouth; hurt, death, bite and eat are still vanilla sounds.
 
-    public static final Timbre CRITTER = new Timbre("critter", "minecraft:entity.fox.ambient", "minecraft:entity.fox.screech",
-            "minecraft:entity.fox.aggro", "minecraft:entity.fox.aggro", "minecraft:entity.fox.hurt", "minecraft:entity.fox.death", 1.0f, 0.8f,
+    public static final Timbre CRITTER = new Timbre("critter", "primordia:creature.critter.idle", "primordia:creature.critter.call",
+            "primordia:creature.critter.roar", "primordia:creature.critter.growl", "minecraft:entity.fox.hurt", "minecraft:entity.fox.death", 1.0f, 1.0f,
             "minecraft:entity.fox.bite", "minecraft:entity.fox.eat");
-    public static final Timbre BIRD = new Timbre("bird", "minecraft:entity.parrot.ambient", "minecraft:entity.parrot.ambient",
-            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.death", 1.2f, 1.1f,
+    public static final Timbre BIRD = new Timbre("bird", "primordia:creature.bird.idle", "primordia:creature.bird.call",
+            "primordia:creature.bird.roar", "primordia:creature.bird.growl", "minecraft:entity.parrot.hurt", "minecraft:entity.parrot.death", 1.0f, 1.0f,
             "minecraft:block.bamboo.hit", "minecraft:entity.parrot.eat");
-    public static final Timbre HUNTER = new Timbre("hunter", "minecraft:entity.wolf.ambient", "minecraft:entity.wolf.howl",
-            "minecraft:entity.ravager.roar", "minecraft:entity.wolf.growl", "minecraft:entity.wolf.hurt", "minecraft:entity.wolf.death", 1.0f, 1.25f,
+    public static final Timbre HUNTER = new Timbre("hunter", "primordia:creature.hunter.idle", "primordia:creature.hunter.call",
+            "primordia:creature.hunter.roar", "primordia:creature.hunter.growl", "minecraft:entity.wolf.hurt", "minecraft:entity.wolf.death", 1.0f, 1.0f,
             "minecraft:entity.evoker_fangs.attack", "minecraft:entity.fox.eat");
-    public static final Timbre BRUTE = new Timbre("brute", "minecraft:entity.ravager.ambient", "minecraft:entity.ravager.celebrate",
-            "minecraft:entity.ravager.roar", "minecraft:entity.ravager.ambient", "minecraft:entity.ravager.hurt", "minecraft:entity.ravager.death", 1.0f, 0.9f,
+    public static final Timbre BRUTE = new Timbre("brute", "primordia:creature.brute.idle", "primordia:creature.brute.call",
+            "primordia:creature.brute.roar", "primordia:creature.brute.growl", "minecraft:entity.ravager.hurt", "minecraft:entity.ravager.death", 1.0f, 1.0f,
             "minecraft:entity.ravager.attack", "minecraft:block.bone_block.break");
-    public static final Timbre TUSKER = new Timbre("tusker", "minecraft:entity.hoglin.ambient", "minecraft:item.goat_horn.sound.0",
-            "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.angry", "minecraft:entity.hoglin.hurt", "minecraft:entity.hoglin.death", 1.0f, 0.9f,
+    public static final Timbre TUSKER = new Timbre("tusker", "primordia:creature.tusker.idle", "primordia:creature.tusker.call",
+            "primordia:creature.tusker.roar", "primordia:creature.tusker.growl", "minecraft:entity.hoglin.hurt", "minecraft:entity.hoglin.death", 1.0f, 1.0f,
             "minecraft:entity.hoglin.attack", "minecraft:entity.generic.eat");
-    public static final Timbre GRAZER = new Timbre("grazer", "minecraft:entity.camel.ambient", "minecraft:entity.goat.ambient",
-            "minecraft:entity.goat.screaming.ambient", "minecraft:entity.camel.ambient", "minecraft:entity.camel.hurt", "minecraft:entity.camel.death", 0.9f, 0.8f,
+    public static final Timbre GRAZER = new Timbre("grazer", "primordia:creature.grazer.idle", "primordia:creature.grazer.call",
+            "primordia:creature.grazer.roar", "primordia:creature.grazer.growl", "minecraft:entity.camel.hurt", "minecraft:entity.camel.death", 1.0f, 1.0f,
             "minecraft:entity.goat.ram_impact", "minecraft:entity.camel.eat");
-    public static final Timbre DRIFTER = new Timbre("drifter", "minecraft:entity.axolotl.idle_air", "minecraft:entity.dolphin.ambient",
-            "minecraft:entity.guardian.ambient", "minecraft:entity.axolotl.idle_air", "minecraft:entity.axolotl.hurt", "minecraft:entity.axolotl.death", 0.6f, 0.7f,
+    public static final Timbre DRIFTER = new Timbre("drifter", "primordia:creature.drifter.idle", "primordia:creature.drifter.call",
+            "primordia:creature.drifter.roar", "primordia:creature.drifter.growl", "minecraft:entity.axolotl.hurt", "minecraft:entity.axolotl.death", 1.0f, 1.0f,
             "minecraft:entity.axolotl.attack", "minecraft:entity.dolphin.eat");
     /** No mouth at all: a dry chitter. */
     public static final Timbre CHITTER = new Timbre("chitter", "minecraft:entity.silverfish.ambient", "minecraft:entity.silverfish.ambient",
