@@ -63,4 +63,9 @@ public abstract class CityEvent extends Event {
             this.why = why;
         }
     }
+
+    /** The town's leader raised the last banner on its Unity Spire: the Civilization stage is done. {@link #getCity()} is the town. */
+    public static final class SpireRaised extends CityEvent {
+        public SpireRaised(MinecraftServer s, UUID town) { super(s, town, town); }
+    }
 }

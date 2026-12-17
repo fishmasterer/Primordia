@@ -73,6 +73,8 @@ final class CombatState {
                 LivingEntity t = c.getTarget();
                 if (!MoveRules.aimLocked(left) && t != null) {
                     double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
+                    // A move that strikes behind (the tail slam) aims its rear at the target, not its face.
+                    if (MoveRules.shape(kind).area() == MoveRules.Area.REAR_ARC) want += 180;
                     lockedYaw = (float) MoveRules.turnToward(lockedYaw, want, 30);
                 }
                 hold(lockedYaw);
