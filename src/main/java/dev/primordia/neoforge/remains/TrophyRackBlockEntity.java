@@ -35,6 +35,8 @@ import java.util.Set;
 /** A Trophy Rack's hung Keepsakes, and the tribe bonus they give (see {@link TrophyRackBlock}). */
 public class TrophyRackBlockEntity extends BlockEntity {
     private final List<ItemStack> hung = new ArrayList<>();
+    /** The last day this rack cheered its town (step 4). */
+    private long cheerDay = -1;
 
     public TrophyRackBlockEntity(BlockPos pos, BlockState state) {
         super(Remains.TROPHY_RACK_ENTITY.get(), pos, state);
@@ -105,6 +107,7 @@ public class TrophyRackBlockEntity extends BlockEntity {
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TrophyRackBlockEntity be) {
         if (!(level instanceof ServerLevel sl) || level.getGameTime() % 100 != (pos.asLong() & 63) % 100 || be.hung.isEmpty()) return;
+        be.cheer(sl, pos);
         Set<Family> fams = be.families();
         long until = level.getGameTime() + 220;
         String dim = level.dimension().location().toString();
@@ -120,6 +123,23 @@ public class TrophyRackBlockEntity extends BlockEntity {
                 if (inst != null) inst.addOrUpdateTransientModifier(new AttributeModifier(modifierId(f), b.amount(), b.op()));
             }
             c.getPersistentData().putLong(UNTIL, until);
+        }
+    }
+
+    /**
+     * On town land, the rack cheers the town (step 4): once a day, Cheer for each hung Keepsake drops for every member
+     * near it, as citizens drop it for help given in person.
+     */
+    private void cheer(ServerLevel sl, BlockPos pos) {
+        long today = dev.primordia.neoforge.clock.WorldClock.day(sl.getServer());
+        if (today == cheerDay) return;
+        var town = dev.primordia.neoforge.civ.TownChests.townAt(sl.getServer(), sl, pos);
+        if (town.isEmpty()) return;
+        int got = dev.primordia.neoforge.civ.Cheer.dropForMembers(sl, town.get(), pos,
+                KeepsakeUses.RACK_CHEER * hung.size(), KeepsakeUses.RACK_CHEER_REACH);
+        if (got > 0) {
+            cheerDay = today;
+            setChanged();
         }
     }
 
@@ -143,6 +163,7 @@ public class TrophyRackBlockEntity extends BlockEntity {
         ListTag list = new ListTag();
         for (ItemStack s : hung) list.add(s.save(registries));
         tag.put("Hung", list);
+        tag.putLong("CheerDay", cheerDay);
     }
 
     @Override
@@ -150,6 +171,7 @@ public class TrophyRackBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         hung.clear();
         for (Tag t : tag.getList("Hung", Tag.TAG_COMPOUND)) ItemStack.parse(registries, t).ifPresent(hung::add);
+        cheerDay = tag.contains("CheerDay") ? tag.getLong("CheerDay") : -1;
     }
 
     @Override

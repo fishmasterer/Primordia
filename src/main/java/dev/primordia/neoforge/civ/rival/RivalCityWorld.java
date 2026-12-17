@@ -656,6 +656,10 @@ public final class RivalCityWorld {
             KeeperMarket.buy(p, c, town.get(), held);
             return;
         }
+        if (town.isPresent() && held.getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) {
+            KeeperMarket.buyKeepsake(p, c, town.get(), held);
+            return;
+        }
         if (open && !held.isEmpty()) {
             TradeRoutes.handOver(p, c, held);
             return;

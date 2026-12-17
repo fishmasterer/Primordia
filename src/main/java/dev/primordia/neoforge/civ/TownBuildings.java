@@ -117,6 +117,7 @@ public final class TownBuildings {
         });
         WorldClock.every(100, TownBuildings::checkFinished);
         WorldClock.every(100, TownStreetLayer::lay);
+        WorldClock.every(100, TownWallLayer::lay);
     }
 
     /** A plot as one number, for the item's taken list. */

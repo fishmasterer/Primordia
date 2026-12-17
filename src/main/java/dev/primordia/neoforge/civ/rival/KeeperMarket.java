@@ -82,4 +82,34 @@ public final class KeeperMarket {
         Notify.chat(p, Notify.Tone.HINT, "civ.keeper_market.bought_for_emeralds_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), price.getAsInt(), left(server, c, t));
         return true;
     }
+
+    /**
+     * The keeper buys a Keepsake for emeralds (creature loot, step 4). A city your town holds pays by how it joined:
+     * Coin cities take anything at a fair rate, Blade cities want Taken fangs, claws and horns, Lantern cities Given
+     * feathers and glands. Rarer creatures' pieces are worth more everywhere.
+     */
+    public static int buyKeepsake(ServerPlayer p, RivalCity c, Town t, ItemStack held) {
+        var d = dev.primordia.neoforge.remains.KeepsakeItem.data(held);
+        if (d == null) return 0;
+        int price = dev.primordia.core.remains.KeepsakeUses.cityPrice(mark(p.server, c, t), d.family(), d.parsedStamp(), d.parsedRank());
+        held.shrink(1);
+        ItemStack pay = new ItemStack(Items.EMERALD, price);
+        if (!p.getInventory().add(pay)) p.drop(pay, false);
+        Notify.chat(p, Notify.Tone.NEWS, "remains.keeper.bought", c.name(),
+                dev.primordia.core.remains.Keepsakes.title(dev.primordia.neoforge.progress.Progression.prettyPart(d.part()), d.speciesName()), price);
+        return price;
+    }
+
+    /** How this town holds the city: Coin, Lantern or Blade, or NONE if it doesn't (or holds it by charter or joining). */
+    public static dev.primordia.core.remains.KeepsakeUses.CityMark mark(MinecraftServer server, RivalCity c, Town t) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        var held = RivalCityData.get(server).standing(c.id(), t.id(), online).held();
+        if (held.isEmpty()) return dev.primordia.core.remains.KeepsakeUses.CityMark.NONE;
+        return switch (dev.primordia.core.civ.SpireRules.mark(held.get().kind())) {
+            case COIN -> dev.primordia.core.remains.KeepsakeUses.CityMark.COIN;
+            case LANTERN -> dev.primordia.core.remains.KeepsakeUses.CityMark.LANTERN;
+            case BLADE -> dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE;
+            case PLAIN -> dev.primordia.core.remains.KeepsakeUses.CityMark.NONE;
+        };
+    }
 }
