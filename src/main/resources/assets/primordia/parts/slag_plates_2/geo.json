@@ -1,0 +1,261 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.slag_plates_2",
+    "texture_width": 64,
+    "texture_height": 64,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "plate0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      -7.5
+     ],
+     "rotation": [
+      -7,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        -7.5
+       ],
+       "size": [
+        12,
+        2,
+        7
+       ],
+       "uv": [
+        0,
+        11
+       ]
+      },
+      {
+       "origin": [
+        -7,
+        -4,
+        -7.0
+       ],
+       "size": [
+        2,
+        5,
+        6
+       ],
+       "uv": [
+        0,
+        0
+       ],
+       "pivot": [
+        -6,
+        1.5,
+        -7.5
+       ],
+       "rotation": [
+        0,
+        0,
+        -12
+       ]
+      },
+      {
+       "origin": [
+        5,
+        -4,
+        -7.0
+       ],
+       "size": [
+        2,
+        5,
+        6
+       ],
+       "uv": [
+        16,
+        0
+       ],
+       "pivot": [
+        6,
+        1.5,
+        -7.5
+       ],
+       "rotation": [
+        0,
+        0,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "plate1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      -7,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -6,
+        0,
+        0
+       ],
+       "size": [
+        12,
+        2,
+        7
+       ],
+       "uv": [
+        0,
+        20
+       ]
+      },
+      {
+       "origin": [
+        -7,
+        -4,
+        0.5
+       ],
+       "size": [
+        2,
+        5,
+        6
+       ],
+       "uv": [
+        32,
+        0
+       ],
+       "pivot": [
+        -6,
+        1.5,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        -12
+       ]
+      },
+      {
+       "origin": [
+        5,
+        -4,
+        0.5
+       ],
+       "size": [
+        2,
+        5,
+        6
+       ],
+       "uv": [
+        48,
+        0
+       ],
+       "pivot": [
+        6,
+        1.5,
+        0
+       ],
+       "rotation": [
+        0,
+        0,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pauldronl",
+     "parent": "socket",
+     "pivot": [
+      -5,
+      1,
+      -7
+     ],
+     "rotation": [
+      0,
+      0,
+      -20
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -7,
+        1,
+        -9
+       ],
+       "size": [
+        4,
+        2,
+        4
+       ],
+       "uv": [
+        38,
+        20
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pauldronr",
+     "parent": "socket",
+     "pivot": [
+      5,
+      1,
+      -7
+     ],
+     "rotation": [
+      0,
+      0,
+      20
+     ],
+     "cubes": [
+      {
+       "origin": [
+        3,
+        1,
+        -9
+       ],
+       "size": [
+        4,
+        2,
+        4
+       ],
+       "uv": [
+        0,
+        29
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

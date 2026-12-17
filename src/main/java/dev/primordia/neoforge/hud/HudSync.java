@@ -49,7 +49,7 @@ public final class HudSync {
             if (members.size() >= 16) break;
             members.add(new HudStatePayload.Member(c.getId(), c.getName().getString(), Math.round(c.getHealth() * 2) / 2f, c.getMaxHealth(),
                     c.order().ordinal(), c.isDowned(), c.downedSecondsLeft(), c.distanceToSqr(p) < NEAR * NEAR,
-                    c.bond.value(), c.bond.want() == null ? -1 : c.bond.want().ordinal()));
+                    c.bond.value(), c.bond.want() == null ? -1 : c.bond.want().ordinal(), c.signatureReady()));
         }
         int impressId = -1, rapport = 0, misses = 0;
         CreatureEntity best = null;

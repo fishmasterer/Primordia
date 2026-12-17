@@ -3,6 +3,7 @@ package dev.primordia.neoforge.progress;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.PackCommands;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,8 +22,10 @@ import net.minecraft.world.phys.AABB;
 import java.util.List;
 
 /**
- * Gives orders to your creatures. Right-click in the air: every creature of yours within 24 blocks switches to
- * the next order (follow, stay, hunt). Right-click a creature: only that one switches, and its cycle also has
+ * Gives orders to your creatures. Point it at a creature or mob within 24 blocks: your pack attacks it, opening
+ * with its signature moves. Point it at the ground: the pack holds there. Point it at the sky: the pack comes
+ * back to you, or, with nothing to call back, every creature of yours within 24 blocks switches to the next order
+ * (follow, stay, hunt). Right-click a creature: only that one switches, and its cycle also has
  * "live at the Nest" (see {@link dev.primordia.neoforge.entity.NestKeeping}), so you choose who stays home.
  */
 public class BoneWhistleItem extends Item {
@@ -38,8 +41,11 @@ public class BoneWhistleItem extends Item {
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
             // Sneak-use: the tribe order (Work, Rally, Defend). Plain use still orders the pack.
             player.getCooldowns().addCooldown(this, 10);
-        } else if (player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.Party.recall(sp)) {
-            // Plain use with a party command standing: the party falls back in behind you.
+        } else if (player instanceof ServerPlayer sp && point(sp)) {
+            // Pointing at something within 24 blocks: attack it, or hold the ground there.
+            player.getCooldowns().addCooldown(this, 10);
+        } else if (player instanceof ServerPlayer sp && (dev.primordia.neoforge.tribe.Party.recall(sp) | PackCommands.recall(sp))) {
+            // Plain use (at the sky) with a command standing: the party and the pack fall back in behind you.
             player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp) {
             List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
@@ -63,20 +69,48 @@ public class BoneWhistleItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
-    /** Pointing at a block with members following you: the party gathers, raids or holds there. */
+    /** Pointing at a block: the party gathers, raids or holds there, and the pack holds there. */
     @Override
     public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
         if (!(ctx.getPlayer() instanceof ServerPlayer sp) || sp.isShiftKeyDown()) return InteractionResult.PASS;
-        if (!dev.primordia.neoforge.tribe.Party.command(sp, ctx.getClickedPos())) return InteractionResult.PASS;
+        boolean party = dev.primordia.neoforge.tribe.Party.command(sp, ctx.getClickedPos());
+        boolean pack = PackCommands.hold(sp, ctx.getClickedPos()) > 0;
+        if (!party && !pack) return InteractionResult.PASS;
         sp.getCooldowns().addCooldown(this, 10);
         return InteractionResult.CONSUME;
+    }
+
+    /**
+     * Pointing the whistle further than arm's reach (plan A1): at a creature or mob within {@link #RANGE}, the pack
+     * (and a party following you) attacks it; at the ground, both hold there. Returns false when it points at the sky.
+     */
+    static boolean point(ServerPlayer sp) {
+        var eye = sp.getEyePosition();
+        var look = sp.getViewVector(1).scale(RANGE);
+        var end = eye.add(look);
+        var block = sp.level().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, sp));
+        double reach = block.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? RANGE : block.getLocation().distanceTo(eye);
+        var hit = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(sp, eye, eye.add(sp.getViewVector(1).scale(reach)),
+                sp.getBoundingBox().expandTowards(look).inflate(1), e -> e instanceof LivingEntity l && l.isAlive() && !e.isSpectator()
+                        && !(e instanceof CreatureEntity c && c.isOwnedBy(sp)), reach * reach);
+        if (hit != null && hit.getEntity() instanceof LivingEntity target) {
+            boolean party = !(target instanceof Player) && dev.primordia.neoforge.tribe.Party.attack(sp, target);
+            boolean pack = PackCommands.attack(sp, target) > 0;
+            return party || pack;
+        }
+        if (block.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK) return false;
+        boolean party = dev.primordia.neoforge.tribe.Party.command(sp, block.getBlockPos());
+        boolean pack = PackCommands.hold(sp, block.getBlockPos()) > 0;
+        return party || pack;
     }
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (!(target instanceof CreatureEntity c)) {
             // An animal or monster: your party hunts or fights it.
-            if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.Party.attack(sp, target))
+            if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown()
+                    && (dev.primordia.neoforge.tribe.Party.attack(sp, target) | PackCommands.attack(sp, target) > 0))
                 return InteractionResult.CONSUME;
             return player.level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
@@ -99,7 +133,7 @@ public class BoneWhistleItem extends Item {
         // Someone else's creature (a rival's member, a wild beast): your party fights it.
         if (!c.isOwnedBy(player) && player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && !c.isDowned()
                 && dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).filter(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).isEmpty()
-                && dev.primordia.neoforge.tribe.Party.attack(sp, c)) return InteractionResult.CONSUME;
+                && (dev.primordia.neoforge.tribe.Party.attack(sp, c) | PackCommands.attack(sp, c) > 0)) return InteractionResult.CONSUME;
         if (!c.isOwnedBy(player) || c.isDowned()) return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
             // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
@@ -161,7 +195,9 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Right-click: switch your creatures' order").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Point at a creature: your pack attacks it").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Point at the ground: your pack holds there").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("Point at the sky: your pack comes back, or switches order").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Follow → Stay → Hunt (one creature: → Live at your Nest)").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));

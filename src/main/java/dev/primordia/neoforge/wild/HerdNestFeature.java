@@ -28,6 +28,12 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
         WorldGenLevel level = ctx.level();
         RandomSource rng = ctx.random();
         BlockPos origin = ctx.origin();
+        // Under the Nether's roof there is no surface heightmap: drop from the placed height to a cavern floor.
+        if (isNether(level)) {
+            origin = caveFloor(level, origin);
+            if (origin == null) return false;
+        }
+        boolean nether = isNether(level);
         int y = surface(level, origin.getX(), origin.getY(), origin.getZ());
         BlockPos at = new BlockPos(origin.getX(), y, origin.getZ());
         if (!isGround(level.getBlockState(at.below())) || !level.getFluidState(at).isEmpty()) return false;
@@ -41,7 +47,8 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
             int h = surface(level, at.getX() + dx, y, at.getZ() + dz);
             BlockPos ground = new BlockPos(at.getX() + dx, h - 1, at.getZ() + dz);
             if (isGround(level.getBlockState(ground))) {
-                level.setBlock(ground, rng.nextInt(3) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 2);
+                level.setBlock(ground, nether ? (rng.nextInt(3) == 0 ? Blocks.NETHER_WART_BLOCK.defaultBlockState() : Blocks.SOUL_SOIL.defaultBlockState())
+                        : rng.nextInt(3) == 0 ? Blocks.PODZOL.defaultBlockState() : Blocks.COARSE_DIRT.defaultBlockState(), 2);
                 BlockPos above = ground.above();
                 if (level.getBlockState(above).canBeReplaced() && level.getFluidState(above).isEmpty()) {
                     level.setBlock(above, Blocks.AIR.defaultBlockState(), 2);
@@ -57,7 +64,8 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
             if (rng.nextBoolean()) { int t = dx; dx = dz; dz = t; }
             int h = surface(level, at.getX() + dx, y, at.getZ() + dz);
             BlockPos rim = new BlockPos(at.getX() + dx, h, at.getZ() + dz);
-            if (level.getBlockState(rim).isAir() && isGround(level.getBlockState(rim.below()))) level.setBlock(rim, Blocks.HAY_BLOCK.defaultBlockState(), 2);
+            if (level.getBlockState(rim).isAir() && isGround(level.getBlockState(rim.below()))) level.setBlock(rim,
+                    nether ? Blocks.BONE_BLOCK.defaultBlockState() : Blocks.HAY_BLOCK.defaultBlockState(), 2);
         }
         int ny = surface(level, at.getX(), y, at.getZ());
         level.setBlock(new BlockPos(at.getX(), ny, at.getZ()), HerdNests.HERD_NEST.get().defaultBlockState().setValue(HerdNestBlock.EGGS, 1 + rng.nextInt(2)), 2);
@@ -73,9 +81,30 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
         return yHint;
     }
 
-    /** Ground a herd would nest on: soil, sand, terracotta, stone or snowy soil. */
+    /** Ground a herd would nest on: soil, sand, terracotta, stone or snowy soil, or the Nether's own ground. */
     static boolean isGround(BlockState s) {
         return s.is(BlockTags.DIRT) || s.is(BlockTags.SAND) || s.is(BlockTags.TERRACOTTA) || s.is(BlockTags.BASE_STONE_OVERWORLD)
-                || s.is(BlockTags.ANIMALS_SPAWNABLE_ON) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.PODZOL);
+                || s.is(BlockTags.ANIMALS_SPAWNABLE_ON) || s.is(Blocks.COARSE_DIRT) || s.is(Blocks.PODZOL)
+                || s.is(BlockTags.BASE_STONE_NETHER) || s.is(BlockTags.NYLIUM) || s.is(Blocks.SOUL_SOIL) || s.is(Blocks.SOUL_SAND)
+                || s.is(Blocks.NETHER_WART_BLOCK) || s.is(Blocks.WARPED_WART_BLOCK);
+    }
+
+    static boolean isNether(WorldGenLevel level) {
+        return level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER;
+    }
+
+    /** The first open floor below {@code from}: Nether ground with three free blocks above it, no lava. Null if none. */
+    static BlockPos caveFloor(WorldGenLevel level, BlockPos from) {
+        BlockPos.MutableBlockPos m = from.mutable();
+        for (int i = 0; i < 32 && m.getY() > level.getMinBuildHeight() + 4; i++, m.move(0, -1, 0)) {
+            if (!isGround(level.getBlockState(m.below()))) continue;
+            boolean open = true;
+            for (int up = 0; up < 3; up++) {
+                BlockPos p = m.above(up);
+                if (!level.getBlockState(p).canBeReplaced() || !level.getFluidState(p).isEmpty()) { open = false; break; }
+            }
+            if (open) return m.immutable();
+        }
+        return null;
     }
 }

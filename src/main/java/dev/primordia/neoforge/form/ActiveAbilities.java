@@ -224,6 +224,8 @@ public final class ActiveAbilities {
             if (m instanceof Creeper c) c.setSwellDir(-1); // startled out of exploding
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
         }
+        // Soul Howl: the roar also slows everything it reaches, like soul sand, and rallies the pack.
+        dev.primordia.neoforge.nether.NetherParts.howl(p, radius);
         // Big creatures in range take a chunk of stagger, even the apex the roar can't push.
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
@@ -247,7 +249,7 @@ public final class ActiveAbilities {
 
     private static void dash(ServerPlayer p, long now) {
         if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
-            dev.primordia.neoforge.nether.NetherLife.blink(p);
+            dev.primordia.neoforge.nether.NetherParts.blink(p);
             dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
             return;
         }

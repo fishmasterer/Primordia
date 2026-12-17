@@ -47,7 +47,7 @@ public record UnlockRule(Type type, String where, double chance) {
             case FOSSIL -> "Dig up fossils in " + prettyTag(where);
             case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
             case REFINE -> "Find " + prettyPart(where) + " again";
-            case NONE -> "Can't be found in the world";
+            case NONE -> where.isEmpty() ? "Can't be found in the world" : "Defeat or calm the apex in " + prettyTag(where);
         };
     }
 

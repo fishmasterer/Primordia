@@ -46,6 +46,12 @@ public final class Abilities {
     public static final String HOLLOW_BONES = "primordia:hollow_bones";
     /** Magma Treads: walk on lava while moving, like a strider, and magma blocks don't hurt. */
     public static final String LAVA_WALK = "primordia:lava_walk";
+    /** Soul Howl (the Nether apex's part): Roar also slows everything it hits, like soul sand. */
+    public static final String SOUL_HOWL = "primordia:soul_howl";
+    /** Slag Plates: hard to knock back. */
+    public static final String SLAG = "primordia:slag";
+    /** Thermal Sails: gliding over lava, fire or a campfire lifts you. */
+    public static final String THERMAL = "primordia:thermal";
 
     /** Keys Z, X, C and G. */
     public static final int KEYS = 4;
@@ -72,6 +78,9 @@ public final class Abilities {
             .builtin(BLINK, AbilityDef.passive(BLINK, "Blink", "Dash becomes a short teleport the way you look. Gives Dash on its own."))
             .builtin(HOLLOW_BONES, AbilityDef.passive(HOLLOW_BONES, "Hollow bones", "Soul sand doesn't slow you, and falls hurt half as much."))
             .builtin(LAVA_WALK, AbilityDef.passive(LAVA_WALK, "Lava walk", "Walk on lava while moving, like a strider. Magma blocks don't hurt."))
+            .builtin(SOUL_HOWL, AbilityDef.passive(SOUL_HOWL, "Soul howl", "Your roar also slows everything it hits, like soul sand."))
+            .builtin(SLAG, AbilityDef.passive(SLAG, "Slag plates", "Heavy plates: hard to knock back."))
+            .builtin(THERMAL, AbilityDef.passive(THERMAL, "Thermals", "Gliding over lava, fire or a campfire lifts you up."))
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))

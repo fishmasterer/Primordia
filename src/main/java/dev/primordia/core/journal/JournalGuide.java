@@ -80,6 +80,11 @@ public final class JournalGuide {
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
+            new Page("nether", "The Nether", List.of(
+                    "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
+                    "Each Nether biome has its own species: tougher than surface life, and fire and lava don't hurt them. Nether Fossils hold heat-adapted parts: Cinder Hide, Fungal Maw, Warp Gland, Hollow Bones and Magma Treads.",
+                    "Fungus, roots and nether wart are a small meal for any body, and a full one with a Fungal Maw. Bastion and fortress chests can hold samples of Slag Plates and Thermal Sails.",
+                    "From level 3, a Nether Fossil holds a map to a lair in a soul sand valley. Defeat or calm the apex inside its great ribcage for Soul Howl, which makes your roar slow everything it hits.")),
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem near your Nest and use it to found your tribe. Founding costs 300 DNA, so save some first.",
@@ -132,7 +137,7 @@ public final class JournalGuide {
 
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing", "apex")),
+            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
             new Chapter("civilization", List.of("town", "goods", "building", "cities")),
             new Chapter("journal", List.of("journal")));

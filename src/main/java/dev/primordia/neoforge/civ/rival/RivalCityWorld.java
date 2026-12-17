@@ -122,6 +122,12 @@ public final class RivalCityWorld {
                 e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && e.getTarget().getPersistentData().getString(TAG_ROLE).startsWith(WORKER)) {
+                String role = e.getTarget().getPersistentData().getString(TAG_ROLE);
+                cityOf(e.getTarget()).ifPresent(id -> CityRequests.workerUsed(p, id, role.substring(WORKER.length()), p.getItemInHand(e.getHand())));
+                e.setCanceled(true);
+                return;
+            }
             if (e.getEntity() instanceof ServerPlayer p && KEEPER.equals(e.getTarget().getPersistentData().getString(TAG_ROLE))) {
                 cityOf(e.getTarget()).ifPresent(id -> keeperUsed(p, id, p.getItemInHand(e.getHand())));
                 e.setCanceled(true);
@@ -503,6 +509,17 @@ public final class RivalCityWorld {
         }
     }
 
+    /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
+    public static List<Map.Entry<String, String>> jobs(RivalCity c, CitySize size) {
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        List<Map.Entry<String, String>> out = new ArrayList<>();
+        for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
+            if (out.size() >= WORKERS) break;
+            dev.primordia.core.civ.CityWards.job(look, size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+        }
+        return out;
+    }
+
     /** Sends one role's shown citizens home (out of the world). */
     static void dismiss(MinecraftServer server, UUID city, String role) {
         List<UUID> list = shown.get(city);
@@ -615,6 +632,7 @@ public final class RivalCityWorld {
         p.sendSystemMessage(Component.literal("Relation " + RivalCities.relation(p.server, c, town.get()) + ", loyalty "
                 + s.loyalty() + "/" + RivalCityRules.JOIN + held + ".").withStyle(ChatFormatting.YELLOW));
         if (s.holds()) Governors.hallUsed(p, c, town.get(), s, online);
+        if (s.holds()) CityRequests.line(p.server, c, town.get()).ifPresent(l -> p.sendSystemMessage(Component.literal(l).withStyle(ChatFormatting.GOLD)));
     }
 
     /** The market keeper tells what the city wants this rotation and what it sells. */

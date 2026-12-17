@@ -1,0 +1,27 @@
+{
+ "model": "primordia:parts/thermal_sails",
+ "slot": "wing",
+ "socket": "side",
+ "complexity": 18,
+ "cost": 110,
+ "tiers": 3,
+ "reach": 0.75,
+ "stats": {
+  "speed": 0.02,
+  "perception": 2,
+  "jump": 0.08
+ },
+ "abilities": [
+  "primordia:glide",
+  "primordia:thermal"
+ ],
+ "unlock": {
+  "type": "loot",
+  "loot_table": "minecraft:chests/nether_bridge",
+  "chance": 0.4
+ },
+ "display": {
+  "type": "primordia:flare",
+  "power": 2
+ }
+}

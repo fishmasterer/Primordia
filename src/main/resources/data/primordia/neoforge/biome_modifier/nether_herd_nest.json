@@ -1,0 +1,1 @@
+{ "type": "neoforge:add_features", "biomes": "#minecraft:is_nether", "features": "primordia:nether_herd_nest", "step": "vegetal_decoration" }

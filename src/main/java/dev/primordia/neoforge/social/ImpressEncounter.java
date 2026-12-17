@@ -73,10 +73,10 @@ public final class ImpressEncounter {
             return new ItemStack(food == Items.AIR ? Items.APPLE : food);
         }
         return new ItemStack(switch (wish.display().get()) {
-            case CALL -> Items.NOTE_BLOCK;
-            case DANCE -> Items.RABBIT_FOOT;
-            case FLARE -> Items.BLAZE_POWDER;
-            case GLOW -> Items.GLOWSTONE_DUST;
+            case CALL -> dev.primordia.neoforge.Primordia.WISH_CALL.get();
+            case DANCE -> dev.primordia.neoforge.Primordia.WISH_DANCE.get();
+            case FLARE -> dev.primordia.neoforge.Primordia.WISH_FLARE.get();
+            case GLOW -> dev.primordia.neoforge.Primordia.WISH_GLOW.get();
         });
     }
 

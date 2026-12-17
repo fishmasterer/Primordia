@@ -45,6 +45,8 @@ public final class Hud {
 
     /** The bond line's colour. */
     static final int BOND = 0xFFE87AA8;
+    /** A pack creature's signature move is charged. */
+    static final int MOVE_READY = 0xFFFFD24A;
     static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 118;
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
@@ -195,6 +197,10 @@ public final class Hud {
         if (down) {
             g.drawString(font, Tidepool.tr("seconds", m.downedSeconds()), x + 27, y + 8, Tidepool.BAD_LIGHT, true);
             return;
+        }
+        if (m.moveReady()) { // its signature move is charged: a small gold spark at the portrait's lower left
+            g.fill(x + 1, y + 19, x + 5, y + 23, 0xFF2A1A05);
+            g.fill(x + 2, y + 20, x + 4, y + 22, MOVE_READY);
         }
         Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
         Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + 18, y - 1);
