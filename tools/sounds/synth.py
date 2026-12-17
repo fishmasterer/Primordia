@@ -17,6 +17,9 @@ import wave
 
 import numpy as np
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import voices  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = ROOT / "src/main/resources/assets/primordia/sounds"
 SR = 44100
@@ -299,6 +302,7 @@ def render():
         S[f"voice/proboscis/call{i + 1}"] = (220 + i, lambda r, i=i: proboscis_call(r, 0.9 + 0.1 * i, 0.6 + 0.1 * i, True))
     for i in range(2):
         S[f"voice/proboscis/drone{i + 1}"] = (230 + i, lambda r, i=i: proboscis_call(r, 0.6 + 0.08 * i, 1.1, False))
+    S.update(voices.render())
     return S
 
 

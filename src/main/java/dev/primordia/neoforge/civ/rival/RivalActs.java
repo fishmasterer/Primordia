@@ -78,6 +78,12 @@ public final class RivalActs {
             return lastAct.getOrDefault(city, -1L);
         }
 
+        /** Makes {@code merchant} run its route to {@code partner} (tests). */
+        public void forTestsPartner(UUID merchant, UUID partner) {
+            this.partner.put(merchant, partner);
+            setDirty();
+        }
+
         public Optional<UUID> partner(UUID city) {
             return Optional.ofNullable(partner.get(city));
         }

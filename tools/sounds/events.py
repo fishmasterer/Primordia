@@ -136,7 +136,36 @@ EVENTS = {
     "EDITOR_TICK": ("editor.tick", "Part reshaped", [("primordia:editor/tick", 1, 1, 1)], {}),
     "EDITOR_PAINT": ("editor.paint", "Paint applied", [("primordia:editor/paint1", 1, 1, 1), ("primordia:editor/paint2", 1, 1, 1)], {"spread": True}),
     "PAGE_TURN": ("ui.page_turn", "Page turns", [("item.book.page_turn", 1, 0.5, 1)], {"spread": True}),
+    # ---- added after the first pass (0.22 to 0.23 features) -------------------------------------------------
+    "FIN_DODGE": ("tidepool.dodge", "Spawnling darts aside", [("entity.fish.swim", 1, 1, 1)], {"spread": True}),
+    "REMAINS_EAT": ("remains.eat", "Remains eaten", [("entity.generic.eat", 1, 1, 1)], {"spread": True}),
+    "REMAINS_PICK": ("remains.pick", "Remains picked over", [("entity.armadillo.brush", 1, 1, 1)], {"spread": True}),
+    "PROWLER_HOWL": ("prowler.howl", "Night prowlers howl", [("entity.wolf.howl", 1, 1, 1)], {"spread": True, "attenuation_distance": 48}),
+    "PROWLER_RAID": ("prowler.raid", "Prowler raids the stores", [("entity.fox.eat", 1, 1, 1)], {"spread": True}),
+    "PARTY_SUPPLY": ("party.supply", "Supplies taken", [("block.barrel.open", 1, 1, 1)], {"spread": True}),
+    "CHEER": ("town.cheer", "Cheer gathered", [("block.amethyst_block.chime", 1, 1, 1)], {"spread": True}),
+    "JOB_POSTED": ("town.job_posted", "Job posted", [("entity.item_frame.add_item", 1, 1, 1)], {"spread": True}),
+    "JOB_TAKEN_DOWN": ("town.job_removed", "Job taken down", [("entity.item_frame.remove_item", 1, 1, 1)], {"spread": True}),
+    "SPIRE_BELL": ("spire.bell", "Spire bell tolls", [("block.bell.use", 1, 1, 1)], {"attenuation_distance": 64}),
+    "WAYSTATION_LIT": ("travel.waystation", "Waystation lantern lit", [("block.lantern.place", 1, 1, 1)], {"spread": True}),
+    "SKYFALL_STREAK": ("skyfall.streak", "Something streaks across the sky", [("entity.firework_rocket.large_blast_far", 1, 1, 1)], {"attenuation_distance": 128}),
+    "SKYFALL_IMPACT": ("skyfall.impact", "Skyfall crashes down", [("primordia:combat/stomp1", 0.8, 1, 1), ("primordia:combat/stomp2", 0.8, 1, 1)], {"attenuation_distance": 96}),
+    "SKYFALL_GLOW": ("skyfall.glow", "Fallen stone hums", [("block.beacon.activate", 1, 1, 1)], {}),
+    "SKYFALL_SHARD": ("skyfall.shard", "Sky shard rings", [("block.amethyst_block.resonate", 1, 1, 1)], {"spread": True}),
+    "CITY_AGREES": ("city.agree", "City agrees", [("entity.villager.yes", 1, 1, 1)], {"spread": True}),
+    "CREW_ORDER": ("vehicle.crew_order", "Crew takes orders", [("block.note_block.flute", 1, 1, 1)], {}),
+    "BLINK": ("nether.blink", "Creature blinks away", [("entity.enderman.teleport", 1, 1, 1)], {"spread": True}),
 }
+
+# Synthesised voices for the land mouths (tools/sounds/voices.py): one event per mouth and slot, three variants each.
+VOICE_MOUTHS = {"critter": "Small creature", "bird": "Beaked creature", "hunter": "Fanged creature", "brute": "Heavy creature",
+                "tusker": "Tusked creature", "grazer": "Grazer", "drifter": "Filter-feeder"}
+VOICE_VERBS = {"idle": "murmurs", "call": "calls", "roar": "roars", "growl": "growls"}
+for _mouth, _who in VOICE_MOUTHS.items():
+    for _slot, _verb in VOICE_VERBS.items():
+        EVENTS[f"VOICE_{_mouth.upper()}_{_slot.upper()}"] = (
+            f"creature.{_mouth}.{_slot}", f"{_who} {_verb}",
+            [(f"primordia:voice/{_mouth}/{_slot}{n}", 1, 1, 1) for n in (1, 2, 3)], {"spread": True})
 
 # The creature voice ids in core/voice/Voice.java get an event each, "primordia:voice.<vanilla path>", playing the
 # same vanilla files, so subtitles say what the creature is doing instead of naming a vanilla mob.

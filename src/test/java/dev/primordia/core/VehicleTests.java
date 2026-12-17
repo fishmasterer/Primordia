@@ -145,6 +145,22 @@ public final class VehicleTests {
         check("a ram against plain wall does not", SiegeHooks.gateTouched(CitySize.TOWN, 6, -r - 2.6, 7.6, -r - 0.6) == null);
         int[] t = SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 12);
         check("a catapult 12 out targets a gate-side post", t != null && Math.abs(t[0]) == dev.primordia.core.civ.CityGrid.AVENUE + 1 && t[1] == -r);
+        check("an ally sends half its guards, at least one", dev.primordia.core.civ.war.SiegeRules.relief(8) == 4
+                && dev.primordia.core.civ.war.SiegeRules.relief(1) == 1 && dev.primordia.core.civ.war.SiegeRules.relief(0) == 0);
+        check("allies: a trade partner, an absorber or absorbed city, or the same species",
+                dev.primordia.core.civ.war.SiegeRules.allied(true, false, false) && dev.primordia.core.civ.war.SiegeRules.allied(false, true, false)
+                        && dev.primordia.core.civ.war.SiegeRules.allied(false, false, true) && !dev.primordia.core.civ.war.SiegeRules.allied(false, false, false));
+        check("no relief from a held, besieged, treaty-bound, guardless or distant ally",
+                dev.primordia.core.civ.war.SiegeRules.sends(false, false, false, 4, 100)
+                        && !dev.primordia.core.civ.war.SiegeRules.sends(true, false, false, 4, 100)
+                        && !dev.primordia.core.civ.war.SiegeRules.sends(false, true, false, 4, 100)
+                        && !dev.primordia.core.civ.war.SiegeRules.sends(false, false, true, 4, 100)
+                        && !dev.primordia.core.civ.war.SiegeRules.sends(false, false, false, 0, 100)
+                        && !dev.primordia.core.civ.war.SiegeRules.sends(false, false, false, 4, 300));
+        check("relief comes to the gate facing its city", dev.primordia.core.civ.war.SiegeRules.gateToward(200, 30) == dev.primordia.core.civ.war.SiegeRules.Gate.EAST
+                && dev.primordia.core.civ.war.SiegeRules.gateToward(-10, -90) == dev.primordia.core.civ.war.SiegeRules.Gate.NORTH);
+        check("relief arrives 4 minutes after the alarm, 6 at most", dev.primordia.core.civ.war.SiegeRules.RELIEF_DELAY == 4800
+                && dev.primordia.core.civ.war.SiegeRules.RELIEF_CAP == 6);
         check("a catapult 20 out is out of range", SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 20) == null);
     }
 
