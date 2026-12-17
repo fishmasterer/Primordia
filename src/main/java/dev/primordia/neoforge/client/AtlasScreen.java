@@ -102,6 +102,7 @@ public class AtlasScreen extends Screen {
         g.fill(hx - 3, hy - 3, hx + 4, hy + 4, INK);
         g.fill(hx - 2, hy - 2, hx + 3, hy + 3, GOLD);
         int hover = -1;
+        var labels = new java.util.ArrayList<int[]>();
         for (int i = 0; i < atlas.cities().size(); i++) {
             var c = atlas.cities().get(i);
             int x = sx(m, c.x()), y = sy(m, c.z());
@@ -121,7 +122,9 @@ public class AtlasScreen extends Screen {
                 if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) hover = i;
             }
             if (i == selected) ring(g, x, y, 8, YOU);
-            g.drawString(font, c.name(), x - font.width(c.name()) / 2, y + 7, c.met() ? INK : T.cardMuted(), false);
+            int w = font.width(c.name()), lx = x - w / 2, ly = labelY(labels, lx, w, y);
+            labels.add(new int[]{lx, ly, lx + w, ly + font.lineHeight});
+            g.drawString(font, c.name(), lx, ly, c.met() ? INK : T.cardMuted(), false);
         }
         // You.
         int yx = sx(m, atlas.youX()), yy = sy(m, atlas.youZ());
@@ -139,6 +142,18 @@ public class AtlasScreen extends Screen {
             tip.add("Click for its card");
             T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         }
+    }
+
+    /** Below the marker if that row is clear, else above it, then further out a line at a time, so names never sit on each other. */
+    private int labelY(java.util.List<int[]> taken, int lx, int w, int y) {
+        int lh = font.lineHeight + 1;
+        int[] tries = {y + 7, y - 7 - lh + 1, y + 7 + lh, y - 7 - 2 * lh + 1, y + 7 + 2 * lh};
+        for (int ly : tries) {
+            boolean clear = true;
+            for (int[] r : taken) if (lx < r[2] && lx + w > r[0] && ly < r[3] && ly + font.lineHeight > r[1]) { clear = false; break; }
+            if (clear) return ly;
+        }
+        return tries[0];
     }
 
     private void renderSide(GuiGraphics g, Tidepool.Rect s) {

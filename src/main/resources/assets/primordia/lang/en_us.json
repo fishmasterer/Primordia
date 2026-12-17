@@ -1313,6 +1313,7 @@
   "primordia.msg.civ.influence.already_answers": "%s already answers to you.",
   "primordia.msg.civ.influence.will_come_next_festival": "%s will come to your next festival as a guest of honour.",
   "primordia.msg.civ.visitors.visitor_from": "Visitor from %s",
+  "primordia.msg.civ.visitors.arrived": "Visitors from %s are walking your town. Let them eat at your Granary or Market, see your Temple, and keep them from harm, and each goes home impressed and wins you that city's friendship. Greet one with a display it likes (Call, Dance and the rest) to double it.",
   "primordia.msg.civ.visitors.visitor_from_went_home": "A visitor from %s went home impressed%s (+%s loyalty).",
   "primordia.msg.civ.visitors.visitor_from_went_home_2": "A visitor from %s went home unimpressed: %s.",
   "primordia.msg.civ.visitors.loved": "%s loved your %s.",
