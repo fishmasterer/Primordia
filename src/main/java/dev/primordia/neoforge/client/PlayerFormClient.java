@@ -216,6 +216,8 @@ public final class PlayerFormClient {
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
+            dev.primordia.neoforge.client.ui.HudAnim.clear();
+            dev.primordia.neoforge.client.ui.Toasts.clear();
         }
 
         @SubscribeEvent

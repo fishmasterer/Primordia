@@ -60,7 +60,7 @@ public final class WorkGoals {
     }
 
     static void walkTo(CreatureEntity c, BlockPos pos, double range) {
-        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0);
+        if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)) c.getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.0);
     }
 
     static double distTo(CreatureEntity c, BlockPos pos) {

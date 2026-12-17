@@ -101,7 +101,7 @@ public final class TribeLife {
     }
 
     static void moveTo(CreatureEntity c, Vec3 at, double speed) {
-        if (c.getNavigation().isDone() || c.tickCount % 20 == 0) c.getNavigation().moveTo(at.x, at.y, at.z, speed);
+        if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)) c.getNavigation().moveTo(at.x, at.y, at.z, speed);
     }
 
     static double flat(CreatureEntity c, Vec3 at) {

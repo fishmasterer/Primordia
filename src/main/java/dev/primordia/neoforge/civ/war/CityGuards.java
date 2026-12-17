@@ -422,12 +422,12 @@ final class CityGuards {
             boolean holds = d.sally || (!d.charge && kit != GuardRules.Kit.BRAWLER);
             if (t == null || holds) {
                 Vec3 post = Vec3.atBottomCenterOf(d.post);
-                if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+                if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                     c.getNavigation().moveTo(post.x, post.y, post.z, 1.0);
             }
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
-            if (!holds && (c.getNavigation().isDone() || c.tickCount % 10 == 0)) c.getNavigation().moveTo(t, 1.15);
+            if (!holds && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 10))) c.getNavigation().moveTo(t, 1.15);
             if (kit == GuardRules.Kit.WATCHER && !d.charge) {
                 if (cooldown == 0 && WorldClock.now(c.getServer()) >= d.duckUntil && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);

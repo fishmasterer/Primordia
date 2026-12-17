@@ -480,7 +480,7 @@ public final class GuardPosts {
             if (fallingBack(c)) {
                 c.setTarget(null);
                 hallOf(c).ifPresent(h -> {
-                    if (c.position().distanceTo(Vec3.atCenterOf(h)) > 4 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+                    if (c.position().distanceTo(Vec3.atCenterOf(h)) > 4 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                         c.getNavigation().moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5, 1.1);
                 });
                 return;
@@ -490,7 +490,7 @@ public final class GuardPosts {
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);
-            if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || c.tickCount % 20 == 0))
+            if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
             if (kit == GuardRules.Kit.WATCHER) {
                 if (cooldown == 0 && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {

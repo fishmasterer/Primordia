@@ -216,7 +216,7 @@ public final class HutStakePreview {
             Vec3 at = Vec3.atBottomCenterOf(site.origin()).add(0, top - site.origin().getY() + 2.2, 0);
             label(e, mc, at, title, 0xFFFFFFFF);
             if (!site.waitingFor().isEmpty())
-                label(e, mc, at.add(0, -0.3, 0), "Needs " + itemName(site.waitingFor()) + " at the Totem", 0xFFFF8060);
+                label(e, mc, at.add(0, -0.3, 0), dev.primordia.neoforge.util.Notify.text("civ.hut_stake.needs_at_totem", itemName(site.waitingFor())).getString(), 0xFFFF8060);
         }
     }
 
