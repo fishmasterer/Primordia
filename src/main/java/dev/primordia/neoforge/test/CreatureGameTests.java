@@ -86,8 +86,10 @@ public final class CreatureGameTests {
 
     @GameTest(template = "floor", timeoutTicks = 200)
     public static void presetsSpawnTickAndKeepStats(GameTestHelper helper) {
+        var spawned = new java.util.HashSet<CreatureEntity>();
         for (var e : Presets.ALL.entrySet()) {
             CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+            spawned.add(c);
             Genome g = e.getValue().apply(UUID.randomUUID());
             c.setGenome(g);
             CreatureProfile p = StatCalculator.profile(g, PartDataLoader.INSTANCE);
@@ -100,7 +102,8 @@ public final class CreatureGameTests {
         helper.runAfterDelay(20, () -> {
             // Search a wide box: wandering creatures may step outside the 7x7 test floor.
             var area = new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(12);
-            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area);
+            // Only count this test's own: a neighbouring test's creature can wander into the box.
+            List<CreatureEntity> alive = helper.getLevel().getEntitiesOfClass(CreatureEntity.class, area, spawned::contains);
             StringBuilder where = new StringBuilder();
             for (CreatureEntity c : alive) where.append(c.genome().map(Genome::name).orElse("?"))
                     .append(" at ").append(helper.relativePos(c.blockPosition())).append("; ");
