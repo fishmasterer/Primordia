@@ -1,12 +1,12 @@
 {
   "parent": "minecraft:block/cube",
   "textures": {
-    "particle": "minecraft:block/smithing_table_side",
-    "up": "minecraft:block/smithing_table_top",
-    "down": "minecraft:block/oak_planks",
-    "north": "minecraft:block/fletching_table_front",
-    "south": "minecraft:block/fletching_table_side",
-    "east": "minecraft:block/smithing_table_side",
-    "west": "minecraft:block/smithing_table_side"
+    "particle": "primordia:block/vehicle_workshop_side",
+    "up": "primordia:block/vehicle_workshop_top",
+    "down": "primordia:block/town_chest_bottom",
+    "north": "primordia:block/vehicle_workshop_front",
+    "south": "primordia:block/vehicle_workshop_side",
+    "east": "primordia:block/vehicle_workshop_side",
+    "west": "primordia:block/vehicle_workshop_side"
   }
 }
