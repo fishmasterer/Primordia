@@ -155,6 +155,11 @@ public final class RivalTests {
         }
         check("camps land 150 to 400 blocks away", allIn);
         check("a spot at 100 is too close", !RivalRules.inRing(C, 0, 0, 100, 0));
+        check("three gifts a day count", RivalRules.giftTaken(2, 0) == RivalRules.GiftTaken.COUNTS
+                && RivalRules.giftTaken(RivalRules.GIFTS_PER_DAY, 0) == RivalRules.GiftTaken.TOO_MANY);
+        check("gifts alone stop short of an alliance", RivalRules.GIFT_METER_CAP < dev.primordia.core.faction.RelationRules.ALLY_MIN
+                && RivalRules.giftTaken(0, RivalRules.GIFT_METER_CAP) == RivalRules.GiftTaken.CAPPED
+                && RivalRules.giftMeter(RivalRules.GIFT_METER_CAP - 1, 4) == 1 && RivalRules.giftMeter(80, 4) == 0);
         boolean edges = true;
         for (int i = 0; i < 3600; i++) {
             double a = i * Math.PI / 1800;

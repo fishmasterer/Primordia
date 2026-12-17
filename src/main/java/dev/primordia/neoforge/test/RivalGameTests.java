@@ -59,6 +59,37 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
+    /** Gifts count three a day, and never carry the relation to an alliance on their own. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void giftsAreLimited(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0);
+        int before = Rivals.meter(server, r);
+        int counted = 0;
+        for (int i = 0; i < 6; i++)
+            if (Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4) != dev.primordia.core.tribe.RivalRules.GiftTaken.TOO_MANY) counted++;
+        helper.assertTrue(counted == dev.primordia.core.tribe.RivalRules.GIFTS_PER_DAY, "three a day, counted " + counted);
+        helper.assertTrue(Rivals.giftsLeft(server, r) == 0, "none left today");
+        int after = Rivals.meter(server, r);
+        helper.assertTrue(after <= Math.max(before, dev.primordia.core.tribe.RivalRules.GIFT_METER_CAP), "meter " + before + " -> " + after);
+        helper.succeed();
+    }
+
+    /** A rival tribe's members (its chief too) are won with the tribe, never befriended one by one. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void rivalMembersCantBeBefriended(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0);
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        c.getPersistentData().putUUID("PrimordiaRival", r.id());
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c), "a member of a rival not yet won");
+        @SuppressWarnings("removal") var p = helper.makeMockServerPlayerInLevel();
+        c.befriendBy(p);
+        helper.assertFalse(c.isTame(), "won't join the player one by one");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "rivals")
     public static void rivalSavesAndLoads(GameTestHelper helper) {
         var server = helper.getLevel().getServer();

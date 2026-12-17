@@ -249,12 +249,32 @@ public final class Hud {
      */
     static void goals(GuiGraphics g, Font font, int w, int h) {
         var list = ClientState.hud.goals();
-        if (!list.isEmpty() && ClientState.hud.impressId() < 0) goalLine(g, font, w, list.get(0));
+        if (ClientState.hud.impressId() < 0) {
+            int y = Math.max(6, bossBottom + 4);
+            // The stage's own goal (the Tribe's town) is pinned above the next chore, so the point of it all stays in view.
+            HudStatePayload.Goal stage = ClientState.hud.stage();
+            if (stage != null && !stage.text().isEmpty()) y = stageLine(g, font, w, y, stage);
+            if (!list.isEmpty()) goalLine(g, font, w, y, list.get(0));
+        }
         instinctPopup(g, font, w, Math.max(30, h / 5));
     }
 
+    /** The pinned stage line: dim text with a slim bar under it; returns where the chore line goes. */
+    static int stageLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal stage) {
+        String text = Tidepool.fit(font, stage.text(), Math.min(240, w - 160));
+        Tidepool.centred(g, font, text, w / 2, y, 0xFFB8C4C0, true);
+        if (stage.need() > 0) {
+            int bw = 120, x0 = w / 2 - bw / 2;
+            Tidepool.bar(g, x0, y + 11, bw, Math.min(1, stage.have() / (double) stage.need()), Tidepool.GILT);
+        }
+        return y + 20;
+    }
+
     static void goalLine(GuiGraphics g, Font font, int w, HudStatePayload.Goal goal) {
-        int y = Math.max(6, bossBottom + 4);
+        goalLine(g, font, w, Math.max(6, bossBottom + 4), goal);
+    }
+
+    static void goalLine(GuiGraphics g, Font font, int w, int y, HudStatePayload.Goal goal) {
         String text = Tidepool.fit(font, goal.text(), Math.min(220, w - 160));
         Tidepool.centred(g, font, text, w / 2, y, Tidepool.GILT, true);
         int n = goal.need(), py = y + 12;
