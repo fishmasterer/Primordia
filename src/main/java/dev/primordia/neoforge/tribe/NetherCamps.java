@@ -262,14 +262,15 @@ public final class NetherCamps {
     /**
      * The chief barters at a Nether rival's Totem (design: "They sell what your tribe cannot gather"): a lot of wood,
      * hay, wool or a water bucket for quartz, glowstone, wart, magma cream or blackstone, a few times a day. Hostile
-     * rivals don't trade, and today's ask, while it can still count as a delivery, goes to the trade route instead.
+     * rivals don't trade, and today's ask, when the chief carries a full load of it, goes to the trade route instead.
      * Returns whether it was handled.
      */
     public static boolean barter(ServerPlayer p, RivalTribe r, ItemStack held) {
         Optional<RivalRules.Ask> kind = want(held);
         if (kind.isEmpty()) return false;
         long day = WorldClock.day(p.server);
-        if (!r.won() && Rivals.isAsk(r.askToday(day), held) && r.trade().ready(WorldClock.now(p.server))) return false;
+        if (!r.won() && Rivals.isAsk(r.askToday(day), held)
+                && Rivals.askCount(p, r.askToday(day)) >= RivalRules.handLoad(r.askToday(day))) return false;
         if (!r.won() && RivalRules.raids(Rivals.meter(p.server, r))) {
             p.displayClientMessage(Notify.text("tribe.nether_camps.won_t_trade_with", r.name()), true);
             return true;

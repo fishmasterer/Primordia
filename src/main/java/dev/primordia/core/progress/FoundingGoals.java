@@ -62,10 +62,6 @@ public final class FoundingGoals {
         return cap(out);
     }
 
-    /** Members the second and third rival tribes wait for (Tribe spec, "The goal: rival tribes"). */
-    public static final int RIVALS_AT = 8;
-    /** Days of upkeep the tracker asks the store to hold before it stops nagging. */
-    public static final int FOOD_DAYS = 2;
 
     /**
      * What the tracker needs to know about a chief's tribe.
@@ -152,8 +148,8 @@ public final class FoundingGoals {
         List<Goal> out = new ArrayList<>();
         if (!r.hut().isEmpty()) out.add(new Goal("Build a " + r.hut() + ": " + lowerFirst(r.hutEffect()), 0, 1));
         out.add(switch (r.route()) {
-            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": today they ask for " + r.ask()), r.have(), r.need());
-            case "trials" -> new Goal("Trials of " + r.name() + ": use their Totem for today's trial", r.have(), r.need());
+            case "trade" -> new Goal("Trade with " + r.name() + (r.ask().isEmpty() ? "" : ": carry them loads of " + r.ask()), r.have(), r.need());
+            case "trials" -> new Goal("Trials of " + r.name() + ": use their Totem for the next trial", r.have(), r.need());
             case "raid" -> new Goal("Raid " + r.name() + ": break their Totem, beat their chief", r.have(), r.need());
             default -> new Goal("Win " + r.words() + ": raid, trade or trials", won, total);
         });
@@ -171,20 +167,22 @@ public final class FoundingGoals {
     }
 
     /**
-     * The tribe's goals, most urgent first: food troubles, the first kin, then the way to "Ready to found a town":
-     * grow to 8 (which brings the other rivals), win every rival, and reach 14 members, building Dens for the room.
+     * The tribe's goals, most urgent first: food troubles, the first kin, then the way to "Ready to found a town": win
+     * the rivals (all settled at founding) and reach 14 members, building Dens for the room. Chores show only when they
+     * bite (core gameplay plan, step 2, "fewer nags"): food when kin will go hungry today, and blocks when a builder
+     * is stuck waiting for them.
      */
     public static List<Goal> tribeGoals(TribeState t) {
         List<Goal> out = new ArrayList<>();
         if (t.starving()) out.add(new Goal("Feed the Totem: hungry kin will leave", 0, 0));
         if (t.freeHatchesLeft()) out.add(new Goal("Your first kin are hatching", t.kin(), TribeRules.FREE_KIN));
-        int want = Math.max(1, t.upkeepPerDay() * FOOD_DAYS);
-        if (!t.starving() && t.food() < want) out.add(new Goal("Stock the Totem with food", t.food(), want));
-        // The first ten minutes (0.19.0 playtest: "unclear what to do"): plan a hut, then keep its builder supplied.
+        int today = Math.max(1, t.upkeepPerDay());
+        if (!t.starving() && t.food() < today) out.add(new Goal("Lead a hunt: the food runs out today", t.food(), today));
+        // The first ten minutes (0.19.0 playtest: "unclear what to do"): plan a hut, then supply its builder when stuck.
         if (t.site() != null) {
             Site s = t.site();
-            out.add(new Goal(s.waitingFor().isEmpty() ? "Your builder is raising the " + s.hut()
-                    : "Put " + itemWords(s.waitingFor()) + " in the Totem's stores for the " + s.hut(), s.placed(), s.total()));
+            if (!s.waitingFor().isEmpty())
+                out.add(new Goal("Put " + itemWords(s.waitingFor()) + " in the Totem's stores for the " + s.hut(), s.placed(), s.total()));
         } else if (t.hutsStarted() == 0) {
             out.add(new Goal("Plan your first hut: Totem, Huts tab", 0, 1));
         }
@@ -194,18 +192,13 @@ public final class FoundingGoals {
             out.add(new Goal("Ready to found a town", 0, 0));
             return cap(out);
         }
-        int target = t.population() < RIVALS_AT ? RIVALS_AT : TribeRules.TOWN_MEMBERS;
-        if (!sized && t.population() >= t.cap() && t.cap() < target && t.dens() < TribeRules.MAX_DENS)
+        if (!sized && t.population() >= t.cap() && t.cap() < TribeRules.TOWN_MEMBERS && t.dens() < TribeRules.MAX_DENS)
             out.add(new Goal("Build a Den: room for " + TribeRules.POPULATION_PER_DEN + " more", t.dens(), TribeRules.MAX_DENS));
-        // The scouts point at the next rival; with none left to win, more settle once the tribe reaches 8.
+        // The scouts point at the next rival: every rival settles at founding, so there is one from the first minute.
         if (!rivalsDone && t.rival() != null) out.addAll(rivalGoals(t.rival(), t.rivalsWon(), t.rivalsTotal()));
         else if (!rivalsDone && !t.nextRival().isEmpty())
             out.add(new Goal("Win " + t.nextRival(), t.rivalsWon(), t.rivalsTotal()));
-        if (t.population() < RIVALS_AT && !sized)
-            out.add(new Goal(t.nextRival().isEmpty() && t.rivalsWon() > 0
-                    ? "Grow the tribe to " + RIVALS_AT + ": more rival tribes will settle nearby"
-                    : "Grow the tribe to " + RIVALS_AT, t.population(), RIVALS_AT));
-        if (t.population() >= RIVALS_AT && !sized)
+        if (!sized)
             out.add(new Goal("Grow the tribe to " + TribeRules.TOWN_MEMBERS, t.population(), TribeRules.TOWN_MEMBERS));
         return cap(out);
     }

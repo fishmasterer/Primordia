@@ -432,9 +432,15 @@ public final class TribeGoals {
         }
     }
 
-    /** A tribe hunter's kill goes into its load, by skill and diet. */
+    /** A tribe hunter's kill goes into its load, by skill and diet; a led hunt's kill goes straight to the Totem. */
     static void died(LivingDeathEvent e) {
-        if (!(e.getSource().getEntity() instanceof CreatureEntity hunter) || e.getEntity().level().isClientSide) return;
+        if (e.getEntity().level().isClientSide) return;
+        if (e.getSource().getEntity() instanceof ServerPlayer chief) {
+            int meat = meatValue(e.getEntity());
+            if (meat > 0) Party.chiefKill(chief, meat); // a hunt the chief leads with kin
+            return;
+        }
+        if (!(e.getSource().getEntity() instanceof CreatureEntity hunter)) return;
         int meat = meatValue(e.getEntity());
         if (meat == 0) return;
         Optional<Tribe> t = TribeRoles.tribeOf(hunter);

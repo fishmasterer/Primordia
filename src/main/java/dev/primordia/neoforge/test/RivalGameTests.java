@@ -43,14 +43,12 @@ public final class RivalGameTests {
     }
 
     @GameTest(template = "floor", batch = "rivals")
-    public static void rivalsAppearAsTheTribeGrows(GameTestHelper helper) {
+    public static void rivalsAllSettleAtFounding(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        Tribe small = tribe(helper, 3);
-        List<RivalTribe> first = Rivals.appear(server, small);
-        helper.assertTrue(first.size() == 1 && first.get(0).members() == 6 && !first.get(0).placed(), "one rival of 6 at founding, camp not built yet");
-        Tribe big = tribe(helper, 8);
+        Tribe big = tribe(helper, 3);
         List<RivalTribe> all = Rivals.appear(server, big);
-        helper.assertTrue(all.size() == 5 && all.get(2).size() == 10 && all.get(4).size() == 12, "five rivals at 8 members, the last of 12");
+        helper.assertTrue(all.size() == 5 && all.get(0).members() == 6 && !all.get(0).placed(), "five rivals at founding, the first of 6, camps not built yet");
+        helper.assertTrue(all.get(2).size() == 10 && all.get(4).size() == 12, "the last of 12");
         helper.assertTrue(Rivals.appear(server, big).size() == 5, "no extra rivals on a second check");
         double d = Math.hypot(all.get(1).camp().x() - big.totem().x(), all.get(1).camp().z() - big.totem().z());
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
@@ -206,10 +204,9 @@ public final class RivalGameTests {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, 1);
         RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
-        long day = Rivals.trialPeriod(server);
-        // Find a seed whose trial this half day is the favourite food, so the test doesn't depend on the day.
+        // Find a seed whose first trial is the favourite food.
         long seed = 0;
-        while (dev.primordia.core.tribe.RivalRules.trialOn(r.diet(), seed, day) != dev.primordia.core.tribe.RivalRules.Trial.FAVOURITE_FOOD) seed++;
+        while (dev.primordia.core.tribe.RivalRules.trialOn(r.diet() == Diet.NONE ? Diet.OMNIVORE : r.diet(), seed, 0) != dev.primordia.core.tribe.RivalRules.Trial.FAVOURITE_FOOD) seed++;
         r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), seed, r.species(),
                 r.diet() == Diet.NONE ? Diet.OMNIVORE : r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(),
                 true, 0, 0, null, null, null, null);

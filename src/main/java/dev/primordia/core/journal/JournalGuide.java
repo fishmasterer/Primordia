@@ -97,7 +97,7 @@ public final class JournalGuide {
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.")),
             new Page("rivals", "Rival tribes", List.of(
-                    "Other tribes live nearby. When yours reaches 8 members, more rivals come out.",
+                    "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
                     "Win each rival your own way: raid it, trade with it, or beat its trials.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(

@@ -167,13 +167,29 @@ public final class Party {
         });
     }
 
-    /** A party member's kill: its meat goes straight to the Totem (the party shares the kill). */
+    /**
+     * A party member's kill on a hunt the chief leads: its meat goes straight to the Totem, doubled and past the daily
+     * intake cap ({@link PartyRules#ledHuntFood}).
+     */
     static boolean sharedKill(CreatureEntity hunter, Tribe t, int meat) {
         if (TribeGoals.leader(hunter, t).isEmpty() || hunter.getServer() == null) return false;
         double skill = Math.max(TribeRoles.skill(hunter, Roles.HUNTER), 1.0);
-        int food = TribeWorkRules.yield(meat, skill, t.copy().diet() == dev.primordia.core.progress.Diet.OMNIVORE);
+        int food = PartyRules.ledHuntFood(TribeWorkRules.yield(meat, skill, t.copy().diet() == dev.primordia.core.progress.Diet.OMNIVORE));
         int kept = Tribes.storeFood(hunter.getServer(), t.id(), food);
-        TribeGoals.leader(hunter, t).ifPresent(p -> Notify.bar(p, Notify.Tone.NEWS, "tribe.party.food_totem", kept));
+        TribeGoals.leader(hunter, t).ifPresent(p -> Notify.bar(p, Notify.Tone.NEWS, "tribe.party.hunt_food_totem", kept));
+        return true;
+    }
+
+    /**
+     * The chief's own kill while leading kin: the party shares it, so it goes to the Totem as a led hunt's food.
+     * Returns whether it counted (the chief leads a tribe and someone is following).
+     */
+    static boolean chiefKill(ServerPlayer p, int meat) {
+        Optional<Tribe> t = Tribes.ledBy(p);
+        if (t.isEmpty() || of(p).isEmpty()) return false;
+        int food = PartyRules.ledHuntFood(TribeWorkRules.yield(meat, 1.0, t.get().copy().diet() == dev.primordia.core.progress.Diet.OMNIVORE));
+        int kept = Tribes.storeFood(p.server, t.get().id(), food);
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.party.hunt_food_totem", kept);
         return true;
     }
 

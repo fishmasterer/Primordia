@@ -54,9 +54,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         }
     }
 
-    /** The chief's trials: passed so far and the last half day one was tried (one per {@link RivalRules#trialPeriod}). */
-    public record Trials(int passed, long lastDay) {
+    /**
+     * The chief's trials: passed so far, and the game tick before which no new one may start after a failure
+     * ({@link RivalRules#TRIAL_RETRY_TICKS}); -1 before any has been tried.
+     */
+    public record Trials(int passed, long retryAt) {
         public static final Trials NONE = new Trials(0, -1);
+
+        public boolean tried() { return passed > 0 || retryAt >= 0; }
     }
 
     /** The rival after a change, the ledger meter change it causes, and the DNA it pays (only on a win). */
@@ -119,7 +124,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     /** Whether the player has dealt with it enough to have learnt its hidden trait. */
     public boolean hiddenKnown() {
         return won() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0
-                || trials.lastDay() >= 0 || !totemStanding;
+                || trials.tried() || !totemStanding;
     }
 
     // ---- raid -------------------------------------------------------------------------------------------------
@@ -179,12 +184,20 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * A Trader (or the chief) brought what the rival asked for. At most one delivery counts every
+     * A Trader brought what the rival asked for. At most one Trader delivery counts every
      * {@link RivalRules#DELIVERY_GAP_TICKS}; extras are thanks, not progress. {@code day} is the world day, for the
      * missed-day check; {@code now} the game tick.
      */
     public Outcome deliver(long day, long now) {
-        if (won() || !trade.ready(now)) return new Outcome(this, 0, 0);
+        return deliver(day, now, false);
+    }
+
+    /**
+     * As {@link #deliver(long, long)}; {@code byHand} is the chief's own load ({@link RivalRules#HAND_LOAD} items),
+     * which counts at once with no gap, so playing the route is quicker than waiting on Traders.
+     */
+    public Outcome deliver(long day, long now, boolean byHand) {
+        if (won() || (!byHand && !trade.ready(now))) return new Outcome(this, 0, 0);
         Trade t = new Trade(trade.deliveries() + 1, day, 0, true, now);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy);
         if (t.deliveries() >= RivalRules.ALLY_DELIVERIES) return r.win(Route.TRADE, personality().deliveryMeter());
@@ -218,43 +231,47 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     // ---- the chief's trials -----------------------------------------------------------------------------------
 
-    public Trial trialToday(long day) {
-        return RivalRules.trialOn(diet, seed, day);
+    /** The trial the chief sets next: one of each kind in turn ({@link RivalRules#trialOn}). */
+    public Trial nextTrial() {
+        return RivalRules.trialOn(diet, seed, trials.passed());
     }
 
-    /**
-     * Whether the chief can try this period's trial: one per half day ({@code day} is {@link RivalRules#trialPeriod}),
-     * chief home, not yet won.
-     */
-    public boolean trialOpen(long day, long now) {
-        return !won() && trials.lastDay() != day && chiefHome(now);
+    /** Whether the chief can try a trial now: not yet won, chief home, and not catching breath after a failure. */
+    public boolean trialOpen(long now) {
+        return !won() && chiefHome(now) && now >= trials.retryAt();
     }
 
-    public Outcome trialPassed(long day, long now) {
-        if (!trialOpen(day, now)) return new Outcome(this, 0, 0);
-        Trials t = new Trials(trials.passed() + 1, day);
+    /** Game ticks until a trial can start again after a failure (0 when it can now). */
+    public long trialWaitTicks(long now) {
+        return Math.max(0, trials.retryAt() - now);
+    }
+
+    public Outcome trialPassed(long now) {
+        if (!trialOpen(now)) return new Outcome(this, 0, 0);
+        Trials t = new Trials(trials.passed() + 1, now);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, t, wonBy);
         if (t.passed() >= RivalRules.TRIALS_TO_WIN) return r.win(Route.TRIALS, personality().trialMeter());
         return new Outcome(r, personality().trialMeter(), 0);
     }
 
-    /** A failed trial uses up the half day, unless banked goodwill buys a retry. */
-    public Outcome trialFailed(long day, long now) {
-        return trialFailed(day, now, false);
+    /** A failed trial: a short wait before the next try, unless banked goodwill buys a retry at once. */
+    public Outcome trialFailed(long now) {
+        return trialFailed(now, false);
     }
 
     /**
-     * {@link #trialFailed(long, long)}; with {@code drums} (the player tribe has a Drum Circle) the half day isn't used
-     * up and no goodwill is spent, so the chief can try again at once.
+     * {@link #trialFailed(long)}; with {@code drums} (the player tribe has a Drum Circle) there is no wait and no
+     * goodwill is spent, so the chief can try again at once.
      */
-    public Outcome trialFailed(long day, long now, boolean drums) {
-        if (!trialOpen(day, now)) return new Outcome(this, 0, 0);
-        if (drums) return new Outcome(this, 0, 0);
+    public Outcome trialFailed(long now, boolean drums) {
+        if (!trialOpen(now)) return new Outcome(this, 0, 0);
+        Trials tried = new Trials(trials.passed(), now);
+        if (drums) return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, tried, wonBy), 0, 0);
         if (goodwill >= RivalRules.GOODWILL_HELP)
             return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill - RivalRules.GOODWILL_HELP,
-                    raid, trade, trials, wonBy), 0, 0);
+                    raid, trade, tried, wonBy), 0, 0);
         return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade,
-                new Trials(trials.passed(), day), wonBy), 0, 0);
+                new Trials(trials.passed(), now + RivalRules.TRIAL_RETRY_TICKS), wonBy), 0, 0);
     }
 
     // ---- gifts and the day ------------------------------------------------------------------------------------
