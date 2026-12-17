@@ -325,6 +325,10 @@ public class CreatureEntity extends TamableAnimal {
             return;
         }
         tame(player);
+        // Joining your pack, it gives you a piece of itself; then it moults one every few days while fed (loot, step 2).
+        dev.primordia.neoforge.remains.KeepsakeGrants.shed(player, this);
+        moultDay = dev.primordia.neoforge.clock.WorldClock.day(player.server);
+        fedSinceMoult = false;
         setOrder(Order.FOLLOW);
         setTarget(null);
         getNavigation().stop();
@@ -727,6 +731,8 @@ public class CreatureEntity extends TamableAnimal {
         super.addAdditionalSaveData(tag);
         if (!genomeTag.isEmpty()) tag.put("Genome", genomeTag.copy());
         tag.putString("Order", order.id());
+        tag.putLong("MoultDay", moultDay);
+        tag.putBoolean("FedSinceMoult", fedSinceMoult);
         if (keptAt != null) tag.putLong("KeptAt", keptAt.asLong());
         work.save(tag, registryAccess());
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
@@ -755,6 +761,8 @@ public class CreatureEntity extends TamableAnimal {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(RANK, tag.getInt("Rank"));
+        moultDay = tag.contains("MoultDay") ? tag.getLong("MoultDay") : -1;
+        fedSinceMoult = tag.getBoolean("FedSinceMoult");
         alphaPart = tag.getString("AlphaPart");
         heatproof = tag.getBoolean("Heatproof");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
@@ -856,6 +864,7 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
+            if (tickCount % 200 == 0) moultTick();
             if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
             if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
@@ -991,6 +1000,21 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.remains.RemainsEntity.leave(sl, this, r);
         }
         super.remove(reason);
+    }
+
+    /** The day this pack member last moulted a Keepsake, and whether it was fed since. Server only, saved. */
+    private long moultDay = -1;
+    private boolean fedSinceMoult;
+
+    /** A fed pack member moults a piece for its owner every few days (creature loot, step 2). */
+    private void moultTick() {
+        if (!isTame() || isDowned() || !(getOwner() instanceof ServerPlayer owner) || distanceToSqr(owner) > 48 * 48) return;
+        long today = dev.primordia.neoforge.clock.WorldClock.day(owner.server);
+        if (moultDay < 0) moultDay = today;
+        if (!dev.primordia.core.remains.Keepsakes.moults(today, moultDay, fedSinceMoult)) return;
+        moultDay = today;
+        fedSinceMoult = false;
+        dev.primordia.neoforge.remains.KeepsakeGrants.shed(owner, this);
     }
 
     /** How the last hit landed (null for none, or one with no side), for a clean kill. Server only. */
@@ -1923,6 +1947,7 @@ public class CreatureEntity extends TamableAnimal {
             if (isBaby()) setAge(dev.primordia.core.breeding.BreedingRules.fedAge(getAge())); // feeding speeds growing up
             heal(food.nutrition());
             Bonds.fed(this, sp, stack);
+            fedSinceMoult = true;
             Progression.giveDna(sp, DnaRewards.food(food.nutrition(), recentMeals), "fed " + getName().getString());
             recentMeals++;
             stack.consume(1, player);

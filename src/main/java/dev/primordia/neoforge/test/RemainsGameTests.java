@@ -52,4 +52,30 @@ public final class RemainsGameTests {
                     "The take gave vanilla items");
         });
     }
+
+    /** Step 2: a Keepsake of every part of a species fills its body outline and pays "Know its body". */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesFillTheBodyOutline(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        p.setGameMode(GameType.SURVIVAL);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
+        var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        String species = body.id().toString();
+        var outline = dev.primordia.core.remains.Keepsakes.outline(body);
+        helper.assertTrue(outline.size() >= 2, "The starter has a few parts");
+        for (int i = 0; i < outline.size(); i++) {
+            dev.primordia.neoforge.remains.KeepsakeGrants.give(p, body, outline.get(i), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN);
+            var rec = dev.primordia.neoforge.data.Journals.get(p).species().get(species);
+            helper.assertTrue(rec != null && rec.pieces().size() == i + 1, "Each piece lights a part of the outline");
+            boolean known = rec.studied(dev.primordia.core.progress.StudyLadder.Rung.KNOW_BODY);
+            helper.assertTrue(known == (i == outline.size() - 1), "Know its body only once every part has a piece");
+        }
+        int keepsakes = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++)
+            if (p.getInventory().getItem(i).getItem() instanceof dev.primordia.neoforge.remains.KeepsakeItem) keepsakes++;
+        helper.assertTrue(keepsakes == outline.size(), "Each Keepsake went into the inventory: " + keepsakes);
+        var stack = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data(outline.get(0), species, body.name(), 3, "taken"));
+        helper.assertTrue(stack.getHoverName().getString().contains(" of a "), "A Keepsake is named for its creature: " + stack.getHoverName().getString());
+        helper.succeed();
+    }
 }

@@ -129,6 +129,18 @@ public record Journal(Map<String, SpeciesRecord> species, Map<String, PartFind> 
         return new Journal(m, parts, dnaBySource, bookGiven, seen, learned);
     }
 
+    /** Records a Keepsake of a species' part (creature loot, step 2), meeting the species if needed. */
+    public Journal keepsake(String speciesId, String name, long day, String basePart, String stamp) {
+        Journal j = meet(speciesId, name, day);
+        SpeciesRecord r = j.species.get(speciesId);
+        if (r == null) return j;
+        SpeciesRecord n = r.withPiece(basePart, stamp);
+        if (n == r) return j;
+        Map<String, SpeciesRecord> m = new HashMap<>(j.species);
+        m.put(speciesId, n);
+        return new Journal(m, parts, dnaBySource, bookGiven, j.seen, learned);
+    }
+
     /** Records how a part was found. The first find is kept. */
     public Journal foundPart(String partId, PartFind how) {
         if (partId == null || partId.isEmpty() || parts.containsKey(partId) || how == PartFind.STARTER) return this;

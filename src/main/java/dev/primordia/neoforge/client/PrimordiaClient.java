@@ -18,6 +18,12 @@ public final class PrimordiaClient {
     /** The Migration Scent's trail turns toward the Nest site, like a compass needle (vanilla's compass angle). */
     @SubscribeEvent
     public static void itemProperties(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        // A Keepsake's icon is its part's family (creature loot, step 2).
+        event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(dev.primordia.neoforge.remains.Remains.KEEPSAKE.get(),
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "family"), (stack, level, entity, seed) -> {
+                    var d = dev.primordia.neoforge.remains.KeepsakeItem.data(stack);
+                    return d == null ? 0 : d.family().ordinal() / 8f;
+                }));
         event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Primordia.MIGRATION_SCENT.get(),
                 net.minecraft.resources.ResourceLocation.withDefaultNamespace("angle"),
                 new net.minecraft.client.renderer.item.CompassItemPropertyFunction((level, stack, entity) -> {
