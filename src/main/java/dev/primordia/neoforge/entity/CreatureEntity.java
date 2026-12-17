@@ -309,6 +309,10 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
+        if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) { // won with its tribe, never one by one
+            dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
+            return;
+        }
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it.
             setTarget(null);
@@ -1976,6 +1980,10 @@ public class CreatureEntity extends TamableAnimal {
         }
 
         if (!isTame()) {
+            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) {
+                dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(sp, this);
+                return InteractionResult.SUCCESS;
+            }
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
             return InteractionResult.sidedSuccess(client);
