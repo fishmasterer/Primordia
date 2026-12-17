@@ -205,7 +205,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -282,7 +282,7 @@ public final class RivalActs {
     /** A Devout city's festival: held cities nearby lose loyalty, unless their holder's landmarks reach them. */
     static boolean festival(MinecraftServer server, RivalCity c) {
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.dim().equals(c.dim())) continue;
+            if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());
             if (h.isEmpty()) continue;
             boolean covered = !Influence.landmarks(server, h.get()).isEmpty() && InfluenceRules.falloff(distance(o, h.get())) > 0;

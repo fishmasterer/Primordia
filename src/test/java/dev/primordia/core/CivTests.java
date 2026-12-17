@@ -40,6 +40,7 @@ public final class CivTests {
         rivalActRules();
         governorRules();
         signalRules();
+        charterRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -718,5 +719,16 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void charterRules() {
+        check("a Charter at level 3, another at 5", dev.primordia.core.civ.CharterRules.earned(2) == 0 && dev.primordia.core.civ.CharterRules.earned(3) == 1
+                && dev.primordia.core.civ.CharterRules.earned(5) == 2 && dev.primordia.core.civ.CharterRules.owed(5, 1) == 1 && dev.primordia.core.civ.CharterRules.owed(3, 1) == 0);
+        check("a Charter founds only on your own post, far enough out, up to two",
+                dev.primordia.core.civ.CharterRules.refusal(true, 300, 300, 0) == null
+                        && dev.primordia.core.civ.CharterRules.refusal(false, 300, 300, 0) != null
+                        && dev.primordia.core.civ.CharterRules.refusal(true, 100, 300, 0) != null
+                        && dev.primordia.core.civ.CharterRules.refusal(true, 300, 100, 0) != null
+                        && dev.primordia.core.civ.CharterRules.refusal(true, 300, 300, 2) != null);
     }
 }

@@ -108,7 +108,7 @@ public final class RivalCities {
             // Reuse cities already in this band, nearest first.
             List<RivalCity> near = new ArrayList<>();
             for (RivalCity c : data.all())
-                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id())
+                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id())
                         && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
             near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
@@ -259,7 +259,7 @@ public final class RivalCities {
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);
             long online = towns.onlineDays(t.id());
-            for (UUID id : data.atlas(t.id())) {
+            for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);
                 Optional<CityStanding> s0 = data.existing(id, t.id());
                 if (c.isEmpty() || s0.isEmpty()) continue;
@@ -295,7 +295,8 @@ public final class RivalCities {
         int held = 0;
         for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
         int over = Math.max(0, held - RivalCityRules.wonCap(TownChests.players(server, t.id())));
-        Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), over);
+        // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
+        Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
         CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);

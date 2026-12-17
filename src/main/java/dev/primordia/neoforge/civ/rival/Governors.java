@@ -76,7 +76,7 @@ public final class Governors {
         long online = TownSavedData.get(server).onlineDays(t.id());
         RivalCityData data = RivalCityData.get(server);
         var out = new java.util.ArrayList<dev.primordia.neoforge.network.OpenTownHallPayload.Held>();
-        for (UUID id : data.atlas(t.id())) {
+        for (UUID id : data.citiesOf(t.id())) {
             var s = data.existing(id, t.id());
             var c = data.get(id);
             if (s.isEmpty() || c.isEmpty() || !s.get().holds()) continue;

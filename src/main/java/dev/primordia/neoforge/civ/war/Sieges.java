@@ -318,7 +318,7 @@ public final class Sieges {
         RivalCity best = null;
         double bestD = Double.MAX_VALUE;
         for (RivalCity c : RivalCityData.get(server).all()) {
-            if (!c.placed() || !c.dim().equals(dim)) continue;
+            if (!c.placed() || !c.dim().equals(dim) || RivalCityData.get(server).isCharter(c.id())) continue; // a town's own Charter city is never besieged
             double d = gateDistance(server, c, pos);
             if (d < bestD) { bestD = d; best = c; }
         }

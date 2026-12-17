@@ -207,6 +207,7 @@ public final class Towns {
                     c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
+            if (town.leader().equals(p.getUUID())) Charters.giveOwed(p, town); // towns already past level 3
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
             List<OpenTownHallPayload.Check> bell = new ArrayList<>();
             for (var n : dev.primordia.core.civ.TownLevel.needs(town.level(), have(p, town))) bell.add(new OpenTownHallPayload.Check(n.label(), n.met()));
@@ -456,7 +457,7 @@ public final class Towns {
         parts.add(postLine);
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = 0;
-        for (UUID id : rivals.atlas(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
         if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
@@ -509,6 +510,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(town.name() + " reached level " + c.level()).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
+        Charters.giveOwed(p, raised);
         openScreen(p, hall);
         return true;
     }
