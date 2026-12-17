@@ -138,6 +138,16 @@ public final class Primordia {
     public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_PLANT = ITEMS.registerSimpleItem("drift_plant");
     public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_MEAT = ITEMS.registerSimpleItem("drift_meat");
 
+    /** What the Impress wish bubble shows for a wished display (Call, Dance, Flare, Glow). Not obtainable as items. */
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_CALL = ITEMS.registerSimpleItem("wish_call");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_DANCE = ITEMS.registerSimpleItem("wish_dance");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_FLARE = ITEMS.registerSimpleItem("wish_flare");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_GLOW = ITEMS.registerSimpleItem("wish_glow");
+
+    /** The Migration Scent pouch: it leads to a site for a new Nest, like a compass (see {@code Migrations}). */
+    public static final DeferredItem<net.minecraft.world.item.Item> MIGRATION_SCENT = ITEMS.registerSimpleItem("migration_scent",
+            new net.minecraft.world.item.Item.Properties().stacksTo(1));
+
     /** Forms Primordia teams: use it on another player to invite them, they use theirs on you to accept. */
     public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
             dev.primordia.neoforge.team.KinshipCharmItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));

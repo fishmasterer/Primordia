@@ -1,0 +1,214 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.wing_membrane",
+    "texture_width": 128,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "name": "wing_arm",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        0.0,
+        -1.0,
+        -1.0
+       ],
+       "size": [
+        12,
+        2,
+        2
+       ],
+       "uv": [
+        10,
+        18
+       ]
+      },
+      {
+       "origin": [
+        0.0,
+        0.0,
+        1.0
+       ],
+       "size": [
+        12,
+        0,
+        16
+       ],
+       "uv": [
+        72,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.0,
+        -1.5,
+        -1.5
+       ],
+       "size": [
+        2,
+        3,
+        3
+       ],
+       "uv": [
+        0,
+        18
+       ]
+      },
+      {
+       "origin": [
+        11.0,
+        0.0,
+        -3.0
+       ],
+       "size": [
+        1,
+        1,
+        2
+       ],
+       "uv": [
+        38,
+        18
+       ],
+       "pivot": [
+        12.0,
+        0.0,
+        -1.0
+       ],
+       "rotation": [
+        0,
+        -25,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "wing_hand",
+     "parent": "wing_arm",
+     "pivot": [
+      12,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      -10,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        12.0,
+        -0.5,
+        -1.0
+       ],
+       "size": [
+        16,
+        1,
+        2
+       ],
+       "uv": [
+        44,
+        18
+       ]
+      },
+      {
+       "origin": [
+        12.0,
+        0.0,
+        0.0
+       ],
+       "size": [
+        18,
+        0,
+        18
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      },
+      {
+       "origin": [
+        12.0,
+        -0.5,
+        -0.5
+       ],
+       "size": [
+        17,
+        1,
+        1
+       ],
+       "uv": [
+        80,
+        18
+       ],
+       "pivot": [
+        12.0,
+        0.0,
+        0.0
+       ],
+       "rotation": [
+        0,
+        -40,
+        0
+       ]
+      },
+      {
+       "origin": [
+        12.0,
+        -0.5,
+        -0.5
+       ],
+       "size": [
+        15,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        24
+       ],
+       "pivot": [
+        12.0,
+        0.0,
+        0.0
+       ],
+       "rotation": [
+        0,
+        -80,
+        0
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -15,6 +15,7 @@ public enum LoyaltySource {
     VISITOR("an impressed visitor", true),
     SIEGE("the siege", true),
     UPKEEP("your care for the city", true),
+    REQUEST("a citizen's request filled", true),
     BANNER_MAST("your banner mast", true),
     PUSHBACK("a rival's pull", false),
     DECAY("no route for days", false),

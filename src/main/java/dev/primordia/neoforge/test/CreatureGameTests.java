@@ -860,7 +860,7 @@ public final class CreatureGameTests {
         var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
         for (var def : all.values()) {
             var r = def.unlock();
-            helper.assertTrue(r.type() != UnlockRule.Type.NONE, def.id() + " can't be found anywhere");
+            helper.assertTrue(r.type() != UnlockRule.Type.NONE || !r.where().isEmpty(), def.id() + " can't be found anywhere"); // an apex part names its apex's biome
             if (r.type() == UnlockRule.Type.FOSSIL) {
                 var tag = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BIOME,
                         net.minecraft.resources.ResourceLocation.parse(r.where()));

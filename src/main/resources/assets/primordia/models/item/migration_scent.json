@@ -1,0 +1,56 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "primordia:item/migration_scent_0"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "angle": 0.0625
+      },
+      "model": "primordia:item/migration_scent_1"
+    },
+    {
+      "predicate": {
+        "angle": 0.1875
+      },
+      "model": "primordia:item/migration_scent_2"
+    },
+    {
+      "predicate": {
+        "angle": 0.3125
+      },
+      "model": "primordia:item/migration_scent_3"
+    },
+    {
+      "predicate": {
+        "angle": 0.4375
+      },
+      "model": "primordia:item/migration_scent_4"
+    },
+    {
+      "predicate": {
+        "angle": 0.5625
+      },
+      "model": "primordia:item/migration_scent_5"
+    },
+    {
+      "predicate": {
+        "angle": 0.6875
+      },
+      "model": "primordia:item/migration_scent_6"
+    },
+    {
+      "predicate": {
+        "angle": 0.8125
+      },
+      "model": "primordia:item/migration_scent_7"
+    },
+    {
+      "predicate": {
+        "angle": 0.9375
+      },
+      "model": "primordia:item/migration_scent"
+    }
+  ]
+}

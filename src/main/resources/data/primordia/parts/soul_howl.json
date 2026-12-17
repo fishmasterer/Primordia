@@ -1,0 +1,25 @@
+{
+ "model": "primordia:parts/soul_howl",
+ "slot": "detail",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 70,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "perception": 1,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:intimidate",
+  "primordia:soul_howl"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_soul_sand_valley"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 3
+ }
+}

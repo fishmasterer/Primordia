@@ -1758,9 +1758,9 @@ public class CreatureEntity extends TamableAnimal {
         Herd herd = data instanceof Herd h ? h : new Herd(getRandom().nextLong());
         herd.members++;
         super.finalizeSpawn(level, difficulty, reason, herd);
+        // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
+        if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
-            // Nether natives are born heat-proof: fire and lava never hurt them (Nether integration).
-            if (level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
             setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
