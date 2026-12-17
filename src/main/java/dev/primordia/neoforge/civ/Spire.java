@@ -1,0 +1,422 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.api.event.CityEvent;
+import dev.primordia.core.civ.SpireRules;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.faction.Side;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.rival.RivalActs;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.progress.Progression;
+import dev.primordia.neoforge.stage.Transitions;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.WallBannerBlock;
+import net.minecraft.world.level.block.entity.BannerBlockEntity;
+import net.minecraft.world.level.block.entity.BannerPattern;
+import net.minecraft.world.level.block.entity.BannerPatternLayers;
+import net.minecraft.world.level.block.entity.BannerPatterns;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The Unity Spire (unity-spire-design.md). A town building with a Spire Stone at its foot and a banner hook for each
+ * city on the town's Atlas. Banners hang themselves as cities join and come down as they leave; the leader raises the
+ * last one at the Stone once the count is full, which ends the Civilization stage for good.
+ */
+public final class Spire {
+    private Spire() {}
+
+    static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(Primordia.MODID);
+    static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Primordia.MODID);
+
+    public static final DeferredBlock<SpireStoneBlock> SPIRE_STONE = BLOCKS.register("spire_stone",
+            () -> new SpireStoneBlock(BlockBehaviour.Properties.of().mapColor(MapColor.GOLD).strength(-1f, 3600000f).sound(SoundType.STONE)
+                    .lightLevel(s -> 7).noLootTable()));
+    public static final DeferredItem<BlockItem> SPIRE_STONE_ITEM = ITEMS.register("spire_stone",
+            () -> new BlockItem(SPIRE_STONE.get(), new Item.Properties()));
+
+    /** The advancement for raising the last banner. */
+    public static final String RAISED = "stages/spire";
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        WorldClock.every(200, Spire::tick);
+    }
+
+    // ---- saved state --------------------------------------------------------------------------------------------
+
+    /** Where a town's Spire Stone stands. */
+    public record Stone(String dim, BlockPos pos) {}
+
+    public static final class Data extends SavedData {
+        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        final Map<UUID, Stone> stones = new HashMap<>();
+        /** The world day each town raised its last banner. Never cleared: the ending latches. */
+        final Map<UUID, Long> raised = new HashMap<>();
+
+        public static Data get(MinecraftServer server) {
+            return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_spire");
+        }
+
+        public Optional<Stone> stone(UUID town) {
+            return Optional.ofNullable(stones.get(town));
+        }
+
+        public boolean raised(UUID town) {
+            return raised.containsKey(town);
+        }
+
+        /** Forgets a town (tests, a disbanded town). */
+        public void forget(UUID town) {
+            if (stones.remove(town) != null | raised.remove(town) != null) setDirty();
+        }
+
+        @Override
+        public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
+            ListTag list = new ListTag();
+            stones.forEach((town, s) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Town", town);
+                e.putString("Dim", s.dim());
+                e.putLong("Pos", s.pos().asLong());
+                list.add(e);
+            });
+            tag.put("Stones", list);
+            CompoundTag r = new CompoundTag();
+            raised.forEach((town, day) -> r.putLong(town.toString(), day));
+            tag.put("Raised", r);
+            return tag;
+        }
+
+        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+            Data d = new Data();
+            for (Tag t : tag.getList("Stones", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.stones.put(e.getUUID("Town"), new Stone(e.getString("Dim"), BlockPos.of(e.getLong("Pos"))));
+            }
+            CompoundTag r = tag.getCompound("Raised");
+            for (String k : r.getAllKeys()) d.raised.put(UUID.fromString(k), r.getLong(k));
+            return d;
+        }
+    }
+
+    // ---- the stone ----------------------------------------------------------------------------------------------
+
+    /** The town whose land a block stands on. */
+    static Optional<Town> townAt(ServerLevel level, BlockPos pos) {
+        return Claims.ownerAt(level.getServer(), level.dimension(), pos)
+                .filter(c -> c.kind().equals(Claimant.SETTLEMENT))
+                .flatMap(c -> TownSavedData.get(level.getServer()).get(c.id()));
+    }
+
+    static void placed(ServerLevel level, BlockPos pos) {
+        townAt(level, pos).ifPresent(t -> {
+            Data d = Data.get(level.getServer());
+            d.stones.put(t.id(), new Stone(level.dimension().location().toString(), pos.immutable()));
+            d.setDirty();
+        });
+    }
+
+    static void removed(ServerLevel level, BlockPos pos) {
+        Data d = Data.get(level.getServer());
+        String dim = level.dimension().location().toString();
+        if (d.stones.values().removeIf(s -> s.dim().equals(dim) && s.pos().equals(pos))) d.setDirty();
+    }
+
+    // ---- the count ----------------------------------------------------------------------------------------------
+
+    /** One hook's banner: whose it is, the city's colour, and the mark of how it joined. */
+    public record Banner(UUID city, SpireRules.Hook hook, int colour, SpireRules.Mark mark) {}
+
+    /** A banner for each city on the town's Atlas, in Atlas order. */
+    public static List<Banner> banners(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        List<Banner> out = new ArrayList<>();
+        for (UUID id : data.atlas(t.id())) {
+            Optional<RivalCity> c = data.get(id);
+            int colour = c.map(RivalCity::colour).orElse(0xFFFFFF);
+            // An absorbed city's banner goes with the city that absorbed it.
+            UUID flies = RivalActs.Data.get(server).absorbedBy(id).orElse(id);
+            Optional<CityStanding.Held> mine = data.existing(flies, t.id()).flatMap(CityStanding::held);
+            if (mine.isPresent()) {
+                out.add(new Banner(id, SpireRules.Hook.OWN, colour, SpireRules.mark(mine.get().kind())));
+                continue;
+            }
+            Optional<CityStanding.Held> ally = Optional.empty();
+            for (CityStanding s : data.standingsOf(flies))
+                if (s.holds() && !s.town().equals(t.id()) && Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = s.held();
+            out.add(ally.map(h -> new Banner(id, SpireRules.Hook.ALLIED, colour, SpireRules.mark(h.kind())))
+                    .orElse(new Banner(id, SpireRules.Hook.OUT, colour, SpireRules.Mark.PLAIN)));
+        }
+        return out;
+    }
+
+    public static SpireRules.Count count(MinecraftServer server, Town t) {
+        return SpireRules.count(banners(server, t).stream().map(Banner::hook).toList());
+    }
+
+    /** Whether the town's Spire is finished. */
+    public static boolean built(MinecraftServer server, Town t) {
+        for (TownBuilding.Placed b : TownSavedData.get(server).buildings(t.id())) if (b.kind() == TownBuilding.SPIRE && b.done()) return true;
+        return false;
+    }
+
+    public static boolean raised(MinecraftServer server, UUID town) {
+        return Data.get(server).raised(town);
+    }
+
+    /** The Spire's line for the Town Hall: the count, and what's next. */
+    public static String line(MinecraftServer server, Town t) {
+        String count = count(server, t).line();
+        if (raised(server, t.id())) return count + ", last banner raised";
+        if (!built(server, t)) return count + ". Build the Unity Spire to hang them";
+        return count;
+    }
+
+    /** The Civilization goal line once the town's first steps are done. */
+    public static dev.primordia.core.progress.CreatureGoals.Goal goal(MinecraftServer server, Town t) {
+        SpireRules.Count c = count(server, t);
+        if (c.full() && built(server, t)) return new dev.primordia.core.progress.CreatureGoals.Goal("Raise the last banner at the Unity Spire", 0, 0);
+        return new dev.primordia.core.progress.CreatureGoals.Goal("Unite your Atlas: banners for the Unity Spire", c.banners(), Math.max(1, c.atlas()));
+    }
+
+    // ---- using the stone ----------------------------------------------------------------------------------------
+
+    static void used(ServerPlayer p, BlockPos pos) {
+        MinecraftServer server = p.server;
+        Optional<Town> at = townAt(p.serverLevel(), pos);
+        if (at.isEmpty()) {
+            p.displayClientMessage(Component.literal("This Spire stands on no town's land.").withStyle(ChatFormatting.GRAY), true);
+            return;
+        }
+        Town t = at.get();
+        SpireRules.Count c = count(server, t);
+        if (!RivalCities.members(server, t).contains(p.getUUID())) {
+            p.sendSystemMessage(Component.literal(t.name() + "'s " + c.line()).withStyle(ChatFormatting.GRAY));
+            return;
+        }
+        boolean leader = t.leader().equals(p.getUUID());
+        Optional<SpireRules.Refusal> no = SpireRules.raise(leader, built(server, t), raised(server, t.id()), c);
+        if (no.isEmpty()) {
+            raise(p, t, pos);
+            return;
+        }
+        p.sendSystemMessage(Component.literal(c.line()).withStyle(ChatFormatting.GOLD));
+        String next = switch (no.get()) {
+            case NOT_LEADER -> raised(server, t.id()) ? t.name() + " is one. The last banner is raised."
+                    : c.full() ? "Every banner is in. Your leader can raise the last one here." : missing(server, t, pos);
+            case NOT_BUILT -> "Your builders haven't finished the Spire yet.";
+            case RAISED -> t.name() + " is one. The last banner is raised.";
+            case NOT_FULL -> missing(server, t, pos);
+        };
+        p.sendSystemMessage(Component.literal(next).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** The nearest city still out, and which way it lies. */
+    static String missing(MinecraftServer server, Town t, BlockPos from) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalCity best = null;
+        double bestD = Double.MAX_VALUE;
+        int out = 0;
+        for (Banner b : banners(server, t)) {
+            if (b.hook() != SpireRules.Hook.OUT) continue;
+            out++;
+            Optional<RivalCity> c = data.get(b.city());
+            if (c.isEmpty()) continue;
+            double d = Math.hypot(c.get().x() - from.getX(), c.get().z() - from.getZ());
+            if (d < bestD) { bestD = d; best = c.get(); }
+        }
+        SpireRules.Count c = count(server, t);
+        if (best == null) return c.allied() > c.alliedCounted()
+                ? "Allies hold too many of your cities: win more yourself, so at least half the banners are yours."
+                : "No city is left out.";
+        return out + " still out. Nearest: " + best.name() + ", " + (int) bestD + " blocks " + compass(best.x() - from.getX(), best.z() - from.getZ()) + ".";
+    }
+
+    static String compass(double dx, double dz) {
+        String[] names = {"south", "south-west", "west", "north-west", "north", "north-east", "east", "south-east"};
+        double a = Math.toDegrees(Math.atan2(-dx, dz));
+        return names[Math.floorMod((int) Math.round(a / 45), 8)];
+    }
+
+    /** The stage moment: the last banner goes up. */
+    static void raise(ServerPlayer leader, Town t, BlockPos stone) {
+        MinecraftServer server = leader.server;
+        Data d = Data.get(server);
+        d.raised.put(t.id(), WorldClock.day(server));
+        d.setDirty();
+        ServerLevel level = leader.serverLevel();
+        sync(level, t, stone);
+        BlockPos top = stone.above(SpireRules.TIERS[SpireRules.TIERS.length - 1] + 5);
+        level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 80, 1.5, 2, 1.5, 0.4);
+        level.sendParticles(ParticleTypes.END_ROD, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 40, 0.3, 4, 0.3, 0.05);
+        level.playSound(null, stone, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 0.7f);
+        level.playSound(null, stone, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+        for (UUID id : RivalCities.members(server, t)) {
+            ServerPlayer m = server.getPlayerList().getPlayer(id);
+            if (m == null) continue;
+            m.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
+            m.connection.send(new ClientboundSetTitleTextPacket(Component.literal("The Last Banner").withStyle(ChatFormatting.GOLD)));
+            m.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(t.name() + " is one")));
+            Transitions.award(m, RAISED);
+        }
+        Progression.giveDna(leader, SpireRules.RAISED_DNA, "raised the last banner");
+        server.getPlayerList().broadcastSystemMessage(Component.literal(leader.getName().getString()
+                + " raised the last banner on the Unity Spire. " + t.name() + " is one.").withStyle(ChatFormatting.GOLD), false);
+        NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));
+    }
+
+    // ---- the banners --------------------------------------------------------------------------------------------
+
+    static void tick(MinecraftServer server) {
+        Data d = Data.get(server);
+        for (Map.Entry<UUID, Stone> e : new ArrayList<>(d.stones.entrySet())) {
+            Optional<Town> t = TownSavedData.get(server).get(e.getKey());
+            ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(e.getValue().dim())));
+            if (t.isEmpty() || level == null) continue;
+            BlockPos pos = e.getValue().pos();
+            if (!level.isLoaded(pos) || !level.isLoaded(pos.above(SpireRules.TIERS[SpireRules.TIERS.length - 1]))) continue;
+            if (!level.getBlockState(pos).is(SPIRE_STONE.get())) continue;
+            sync(level, t.get(), pos);
+        }
+    }
+
+    /** Hangs each hook's banner, or takes it down. Only a wall banner or air is ever replaced. */
+    public static void sync(ServerLevel level, Town t, BlockPos stone) {
+        if (!built(level.getServer(), t)) return;
+        List<Banner> banners = banners(level.getServer(), t);
+        List<SpireRules.HookPos> hooks = SpireRules.hooks();
+        for (int i = 0; i < hooks.size(); i++) {
+            SpireRules.HookPos h = hooks.get(i);
+            BlockPos at = stone.offset(h.dx(), h.dy(), h.dz());
+            if (!level.isLoaded(at)) continue;
+            BlockState now = level.getBlockState(at);
+            boolean ours = now.getBlock() instanceof WallBannerBlock;
+            if (!ours && !now.isAir()) continue;
+            Banner b = i < banners.size() ? banners.get(i) : null;
+            if (b == null || b.hook() == SpireRules.Hook.OUT) {
+                if (ours) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                continue;
+            }
+            DyeColor base = nearest(b.colour());
+            BannerPatternLayers layers = layers(level, b, base);
+            Direction facing = switch (h.facing()) {
+                case 'n' -> Direction.NORTH;
+                case 'e' -> Direction.EAST;
+                case 's' -> Direction.SOUTH;
+                default -> Direction.WEST;
+            };
+            Block want = BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(base.getName() + "_wall_banner"));
+            if (now.is(want) && now.getValue(WallBannerBlock.FACING) == facing
+                    && level.getBlockEntity(at) instanceof BannerBlockEntity be && be.getPatterns().equals(layers)) continue;
+            level.setBlock(at, want.defaultBlockState().setValue(WallBannerBlock.FACING, facing), Block.UPDATE_ALL);
+            if (level.getBlockEntity(at) instanceof BannerBlockEntity be) {
+                ItemStack item = new ItemStack(Items.banner(base));
+                item.set(DataComponents.BANNER_PATTERNS, layers);
+                be.fromItem(item, base);
+                be.setChanged();
+                level.sendBlockUpdated(at, level.getBlockState(at), level.getBlockState(at), Block.UPDATE_ALL);
+            }
+        }
+    }
+
+    static BannerPatternLayers layers(Level level, Banner b, DyeColor base) {
+        var patterns = level.registryAccess().lookupOrThrow(Registries.BANNER_PATTERN);
+        DyeColor ink = dark(base) ? DyeColor.WHITE : DyeColor.BLACK;
+        BannerPatternLayers.Builder out = new BannerPatternLayers.Builder();
+        ResourceKey<BannerPattern> mark = switch (b.mark()) {
+            case COIN -> BannerPatterns.CIRCLE_MIDDLE;
+            case LANTERN -> BannerPatterns.RHOMBUS_MIDDLE;
+            case BLADE -> BannerPatterns.CROSS;
+            case PLAIN -> null;
+        };
+        if (mark != null) out.addIfRegistered(patterns, mark, ink);
+        if (b.hook() == SpireRules.Hook.ALLIED) out.addIfRegistered(patterns, BannerPatterns.CURLY_BORDER, ink);
+        return out.build();
+    }
+
+    static boolean dark(DyeColor c) {
+        return switch (c) {
+            case BLACK, GRAY, BROWN, BLUE, PURPLE, GREEN, RED, CYAN, MAGENTA -> true;
+            default -> false;
+        };
+    }
+
+    /** The dye nearest a city's colour. */
+    static DyeColor nearest(int rgb) {
+        DyeColor best = DyeColor.WHITE;
+        long bestD = Long.MAX_VALUE;
+        for (DyeColor c : DyeColor.values()) {
+            int d = c.getTextureDiffuseColor();
+            long dr = ((d >> 16) & 0xFF) - ((rgb >> 16) & 0xFF), dg = ((d >> 8) & 0xFF) - ((rgb >> 8) & 0xFF), db = (d & 0xFF) - (rgb & 0xFF);
+            long dist = dr * dr + dg * dg + db * db;
+            if (dist < bestD) { bestD = dist; best = c; }
+        }
+        return best;
+    }
+
+    /** The banner item of a dye colour. */
+    static final class Items {
+        static Item banner(DyeColor c) {
+            return BuiltInRegistries.ITEM.get(ResourceLocation.withDefaultNamespace(c.getName() + "_banner"));
+        }
+    }
+
+    // ---- tests --------------------------------------------------------------------------------------------------
+
+    /** Uses the stone as a player would. */
+    public static void forTestsUse(ServerPlayer p, BlockPos pos) {
+        used(p, pos);
+    }
+}

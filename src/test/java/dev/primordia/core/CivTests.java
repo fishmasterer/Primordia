@@ -41,6 +41,7 @@ public final class CivTests {
         governorRules();
         signalRules();
         charterRules();
+        spireRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -174,7 +175,7 @@ public final class CivTests {
                 && house.materials <= TownGoods.MIN_MATERIALS);
         check("blueprint ids are primordia:town_<id>", house.blueprint().equals("primordia:town_house")
                 && dev.primordia.core.civ.TownBuilding.byId("temple").orElseThrow() == dev.primordia.core.civ.TownBuilding.TEMPLE);
-        check("cycling wraps both ways", dev.primordia.core.civ.TownBuilding.TEMPLE.next(1) == house && house.next(-1) == dev.primordia.core.civ.TownBuilding.TEMPLE);
+        check("cycling wraps both ways", dev.primordia.core.civ.TownBuilding.SPIRE.next(1) == house && house.next(-1) == dev.primordia.core.civ.TownBuilding.SPIRE);
         check("a paid house on a free plot is allowed", dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 30, 0).isEmpty());
         check("no plot (a street or the plaza) is refused",
                 dev.primordia.core.civ.TownBuilding.refusal(house, java.util.Optional.empty(), 2, none, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.NO_PLOT);
@@ -719,6 +720,40 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void spireRules() {
+        var OWN = dev.primordia.core.civ.SpireRules.Hook.OWN;
+        var ALLY = dev.primordia.core.civ.SpireRules.Hook.ALLIED;
+        var OUT = dev.primordia.core.civ.SpireRules.Hook.OUT;
+        var c = dev.primordia.core.civ.SpireRules.count(java.util.List.of(OWN, OWN, ALLY, OUT));
+        check("a Spire counts its own and allied banners", c.atlas() == 4 && c.own() == 2 && c.allied() == 1 && c.banners() == 3 && !c.full()
+                && c.line().equals("Spire: 3 of 4 banners (2 yours, 1 allied)"));
+        var full = dev.primordia.core.civ.SpireRules.count(java.util.List.of(OWN, OWN, ALLY, ALLY));
+        check("half your own and half allied fills it", full.full() && full.banners() == 4);
+        var over = dev.primordia.core.civ.SpireRules.count(java.util.List.of(OWN, ALLY, ALLY, ALLY));
+        check("allied banners count only up to your own", !over.full() && over.alliedCounted() == 1 && over.banners() == 2
+                && over.line().contains("2 more allied wait on your own"));
+        check("all yours fills it", dev.primordia.core.civ.SpireRules.count(java.util.List.of(OWN, OWN)).full()
+                && dev.primordia.core.civ.SpireRules.count(java.util.List.of(OWN, OWN)).line().endsWith("(all yours)"));
+        check("an empty Atlas never fills a Spire", !dev.primordia.core.civ.SpireRules.count(java.util.List.of()).full());
+        check("only the leader raises the last banner, on a built Spire, once, when full",
+                dev.primordia.core.civ.SpireRules.raise(false, true, false, full).orElseThrow() == dev.primordia.core.civ.SpireRules.Refusal.NOT_LEADER
+                        && dev.primordia.core.civ.SpireRules.raise(true, false, false, full).orElseThrow() == dev.primordia.core.civ.SpireRules.Refusal.NOT_BUILT
+                        && dev.primordia.core.civ.SpireRules.raise(true, true, true, full).orElseThrow() == dev.primordia.core.civ.SpireRules.Refusal.RAISED
+                        && dev.primordia.core.civ.SpireRules.raise(true, true, false, c).orElseThrow() == dev.primordia.core.civ.SpireRules.Refusal.NOT_FULL
+                        && dev.primordia.core.civ.SpireRules.raise(true, true, false, full).isEmpty());
+        var hooks = dev.primordia.core.civ.SpireRules.hooks();
+        check("24 hooks, all different, around the 3-wide shaft", hooks.size() == 24 && new java.util.HashSet<>(hooks).size() == 24
+                && hooks.stream().allMatch(h -> Math.max(Math.abs(h.dx()), Math.abs(h.dz())) == 2 && Math.min(Math.abs(h.dx()), Math.abs(h.dz())) == 1));
+        check("a banner's mark is how its city joined", dev.primordia.core.civ.SpireRules.mark(HeldKind.PARTNER) == dev.primordia.core.civ.SpireRules.Mark.COIN
+                && dev.primordia.core.civ.SpireRules.mark(HeldKind.KINDRED) == dev.primordia.core.civ.SpireRules.Mark.LANTERN
+                && dev.primordia.core.civ.SpireRules.mark(HeldKind.OCCUPIED) == dev.primordia.core.civ.SpireRules.Mark.BLADE);
+        var spire = new TownBuilding.Placed(TownBuilding.SPIRE, new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0), java.util.UUID.randomUUID(), false);
+        check("one Unity Spire per town", TownBuilding.refusal(TownBuilding.SPIRE, java.util.Optional.of(new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 1)), 3,
+                java.util.List.of(spire), 1000, 1000).orElseThrow() == TownBuilding.Refusal.ONE_ONLY
+                && TownBuilding.refusal(TownBuilding.HOUSE, java.util.Optional.of(new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 1)), 3,
+                java.util.List.of(spire), 1000, 1000).isEmpty());
     }
 
     static void charterRules() {

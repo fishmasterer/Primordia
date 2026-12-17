@@ -152,6 +152,7 @@ public final class TownBuildings {
             case NO_PLOT -> "Aim at a plot: a 5x5 square between the streets.";
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
+            case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
                     + " in the stockpile.";
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
