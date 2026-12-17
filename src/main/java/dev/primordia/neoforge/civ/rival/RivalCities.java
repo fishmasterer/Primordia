@@ -108,7 +108,7 @@ public final class RivalCities {
             // Reuse cities already in this band, nearest first.
             List<RivalCity> near = new ArrayList<>();
             for (RivalCity c : data.all())
-                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id())
+                if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id())
                         && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
             near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
@@ -259,7 +259,7 @@ public final class RivalCities {
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);
             long online = towns.onlineDays(t.id());
-            for (UUID id : data.atlas(t.id())) {
+            for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);
                 Optional<CityStanding> s0 = data.existing(id, t.id());
                 if (c.isEmpty() || s0.isEmpty()) continue;
@@ -269,7 +269,10 @@ public final class RivalCities {
                 boolean route = online - s.progress("trade", "lastDelivery") < RivalCityRules.PARTNER_CUT_DAYS;
                 boolean guarded = s.held().map(h -> h.kind() == HeldKind.OCCUPIED).orElse(false)
                         && dev.primordia.neoforge.civ.war.GuardPosts.manned(server, t, RivalCityWorld.claimant(id)) >= RivalCityRules.GUARDS_TO_HOLD;
-                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, guarded);
+                boolean governed = Governors.governed(s, online);
+                int upkeep = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true);
+                String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
+                CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
@@ -278,6 +281,7 @@ public final class RivalCities {
             }
             mopUp(server, t);
         }
+        RivalActs.newDay(server);
     }
 
     static void driftRelation(MinecraftServer server, RivalCity c, Town t) {
@@ -291,11 +295,15 @@ public final class RivalCities {
         int held = 0;
         for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
         int over = Math.max(0, held - RivalCityRules.wonCap(TownChests.players(server, t.id())));
-        Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), over);
+        // A Charter city is the town's own: it never counts toward the cap, nor takes the over-cap cut.
+        Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
+        CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
+        var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
-        for (var e : pay.entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
+        for (var e : split.town().entrySet()) ledger = ledger.receive(e.getKey(), e.getValue());
         towns.putLedger(t.id(), ledger);
+        for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
     }
 
     /** Research 8: at three quarters of a town's Atlas held, the cities it never attacked join after 2 online days. */
@@ -354,7 +362,7 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
-                heldByAnotherNotAtWar(server, city, town), seatFree(server, city), online);
+                heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town), seatFree(server, city), online);
         data.put(a.standing());
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
@@ -380,7 +388,8 @@ public final class RivalCities {
 
     /** The city joins the town as {@code kind}, at {@code loyalty}. Refused while another town holds it and they aren't at war. */
     public static boolean join(MinecraftServer server, UUID city, UUID town, HeldKind kind, int loyalty) {
-        if (heldByAnotherNotAtWar(server, city, town)) return false;
+        if (heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town)) return false;
+        RivalActs.Data.get(server).free(city); // a city that joins its absorber's holder answers to the town now
         RivalCityData data = RivalCityData.get(server);
         Optional<RivalCity> c = data.get(city);
         Optional<Town> t = TownSavedData.get(server).get(town);
@@ -459,6 +468,7 @@ public final class RivalCities {
             if (p != null) p.sendSystemMessage(Component.literal(c.name() + " has joined " + t.name() + ", " + kind.how + ".").withStyle(ChatFormatting.GOLD));
         }
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
+        RivalActs.joinedWith(server, c.id(), t.id(), kind);
     }
 
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {

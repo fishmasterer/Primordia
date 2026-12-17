@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
 import dev.primordia.core.tidepool.TidePoolRules;
@@ -11,7 +12,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
@@ -123,7 +123,7 @@ public final class Mates {
     static void meet(ServerPlayer p, MicroSwimmer mate) {
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.HEART, mate.getX(), mate.getY() + 0.2, mate.getZ(), 5, 0.3, 0.2, 0.3, 0);
-        level.playSound(null, mate.blockPosition(), SoundEvents.AXOLOTL_IDLE_WATER, SoundSource.PLAYERS, 1.0f, 1.5f);
+        level.playSound(null, mate.blockPosition(), PrimordiaSounds.TIDE_MATE.get(), SoundSource.PLAYERS, 1.0f, 1.5f);
         mate.discard();
         waiting.remove(p.getUUID());
         met.add(p.getUUID());
@@ -142,7 +142,7 @@ public final class Mates {
         level.sendParticles(new net.minecraft.core.particles.ItemParticleOption(ParticleTypes.ITEM, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TURTLE_EGG)),
                 p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);
         level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.2, 0.2, 0.2, 0.05);
-        level.playSound(null, p.blockPosition(), SoundEvents.TURTLE_EGG_HATCH, SoundSource.PLAYERS, 1.0f, 1.4f);
+        level.playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.4f);
         p.displayClientMessage(Component.literal("You hatched from an egg as your new design!").withStyle(ChatFormatting.AQUA), true);
     }
 

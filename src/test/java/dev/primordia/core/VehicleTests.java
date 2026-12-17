@@ -5,6 +5,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
@@ -32,7 +33,7 @@ public final class VehicleTests {
     }
 
     static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
-        return new VehicleDesign("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+        return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
     }
 
     static void validation() {
@@ -49,7 +50,10 @@ public final class VehicleTests {
         check("a ram or a catapult, not both", !VehicleRules.valid(d(WAGON, WHEELS, RAM, CATAPULT, SPRING_ENGINE)));
         check("one ram per vehicle", !VehicleRules.valid(d(WAGON, WHEELS, RAM, RAM)));
         check("a light chassis needs no engine", !VehicleRules.valid(d(CART, WHEELS, SPRING_ENGINE)));
-        check("plating stacks", VehicleRules.valid(d(WAGON, WHEELS, RAM, IRON_PLATING, IRON_PLATING).withParts(List.of(WHEELS, RAM, IRON_PLATING, IRON_PLATING))));
+        check("plating goes on the front and the sides", VehicleRules.valid(d(WAGON, WHEELS, IRON_PLATING, IRON_PLATING))
+                && d(WAGON, WHEELS, IRON_PLATING, IRON_PLATING).on(Mount.FRONT).equals(List.of(IRON_PLATING)));
+        check("a ram takes the front, so plating can't", !VehicleRules.valid(d(WAGON, WHEELS, RAM, IRON_PLATING, IRON_PLATING)));
+        mounts();
         check("a chassis isn't a part", !VehicleRules.valid(d(WAGON, WHEELS, CART)));
         check("switching to a boat swaps wheels for oars", d(CART, WHEELS, CARGO_CRATE).withChassis(SKIFF).parts().equals(List.of(OARS, CARGO_CRATE)));
         check("switching to a light chassis drops what doesn't fit", VehicleRules.valid(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CARGO_CRATE).withChassis(CART)));
@@ -62,7 +66,7 @@ public final class VehicleTests {
         check("a cargo wagon: 4 speed, 24 + 3 x 8 = 48 cargo", wagon.speed() == 4 && wagon.cargo() == 48);
         check("a skiff with a sail: 8, +2 at sea", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10 && VehicleRules.stats(d(SKIFF, SAIL)).speed() == 8);
         check("crates cap a skiff's sea speed at 6", VehicleRules.stats(d(SKIFF, SAIL)).seaSpeed() == 10
-                && VehicleRules.stats(new VehicleDesign("x", SKIFF, List.of(SAIL, CARGO_CRATE), VehicleLooks.DEFAULT)).seaSpeed() == 6);
+                && VehicleRules.stats(VehicleDesign.of("x", SKIFF, List.of(SAIL, CARGO_CRATE), VehicleLooks.DEFAULT)).seaSpeed() == 6);
         check("cargo vehicles stay at 6 or under", VehicleRules.stats(d(SKIFF, OARS, CARGO_CRATE)).speed() <= VehicleRules.CARGO_SPEED_CAP);
         var plated = VehicleRules.stats(d(WAGON, WHEELS, RAM, IRON_PLATING, DIAMOND_PLATING));
         check("plating: +20 and +40 hull, -1 speed each; the ram adds 10", plated.hull() == 40 + 20 + 40 + 10 && plated.speed() == 2);
@@ -112,14 +116,14 @@ public final class VehicleTests {
     }
 
     static void encoding() {
-        var d = new VehicleDesign("Gate|breaker§", WAGON, List.of(WHEELS, RAM, IRON_PLATING), new VehicleLooks(0x112233, 0xFFEEDD, false, VehicleLooks.Trim.LANTERN));
+        var d = VehicleDesign.of("Gate|breaker§", WAGON, List.of(WHEELS, RAM, IRON_PLATING), new VehicleLooks(0x112233, 0xFFEEDD, false, VehicleLooks.Trim.LANTERN));
         check("names drop separators and formatting", d.name().equals("Gatebreaker"));
         check("a design survives encode and decode", VehicleDesign.decode(d.encode()).orElseThrow().equals(d));
         check("an empty part list survives", VehicleDesign.decode(d(SKIFF).encode()).orElseThrow().parts().isEmpty());
         check("junk decodes to nothing", VehicleDesign.decode("v1|x|nope||0|0|0|none").isEmpty() && VehicleDesign.decode("garbage").isEmpty()
                 && VehicleDesign.decode("v1|x|cart|cart|0|0|0|none").isEmpty() && VehicleDesign.decode("v1|x|cart|wheels|zz|0|0|none").isEmpty());
-        check("long names are cut to 24", new VehicleDesign("x".repeat(40), CART, List.of(WHEELS), null).name().length() == VehicleDesign.MAX_NAME);
-        check("a blank name becomes Vehicle", new VehicleDesign("  ", CART, List.of(WHEELS), null).name().equals("Vehicle"));
+        check("long names are cut to 24", VehicleDesign.of("x".repeat(40), CART, List.of(WHEELS), null).name().length() == VehicleDesign.MAX_NAME);
+        check("a blank name becomes Vehicle", VehicleDesign.of("  ", CART, List.of(WHEELS), null).name().equals("Vehicle"));
     }
 
     static void siege() {
@@ -173,6 +177,84 @@ public final class VehicleTests {
             VehiclePart c = part.domain == VehiclePart.Domain.SEA ? SKIFF : CART;
             check(part.title + " shows on the vehicle", VehicleMesh.pieces(d(c, part), 0, false, 0).size() > VehicleMesh.pieces(d(c), 0, false, 0).size());
         }
+    }
+
+    static void mounts() {
+        check("parts know their mounts", RAM.mounts().equals(List.of(Mount.FRONT)) && CATAPULT.mounts().equals(List.of(Mount.DECK))
+                && SAIL.mounts().equals(List.of(Mount.MAST)) && OARS.mounts().equals(List.of(Mount.SIDES)));
+        check("a heavy deck holds two, a light one one", Mount.DECK.room(WAGON) == 2 && Mount.DECK.room(CART) == 1);
+        check("boats have nothing under them", Mount.UNDER.room(SKIFF) == 0 && Mount.UNDER.room(CART) == 1);
+        check("a crate goes on the deck first", d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE, CATAPULT).on(Mount.REAR).isEmpty()
+                && d(CART, WHEELS, CARGO_CRATE).on(Mount.DECK).equals(List.of(CARGO_CRATE)));
+        check("a catapult and two deck crates don't fit a wagon's deck", !VehicleRules.valid(
+                d(WAGON, WHEELS).withFitted(List.of(new VehicleDesign.Fitted(WHEELS, Mount.UNDER), new VehicleDesign.Fitted(CATAPULT, Mount.DECK),
+                        new VehicleDesign.Fitted(CARGO_CRATE, Mount.DECK), new VehicleDesign.Fitted(CARGO_CRATE, Mount.DECK)))));
+        check("a crate can ride at the rear instead", VehicleRules.valid(d(WAGON, WHEELS).withFitted(List.of(new VehicleDesign.Fitted(WHEELS, Mount.UNDER),
+                new VehicleDesign.Fitted(CATAPULT, Mount.DECK), new VehicleDesign.Fitted(CARGO_CRATE, Mount.DECK), new VehicleDesign.Fitted(CARGO_CRATE, Mount.REAR)))));
+        check("a boat's mast takes a sail or a banner, not both", !VehicleRules.valid(d(BARGE, SAIL, BANNER_MAST, OARS))
+                && VehicleRules.valid(d(BARGE, OARS, BANNER_MAST)));
+        check("a boat's sides take oars or plating, not both", !VehicleRules.valid(d(BARGE, SAIL, OARS, IRON_PLATING).withFitted(List.of(
+                new VehicleDesign.Fitted(SAIL, Mount.MAST), new VehicleDesign.Fitted(OARS, Mount.SIDES), new VehicleDesign.Fitted(IRON_PLATING, Mount.SIDES)))));
+        check("a part on a mount it doesn't fit is refused", !VehicleRules.valid(d(CART, WHEELS).withMount(Mount.REAR, 0, RAM)));
+        check("withMount fills and empties a place", d(CART, WHEELS).withMount(Mount.DECK, 0, CARGO_CRATE).on(Mount.DECK).equals(List.of(CARGO_CRATE))
+                && d(CART, WHEELS, CARGO_CRATE).withMount(Mount.DECK, 0, null).on(Mount.DECK).isEmpty());
+        var front = d(WAGON, WHEELS, IRON_PLATING).withFitted(List.of(new VehicleDesign.Fitted(WHEELS, Mount.UNDER), new VehicleDesign.Fitted(IRON_PLATING, Mount.FRONT)));
+        check("front plating turns hits from ahead, not from the side", VehicleRules.damageFactor(front, 10) == VehicleRules.IRON_ARMOUR
+                && VehicleRules.damageFactor(front, 90) == 1.0 && VehicleRules.damageFactor(front, -20) == VehicleRules.IRON_ARMOUR);
+        var sides = d(WAGON, WHEELS, DIAMOND_PLATING);
+        check("side plating turns hits from the side, not from ahead or behind", VehicleRules.damageFactor(sides, 100) == VehicleRules.DIAMOND_ARMOUR
+                && VehicleRules.damageFactor(sides, -80) == VehicleRules.DIAMOND_ARMOUR && VehicleRules.damageFactor(sides, 0) == 1.0
+                && VehicleRules.damageFactor(sides, 180) == 1.0);
+        check("facing wraps round", VehicleRules.facing(350).orElse(null) == Mount.FRONT && VehicleRules.facing(-170).isEmpty()
+                && VehicleRules.facing(450).orElse(null) == Mount.SIDES);
+        // Looks.
+        var l = VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.FIGUREHEAD).with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.SHIELDS)
+                .with(VehicleLooks.Anchor.TOP, VehicleLooks.Trim.BUNTING).with(VehicleLooks.Anchor.BACK, VehicleLooks.Trim.LANTERN);
+        check("three trims at most", l.trims().size() == VehicleLooks.MAX_TRIMS && l.at(VehicleLooks.Anchor.BACK) == VehicleLooks.Trim.NONE);
+        check("a trim only goes on an anchor it fits", VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.TOP, VehicleLooks.Trim.SHIELDS).trims().isEmpty());
+        check("one trim per anchor", VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.SHIELDS)
+                .with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.LANTERN).trims().equals(List.of(new VehicleLooks.Placed(VehicleLooks.Trim.LANTERN, VehicleLooks.Anchor.LEFT))));
+        var looked = d(WAGON, WHEELS, CARGO_CRATE).withLooks(l);
+        check("trims change no stat", VehicleRules.stats(looked).equals(VehicleRules.stats(d(WAGON, WHEELS, CARGO_CRATE))));
+        check("each trim adds its cost", VehicleRules.cost(looked).get("#minecraft:wool") == 2
+                && VehicleRules.cost(looked).get("minecraft:iron_nugget") == 4);
+        for (VehicleLooks.Trim t : VehicleLooks.Trim.values()) {
+            if (t == VehicleLooks.Trim.NONE) continue;
+            for (VehicleLooks.Anchor a : t.anchors)
+                for (VehiclePart c : List.of(CART, WAGON, SKIFF, BARGE)) {
+                    var base = c.domain == VehiclePart.Domain.SEA ? d(c, OARS) : d(c, WHEELS);
+                    check(t.title + " shows on the " + a.title + " of a " + c.title, VehicleMesh.pieces(base.withLooks(VehicleLooks.DEFAULT.with(a, t)), 0, false, 0).size()
+                            > VehicleMesh.pieces(base, 0, false, 0).size());
+                }
+        }
+        // Refits.
+        var cargoCart = d(CART, WHEELS, CARGO_CRATE);
+        var catCart = d(CART, WHEELS, CATAPULT);
+        check("a refit pays only for new parts", VehicleRules.refitCost(cargoCart, catCart).equals(CATAPULT.cost));
+        check("taking a part off pays nothing back and costs nothing", VehicleRules.refitCost(d(WAGON, WHEELS, CARGO_CRATE, CARGO_CRATE), d(WAGON, WHEELS, CARGO_CRATE)).isEmpty());
+        check("a refit keeps the chassis", !VehicleRules.refitProblems(cargoCart, d(WAGON, WHEELS)).isEmpty());
+        check("a refit must change something", !VehicleRules.refitProblems(cargoCart, cargoCart).isEmpty()
+                && VehicleRules.refitProblems(cargoCart, catCart).isEmpty());
+        check("a new trim is a refit too", VehicleRules.refitProblems(cargoCart, cargoCart.withLooks(VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL))).isEmpty()
+                && VehicleRules.refitCost(cargoCart, cargoCart.withLooks(VehicleLooks.DEFAULT.with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL))).equals(VehicleLooks.Trim.BELL.cost));
+        check("an unbuildable refit is refused", !VehicleRules.refitProblems(cargoCart, d(CART, CARGO_CRATE)).isEmpty());
+        check("a refit takes half a build", VehicleRules.refitTicks(catCart) == VehicleRules.LIGHT_BUILD_TICKS / 2);
+        check("the ram strikes back then forward", VehicleMesh.pieces(d(WAGON, WHEELS, RAM), 0, false, 0.5).stream().mapToDouble(VehicleMesh.Piece::z).max().orElse(0)
+                < VehicleMesh.pieces(d(WAGON, WHEELS, RAM), 0, false, 1.0).stream().mapToDouble(VehicleMesh.Piece::z).max().orElse(0));
+        check("the sail ripples in the wind, even at rest", !VehicleMesh.pieces(d(SKIFF, SAIL), 3, false, 0).equals(VehicleMesh.pieces(d(SKIFF, SAIL), 13, false, 0)));
+        // Share codes.
+        var full = d(WAGON, WHEELS, CATAPULT, CARGO_CRATE, IRON_PLATING).withLooks(l).withName("Stone thrower");
+        check("a design round-trips through its share code", VehicleDesign.decode(full.encode()).orElse(null) != null
+                && VehicleDesign.decode(full.encode()).get().equals(full));
+        check("a pasted code may carry spaces round it", VehicleDesign.decode("  " + full.encode() + "\n").isPresent());
+        check("an old v1 line still reads, mounts chosen", VehicleDesign.decode("v1|Old|wagon|wheels,ram,iron_plating|9b2f2f|e8dcc0|1|lantern")
+                .map(x -> x.on(Mount.FRONT).equals(List.of(RAM)) && x.looks().at(VehicleLooks.Anchor.FRONT) == VehicleLooks.Trim.LANTERN).orElse(false));
+        check("junk codes are refused", VehicleDesign.decode("v2|x|wagon|wheels@sky|0|0|1|").isEmpty()
+                && VehicleDesign.decode("v2|x|wagon|wheels|0|0|1|").isEmpty() && VehicleDesign.decode("hello").isEmpty()
+                && VehicleDesign.decode("v2|x|wagon|" + "wheels@under,".repeat(60) + "|0|0|1|").isEmpty()
+                && VehicleDesign.decode("v2|x|wagon|wheels@under|0|0|1|bell@sky").isEmpty());
+        check("a decoded code with parts on the wrong mounts is not buildable", VehicleDesign.decode("v2|x|cart|wheels@under,ram@rear|0|0|1|")
+                .map(x -> !VehicleRules.valid(x)).orElse(false));
     }
 
     static void check(String name, boolean ok) {

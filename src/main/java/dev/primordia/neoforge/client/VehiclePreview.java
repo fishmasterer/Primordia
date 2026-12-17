@@ -16,8 +16,11 @@ import java.util.List;
 public final class VehiclePreview {
     private VehiclePreview() {}
 
-    /** Draws {@code d} framed in the box, turned {@code yaw} degrees and tipped {@code pitch} degrees down. */
-    public static void draw(GuiGraphics g, VehicleDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch) {
+    /**
+     * Draws {@code d} framed in the box, turned {@code yaw} degrees and tipped {@code pitch} degrees down. Returns the
+     * transform from vehicle space to the screen, for marking spots on it.
+     */
+    public static org.joml.Matrix4f draw(GuiGraphics g, VehicleDesign d, int x0, int y0, int x1, int y1, float yaw, float pitch) {
         double t = Util.getMillis() / 50.0;
         List<VehicleMesh.Piece> pieces = VehicleMesh.pieces(d, t, true, 0);
         // Frame on the reach of the boxes from the middle, so it fits at any turn.
@@ -43,10 +46,12 @@ public final class VehiclePreview {
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.scale(-1, 1, 1);
         Lighting.setupForEntityInInventory();
-        VehicleRenderer.drawAll(d, pieces, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        VehicleRenderer.drawAll(d, pieces, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, t);
         g.flush();
         Lighting.setupFor3DItems();
+        org.joml.Matrix4f m = new org.joml.Matrix4f(ps.last().pose());
         ps.popPose();
         g.disableScissor();
+        return m;
     }
 }

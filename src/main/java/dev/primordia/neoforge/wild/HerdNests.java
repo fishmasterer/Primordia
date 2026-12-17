@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.wild;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.core.social.Reputation;
 import dev.primordia.core.wild.HerdNestRules;
@@ -128,7 +129,7 @@ public final class HerdNests {
         if (!nest.takeEgg()) return false;
         p.getFoodData().eat(HerdNestRules.EGG_FOOD, HerdNestRules.EGG_SATURATION);
         dev.primordia.neoforge.progress.Progression.giveDna(p, HerdNestRules.EGG_FOOD / 2, "ate");
-        level.playSound(null, nest.getBlockPos(), net.minecraft.sounds.SoundEvents.TURTLE_EGG_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
+        level.playSound(null, nest.getBlockPos(), PrimordiaSounds.EGG_BREAK.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 1.0f);
         Relations.changeStanding(p, nest.species(), HerdNestRules.EGG_PENALTY);
         if (LoopGoals.bond(p, nest.species()) != CreatureGoals.Bond.DOMINATED && !p.gameMode.isCreative()) {
             for (CreatureEntity c : members(level, nest.getBlockPos())) c.setTarget(p);

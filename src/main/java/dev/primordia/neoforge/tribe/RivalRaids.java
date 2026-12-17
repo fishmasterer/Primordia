@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
 import dev.primordia.core.ownership.Owner;
@@ -21,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -155,7 +155,7 @@ public final class RivalRaids {
         if (chief != null) {
             chief.sendSystemMessage(Component.literal("The " + rival.name() + " are coming to raid your Totem! ").withStyle(ChatFormatting.RED)
                     .append(Component.literal("They arrive in " + warningTicks / 20 + " s.").withStyle(ChatFormatting.GRAY)));
-            chief.serverLevel().playSound(null, chief.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.8f, 1.1f);
+            chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
         return raid;
     }

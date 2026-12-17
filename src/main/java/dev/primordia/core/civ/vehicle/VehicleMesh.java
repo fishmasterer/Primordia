@@ -31,7 +31,9 @@ public final class VehicleMesh {
         DIAMOND(false, false), COPPER(false, false), REDSTONE(false, false),
         /** A lit lantern, drawn full bright. */ GLOW(true, false),
         WHEEL(true, true), GEAR(true, true),
-        CRATE(true, false), ROPE(false, false), STONE(false, false), SACK(false, false);
+        CRATE(true, false), ROPE(false, false), STONE(false, false), SACK(false, false),
+        /** A round shield, the body colour round an iron rim. */ SHIELD(true, true),
+        /** Polished gold, for the bell. */ GOLD(false, false);
 
         public final boolean fit, disc;
 
@@ -323,9 +325,12 @@ public final class VehicleMesh {
             barX(0, boom, mz + 0.1, span * 0.95, 0.04, Role.DARK_WOOD, 0);
             // The sail, filled with wind: three panels bellying forward.
             double h = (yard - boom) / 3;
+            // The wind works the cloth: each panel breathes in and out a little, a ripple running down the sail.
             double[] belly = {0.12, 0.22, 0.14};
+            for (int k = 0; k < 3; k++) belly[k] += Math.sin(t * 0.16 - k * 0.9) * (moving ? 0.05 : 0.025);
             for (int k = 0; k < 3; k++)
-                box(0, boom + h * (k + 0.5), mz + 0.1 + belly[k], span * (0.97 - 0.02 * k), h / 2 + 0.01, 0.015, Role.CLOTH);
+                box(0, boom + h * (k + 0.5), mz + 0.1 + belly[k], span * (0.97 - 0.02 * k), h / 2 + 0.01, 0.015, Role.CLOTH,
+                        Math.sin(t * 0.16 - k * 0.9 + 0.8) * 0.04, 0);
             if (d.looks().crest()) {
                 double cy = boom + h * 1.5;
                 box(0, cy, mz + 0.1 + belly[1] + 0.02, 0.34, 0.38, 0.004, Role.CREST);
@@ -365,10 +370,16 @@ public final class VehicleMesh {
         // ---- deck parts --------------------------------------------------------------------------------------------
 
         void crate(double z, int k) {
-            double top = top(), hx = Math.min(hw * 0.62, 0.42);
-            box(0, top + 0.3, z, hx, 0.3, 0.3, Role.CRATE);
-            box(0, top + 0.3, z - 0.15, hx + 0.012, 0.312, 0.025, Role.ROPE);
-            box(0, top + 0.3, z + 0.15, hx + 0.012, 0.312, 0.025, Role.ROPE);
+            crate(top(), z, k, 1.0);
+        }
+
+        void crate(double top, double z, int k, double size) {
+            double hx = Math.min(hw * 0.62, 0.42) * size;
+            double h = 0.3 * size;
+            box(0, top + h, z, hx, h, h, Role.CRATE);
+            box(0, top + h, z - h / 2, hx + 0.012, h + 0.012, 0.025, Role.ROPE);
+            box(0, top + h, z + h / 2, hx + 0.012, h + 0.012, 0.025, Role.ROPE);
+            if (size < 1) return;
             if (k % 2 == 0) box(hx * 0.3, top + 0.78, z + 0.04, 0.2, 0.18, 0.2, Role.CRATE);
             else {
                 box(-hx * 0.35, top + 0.74, z, 0.2, 0.14, 0.22, Role.SACK);
@@ -377,8 +388,8 @@ public final class VehicleMesh {
             }
         }
 
-        void bannerMast(double z) {
-            double top = top(), x = -hw * 0.55, h = 2.8;
+        void bannerMast(double x, double z) {
+            double top = top(), h = 2.8;
             box(x, top + 0.08, z, 0.1, 0.08, 0.1, Role.IRON);
             box(x, top + h / 2, z, 0.05, h / 2, 0.05, Role.DARK_WOOD);
             box(x, top + h + 0.06, z, 0.07, 0.06, 0.07, Role.COPPER);
@@ -425,7 +436,11 @@ public final class VehicleMesh {
         }
 
         void engine(double z) {
-            double top = top(), spin = moving ? t * 0.3 : 0;
+            engine(top(), z);
+        }
+
+        void engine(double top, double z) {
+            double spin = moving ? t * 0.3 : 0;
             box(0, top + 0.26, z, 0.3, 0.26, 0.28, Role.IRON);
             box(0, top + 0.54, z, 0.32, 0.03, 0.3, Role.COPPER);
             box(0, top + 0.03, z, 0.32, 0.03, 0.3, Role.COPPER);
@@ -446,15 +461,17 @@ public final class VehicleMesh {
             for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
                 box(sx * (hw - 0.06), deck + 0.6, sz * (hl - 0.18), 0.05, 0.6, 0.05, Role.DARK_WOOD);
             for (int sz = -1; sz <= 1; sz += 2) box(0, eave, sz * hl * 0.4, hw, 0.04, 0.04, Role.DARK_WOOD);
-            Role roof = plates() > 0 ? plateRole() : d.looks().trim() == VehicleLooks.Trim.AWNING ? Role.CLOTH : Role.PAINT;
+            Role roof = !d.on(Mount.SIDES).isEmpty() && d.on(Mount.SIDES).get(0).plating() ? plateRole(Mount.SIDES)
+                    : d.looks().at(VehicleLooks.Anchor.TOP) == VehicleLooks.Trim.AWNING ? Role.CLOTH : Role.PAINT;
             for (int sx = -1; sx <= 1; sx += 2) {
                 double a = Math.atan2(ridge - eave, -sx * w);
                 double cx = sx * w / 2, cy = (eave + ridge) / 2, half = Math.hypot(w, ridge - eave) / 2;
                 box(cx, cy, 0, half, 0.035, hl + 0.12, roof, 0, a);
             }
             box(0, ridge + 0.03, 0, 0.06, 0.05, hl + 0.16, Role.DARK_WOOD);
-            // The log, slung on ropes, banded and iron-headed.
+            // The log, slung on ropes, banded and iron-headed. Each strike draws it back and drives it forward.
             double swing = moving ? Math.sin(t * 0.2) * 0.06 : 0;
+            if (arm > 0) swing = arm < 0.7 ? -0.4 * arm / 0.7 : -0.4 + 0.65 * (arm - 0.7) / 0.3;
             double ly = deck + 0.62, back = -hl + 0.2, front = hl + 0.85;
             double lz = (back + front) / 2 + swing;
             barZ(0, ly, lz, (front - back) / 2, 0.15, Role.DARK_WOOD);
@@ -468,19 +485,18 @@ public final class VehicleMesh {
             }
         }
 
-        int plates() {
-            return d.count(VehiclePart.IRON_PLATING) + d.count(VehiclePart.DIAMOND_PLATING);
+        Role plateRole(Mount m) {
+            return d.hasOn(VehiclePart.DIAMOND_PLATING, m) ? Role.DIAMOND : Role.PLATE;
         }
 
-        Role plateRole() {
-            return d.has(VehiclePart.DIAMOND_PLATING) ? Role.DIAMOND : Role.PLATE;
+        boolean plated(Mount m) {
+            return d.hasOn(VehiclePart.IRON_PLATING, m) || d.hasOn(VehiclePart.DIAMOND_PLATING, m);
         }
 
-        void plating() {
-            int n = plates();
-            if (n == 0) return;
-            Role r = plateRole();
-            double out = 0.03 + 0.012 * n;
+        /** Riveted plates along both sides. */
+        void sidePlating() {
+            Role r = plateRole(Mount.SIDES);
+            double out = 0.045;
             if (sea) {
                 int slices = 8;
                 for (int i = 0; i < slices; i++) {
@@ -494,51 +510,111 @@ public final class VehicleMesh {
                 double len = 2 * hl / count;
                 for (int i = 0; i < count; i++)
                     for (int sx = -1; sx <= 1; sx += 2)
-                        box(sx * (hw + out + 0.03), deck + 0.22 + (n > 1 ? -0.05 : 0), -hl + len * (i + 0.5), 0.015,
-                                0.25 + (n > 1 ? 0.07 : 0), len / 2 - 0.02, r);
-                box(0, deck + 0.26, hl + out + 0.02, hw - 0.1, 0.16, 0.015, r);
+                        box(sx * (hw + out + 0.03), deck + 0.22, -hl + len * (i + 0.5), 0.015, 0.25, len / 2 - 0.02, r);
             }
+        }
+
+        /** A plated breastwork across the front: a shield wall for the crew at a gate, or plates round the bow. */
+        void frontPlating() {
+            Role r = plateRole(Mount.FRONT);
+            if (sea) {
+                for (int sx = -1; sx <= 1; sx += 2)
+                    for (double u0 : new double[]{0.45, 0.65, 0.82}) {
+                        double u1 = Math.min(0.98, u0 + 0.18);
+                        double g = gunwale((u0 + u1) / 2) - 0.04, b = bottom((u0 + u1) / 2) + 0.1;
+                        plankXZ(sx * (width(u0) + 0.045), u0 * hl, sx * (width(u1) + 0.045), u1 * hl, (g + b) / 2, (g - b) / 2, 0.015, r, -0.01);
+                    }
+            } else {
+                double z = hl + 0.09;
+                box(0, deck + 0.42, z, hw - 0.02, 0.38, 0.015, r);
+                for (int sx = -1; sx <= 1; sx += 2) {
+                    box(sx * (hw - 0.02), deck + 0.42, z - 0.12, 0.015, 0.38, 0.12, r);
+                    box(sx * hw * 0.5, deck + 0.9, z, 0.08, 0.1, 0.02, r); // crenels to look over
+                }
+                box(0, deck + 0.9, z, 0.08, 0.1, 0.02, r);
+            }
+        }
+
+        /** A rack hung off the tail for a crate or the engine. */
+        void rear(VehiclePart p) {
+            if (sea) {
+                double z = -hl * 0.62, base = bottom(-0.62) + 0.07;
+                if (p == VehiclePart.CARGO_CRATE) crate(base, z, 1, 0.75);
+                else engine(base, z);
+                return;
+            }
+            double z = -hl - 0.36, base = deck - 0.12;
+            for (int sx = -1; sx <= 1; sx += 2) {
+                box(sx * (hw - 0.16), base - 0.02, -hl - 0.22, 0.05, 0.05, 0.3, Role.DARK_WOOD);
+                rodYZ(sx * (hw - 0.16), deck + 0.35, -hl - 0.02, base, -hl - 0.48, 0.025, Role.IRON);
+            }
+            box(0, base + 0.02, z, hw * 0.7, 0.03, 0.26, Role.WOOD);
+            if (p == VehiclePart.CARGO_CRATE) crate(base + 0.05, z, 0, 0.8);
+            else engine(base + 0.05, z);
         }
 
         // ---- trim --------------------------------------------------------------------------------------------------
 
-        void figurehead() {
-            double bx = 0, by, bz;
-            if (sea) {
-                by = gunwale(1) + 0.2;
-                bz = hl + 0.18;
-            } else {
-                by = deck + 0.3;
-                bz = hl + 0.05;
-            }
-            double hy = by + 0.42, hz = bz + 0.24;
-            rodYZ(bx, by, bz, hy, hz, 0.07, Role.ACCENT); // neck
-            box(bx, hy, hz + 0.02, 0.11, 0.11, 0.14, Role.PAINT); // head
-            box(bx, hy - 0.03, hz + 0.2, 0.07, 0.06, 0.08, Role.ACCENT); // snout
-            for (int sx = -1; sx <= 1; sx += 2) box(sx * 0.11, hy + 0.03, hz + 0.07, 0.012, 0.025, 0.025, Role.COPPER); // eyes
-            box(bx, hy + 0.14, hz - 0.04, 0.02, 0.06, 0.12, Role.ACCENT); // comb
+        /** Where an anchor sits: x, base y and z, and which way is out (+1 or -1 along its axis). */
+        double[] anchorAt(VehicleLooks.Anchor a) {
+            return switch (a) {
+                case FRONT -> sea ? new double[]{0, gunwale(1) + 0.2, hl + 0.18, 1} : new double[]{0, deck + 0.3, hl + 0.05, 1};
+                case BACK -> sea ? new double[]{0, gunwale(-1) + 0.05, -hl - 0.05, -1} : new double[]{0, deck + 0.5, -hl - 0.04, -1};
+                case LEFT -> new double[]{-1, sea ? gunwale(0) : deck + 0.5, 0, -1};
+                case RIGHT -> new double[]{1, sea ? gunwale(0) : deck + 0.5, 0, 1};
+                case TOP -> new double[]{0, sea ? gunwale(0) : deck + 0.5, 0, 1};
+            };
         }
 
-        void lantern() {
-            double x = hw * 0.78, z = sea ? -hl + 0.1 : hl - 0.06;
-            double base = sea ? gunwale(-1) : deck + 0.4, top = base + 1.0;
+        void figurehead(VehicleLooks.Anchor a) {
+            double[] at = anchorAt(a);
+            double dir = at[3], by = at[1], bz = at[2];
+            double hy = by + 0.42, hz = bz + 0.24 * dir;
+            rodYZ(0, by, bz, hy, hz, 0.07, Role.ACCENT); // neck
+            box(0, hy, hz + 0.02 * dir, 0.11, 0.11, 0.14, Role.PAINT); // head
+            box(0, hy - 0.03, hz + 0.2 * dir, 0.07, 0.06, 0.08, Role.ACCENT); // snout
+            for (int sx = -1; sx <= 1; sx += 2) box(sx * 0.11, hy + 0.03, hz + 0.07 * dir, 0.012, 0.025, 0.025, Role.COPPER); // eyes
+            box(0, hy + 0.14, hz - 0.04 * dir, 0.02, 0.06, 0.12, Role.ACCENT); // comb
+        }
+
+        /** A lantern on a hooked post, at a corner of the front or back, or midway along a side. */
+        void lantern(VehicleLooks.Anchor a) {
+            double x, z, hx, hz, base;
+            switch (a) {
+                case FRONT, BACK -> {
+                    double dir = a == VehicleLooks.Anchor.FRONT ? 1 : -1;
+                    x = (sea ? width(dir * 0.8) : hw) * 0.78;
+                    z = dir * (sea ? hl * 0.8 : hl - 0.06);
+                    hx = x;
+                    hz = z + 0.22 * dir;
+                    base = sea ? gunwale(dir * 0.8) : deck + 0.4;
+                }
+                default -> {
+                    double sx = a == VehicleLooks.Anchor.LEFT ? -1 : 1;
+                    x = sx * ((sea ? width(0) : hw) + 0.04);
+                    z = sea ? -hl * 0.25 : hl * 0.15;
+                    hx = x + sx * 0.22;
+                    hz = z;
+                    base = sea ? gunwale(-0.25) : deck + 0.4;
+                }
+            }
+            double top = base + 1.0;
             box(x, (base + top) / 2, z, 0.03, (top - base) / 2, 0.03, Role.DARK_WOOD);
-            double hz = z + (sea ? -0.22 : 0.22);
-            box(x, top, (z + hz) / 2, 0.025, 0.025, 0.13, Role.IRON);
-            box(x, top - 0.08, hz, 0.012, 0.08, 0.012, Role.IRON);
-            box(x, top - 0.3, hz, 0.09, 0.12, 0.09, Role.GLOW);
-            box(x, top - 0.16, hz, 0.1, 0.025, 0.1, Role.IRON);
-            box(x, top - 0.44, hz, 0.1, 0.02, 0.1, Role.IRON);
+            box((x + hx) / 2, top, (z + hz) / 2, Math.max(0.025, Math.abs(hx - x) / 2), 0.025, Math.max(0.025, Math.abs(hz - z) / 2), Role.IRON);
+            box(hx, top - 0.08, hz, 0.012, 0.08, 0.012, Role.IRON);
+            box(hx, top - 0.3, hz, 0.09, 0.12, 0.09, Role.GLOW);
+            box(hx, top - 0.16, hz, 0.1, 0.025, 0.1, Role.IRON);
+            box(hx, top - 0.44, hz, 0.1, 0.02, 0.1, Role.IRON);
         }
 
         void awning() {
             if (d.has(VehiclePart.RAM)) return; // the roof already shades the crew
-            if (sea || d.has(VehiclePart.CATAPULT) || d.has(VehiclePart.BANNER_MAST) && !d.chassis().heavy()) {
+            if (sea || d.has(VehiclePart.CATAPULT) || !d.on(Mount.MAST).isEmpty() && !d.chassis().heavy()) {
                 // A flat canopy over the helm on four poles.
                 double z = sea ? -hl * 0.62 : hl - 0.3, w = sea ? width(-0.62) : hw, base = sea ? gunwale(-0.62) : deck + 0.5, y = base + 1.0;
                 for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2)
                     box(sx * (w - 0.05), (base + y) / 2, z + sz * 0.3, 0.025, (y - base) / 2, 0.025, Role.DARK_WOOD);
-                for (int sx = -1; sx <= 1; sx += 2) box(sx * w * 0.5, y + 0.08 - 0.0, z, w * 0.52, 0.02, 0.38, Role.CLOTH, 0, sx * -0.22);
+                for (int sx = -1; sx <= 1; sx += 2) box(sx * w * 0.5, y + 0.08, z, w * 0.52, 0.02, 0.38, Role.CLOTH, 0, sx * -0.22);
                 return;
             }
             // A covered wagon: canvas stretched over bent hoops across the rear of the bed.
@@ -555,48 +631,153 @@ public final class VehicleMesh {
             box(0, cy + 0.15, cz - half - 0.02, r * 0.45, 0.32, 0.015, Role.CLOTH);
         }
 
+        /** A string of little swallowtail flags: stem to stern overhead, or along one side's rail. */
+        void bunting(VehicleLooks.Anchor a) {
+            double x0, x1, z0, z1, y0;
+            if (a == VehicleLooks.Anchor.TOP) {
+                x0 = x1 = 0;
+                z0 = hl + 0.1;
+                z1 = -hl - 0.05;
+                y0 = (sea ? gunwale(0) : deck + 0.5) + (d.has(VehiclePart.SAIL) || !d.on(Mount.MAST).isEmpty() ? 1.6 : 1.1);
+            } else {
+                double sx = a == VehicleLooks.Anchor.LEFT ? -1 : 1;
+                x0 = x1 = sx * ((sea ? width(0) : hw) + 0.06);
+                z0 = hl * 0.85;
+                z1 = -hl * 0.85;
+                y0 = (sea ? gunwale(0) : deck + 0.5) + 0.35;
+            }
+            int n = (int) Math.round(Math.abs(z0 - z1) / 0.3);
+            for (int i = 0; i <= n; i++) {
+                double f = (double) i / n, z = z0 + (z1 - z0) * f;
+                double sag = 0.18 * 4 * f * (1 - f), y = y0 - sag;
+                if (i < n) {
+                    double zn = z0 + (z1 - z0) * (i + 1.0) / n, fn = (i + 1.0) / n, yn = y0 - 0.18 * 4 * fn * (1 - fn);
+                    rodYZ(x0, y, z, yn, zn, 0.008, Role.ROPE);
+                }
+                if (i > 0 && i < n) box(x0, y - 0.09, z, 0.004, 0.08, 0.06, i % 2 == 0 ? Role.BANNER : Role.CLOTH);
+            }
+            if (a == VehicleLooks.Anchor.TOP)
+                for (double z : new double[]{z0, z1}) {
+                    double base = sea ? gunwale(Math.signum(z)) : deck + 0.4;
+                    if (Math.abs(z) > hl - 0.2 && !(z > 0 && sea)) box(0, (base + y0) / 2, z, 0.025, (y0 - base) / 2, 0.025, Role.DARK_WOOD);
+                }
+        }
+
+        /** Round shields hung along one side's rail. */
+        void shields(VehicleLooks.Anchor a) {
+            double sx = a == VehicleLooks.Anchor.LEFT ? -1 : 1;
+            int n = d.chassis().heavy() ? 5 : 3;
+            double off = plated(Mount.SIDES) ? 0.13 : 0.07;
+            for (int i = 0; i < n; i++) {
+                double z = -hl * 0.7 + i * (hl * 1.4 / (n - 1)), u = z / hl;
+                double x = sx * ((sea ? width(u) : hw) + off), y = sea ? gunwale(u) - 0.02 : deck + 0.38;
+                box(x, y, z, 0.004, 0.2, 0.2, Role.SHIELD, Math.PI / 8 * i, 0);
+                box(x + sx * 0.01, y, z, 0.004, 0.2, 0.2, Role.SHIELD, Math.PI / 8 * i, 0);
+                box(x + sx * 0.03, y, z, 0.02, 0.05, 0.05, Role.IRON); // boss
+            }
+        }
+
+        /** A ship's bell under a little yoke. */
+        void bell(VehicleLooks.Anchor a) {
+            double[] at = anchorAt(a);
+            double dir = at[3], z = at[2] - dir * (sea ? 0.35 : 0.1), x = sea ? 0 : -hw * 0.6, base = sea ? gunwale(dir * 0.85) : deck + 0.5;
+            if (!sea && a == VehicleLooks.Anchor.FRONT) z = hl - 0.06;
+            double top = base + 0.75;
+            for (int sx = -1; sx <= 1; sx += 2) box(x + sx * 0.16, (base + top) / 2, z, 0.025, (top - base) / 2, 0.025, Role.DARK_WOOD);
+            box(x, top, z, 0.2, 0.03, 0.03, Role.DARK_WOOD);
+            double swing = moving ? Math.sin(t * 0.25) * 0.25 : 0;
+            box(x, top - 0.16, z, 0.1, 0.12, 0.1, Role.GOLD, swing, 0);
+            box(x, top - 0.3, z, 0.13, 0.03, 0.13, Role.GOLD, swing, 0);
+        }
+
+        /** The spot to mark a mount in the Workshop: place {@code index} of {@code m}. */
+        double[] mountAt(Mount m, int index) {
+            return switch (m) {
+                case UNDER -> new double[]{hw + 0.15, 0.45, d.chassis().heavy() ? -hl * 0.6 : -0.05};
+                case FRONT -> sea ? new double[]{0, gunwale(1), hl} : new double[]{0, deck + 0.4, hl + 0.15};
+                case DECK -> {
+                    int n = m.room(d.chassis());
+                    double z0 = sea ? -hl * 0.38 : -hl + 0.38, z1 = sea ? hl * 0.05 : hl - 0.62;
+                    double z = n == 1 ? (z0 + z1) / 2 : z0 + index * (z1 - z0) / (n - 1);
+                    yield new double[]{0, top() + 0.5, z};
+                }
+                case SIDES -> new double[]{(sea ? width(0) : hw) + 0.1, sea ? deck * 0.7 : deck + 0.3, 0};
+                case MAST -> sea ? new double[]{0, deck + 1.6, hl * 0.3} : new double[]{-hw * 0.55, deck + 1.6, hl * 0.05};
+                case REAR -> sea ? new double[]{0, top() + 0.4, -hl * 0.62} : new double[]{0, deck + 0.15, -hl - 0.36};
+            };
+        }
+
         List<Piece> build() {
             if (sea) hull();
             else bed();
             if (d.has(VehiclePart.WHEELS)) wheels();
             if (d.has(VehiclePart.LEGS)) legs();
             if (!sea && !d.has(VehiclePart.SPRING_ENGINE) && !d.has(VehiclePart.LEGS) && !d.has(VehiclePart.RAM)) hitch();
-            if (d.has(VehiclePart.SAIL)) sail();
-            if (d.has(VehiclePart.OARS)) oars();
 
-            // Deck parts, back to front: crates, banner mast, catapult, engine. The ram fills the bed.
-            List<VehiclePart> deckParts = new ArrayList<>();
-            for (VehiclePart p : d.parts())
-                if (p == VehiclePart.CARGO_CRATE || p == VehiclePart.BANNER_MAST || p == VehiclePart.CATAPULT || p == VehiclePart.SPRING_ENGINE)
-                    deckParts.add(p);
+            // Mast: a sail on a boat, or a banner (a boat's at the mast step, a land vehicle's beside the bench).
+            for (VehiclePart p : d.on(Mount.MAST)) {
+                if (p == VehiclePart.SAIL) sail();
+                else if (p == VehiclePart.BANNER_MAST) bannerMast(sea ? 0 : -hw * 0.55, sea ? hl * 0.3 : hl * 0.05);
+            }
+            // Sides: oars or plating.
+            for (VehiclePart p : d.on(Mount.SIDES)) {
+                if (p == VehiclePart.OARS) oars();
+                else if (p.plating()) sidePlating();
+            }
+            // Deck, back to front: crates, catapult, engine.
+            List<VehiclePart> deckParts = d.on(Mount.DECK);
             double z0 = sea ? -hl * 0.38 : -hl + 0.38, z1 = sea ? hl * 0.05 : hl - 0.62;
-            if (sea && !d.has(VehiclePart.SAIL)) z1 = hl * 0.4;
+            if (sea && d.on(Mount.MAST).isEmpty()) z1 = hl * 0.4;
             int crates = 0;
             for (int i = 0; i < deckParts.size(); i++) {
                 double z = deckParts.size() == 1 ? (z0 + z1) / 2 : z0 + i * (z1 - z0) / (deckParts.size() - 1);
                 switch (deckParts.get(i)) {
                     case CARGO_CRATE -> crate(z, crates++);
-                    case BANNER_MAST -> bannerMast(z);
                     case CATAPULT -> catapult(z);
                     case SPRING_ENGINE -> engine(z);
                     default -> {}
                 }
             }
-            if (d.has(VehiclePart.RAM)) ram();
-            plating();
-            switch (d.looks().trim()) {
-                case FIGUREHEAD -> figurehead();
-                case LANTERN -> lantern();
-                case AWNING -> awning();
-                default -> {}
+            for (VehiclePart p : d.on(Mount.REAR)) rear(p);
+            for (VehiclePart p : d.on(Mount.FRONT)) {
+                if (p == VehiclePart.RAM) ram();
+                else if (p.plating()) frontPlating();
+            }
+            for (VehicleLooks.Placed t : d.looks().trims()) {
+                switch (t.trim()) {
+                    case FIGUREHEAD -> figurehead(t.anchor());
+                    case LANTERN -> lantern(t.anchor());
+                    case AWNING -> awning();
+                    case BUNTING -> bunting(t.anchor());
+                    case SHIELDS -> shields(t.anchor());
+                    case BELL -> bell(t.anchor());
+                    default -> {}
+                }
             }
             return out;
         }
     }
 
+    /** Where to mark place {@code index} of a mount on this design, in vehicle space: x, y, z. */
+    public static double[] mountPoint(VehicleDesign d, Mount m, int index) {
+        return new Build(d, 0, false, 0).mountAt(m, index);
+    }
+
+    /** Where to mark a trim anchor on this design, in vehicle space: x, y, z. */
+    public static double[] anchorPoint(VehicleDesign d, VehicleLooks.Anchor a) {
+        Build b = new Build(d, 0, false, 0);
+        double[] at = b.anchorAt(a);
+        return switch (a) {
+            case LEFT, RIGHT -> new double[]{at[0] * ((b.sea ? b.width(0) : b.hw) + 0.1), at[1] + 0.2, 0};
+            case TOP -> new double[]{0, at[1] + 1.1, 0};
+            default -> new double[]{at[0], at[1] + 0.2, at[2]};
+        };
+    }
+
     /**
      * The boxes for a design. {@code t} is the animation clock in ticks (legs step, oars and wheels turn while
-     * {@code moving}); {@code arm} is the catapult arm's swing, 0 cocked to 1 thrown.
+     * {@code moving}); {@code arm} is the catapult arm's swing, 0 cocked to 1 thrown, or the ram's strike, 0 at rest
+     * through drawn back to driven home at 1.
      */
     public static List<Piece> pieces(VehicleDesign d, double t, boolean moving, double arm) {
         return new Build(d, t, moving, arm).build();

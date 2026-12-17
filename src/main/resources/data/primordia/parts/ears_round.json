@@ -1,2 +1,2 @@
-{ "model": "primordia:parts/ears_round", "slot": "detail", "socket": "surface", "complexity": 2, "cost": 5, "tiers": 3, "reach": 0.3,
+{ "model": "primordia:parts/ears_round", "slot": "detail", "socket": "surface", "complexity": 2, "cost": 5, "reach": 0.3,
   "stats": { "perception": 1 }, "unlock": { "type": "starter" } }

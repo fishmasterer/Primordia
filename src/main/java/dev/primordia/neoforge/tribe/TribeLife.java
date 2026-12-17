@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.anim.Activity;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -16,7 +17,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
@@ -184,7 +184,7 @@ public final class TribeLife {
         BlockState s = level.getBlockState(hearth);
         if (s.getBlock() instanceof CampfireBlock && !s.getValue(CampfireBlock.LIT) && CampfireBlock.canLight(s)) {
             level.setBlock(hearth, s.setValue(BlockStateProperties.LIT, true), 11);
-            level.playSound(null, hearth, SoundEvents.FLINTANDSTEEL_USE, SoundSource.NEUTRAL, 0.8f, 1.0f);
+            level.playSound(null, hearth, PrimordiaSounds.HEARTH_LIGHT.get(), SoundSource.NEUTRAL, 0.8f, 1.0f);
         }
     }
 
@@ -193,13 +193,13 @@ public final class TribeLife {
         int beat = TribeLifeRules.drum(now);
         if (beat == 0 || Long.valueOf(now).equals(DRUMMED.get(t.id()))) return;
         DRUMMED.put(t.id(), now);
-        level.playSound(null, hearth, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.RECORDS, beat == 2 ? 0.9f : 0.6f, beat == 2 ? 0.7f : 0.85f);
+        level.playSound(null, hearth, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.RECORDS, beat == 2 ? 0.9f : 0.6f, beat == 2 ? 0.7f : 0.85f);
         // A different tune each bar, from the tick and the tribe, so two nights never sound alike.
         long bar = now / 40;
         if (bar % 2 == 0) {
             int note = (int) Math.floorMod(bar * 31 + now * 7 + t.id().getLeastSignificantBits(), (long) PENTATONIC.length);
             float pitch = (float) Math.pow(2, (PENTATONIC[note] - 6) / 12.0);
-            level.playSound(null, hearth, SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.RECORDS, 0.4f, pitch);
+            level.playSound(null, hearth, PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.RECORDS, 0.4f, pitch);
         }
     }
 

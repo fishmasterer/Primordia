@@ -5,7 +5,9 @@ public enum HeldKind {
     PARTNER("Partner", "won by trade", "coin"),
     KINDRED("Kindred", "won by influence", "lantern"),
     OCCUPIED("Occupied", "won by force", "blade"),
-    JOINED("Joined", "joined when its neighbours did", "banner");
+    JOINED("Joined", "joined when its neighbours did", "banner"),
+    /** A city the town founded itself with a Charter (research 12): never on the Atlas, never counted toward the cap. */
+    CHARTERED("Chartered", "founded by charter", "crown");
 
     public final String displayName, how, emblem;
 

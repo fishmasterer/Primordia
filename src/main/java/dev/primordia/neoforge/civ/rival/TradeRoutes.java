@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
@@ -21,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
@@ -117,7 +117,7 @@ public final class TradeRoutes {
         if (!free) towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
         put(server, cityId, town.id(), TradeRoute.OPEN, 1);
         put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1, 1);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
         p.sendSystemMessage(Component.literal("A trade route to " + c.get().name() + " is open" + (free ? ", free for a Mercantile town" : "")
                 + ". Bring crates of " + TradeRoute.CRATE + " of one item; what it wants counts double. A trail takes 1 a day: ride a road (2) or a rail (3) here to raise it.")
                 .withStyle(ChatFormatting.GOLD));
@@ -140,7 +140,11 @@ public final class TradeRoutes {
         if (TradeRoute.left(grade(server, cityId, town), done) <= 0) return Optional.empty();
         int streakItem = get(server, cityId, town.id(), TradeRoute.STREAK_ITEM), streak = get(server, cityId, town.id(), TradeRoute.STREAK);
         int code = item.hashCode() | 1; // never 0, so "no streak" is 0
-        TradeRoute.Worth w = TradeRoute.worth(item, c.get().wants(), streakItem == code ? item : "", streak);
+        // A want counts double only for the first crate of it today: a rival's caravan or another town may have got there first.
+        long today = WorldClock.day(server);
+        List<String> open = c.get().wants().stream()
+                .filter(want -> dev.primordia.core.civ.rival.RivalActRules.wantPays(RivalCityData.get(server).wantFilled(cityId, want), today)).toList();
+        TradeRoute.Worth w = TradeRoute.worth(item, open, streakItem == code ? item : "", streak);
         int gained = RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
         RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
@@ -150,7 +154,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
-        if (w.wanted()) RivalCityData.get(server).markWant(cityId, item, WorldClock.day(server));
+        if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
         TradeDeals.delivered(server, cityId, town, item);
         return Optional.of(new Delivered(w, gained));
     }
@@ -172,7 +176,7 @@ public final class TradeRoutes {
         Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_TRADE, SoundSource.NEUTRAL, 1, 1);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
         tell(p, c, t.get(), d.get());
     }
 

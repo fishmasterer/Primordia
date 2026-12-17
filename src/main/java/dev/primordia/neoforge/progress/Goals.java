@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.progress.UnlockRule;
@@ -13,7 +14,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -93,7 +93,7 @@ public final class Goals {
         Progression.giveDna(player, StageGoals.APEX_DNA, how + " " + apex.getName().getString());
         List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
         for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) apex.spawnAtLocation(GeneticSampleItem.of(id));
-        player.serverLevel().playSound(null, apex.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+        player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         player.sendSystemMessage(Component.literal("You " + how + " the apex!").withStyle(ChatFormatting.GOLD));
         checkComplete(player);
     }
@@ -236,7 +236,7 @@ public final class Goals {
         Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
         player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(" (" + s.effect + "). Press R to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
-        player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.0f);
+        player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     /**
@@ -283,7 +283,7 @@ public final class Goals {
         switch (s) {
             case KINDRED -> {
                 for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame())) c.calm(StageGoals.CALM_TICKS);
-                level.playSound(null, p.blockPosition(), SoundEvents.ALLAY_AMBIENT_WITH_ITEM, SoundSource.PLAYERS, 1.0f, 0.8f);
+                level.playSound(null, p.blockPosition(), PrimordiaSounds.PATH_KINDRED.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
                 level.sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, p.getX(), p.getY() + 1.5, p.getZ(), 12, 2, 0.5, 2, 1);
             }
             case ADAPTIVE -> {
@@ -293,7 +293,7 @@ public final class Goals {
                     c.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, StageGoals.RALLY_TICKS, 1));
                     c.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, StageGoals.RALLY_TICKS, 0));
                 }
-                level.playSound(null, p.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 1.0f);
+                level.playSound(null, p.blockPosition(), PrimordiaSounds.PATH_ADAPTIVE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             }
             case HUNTER -> {
                 for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area, c -> !c.isTame() && !c.isApex())) {
@@ -302,7 +302,7 @@ public final class Goals {
                     var away = c.position().subtract(p.position()).normalize();
                     c.knockback(1.0, -away.x, -away.z);
                 }
-                level.playSound(null, p.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.PLAYERS, 1.2f, 0.7f);
+                level.playSound(null, p.blockPosition(), PrimordiaSounds.PATH_HUNTER.get(), SoundSource.PLAYERS, 1.2f, 0.7f);
             }
             default -> { }
         }

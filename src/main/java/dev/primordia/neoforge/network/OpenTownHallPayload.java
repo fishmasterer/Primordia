@@ -25,7 +25,8 @@ import java.util.List;
  */
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
-                                  List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city)
+                                  List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city,
+                                  List<Held> held)
         implements CustomPacketPayload {
     public static final Type<OpenTownHallPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_town_hall"));
 
@@ -34,6 +35,10 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
 
     /** One stockpile good: how much the town holds, how much came in today, and today's cap. */
     public record Good(String id, long amount, int today, int cap) {}
+
+    /** One city the town holds, for the ledger: what it is, how loyal, its governor's focus and anything wrong. */
+    public record Held(String id, String name, String kind, int level, String size, int loyalty, String focus, String note,
+                       long materials, long wealth) {}
 
     public static final StreamCodec<FriendlyByteBuf, OpenTownHallPayload> STREAM_CODEC = StreamCodec.of(OpenTownHallPayload::write, OpenTownHallPayload::read);
 
@@ -66,6 +71,11 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         b.writeUtf(m.nextSize);
         writeChecks(b, m.growth);
         b.writeUtf(m.city);
+        b.writeVarInt(m.held.size());
+        for (Held h : m.held) {
+            b.writeUtf(h.id); b.writeUtf(h.name); b.writeUtf(h.kind); b.writeVarInt(h.level); b.writeUtf(h.size);
+            b.writeVarInt(h.loyalty); b.writeUtf(h.focus); b.writeUtf(h.note); b.writeVarLong(h.materials); b.writeVarLong(h.wealth);
+        }
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -97,8 +107,15 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         for (int i = 0; i < g; i++) goods.add(new Good(b.readUtf(), b.readVarLong(), b.readVarInt(), b.readVarInt()));
         int level = b.readVarInt();
         String size = b.readUtf(), nextSize = b.readUtf();
+        List<Check> growth = readChecks(b);
+        String city = b.readUtf();
+        int hn = b.readVarInt();
+        List<Held> held = new ArrayList<>(hn);
+        for (int i = 0; i < hn; i++)
+            held.add(new Held(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
+                    b.readVarLong(), b.readVarLong()));
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, readChecks(b), b.readUtf());
+                level, size, nextSize, growth, city, held);
     }
 
     @Override

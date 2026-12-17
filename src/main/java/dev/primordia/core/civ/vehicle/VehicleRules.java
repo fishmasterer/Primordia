@@ -60,7 +60,43 @@ public final class VehicleRules {
         for (VehiclePart one : List.of(VehiclePart.RAM, VehiclePart.CATAPULT, VehiclePart.BANNER_MAST, VehiclePart.SPRING_ENGINE))
             if (d.count(one) > 1) out.add("One " + one.title.toLowerCase() + " per vehicle.");
         if (d.has(VehiclePart.SPRING_ENGINE) && !c.heavy()) out.add("A light chassis needs no engine.");
+        for (VehicleDesign.Fitted f : d.fitted())
+            if (!f.part().chassis() && !f.part().mounts().contains(f.mount()))
+                out.add(f.part().title + " can't go on the " + f.mount().title.toLowerCase() + ".");
+        for (Mount m : Mount.values()) {
+            int n = d.on(m).size(), room = m.room(c);
+            if (n > room) out.add(room == 0 ? "A " + c.title + " has nothing " + m.title.toLowerCase() + " it."
+                    : "The " + m.title.toLowerCase() + " holds " + room + (room == 1 ? " part." : " parts."));
+        }
         return out;
+    }
+
+    // ---- armour -----------------------------------------------------------------------------------------------
+
+    /** Damage let through by iron and diamond plating on the side it faces. */
+    public static final double IRON_ARMOUR = 0.6, DIAMOND_ARMOUR = 0.4;
+
+    /**
+     * Which mount takes a hit from a direction: within 45 degrees of straight ahead the front, from 45 to 135 the
+     * sides, behind that nothing (the rear is never plated). {@code degrees} is the angle from the vehicle's facing
+     * to the attacker, either way round.
+     */
+    public static java.util.Optional<Mount> facing(double degrees) {
+        double a = Math.abs(((degrees % 360) + 540) % 360 - 180);
+        if (a <= 45) return java.util.Optional.of(Mount.FRONT);
+        if (a <= 135) return java.util.Optional.of(Mount.SIDES);
+        return java.util.Optional.empty();
+    }
+
+    /** The share of a hit that gets through, to the vehicle or its riders, from that angle. */
+    public static double damageFactor(VehicleDesign d, double degrees) {
+        var m = facing(degrees);
+        if (m.isEmpty()) return 1.0;
+        double f = 1.0;
+        for (VehiclePart p : d.on(m.get()))
+            if (p == VehiclePart.DIAMOND_PLATING) f = Math.min(f, DIAMOND_ARMOUR);
+            else if (p == VehiclePart.IRON_PLATING) f = Math.min(f, IRON_ARMOUR);
+        return f;
     }
 
     public static boolean valid(VehicleDesign d) {
@@ -149,8 +185,42 @@ public final class VehicleRules {
         Map<String, Integer> out = new LinkedHashMap<>();
         d.chassis().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
         for (VehiclePart p : d.parts()) p.cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
-        d.looks().trim().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
+        for (VehicleLooks.Placed t : d.looks().trims()) t.trim().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
         return out;
+    }
+
+    // ---- refits -----------------------------------------------------------------------------------------------
+
+    /** How near the Workshop a vehicle must be parked to be refitted. */
+    public static final int REFIT_RANGE = 8;
+
+    /**
+     * Why a built vehicle can't be refitted to a new design, if it can't (vehicle-design-review.md 3.5): the chassis
+     * stays (a new chassis is a new vehicle), the new design must be buildable, and it must change something.
+     */
+    public static List<String> refitProblems(VehicleDesign from, VehicleDesign to) {
+        List<String> out = new ArrayList<>(problems(to));
+        if (from.chassis() != to.chassis()) out.add(0, "A refit keeps the chassis. Build a new " + to.chassis().title.toLowerCase() + " instead.");
+        else if (from.fitted().equals(to.fitted()) && from.looks().equals(to.looks())) out.add("Nothing to change.");
+        return out;
+    }
+
+    /**
+     * What a refit takes: for each item, what the new design costs beyond what the old one already holds, so only new
+     * parts and trims are paid for and nothing comes back for parts taken off (no free swaps, research 4.4).
+     */
+    public static Map<String, Integer> refitCost(VehicleDesign from, VehicleDesign to) {
+        Map<String, Integer> had = cost(from), out = new LinkedHashMap<>();
+        cost(to).forEach((k, v) -> {
+            int more = v - had.getOrDefault(k, 0);
+            if (more > 0) out.put(k, more);
+        });
+        return out;
+    }
+
+    /** A refit takes half the new design's build time. */
+    public static int refitTicks(VehicleDesign to) {
+        return stats(to).buildTicks() / 2;
     }
 
     /** A wreck gives back half of what the vehicle cost, rounded down (section 9.6). */

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownFounding;
@@ -37,7 +38,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -204,9 +204,10 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "");
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
+            if (town.leader().equals(p.getUUID())) Charters.giveOwed(p, town); // towns already past level 3
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
             List<OpenTownHallPayload.Check> bell = new ArrayList<>();
             for (var n : dev.primordia.core.civ.TownLevel.needs(town.level(), have(p, town))) bell.add(new OpenTownHallPayload.Check(n.label(), n.met()));
@@ -217,7 +218,8 @@ public final class Towns {
                 for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
-                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings));
+                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
+                    dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town));
         }
         Net.send(p, msg);
     }
@@ -313,7 +315,7 @@ public final class Towns {
         unlockRecipe(p);
 
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.celebrate();
-        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Welcome to the civilization stage")));
@@ -369,6 +371,18 @@ public final class Towns {
                 OwnershipData owners = OwnershipData.get(p.server);
                 owners.settlement(town.get().id()).ifPresent(s -> owners.putSettlement(new Settlement(s.id(), clean, s.species(), s.leader(),
                         s.dimension(), s.x(), s.y(), s.z())));
+                openScreen(p, hall);
+            }
+            case TownHallActionPayload.FOCUS -> {
+                // Any member may set a held city's governor focus from the town's Hall (research 13.1).
+                Optional<Town> town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID())
+                        .filter(t -> hall.town().filter(t.id()::equals).isPresent());
+                if (town.isEmpty()) return;
+                try {
+                    dev.primordia.neoforge.civ.rival.Governors.cycleFocus(p.server, UUID.fromString(text), town.get());
+                } catch (IllegalArgumentException e) {
+                    return;
+                }
                 openScreen(p, hall);
             }
             case TownHallActionPayload.BLUEPRINT -> {
@@ -441,6 +455,10 @@ public final class Towns {
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
         parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        int held = 0;
+        for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
         return String.join(" · ", parts);
@@ -483,8 +501,8 @@ public final class Towns {
         data.put(raised);
         var after = size(p.server, raised);
         BlockPos pos = hall.getBlockPos();
-        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0f, 1.0f);
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 2.0f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
             for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity ce) ce.celebrate();
         });
@@ -492,6 +510,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(town.name() + " reached level " + c.level()).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
+        Charters.giveOwed(p, raised);
         openScreen(p, hall);
         return true;
     }

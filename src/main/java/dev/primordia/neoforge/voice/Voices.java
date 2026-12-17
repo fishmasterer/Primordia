@@ -147,10 +147,20 @@ public final class Voices {
         level.playSound(null, e.getX(), e.getY(), e.getZ(), sound, source, l.volume(), l.pitch());
     }
 
-    /** A vanilla sound by id, or null if this game has no such sound. */
+    /**
+     * The sound for a voice id. A vanilla id the voice code uses plays through Primordia's own event for it
+     * ({@code primordia:voice.<path>}: same files, a creature subtitle); anything else is looked up as it is.
+     * Null if this game has no such sound.
+     */
     public static SoundEvent sound(String id) {
         ResourceLocation rl = ResourceLocation.tryParse(id);
-        return rl == null ? null : BuiltInRegistries.SOUND_EVENT.get(rl);
+        if (rl == null) return null;
+        if (rl.getNamespace().equals("minecraft")) {
+            SoundEvent own = BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.fromNamespaceAndPath(
+                    dev.primordia.neoforge.Primordia.MODID, dev.primordia.neoforge.sound.PrimordiaSounds.voicePath(id)));
+            if (own != null) return own;
+        }
+        return BuiltInRegistries.SOUND_EVENT.get(rl);
     }
 
     /** Cleared between game tests. */

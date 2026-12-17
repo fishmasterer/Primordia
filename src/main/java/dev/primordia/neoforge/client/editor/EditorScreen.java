@@ -72,6 +72,8 @@ public class EditorScreen extends Screen {
     private Genome draft;
     private int selected = -1;
     private int palettePage = 0;
+    /** Where to say "no parts match", or -1 when the list has parts. */
+    private int emptyListY = -1;
 
     // Preview state.
     private float yaw = 210, pitch = 18, zoom = 1;
@@ -233,12 +235,79 @@ public class EditorScreen extends Screen {
         return list;
     }
 
-    private void buildPalette() {
+    /** The part list's category, ability filter and search, kept while the game runs (PartCategories). */
+    private static dev.primordia.core.part.PartCategories.Category category = dev.primordia.core.part.PartCategories.Category.ALL;
+    private static String abilityFilter = "";
+    private static String search = "";
+    private EditBox searchBox;
+
+    /** Category, ability and search rows above the part list. Returns the list's top. */
+    private int buildFilters(List<PartDefinition> shown) {
+        int y = 20, w = leftW;
+        searchBox = new EditBox(font, 8, y, w, 14, Component.literal(Tidepool.tr("editor.search")));
+        searchBox.setHint(Component.literal(Tidepool.tr("editor.search")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        searchBox.setMaxLength(32);
+        searchBox.setValue(search);
+        searchBox.setResponder(v -> {
+            if (v.equals(search)) return;
+            search = v;
+            palettePage = 0;
+            rebuildWidgets();
+            if (searchBox != null) {
+                setFocused(searchBox);
+                searchBox.setFocused(true);
+                searchBox.moveCursorToEnd(false);
+            }
+        });
+        addRenderableWidget(searchBox);
+        y += 17;
+        addRenderableWidget(tb(Component.literal("<"), b -> cycleCategory(-1)).bounds(8, y, 14, 14).build());
+        String catLabel = Tidepool.tr(category.key()) + " (" + dev.primordia.core.part.PartCategories.filter(shownBase(), category, "", "", EditorScreen::prettyName).size() + ")";
+        addRenderableWidget(tb(Component.literal(catLabel), b -> cycleCategory(1)).bounds(24, y, w - 32, 14)
+                .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.cat.tip")))).build());
+        addRenderableWidget(tb(Component.literal(">"), b -> cycleCategory(1)).bounds(w - 6, y, 14, 14).build());
+        y += 17;
+        List<String> abilities = dev.primordia.core.part.PartCategories.abilities(shownBase());
+        if (!abilityFilter.isEmpty() && !abilities.contains(abilityFilter)) abilityFilter = "";
+        String abLabel = abilityFilter.isEmpty() ? Tidepool.tr("editor.ability.any") : Tidepool.tr("editor.ability.only", prettyName(abilityFilter));
+        addRenderableWidget(tb(Component.literal("<"), b -> cycleAbility(abilities, -1)).bounds(8, y, 14, 14).build());
+        addRenderableWidget(tb(Component.literal(abLabel), b -> cycleAbility(abilities, 1)).bounds(24, y, w - 32, 14).build());
+        addRenderableWidget(tb(Component.literal(">"), b -> cycleAbility(abilities, 1)).bounds(w - 6, y, 14, 14).build());
+        return y + 18;
+    }
+
+    private void cycleCategory(int step) {
+        var cats = dev.primordia.core.part.PartCategories.Category.values();
+        category = cats[Math.floorMod(category.ordinal() + step, cats.length)];
+        palettePage = 0;
+        rebuildWidgets();
+    }
+
+    private void cycleAbility(List<String> abilities, int step) {
+        List<String> all = new ArrayList<>();
+        all.add("");
+        all.addAll(abilities);
+        abilityFilter = all.get(Math.floorMod(all.indexOf(abilityFilter) + step, all.size()));
+        palettePage = 0;
+        rebuildWidgets();
+    }
+
+    /** Every part the list could show before filters: a higher tier only once you own it. */
+    private List<PartDefinition> shownBase() {
         List<PartDefinition> parts = new ArrayList<>(allParts());
         // A higher tier shows once you own it, so the list doesn't triple with parts you can't use yet.
         parts.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1 && !usable(d));
-        int rowH = 18, top = 20;
+        return parts;
+    }
+
+    private void buildPalette() {
+        List<PartDefinition> base = shownBase();
+        int top = base.size() > 12 ? buildFilters(base) : 20;
+        List<PartDefinition> parts = base.size() > 12
+                ? dev.primordia.core.part.PartCategories.filter(base, category, abilityFilter, search, EditorScreen::prettyName) : base;
+        int rowH = 18;
         int perPage = Math.max(1, (height - top - 30) / rowH);
+        if (parts.isEmpty()) emptyListY = top + 4; else emptyListY = -1;
         int pages = Math.max(1, (parts.size() + perPage - 1) / perPage);
         palettePage = Math.min(palettePage, pages - 1);
         int from = palettePage * perPage;
@@ -533,6 +602,7 @@ public class EditorScreen extends Screen {
         int tcx = (prevX0 + prevX1) / 2;
         T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
 
+        if (emptyListY >= 0) g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.no_match"), leftW), 8, emptyListY, T.muted(), false);
         // Preview creature.
         renderPreview(g);
         if (vertebra >= 0 && !pen) {
@@ -1212,7 +1282,7 @@ public class EditorScreen extends Screen {
     /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */
     private void callOut(String mouthId) {
         var t = dev.primordia.core.voice.Voice.timbre(mouthId);
-        var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.parse(t.call()));
+        var sound = dev.primordia.neoforge.voice.Voices.sound(t.call());
         if (sound != null && minecraft != null) minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, Math.max(0.5f, Math.min(2.0f, t.callPitch())), 0.8f));
     }

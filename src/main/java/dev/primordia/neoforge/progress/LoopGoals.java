@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.journal.Journal;
 import dev.primordia.core.journal.SpeciesRecord;
 import dev.primordia.core.progress.CreatureGoals;
@@ -14,7 +15,6 @@ import dev.primordia.neoforge.social.Social;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -100,7 +100,7 @@ public final class LoopGoals {
         else if (nudged.add(p.getUUID())) {
             p.sendSystemMessage(Component.literal("You have DNA for " + ready + (ready == 1 ? " new part" : " new parts")
                     + ". Visit your Nest to evolve.").withStyle(ChatFormatting.AQUA));
-            p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.2f);
+            p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
         }
         allyGift(p);
     }
@@ -148,7 +148,7 @@ public final class LoopGoals {
         p.sendSystemMessage(Component.literal("The " + name + " are now " + after.displayName + "! ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(after == Bond.ALLIED ? "They won't attack you and may bring gifts."
                         : "They fear you and flee.").withStyle(ChatFormatting.GRAY)));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.8f, 1.0f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
         if (after == Bond.ALLIED) {
             int now = dev.primordia.neoforge.faction.Relations.standing(p, species);
             if (now < 70) dev.primordia.neoforge.faction.Relations.changeStanding(p, species, 70 - now);

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.journal.SpeciesRecord;
 import dev.primordia.core.progress.StudyLadder;
 import dev.primordia.core.progress.StudyLadder.Rung;
@@ -7,7 +8,6 @@ import dev.primordia.neoforge.data.Journals;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 
 /**
@@ -51,7 +51,7 @@ public final class StudyLadders {
         if (count == StudyLadder.RUNGS) {
             p.sendSystemMessage(Component.literal("You know the " + shown + " inside out! ").withStyle(ChatFormatting.GOLD)
                     .append(Component.literal("Study ladder complete.").withStyle(ChatFormatting.GRAY)));
-            p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.6f, 1.3f);
+            p.playNotifySound(PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.6f, 1.3f);
         }
     }
 }

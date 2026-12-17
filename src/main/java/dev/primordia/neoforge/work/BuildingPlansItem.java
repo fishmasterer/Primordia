@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.Blueprint;
 import dev.primordia.core.work.WorkBoard;
@@ -13,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -65,7 +65,7 @@ public class BuildingPlansItem extends Item {
             Blueprint bp = Blueprints.get(next).get();
             sp.displayClientMessage(Component.literal("Plans: " + bp.name() + " (" + bp.sizeX() + "×" + bp.sizeZ() + ", "
                     + total(bp.cost()) + " blocks)").withStyle(ChatFormatting.GOLD), true);
-            sp.playNotifySound(SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1, 1);
+            sp.playNotifySound(PrimordiaSounds.PAGE_TURN.get(), SoundSource.PLAYERS, 1, 1);
         } else {
             report(sp);
         }
