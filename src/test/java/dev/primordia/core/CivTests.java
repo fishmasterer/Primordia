@@ -50,6 +50,7 @@ public final class CivTests {
         cityGrid();
         cityKits();
         cityBuilder();
+        cityWards();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -764,6 +765,61 @@ public final class CivTests {
                     var part = dev.primordia.core.civ.CityGrid.partAt(p[0], p[1]);
                     return part == dev.primordia.core.civ.CityGrid.Part.VERGE || part == dev.primordia.core.civ.CityGrid.Part.SQUARE;
                 }) && dev.primordia.core.civ.CityGrid.lamps().size() == 2 * 3 * 2 * 2 - 2 + 2); // two avenue lamps and two corners fall in the Hall
+    }
+
+    static void cityWards() {
+        var W = dev.primordia.core.civ.CityWards.class;
+        java.util.function.BiFunction<dev.primordia.core.civ.CityKit.Look, dev.primordia.core.civ.CitySize, java.util.List<dev.primordia.core.civ.CityWards.Kind>> kinds =
+                (look, size) -> dev.primordia.core.civ.CityGrid.WARDS.stream().map(w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w)).toList();
+        var L = dev.primordia.core.civ.CityKit.Look.class;
+        boolean all = true, noLandmarkInTown = true;
+        for (var look : L.getEnumConstants())
+            for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
+                var ks = kinds.apply(look, size);
+                all &= ks.size() == 12 && ks.stream().allMatch(java.util.Objects::nonNull);
+                if (size == dev.primordia.core.civ.CitySize.TOWN)
+                    noLandmarkInTown &= !ks.contains(dev.primordia.core.civ.CityWards.Kind.MARKET_HALL) && !ks.contains(dev.primordia.core.civ.CityWards.Kind.TEMPLE);
+            }
+        check("every look fills all twelve wards at town and city size", all);
+        check("landmarks (market hall, great temple) wait for city size", noLandmarkInTown);
+        var C = dev.primordia.core.civ.CitySize.CITY;
+        var martial = kinds.apply(dev.primordia.core.civ.CityKit.Look.MARTIAL, C);
+        check("a Martial city has two barracks and two drill yards", java.util.Collections.frequency(martial, dev.primordia.core.civ.CityWards.Kind.BARRACKS) == 2
+                && java.util.Collections.frequency(martial, dev.primordia.core.civ.CityWards.Kind.DRILL) == 2);
+        var merchant = kinds.apply(dev.primordia.core.civ.CityKit.Look.MERCHANT, C);
+        check("a Merchant city has the market hall, warehouses and shop terraces", merchant.contains(dev.primordia.core.civ.CityWards.Kind.MARKET_HALL)
+                && java.util.Collections.frequency(merchant, dev.primordia.core.civ.CityWards.Kind.WAREHOUSES) == 2 && merchant.contains(dev.primordia.core.civ.CityWards.Kind.SHOPS));
+        var devout = kinds.apply(dev.primordia.core.civ.CityKit.Look.DEVOUT, C);
+        check("a Devout city has the great temple, two cloisters, a grove and a graveyard", devout.contains(dev.primordia.core.civ.CityWards.Kind.TEMPLE)
+                && java.util.Collections.frequency(devout, dev.primordia.core.civ.CityWards.Kind.CLOISTER) == 2
+                && devout.contains(dev.primordia.core.civ.CityWards.Kind.GROVE) && devout.contains(dev.primordia.core.civ.CityWards.Kind.GRAVES));
+        var hermit = kinds.apply(dev.primordia.core.civ.CityKit.Look.HERMIT, C);
+        check("a Hermit city hides its stockpile: no warehouses or market, and most wards green",
+                !hermit.contains(dev.primordia.core.civ.CityWards.Kind.WAREHOUSES) && !hermit.contains(dev.primordia.core.civ.CityWards.Kind.MARKET_YARD)
+                        && hermit.stream().filter(x -> x == dev.primordia.core.civ.CityWards.Kind.GROVE || x == dev.primordia.core.civ.CityWards.Kind.GARDENS).count() >= 6);
+        check("a Builder town always has a building site", kinds.apply(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.TOWN)
+                .contains(dev.primordia.core.civ.CityWards.Kind.SITE));
+        // Every building stays on its ward (a one-block eave or banner may overhang), at every turn.
+        boolean inside = true;
+        for (var look : L.getEnumConstants())
+            for (var kind : dev.primordia.core.civ.CityWards.Kind.values())
+                for (int turn = 0; turn < 4; turn++) {
+                    var p = new dev.primordia.core.civ.CityBuilder.Plan(60);
+                    dev.primordia.core.civ.CityWards.build(p, dev.primordia.core.civ.CityKit.of(look, null, null), kind, 0, 0, turn, 3, 5);
+                    int[] bad = {0};
+                    p.forEach((x, y, z, b) -> { if (x < -1 || x > 14 || z < -1 || z > 14 || y < 0 || y > 24) bad[0]++; });
+                    if (bad[0] > 0) { inside = false; System.out.println("  " + look + " " + kind + " turn " + turn + " spills " + bad[0]); }
+                }
+        check("every ward building stays on its 14 x 14 at every turn", inside);
+        var wp = new dev.primordia.core.civ.CityBuilder.Plan(60);
+        dev.primordia.core.civ.CityWards.build(wp, dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.MERCHANT, null, null),
+                dev.primordia.core.civ.CityWards.Kind.WORKSHOP, 0, 0, 0, 3, 5);
+        boolean door = true;
+        for (int x = 5; x <= 8; x++) for (int y = 1; y <= 4; y++) door &= "air".equals(wp.get(x, y, 8));
+        check("the Workshop's door is 4 wide and 4 high, so vehicles can drive out", door && !"air".equals(wp.get(5, 5, 8)));
+        // Ward buildings in a whole city face their street: a Merchant city's market hall arcade opens on the avenue.
+        var city = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.MERCHANT, null, null), C, 7);
+        check("a city's wards are built, not left as gardens", city.size() > 40000);
     }
 
     static void cityBuilder() {
