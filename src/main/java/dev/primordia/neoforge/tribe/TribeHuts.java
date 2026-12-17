@@ -116,8 +116,20 @@ public final class TribeHuts {
     static final List<DeferredItem<net.minecraft.world.item.Item>> TOOLS = new ArrayList<>();
 
     static {
-        for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack"))
+        // 0.23.0: the Tribe Bow (a Watcher's, on a Guard Post) and the Trade Tally (a trader's, on a Job Board).
+        for (String tool : List.of("tribe_basket", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_pack", "tribe_bow", "trade_tally"))
             TOOLS.add(ITEMS.registerSimpleItem(tool, new net.minecraft.world.item.Item.Properties().stacksTo(1)));
+    }
+
+    /** The role tool with this id ("tribe_spear"). */
+    public static net.minecraft.world.item.Item tool(String id) {
+        for (DeferredItem<net.minecraft.world.item.Item> t : TOOLS) if (t.getId().getPath().equals(id)) return t.get();
+        throw new IllegalArgumentException("No tribe tool " + id);
+    }
+
+    /** Whether {@code s} is the role tool with this id. */
+    public static boolean isTool(net.minecraft.world.item.ItemStack s, String id) {
+        return s.is(tool(id));
     }
 
     public static void register(IEventBus modBus) {

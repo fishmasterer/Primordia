@@ -93,4 +93,16 @@ public final class SocialRules {
         int dna = (int) Math.max(1, Math.round(IMPRESS_DNA_SHARE * DnaRewards.killBase(maxHealth, false, true)));
         return impressedTodayBefore >= DAILY_IMPRESS_LIMIT ? dna / 2 : dna;
     }
+
+    // ---- the pack helps you impress (combat-allies-reputation plan, A5) -----------------------------------
+
+    /** A pack creature this close that can make the same display joins in, adding this share, up to two of them. */
+    public static final double PACK_DISPLAY_RANGE = 8, PACK_DISPLAY_SHARE = 0.25;
+    public static final int PACK_DISPLAY_HELPERS = 2;
+
+    /** Your display power with {@code helpers} pack creatures joining in. */
+    public static int withPack(int power, int helpers) {
+        if (power <= 0) return power;
+        return (int) Math.round(power * (1 + PACK_DISPLAY_SHARE * Math.min(PACK_DISPLAY_HELPERS, Math.max(0, helpers))));
+    }
 }

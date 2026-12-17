@@ -381,6 +381,11 @@ public class CreatureEntity extends TamableAnimal {
         super.tame(player);
         if (homeNest != null) setHomeNest(null);
         if (!level().isClientSide) celebrate();
+        if (!level().isClientSide && player instanceof ServerPlayer sp && genome != null) { // plan A2: show its move on befriending
+            var sig = signature();
+            sp.sendSystemMessage(Component.literal(getName().getString() + "'s signature move: " + sig.displayName + ". It " + sig.effect + ".")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
     }
 
     /** How far this creature flees from a player, by that player's reputation with its species. */
@@ -842,6 +847,7 @@ public class CreatureEntity extends TamableAnimal {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
             t.hurt(damageSources().mobAttack(this), dmg);
             if (isTame()) allyMoves.chargeHit(t);
+            else if (t instanceof ServerPlayer sp) BondFights.cover(sp, this); // a Trusted ally steps in
             t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -fx, -fz);
             t.hurtMarked = true;
             playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.2f, 0.8f);
@@ -1093,6 +1099,78 @@ public class CreatureEntity extends TamableAnimal {
     /** A pack creature's signature move is charged (server). */
     public boolean signatureReady() { return allyMoves.ready(); }
 
+    /** Standing over its downed owner (a Loyal bond, plan A4): who, and ticks until it gets them up. */
+    @Nullable private java.util.UUID standingOver;
+    private int standLeft;
+
+    @Nullable public java.util.UUID standingOver() { return standingOver; }
+
+    /** Stands over its downed owner and gets them up when the time is up, if it is still standing. */
+    public void standOver(ServerPlayer p) {
+        standingOver = p.getUUID();
+        standLeft = dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS;
+    }
+
+    private void standOverTick() {
+        if (standingOver == null) return;
+        if (!(level().getPlayerByUUID(standingOver) instanceof ServerPlayer p) || !dev.primordia.neoforge.form.Forms.isDowned(p)) {
+            standingOver = null;
+            hold(null);
+            return;
+        }
+        if (!BondFights.guarding(p, this)) {
+            standingOver = null;
+            p.displayClientMessage(Component.literal(getName().getString() + " couldn't stay by you.").withStyle(net.minecraft.ChatFormatting.RED), false);
+            return;
+        }
+        if (--standLeft <= 0) {
+            standingOver = null;
+            hold(null);
+            dev.primordia.neoforge.form.Forms.revive(p, this);
+        }
+    }
+
+    /** Answering an Allied player's Call (plan R1): fights beside them until the time runs out. */
+    @Nullable private java.util.UUID helping;
+    private long helpUntil;
+
+    /** Comes to fight beside {@code p} for {@code ticks}. */
+    public void helpFight(Player p, int ticks) {
+        helping = p.getUUID();
+        helpUntil = level().getGameTime() + ticks;
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.CALL);
+    }
+
+    /** Fighting beside a player who called it (server). */
+    public boolean isHelping() { return helping != null; }
+
+    private void helpTick() {
+        if (helping == null || tickCount % 10 != 0) return;
+        Player p = level().getPlayerByUUID(helping);
+        if (p == null || !p.isAlive() || isTame() || level().getGameTime() >= helpUntil || distanceToSqr(p) > 64 * 64) {
+            if (getTarget() != null && getTarget() != p) setTarget(null);
+            helping = null;
+            return;
+        }
+        LivingEntity foe = foeOf(p);
+        if (foe != null && getTarget() != foe) setTarget(foe);
+        else if (foe == null && getTarget() == null && distanceTo(p) > 5) getNavigation().moveTo(p, 1.2);
+    }
+
+    /** What is fighting {@code p} right now: what hit them, what they hit, or what is hunting them. */
+    @Nullable private LivingEntity foeOf(Player p) {
+        String mine = dev.primordia.neoforge.social.Social.species(this);
+        java.util.function.Predicate<LivingEntity> ok = e -> e != null && e.isAlive() && e != this && e != p && !(e instanceof Player)
+                && !(e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.social.Social.species(c).equals(mine)))
+                && distanceToSqr(e) < 32 * 32;
+        LivingEntity hurtBy = p.getLastHurtByMob();
+        if (ok.test(hurtBy) && p.tickCount - p.getLastHurtByMobTimestamp() < 200) return hurtBy;
+        LivingEntity hit = p.getLastHurtMob();
+        if (ok.test(hit) && p.tickCount - p.getLastHurtMobTimestamp() < 200) return hit;
+        return level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16), m -> m.getTarget() == p && ok.test(m))
+                .stream().findFirst().orElse(null);
+    }
+
     /** Where the whistle told it to hold (it fights what comes, then walks back), or null when it follows you. */
     @Nullable private BlockPos holdAt;
 
@@ -1177,6 +1255,8 @@ public class CreatureEntity extends TamableAnimal {
         allyMoves.tick();
         tauntTick();
         holdTick();
+        helpTick();
+        standOverTick();
         staggerTick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
         if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {

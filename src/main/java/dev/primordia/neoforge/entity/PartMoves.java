@@ -122,6 +122,7 @@ final class PartMoves {
             e.knockback(shape.knockback(), -away.x, -away.z);
             if (shape.lift() > 0) e.setDeltaMovement(e.getDeltaMovement().add(0, shape.lift(), 0));
             e.hurtMarked = true;
+            if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT && !c.isTame()) BondFights.cover(p, c); // Trusted allies step in
             if (e instanceof ServerPlayer p && k.weight != MoveRules.Weight.LIGHT) {
                 // Heavy hits shake the screen in step with the damage (the config toggle is applied client side).
                 double s = Math.max(0.15, Math.min(0.7, attack / 20));

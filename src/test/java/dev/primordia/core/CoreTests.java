@@ -105,6 +105,7 @@ public final class CoreTests {
         partMovesAndSides();
         stagger();
         signatureMoves();
+        bondAndStanding();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -822,6 +823,37 @@ public final class CoreTests {
         check("ally-only moves never join a wild creature's melee choice", !dev.primordia.core.companion.MoveRules.MELEE_PART_MOVES.contains(dev.primordia.core.companion.MoveRules.Kind.PIN)
                 && dev.primordia.core.companion.MoveRules.chooseMelee(List.of(dev.primordia.core.companion.MoveRules.Kind.PIN), dev.primordia.core.companion.MoveRules.Zone.FRONT,
                 dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.SNAP);
+    }
+
+    // ---- bond and standing (combat-allies-reputation plan, release 2) ------------------------------------
+
+    static void bondAndStanding() {
+        var T = dev.primordia.core.companion.Bond.Tier.class;
+        check("wary unlocks nothing", !dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.WARY));
+        check("familiar follows up, not covers", dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.FAMILIAR)
+                && !dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.FAMILIAR));
+        check("trusted covers, doesn't stand over", dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.TRUSTED)
+                && !dev.primordia.core.companion.BondPerks.standsOver(dev.primordia.core.companion.Bond.Tier.TRUSTED));
+        check("loyal stands over and keeps the lower perks", dev.primordia.core.companion.BondPerks.standsOver(dev.primordia.core.companion.Bond.Tier.LOYAL)
+                && dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.LOYAL) && dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.LOYAL));
+        check("devoted recharges in 6 s, the rest in 10", dev.primordia.core.companion.BondPerks.signatureCooldown(dev.primordia.core.companion.Bond.Tier.DEVOTED) == 120
+                && dev.primordia.core.companion.BondPerks.signatureCooldown(dev.primordia.core.companion.Bond.Tier.LOYAL) == 200);
+        check("standing over is once a day", dev.primordia.core.companion.BondPerks.standOverReady(-1, 0) && !dev.primordia.core.companion.BondPerks.standOverReady(4, 4)
+                && dev.primordia.core.companion.BondPerks.standOverReady(4, 5));
+        check("every tier says what it unlocks", java.util.Arrays.stream(dev.primordia.core.companion.Bond.Tier.values())
+                .allMatch(t -> !dev.primordia.core.companion.BondPerks.describe(t).isBlank()) && T != null);
+        check("defending pays twice a day", dev.primordia.core.social.Reputation.defendPays(0) && dev.primordia.core.social.Reputation.defendPays(1)
+                && !dev.primordia.core.social.Reputation.defendPays(2));
+        check("hostile climbs 2 a clean day", dev.primordia.core.social.Reputation.forgiven(-60, 1) == -58 && dev.primordia.core.social.Reputation.forgiven(-60, 5) == -50);
+        check("forgiveness stops at the edge of wary", dev.primordia.core.social.Reputation.forgiven(-12, 10) == -10
+                && dev.primordia.core.social.Reputation.band(dev.primordia.core.social.Reputation.forgiven(-100, 1000)) == dev.primordia.core.social.Reputation.Band.WARY);
+        check("good and mild standing never fade", dev.primordia.core.social.Reputation.forgiven(50, 10) == 50 && dev.primordia.core.social.Reputation.forgiven(-5, 10) == -5);
+        check("no clean day, no forgiveness", dev.primordia.core.social.Reputation.forgiven(-60, 0) == -60);
+        check("only allied species answer a call", dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.ALLIED)
+                && !dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.FRIENDLY));
+        check("each pack helper adds a quarter, two at most", dev.primordia.core.social.SocialRules.withPack(40, 0) == 40 && dev.primordia.core.social.SocialRules.withPack(40, 1) == 50
+                && dev.primordia.core.social.SocialRules.withPack(40, 2) == 60 && dev.primordia.core.social.SocialRules.withPack(40, 5) == 60);
+        check("no power, no help", dev.primordia.core.social.SocialRules.withPack(0, 2) == 0);
     }
 
     // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
@@ -1610,6 +1642,26 @@ public final class CoreTests {
         check("the Nether lair's ribs arch highest in the middle and fit its headroom (" + mid + ", " + end + ")",
                 mid > end && mid < dev.primordia.core.wild.NetherRules.LAIR_HEADROOM && dev.primordia.core.wild.NetherRules.ribHeight(0, r, r) == -1
                         && dev.primordia.core.wild.NetherRules.ribHeight(0, r - 1, r) == 0);
+        {
+            var N = new Object() {
+                boolean grows = true;
+            };
+            for (int t = 1; t < 3; t++) {
+                N.grows &= dev.primordia.core.wild.NetherRules.heatReserveSeconds(t + 1) > dev.primordia.core.wild.NetherRules.heatReserveSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.blinkRange(t + 1) > dev.primordia.core.wild.NetherRules.blinkRange(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.lavaSpeed(t + 1) > dev.primordia.core.wild.NetherRules.lavaSpeed(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.hollowFall(t + 1) < dev.primordia.core.wild.NetherRules.hollowFall(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.slagKnockback(t + 1) > dev.primordia.core.wild.NetherRules.slagKnockback(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.muskSeconds(t + 1) > dev.primordia.core.wild.NetherRules.muskSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.thermalReach(t + 1) > dev.primordia.core.wild.NetherRules.thermalReach(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.howlSlowTicks(t + 1) > dev.primordia.core.wild.NetherRules.howlSlowTicks(t);
+            }
+            check("every Nether part's effect grows with its tier", N.grows);
+            check("Blink reaches 10 blocks at tier III but still stops short of a wall",
+                    dev.primordia.core.wild.NetherRules.blinkDistance(20, 3) == 10 && dev.primordia.core.wild.NetherRules.blinkDistance(4, 3) == 3.5);
+            check("a campfire on hay doubles Thermal Sails' reach from tier II",
+                    dev.primordia.core.wild.NetherRules.thermalReach(1, true) == 8 && dev.primordia.core.wild.NetherRules.thermalReach(2, true) == 24);
+        }
         check("Nether plants are a small meal, a full one that pays DNA with a Fungal Maw",
                 dev.primordia.core.wild.NetherRules.extraNutrition(false) == 0 && !dev.primordia.core.wild.NetherRules.paysDna(false)
                         && dev.primordia.core.wild.NetherRules.PLANT_NUTRITION + dev.primordia.core.wild.NetherRules.extraNutrition(true) == dev.primordia.core.wild.NetherRules.MAW_NUTRITION
