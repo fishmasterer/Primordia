@@ -139,6 +139,11 @@ public class RemainsEntity extends Entity {
 
     public int bitesLeft() { return entityData.get(BITES); }
 
+    /** Client: the body's mesh, built once per detail tier since Remains never move. */
+    private final dev.primordia.core.anim.MeshLod.TickCache meshCache = new dev.primordia.core.anim.MeshLod.TickCache();
+
+    public dev.primordia.core.anim.MeshLod.TickCache meshCache() { return meshCache; }
+
     public boolean burned() { return entityData.get(BURNED); }
 
     /** The body's design: on the client once its key has arrived (it usually has, from the living creature). */
@@ -246,9 +251,12 @@ public class RemainsEntity extends Entity {
         return InteractionResult.CONSUME;
     }
 
-    /** A body with nothing left to take or eat crumbles away. */
+    /**
+     * A body crumbles away once nothing is left to take and it has been fed on (or eaten clean). A body with its takes
+     * gone but untouched stays for its few minutes, so a meat-eater can still feed after taking parts.
+     */
     private void afterUse() {
-        if (takesLeft() <= 0 && bitesLeft() <= 0) discard();
+        if (RemainsRules.spent(takesLeft(), bitesLeft())) discard();
     }
 
     // ---- saving ------------------------------------------------------------------------------------------

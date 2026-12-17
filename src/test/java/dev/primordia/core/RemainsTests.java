@@ -45,6 +45,11 @@ final class RemainsTests {
     static PartDefinition def(String id) { return PARTS.get("primordia:" + id).orElseThrow(); }
 
     static void run() {
+        // Used up (playtest: emptied and fed-on bodies stayed)
+        check("remains: taken and fed on crumbles", RemainsRules.spent(0, RemainsRules.BITES - 1));
+        check("remains: eaten clean with no takes crumbles", RemainsRules.spent(0, 0));
+        check("remains: takes gone but never fed on stays for a meat-eater", !RemainsRules.spent(0, RemainsRules.BITES));
+        check("remains: takes left keeps the body", !RemainsRules.spent(1, 0));
         // Takes
         check("remains: an ordinary creature gives 1 take", RemainsRules.takes(Rank.ORDINARY, false) == 1);
         check("remains: alpha 2, giant and apex 3", RemainsRules.takes(Rank.ALPHA, false) == 2
