@@ -66,7 +66,7 @@ public final class RivalCityGameTests {
         BlockPos hall = new BlockPos(laid.x(), laid.y() + 1, laid.z());
         helper.assertTrue(level.getBlockState(hall).is(RivalCityWorld.RIVAL_HALL.get()) && level.getBlockState(hall.above()).is(Blocks.BELL),
                 "The Rival Hall and its bell stand on the plaza");
-        helper.assertTrue(level.getBlockState(hall.below()).is(Blocks.DIRT_PATH), "A village's plaza is a path");
+        helper.assertTrue(!level.getBlockState(hall.below()).isAir(), "The bell stone stands on the square's ground");
         helper.assertTrue(RivalCityWorld.RIVAL_HALL.get() instanceof ClaimExempt, "Anyone may use the Hall");
 
         Claimant me = RivalCityWorld.claimant(c.id());
@@ -80,13 +80,16 @@ public final class RivalCityGameTests {
                 && !Claims.may(p, level.dimension(), hall.offset(6, 0, 6), ClaimAction.OPEN_CONTAINERS), "Nobody may change a rival city");
 
         RivalCityWorld.grow(level, laid);
-        helper.assertTrue(RivalCityData.get(server).shown(c.id())[0] == RivalCityLayout.PER_PASS, "Two buildings a pass");
-        RivalCityWorld.grow(level, laid);
-        helper.assertTrue(RivalCityData.get(server).shown(c.id())[0] == laid.buildings().size(), "Then the rest");
-        var plot = RivalCityLayout.plotFor(0).orElseThrow();
-        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(laid.x(), laid.y(), laid.z()), plot, laid.y());
-        helper.assertTrue(level.getBlockState(origin).is(Blocks.COBBLESTONE), "Its first house stands on the first plot");
-        helper.assertTrue(RivalCityData.get(server).shown(c.id())[1] == RivalCityLayout.Wall.NONE.ordinal(), "A village has no wall");
+        helper.assertTrue(RivalCityData.get(server).shown(c.id())[0] == RivalCityLayout.PER_PASS, "A few rows a pass");
+        for (int i = 0; i < 20 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        helper.assertTrue(RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).orElse(null) == dev.primordia.core.civ.CitySize.VILLAGE,
+                "The whole village stands after a few passes");
+        var lot = dev.primordia.core.civ.CityGrid.LOTS.get(0);
+        helper.assertTrue(!level.getBlockState(new BlockPos(laid.x() + lot.x0(), laid.y() + 2, laid.z() + lot.z0())).isAir(), "Its first house stands on the first lot");
+        helper.assertTrue(!level.getBlockState(new BlockPos(laid.x() + 6, laid.y() + 2, laid.z() + dev.primordia.core.civ.CityGrid.HALL_Z0)).isAir()
+                && level.getBlockState(new BlockPos(laid.x(), laid.y() + 1, laid.z() - 14)).isAir(), "The Hall stands on the square's north side, its gate open");
+        helper.assertTrue(level.getBlockState(hall).is(RivalCityWorld.RIVAL_HALL.get()), "The bell stone survives the stamping");
+        helper.assertTrue(RivalCityWorld.builtWall(RivalCityData.get(server).shown(c.id())) == RivalCityLayout.Wall.NONE, "A village has no wall");
 
         RivalCityWorld.forget(server, c.id());
         helper.assertTrue(Claims.ownerAt(server, level.dimension(), hall).isEmpty(), "Cleaned up");

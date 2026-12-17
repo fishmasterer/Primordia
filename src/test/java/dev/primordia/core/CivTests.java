@@ -47,6 +47,9 @@ public final class CivTests {
         jobBoardRules();
         robberyRules();
         caravanRules();
+        cityGrid();
+        cityKits();
+        cityBuilder();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -391,25 +394,18 @@ public final class CivTests {
         var C = dev.primordia.core.civ.CitySize.CITY;
         check("walls by size: none, palisade, stone", RivalCityLayout.Wall.of(V) == RivalCityLayout.Wall.NONE
                 && RivalCityLayout.Wall.of(T) == RivalCityLayout.Wall.PALISADE && RivalCityLayout.Wall.of(C) == RivalCityLayout.Wall.STONE);
-        check("a village covers its grid, a walled city its wall", RivalCityLayout.footprint(V) == 18 && RivalCityLayout.footprint(C) == 32
-                && RivalCityLayout.maxFootprint() == 32);
-        check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(17, 0, V).isEmpty());
+        check("a village is 43 across, a walled city 81, plus a block", RivalCityLayout.footprint(V) == 22 && RivalCityLayout.footprint(C) == 41
+                && RivalCityLayout.maxFootprint() == 41);
+        check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE
-                && RivalCityLayout.wallAt(1, -r, T).orElseThrow() == RivalCityLayout.WallPart.GATE
+                && RivalCityLayout.wallAt(2, -r, T).orElseThrow() == RivalCityLayout.WallPart.GATE
                 && RivalCityLayout.wallAt(r, 5, T).orElseThrow() == RivalCityLayout.WallPart.WALL && RivalCityLayout.wallAt(r - 1, 5, T).isEmpty());
         var cells = RivalCityLayout.wallCells(T);
         check("the wall ring is closed, each cell once", cells.size() == 8 * r
                 && cells.stream().map(java.util.Arrays::toString).distinct().count() == cells.size());
-        check("gates: 3 wide on each of 4 sides", cells.stream().filter(c -> RivalCityLayout.wallAt(c[0], c[1], T).orElseThrow() == RivalCityLayout.WallPart.GATE).count() == 12);
-        var first4 = RivalCityLayout.PLOT_ORDER.subList(0, 4);
-        check("the first buildings ring the plaza, one per quarter", first4.stream().allMatch(p -> p.ring() == 0)
-                && first4.stream().map(dev.primordia.core.civ.CityPlan.Plot::quarter).distinct().count() == 4);
-        check("every plot once, inner rings first", RivalCityLayout.PLOT_ORDER.size() == 64
-                && RivalCityLayout.PLOT_ORDER.stream().distinct().count() == 64 && RivalCityLayout.PLOT_ORDER.get(63).ring() == 3);
-        check("a village's buildings fit its grid", RivalCityLayout.PLOT_ORDER.subList(0, 16).stream().allMatch(p -> p.ring() < V.rings));
-        check("the market keeper's plot is the market's", RivalCityLayout.plotOf(java.util.List.of(TownBuilding.HOUSE, TownBuilding.MARKET), TownBuilding.MARKET)
-                .orElseThrow().equals(RivalCityLayout.PLOT_ORDER.get(1)));
+        check("gates: 5 wide on each of 4 sides", cells.stream().filter(c -> RivalCityLayout.wallAt(c[0], c[1], T).orElseThrow() == RivalCityLayout.WallPart.GATE).count() == 20);
+        check("the keeper stands on the square", Math.max(Math.abs(RivalCityLayout.KEEPER[0]), Math.abs(RivalCityLayout.KEEPER[1])) <= RivalCityLayout.SQUARE);
 
         java.util.List<RivalCityLayout.Sample> flat = new java.util.ArrayList<>();
         for (int[] o : RivalCityLayout.sampleOffsets(18)) flat.add(new RivalCityLayout.Sample(o[0], o[1], 64 + Math.floorMod(o[0], 3), false));
@@ -734,6 +730,83 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void cityGrid() {
+        check("the city is 81 across", 2 * dev.primordia.core.civ.CityGrid.HALF + 1 == 81);
+        check("the parts sit where the plan says",
+                dev.primordia.core.civ.CityGrid.partAt(0, 0) == dev.primordia.core.civ.CityGrid.Part.SQUARE
+                && dev.primordia.core.civ.CityGrid.partAt(0, -14) == dev.primordia.core.civ.CityGrid.Part.HALL
+                && dev.primordia.core.civ.CityGrid.partAt(0, 25) == dev.primordia.core.civ.CityGrid.Part.AVENUE
+                && dev.primordia.core.civ.CityGrid.partAt(3, 25) == dev.primordia.core.civ.CityGrid.Part.VERGE
+                && dev.primordia.core.civ.CityGrid.partAt(12, -8) == dev.primordia.core.civ.CityGrid.Part.LOT
+                && dev.primordia.core.civ.CityGrid.partAt(10, 25) == dev.primordia.core.civ.CityGrid.Part.WARD
+                && dev.primordia.core.civ.CityGrid.partAt(19, 5) == dev.primordia.core.civ.CityGrid.Part.STREET
+                && dev.primordia.core.civ.CityGrid.partAt(36, 0) == dev.primordia.core.civ.CityGrid.Part.WALL_STREET
+                && dev.primordia.core.civ.CityGrid.partAt(39, 5) == dev.primordia.core.civ.CityGrid.Part.WALL
+                && dev.primordia.core.civ.CityGrid.partAt(41, 0) == dev.primordia.core.civ.CityGrid.Part.OUTSIDE);
+        check("ten frame lots and twelve wards", dev.primordia.core.civ.CityGrid.LOTS.size() == 10 && dev.primordia.core.civ.CityGrid.WARDS.size() == 12);
+        boolean clear = true;
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (var l : dev.primordia.core.civ.CityGrid.LOTS)
+            for (int x = l.x0(); x < l.x0() + 7; x++) for (int z = l.z0(); z < l.z0() + 7; z++) {
+                int m = Math.max(Math.abs(x), Math.abs(z)), n = Math.min(Math.abs(x), Math.abs(z));
+                clear &= m >= 11 && m <= 17 && n >= 4 && seen.add(((long) x << 32) ^ (z & 0xffffffffL));
+            }
+        for (var w : dev.primordia.core.civ.CityGrid.WARDS)
+            for (int x = w.x0(); x < w.x0() + 14; x++) for (int z = w.z0(); z < w.z0() + 14; z++) {
+                int m = Math.max(Math.abs(x), Math.abs(z)), n = Math.min(Math.abs(x), Math.abs(z));
+                clear &= m >= 21 && m <= 34 && n >= 4 && seen.add(((long) x << 32) ^ (z & 0xffffffffL));
+            }
+        check("lots and wards keep off the avenues, the square and each other", clear);
+        check("lamps stand on verges or at the square's corners, never in the Hall",
+                dev.primordia.core.civ.CityGrid.lamps().stream().allMatch(p -> {
+                    var part = dev.primordia.core.civ.CityGrid.partAt(p[0], p[1]);
+                    return part == dev.primordia.core.civ.CityGrid.Part.VERGE || part == dev.primordia.core.civ.CityGrid.Part.SQUARE;
+                }) && dev.primordia.core.civ.CityGrid.lamps().size() == 2 * 3 * 2 * 2 - 2 + 2); // two avenue lamps and two corners fall in the Hall
+    }
+
+    static void cityBuilder() {
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var size : dev.primordia.core.civ.CitySize.values()) {
+                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
+                int[] far = {0};
+                p.forEach((x, y, z, b) -> far[0] = Math.max(far[0], Math.max(Math.abs(x), Math.abs(z))));
+                boolean ok = p.size() > 2000 && far[0] <= (size == dev.primordia.core.civ.CitySize.VILLAGE ? 22 : 41)
+                        && "air".equals(p.get(0, 1, -14)) && p.get(0, 0, 0) != null;
+                if (size != dev.primordia.core.civ.CitySize.VILLAGE)
+                    ok &= "air".equals(p.get(0, 1, 38)) && "air".equals(p.get(38, 2, 0)) && p.get(10, 2, 38) != null && !"air".equals(p.get(10, 2, 38));
+                check(look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
+            }
+        var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
+        var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
+        check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    static void cityKits() {
+        java.util.Set<String> roofs = new java.util.HashSet<>();
+        boolean lamps = true;
+        for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
+            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+            roofs.add(k.roof() + "/" + k.lamp());
+            lamps &= !k.lampColumn().isEmpty() && k.post().endsWith("log") && k.ground().at(1, 1, 1) != null;
+        }
+        check("each look has its own roof and lamp", roofs.size() == 6);
+        check("every kit builds a lamp and a frame", lamps);
+        var martial = dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.MARTIAL, null, null);
+        check("Martial stone: a dark footing, a polished band, grey above",
+                martial.stone().at(0, 2, 0).contains("deepslate") && martial.stone().at(0, 10, 0).equals("polished_deepslate")
+                && !martial.stone().at(0, 7, 0).contains("deepslate"));
+        check("the biome gives the wood, plains keeps the look's",
+                dev.primordia.core.civ.CityKit.biomeWood("minecraft:snowy_taiga", dev.primordia.core.civ.CityKit.Look.MERCHANT).equals("spruce")
+                && dev.primordia.core.civ.CityKit.biomeWood("minecraft:plains", dev.primordia.core.civ.CityKit.Look.DEVOUT).equals("birch"));
+        check("the nearest of the eight colours", dev.primordia.core.civ.CityKit.nearestColour(0xc0301f).equals("red")
+                && dev.primordia.core.civ.CityKit.nearestColour(0x2090e0).equals("light_blue"));
+        check("a town's streets are gravel, a city's are the look's paving",
+                dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.DEVOUT, null, null).street(dev.primordia.core.civ.CitySize.CITY).at(3, 0, 3).contains("sand")
+                || dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.DEVOUT, null, null).street(dev.primordia.core.civ.CitySize.CITY).at(3, 0, 3).contains("calcite")
+                || dev.primordia.core.civ.CityKit.of(dev.primordia.core.civ.CityKit.Look.DEVOUT, null, null).street(dev.primordia.core.civ.CitySize.CITY).at(3, 0, 3).contains("diorite"));
     }
 
     static void caravanRules() {

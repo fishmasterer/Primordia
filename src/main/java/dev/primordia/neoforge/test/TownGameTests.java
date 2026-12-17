@@ -841,7 +841,7 @@ public final class TownGameTests {
         BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
         helper.setBlock(new BlockPos(1, 1, 6), dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get().defaultBlockState());
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared");
-        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 9)));
+        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 16))); // outside the 21 x 21 square
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
         dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, cityId, 0.6);
         // Out of the square, the meter drains, unless a crewed catapult watches it.
@@ -1337,6 +1337,14 @@ public final class TownGameTests {
         int max = dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 2;
         for (int cx = (post.getX() - max) >> 4; cx <= (post.getX() + max) >> 4; cx++)
             for (int cz = (post.getZ() - max) >> 4; cz <= (post.getZ() + max) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+        // Level ground there, so the test doesn't hang on whatever terrain the test world has at that spot.
+        int half = dev.primordia.core.civ.rival.RivalCityLayout.footprint(dev.primordia.core.civ.CitySize.VILLAGE);
+        for (int x = -half; x <= half; x++)
+            for (int z = -half; z <= half; z++) {
+                for (int y = 0; y <= 16; y++) level.setBlock(post.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2);
+                for (int y = 1; y <= 4; y++) level.setBlock(post.offset(x, -y, z), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(post.offset(x, -1, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
         BlockPos near = new BlockPos(h.getX() + 100, h.getY(), h.getZ());
         for (BlockPos at : List.of(post, near)) {
             level.setBlockAndUpdate(at, dev.primordia.neoforge.civ.ClaimPosts.CLAIM_POST.get().defaultBlockState());
@@ -1344,7 +1352,9 @@ public final class TownGameTests {
                     at.getX(), at.getY(), at.getZ(), dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, false));
         }
         helper.assertTrue(dev.primordia.neoforge.civ.Charters.found(p, level, near).isEmpty(), "Not near the Hall");
-        var city = dev.primordia.neoforge.civ.Charters.found(p, level, post).orElseThrow();
+        var founded = dev.primordia.neoforge.civ.Charters.found(p, level, post);
+        helper.assertTrue(founded.isPresent(), "Founded: " + dev.primordia.neoforge.civ.Charters.lastRefusal);
+        var city = founded.orElseThrow();
         UUID id = city.id();
         helper.assertTrue(city.placed(), "Laid at once: " + city.y());
         helper.assertTrue(level.getBlockState(new BlockPos(post.getX(), city.y() + 1, post.getZ())).is(dev.primordia.neoforge.civ.rival.RivalCityWorld.RIVAL_HALL.get()),

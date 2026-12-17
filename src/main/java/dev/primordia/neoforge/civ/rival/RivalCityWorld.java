@@ -68,8 +68,9 @@ import java.util.UUID;
  * Rival cities in the world (rival cities foundation design, "Built in the world lazily"). A city's record exists
  * from its town's founding; its blocks go down once its ground is loaded and checks out (dry, not steep, nobody's
  * claim or blocks in the way), the way rival camps are built. Then its chunks are claimed for good under the
- * {@code city} kind, nobody may break or build there, and each building it raises is placed the next time its ground
- * is loaded, at most {@link RivalCityLayout#PER_PASS} every {@link RivalCityLayout#PASS_TICKS} ticks. Near a player
+ * {@code city} kind, nobody may break or build there, and the whole city for its size (city-design spec: the square,
+ * the Hall, the streets, houses, wards and wall in its trait's look) is stamped while its ground is loaded,
+ * {@link RivalCityLayout#PER_PASS} rows every {@link RivalCityLayout#PASS_TICKS} ticks, and again each time it grows. Near a player
  * its chief, its market keeper and a few citizens are shown, using the rival-camp display approach.
  */
 public final class RivalCityWorld {
@@ -213,82 +214,111 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
-        BlockState street = streetBlock(size);
-        int p = CityPlan.PLAZA;
-        for (int dx = -p; dx <= p; dx++) for (int dz = -p; dz <= p; dz++) levelColumn(level, c.x() + dx, y, c.z() + dz, street);
-        avenues(level, c.x(), y, c.z(), p + 1, RivalCityLayout.gridEdge(size), street);
-        BlockPos hall = new BlockPos(c.x(), y + 1, c.z());
-        level.setBlockAndUpdate(hall, RIVAL_HALL.get().defaultBlockState());
-        level.setBlockAndUpdate(hall.above(), Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.FLOOR));
+        levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
+        placeHall(level, c.x(), y, c.z());
         RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
-        data.setShown(c.id(), 0, RivalCityLayout.Wall.NONE.ordinal());
+        data.setShown(c.id(), 0, 0);
         return RivalCityLayout.Site.GOOD;
     }
 
-    /** The city's new buildings and its wall, as far as its ground is loaded and this pass allows. */
+    /** The bell stone at the centre of the square: the Rival Hall block and its bell. */
+    static void placeHall(ServerLevel level, int x, int y, int z) {
+        BlockPos hall = new BlockPos(x, y + 1, z);
+        level.setBlockAndUpdate(hall, RIVAL_HALL.get().defaultBlockState());
+        level.setBlockAndUpdate(hall.above(), Blocks.BELL.defaultBlockState().setValue(BellBlock.ATTACHMENT, BellAttachType.FLOOR));
+    }
+
+    // ---- building a city whole (city-design spec) ----------------------------------------------------------------
+
+    /**
+     * What a city has built, from its shown record: the second number is the size it finished building, plus one
+     * (0 for nothing yet); the first, how many rows of the next size are down.
+     */
+    public static Optional<CitySize> builtSize(int[] shown) {
+        return shown[1] <= 0 ? Optional.empty() : Optional.of(CitySize.values()[Math.min(CitySize.values().length, shown[1]) - 1]);
+    }
+
+    /** The wall a city has standing now. */
+    public static RivalCityLayout.Wall builtWall(int[] shown) {
+        return builtSize(shown).map(RivalCityLayout.Wall::of).orElse(RivalCityLayout.Wall.NONE);
+    }
+
+    /** Plans by city and size, so a city being stamped over several passes isn't planned again each pass. */
+    private static final Map<UUID, dev.primordia.core.civ.CityBuilder.Plan> plans = new HashMap<>();
+    private static final Map<UUID, CitySize> planned = new HashMap<>();
+
+    /** A city's look: its trait's kit in its biome's wood and the highlight colour nearest its species paint. */
+    public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        String biome = level.getBiome(new BlockPos(c.x(), c.y(), c.z())).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+        return dev.primordia.core.civ.CityKit.of(look, dev.primordia.core.civ.CityKit.biomeWood(biome, look), dev.primordia.core.civ.CityKit.nearestColour(c.colour()));
+    }
+
+    static dev.primordia.core.civ.CityBuilder.Plan plan(ServerLevel level, RivalCity c, CitySize size) {
+        if (planned.get(c.id()) != size || !plans.containsKey(c.id())) {
+            plans.put(c.id(), dev.primordia.core.civ.CityBuilder.build(kit(level, c), size, (int) c.id().getLeastSignificantBits()));
+            planned.put(c.id(), size);
+        }
+        return plans.get(c.id());
+    }
+
+    /**
+     * The city in the world at its size: when it outgrows what stands, the plan for the new size is stamped a few rows
+     * a pass, as far as its ground is loaded. A size's plan stands on the last one, so a town's houses rise out of a
+     * village's.
+     */
     public static void grow(ServerLevel level, RivalCity c) {
         RivalCityData data = RivalCityData.get(level.getServer());
         int[] s = data.shown(c.id());
-        int placed = s[0], wall = s[1];
         CitySize size = c.size();
-        RivalCityLayout.Wall want = RivalCityLayout.Wall.of(size);
-        if (wall < want.ordinal() && loaded(level, c.x(), c.z(), RivalCityLayout.footprint(size))) {
-            buildWall(level, c, size, want);
-            avenues(level, c.x(), c.y(), c.z(), CityPlan.PLAZA + 1, RivalCityLayout.gridEdge(size), streetBlock(size));
-            wall = want.ordinal();
-        }
-        int stop = Math.min(c.buildings().size(), placed + RivalCityLayout.PER_PASS);
-        while (placed < stop) {
-            Optional<CityPlan.Plot> plot = RivalCityLayout.plotFor(placed);
-            if (plot.isEmpty()) { placed = c.buildings().size(); break; }
-            if (!placeBuilding(level, c, c.buildings().get(placed), plot.get())) break;
-            placed++;
-        }
-        if (placed != s[0] || wall != s[1]) data.setShown(c.id(), placed, wall);
+        if (builtSize(s).filter(b -> b.ordinal() >= size.ordinal()).isPresent()) return;
+        var plan = plan(level, c, size);
+        int rows = 2 * plan.half + 1, done = s[0];
+        int stop = Math.min(rows, done + RivalCityLayout.PER_PASS);
+        int x0 = c.x() - plan.half + done;
+        if (!loaded(level, x0, c.z(), 0) || !loaded(level, c.x() - plan.half + stop - 1, c.z(), plan.half)) return;
+        if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
+        stampRows(level, c, plan, done, stop);
+        if (stop >= rows) {
+            data.setShown(c.id(), 0, size.ordinal() + 1);
+            plans.remove(c.id());
+            planned.remove(c.id());
+        } else data.setShown(c.id(), stop, s[1]);
     }
 
-    static boolean placeBuilding(ServerLevel level, RivalCity c, TownBuilding kind, CityPlan.Plot plot) {
-        BlockPos hall = new BlockPos(c.x(), c.y(), c.z());
-        BlockPos origin = TownBuildings.origin(hall, plot, c.y());
-        if (!loaded(level, origin.getX(), origin.getZ(), CityPlan.PLOT)) return false;
-        var bp = Blueprints.get(kind.blueprint());
-        int h = CityPlan.PLOT / 2;
-        for (int dx = -h; dx <= h; dx++) for (int dz = -h; dz <= h; dz++)
-            levelColumn(level, origin.getX() + dx, c.y(), origin.getZ() + dz, Blocks.DIRT.defaultBlockState());
-        bp.ifPresent(b -> Building.placeAll(level, b, origin, TownBuildings.turns(plot)));
-        return true;
+    /** Claims the unclaimed chunks of a city's full ground; someone else's stay theirs (the stamp goes round them). */
+    static void claimRest(ServerLevel level, RivalCity c) {
+        Claimant me = claimant(c.id());
+        for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), RivalCityLayout.maxFootprint()))
+            if (Claims.map(level.getServer()).ownerAt(ch).isEmpty()) Claims.claim(level.getServer(), ch, me, 0, null);
     }
 
-    static void buildWall(ServerLevel level, RivalCity c, CitySize size, RivalCityLayout.Wall wall) {
-        BlockState body = wall == RivalCityLayout.Wall.STONE ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.SPRUCE_LOG.defaultBlockState();
-        for (int[] o : RivalCityLayout.wallCells(size)) {
-            int x = c.x() + o[0], z = c.z() + o[1];
-            int ground = Math.max(c.y() - 6, Math.min(c.y() + 6, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1));
-            boolean gate = RivalCityLayout.wallAt(o[0], o[1], size).orElse(RivalCityLayout.WallPart.WALL) == RivalCityLayout.WallPart.GATE;
-            for (int dy = 1; dy <= wall.height + 1; dy++) {
-                BlockPos at = new BlockPos(x, ground + dy, z);
-                BlockState put = gate ? (dy == wall.height + 1 ? body : Blocks.AIR.defaultBlockState())
-                        : dy <= wall.height ? body : Blocks.AIR.defaultBlockState();
-                if (!gate && dy == wall.height + 1) continue; // nothing above a wall
-                level.setBlock(at, put, Block.UPDATE_ALL);
-            }
-            // Down to the ground so it never floats over a dip.
-            for (int dy = 0; dy > -6; dy--) {
-                BlockPos at = new BlockPos(x, ground + dy, z);
-                if (!level.getBlockState(at).canBeReplaced()) break;
-                level.setBlock(at, body, Block.UPDATE_ALL);
-            }
-        }
+    /** Whether a column is the city's own ground to build on: never a chunk someone else claims. */
+    static boolean ours(ServerLevel level, RivalCity c, int x, int z) {
+        Optional<Claimant> owner = Claims.map(level.getServer()).ownerAt(new ChunkRef(c.dim(), x >> 4, z >> 4));
+        return owner.isEmpty() || owner.get().equals(claimant(c.id()));
     }
 
-    static void avenues(ServerLevel level, int cx, int y, int cz, int from, int to, BlockState street) {
-        for (int d = from; d <= to; d++) for (int w = -CityPlan.AVENUE; w <= CityPlan.AVENUE; w++) {
-            levelColumn(level, cx + d, y, cz + w, street);
-            levelColumn(level, cx - d, y, cz + w, street);
-            levelColumn(level, cx + w, y, cz + d, street);
-            levelColumn(level, cx + w, y, cz - d, street);
+    /** Stamps rows {@code from} to {@code to} (west to east) of a plan: each column levelled to its ground, then what stands on it. */
+    static void stampRows(ServerLevel level, RivalCity c, dev.primordia.core.civ.CityBuilder.Plan plan, int from, int to) {
+        int h = plan.half;
+        List<Object[]> up = new ArrayList<>();
+        plan.forEach((x, y, z, b) -> {
+            int row = x + h;
+            if (row < from || row >= to || !ours(level, c, c.x() + x, c.z() + z)) return;
+            if (y == 0) {
+                Optional<BlockState> st = Building.stateOf(b);
+                if (st.isPresent()) levelColumn(level, c.x() + x, c.y(), c.z() + z, st.get());
+            } else up.add(new Object[] {x, y, z, b});
+        });
+        for (Object[] o : up) {
+            Optional<BlockState> st = Building.stateOf((String) o[3]);
+            if (st.isEmpty()) continue;
+            BlockPos at = new BlockPos(c.x() + (int) o[0], c.y() + (int) o[1], c.z() + (int) o[2]);
+            level.setBlock(at, st.get(), Block.UPDATE_CLIENTS);
         }
+        if (from <= h && h < to) placeHall(level, c.x(), c.y(), c.z());
     }
 
     /**
@@ -433,21 +463,14 @@ public final class RivalCityWorld {
         Map<String, Integer> have = new HashMap<>();
         for (UUID id : list) if (find(level.getServer(), id) instanceof CreatureEntity e)
             have.merge(e.getPersistentData().getString(TAG_ROLE), 1, Integer::sum);
-        int placed = RivalCityData.get(level.getServer()).shown(c.id())[0];
+        boolean standing = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).isPresent();
         if (have.getOrDefault(CHIEF, 0) == 0) spawn(level, c, CHIEF, new BlockPos(c.x() + 2, c.y() + 1, c.z()));
-        Optional<CityPlan.Plot> market = RivalCityLayout.plotOf(c.buildings(), TownBuilding.MARKET)
-                .filter(pl -> RivalCityLayout.PLOT_ORDER.indexOf(pl) < placed);
-        if (market.isPresent() && have.getOrDefault(KEEPER, 0) == 0) {
-            BlockPos o = TownBuildings.origin(new BlockPos(c.x(), c.y(), c.z()), market.get(), c.y());
-            // At the plot's edge nearest the plaza, in front of the stall.
-            int sx = Integer.signum(c.x() - o.getX()), sz = Integer.signum(c.z() - o.getZ());
-            BlockPos front = market.get().ex() >= market.get().ez() ? o.offset(sx * 3, 1, 0) : o.offset(0, 1, sz * 3);
-            spawn(level, c, KEEPER, front);
-        }
+        if (standing && c.buildings().contains(TownBuilding.MARKET) && have.getOrDefault(KEEPER, 0) == 0)
+            spawn(level, c, KEEPER, new BlockPos(c.x() + RivalCityLayout.KEEPER[0], c.y() + 1, c.z() + RivalCityLayout.KEEPER[1]));
         RandomSource rng = level.getRandom();
         int want = Math.min(CITIZENS_SHOWN, c.citizens());
         for (int i = have.getOrDefault(CITIZEN, 0); i < want; i++) {
-            int p = CityPlan.PLAZA;
+            int p = RivalCityLayout.SQUARE - 2;
             if (spawn(level, c, CITIZEN, new BlockPos(c.x() + rng.nextInt(2 * p + 1) - p, c.y() + 1, c.z() + rng.nextInt(2 * p + 1) - p)) == null) break;
         }
     }

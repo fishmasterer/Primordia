@@ -144,7 +144,7 @@ public final class VehicleTests {
         check("a ram 3 blocks out does not", SiegeHooks.gateTouched(CitySize.TOWN, -0.8, -r - 5, 0.8, -r - 3) == null);
         check("a ram against plain wall does not", SiegeHooks.gateTouched(CitySize.TOWN, 6, -r - 2.6, 7.6, -r - 0.6) == null);
         int[] t = SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 12);
-        check("a catapult 12 out targets a gate-side post", t != null && Math.abs(t[0]) == 2 && t[1] == -r);
+        check("a catapult 12 out targets a gate-side post", t != null && Math.abs(t[0]) == dev.primordia.core.civ.CityGrid.AVENUE + 1 && t[1] == -r);
         check("a catapult 20 out is out of range", SiegeHooks.catapultTarget(CitySize.TOWN, 0, -r - 20) == null);
     }
 

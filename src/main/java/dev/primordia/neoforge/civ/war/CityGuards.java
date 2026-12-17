@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.civ.war;
 
-import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -98,7 +97,7 @@ final class CityGuards {
         SiegeRules.Gate[] gates = SiegeRules.Gate.values();
         for (int i = 0; i < split.wall(); i++) {
             SiegeRules.Gate gate = gates[i % 4];
-            int along = CityPlan.AVENUE + 1 + i / 4;
+            int along = dev.primordia.core.civ.CityGrid.AVENUE + 1 + i / 4;
             int side = (i / 4) % 2 == 0 ? 1 : -1;
             int[] o = gate.face(g.ring(), 0);
             int x = g.x() + o[0] + (gate.dx == 0 ? side * along : 0), z = g.z() + o[1] + (gate.dz == 0 ? side * along : 0);
@@ -124,7 +123,7 @@ final class CityGuards {
             if (d < best) { best = d; near = gate; }
         }
         for (int i = 0; i < SiegeRules.SALLY; i++) {
-            BlockPos at = ground(level, g.walled() ? g.face(near, 2 + i) : g.face(near, -(g.ring() - CityPlan.PLAZA) + i));
+            BlockPos at = ground(level, g.walled() ? g.face(near, 2 + i) : g.face(near, -(g.ring() - dev.primordia.core.civ.rival.RivalCityLayout.SQUARE) + i));
             CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, near, GuardRules.Line.WALL, s.banner);
             if (e == null) continue;
             e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
@@ -158,7 +157,7 @@ final class CityGuards {
     }
 
     static BlockPos squareSpot(ServerLevel level, Sieges.Geo g, SiegeRules.Gate gate) {
-        int r = CityPlan.PLAZA - 1;
+        int r = dev.primordia.core.civ.rival.RivalCityLayout.SQUARE - 1;
         return ground(level, new Vec3(g.x() + 0.5 + gate.dx * r + (gate.dx == 0 ? level.random.nextInt(5) - 2 : 0), 0,
                 g.z() + 0.5 + gate.dz * r + (gate.dz == 0 ? level.random.nextInt(5) - 2 : 0)));
     }

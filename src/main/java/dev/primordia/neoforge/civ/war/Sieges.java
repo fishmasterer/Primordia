@@ -273,8 +273,7 @@ public final class Sieges {
     /** Where things are in a city: its centre, its wall ring (if it has a wall), and its bell. */
     record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, int ring) {
         static Geo of(MinecraftServer server, RivalCity c) {
-            int built = RivalCityData.get(server).shown(c.id())[1];
-            RivalCityLayout.Wall wall = RivalCityLayout.Wall.values()[Math.max(0, Math.min(RivalCityLayout.Wall.values().length - 1, built))];
+            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.builtWall(RivalCityData.get(server).shown(c.id()));
             return new Geo(c.x(), c.y(), c.z(), c.size(), wall, RivalCityLayout.wallRing(c.size()));
         }
 
@@ -296,7 +295,7 @@ public final class Sieges {
         }
 
         boolean inSquare(Entity e) {
-            int p = CityPlan.PLAZA;
+            int p = RivalCityLayout.SQUARE;
             return Math.abs(e.getX() - (x + 0.5)) <= p + 0.5 && Math.abs(e.getZ() - (z + 0.5)) <= p + 0.5 && Math.abs(e.getY() - (y + 1)) <= 6;
         }
 
@@ -332,7 +331,7 @@ public final class Sieges {
         Vec3 at = Vec3.atBottomCenterOf(pos);
         double best = Double.MAX_VALUE;
         for (SiegeRules.Gate gate : SiegeRules.Gate.values())
-            best = Math.min(best, flat(at, g.walled() ? g.face(gate, 0) : g.face(gate, -(g.ring - CityPlan.PLAZA))));
+            best = Math.min(best, flat(at, g.walled() ? g.face(gate, 0) : g.face(gate, -(g.ring - RivalCityLayout.SQUARE))));
         return best;
     }
 
@@ -562,7 +561,7 @@ public final class Sieges {
             if (eye.distanceTo(square) > CATAPULT_SIGHT) continue;
             var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, square, net.minecraft.world.level.ClipContext.Block.COLLIDER,
                     net.minecraft.world.level.ClipContext.Fluid.NONE, v));
-            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getLocation().distanceTo(square) <= CityPlan.PLAZA) return true;
+            if (hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS || hit.getLocation().distanceTo(square) <= RivalCityLayout.SQUARE) return true;
         }
         return false;
     }
