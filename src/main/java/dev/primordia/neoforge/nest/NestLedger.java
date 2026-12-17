@@ -63,6 +63,15 @@ public final class NestLedger extends SavedData {
         if (l.nests.remove(GlobalPos.of(level.dimension(), pos)) != null) l.setDirty();
     }
 
+    /** {@code p}'s nearest Nest that is still standing as far as the ledger knows: same dimension first. */
+    public static java.util.Optional<GlobalPos> nearest(ServerPlayer p) {
+        return get(p.server).nests.entrySet().stream()
+                .filter(e -> e.getValue().owner().equals(p.getUUID()))
+                .map(Map.Entry::getKey)
+                .min(Comparator.<GlobalPos>comparingInt(g -> g.dimension().equals(p.level().dimension()) ? 0 : 1)
+                        .thenComparingDouble(g -> g.pos().distToCenterSqr(p.position())));
+    }
+
     /** {@code p}'s Nests for the journal: the home Nest first, then the rest nearest first. */
     public static List<JournalPages.NestRow> rows(ServerPlayer p) {
         List<GlobalPos> homeList = p.getData(dev.primordia.neoforge.Primordia.HOME);
