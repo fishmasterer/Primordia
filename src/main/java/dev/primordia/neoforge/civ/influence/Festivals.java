@@ -102,6 +102,10 @@ public final class Festivals {
         public final List<UUID> rivals = new ArrayList<>();
         public final java.util.Map<UUID, Double> worn = new java.util.HashMap<>();
         public int guestWins, stake;
+        /** Rival Games' race and display round: posts each racer touched or asks each fighter answered, tonight's asks, who answered which. */
+        public final java.util.Map<UUID, Integer> score = new java.util.HashMap<>();
+        public List<Display> displayAsks = List.of();
+        public final Set<String> answered = new java.util.HashSet<>();
         /** The Fair: tonight's orders, the buyer at the stalls, buyers served, and the last one served. */
         public List<InfluenceRules.Lot> lots = List.of();
         public UUID buyer;
@@ -422,6 +426,7 @@ public final class Festivals {
 
     /** A display from the host or a teammate answers the crowd's ask while its window is open. */
     public static void answer(ServerPlayer p, Display d, int power) {
+        if (RivalGames.display(p, d, power)) return; // a fighter in a rival display round answers the round, not the Song
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return;
         Session s = running.get(t.get().id());
