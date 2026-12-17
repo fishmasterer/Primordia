@@ -34,7 +34,9 @@ public final class DevShots {
     /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
     static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
     static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS;
+    /** {@code -Pshots=title}: the main menu at the window's GUI scale, then at GUI scale 1, and quits. */
+    static final boolean TITLE = "title".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -42,6 +44,10 @@ public final class DevShots {
     public static void tick(ClientTickEvent.Post e) {
         if (!ENABLED) return;
         Minecraft mc = Minecraft.getInstance();
+        if (TITLE) {
+            title(mc);
+            return;
+        }
         if (!worldRequested && mc.screen instanceof TitleScreen) {
             worldRequested = true;
             GameRules rules = new GameRules();
@@ -351,6 +357,24 @@ public final class DevShots {
     static void put(net.minecraft.server.level.ServerLevel level, String blueprint, int x, int z, int turns) {
         dev.primordia.neoforge.work.Blueprints.get(blueprint).ifPresent(bp ->
                 dev.primordia.neoforge.work.Building.placeAll(level, bp, new net.minecraft.core.BlockPos(x, -60, z), turns));
+    }
+
+    static void title(Minecraft mc) {
+        if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (!(mc.screen instanceof TitleScreen)) return;
+        switch (++tick) {
+            case 80 -> shot(mc, "title-auto-scale");
+            case 90 -> {
+                mc.options.guiScale().set(1);
+                mc.resizeDisplay();
+            }
+            case 110 -> shot(mc, "title-gui-scale-1");
+            case 130 -> mc.stop();
+            default -> {}
+        }
     }
 
     static void shot(Minecraft mc, String name) {
