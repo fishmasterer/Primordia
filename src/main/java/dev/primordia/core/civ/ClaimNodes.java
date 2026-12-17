@@ -19,7 +19,9 @@ public final class ClaimNodes {
         ORE_CAVE("ore_cave", "Ore cave", Resource.MATERIALS, 4),
         FARMLAND("farmland", "Farmland", Resource.FOOD, 4),
         CROSSING("crossing", "River crossing", Resource.WEALTH, 2),
-        COAST("coast", "Coast", Resource.WEALTH, 2);
+        COAST("coast", "Coast", Resource.WEALTH, 2),
+        /** A Claim Post in the Nether over quartz, gold or glowstone: an outpost that sends those goods home. */
+        NETHER_MINE("nether_mine", "Nether Mine", Resource.WEALTH, 3);
 
         public final String id, displayName;
         public final Resource good;
@@ -74,6 +76,27 @@ public final class ClaimNodes {
     /** Surface water a crossing or coast needs. */
     public static final int SHORE_WATER = 12;
 
+    /** The Nether's dimension id: a Claim Post there makes an outpost. */
+    public static final String NETHER = "minecraft:the_nether";
+
+    /**
+     * The node a survey finds in {@code dim}. In the Nether only a Nether Mine: {@link #CAVE_ORES} quartz, gold or
+     * glowstone blocks around the post (the survey never counts ancient debris).
+     */
+    public static Optional<Kind> classify(Survey s, String dim) {
+        if (NETHER.equals(dim)) return s.ores() >= CAVE_ORES ? Optional.of(Kind.NETHER_MINE) : Optional.empty();
+        return classify(s);
+    }
+
+    /** The goods a Nether Mine sends home a day for a yield of {@code y}: quartz, gold nuggets and glowstone dust. */
+    public static java.util.Map<String, Integer> mineGoods(int y) {
+        java.util.Map<String, Integer> out = new java.util.LinkedHashMap<>();
+        out.put("minecraft:quartz", 2 * y);
+        out.put("minecraft:gold_nugget", 2 * y);
+        out.put("minecraft:glowstone_dust", y);
+        return out;
+    }
+
     /** The node a survey finds, best first: an ore cave, then farmland, then a coast, then a crossing. */
     public static Optional<Kind> classify(Survey s) {
         if (s.ores() >= CAVE_ORES) return Optional.of(Kind.ORE_CAVE);
@@ -97,6 +120,11 @@ public final class ClaimNodes {
         public double distanceTo(int hx, int hz) {
             double dx = x - hx, dz = z - hz;
             return Math.sqrt(dx * dx + dz * dz);
+        }
+
+        /** Distance from an Overworld Town Hall, in this post's own blocks: a Nether post measures from the spot under it. */
+        public double fromHall(int hx, int hz) {
+            return NETHER.equals(dim) ? distanceTo(Math.floorDiv(hx, 8), Math.floorDiv(hz, 8)) : distanceTo(hx, hz);
         }
 
         public boolean faded(long onlineDay) {
@@ -131,13 +159,21 @@ public final class ClaimNodes {
     /** One day's yield from a town's posts, and the upkeep due: faded posts give nothing and cost nothing. */
     public record Day(java.util.Map<Resource, Integer> yields, int upkeep) {}
 
+    /** Each active Nether Mine's yield today. */
+    public static java.util.List<Integer> mines(Collection<Post> posts, long onlineDay, int hallX, int hallZ) {
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (Post p : posts) if (p.kind() == Kind.NETHER_MINE && !p.faded(onlineDay)) out.add(dailyYield(p.kind(), p.fromHall(hallX, hallZ)));
+        return out;
+    }
+
     public static Day day(Collection<Post> posts, long onlineDay, int hallX, int hallZ) {
         java.util.Map<Resource, Integer> out = new java.util.EnumMap<>(Resource.class);
         int upkeep = 0;
         for (Post p : posts) {
             if (p.faded(onlineDay)) continue;
-            out.merge(p.kind().good, dailyYield(p.kind(), p.distanceTo(hallX, hallZ)), Integer::sum);
             upkeep += UPKEEP;
+            if (p.kind() == Kind.NETHER_MINE) continue; // its goods go to the Market (mines)
+            out.merge(p.kind().good, dailyYield(p.kind(), p.fromHall(hallX, hallZ)), Integer::sum);
         }
         return new Day(out, upkeep);
     }

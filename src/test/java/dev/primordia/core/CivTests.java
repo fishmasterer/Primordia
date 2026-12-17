@@ -563,6 +563,22 @@ public final class CivTests {
                 && dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).yields().isEmpty());
         var l = TownGoods.Ledger.EMPTY.receive(dev.primordia.core.sim.Resource.MATERIALS, 7);
         check("node goods skip the chest's daily intake", l.amount(dev.primordia.core.sim.Resource.MATERIALS) == 7 && l.takenToday(dev.primordia.core.sim.Resource.MATERIALS, 0) == 0);
+        // Nether integration, step 4: outposts and the Nether Mine.
+        var rich = new dev.primordia.core.civ.ClaimNodes.Survey(14, 0, 0, false, false);
+        check("a Claim Post over Nether ores is a Nether Mine", dev.primordia.core.civ.ClaimNodes.classify(rich, dev.primordia.core.civ.ClaimNodes.NETHER)
+                .orElseThrow() == dev.primordia.core.civ.ClaimNodes.Kind.NETHER_MINE
+                && dev.primordia.core.civ.ClaimNodes.classify(rich, "minecraft:overworld").orElseThrow() == N);
+        check("the Nether has no fields or coasts", dev.primordia.core.civ.ClaimNodes.classify(
+                new dev.primordia.core.civ.ClaimNodes.Survey(2, 30, 30, true, true), dev.primordia.core.civ.ClaimNodes.NETHER).isEmpty());
+        var goods = dev.primordia.core.civ.ClaimNodes.mineGoods(3);
+        check("a Nether Mine sends quartz, gold and glowstone, never debris", goods.get("minecraft:quartz") == 6 && goods.get("minecraft:gold_nugget") == 6
+                && goods.get("minecraft:glowstone_dust") == 3 && goods.keySet().stream().noneMatch(k -> k.contains("debris") || k.contains("netherite")));
+        var mine = new dev.primordia.core.civ.ClaimNodes.Post(java.util.UUID.randomUUID(), dev.primordia.core.civ.ClaimNodes.NETHER, 40, 64, 0,
+                dev.primordia.core.civ.ClaimNodes.Kind.NETHER_MINE, 0, true);
+        check("a Nether post measures from the spot under the Hall", Math.abs(mine.fromHall(320, 0)) < 1e-9);
+        var mineDay = dev.primordia.core.civ.ClaimNodes.day(java.util.List.of(mine), 0, 320, 0);
+        check("a mine's goods go to the Market, not the ledger, but it pays upkeep", mineDay.yields().isEmpty() && mineDay.upkeep() == 1
+                && dev.primordia.core.civ.ClaimNodes.mines(java.util.List.of(mine), 0, 320, 0).equals(java.util.List.of(3)));
     }
 
     static void check(String name, boolean ok) {

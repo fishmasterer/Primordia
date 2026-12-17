@@ -583,6 +583,18 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.rival.Robbery.forTestsDawn(server, town, dev.primordia.neoforge.civ.rival.TradeRoutes.marketStores(server, town));
             helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "A guarded road isn't robbed");
 
+            // A Nether Mine outpost sends quartz, gold and glowstone to the Market's chest at dawn.
+            towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 5));
+            var mine = new dev.primordia.core.civ.ClaimNodes.Post(UUID.randomUUID(), "minecraft:the_nether", h.getX() / 8, 64, h.getZ() / 8,
+                    dev.primordia.core.civ.ClaimNodes.Kind.NETHER_MINE, towns.onlineDays(town.id()), false);
+            towns.putPost(town.id(), mine);
+            helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.pay(server, towns.get(town.id()).orElseThrow()), "The mine's upkeep is paid");
+            int quartz = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.QUARTZ)) quartz += chest.getItem(i).getCount();
+            helper.assertTrue(quartz == 2 * dev.primordia.core.civ.ClaimNodes.dailyYield(dev.primordia.core.civ.ClaimNodes.Kind.NETHER_MINE, 0),
+                    "Quartz in the Market: " + quartz);
+            towns.removePost(town.id(), mine.id());
+
             // With no materials, a Waystation won't stand.
             towns.putLedger(town.id(), towns.ledger(town.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.MATERIALS,
                     towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS))));
