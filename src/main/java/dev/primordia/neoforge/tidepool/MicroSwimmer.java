@@ -163,6 +163,14 @@ public class MicroSwimmer extends CreatureEntity {
         if (isInWater()) dryTicks = 0;
         else if (++dryTicks > 100 && dryTicks % 20 == 0) hurt(damageSources().dryOut(), 1);
         Kind k = kind();
+        if (isChoking()) {
+            // Gagging on spines: it hangs in the water, shaking, and coughs up bubbles.
+            setDeltaMovement(getDeltaMovement().scale(0.5));
+            getNavigation().stop();
+            if (tickCount % 5 == 0 && level() instanceof net.minecraft.server.level.ServerLevel sl)
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE, getX(), getY() + getBbHeight() * 0.6, getZ(), 4, 0.2, 0.15, 0.2, 0.02);
+            return;
+        }
         if (tickCount % 20 == 0 && k.grazes()) nibble();
         // A Spawnling that slips into cover is lost unless this one is right on it.
         if (tickCount % 20 == 5 && getTarget() instanceof Player tp && !dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(tp), distanceTo(tp)))
@@ -206,7 +214,7 @@ public class MicroSwimmer extends CreatureEntity {
     protected void registerGoals() {
         // Goals are fixed at construction, before the kind is known, so each one checks the kind as it runs.
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, Player.class, 3.0f, 1.0, 1.3,
-                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.data(p).step())));
+                e -> e instanceof Player p && TidePool.isSpawnling(p) && kind().flees(TidePool.seenStep(p))));
         goalSelector.addGoal(1, new AvoidEntityGoal<>(this, MicroSwimmer.class, 5.0f, 1.1, 1.4,
                 e -> e instanceof MicroSwimmer m && m.kind() == Kind.GULPER && kind() != Kind.GULPER && kind().role != MicroSwimmers.Role.DRIFTER));
         goalSelector.addGoal(2, new MeleeAttackGoal(this, 1.3, true) {
@@ -227,7 +235,7 @@ public class MicroSwimmer extends CreatureEntity {
         // One target list, nearest first: a hunter goes for whatever is closest, you or a fish, so the pool is a food
         // web and not a queue for the player. A hunter that has just eaten leaves fish alone for a while.
         targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(this, net.minecraft.world.entity.LivingEntity.class, 10, true, false,
-                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step()) && !isWary()
+                e -> e instanceof Player p ? TidePool.isSpawnling(p) && kind().chases(TidePool.data(p).step(), TidePool.seenStep(p)) && !isWary() && !isChoking()
                         && dev.primordia.core.tidepool.SwimDefence.seen(SeaDefence.inCover(p), distanceTo(p))
                         : e instanceof MicroSwimmer m && !m.isMate() && preys(m.kind()) && !isFed()));
     }
@@ -243,6 +251,33 @@ public class MicroSwimmer extends CreatureEntity {
 
     public boolean isWary() {
         return tickCount < waryUntil;
+    }
+
+    /** Ticks until a choking Gulper can move and bite again ({@link dev.primordia.core.tidepool.SwimDefence#CHOKE_TICKS}). */
+    private int chokeUntil;
+
+    /** Bit something spiked: it chokes, can't move or bite, and takes extra damage for a moment. */
+    public void choke() {
+        chokeUntil = tickCount + dev.primordia.core.tidepool.SwimDefence.CHOKE_TICKS;
+        setTarget(null);
+        getNavigation().stop();
+    }
+
+    public boolean isChoking() {
+        return tickCount < chokeUntil;
+    }
+
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // A bitten Glimmerfry that lives darts away from whatever bit it, so a school has to be chased down.
+        if (hurt && isAlive() && !level().isClientSide && dev.primordia.core.tidepool.SwimHunting.darts(kind()) && source.getEntity() != null) {
+            Vec3 away = position().subtract(source.getEntity().position());
+            if (away.lengthSqr() < 1e-6) away = new Vec3(getRandom().nextDouble() - 0.5, 0, getRandom().nextDouble() - 0.5);
+            setDeltaMovement(away.normalize().scale(dev.primordia.core.tidepool.SwimHunting.DART));
+            hurtMarked = true;
+        }
+        return hurt;
     }
 
     /** Ticks a fed hunter leaves other micro-swimmers alone. */
@@ -278,7 +313,8 @@ public class MicroSwimmer extends CreatureEntity {
     @Override
     public boolean doHurtTarget(net.minecraft.world.entity.Entity target) {
         // Hunters stop chasing a Spawnling once it has outgrown them.
-        if (target instanceof Player p && !kind().chases(TidePool.data(p).step())) {
+        if (isChoking()) return false;
+        if (target instanceof Player p && !kind().chases(TidePool.data(p).step(), TidePool.seenStep(p))) {
             setTarget(null);
             return false;
         }

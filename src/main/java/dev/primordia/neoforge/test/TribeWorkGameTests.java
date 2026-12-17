@@ -317,6 +317,7 @@ public final class TribeWorkGameTests {
 
         var order = TribeHuts.stake(chief, stake, origin);
         helper.assertTrue(order.isPresent(), "Staked over clear ground");
+        helper.assertTrue(order.get().free(), "Paid in food only: the builders bring their own wood and stone");
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
         helper.assertTrue(now.food() == 100 - HutKind.LARDER.food(), "The food is paid: " + now.food());
         helper.assertTrue(TribeHuts.progress(server, t.id()).map(p -> p.hut().equals("larder") && p.total() > 0).orElse(false), "The Huts tab shows it building");
@@ -360,7 +361,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(store.count("minecraft:oak_slab") == 5, "Planks beside the Totem pay for slabs, far from the site");
         helper.assertTrue(store.take("minecraft:oak_slab", 2) == 2 && chest.getItem(0).getCount() == 3, "and are taken");
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.size() == dev.primordia.core.tribe.HutKind.values().length && cards.get(0).need().getOrDefault("minecraft:oak_planks", 0) > 0, "Cards show what each hut needs");
+        helper.assertTrue(cards.size() == dev.primordia.core.tribe.HutKind.values().length && cards.get(0).need().isEmpty() && cards.get(0).food() == dev.primordia.core.tribe.HutKind.DEN.food(), "Cards ask for food only");
 
         targets(helper, t, Roles.GUARD, 1);
         TribeRoles.recheck(server, t);

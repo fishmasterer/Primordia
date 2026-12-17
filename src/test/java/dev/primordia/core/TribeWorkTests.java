@@ -144,7 +144,8 @@ public final class TribeWorkTests {
     static void huts() {
         hutPaintAndStyles();
         List<HutPlan> none = List.of();
-        check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, 60).isEmpty());
+        check("a Den can be planned with food", HutRules.planRefusal(none, HutKind.DEN, HutKind.DEN.food()).isEmpty()
+                && HutRules.planRefusal(none, HutKind.DEN, HutKind.DEN.food() - 1).isPresent());
         check("not without the food", HutRules.planRefusal(none, HutKind.DEN, 59).get() == HutRules.Refusal.NO_FOOD);
         List<HutPlan> building = List.of(new HutPlan(HutKind.DEN, UUID.randomUUID(), false));
         check("one hut at a time", HutRules.planRefusal(building, HutKind.LARDER, 999).get() == HutRules.Refusal.ONE_AT_A_TIME);

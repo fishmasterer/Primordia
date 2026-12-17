@@ -125,6 +125,64 @@ public final class SwimParts {
         return Math.min(JET_MAX, count(g, JET) * JET_SPEED);
     }
 
+    // ---- what the grown parts do in the water ---------------------------------------------------------------
+    /*
+     * Every swim part does one thing in the water, as each of Spore's cell parts has one job (cell-stage research,
+     * point 5): a part you can't feel is a part you won't choose. Before this, side fins, the dorsal fin and the filter
+     * mouth only changed the look (and side fins the legs on land).
+     */
+    public static final String SIDE_FIN = "primordia:fin_side", DORSAL_FIN = "primordia:fin_dorsal", FILTER_MOUTH = "primordia:mouth_filter";
+
+    /** Chance per pair of side fins that a bite misses (they twist the body aside), and the most. */
+    public static final double FIN_DODGE = 0.15, FIN_DODGE_MAX = 0.30;
+
+    /** Chance this body's side fins dodge a bite. */
+    public static double dodge(Genome g) {
+        return Math.min(FIN_DODGE_MAX, count(g, SIDE_FIN) * FIN_DODGE);
+    }
+
+    /** Whether a bite misses, for a roll in [0, 1). */
+    public static boolean dodges(Genome g, double roll) {
+        return roll < dodge(g);
+    }
+
+    /**
+     * The growth step hunters and big fish judge a Spawnling by. A dorsal fin raises the outline the way a fish
+     * spreads its fins at a rival, so they treat it as one step bigger: Needlemaws and snapping fish give up a step
+     * early, Lurkjaws at step 4. The Gulper is never fooled, and nothing too big for its own step starts chasing.
+     */
+    public static int apparentStep(Genome g, int step) {
+        return count(g, DORSAL_FIN) > 0 ? Math.min(TidePoolRules.STEPS, step + 1) : step;
+    }
+
+    /**
+     * Filter feeding, the third way to eat besides grazing bits and hunting (Thrive's filter feeders,
+     * research/similar-games-routes-and-stage-links.md): a filter mouth held still in open deep water strains
+     * plankton, {@link #FILTER_GROWTH} growth every {@link #FILTER_TICKS} ticks. That is about 30 growth a minute
+     * against about 45 for chasing plant bits, and it only works out of cover, where hunters can see you: safe from
+     * the chase, not from being found.
+     */
+    public static final int FILTER_TICKS = 40, FILTER_GROWTH = 1;
+    /** Below this speed, in blocks a tick, a Spawnling counts as holding still. */
+    public static final double STILL_SPEED = 0.03;
+
+    /** Whether this body is filter feeding this tick. */
+    public static boolean filters(Genome g, boolean deepWater, boolean inCover, double speed, boolean fullSize) {
+        return !fullSize && deepWater && !inCover && speed < STILL_SPEED && count(g, FILTER_MOUTH) > 0;
+    }
+
+    /** Growth filtered so far that counts as one plant in the food log (a plant morsel's worth). */
+    public static final int FILTER_PER_PLANT = TidePoolRules.PLANT_GROWTH;
+
+    /**
+     * The UI key for what a swim part does in the water, for the Swim Editor's tooltip (its land stats mean
+     * nothing to a Spawnling). Null for a part that isn't a swim part.
+     */
+    public static String waterTipKey(String partId) {
+        if (!isSwimPart(partId)) return null;
+        return "editor.water." + partId.substring(partId.indexOf(':') + 1);
+    }
+
     /**
      * The body shapes a Spawnling can hatch with. Every one uses only the step 0 parts, so they all play the same;
      * they only look different, the way cell-stage creatures share a few starting parts but never a silhouette.

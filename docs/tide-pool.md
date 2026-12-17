@@ -70,6 +70,26 @@ and make it back off, like Spore's poison part. In kelp, seagrass or sea pickles
 they are within 1.5 blocks, as small cells shelter by viruses in agar.io. Each plankton bloom from step 1 on comes
 with a guard that keeps within 4 blocks of it: a Needlemaw at steps 1 to 3, a Lurkjaw on the bottom at step 4.
 
+**Every part does something in the water.** Before this, side fins, the dorsal fin and the filter mouth only
+changed the look. Each now has one job, as each of Spore's cell parts does (cell-stage research, point 5), and the
+Swim Editor's tooltip says what a part does in the water instead of listing land stats a Spawnling doesn't use.
+Code: `core/tidepool/SwimParts`, `SwimDefence`; `neoforge/tidepool/SeaDefence`, `DriftFood.filter`.
+
+| Part | In the water |
+| --- | --- |
+| Side fins | Each pair gives a 15% chance that a bite misses (30% at most). Stingbell stings are contact and always land. In water only |
+| Dorsal fin | Hunters and big fish judge you one growth step bigger: Needlemaws and snapping fish give up at step 3, Lurkjaws at step 4. The Gulper isn't fooled, and nothing starts chasing a hatchling because of it |
+| Filter mouth | **Filter feeding**, a third way to eat besides bits and hunting (Thrive's filter feeders): held still in open deep water, it strains 1 growth every 2 seconds (about 30 a minute, against about 45 chasing plant bits), logging a plant for every 6. Not in cover, not at full size, so it is safe from the chase but not from being found |
+
+**The Gulper's weak point.** Like Spore's epic cells, the apex has a weak point tied to a part: a Gulper that
+bites a Spawnling with back spikes or quills chokes. For 3 seconds it hangs still coughing bubbles, can't bite, and
+takes double damage, a window to bite back or swim off. Only the Gulper chokes.
+
+**Hunting** (`core/tidepool/SwimHunting`). The meat-eater's route has its own rules, so hunting is more than
+swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off
+here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
+matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
+
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
 Plankton specks drift around your eyes, and motes glow in dark water.
@@ -78,7 +98,8 @@ Plankton specks drift around your eyes, and motes glow in dark water.
 
 At full size, two seconds on dry ground crawls you ashore. Side fins become paddle legs; a body without side fins grows a pair of stout legs. The mouth follows what the
 Spawnling ate: a swim mouth of that diet is kept, otherwise it becomes the grazer, fangs or basic mouth. Everything
-else carries over. The land body becomes the species' founder body, and the stage moves to creature.
+else carries over, and a chat line spells out what did (legs from fins, the mouth kept or changed, how many other
+parts came across), so the carry-over is seen (cell-stage research, point 3). The land body becomes the species' founder body, and the stage moves to creature.
 
 ## A new generation
 

@@ -162,7 +162,7 @@ public final class TribeHuts {
             for (HutKind.Style st : k.styles()) {
                 Optional<Blueprint> bp = Blueprints.get(st.blueprint());
                 if (bp.isEmpty()) continue;
-                Map<String, Integer> need = HutRules.paidWith(bp.get().cost());
+                Map<String, Integer> need = new TreeMap<>(); // food is the Tribe's only price: no blocks to bring
                 Map<String, Integer> held = new TreeMap<>();
                 for (String id : need.keySet()) {
                     String sub = HutRules.substitute(id);
@@ -440,8 +440,9 @@ public final class TribeHuts {
             p.displayClientMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
+        // Food is the Tribe's only price: the stake pays it, and the builders gather their own wood and stone (free order).
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.get().id()), k.get().style(s.style()).blueprint(), level.dimension().location().toString(),
-                origin.getX(), origin.getY(), origin.getZ(), s.turns(), false);
+                origin.getX(), origin.getY(), origin.getZ(), s.turns(), true);
         if (WorkData.get(p.server).board().add(o, MIN_SPACING).isPresent()) {
             p.displayClientMessage(Component.literal("Another plan starts right here").withStyle(ChatFormatting.RED), true);
             return Optional.empty();
@@ -451,9 +452,8 @@ public final class TribeHuts {
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        int total = HutRules.paidWith(bp.get().cost()).values().stream().mapToInt(Integer::intValue).sum();
-        p.sendSystemMessage(Component.literal(k.get().title() + " staked. Builders take its " + total
-                + " blocks from the Totem's stores; planks also pay for slabs and fences.").withStyle(ChatFormatting.GOLD));
+        p.sendSystemMessage(Component.literal(k.get().title() + " staked for " + k.get().food()
+                + " food. Your builders gather the wood and stone themselves.").withStyle(ChatFormatting.GOLD));
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.STAKE_HUT);
         return Optional.of(o);
     }
