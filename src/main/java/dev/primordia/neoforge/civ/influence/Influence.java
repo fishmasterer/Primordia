@@ -218,6 +218,7 @@ public final class Influence {
     public static boolean invite(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.influence.found_town_first"); return false; }
+        if (!dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return false;
         RivalCities.meet(p);
         Optional<RivalCity> c = cityNear(p);
         if (c.isEmpty()) {

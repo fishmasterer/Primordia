@@ -793,6 +793,7 @@
   "primordia.ui.town.not_yet": "Not yet",
   "primordia.ui.town.found": "Found the town",
   "primordia.ui.town.rename": "Rename",
+  "primordia.ui.town.citizens": "Citizens",
   "primordia.ui.town.ledger": "Cities (%s)",
   "primordia.ui.town.ledger_back": "Town",
   "primordia.ui.town.ledger_title": "The cities you hold",
