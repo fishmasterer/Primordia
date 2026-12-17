@@ -74,7 +74,7 @@ import java.util.UUID;
 public final class TownRaids {
     private TownRaids() {}
 
-    static final String TAG = "PrimordiaTownRaid", TAG_CITY = "PrimordiaTownRaidCity";
+    public static final String TAG = "PrimordiaTownRaid", TAG_CITY = "PrimordiaTownRaidCity";
     static final int SECOND = 20;
 
     public enum Outcome { DEFENDED, HELD_AWAY, GAVE_UP, LOST, LOST_AWAY, CALLED_OFF }

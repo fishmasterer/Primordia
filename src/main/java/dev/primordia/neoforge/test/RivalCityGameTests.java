@@ -226,4 +226,22 @@ public final class RivalCityGameTests {
         RivalCityWorld.forget(server, hill.id());
         helper.succeed();
     }
+
+    /** 0.24 playtest ("but i can just befriend them"): a city's creatures are won with their city, never one by one. */
+    @GameTest(template = "floor", batch = "rival_city_folk")
+    public static void aCitysCreaturesCantBeBefriended(GameTestHelper helper) {
+        @SuppressWarnings("removal") var p = helper.makeMockServerPlayerInLevel();
+        for (String tag : List.of(dev.primordia.neoforge.civ.influence.Visitors.TAG, RivalCityWorld.TAG_CITY)) {
+            var c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            c.getPersistentData().putUUID(tag, UUID.randomUUID());
+            helper.assertTrue(dev.primordia.neoforge.civ.CityFolk.is(c), "city folk: " + tag);
+            c.befriendBy(p);
+            helper.assertFalse(c.isTame(), "won't join the player one by one: " + tag);
+            c.discard();
+        }
+        var wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        helper.assertFalse(dev.primordia.neoforge.civ.CityFolk.is(wild), "a wild creature is nobody's");
+        helper.succeed();
+    }
 }

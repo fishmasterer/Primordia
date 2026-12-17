@@ -313,6 +313,10 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
             return;
         }
+        if (dev.primordia.neoforge.civ.CityFolk.is(this)) { // won with its city, never one by one
+            dev.primordia.neoforge.civ.CityFolk.refuseBefriend(player, this);
+            return;
+        }
         if (isApex()) {
             // An apex can't be led, but a calmed one accepts you and its species with it.
             setTarget(null);
@@ -1998,6 +2002,10 @@ public class CreatureEntity extends TamableAnimal {
             if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) {
                 dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(sp, this);
                 return InteractionResult.SUCCESS;
+            }
+            if (dev.primordia.neoforge.civ.CityFolk.is(this)) {
+                if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
+                return InteractionResult.sidedSuccess(client);
             }
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
