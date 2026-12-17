@@ -1,7 +1,8 @@
 # Primordia roadmap
 
-Last updated: 15 Dec 2026, after the planning review (https://claude.ai/artifact/Fy2mrTiTAjodeyqspLZBtc).
-This file describes the game as of 0.8.0 and the order of work from there.
+Last updated: 17 Dec 2026, at the start of the cohesion pass (https://claude.ai/artifact/KTAyCU5TWdoUDxrmPphxdT).
+The top of this file describes the game on main now. The creature-stage release notes further down are history,
+kept for the reasoning behind the numbers.
 
 Primordia is an evolution game inside Minecraft 1.21.1 (NeoForge), inspired by Spore but with original names, art
 and mechanics. You play as the creature you design. Stages build on each other, and each one plugs into
@@ -26,27 +27,32 @@ parts of each that are out of date.
 7. **Played before it is built on.** Each release below ends with a play-test checkpoint for the owner. The next
    release does not start until the checkpoint is done and its findings are in the plan.
 
-## How the game works now (0.8.0)
+## How the game works now
 
-| System | How it works |
+Four stages are playable. Each player moves through them on their own.
+
+| Stage | How it works | Ends |
+| --- | --- | --- |
+| Tide Pool (optional, chosen at a Nest by water) | You are a tiny Spawnling. Eat plants or meat to grow, hide from hunters in kelp, find a mate. What you ate sets your mouth and your mark (Grazer, Forager or Stalker). | Crawl ashore at full size. Skipping the stage gives the Landborn mark. |
+| Creature | You are your body. Evolve at your Nest with DNA from firsts, kills, meals, biomes, fossils, Daily Instincts and befriending. Impress or hunt wild species; standing with each species sets how it treats you. Befriended creatures form your pack, the rest live at the Nest. Alphas, giants, raids and migrations along the way. | Level 5 and the apex dealt with. Your play style (Kindred, Adaptive or Hunter) gives a lasting ability. |
+| Tribe (starts when you place a Totem) | You are chief. Kin hatch at the Totem, take roles, eat from its stores and live in huts you stake. Rival tribes nearby are won by raids, trade or the chief's trials. | Every rival won and 14 members. The route you won most sets your mark (Welcoming, Industrious or Aggressive). |
+| Civilization (starts when the chief places a Town Hall) | Your town turns items in Town Chests into food, materials and wealth, lays streets, raises buildings and grows from village to town to city. Citizens take jobs; you build vehicles. Rival cities on the Atlas are won by influence, trade or force. | The last banner at the Unity Spire; a star falls and leaves the Star Core. Voyage, which uses it, is not built yet. |
+
+Shared by every stage: DNA as the one currency, the journal (J), one goal tracker on the HUD, lineage marks, land
+claims, the world clock and one UI kit with a skin per stage. Words, path colours, message channels and keys are in
+`docs/glossary.md`.
+
+### Stage length targets
+
+| Stage | Target |
 | --- | --- |
-| Becoming your creature | Right-click a crafted Nest (egg, sticks, hay block) to hatch as the starter body. Until then you are a normal player. |
-| Body | Your genome is drawn instead of the player model. Height is 0.5 to 2.5 blocks through the vanilla scale attribute. Hitbox width (0.3 to 0.9) and eye height are fitted to the body. Reach, knockback and knockback resistance are set from size separately, because vanilla scale does not change them. |
-| Stats | Health, speed, attack, armour, jump and step height become attribute modifiers on you. Long legs on a light body run and jump a little better. |
-| Evolving | Right-click your Nest to open the editor. Saving costs DNA and only works at a Nest. A body needs a mouth. Complexity cap is 100. |
-| Respawn | Your Nest is your respawn point. You come back as your species, with vanilla item drops. |
-| Diet | The right food feeds fully and earns DNA (half its nutrition). Omnivores get a little less. Wrong food gives a quarter and nausea. Bodies above 25 complexity burn extra hunger. |
-| Passive abilities | Glide (real gliding, sneak to drop), swim, bite, sprint, intimidate. |
-| Active abilities | Z Lunge (needs bite), X Roar (needs intimidate), C Dash (needs sprint), each with a cooldown. |
-| Social stance | V switches to social stance. The ability keys become your displays: Call, Dance, Flare and Glow, with power from your parts. |
-| Impressing | A wild creature in range shows a wish every 4 seconds (a display, or its favourite food). Answering well fills its rapport to 100 and befriends it. Three misses in a row and it walks off for a day. |
-| Reputation | Each player has a standing from -100 to +100 with every wild species (three species per biome). Killing lowers it, befriending and gifts raise it, and five bands from Hostile to Allied change how the species treats you. |
-| Evolution level | Lifetime DNA gives levels 1 to 5 at 0, 300, 900, 2,000 and 4,000. Pack slots are 2, 3, 3, 4 and 5. |
-| Pack | Befriended creatures follow you and take orders from the crafted Bone Whistle (follow, stay, hunt, gather). |
-| DNA | From kills, meals, new biomes, fossils, samples and befriending (3 times a kill, because it takes about three times as long). Repeated kills of one mob type pay less after 4 in a row. Impress DNA from one species halves after 5 in a day. |
-| Hands | Arm parts use tools at full strength. Without them tools work at 70%, while strong jaws and claws dig well bare-handed. |
-| Seen by others | Armour as plates on the matching body boxes, held items in claw or mouth, name tags, first-person limb or jaw. |
-| Co-op | With a teammate within 64 blocks you are knocked down instead of dying, and they feed you within 30 s to revive you. Same for pack creatures. Teams are formed with a Kinship Charm (0.9.0 branch); a server config can mirror vanilla scoreboard teams instead. |
+| Tide Pool | 30 to 60 minutes |
+| Creature | About 8 hours to level 5 (measured by the balance model) |
+| Tribe | About 3 hours from the Totem to the Town Hall |
+| Civilization | About 6 hours from the Town Hall to the Star Core |
+
+The Tribe and Civilization targets are starting values set in the cohesion pass, not playtested. The first full
+playthrough is measured against them before anything is tuned.
 
 ## Where things stand
 
@@ -67,6 +73,7 @@ parts of each that are out of date.
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
+| 0.12.0 to 0.23.0 | Shared foundations, Tribe, Civilization, combat depth, bond, Nether life, onboarding | Built and merged; see the pull requests for each release. Most of it not yet played |
 
 Later stages get version numbers when they start.
 

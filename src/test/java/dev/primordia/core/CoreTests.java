@@ -118,6 +118,8 @@ public final class CoreTests {
         dnaPerHourMeetsTargets();
         studyLadderAndInstincts();
         everyUiKeyIsInTheLangFile();
+        langUsesTheGlossary();
+        pathsAreOneColourEach();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -1571,6 +1573,65 @@ public final class CoreTests {
         java.util.List<String> missing = new java.util.ArrayList<>();
         for (String k : keys) if (!lang.contains("\"" + k + "\"")) missing.add(k);
         check("every UI key in the code is in en_us.json (" + keys.size() + " checked, missing " + missing + ")", missing.isEmpty() && keys.size() > 100);
+    }
+
+    /**
+     * Lang values use the glossary's words (cohesion design, step 2): the "Banned words" table at the end of
+     * docs/glossary.md lists words no player-facing text may use, so threads cannot drift back to synonyms.
+     */
+    static void langUsesTheGlossary() {
+        String lang, glossary;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            glossary = java.nio.file.Files.readString(java.nio.file.Path.of("docs/glossary.md"));
+        } catch (java.io.IOException e) {
+            check("lang file and glossary readable", false);
+            return;
+        }
+        int at = glossary.indexOf("## Banned words");
+        java.util.List<String> banned = new java.util.ArrayList<>();
+        if (at >= 0) {
+            var row = java.util.regex.Pattern.compile("(?m)^\\|\\s*([^|]+?)\\s*\\|\\s*([^|]+?)\\s*\\|\\s*$").matcher(glossary.substring(at));
+            while (row.find()) {
+                String w = row.group(1);
+                if (!w.equalsIgnoreCase("Banned") && !w.startsWith("-")) banned.add(w);
+            }
+        }
+        java.util.List<String> hits = new java.util.ArrayList<>();
+        var entry = java.util.regex.Pattern.compile("\"([a-z0-9_.]+)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
+        while (entry.find()) {
+            for (String w : banned) {
+                var m = java.util.regex.Pattern.compile("(?i)\\b" + java.util.regex.Pattern.quote(w) + "\\b").matcher(entry.group(2));
+                if (m.find()) hits.add(entry.group(1) + " uses \"" + w + "\"");
+            }
+        }
+        check("lang values use the glossary's words (" + banned.size() + " banned, found " + hits + ")", banned.size() >= 10 && hits.isEmpty());
+    }
+
+    /** Cohesion step 3: every mark, style, card, town style and held-city kind has one path, and no name collides. */
+    static void pathsAreOneColourEach() {
+        var P = dev.primordia.core.lineage.Path.class;
+        java.util.Map<String, dev.primordia.core.lineage.Path> seen = new java.util.HashMap<>();
+        boolean consistent = true;
+        for (var m : dev.primordia.core.lineage.LineageRules.Mark.values())
+            consistent &= seen.merge(m.displayName, dev.primordia.core.lineage.Path.of(m), (a, b) -> a == b ? a : null) != null;
+        for (var st : dev.primordia.core.progress.StageGoals.Style.values()) if (st != dev.primordia.core.progress.StageGoals.Style.NONE)
+            consistent &= seen.merge(st.displayName, dev.primordia.core.lineage.Path.of(st), (a, b) -> a == b ? a : null) != null;
+        for (var c : dev.primordia.core.tribe.TribeCard.values())
+            consistent &= seen.merge(c.displayName, dev.primordia.core.lineage.Path.of(c), (a, b) -> a == b ? a : null) != null;
+        for (var t : dev.primordia.core.civ.TownStyle.values())
+            consistent &= seen.merge(t.displayName, dev.primordia.core.lineage.Path.of(t), (a, b) -> a == b ? a : null) != null;
+        for (var k : dev.primordia.core.civ.rival.HeldKind.values())
+            consistent &= seen.merge(k.displayName, dev.primordia.core.lineage.Path.of(k), (a, b) -> a == b ? a : null) != null;
+        check("a path name means one path in every stage", P != null && consistent);
+        boolean noBand = true;
+        for (var b : dev.primordia.core.social.Reputation.Band.values()) noBand &= !seen.containsKey(b.displayName);
+        check("no path name is also a standing band (\"Friendly\", \"Allied\")", noBand);
+        check("a city won by influence is Befriended, not Kindred", dev.primordia.core.civ.rival.HeldKind.KINDRED.displayName.equals("Befriended"));
+        check("the peaceful tribe mark is Welcoming", dev.primordia.core.lineage.LineageRules.Mark.FRIENDLY.displayName.equals("Welcoming")
+                && dev.primordia.core.lineage.Path.ofName("Welcoming") == dev.primordia.core.lineage.Path.PEACEFUL);
+        check("Landborn sits outside the three paths", dev.primordia.core.lineage.Path.of(dev.primordia.core.lineage.LineageRules.Mark.LANDBORN)
+                == dev.primordia.core.lineage.Path.NONE);
     }
 
     static int jsonInt(String json, String key) {

@@ -24,7 +24,7 @@ public final class LineageRules {
         KINDRED(Stage.CREATURE, "Kindred", "Hatching kin costs less food"),
         HUNTER(Stage.CREATURE, "Hunter", "Hunters bring home more food"),
         ADAPTIVE(Stage.CREATURE, "Adaptive", "Builders work faster"),
-        FRIENDLY(Stage.TRIBE, "Friendly", "Sets your first town's style"),
+        FRIENDLY(Stage.TRIBE, "Welcoming", "Sets your first town's style"),
         INDUSTRIOUS(Stage.TRIBE, "Industrious", "Sets your first town's style"),
         AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sets your first town's style");
 

@@ -288,7 +288,14 @@ public class TotemScreen extends Screen {
         if (totem.freeLeft() > 0) g.drawString(font, Tidepool.tr("tribe.free_left", totem.freeLeft()), x + 6, top + 62, T.cardText(), false);
         var card = totem.card();
         if (card.held()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.card", card.name(), card.ability()), half - 12), x + 6, top + 74, T.head(), false);
+            var path = dev.primordia.core.lineage.Path.ofName(card.name());
+            int cx = x + 6;
+            if (path.hasIcon()) {
+                Tidepool.icon(g, path.icon, cx, top + 73);
+                cx += 11;
+            }
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.card", card.name(), card.ability()), half - 12 - (cx - x - 6)), cx, top + 74,
+                    path.hasIcon() ? path.colour : T.head(), false);
             g.drawString(font, Tidepool.fit(font, card.ready() ? card.effect() : Tidepool.tr("tribe.card_used"), half - 12), x + 6, top + 84, T.cardMuted(), false);
         }
 

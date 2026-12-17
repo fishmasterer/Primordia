@@ -270,7 +270,7 @@ public class JournalScreen extends Screen {
                 }
             }
             case LINEAGE -> {
-                for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), T.dna(), false));
+                for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
             case PACK -> {
@@ -578,6 +578,13 @@ public class JournalScreen extends Screen {
                     if (r.faded()) {
                         Tidepool.icon(g, "lock", x, y + 2);
                         x += 11;
+                    } else if (tab == Tab.LINEAGE) {
+                        // Each mark shows its path's icon, the same in every stage (docs/glossary.md).
+                        var path = dev.primordia.core.lineage.Path.ofName(r.title());
+                        if (path.hasIcon()) {
+                            Tidepool.icon(g, path.icon, x, y + 2);
+                            x += 11;
+                        }
                     }
                     g.drawString(font, Tidepool.fit(font, r.title(), listW() - (x - listX())), x, y + 2, r.faded() ? T.muted() : rowText(i == selected), false);
                     if (!r.sub().isEmpty()) g.drawString(font, Tidepool.fit(font, r.sub(), listW()), listX(), y + 11, r.subColour(), false);
