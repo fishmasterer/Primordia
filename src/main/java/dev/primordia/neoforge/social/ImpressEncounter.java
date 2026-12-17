@@ -145,6 +145,10 @@ public final class ImpressEncounter {
             if (greeting) dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(p, c);
             return Opening.REFUSED;
         }
+        if (dev.primordia.neoforge.civ.CityFolk.is(c)) {
+            if (greeting) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(p, c);
+            return Opening.REFUSED;
+        }
         if (snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) {
             if (greeting) say(p, c.getName().getString() + " is bored of you today. Try another creature.");
             return Opening.REFUSED;

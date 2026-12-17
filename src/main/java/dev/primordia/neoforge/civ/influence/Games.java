@@ -48,7 +48,7 @@ import java.util.UUID;
 public final class Games {
     private Games() {}
 
-    static final String TAG = "PrimordiaChampion";
+    public static final String TAG = "PrimordiaChampion";
     static final ResourceLocation HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "champion_health"),
             DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "champion_damage");
 

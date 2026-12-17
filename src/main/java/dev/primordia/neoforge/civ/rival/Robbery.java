@@ -61,7 +61,7 @@ import java.util.UUID;
 public final class Robbery {
     private Robbery() {}
 
-    static final String TAG = "PrimordiaRobber";
+    public static final String TAG = "PrimordiaRobber";
     static final int SECOND = 20;
 
     /** A held caravan: the route's city, who robbed it, the crate, where, and the day it was stopped. */

@@ -84,7 +84,7 @@ public final class RivalCityWorld {
             () -> new RivalHallBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(-1, 3_600_000)
                     .sound(SoundType.WOOD).noLootTable()));
 
-    static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole";
+    public static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole";
     static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
     public static final int WORKERS = 8;
