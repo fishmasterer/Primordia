@@ -2,6 +2,7 @@ package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.core.companion.SignatureMoves;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -10,7 +11,8 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
  * Melee for wild creatures as a Snap move ({@link MoveRules}): when a strike is ready the creature plants itself
  * and rears back for the tell, locks its aim for the last few ticks, then bites a narrow cone in front of it, and
  * is spent for a moment after. Stepping back or sideways in time makes it miss; the recovery is the time to hit
- * back. Tamed creatures strike at once, so a pack still helps at full speed.
+ * back. Tamed creatures strike at once (their signature move is the one with a tell). When two wild creatures are
+ * already winding up on the same player or pack creature, the rest circle at a few blocks and wait their turn.
  */
 public class WindupMeleeGoal extends MeleeAttackGoal {
     private final CreatureEntity creature;
@@ -23,8 +25,26 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
     @Override
     public void tick() {
         // While a move runs (any move: its tell, a leap, the recovery) the move owns the body: no chasing or turning.
-        if (!creature.isTame() && creature.combat().busy()) return;
+        if (creature.combat().busy() || creature.combat().pinned()) return;
+        LivingEntity t = mob.getTarget();
+        if (t != null && !creature.combat().slotFree(t)) {
+            circle(t);
+            return;
+        }
         super.tick();
+    }
+
+    /** Waiting for an attack slot: keeps {@link SignatureMoves#WAIT_MIN}..{@link SignatureMoves#WAIT_MAX} blocks off, sidestepping round. */
+    private void circle(LivingEntity t) {
+        mob.getLookControl().setLookAt(t, 30, 30);
+        double d = mob.distanceTo(t) - t.getBbWidth() / 2 - mob.getBbWidth() / 2;
+        if (d > SignatureMoves.WAIT_MAX) {
+            mob.getNavigation().moveTo(t, 1.0);
+            return;
+        }
+        mob.getNavigation().stop();
+        float back = d < SignatureMoves.WAIT_MIN ? -0.6f : 0f;
+        mob.getMoveControl().strafe(back, (mob.getId() & 1) == 0 ? 0.5f : -0.5f);
     }
 
     @Override
@@ -33,7 +53,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
             super.checkAndPerformAttack(target);
             return;
         }
-        if (!canPerformAttack(target)) return;
+        if (!canPerformAttack(target) || !creature.combat().slotFree(target)) return;
         resetAttackCooldown();
         // Its parts may give it something heavier than a snap: a crunch, gore sweep, double swipe or stomp.
         MoveRules.Kind move = creature.partMoves().choose(target);

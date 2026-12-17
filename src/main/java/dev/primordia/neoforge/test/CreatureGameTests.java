@@ -645,8 +645,12 @@ public final class CreatureGameTests {
         ServerPlayer owner = playerNear(helper);
         CreatureEntity c = starterFor(helper, owner);
         owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Primordia.BONE_WHISTLE.get()));
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        helper.setBlock(new BlockPos(3, 5, 3), net.minecraft.world.level.block.Blocks.AIR); // the test arena's barrier ceiling
+        owner.setXRot(-90); // at the sky: pointing at the ground or a creature now holds or attacks (plan A1)
         owner.getMainHandItem().use(helper.getLevel(), owner, InteractionHand.MAIN_HAND);
-        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.isOrderedToSit(), "Whistle should order stay");
+        helper.assertTrue(c.order() == dev.primordia.core.companion.Order.STAY && c.isOrderedToSit(), "Whistle should order stay: "
+                + c.order() + " hold " + c.holdAt() + " target " + c.getTarget());
         owner.getCooldowns().removeCooldown(Primordia.BONE_WHISTLE.get());
         Primordia.BONE_WHISTLE.get().interactLivingEntity(owner.getMainHandItem(), owner, c, InteractionHand.MAIN_HAND);
         helper.assertTrue(c.order() == dev.primordia.core.companion.Order.HUNT && !c.isOrderedToSit(), "Then hunt");
@@ -1480,6 +1484,120 @@ public final class CreatureGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(crouched[0], "No crouch before the pounce");
             helper.assertTrue(c.getDeltaMovement().y > 0.2 && c.getDeltaMovement().horizontalDistance() > 0.2, "Not leaping");
+        });
+    }
+
+    // ---- allies in the fight (combat-allies-reputation plan, release 1) ---------------------------------
+
+    @GameTest(template = "floor", batch = "allies", timeoutTicks = 40)
+    public static void pointingTheWhistleSendsThePack(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(owner);
+        c.setOrder(dev.primordia.core.companion.Order.STAY);
+        var pig = dummyAt(helper, 6);
+        helper.assertTrue(dev.primordia.neoforge.entity.PackCommands.attack(owner, pig) == 1, "The pack didn't take the attack order");
+        helper.assertTrue(c.getTarget() == pig && c.order() == dev.primordia.core.companion.Order.FOLLOW, "Not after the pointed target");
+        BlockPos spot = helper.absolutePos(new BlockPos(5, 0, 1));
+        dev.primordia.neoforge.entity.PackCommands.hold(owner, spot);
+        helper.assertTrue(c.holdAt() != null && c.getTarget() == null, "Not holding the pointed ground");
+        helper.assertTrue(dev.primordia.neoforge.entity.PackCommands.recall(owner) && c.holdAt() == null, "Whistling at the sky didn't call it back");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "allies")
+    public static void pointingTheWhistleNeverTurnsThePackOnPlayers(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer other = helper.makeMockServerPlayerInLevel();
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(owner);
+        helper.assertTrue(dev.primordia.neoforge.entity.PackCommands.attack(owner, other) == 0 && c.getTarget() == null,
+                "The pack went for a player with creature PvP off");
+        helper.succeed();
+    }
+
+    /** A pack creature with {@code part} at (3.5, 1, 3.5) facing north, hunting {@code target}. */
+    private static CreatureEntity allyWith(GameTestHelper helper, String part, net.minecraft.world.entity.LivingEntity target) {
+        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        owner.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(0.5, 1, 6.5))); // in the arena, or the ally teleports off to it
+        CreatureEntity a = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        a.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        var g = a.genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, 1.0, 30, dev.primordia.core.anim.Vec3.ZERO, 1.0, true));
+        a.setGenome(g.withParts(parts));
+        a.tame(owner);
+        var ap = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5));
+        a.moveTo(ap.x, ap.y, ap.z, 180, 0);
+        a.setTarget(target);
+        return a;
+    }
+
+    @GameTest(template = "floor", batch = "allies", timeoutTicks = 200)
+    public static void pincerAllyPinsAndThePinnedCantTurn(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        wild.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
+        wild.setNoAi(true);
+        // A slug: the ally's bites would kill it before the pin wears off (an invulnerable one can't be attacked at all).
+        wild.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(500);
+        wild.setHealth(500);
+        var wp = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 1.8));
+        wild.moveTo(wp.x, wp.y, wp.z, 0, 0);
+        CreatureEntity a = allyWith(helper, "primordia:arm_pincer", wild);
+        helper.assertTrue(a.signature() == dev.primordia.core.companion.SignatureMoves.Signature.PIN, "Pincers don't give Pin: " + a.signature());
+        float[] yaw = {Float.NaN};
+        helper.onEachTick(() -> {
+            if (!wild.isPinned()) return;
+            if (Float.isNaN(yaw[0])) { yaw[0] = wild.getYRot(); wild.setNoAi(false); } // free its AI once held
+            else helper.assertTrue(Math.abs(wild.getYRot() - yaw[0]) < 0.01f, "A pinned creature turned");
+            wild.setTarget(a);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!Float.isNaN(yaw[0]), "Never pinned");
+            helper.assertTrue(!wild.isPinned(), "Still pinned (ally " + a.combatKind() + "/" + a.combatPhase() + ")");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "allies", timeoutTicks = 100)
+    public static void shellAllyStandsGuardAndDrawsTheTarget(GameTestHelper helper) {
+        clearArena(helper);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 0));
+        wild.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
+        var pig = dummyAt(helper, 6);
+        wild.setTarget(pig);
+        CreatureEntity a = allyWith(helper, "primordia:body_shell", wild);
+        helper.assertTrue(a.signature() == dev.primordia.core.companion.SignatureMoves.Signature.STAND_GUARD, "A shell doesn't give Stand guard: " + a.signature());
+        helper.succeedWhen(() -> helper.assertTrue(wild.getTarget() == a, "The guard didn't draw its target: ally "
+                + a.combatKind() + "/" + a.combatPhase() + " ready " + a.signatureReady() + " d " + String.format("%.1f", a.distanceTo(wild))
+                + " target " + (a.getTarget() == wild) + "; wild after " + wild.getTarget()));
+    }
+
+    @GameTest(template = "floor", batch = "allies", timeoutTicks = 160)
+    public static void neverMoreThanTwoTellsOnOnePlayer(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5)));
+        List<CreatureEntity> crowd = new java.util.ArrayList<>();
+        int[][] at = {{1, 1}, {5, 1}, {1, 5}, {5, 5}};
+        for (int[] xz : at) {
+            CreatureEntity w = helper.spawn(Primordia.CREATURE.get(), new BlockPos(xz[0], 1, xz[1]));
+            w.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+            w.setTarget(p);
+            crowd.add(w);
+        }
+        int[] tells = {0};
+        helper.onEachTick(() -> {
+            p.setHealth(p.getMaxHealth());
+            long on = crowd.stream().filter(w -> w.attackingTarget() == p).count();
+            helper.assertTrue(on <= dev.primordia.core.companion.SignatureMoves.ATTACK_SLOTS, on + " creatures winding up on one player");
+            tells[0] = (int) Math.max(tells[0], on);
+            crowd.forEach(w -> { if (w.getTarget() != p) w.setTarget(p); });
+        });
+        helper.runAtTickTime(150, () -> {
+            helper.assertTrue(tells[0] >= 1, "Nobody attacked at all");
+            helper.succeed();
         });
     }
 

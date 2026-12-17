@@ -44,6 +44,7 @@ final class PartMoves {
 
     /** Starts a part move's tell; the strike lands on whatever is in its shape when the tell ends. */
     void start(Kind k) {
+        if (!c.combat().slotFree(c.getTarget())) return; // two others are already winding up on its target
         lastUsed.put(k, c.level().getGameTime());
         last = k;
         c.combat().tell(k, () -> strike(k));
@@ -101,7 +102,8 @@ final class PartMoves {
     }
 
     /** Hits everything hostile inside the move's shape. */
-    private void area(Kind k) {
+    java.util.List<LivingEntity> area(Kind k) {
+        var hit = new java.util.ArrayList<LivingEntity>();
         var shape = MoveRules.shape(k);
         double yaw = c.combat().lockedYaw(), r = c.getBbWidth() / 2;
         double attack = c.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage();
@@ -113,6 +115,7 @@ final class PartMoves {
             if (shape.breaksShield() && e instanceof Player p && p.isBlocking()) p.disableShield();
             if (!e.hurt(c.damageSources().mobAttack(c), (float) attack)) continue;
             any = true;
+            hit.add(e);
             Vec3 away = new Vec3(dx, 0, dz);
             if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));
             away = away.normalize();
@@ -126,10 +129,12 @@ final class PartMoves {
             }
         }
         if (any) c.setLastHurtMob(c.getTarget());
+        return hit;
     }
 
-    private boolean isFoe(LivingEntity e) {
+    boolean isFoe(LivingEntity e) {
         if (e == c || !e.isAlive()) return false;
+        if (c.isTame() && !c.canAttack(e)) return false; // a pack's moves never touch players without creature PvP
         if (e instanceof Player p && (p.isCreative() || p.isSpectator())) return e == c.getTarget();
         return e == c.getTarget() || c.moves().isEnemy(e);
     }

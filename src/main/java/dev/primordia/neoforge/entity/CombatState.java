@@ -3,15 +3,19 @@ package dev.primordia.neoforge.entity;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
+import dev.primordia.core.companion.SignatureMoves;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 
 /**
  * Server side: the tell, strike and recovery of a wild creature's current move ({@link MoveRules}). One per
  * creature. Whoever starts a move (the melee goal, {@link CreatureMoves}, the pounce or the apex charge) hands
  * over what the strike does; the state runs the tell, locks the aim, calls the strike, and then holds the creature
- * spent until the recovery is over. Tame creatures never use it: a pack still helps at full speed.
+ * spent until the recovery is over. Tame creatures use it only for their signature move ({@link AllyMoves}): their
+ * plain bites still land at once. At most {@link SignatureMoves#ATTACK_SLOTS} wild creatures may be in a tell or
+ * strike against one player or pack creature at a time ({@link #slotFree}); the rest circle and wait.
  */
 final class CombatState {
     private final CreatureEntity c;
@@ -20,6 +24,13 @@ final class CombatState {
     private int left;
     private float lockedYaw;
     private Runnable strike = () -> {};
+    /** What the running move was started on (its attack slot is on this one). */
+    @org.jetbrains.annotations.Nullable private LivingEntity aimedAt;
+    /** The move running is a pack creature's signature move (tame creatures keep it; others are dropped). */
+    private boolean ally;
+    /** Pinned by an ally's pincers: no turning or walking for this many ticks. */
+    private int pinLeft;
+    private float pinYaw;
 
     CombatState(CreatureEntity c) { this.c = c; }
 
@@ -36,8 +47,51 @@ final class CombatState {
     /** The yaw the strike was aimed along (valid from the aim lock on). */
     float lockedYaw() { return lockedYaw; }
 
+    /** Starts a pack creature's signature move: as {@link #tell}, but kept while tame. */
+    void allyTell(Kind k, Runnable onStrike) {
+        tell(k, onStrike);
+        ally = true;
+    }
+
+    /**
+     * Whether a wild creature may start a move on {@code target} now: a player or pack creature has at most
+     * {@link SignatureMoves#ATTACK_SLOTS} wild attackers in a tell or strike at once. Anything else is always free.
+     */
+    boolean slotFree(LivingEntity target) {
+        if (target == null || c.isTame() || !takesSlots(target)) return true;
+        int attacking = c.level().getEntitiesOfClass(CreatureEntity.class, target.getBoundingBox().inflate(32),
+                o -> o != c && !o.isTame() && o.combat().attackingTarget() == target).size();
+        return SignatureMoves.slotFree(attacking);
+    }
+
+    /** Players and pack creatures are the ones a wild crowd takes turns on. */
+    static boolean takesSlots(LivingEntity target) {
+        return target instanceof Player || (target instanceof CreatureEntity ce && ce.isTame());
+    }
+
+    /** In a tell or strike, holding an attack slot on this one; null otherwise. */
+    @org.jetbrains.annotations.Nullable LivingEntity attackingTarget() {
+        return phase == Phase.TELL || phase == Phase.STRIKE ? aimedAt : null;
+    }
+
+    /** Held by pincers: no turning or walking for {@code ticks}. */
+    void pin(int ticks) {
+        if (pinLeft <= 0) pinYaw = c.getYRot();
+        pinLeft = Math.max(pinLeft, ticks);
+    }
+
+    boolean pinned() { return pinLeft > 0; }
+
+    /** Thrown and landed badly (an ally's gore sweep): spent for {@code ticks}, dropping whatever it was doing. */
+    void spend(int ticks) {
+        lockedYaw = c.getYRot();
+        set(Phase.RECOVERY, Math.max(ticks, phase == Phase.RECOVERY ? left : 0));
+    }
+
     /** Starts a move's tell; {@code onStrike} runs when it ends. The strike must call {@link #strikeDone} or {@link #stun}. */
     void tell(Kind k, Runnable onStrike) {
+        ally = false;
+        aimedAt = c.getTarget();
         kind = k;
         strike = onStrike;
         lockedYaw = c.getYRot();
@@ -65,13 +119,22 @@ final class CombatState {
 
     /** Once per server tick. */
     void tick() {
+        if (pinLeft > 0) {
+            pinLeft--;
+            c.getNavigation().stop();
+            c.setDeltaMovement(0, c.getDeltaMovement().y, 0);
+            if (phase == Phase.NONE || phase == Phase.TELL) {
+                lockedYaw = pinYaw;
+                hold(pinYaw);
+            }
+        }
         if (phase == Phase.NONE) return;
-        if (!c.isAlive() || c.isTame() || c.isDowned()) { cancel(); return; }
+        if (!c.isAlive() || (c.isTame() && !ally) || c.isDowned()) { cancel(); return; }
         switch (phase) {
             case TELL -> {
                 c.getNavigation().stop();
                 LivingEntity t = c.getTarget();
-                if (!MoveRules.aimLocked(left) && t != null) {
+                if (!MoveRules.aimLocked(left) && t != null && pinLeft <= 0) {
                     double want = MoveRules.yawToward(t.getX() - c.getX(), t.getZ() - c.getZ());
                     // A move that strikes behind (the tail slam) aims its rear at the target, not its face.
                     if (MoveRules.shape(kind).area() == MoveRules.Area.REAR_ARC) want += 180;
