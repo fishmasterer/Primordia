@@ -1,0 +1,336 @@
+#!/usr/bin/env python3
+"""Renders Primordia's own procedural sounds into src/main/resources/assets/primordia/sounds.
+
+Every sound here is synthesised from noise and oscillators: no samples, recordings or vanilla files go in, so the
+results are original and the mod's own (MIT, like the code). Rendering is seeded, so a rebuild gives the same files.
+
+    python3 tools/sounds/synth.py            # render every sound (needs numpy and ffmpeg with libvorbis)
+    python3 tools/sounds/synth.py --wav DIR  # also write .wav copies to DIR for listening
+
+Then run build_sounds.py so sounds.json picks up any new file names.
+"""
+import pathlib
+import subprocess
+import sys
+import tempfile
+import wave
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+OUT = ROOT / "src/main/resources/assets/primordia/sounds"
+SR = 44100
+
+
+# ---- building blocks ------------------------------------------------------------------------------------
+
+def t(sec):
+    return np.arange(int(sec * SR)) / SR
+
+
+def noise(rng, sec):
+    return rng.standard_normal(int(sec * SR))
+
+
+def lowpass(x, hz):
+    """One-pole low-pass, run twice for a softer slope. hz may be a number or an array (a sweep)."""
+    a = np.exp(-2 * np.pi * np.broadcast_to(np.asarray(hz, dtype=float), x.shape) / SR)
+    for _ in range(2):
+        y = np.empty_like(x)
+        prev = 0.0
+        for i in range(len(x)):
+            prev = (1 - a[i]) * x[i] + a[i] * prev
+            y[i] = prev
+        x = y
+    return x
+
+
+def highpass(x, hz):
+    return x - lowpass(x, hz)
+
+
+def bandpass(x, lo, hi):
+    return highpass(lowpass(x, hi), lo)
+
+
+def env(n, attack, decay, curve=4.0):
+    """Linear attack then exponential decay, over n samples; times in seconds."""
+    a = max(1, int(attack * SR))
+    e = np.exp(-curve * np.arange(n) / max(1, decay * SR))
+    e[:a] *= np.linspace(0, 1, a)
+    return e
+
+
+def sine(freq, sec, phase=0.0):
+    f = np.broadcast_to(np.asarray(freq, dtype=float), (int(sec * SR),))
+    return np.sin(2 * np.pi * np.cumsum(f) / SR + phase)
+
+
+def pad(x, sec):
+    return np.concatenate([x, np.zeros(int(sec * SR))])
+
+
+def mix(*parts):
+    n = max(len(p) for p in parts)
+    out = np.zeros(n)
+    for p in parts:
+        out[:len(p)] += p
+    return out
+
+
+def place(x, at, total):
+    out = np.zeros(int(total * SR))
+    i = int(at * SR)
+    k = min(len(x), len(out) - i)
+    out[i:i + k] += x[:k]
+    return out
+
+
+def norm(x, peak=0.9):
+    m = np.max(np.abs(x))
+    return x if m == 0 else x * (peak / m)
+
+
+def fade(x, sec=0.01):
+    n = int(sec * SR)
+    x = x.copy()
+    x[-n:] *= np.linspace(1, 0, n)
+    return x
+
+
+def loop_seamless(x, overlap=0.15):
+    """Crossfades the tail into the head so the clip loops without a click."""
+    n = int(overlap * SR)
+    head, body, tail = x[:n], x[n:-n], x[-n:]
+    w = np.linspace(0, 1, n)
+    return np.concatenate([tail * (1 - w) + head * w, body])
+
+
+# ---- sounds ---------------------------------------------------------------------------------------------
+
+def giant_step(rng, size=1.0):
+    """A deep thump with a short dirt crunch on top; size lowers and lengthens it."""
+    d = 0.9 * size
+    thump = sine(np.linspace(62 / size, 30 / size, int(d * SR)), d) * env(int(d * SR), 0.004, 0.35 * size, 3)
+    crunch = bandpass(noise(rng, 0.25), 300, 2500) * env(int(0.25 * SR), 0.002, 0.08, 4) * 0.5
+    rumble = lowpass(noise(rng, d), 120) * env(int(d * SR), 0.01, 0.5 * size, 3) * 3
+    return fade(norm(mix(thump, crunch, rumble)))
+
+
+def stomp(rng):
+    """A ground-shaking stomp: the giant thump with a longer, lower tail."""
+    x = giant_step(rng, 1.3)
+    debris = bandpass(noise(rng, 0.6), 800, 4000) * env(int(0.6 * SR), 0.05, 0.25, 4) * 0.25
+    return fade(norm(mix(x, place(debris, 0.03, 0.6))))
+
+
+def wing_beat(rng, speed=1.0):
+    """Two quick air whooshes: band-passed noise with a swelling envelope and a falling centre."""
+    total = 0.45 / speed
+    out = np.zeros(int(total * SR))
+    for k, at in enumerate((0.0, 0.2 / speed)):
+        d = 0.22 / speed
+        n = int(d * SR)
+        x = noise(rng, d)
+        centre = np.linspace(900, 350, n) * (1.15 if k == 0 else 1.0)
+        x = bandpass(x, 120, centre * 2)
+        shape = np.sin(np.linspace(0, np.pi, n)) ** 2
+        out += place(x * shape * (1.0 if k == 0 else 0.7), at, total)
+    return fade(norm(out, 0.8))
+
+
+def war_drum(rng, pitch=1.0):
+    """A big hide drum: a pitched membrane that bends down, plus the slap of the stick."""
+    d = 0.8
+    n = int(d * SR)
+    f = 95 * pitch * (1 + 0.6 * np.exp(-np.arange(n) / (0.02 * SR)))
+    body = sine(f, d) * env(n, 0.002, 0.28, 3)
+    over = sine(f * 1.6, d) * env(n, 0.002, 0.1, 3) * 0.3
+    slap = bandpass(noise(rng, 0.05), 400, 3000) * env(int(0.05 * SR), 0.001, 0.015, 3) * 0.6
+    return fade(norm(mix(body, over, slap)))
+
+
+def war_drum_roll(rng):
+    """Three beats, the last the loudest: the siege drum."""
+    total = 1.6
+    hits = [(0.0, 0.6, 1.05), (0.28, 0.7, 1.0), (0.56, 1.0, 0.92)]
+    return fade(norm(mix(*[place(war_drum(rng, p) * v, at, total) for at, v, p in hits])))
+
+
+def wood_creak(rng, length=0.7, base=140.0):
+    """A strained wooden creak: a buzzy, slowly wandering tone made of tiny friction clicks."""
+    n = int(length * SR)
+    wander = base * (1 + 0.25 * np.sin(np.linspace(0, rng.uniform(2, 4), n)) + 0.05 * lowpass(noise(rng, length), 6) * 10)
+    phase = np.cumsum(wander) / SR
+    clicks = (np.diff(np.floor(phase), prepend=0) > 0).astype(float)
+    tone = lowpass(clicks, 2500) * 8
+    body = bandpass(tone, 200, 1800)
+    shape = np.sin(np.linspace(0, np.pi, n)) ** 0.7
+    return fade(norm(body * shape, 0.7))
+
+
+def cart_loop(rng):
+    """A wheeled vehicle rolling: low rumble, a wheel knock each turn and a soft creak, seamless over 2 s."""
+    total = 2.3
+    rumble = lowpass(noise(rng, total), 180) * 6
+    grit = bandpass(noise(rng, total), 600, 2400) * 0.12
+    knocks = np.zeros(int(total * SR))
+    for at in np.arange(0.05, total, 0.5):
+        k = lowpass(noise(rng, 0.06), 900) * env(int(0.06 * SR), 0.002, 0.02, 3) * 4
+        knocks += place(k, at, total)
+    creak = place(wood_creak(rng, 0.6, 180) * 0.25, 0.9, total)
+    return norm(loop_seamless(mix(rumble, grit, knocks, creak)), 0.7)
+
+
+def hull_loop(rng):
+    """A boat under way: water rushing past the hull with slow swells and a creak, seamless over 3 s."""
+    total = 3.3
+    x = noise(rng, total)
+    swell = 0.6 + 0.4 * np.sin(np.linspace(0, 2 * np.pi * 2, len(x)))
+    water = bandpass(x, 200, 1400) * swell
+    slap = np.zeros(len(x))
+    for at in (0.4, 1.5, 2.4):
+        s = bandpass(noise(rng, 0.2), 300, 1200) * env(int(0.2 * SR), 0.02, 0.08, 3) * 2
+        slap += place(s, at, total)
+    creak = place(wood_creak(rng, 0.8, 110) * 0.2, 1.1, total)
+    return norm(loop_seamless(mix(water, slap, creak)), 0.7)
+
+
+def part_place(rng, pitch=1.0):
+    """A soft fleshy pop: a quick upward-bent tone and a breath of noise."""
+    d = 0.14
+    n = int(d * SR)
+    tone = sine(np.linspace(260 * pitch, 520 * pitch, n), d) * env(n, 0.003, 0.04, 3)
+    puff = bandpass(noise(rng, d), 500, 3000) * env(n, 0.001, 0.02, 3) * 0.25
+    return fade(norm(mix(tone, puff), 0.7))
+
+
+def part_remove(rng, pitch=1.0):
+    """A pop sucked back in: the place sound's tone bent downward."""
+    d = 0.16
+    n = int(d * SR)
+    tone = sine(np.linspace(520 * pitch, 200 * pitch, n), d) * env(n, 0.01, 0.05, 3)
+    puff = bandpass(noise(rng, d), 300, 1500) * env(n, 0.005, 0.03, 3) * 0.2
+    return fade(norm(mix(tone, puff), 0.7))
+
+
+def tick(rng):
+    """A tiny tick for sliders, scaling and undo."""
+    d = 0.04
+    n = int(d * SR)
+    x = sine(1800, d) * env(n, 0.0005, 0.006, 3) + bandpass(noise(rng, d), 2000, 8000) * env(n, 0.0005, 0.003, 3) * 0.3
+    return fade(norm(x, 0.5))
+
+
+def paint(rng):
+    """A wet brush stroke: a short noise swish that brightens."""
+    d = 0.3
+    n = int(d * SR)
+    x = bandpass(noise(rng, d), 400, np.linspace(1500, 5000, n))
+    shape = np.sin(np.linspace(0, np.pi, n)) ** 1.5
+    return fade(norm(x * shape, 0.6))
+
+
+def mandible_chitter(rng, clicks=6, rate=26.0, pitch=1.0):
+    """Insect jaws: a burst of sharp, pitched clicks that speed up slightly."""
+    total = clicks / rate + 0.1
+    out = np.zeros(int(total * SR))
+    at = 0.0
+    for i in range(clicks):
+        d = 0.025
+        n = int(d * SR)
+        f = rng.uniform(2200, 3200) * pitch
+        c = sine(f, d) * env(n, 0.0003, 0.004, 3) + bandpass(noise(rng, d), 1500, 7000) * env(n, 0.0003, 0.003, 3) * 0.6
+        out += place(c * rng.uniform(0.6, 1.0), at, total)
+        at += 1 / rate * rng.uniform(0.75, 1.1) * (1 - 0.03 * i)
+    return fade(norm(out, 0.8))
+
+
+def mandible_threat(rng):
+    """A rattling threat: fast clicks over a dry hiss."""
+    total = 0.9
+    clicks = place(mandible_chitter(rng, 18, 30, 0.8), 0.0, total)
+    hiss = bandpass(noise(rng, total), 2500, 9000) * np.sin(np.linspace(0, np.pi, int(total * SR))) * 0.25
+    return fade(norm(mix(clicks, hiss), 0.85))
+
+
+def proboscis_call(rng, pitch=1.0, length=0.7, rise=True):
+    """A reedy, whistling drone through a long tube, with a slow wobble."""
+    n = int(length * SR)
+    f0 = 520 * pitch
+    glide = np.linspace(0.85, 1.1, n) if rise else np.linspace(1.1, 0.8, n)
+    f = f0 * glide * (1 + 0.02 * np.sin(np.linspace(0, 2 * np.pi * 6 * length, n)))
+    reed = sum(sine(f * h, length) / h ** 1.3 for h in (1, 2, 3, 4))
+    breath = bandpass(noise(rng, length), 1500, 6000) * 0.08
+    shape = env(n, 0.06, length * 0.9, 1.5) * np.sin(np.linspace(0, np.pi, n)) ** 0.3
+    return fade(norm((lowpass(reed, 3000) + breath) * shape, 0.4))
+
+
+
+# ---- the list -------------------------------------------------------------------------------------------
+
+def render():
+    """(file path under sounds/, seed, function) for every file."""
+    S = {}
+    for i in range(3):
+        S[f"giant/step{i + 1}"] = (100 + i, lambda r, i=i: giant_step(r, 1.0 + 0.12 * i))
+    for i in range(2):
+        S[f"combat/stomp{i + 1}"] = (110 + i, stomp)
+    for i in range(3):
+        S[f"move/wing{i + 1}"] = (120 + i, lambda r, i=i: wing_beat(r, 0.9 + 0.1 * i))
+    for i in range(3):
+        S[f"siege/war_drum{i + 1}"] = (130 + i, war_drum_roll)
+    for i in range(3):
+        S[f"vehicle/creak{i + 1}"] = (140 + i, lambda r, i=i: wood_creak(r, 0.6 + 0.15 * i, 120 + 25 * i))
+    S["vehicle/cart_loop"] = (150, cart_loop)
+    S["vehicle/hull_loop"] = (151, hull_loop)
+    for i in range(3):
+        S[f"editor/place{i + 1}"] = (160 + i, lambda r, i=i: part_place(r, 0.9 + 0.1 * i))
+    for i in range(2):
+        S[f"editor/remove{i + 1}"] = (170 + i, lambda r, i=i: part_remove(r, 0.95 + 0.1 * i))
+    S["editor/tick"] = (180, tick)
+    for i in range(2):
+        S[f"editor/paint{i + 1}"] = (185 + i, paint)
+    for i in range(3):
+        S[f"voice/mandibles/chitter{i + 1}"] = (200 + i, lambda r, i=i: mandible_chitter(r, 5 + i, 24 + 3 * i))
+    for i in range(2):
+        S[f"voice/mandibles/threat{i + 1}"] = (210 + i, mandible_threat)
+    for i in range(3):
+        S[f"voice/proboscis/call{i + 1}"] = (220 + i, lambda r, i=i: proboscis_call(r, 0.9 + 0.1 * i, 0.6 + 0.1 * i, True))
+    for i in range(2):
+        S[f"voice/proboscis/drone{i + 1}"] = (230 + i, lambda r, i=i: proboscis_call(r, 0.6 + 0.08 * i, 1.1, False))
+    return S
+
+
+def write_ogg(x, path, wav_dir=None):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = (np.clip(x, -1, 1) * 32767).astype("<i2").tobytes()
+    with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+        with wave.open(tmp.name, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(pcm)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", tmp.name, "-c:a", "libvorbis", "-q:a", "3",
+                        "-map_metadata", "-1", "-fflags", "+bitexact", str(path)], check=True)
+        if wav_dir:
+            out = pathlib.Path(wav_dir) / (str(path.relative_to(OUT)).replace("/", "_")[:-4] + ".wav")
+            out.parent.mkdir(parents=True, exist_ok=True)
+            pathlib.Path(tmp.name).replace(out)
+        else:
+            pathlib.Path(tmp.name).unlink()
+
+
+def main():
+    wav_dir = sys.argv[sys.argv.index("--wav") + 1] if "--wav" in sys.argv else None
+    total = 0
+    for name, (seed, fn) in render().items():
+        x = fn(np.random.default_rng(seed))
+        p = OUT / (name + ".ogg")
+        write_ogg(x, p, wav_dir)
+        total += p.stat().st_size
+    print(f"{len(render())} sounds, {total / 1024:.0f} KB")
+
+
+if __name__ == "__main__":
+    main()

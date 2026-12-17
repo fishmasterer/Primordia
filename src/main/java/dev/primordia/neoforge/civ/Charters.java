@@ -23,7 +23,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -145,7 +144,7 @@ public final class Charters {
         data.standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
         RivalCities.join(server, c.id(), t.id(), HeldKind.CHARTERED, RivalCityRules.JOIN);
         RivalCities.putProgress(server, c.id(), t.id(), "trade", TradeRoute.OPEN, 1); // its road home is open from the start
-        level.playSound(null, post, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2, 1);
+        level.playSound(null, post, dev.primordia.neoforge.sound.PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 2, 1);
         p.sendSystemMessage(Component.literal(c.name() + " is founded by charter of " + t.name() + ". It grows on its own, under a governor;"
                 + " ride a road to it to link its Signal Post.").withStyle(ChatFormatting.GOLD));
         return Optional.of(data.get(c.id()).orElse(c));

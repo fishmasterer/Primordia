@@ -891,6 +891,61 @@ public final class CoreTests {
         for (int i = 0; i < 15; i++) landed.tick(plan, 1.6, move(0, 0, true, 0, 1, false, false));
         check("and it springs back", landed.motion(1f).land() < 0.01);
 
+        // Flight: a winged body tucks its legs, rides its wingbeats, banks into turns, and flares on touchdown;
+        // a wingless body in the air does none of it.
+        {
+            var flier = FlightPreview.flier();
+            var frig = new CreatureRig(flier, LookPreview.PARTS);
+            check("wings make a body winged", frig.winged() && !rig.winged());
+            var fa = new dev.primordia.core.anim.RigAnimator();
+            for (int i = 0; i < 12; i++) fa.tick(frig.plan(), flier.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0.2, 0.05, false, 0, 1, false, false, false));
+            var fm = fa.motion(1f);
+            check("in the air a winged body flies", frig.flight(fm) > 0.9);
+            check("a wingless body never flies", rig.flight(air.motion(1f)) == 0 && rig.flightPitch(air.motion(1f)) == 0 && rig.flightRoll(air.motion(1f)) == 0);
+            var flying = frig.pose(fm, CreatureRig.FLAT);
+            for (var leg : flying.legs()) {
+                double drop = leg.hip().y() - leg.foot().y();
+                check("flying legs tuck up under the body", drop > 0 && drop < 0.6 * leg.leg().reach());
+                if (leg.leg().seg() < 0.6) check("hind legs trail back", leg.foot().z() < leg.hip().z() - 0.3 * leg.leg().reach());
+            }
+            double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE, pLo = Double.MAX_VALUE, pHi = -Double.MAX_VALUE;
+            for (int k = 0; k < 8; k++) {
+                var mk = new CreatureRig.Motion(fm.cyclePhase(), k / (8.0 * CreatureRig.FLAP_HZ), 0, fm.moving(), 1, 1, 0, 0, 0, 0);
+                double y = frig.pose(mk, CreatureRig.FLAT).spine().get(4).y();
+                lo = Math.min(lo, y); hi = Math.max(hi, y);
+                pLo = Math.min(pLo, frig.flightPitch(mk)); pHi = Math.max(pHi, frig.flightPitch(mk));
+            }
+            check("the body bobs with each wingbeat", hi - lo > 0.06);
+            check("and pitches with it", pHi - pLo > 0.1);
+            var right = new CreatureRig.Motion(0, 0, 0.6, 1, 1, 1, 0, 0, 0, 0);
+            check("it banks into a right turn", frig.flightRoll(right) > 0.3);
+            check("and the other way into a left turn", frig.flightRoll(new CreatureRig.Motion(0, 0, -0.6, 1, 1, 1, 0, 0, 0, 0)) < -0.3);
+            check("a glide holds the body steady", Math.abs(frig.flightPitch(new CreatureRig.Motion(0, 0.1, 0, 1, 1, 1, 0, 0, 0, 1))) < 0.05);
+            for (int i = 0; i < 10; i++) fa.tick(frig.plan(), flier.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0, -0.4, false, 0, 1, false, false, false));
+            check("coming down fast the feet reach for the ground", fa.motion(1f).descend() > 0.8);
+            fa.tick(frig.plan(), flier.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0, -0.2, true, 0, 1, false, false, false));
+            fa.tick(frig.plan(), flier.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false));
+            check("touchdown flares the body nose up", frig.flightPitch(fa.motion(1f)) > 0.05);
+            for (int i = 0; i < 12; i++) fa.tick(frig.plan(), flier.spineLength(), new dev.primordia.core.anim.RigAnimator.Move(0, 0, 0, true, 0, 1, false, false, false));
+            check("then settles", Math.abs(frig.flightPitch(fa.motion(1f))) < 1e-6);
+        }
+
+        // Detail parts without clips: spines bristle at a threat, horns aim on a charge, barbels sway.
+        {
+            java.util.Map<String, Vec3> calm = new java.util.HashMap<>(), angry = new java.util.HashMap<>();
+            var spikes = java.util.List.of("spike0_0", "spike0_1", "horn0", "barbel1_0", "barbel1_1");
+            dev.primordia.core.look.DetailMotion.add(calm, detailBones(spikes), new dev.primordia.core.look.DetailMotion.Drive(1, 0, 0, 0, 0, 0, 0, 7));
+            dev.primordia.core.look.DetailMotion.add(angry, detailBones(spikes), new dev.primordia.core.look.DetailMotion.Drive(1, 0, 1, 1, 0, 0, 0, 7));
+            check("spines stand up at a threat", angry.get("spike0_0").x() < calm.get("spike0_0").x() - 10);
+            check("horns aim forward on a charge", angry.get("horn0").x() < -10);
+            java.util.Map<String, Vec3> later = new java.util.HashMap<>();
+            dev.primordia.core.look.DetailMotion.add(later, detailBones(spikes), new dev.primordia.core.look.DetailMotion.Drive(1.5, 0, 0, 0, 0, 0, 0, 7));
+            check("barbels sway on their own", Math.abs(later.get("barbel1_1").z() - calm.get("barbel1_1").z()) > 1);
+            java.util.Map<String, Vec3> flown = new java.util.HashMap<>();
+            dev.primordia.core.look.DetailMotion.add(flown, detailBones(spikes), new dev.primordia.core.look.DetailMotion.Drive(1, 0, 0, 0, 0, 1, 0, 7));
+            check("in flight spines lie back", flown.get("spike0_0").x() > calm.get("spike0_0").x() + 8);
+        }
+
         // Sneaking crouches.
         var sneak = run(rig, 1.6, 15, move(0, 0, true, 0, 1, false, true));
         check("sneaking lowers the body", rig.pose(sneak.motion(1f), CreatureRig.FLAT).spine().get(4).y() < stand.spine().get(4).y() - 0.05);
@@ -1024,6 +1079,12 @@ public final class CoreTests {
     }
 
     // ---- helpers -----------------------------------------------------------------------------------------
+
+    static java.util.List<dev.primordia.core.look.GeoModel.Bone> detailBones(java.util.List<String> names) {
+        var out = new java.util.ArrayList<dev.primordia.core.look.GeoModel.Bone>();
+        for (String n : names) out.add(new dev.primordia.core.look.GeoModel.Bone(n, null, Vec3.ZERO, Vec3.ZERO, java.util.List.of()));
+        return out;
+    }
 
     static void check(String name, boolean ok) {
         if (ok) passed++; else { failed++; System.out.println("FAIL: " + name); }

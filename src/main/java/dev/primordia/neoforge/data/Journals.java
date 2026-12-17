@@ -73,7 +73,130 @@ public final class Journals {
                 .withRoad(road(p))
                 .withNests(dev.primordia.neoforge.nest.NestLedger.rows(p))
                 .withCatalogue(catalogue(p))
-                .withCompanions(companions(p));
+                .withCompanions(companions(p))
+                .withStage(dev.primordia.neoforge.stage.Stages.current(p), youCard(p))
+                .withLedger(ledger(p))
+                .withLessonsDone(lessonsDone(p));
+    }
+
+    // ---- the You page by stage and the DNA ledger (journal redesign) -----------------------------------------------
+
+    private static JournalPages.Chip chip(String icon, String label, Object value) {
+        return new JournalPages.Chip(icon, label, String.valueOf(value));
+    }
+
+    /** The You page's card for a Spawnling, a tribe's chief or a town's leader; NONE in the Creature stage. */
+    static JournalPages.YouCard youCard(ServerPlayer p) {
+        String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        if (dev.primordia.core.stage.Stage.TIDE_POOL.equals(stage) && dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)) {
+            var d = dev.primordia.neoforge.tidepool.TidePool.data(p);
+            String name = dev.primordia.neoforge.form.Forms.get(p).genome().map(dev.primordia.core.genome.Genome::name).orElse("");
+            int parts = dev.primordia.neoforge.form.Forms.get(p).genome().map(g -> g.parts().size()).orElse(0);
+            int dampSecs = d.moisture() / 20;
+            String lean = d.food().total() == 0 ? "Eat to grow: your meals pick your first mouth"
+                    : "Leaning " + switch (d.food().diet()) {
+                        case HERBIVORE -> "plant eater";
+                        case CARNIVORE -> "meat eater";
+                        default -> "omnivore";
+                    } + ": " + d.food().plant() + " plants, " + d.food().meat() + " meat";
+            return new JournalPages.YouCard(name, "spawnling", List.of(
+                    chip("health", "health", Math.round(dev.primordia.neoforge.tidepool.TidePool.health(d.step()))),
+                    chip("level", "size", (d.step() + 1) + "/" + (dev.primordia.core.tidepool.TidePoolRules.STEPS + 1)),
+                    chip("diet_plant", "plants", d.food().plant()),
+                    chip("diet_meat", "meat", d.food().meat()),
+                    chip("speed", "damp", dampSecs + "s"),
+                    chip("parts", "parts", parts)), lean, false);
+        }
+        if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
+            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            if (tribe.isEmpty()) return JournalPages.YouCard.NONE;
+            var t = tribe.get();
+            java.util.Map<String, Integer> roles = new java.util.HashMap<>();
+            for (var m : t.members()) roles.merge(m.role(), 1, Integer::sum);
+            int perDay = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * Math.max(1, t.population());
+            int days = t.food() / perDay;
+            var raid = dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id());
+            String today = raid.isPresent() ? "Raid: rivals are at your Totem"
+                    : days == 0 ? "Food runs out at dusk" : days == 1 ? "Food for one more day" : "Food for " + days + " more days";
+            return new JournalPages.YouCard(t.name(), "chief", List.of(
+                    chip("heart_social", "kin", t.population() + "/" + t.cap(dev.primordia.core.tribe.TribeRules.MAX_MEMBERS)),
+                    chip("food", "food", t.food()),
+                    chip("role_gatherer", "gather", roles.getOrDefault(dev.primordia.core.sim.Roles.GATHERER, 0)),
+                    chip("role_builder", "build", roles.getOrDefault(dev.primordia.core.sim.Roles.BUILDER, 0)),
+                    chip("role_hunter", "hunt", roles.getOrDefault(dev.primordia.core.sim.Roles.HUNTER, 0)),
+                    chip("role_guard", "guard", roles.getOrDefault(dev.primordia.core.sim.Roles.GUARD, 0))), today, raid.isPresent());
+        }
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage)) {
+            var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+            if (town.isEmpty()) return JournalPages.YouCard.NONE;
+            var t = town.get();
+            var tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(t.id());
+            int citizens = tribe.map(dev.primordia.core.tribe.Tribe::population).orElse(0);
+            int guards = tribe.map(tr -> (int) tr.members().stream().filter(m -> dev.primordia.core.sim.Roles.GUARD.equals(m.role())).count()).orElse(0);
+            var ledger = dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(t.id());
+            int districts = dev.primordia.core.civ.TownEffects.namedDistricts(dev.primordia.neoforge.civ.TownSavedData.get(p.server).buildings(t.id()));
+            String raid = dev.primordia.neoforge.civ.war.TownRaids.line(p.server, t);
+            boolean alarm = !raid.endsWith("none announced");
+            var size = dev.primordia.neoforge.civ.Towns.size(p.server, t);
+            return new JournalPages.YouCard(t.name(), size.displayName, List.of(
+                    chip("heart_social", "citizens", citizens),
+                    chip("food", "food", tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0)),
+                    chip("parts", "materials", ledger.amount(dev.primordia.core.sim.Resource.MATERIALS)),
+                    chip("dna", "wealth", ledger.amount(dev.primordia.core.sim.Resource.WEALTH)),
+                    chip("level", "districts", districts),
+                    chip("role_guard", "guards", guards)), alarm ? raid : "", alarm);
+        }
+        return JournalPages.YouCard.NONE;
+    }
+
+    /** DNA to spend and what it buys: found parts you don't wear, and founding a tribe while you are a creature. */
+    static JournalPages.Ledger ledger(ServerPlayer p) {
+        EvolutionData d = Evolution.get(p);
+        java.util.Set<String> worn = new java.util.HashSet<>();
+        dev.primordia.neoforge.form.Forms.get(p).genome().ifPresent(g -> g.parts().forEach(pp -> worn.add(pp.partId())));
+        String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        JournalPages.Buy next = null;
+        if (dev.primordia.core.stage.Stage.CREATURE.equals(stage))
+            next = new JournalPages.Buy("found_tribe", dev.primordia.core.tribe.TribeRules.FOUNDING_DNA, road(p).ready());
+        else if (dev.primordia.core.stage.Stage.TRIBE.equals(stage))
+            next = new JournalPages.Buy("hatch_kin", dev.primordia.core.tribe.TribeRules.HATCH_DNA, true);
+        return JournalPages.ledger(d.dna(), PartDataLoader.INSTANCE.all().values(), d.unlockedParts(), worn, next);
+    }
+
+    /**
+     * Guide lessons already done: every lesson of a stage you are past, and in your stage the ones your progress
+     * shows (hatched, evolved, befriended, levelled and so on). This journal's own page counts as done.
+     */
+    static java.util.Set<String> lessonsDone(ServerPlayer p) {
+        java.util.Set<String> done = new java.util.HashSet<>();
+        done.add("journal");
+        String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        int here = dev.primordia.core.stage.Stage.order(stage);
+        for (var c : dev.primordia.core.journal.JournalGuide.CHAPTERS) {
+            int o = dev.primordia.core.stage.Stage.order(c.id());
+            if (o >= 0 && here > o) done.addAll(c.pages());
+        }
+        Journal j = get(p);
+        EvolutionData d = Evolution.get(p);
+        if (dev.primordia.neoforge.form.Forms.isEvolved(p)) done.add("nest");
+        if (dev.primordia.core.stage.Stage.TIDE_POOL.equals(stage) && dev.primordia.neoforge.tidepool.TidePool.data(p).step() > 0) done.add("tidepool_grow");
+        if (dev.primordia.neoforge.form.Forms.get(p).genome().map(g -> g.generation() > 1).orElse(false)) done.add("editor");
+        if (j.dnaFrom(dev.primordia.core.journal.DnaSource.EATING) > 0) done.add("diet");
+        if (j.totalBefriended() > 0) done.add("social");
+        if (j.totalBefriended() > 0 && !companions(p).isEmpty()) done.add("pack");
+        if (d.level() >= 2) done.add("growing");
+        if (d.goals().apexDealt()) done.add("apex");
+        if (dev.primordia.core.stage.Stage.TRIBE.equals(stage)) {
+            var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+            if (tribe.isPresent()) {
+                done.add("tribe");
+                if (tribe.get().population() > dev.primordia.core.tribe.TribeRules.FREE_KIN) done.add("kin");
+                if (tribe.get().peak() >= dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS
+                        && dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id()).rivalsWon()) done.add("rivals");
+            }
+        }
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage) && dev.primordia.neoforge.civ.Towns.ledBy(p).isPresent()) done.add("town");
+        return done;
     }
 
     /** Native designs by world seed, biome and index; each is generated once (they never change for a world). */
@@ -201,9 +324,11 @@ public final class Journals {
         return JournalPages.GoalPlace.NONE.withTracking(tracking);
     }
 
-    /** The road out of the player's current stage: Creature to Tribe, or Tribe to Civilization. */
+    /** The road out of the player's current stage: Tide Pool, Creature, Tribe or Civilization. */
     static JournalPages.StageRoad road(ServerPlayer p) {
         String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        if (dev.primordia.core.stage.Stage.TIDE_POOL.equals(stage) && dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p))
+            return JournalPages.StageRoad.tidePool(dev.primordia.neoforge.tidepool.TidePool.data(p).step(), dev.primordia.core.tidepool.TidePoolRules.STEPS);
         if (dev.primordia.core.stage.Stage.CREATURE.equals(stage)) {
             EvolutionData d = Evolution.get(p);
             return JournalPages.StageRoad.creature(d.level(), dev.primordia.core.progress.DnaRewards.MAX_LEVEL, d.goals().apexDealt());
@@ -212,8 +337,34 @@ public final class Journals {
             var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
             if (tribe.isEmpty()) return JournalPages.StageRoad.NONE;
             var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, tribe.get().id());
+            List<JournalPages.Rival> rivals = new java.util.ArrayList<>();
+            for (var r : board.rivals())
+                rivals.add(new JournalPages.Rival(r.name(), r.won() ? "won" : r.mood().name().toLowerCase(java.util.Locale.ROOT),
+                        r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target()));
             return JournalPages.StageRoad.tribe(tribe.get().name(), tribe.get().population(), board.won(), board.needed(),
-                    tribe.get().peak(), dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS);
+                    tribe.get().peak(), dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS, rivals);
+        }
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage)) {
+            var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+            if (town.isEmpty()) return JournalPages.StageRoad.NONE;
+            var t = town.get();
+            var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
+            List<JournalPages.Rival> rows = new java.util.ArrayList<>();
+            int won = 0;
+            for (java.util.UUID id : cities.atlas(t.id())) {
+                var c = cities.get(id);
+                if (c.isEmpty()) continue;
+                var st = cities.existing(id, t.id());
+                String state = st.flatMap(dev.primordia.core.civ.rival.CityStanding::held)
+                        .map(h -> h.kind().name().toLowerCase(java.util.Locale.ROOT))
+                        .orElse(st.map(x -> x.met() ? "met" : "unknown").orElse("unknown"));
+                var row = new JournalPages.Rival(c.get().name(), state, "", st.map(dev.primordia.core.civ.rival.CityStanding::loyalty).orElse(0), 100);
+                if (row.won()) won++;
+                rows.add(row);
+            }
+            int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(t.id()).map(dev.primordia.core.tribe.Tribe::population).orElse(0);
+            return JournalPages.StageRoad.civilization(t.name(), citizens, dev.primordia.neoforge.civ.Towns.size(p.server, t).ordinal(),
+                    won, rows.size(), rows);
         }
         return JournalPages.StageRoad.NONE;
     }

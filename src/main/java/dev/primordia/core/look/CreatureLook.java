@@ -512,6 +512,14 @@ public final class CreatureLook {
             }
             PartAnim.Clip brace = art.anim().clip("brace");
             if (brace != null && threat) add(bp, brace.sampleFraction(attack), 1);
+            if (flare == null && brace == null && !face.downed()) {
+                // Parts without clips of their own (horns, spikes, ridges, spines, crests, barbels) get small procedural
+                // motion: they bristle, aim, sway and stream back in flight.
+                double bristle = Math.max(threat ? Math.min(1, attack * 2) : 0, Math.max(life.windup(), 0.8 * life.hurt()));
+                DetailMotion.add(bp, art.geo().bones(), new DetailMotion.Drive(t, moving, bristle,
+                        life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW), life.celebrate(),
+                        motion == null ? 0 : rig.flight(motion), life.rest(), seed ^ (art.partId().hashCode() * 131L) ^ i));
+            }
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
             double grow = def.slot().is(PartSlot.DETAIL) ? PartTiers.lookScale(p.partId(), false) : 1;

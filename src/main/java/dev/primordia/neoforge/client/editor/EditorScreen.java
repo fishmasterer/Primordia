@@ -208,12 +208,12 @@ public class EditorScreen extends Screen {
 
     private void undo() {
         Genome g = history.undo(draft);
-        if (g != draft) { draft = g; rebuildWidgets(); }
+        if (g != draft) { draft = g; ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 0.8f); rebuildWidgets(); }
     }
 
     private void redo() {
         Genome g = history.redo(draft);
-        if (g != draft) { draft = g; rebuildWidgets(); }
+        if (g != draft) { draft = g; ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), 1.1f); rebuildWidgets(); }
     }
 
     /** True when a Spawnling edits its own body: the Swim Editor, with swim parts only. */
@@ -317,6 +317,7 @@ public class EditorScreen extends Screen {
             String label = prettyName(def.id());
             Button b = tb(Component.literal(label), btn -> {
                         draft = GenomeEdits.addPart(draft, def);
+                        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
                         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
                         selected = draft.parts().size() - 1;
                         vertebra = -1;
@@ -382,6 +383,7 @@ public class EditorScreen extends Screen {
                 .build());
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.remove")), b -> {
                     draft = GenomeEdits.removePart(draft, selected);
+                    ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
                     selected = Math.min(selected, draft.parts().size() - 1);
                     rebuildWidgets();
                 }).bounds(x, y + 54, half, 16).build());
@@ -556,6 +558,7 @@ public class EditorScreen extends Screen {
             default -> new Paint(pt.base(), pt.accent(), next, pt.pattern());
         };
         draft = GenomeEdits.withPaint(draft, np);
+        ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PAINT.get(), 0.9f + slot * 0.1f);
     }
 
     // ---- validation and save ---------------------------------------------------------------------------
@@ -1145,6 +1148,8 @@ public class EditorScreen extends Screen {
             long now = Util.getMillis();
             // One undo step per burst of scrolling.
             if (now - lastScrollRecord > 700) history.record(before);
+            // A tick per step, higher when growing; at most one every 60 ms so a fast wheel doesn't buzz.
+            if (now - lastScaleTick > 60) { ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_TICK.get(), sy > 0 ? 1.2f : 0.85f); lastScaleTick = now; }
             lastScrollRecord = now;
             rebuildWidgets();
         }
@@ -1169,6 +1174,7 @@ public class EditorScreen extends Screen {
         if (key == GLFW.GLFW_KEY_DELETE && selected >= 0 && !(getFocused() instanceof EditBox)) {
             history.record(draft);
             draft = GenomeEdits.removePart(draft, selected);
+            ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_REMOVE.get(), 1f);
             selected = Math.min(selected, draft.parts().size() - 1);
             rebuildWidgets();
             return true;
@@ -1277,6 +1283,14 @@ public class EditorScreen extends Screen {
         if (a < 247.5) return Tidepool.tr("angle.lower_left");
         if (a < 292.5) return Tidepool.tr("angle.left");
         return Tidepool.tr("angle.upper_left");
+    }
+
+    private long lastScaleTick;
+
+    /** An editor sound, played to this player only. */
+    private void ui(net.minecraft.sounds.SoundEvent sound, float pitch) {
+        if (minecraft != null) minecraft.getSoundManager().play(
+                net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, pitch, 0.5f));
     }
 
     /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */
