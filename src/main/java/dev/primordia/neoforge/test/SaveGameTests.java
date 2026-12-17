@@ -53,7 +53,7 @@ public final class SaveGameTests {
     private static ServerPlayer hatched(GameTestHelper helper) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
         NestBlock.hatch(p);
@@ -231,6 +231,91 @@ public final class SaveGameTests {
         var again = Stages.completeCurrent(p);
         helper.assertTrue(!again.changed(), "A second check changes nothing");
         helper.assertTrue(Evolution.get(p).goals().apexDealt() && Evolution.get(p).level() == DnaRewards.MAX_LEVEL, "Creature progress kept");
+        helper.succeed();
+    }
+
+    // ---- Golden save corpus (src/test/resources/save-corpus; see PROJECT_CONTEXT.md) --------------------------------
+
+    /**
+     * Every saved file of every release, and the hand-built older shapes, loads through its upgrade chain and loader
+     * with no decode error, no newer-version data and no field lost on saving again.
+     */
+    @GameTest(template = "floor", batch = "save")
+    public static void goldenSavesLoad(GameTestHelper helper) throws Exception {
+        var provider = helper.getLevel().registryAccess();
+        java.util.List<String> problems = new java.util.ArrayList<>();
+        int sets = 0;
+        for (var set : SaveCorpus.sets(SaveCorpus.root())) {
+            sets++;
+            for (String p : SaveCorpus.check(set, provider)) problems.add(set.getFileName() + "/" + p);
+        }
+        helper.assertTrue(sets > 0, "The save corpus is empty");
+        helper.assertTrue(problems.isEmpty(), problems.size() + " save corpus problems:\n  " + String.join("\n  ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * The newest release in the corpus has a file for every saved format, every format is listed in SaveFiles, and
+     * every format that has been upgraded has a hand-built file at each older version.
+     */
+    @GameTest(template = "floor", batch = "save")
+    public static void goldenSavesCoverEveryFormat(GameTestHelper helper) throws Exception {
+        var root = SaveCorpus.root();
+        var releases = SaveCorpus.releases(root);
+        helper.assertTrue(!releases.isEmpty(), "No release folder in the save corpus");
+        var newest = releases.get(releases.size() - 1);
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        for (String name : dev.primordia.neoforge.save.SaveFiles.WORLD.keySet())
+            if (!java.nio.file.Files.exists(newest.resolve("world").resolve(name + ".snbt"))) missing.add("world/" + name);
+        CompoundTag player = java.nio.file.Files.exists(newest.resolve("player.snbt")) ? SaveCorpus.read(newest.resolve("player.snbt")) : new CompoundTag();
+        for (String name : dev.primordia.neoforge.save.SaveFiles.PLAYER.keySet())
+            if (!player.contains(dev.primordia.neoforge.save.SaveFiles.attachmentId(name))) missing.add("player " + name);
+        helper.assertTrue(missing.isEmpty(), newest.getFileName() + " has no corpus file for " + missing
+                + "; run ./gradlew runGameTestServer -PwriteSaveCorpus (or hand-build one if no game test saves it)");
+
+        // Every chain in SaveFormats belongs to a listed file.
+        java.util.Set<Object> listed = new java.util.HashSet<>();
+        dev.primordia.neoforge.save.SaveFiles.WORLD.values().forEach(f -> listed.add(f.migrations()));
+        dev.primordia.neoforge.save.SaveFiles.PLAYER.values().forEach(f -> { if (f.migrations() != null) listed.add(f.migrations()); });
+        java.util.Map<String, dev.primordia.core.save.Migrations<?>> chains = new java.util.LinkedHashMap<>();
+        for (var field : SaveFormats.class.getFields()) {
+            if (field.get(null) instanceof dev.primordia.core.save.Migrations<?> m) {
+                chains.put(field.getName(), m);
+                helper.assertTrue(listed.contains(m), "SaveFormats." + field.getName() + " is not listed in SaveFiles");
+            }
+        }
+
+        // Every version a chain has upgraded from (v1 and up, plus v0 when its step does real work) has a file saved at it.
+        java.util.Map<String, java.util.Set<Integer>> seen = new java.util.HashMap<>();
+        for (var set : SaveCorpus.sets(root)) {
+            var world = set.resolve("world");
+            if (java.nio.file.Files.isDirectory(world)) {
+                try (var files = java.nio.file.Files.list(world)) {
+                    for (var f : files.toList()) {
+                        var wf = dev.primordia.neoforge.save.SaveFiles.WORLD.get(f.getFileName().toString().replaceFirst("\\.snbt$", ""));
+                        if (wf != null) seen.computeIfAbsent(wf.migrations().name(), k -> new java.util.HashSet<>()).add(SaveCorpus.read(f).getInt(Versioned.TAG));
+                    }
+                }
+            }
+            if (java.nio.file.Files.exists(set.resolve("player.snbt"))) {
+                CompoundTag all = SaveCorpus.read(set.resolve("player.snbt"));
+                for (var pf : dev.primordia.neoforge.save.SaveFiles.PLAYER.values()) {
+                    Tag t = all.get(dev.primordia.neoforge.save.SaveFiles.attachmentId(pf.name()));
+                    if (pf.migrations() != null && t instanceof CompoundTag c)
+                        seen.computeIfAbsent(pf.migrations().name(), k -> new java.util.HashSet<>()).add(c.getInt(Versioned.FIELD));
+                }
+            }
+        }
+        java.util.List<String> unexercised = new java.util.ArrayList<>();
+        for (var e : chains.entrySet()) {
+            var m = e.getValue();
+            for (int v = 0; v < m.current(); v++) {
+                boolean introducedOnly = m.current() == 1; // a lone v0 -> v1 step only adds the version field
+                if (introducedOnly) continue;
+                if (!seen.getOrDefault(m.name(), java.util.Set.of()).contains(v)) unexercised.add(e.getKey() + " v" + v);
+            }
+        }
+        helper.assertTrue(unexercised.isEmpty(), "Upgrade steps with no corpus file saved at their version (hand-build one): " + unexercised);
         helper.succeed();
     }
 }

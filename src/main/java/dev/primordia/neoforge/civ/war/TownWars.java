@@ -241,7 +241,7 @@ public final class TownWars {
 
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_town_wars";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         final Map<String, War> wars = new HashMap<>();
         /** pair → the town that offered peace */

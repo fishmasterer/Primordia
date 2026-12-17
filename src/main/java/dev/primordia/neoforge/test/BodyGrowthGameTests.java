@@ -23,7 +23,7 @@ public final class BodyGrowthGameTests {
 
     @SuppressWarnings("removal")
     static ServerPlayer grownUp(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         Evolution.set(p, Evolution.get(p).addDna(9_000)); // level 5 with every growth step: the Creature stage's 110
         return p;

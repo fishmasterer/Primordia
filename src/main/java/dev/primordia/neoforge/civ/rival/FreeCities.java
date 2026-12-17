@@ -168,7 +168,7 @@ public final class FreeCities {
 
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_free_cities";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         /** Free city to the pair key that raised it. */
         final Map<UUID, String> cities = new LinkedHashMap<>();

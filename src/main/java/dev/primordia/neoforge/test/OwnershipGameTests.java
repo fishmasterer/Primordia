@@ -73,9 +73,9 @@ public final class OwnershipGameTests {
 
     @GameTest(template = "floor", batch = "ownership")
     public static void speciesMembersAnswerEveryOwner(GameTestHelper helper) {
-        ServerPlayer founder = helper.makeMockServerPlayerInLevel();
-        ServerPlayer sharer = helper.makeMockServerPlayerInLevel();
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer founder = TestPlayers.mock(helper);
+        ServerPlayer sharer = TestPlayers.mock(helper);
+        ServerPlayer stranger = TestPlayers.mock(helper);
         UUID sp = species(helper, founder.getUUID(), sharer.getUUID());
 
         CreatureEntity c = creature(helper, founder.getUUID());
@@ -97,7 +97,7 @@ public final class OwnershipGameTests {
 
     @GameTest(template = "floor", batch = "ownership")
     public static void settlementMembersBelongToTheSpecies(GameTestHelper helper) {
-        ServerPlayer founder = helper.makeMockServerPlayerInLevel();
+        ServerPlayer founder = TestPlayers.mock(helper);
         UUID sp = species(helper, founder.getUUID());
         var town = new dev.primordia.core.ownership.Settlement(UUID.randomUUID(), "Test Hollow " + UUID.randomUUID(), sp,
                 Optional.of(founder.getUUID()), "minecraft:overworld", 0, 64, 0);
@@ -118,7 +118,7 @@ public final class OwnershipGameTests {
 
     @GameTest(template = "floor", batch = "ownership")
     public static void ownerSurvivesSaveAndRosterTracksRemoval(GameTestHelper helper) {
-        ServerPlayer founder = helper.makeMockServerPlayerInLevel();
+        ServerPlayer founder = TestPlayers.mock(helper);
         UUID sp = species(helper, founder.getUUID());
         CreatureEntity c = creature(helper, founder.getUUID());
         Ownership.assign(c, Owner.species(sp));

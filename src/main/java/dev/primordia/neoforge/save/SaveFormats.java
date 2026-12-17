@@ -94,6 +94,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_ownership}: owned creatures and settlements. v1 is the first version (0.12.0). */
+    public static final Migrations<CompoundTag> OWNERSHIP = Versioned.nbt("ownership")
+            .step(0, Versioned.introduced())
+            .build();
+
     // ---- Tribe and civilization world data (versioned from 0.22.x; older files have no DataVersion, which reads as v0) ----------
     // Influence already wrote DataVersion 1 by hand, which matches v1 here.
 

@@ -79,7 +79,7 @@ public final class RivalCityGameTests {
         helper.assertTrue(Claims.ownerAt(server, level.dimension(), hall).filter(me::equals).isPresent()
                         && Claims.ownerAt(server, level.dimension(), hall.offset(max, 0, -max)).filter(me::equals).isPresent(),
                 "The city claims all the ground it can grow into");
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         helper.assertTrue(!Claims.may(p, level.dimension(), hall.offset(6, 0, 6), ClaimAction.BREAK)
                 && !Claims.may(p, level.dimension(), hall.offset(6, 0, 6), ClaimAction.PLACE)
                 && !Claims.may(p, level.dimension(), hall.offset(6, 0, 6), ClaimAction.OPEN_CONTAINERS), "Nobody may change a rival city");
@@ -233,7 +233,7 @@ public final class RivalCityGameTests {
     /** 0.24 playtest ("but i can just befriend them"): a city's creatures are won with their city, never one by one. */
     @GameTest(template = "floor", batch = "rival_city_folk")
     public static void aCitysCreaturesCantBeBefriended(GameTestHelper helper) {
-        @SuppressWarnings("removal") var p = helper.makeMockServerPlayerInLevel();
+        @SuppressWarnings("removal") var p = TestPlayers.mock(helper);
         for (String tag : List.of(dev.primordia.neoforge.civ.influence.Visitors.TAG, RivalCityWorld.TAG_CITY)) {
             var c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
             c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));

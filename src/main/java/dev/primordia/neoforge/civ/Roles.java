@@ -216,7 +216,7 @@ public final class Roles {
     /** Stewards (with when each was named) and when each town's leader was last seen ({@code primordia_town_roles}). */
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_town_roles";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         private final Map<UUID, Map<UUID, Long>> stewards = new HashMap<>();
         private final Map<UUID, Long> leaderSeen = new HashMap<>();

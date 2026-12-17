@@ -52,6 +52,7 @@ public final class GuardrailGameTests {
 
     /** Test tribes and their rivals go at the end, so their land doesn't block founding in later tests. */
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Rivals.forget(server, t.id());
         TribeSavedData.get(server).remove(t.id());
@@ -120,7 +121,7 @@ public final class GuardrailGameTests {
 
     @GameTest(template = "floor", batch = "guardrails")
     public static void aHandLoadTakesSixteenFromTheInventory(GameTestHelper helper) {
-        net.minecraft.server.level.ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
         ItemStack held = new ItemStack(Items.OAK_LOG, 10);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, held);
         p.getInventory().add(new ItemStack(Items.BIRCH_PLANKS, 10));
@@ -188,7 +189,7 @@ public final class GuardrailGameTests {
 
     @GameTest(template = "floor", batch = "guardrails")
     public static void loggingOutWhileDownedIsADeath(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
         Forms.knockDownForTest(p);
         Forms.loggedOutForTest(p);
@@ -200,7 +201,7 @@ public final class GuardrailGameTests {
 
     @GameTest(template = "floor", batch = "guardrails")
     public static void pickingAMemberTogglesFollowing(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
         helper.assertTrue(TribeGoals.toggleFollow(p, c) && TribeGoals.follows(c), "picked: follows");
         helper.assertFalse(TribeGoals.toggleFollow(p, c) || TribeGoals.follows(c), "picked again: back to work");

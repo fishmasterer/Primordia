@@ -33,7 +33,7 @@ public final class BreedingGameTests {
     /** Two courted companions of one species lay an egg of their species; different species can't mate. */
     @GameTest(template = "floor", batch = "breeding")
     public static void companionsLayEggs(GameTestHelper helper) {
-        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer owner = TestPlayers.mock(helper);
         Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
         CreatureEntity a = companion(helper, owner, g, 1), b = companion(helper, owner, g, 3);
         CreatureEntity other = companion(helper, owner, Presets.ALL.get("hexapod").apply(UUID.randomUUID()), 4);
@@ -56,7 +56,7 @@ public final class BreedingGameTests {
     /** A placed egg incubates, hatches a small, fragile hatchling bonded to its keeper, and survives saving. */
     @GameTest(template = "floor", batch = "breeding")
     public static void eggHatchesAndGrows(GameTestHelper helper) {
-        ServerPlayer keeper = helper.makeMockServerPlayerInLevel();
+        ServerPlayer keeper = TestPlayers.mock(helper);
         Genome g = Presets.ALL.get("starter").apply(UUID.randomUUID());
         BlockPos rel = new BlockPos(2, 1, 2);
         helper.setBlock(rel, Primordia.CREATURE_EGG.get());

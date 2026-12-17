@@ -30,7 +30,7 @@ public final class FoundationSystemsGameTests {
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) for (int y = 1; y <= 3; y++)
             if (x == 0 || x == 6 || z == 0 || z == 6) helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
-        ServerPlayer owner = helper.makeMockServerPlayerInLevel();
+        ServerPlayer owner = TestPlayers.mock(helper);
         owner.moveTo(helper.absoluteVec(new Vec3(0.5, 4, 0.5)));
         NestBlock.hatch(owner);
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));

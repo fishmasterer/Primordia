@@ -313,7 +313,7 @@ public final class PlayerSieges {
 
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_player_sieges";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         final Map<UUID, Pending> pending = new HashMap<>();
         /** defender → its online day from which it can be besieged again */

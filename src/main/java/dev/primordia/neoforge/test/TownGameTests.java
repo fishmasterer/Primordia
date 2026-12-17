@@ -88,6 +88,7 @@ public final class TownGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
@@ -137,7 +138,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_found")
     public static void foundingATown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         TownHallBlockEntity hall = hall(helper, p);
 
@@ -169,7 +170,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_found")
     public static void theHallMustStandOnTribeLand(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
@@ -182,7 +183,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_chest", timeoutTicks = 200)
     public static void townChestTurnsItemsIntoGoodsUpToTheDailyCap(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Tribe grown = tribe;
         for (int i = 0; i < 6; i++) grown = grown.join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS);
@@ -226,7 +227,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_bell")
     public static void ringingTheBellRaisesTheTown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
@@ -252,7 +253,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
@@ -289,7 +290,7 @@ public final class TownGameTests {
     /** A town builds in timber until it holds a trait's city; its leader may then choose that trait's look for new buildings. */
     @GameTest(template = "floor", batch = "town_looks", timeoutTicks = 100)
     public static void aTownTakesATraitsLookOnceItHoldsOneOfItsCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Stonecrest").orElseThrow();
@@ -348,7 +349,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_effects")
     public static void finishedBuildingsRaiseTheCapsAndStreetsAreLaid(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
@@ -390,7 +391,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_posts")
     public static void aClaimPostOnFarmlandPaysEachDay(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         TownHallBlockEntity hall = hall(helper, p);
@@ -429,12 +430,19 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_rivals", timeoutTicks = 200)
     public static void aNewTownGetsARingOfRivalCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        // A ring reuses cities already in its bands, and earlier tests' towns (test spots are random each run) leave
+        // cities that were built or met. Start from no cities in reach, so this ring is all new ones.
+        for (var c : java.util.List.copyOf(data.all()))
+            if (c.dim().equals(town.hall().dim()) && c.distanceTo(town.hall().x(), town.hall().z())
+                    < dev.primordia.core.civ.rival.RivalCityRules.BANDS.get(dev.primordia.core.civ.rival.RivalCityRules.BANDS.size() - 1).to()
+                    + dev.primordia.core.civ.rival.RivalCityRules.CITY_SPACING)
+                dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, c.id());
 
         java.util.List<UUID> ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
         helper.assertTrue(ring.size() == 7, "7 cities for a solo town: " + ring.size());
@@ -491,7 +499,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_atlas", timeoutTicks = 200)
     public static void theAtlasShowsRumoursUntilACityIsMet(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Atlas.view(p).isEmpty(), "No town, no Atlas");
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -529,7 +537,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
     public static void aTradeRouteCarriesCratesByGrade(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -584,7 +592,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_robbery", timeoutTicks = 200)
     public static void robbersHoldACaravanAndWaystationsGuardTheRoad(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -660,7 +668,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_caravan", timeoutTicks = 200)
     public static void aCartThatKnowsTheRoadCarriesMoreFromItsHold(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -713,7 +721,7 @@ public final class TownGameTests {
     /** The market keeper sells its speciality: 4 lots a day, cheaper once the city is yours. Its wards put citizens to work by day. */
     @GameTest(template = "floor", batch = "town_living_cities", timeoutTicks = 200)
     public static void aWonCityHasAMarketAndCitizensAtWork(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -770,7 +778,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_trade_deals", timeoutTicks = 200)
     public static void tradeContractsLeadToABuyout(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -816,7 +824,7 @@ public final class TownGameTests {
     /** Guard posts need a Barracks; the token on a post sets its guard's kit; a downed guard gets up once. */
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
     public static void guardPostsHoldKittedGuards(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -883,7 +891,7 @@ public final class TownGameTests {
     /** A siege on a village: declare by day, hold the square at night, the rally, the chief, the bell; it joins Occupied. */
     @GameTest(template = "floor", batch = "town_siege", timeoutTicks = 200)
     public static void aSiegeTakesACity(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -969,7 +977,7 @@ public final class TownGameTests {
     /** Dawn keeps half the meter while the banner stands; knocking it down ends the siege. */
     @GameTest(template = "floor", batch = "town_siege_dawn", timeoutTicks = 200)
     public static void aSiegeKeepsHalfAtDawnWhileTheBannerStands(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1010,7 +1018,7 @@ public final class TownGameTests {
     /** A besieged city's allies send relief, unless a treaty or holding them keeps them out. */
     @GameTest(template = "floor", batch = "town_relief", timeoutTicks = 200)
     public static void alliesSendReliefUnlessATreatyKeepsThemOut(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1047,7 +1055,7 @@ public final class TownGameTests {
     /** Streets follow the ground a block at a time with a slab on each step, bridge water and clear trees. */
     @GameTest(template = "floor", batch = "town_streets", timeoutTicks = 200)
     public static void streetsStepBridgeAndClearTrees(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Rivermouth").orElseThrow();
@@ -1153,7 +1161,7 @@ public final class TownGameTests {
     /** Each trait defends its way: a Merchant hires guards and pays you to leave, a Devout city's second bell, a Martial sally. */
     @GameTest(template = "floor", batch = "town_siege_traits", timeoutTicks = 200)
     public static void citiesDefendByTheirTrait(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1221,7 +1229,7 @@ public final class TownGameTests {
     /** A rival city that dislikes the town sends a messenger, then raiders at dusk: beaten off, then a lost raid, then one met by the guards alone. */
     @GameTest(template = "floor", batch = "town_raids", timeoutTicks = 200)
     public static void citiesRaidTheTown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1299,7 +1307,7 @@ public final class TownGameTests {
     /** Rivals act on their own: a Martial city calls a raid on a weaker town and raids a held city; a Merchant trades; a Devout festival pulls. */
     @GameTest(template = "floor", batch = "rival_acts", timeoutTicks = 200)
     public static void rivalsActOnTheirOwn(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1366,7 +1374,7 @@ public final class TownGameTests {
     /** A strong city announces it will absorb a weaker one; on the day it does, the town courting it can't win it alone, and winning the absorber brings it along. */
     @GameTest(template = "floor", batch = "rival_absorb", timeoutTicks = 200)
     public static void citiesAbsorbWeakerCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1412,7 +1420,7 @@ public final class TownGameTests {
     /** Won cities get a governor: it keeps loyalty, works to its focus, and an Occupied city waits out its unrest first. */
     @GameTest(template = "floor", batch = "governors", timeoutTicks = 200)
     public static void governorsRunWonCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1462,7 +1470,7 @@ public final class TownGameTests {
     /** The Town Hall ledger lists the cities the town holds, and sets a governor's focus from home. */
     @GameTest(template = "floor", batch = "ledger", timeoutTicks = 200)
     public static void theHallLedgerListsHeldCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         var hallBe = hall(helper, p);
@@ -1502,7 +1510,7 @@ public final class TownGameTests {
     /** Signal Posts: one at home and one in a held city link once a Road route runs between them, and carry you across. */
     @GameTest(template = "floor", batch = "signal_posts", timeoutTicks = 200)
     public static void signalPostsLinkYourCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1558,7 +1566,7 @@ public final class TownGameTests {
     /** A level 3 town is granted a Charter; on a far Claim Post it founds a city of its own, held as Chartered and kept off the Atlas. */
     @GameTest(template = "floor", batch = "charters", timeoutTicks = 300)
     public static void chartersFoundYourOwnCities(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1624,7 +1632,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_spire", timeoutTicks = 100)
     public static void theSpireHangsBannersAndTheLeaderRaisesTheLast(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1690,7 +1698,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_skyfall", timeoutTicks = 100)
     public static void aStarFallsAndItsCoreIsBoundToTheTown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1709,7 +1717,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).core(town.id()).map(s -> s.pos().equals(core)).orElse(false), "Saved");
         helper.assertTrue(level.getBlockState(ground).isAir(), "The ground there is dug out");
 
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = TestPlayers.mock(helper);
         dev.primordia.neoforge.civ.Skyfall.forTestsUse(stranger, core);
         helper.assertTrue(stranger.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Skyfall.STAR_CORE_ITEM.get())),
                 "A stranger gets nothing");
@@ -1729,7 +1737,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_whistle", timeoutTicks = 100)
     public static void theWhistleOrdersYourGuards(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1780,7 +1788,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_jobs", timeoutTicks = 100)
     public static void jobBoardsSetTheTownsJobs(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1817,7 +1825,7 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_cheer", timeoutTicks = 100)
     public static void cheerIsPickedUpInPersonAndBanked(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
@@ -1829,7 +1837,7 @@ public final class TownGameTests {
                 e -> e.getItem().is(dev.primordia.neoforge.civ.Cheer.CHEER.get()));
         helper.assertTrue(drops.size() == 3 && drops.stream().allMatch(e -> p.getUUID().equals(e.getTarget())), "Three drops, for that player only");
 
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = TestPlayers.mock(helper);
         dev.primordia.neoforge.civ.Cheer.forTestsPickup(stranger, drops.get(0));
         helper.assertTrue(!drops.get(0).isRemoved() && dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 0, "Not someone else's");
         for (var e : drops) dev.primordia.neoforge.civ.Cheer.forTestsPickup(p, e);
@@ -1842,12 +1850,12 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_roles", timeoutTicks = 100)
     public static void aLeaderNamesStewardsWhoBuildAndCanSucceedThem(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
-        ServerPlayer b = helper.makeMockServerPlayerInLevel(), c = helper.makeMockServerPlayerInLevel();
+        ServerPlayer b = TestPlayers.mock(helper), c = TestPlayers.mock(helper);
         for (ServerPlayer x : List.of(b, c)) {
             ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
             charm.interactLivingEntity(p, x, net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -1885,12 +1893,12 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_diplomacy", timeoutTicks = 100)
     public static void twoTeamsTownsMeetNameRivalsAndAlly(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
         TownSavedData.get(server).put(b);
@@ -1934,11 +1942,11 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "tribe_rivalry", timeoutTicks = 100)
     public static void twoPlayerTribesMeetBefriendAndChallenge(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         var server = p.server;
         var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Tribe other = Tribe.found(UUID.randomUUID(), q.getUUID(), "Reed Tribe",
                 new Tribe.Totem(tribe.totem().dim(), tribe.totem().x() + 6, tribe.totem().y(), tribe.totem().z()),
                 new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 100, 0, 0);
@@ -1995,13 +2003,13 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_war", timeoutTicks = 100)
     public static void openRivalTownsCanGoToWarOnlyWithTheSwitchOn(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var towns = TownSavedData.get(server);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
         towns.put(b);
@@ -2060,14 +2068,14 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "city_contest", timeoutTicks = 200)
     public static void anotherTownWinsOverAHeldCityByStayingAhead(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var towns = TownSavedData.get(server);
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 900, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
         towns.put(b);
@@ -2117,13 +2125,13 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "free_cities", timeoutTicks = 200)
     public static void freeCitiesBetweenTwoTownsGoToTheMostLoyal(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var towns = TownSavedData.get(server);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 900, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
         towns.put(b);
@@ -2165,13 +2173,13 @@ public final class TownGameTests {
 
     @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 100)
     public static void aRouteBetweenTwoTeamsTownsPaysBothEnds(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var towns = TownSavedData.get(server);
-        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        ServerPlayer q = TestPlayers.mock(helper);
         Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
                 dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
         towns.put(b);
@@ -2202,7 +2210,12 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).meter() == dev.primordia.core.civ.PlayerTrade.METER,
                     "The towns warm to each other");
 
-            var d2 = dev.primordia.neoforge.civ.TownTrade.deliver(server, b, a, "minecraft:cobblestone");
+            // The Market's other want is drawn from the town's random id, so pick a good it doesn't want (always
+            // sending cobblestone failed whenever the draw wanted cobblestone).
+            var wanted = dev.primordia.neoforge.civ.TownTrade.wants(server, a.id());
+            String unwanted = java.util.stream.Stream.of("minecraft:cobblestone", "minecraft:dirt", "minecraft:gravel")
+                    .filter(i -> !wanted.contains(i)).findFirst().orElseThrow();
+            var d2 = dev.primordia.neoforge.civ.TownTrade.deliver(server, b, a, unwanted);
             helper.assertTrue(d2.isPresent() && !d2.get().wanted(), "Any good goes in person");
             helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.deliver(server, b, a, "minecraft:glass").isEmpty(),
                     "A small town takes in " + dev.primordia.core.civ.PlayerTrade.MIN_RECEIVED + " crates a day");

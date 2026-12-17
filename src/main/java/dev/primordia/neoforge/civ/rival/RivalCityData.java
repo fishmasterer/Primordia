@@ -29,7 +29,7 @@ import java.util.UUID;
  * Version 1.
  */
 public final class RivalCityData extends SavedData {
-    static final String NAME = "primordia_rival_cities";
+    public static final String NAME = "primordia_rival_cities";
     public static final Factory<RivalCityData> FACTORY = new Factory<>(RivalCityData::new, RivalCityData::load, null);
 
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();

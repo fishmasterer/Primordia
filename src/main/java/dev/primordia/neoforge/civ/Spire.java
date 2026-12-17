@@ -101,7 +101,7 @@ public final class Spire {
     public record Stone(String dim, BlockPos pos) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Stone> stones = new HashMap<>();
         /** The world day each town raised its last banner. Never cleared: the ending latches. */
         final Map<UUID, Long> raised = new HashMap<>();

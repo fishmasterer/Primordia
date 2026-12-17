@@ -25,8 +25,8 @@ import java.util.UUID;
 public final class OwnershipData extends SavedData {
     public static final String NAME = "primordia_ownership";
     public static final Factory<OwnershipData> FACTORY = new Factory<>(OwnershipData::new, OwnershipData::load, null);
-    /** v1: first version (0.12.0); v0 never existed, so its step is a no-op. */
-    static final Migrations<CompoundTag> MIGRATIONS = Versioned.<CompoundTag>nbt("ownership").step(0, Versioned.introduced()).build();
+    /** Its save format lives with the others in {@link dev.primordia.neoforge.save.SaveFormats#OWNERSHIP}. */
+    static final Migrations<CompoundTag> MIGRATIONS = dev.primordia.neoforge.save.SaveFormats.OWNERSHIP;
 
     final Roster<CompoundTag> roster = new Roster<>();
     final Map<UUID, Settlement> settlements = new LinkedHashMap<>();

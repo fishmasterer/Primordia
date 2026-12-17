@@ -1,0 +1,25 @@
+{
+    "primordia:evolution": {
+        data_version: 1,
+        dna: 120,
+        lifetime_dna: 900,
+        unlocked: ["primordia:leg_stout", "primordia:mouth_fangs"],
+        stages: {
+            creature: {
+                reputation: {wolfish: -40},
+                social_acts: 7,
+                predator_acts: 3,
+                goals: {apex_dealt: 1b, style: "KINDRED"}
+            }
+        }
+    },
+    "primordia:journal": {
+        data_version: 1,
+        book_given: 1b,
+        dna_by_source: {impressing: 7, new_species: 5},
+        parts: {"primordia:tail_fins": "other"},
+        species: {
+            "4f96ee85-6f48-2a62-df91-0f02d13787e1": {befriended: 1, name: "Yarix", pieces: {"primordia:tail_fins": "given"}, study: 3}
+        }
+    }
+}
