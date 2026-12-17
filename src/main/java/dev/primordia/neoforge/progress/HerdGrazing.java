@@ -34,9 +34,9 @@ public final class HerdGrazing {
         int seconds, away;
     }
 
-    private static final Map<UUID, State> states = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, State>> states = dev.primordia.neoforge.util.ServerScoped.of(() -> new ConcurrentHashMap<>()); // memory-only: grazing with a herd now
     /** World day each player was last taken in by each species: once a species a day, like the daily Impress pay. */
-    private static final Map<UUID, Map<String, Long>> takenIn = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, Long>>> takenIn = dev.primordia.neoforge.util.ServerScoped.of(() -> new ConcurrentHashMap<>()); // memory-only: once a species a day; a restart may allow one more that day
 
     /** A wild plant-eater doesn't shy away from a sneaking herbivore: it reads as one of the herd. */
     public static boolean blendsIn(Player p, CreatureEntity c) {
@@ -64,14 +64,14 @@ public final class HerdGrazing {
 
     public static void tick(ServerPlayer p) {
         if (!grazer(p)) {
-            states.remove(p.getUUID());
+            states.get().remove(p.getUUID());
             return;
         }
-        State st = states.computeIfAbsent(p.getUUID(), k -> new State());
+        State st = states.get().computeIfAbsent(p.getUUID(), k -> new State());
         List<CreatureEntity> herd = p.isCrouching() ? herd(p) : List.of();
         String species = herd.isEmpty() ? "" : Social.species(herd.get(0));
         long day = WorldClock.day(p.server);
-        boolean already = !species.isEmpty() && takenIn.getOrDefault(p.getUUID(), Map.of()).getOrDefault(species, -1L) == day;
+        boolean already = !species.isEmpty() && takenIn.get().getOrDefault(p.getUUID(), Map.of()).getOrDefault(species, -1L) == day;
         boolean close = !herd.isEmpty() && !already;
         if (close && !species.equals(st.species)) {
             st.species = species;
@@ -88,8 +88,8 @@ public final class HerdGrazing {
                 p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 2, 0.3, 0.2, 0.3, 0);
             return;
         }
-        states.remove(p.getUUID());
-        takenIn.computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put(species, day);
+        states.get().remove(p.getUUID());
+        takenIn.get().computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put(species, day);
         for (CreatureEntity c : herd)
             p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.HERD_CALL.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
@@ -99,7 +99,7 @@ public final class HerdGrazing {
 
     /** Cleared between game tests. */
     public static void reset() {
-        states.clear();
-        takenIn.clear();
+        states.get().clear();
+        takenIn.get().clear();
     }
 }

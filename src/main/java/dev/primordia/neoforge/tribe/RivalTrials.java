@@ -66,18 +66,18 @@ public final class RivalTrials {
     }
 
     /** rival id → its running trial. */
-    private static final Map<UUID, Running> running = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Running>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a trial under way is lost on restart
 
     static void register() {
         WorldClock.every(10, RivalTrials::tick);
         NeoForge.EVENT_BUS.addListener((LivingDeathEvent e) -> {
             if (!e.getEntity().getPersistentData().getBoolean(TAG_ALPHA) || e.getEntity().getServer() == null) return;
             MinecraftServer server = e.getEntity().getServer();
-            for (Running r : List.copyOf(running.values()))
+            for (Running r : List.copyOf(running.get().values()))
                 if (e.getEntity().getUUID().equals(r.alpha) && killedForChief(server, r, e.getSource().getEntity()))
                     finish(server, r, true, "Your tribe defeated the alpha. The chief watched it all.");
         });
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> running.get().clear());
     }
 
     /**
@@ -93,13 +93,13 @@ public final class RivalTrials {
     }
 
     public static boolean bluffing(UUID rival) {
-        Running r = running.get(rival);
+        Running r = running.get().get(rival);
         return r != null && r.trial == Trial.STAND_GROUND;
     }
 
     /** A player struck one of the rival's members: a bluff charge in progress fails. */
     static void struck(ServerPlayer p, UUID rival) {
-        Running r = running.get(rival);
+        Running r = running.get().get(rival);
         if (r != null && r.trial == Trial.STAND_GROUND && r.player.equals(p.getUUID())) r.struck = true;
     }
 
@@ -116,7 +116,7 @@ public final class RivalTrials {
         MinecraftServer server = p.server;
         long now = server.overworld().getGameTime();
         Trial today = r.nextTrial();
-        if (running.containsKey(r.id())) {
+        if (running.get().containsKey(r.id())) {
             p.displayClientMessage(Notify.text("tribe.rival_trials.trial_under_way"), true);
             return true;
         }
@@ -143,13 +143,13 @@ public final class RivalTrials {
         } else {
             Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_charges_stand_ground", r.name(), RivalRules.BLUFF_SECONDS);
         }
-        running.put(r.id(), run);
+        running.get().put(r.id(), run);
         return true;
     }
 
     static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
-        for (Running r : List.copyOf(running.values())) {
+        for (Running r : List.copyOf(running.get().values())) {
             ServerPlayer p = server.getPlayerList().getPlayer(r.player);
             Optional<RivalTribe> rival = RivalSavedData.get(server).get(r.rival);
             if (p == null || rival.isEmpty()) { cancel(server, r); continue; }
@@ -177,7 +177,7 @@ public final class RivalTrials {
     }
 
     static void finish(MinecraftServer server, Running r, boolean passed, String line) {
-        running.remove(r.rival);
+        running.get().remove(r.rival);
         removeAlpha(server, r);
         ServerPlayer p = server.getPlayerList().getPlayer(r.player);
         boolean drums = !passed && RivalSavedData.get(server).get(r.rival).map(x -> Rivals.drums(server, x)).orElse(false);
@@ -192,7 +192,7 @@ public final class RivalTrials {
     }
 
     static void cancel(MinecraftServer server, Running r) {
-        running.remove(r.rival);
+        running.get().remove(r.rival);
         removeAlpha(server, r);
     }
 
@@ -242,6 +242,6 @@ public final class RivalTrials {
 
     /** Cleared between game tests. */
     public static void reset() {
-        running.clear();
+        running.get().clear();
     }
 }

@@ -39,7 +39,7 @@ public final class FeedingSpot {
         }
     }
 
-    private static final Map<UUID, Spot> SPOTS = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Spot>> SPOTS = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new ConcurrentHashMap<>()); // memory-only: the feeding spot shown now, placed again
     /** Ticks between spot updates (food top-up, sinking, glow). */
     static final int TICKS = 10;
 
@@ -47,35 +47,35 @@ public final class FeedingSpot {
     static final DustParticleOptions CARCASS_GLOW = new DustParticleOptions(new Vector3f(0.95f, 0.5f, 0.45f), 1.1f);
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> SPOTS.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> SPOTS.get().remove(e.getEntity().getUUID()));
     }
 
     /** The centre of this Spawnling's feeding spot, or null if it has none. */
     public static Vec3 centre(ServerPlayer p) {
-        Spot s = SPOTS.get(p.getUUID());
+        Spot s = SPOTS.get().get(p.getUUID());
         return s == null ? null : s.pos;
     }
 
     /** The kind of this Spawnling's spot, or null. */
     public static Kind kind(ServerPlayer p) {
-        Spot s = SPOTS.get(p.getUUID());
+        Spot s = SPOTS.get().get(p.getUUID());
         return s == null ? null : s.kind;
     }
 
     /** Drops this Spawnling's spot, so the next update places a new one (tests and stage changes). */
     public static void clear(ServerPlayer p) {
-        SPOTS.remove(p.getUUID());
+        SPOTS.get().remove(p.getUUID());
     }
 
     /** Places, moves, refills and shows this Spawnling's spot. Called every {@link #TICKS} ticks for each Spawnling. */
     public static void tick(ServerPlayer p) {
         ServerLevel level = p.serverLevel();
-        Spot s = SPOTS.get(p.getUUID());
+        Spot s = SPOTS.get().get(p.getUUID());
         if (s != null && FeedingSpots.spent(s.kind, p.tickCount - s.born, s.given, s.pos.distanceTo(p.position()))) s = null;
         if (s == null) {
             s = place(p);
             if (s == null) {
-                SPOTS.remove(p.getUUID());
+                SPOTS.get().remove(p.getUUID());
                 return;
             }
         }
@@ -92,7 +92,7 @@ public final class FeedingSpot {
                 s = s.gave();
             }
         }
-        SPOTS.put(p.getUUID(), s);
+        SPOTS.get().put(p.getUUID(), s);
         double sense = Forms.get(p).genome().map(FeedingSpots::senseRange).orElse(FeedingSpots.SENSE_BASE);
         if (s.pos.distanceTo(p.position()) <= sense) glow(level, p, s);
         // Teammates see your spot too, so you can feed together instead of swimming off toward nothing.

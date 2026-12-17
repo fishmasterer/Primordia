@@ -138,9 +138,14 @@ public final class TribeWorkGameTests {
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, kin);
         CreatureEntity guard = kin.get(0);
         helper.assertFalse(dev.primordia.neoforge.tribe.TribeGoals.meetsRaiders(guard), "an idle member doesn't meet raiders");
-        t = t.withRole(guard.getUUID(), Roles.GUARD);
-        TribeSavedData.get(server).put(t);
         targets(helper, t, Roles.GUARD, 1);
+        // A built Watch Post, as in a real tribe with guards: without one, the periodic role re-check (every 600 ticks,
+        // so now and then inside this test) takes the guard post away again before the guard has looked around.
+        var post = new dev.primordia.core.tribe.HutPlan(HutKind.WATCH_POST, UUID.randomUUID(), false);
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withHut(post));
+        TribeHuts.finish(server, t, post);
+        t = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(role(helper, t, guard).equals(Roles.GUARD), "the member takes the guard post");
         CreatureEntity raider = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
         raider.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
         raider.getPersistentData().putBoolean("PrimordiaRivalRaid", true);

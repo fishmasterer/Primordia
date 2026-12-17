@@ -71,6 +71,12 @@ recap card at each stage change.
   (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
   leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
   A new saved format must be added to `SaveFiles` and to the corpus.
+- Server state in memory: a server-side static map, set, list or queue goes in a `neoforge/util/ServerScoped`
+  (`ServerScoped.of(...)`, or `perPlayer(...)` when entries are keyed by player and should go when they log out).
+  It is made fresh for each server and dropped on `ServerStoppedEvent`, so a second world opened in the same game
+  starts clean. Each holder's comment says `memory-only` (by design) or `should be saved` (lost on restart today).
+  `FoundationTests.noStaticServerState` fails the build on a new static mutable collection outside one; true
+  registries, constants and seed-keyed caches go in its allow list with a reason.
 - Species registry: `SpeciesRegistry` (world data `primordia_species`) holds every species by UUID (the founder
   genome id): name, founder, founder body, current body + revision, owners, stage. Readable with players offline.
   It replaced `primordia_raid_species` (imported on first load).

@@ -55,9 +55,9 @@ public final class WorldClock {
     private static final List<Repeating> repeating = new CopyOnWriteArrayList<>();
     private static final List<PlayerRepeating> perPlayer = new CopyOnWriteArrayList<>();
     private static final Map<String, BiConsumer<MinecraftServer, Schedule.Job<CompoundTag>>> handlers = new ConcurrentHashMap<>();
-    private static final PriorityQueue<Later> later = new PriorityQueue<>((a, b) -> a.due != b.due ? Long.compare(a.due, b.due) : Long.compare(a.seq, b.seq));
+    private static final dev.primordia.neoforge.util.ServerScoped<PriorityQueue<Later>> later = dev.primordia.neoforge.util.ServerScoped.of(() -> new PriorityQueue<>((a, b) -> a.due != b.due ? Long.compare(a.due, b.due) : Long.compare(a.seq, b.seq))); // memory-only: one-off waits, by design not saved
     private static final Cooldowns cooldowns = new Cooldowns();
-    private static final Set<String> warnedKinds = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<String>> warnedKinds = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: log each unknown job kind once
     private static long laterSeq;
     private static long lastDayTime = Long.MIN_VALUE;
 
@@ -65,9 +65,9 @@ public final class WorldClock {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> cooldowns.clearWho(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> {
-            later.clear();
+            later.get().clear();
             cooldowns.clearAll();
-            warnedKinds.clear();
+            warnedKinds.get().clear();
             lastDayTime = Long.MIN_VALUE;
         });
     }
@@ -108,7 +108,7 @@ public final class WorldClock {
 
     /** Runs {@code job} on the server thread after {@code ticks}. Lost on restart: use {@link #schedule} for that. */
     public static void later(MinecraftServer server, long ticks, Runnable job) {
-        later.add(new Later(now(server) + Math.max(0, ticks), laterSeq++, job));
+        later.get().add(new Later(now(server) + Math.max(0, ticks), laterSeq++, job));
     }
 
     // ---- saved jobs --------------------------------------------------------------------------------------
@@ -174,7 +174,7 @@ public final class WorldClock {
     static void tick(MinecraftServer server) {
         long now = now(server);
         runSavedJobs(server, now);
-        while (!later.isEmpty() && later.peek().due <= now) run(later.poll().job, "a delayed task");
+        while (!later.get().isEmpty() && later.get().peek().due <= now) run(later.get().poll().job, "a delayed task");
         int t = server.getTickCount();
         for (Repeating r : repeating) if (t % r.period == 0) run(() -> r.job.accept(server), "a repeating task");
         if (!perPlayer.isEmpty()) {
@@ -197,7 +197,7 @@ public final class WorldClock {
             if (event.isHandled()) continue;
             var handler = handlers.get(job.kind());
             if (handler != null) run(() -> handler.accept(server, job), "job " + job.name());
-            else if (warnedKinds.add(job.kind())) LOG.warn("No handler for world clock jobs of kind {} (was the mod that added it removed?); dropping them", job.kind());
+            else if (warnedKinds.get().add(job.kind())) LOG.warn("No handler for world clock jobs of kind {} (was the mod that added it removed?); dropping them", job.kind());
         }
     }
 

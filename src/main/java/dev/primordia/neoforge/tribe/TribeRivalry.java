@@ -53,9 +53,9 @@ public final class TribeRivalry {
     }
 
     /** Open challenges by challenged tribe (memory only). */
-    static final Map<UUID, Challenge> challenges = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Challenge>> challenges = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: an open challenge between tribes is lost on restart
     /** Friendship offers: offering tribe → offered tribe. */
-    static final Map<UUID, UUID> offers = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> offers = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: an open friendship offer is lost on restart
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeRivalry::commands);
@@ -72,7 +72,7 @@ public final class TribeRivalry {
     }
 
     public static Optional<Challenge> challenge(UUID challenged) {
-        return Optional.ofNullable(challenges.get(challenged));
+        return Optional.ofNullable(challenges.get().get(challenged));
     }
 
     /** A player tribe {@code tribe} has met, for its Totem's Rivals tab: the other tribe, the meter between them, and how things stand. */
@@ -85,8 +85,8 @@ public final class TribeRivalry {
             if (o.id().equals(tribe) || !met(server, tribe, o.id())) continue;
             Relation r = Relations.get(server, side(tribe), side(o.id()));
             boolean friends = r.stance() == Stance.ALLIED;
-            Challenge toUs = challenges.get(tribe), fromUs = challenges.get(o.id());
-            String note = TribeRivalryRules.cardNote(r.meter(), friends, tribe.equals(offers.get(o.id())), o.id().equals(offers.get(tribe)),
+            Challenge toUs = challenges.get().get(tribe), fromUs = challenges.get().get(o.id());
+            String note = TribeRivalryRules.cardNote(r.meter(), friends, tribe.equals(offers.get().get(o.id())), o.id().equals(offers.get().get(tribe)),
                     toUs != null && toUs.from.equals(o.id()), fromUs != null && fromUs.from.equals(tribe));
             out.add(new Met(o, r.meter(), friends, note));
         }
@@ -125,14 +125,14 @@ public final class TribeRivalry {
         Relation r = Relations.get(server, side(a), side(other));
         Optional<String> no = TribeRivalryRules.friendRefusal(met(server, a, other), r.stance() == Stance.ALLIED, r.meter());
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
-        if (a.equals(offers.get(other))) {
+        if (a.equals(offers.get().get(other))) {
             RelationLedger.StanceResult res = Relations.setStance(server, side(a), side(other), Stance.ALLIED);
             if (res != RelationLedger.StanceResult.CHANGED) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", "Not yet. Try again tomorrow."); return false; }
-            offers.remove(other);
+            offers.get().remove(other);
             tellBoth(server, mine.get(), o.get(), Notify.Tone.NEWS, "tribe.rivalry.friends", mine.get().name(), o.get().name());
             return true;
         }
-        offers.put(a, other);
+        offers.get().put(a, other);
         Notify.chatAll(server, o.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.friend_offered", mine.get().name(), mine.get().name());
         Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.friend_sent", o.get().name());
         return true;
@@ -150,7 +150,7 @@ public final class TribeRivalry {
         Optional<String> no = TribeRivalryRules.challengeRefusal(met(server, mine.get().id(), other), distance(p, o.get()),
                 busy(mine.get().id()) || busy(other));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.refused", no.get()); return false; }
-        challenges.put(other, new Challenge(mine.get().id(), other, p.getUUID(), o.get().chief()));
+        challenges.get().put(other, new Challenge(mine.get().id(), other, p.getUUID(), o.get().chief()));
         tellBoth(server, mine.get(), o.get(), Notify.Tone.NEWS, "tribe.rivalry.challenged", mine.get().name(), o.get().name(), mine.get().name());
         return true;
     }
@@ -159,7 +159,7 @@ public final class TribeRivalry {
     public static boolean accept(ServerPlayer p) {
         MinecraftServer server = p.server;
         Optional<Tribe> mine = Tribes.ledBy(p);
-        Challenge c = mine.map(t -> challenges.get(t.id())).orElse(null);
+        Challenge c = mine.map(t -> challenges.get().get(t.id())).orElse(null);
         if (c == null || c.accepted) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
         c.accepted = true;
         c.ticks = 0;
@@ -171,14 +171,14 @@ public final class TribeRivalry {
     /** The challenged chief turns it down. Refusing costs nothing. */
     public static boolean decline(ServerPlayer p) {
         Optional<Tribe> mine = Tribes.ledBy(p);
-        Challenge c = mine.map(t -> challenges.remove(t.id())).orElse(null);
+        Challenge c = mine.map(t -> challenges.get().remove(t.id())).orElse(null);
         if (c == null) { Notify.chat(p, Notify.Tone.NOTE, "tribe.rivalry.no_challenge"); return false; }
         TribeSavedData.get(p.server).get(c.from).ifPresent(f -> tellBoth(p.server, f, mine.get(), Notify.Tone.NOTE, "tribe.rivalry.declined", mine.get().name()));
         return true;
     }
 
     static boolean busy(UUID tribe) {
-        for (Challenge c : challenges.values()) if (c.from.equals(tribe) || c.to.equals(tribe)) return true;
+        for (Challenge c : challenges.get().values()) if (c.from.equals(tribe) || c.to.equals(tribe)) return true;
         return false;
     }
 
@@ -190,7 +190,7 @@ public final class TribeRivalry {
     /** Blows between the two chiefs in an accepted bout wear them down and hurt nobody. */
     static void attack(AttackEntityEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer by) || !(e.getTarget() instanceof ServerPlayer target)) return;
-        for (Challenge c : challenges.values())
+        for (Challenge c : challenges.get().values())
             if (c.accepted && (c.fromChief.equals(by.getUUID()) && c.toChief.equals(target.getUUID())
                     || c.toChief.equals(by.getUUID()) && c.fromChief.equals(target.getUUID()))) {
                 e.setCanceled(true);
@@ -201,7 +201,7 @@ public final class TribeRivalry {
 
     /** One chief's blow on the other. Returns whether it counted. Public for tests. */
     public static boolean blow(ServerPlayer by, ServerPlayer target, float amount) {
-        for (Challenge c : challenges.values()) {
+        for (Challenge c : challenges.get().values()) {
             boolean pair = c.accepted && (c.fromChief.equals(by.getUUID()) && c.toChief.equals(target.getUUID())
                     || c.toChief.equals(by.getUUID()) && c.fromChief.equals(target.getUUID()));
             if (!pair) continue;
@@ -215,12 +215,12 @@ public final class TribeRivalry {
     }
 
     static void tick(MinecraftServer server) {
-        for (Challenge c : challenges.values().stream().toList()) {
+        for (Challenge c : challenges.get().values().stream().toList()) {
             if (!c.accepted) continue;
             c.ticks += 20;
             ServerPlayer a = server.getPlayerList().getPlayer(c.fromChief), b = server.getPlayerList().getPlayer(c.toChief);
             Optional<Tribe> at = TribeSavedData.get(server).get(c.to);
-            if (at.isEmpty()) { challenges.remove(c.to); continue; }
+            if (at.isEmpty()) { challenges.get().remove(c.to); continue; }
             boolean aGone = a == null || distance(a, at.get()) > TribeRivalryRules.CHALLENGE_RANGE * 2;
             boolean bGone = b == null || distance(b, at.get()) > TribeRivalryRules.CHALLENGE_RANGE * 2;
             if (aGone || bGone) { settle(server, c, bGone && !aGone); continue; }
@@ -231,7 +231,7 @@ public final class TribeRivalry {
 
     /** The bout's end: the loser's tribe gives a tenth of its food to the winner's. */
     static void settle(MinecraftServer server, Challenge c, boolean challengerWon) {
-        challenges.remove(c.to);
+        challenges.get().remove(c.to);
         UUID winner = challengerWon ? c.from : c.to, loser = challengerWon ? c.to : c.from;
         Optional<Tribe> w = TribeSavedData.get(server).get(winner), l = TribeSavedData.get(server).get(loser);
         if (w.isEmpty() || l.isEmpty()) return;
@@ -265,8 +265,8 @@ public final class TribeRivalry {
 
     /** For tests: forgets every challenge and offer. */
     public static void forTestsClear() {
-        challenges.clear();
-        offers.clear();
+        challenges.get().clear();
+        offers.get().clear();
     }
 
     // ---- commands ---------------------------------------------------------------------------------------------------

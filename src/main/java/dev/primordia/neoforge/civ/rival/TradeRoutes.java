@@ -55,11 +55,11 @@ public final class TradeRoutes {
     /** A ride in progress: samples taken since the rider left their town's land, and how many were on road or rail. */
     record Ride(int samples, int road, int rail) {}
 
-    private static final Map<UUID, Ride> rides = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Ride>> rides = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a ride in progress, a restart starts it again
 
     static void register() {
         WorldClock.everyPlayer(20, TradeRoutes::sample);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> rides.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> rides.get().remove(e.getEntity().getUUID()));
     }
 
     static String R = TradeRoute.ROUTE;
@@ -292,16 +292,16 @@ public final class TradeRoutes {
      */
     static void sample(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty() || p.isSpectator()) { rides.remove(p.getUUID()); return; }
+        if (t.isEmpty() || p.isSpectator()) { rides.get().remove(p.getUUID()); return; }
         Optional<Claimant> owner = Claims.ownerAt(p.server, p.level().dimension(), p.blockPosition());
         if (owner.isPresent() && owner.get().equals(new Claimant(Claimant.SETTLEMENT, t.get().id()))) {
-            rides.put(p.getUUID(), new Ride(0, 0, 0));
+            rides.get().put(p.getUUID(), new Ride(0, 0, 0));
             return;
         }
-        Ride r = rides.get(p.getUUID());
+        Ride r = rides.get().get(p.getUUID());
         if (r == null) return;
         if (owner.isPresent() && owner.get().kind().equals(Claimant.CITY)) {
-            rides.remove(p.getUUID());
+            rides.get().remove(p.getUUID());
             arrive(p, t.get(), owner.get().id(), r);
             return;
         }
@@ -315,7 +315,7 @@ public final class TradeRoutes {
             else if (!s.isAir()) onRoad = road(s);
             if (!s.isAir()) break;
         }
-        rides.put(p.getUUID(), new Ride(r.samples() + 1, r.road() + (onRoad ? 1 : 0), r.rail() + (rail ? 1 : 0)));
+        rides.get().put(p.getUUID(), new Ride(r.samples() + 1, r.road() + (onRoad ? 1 : 0), r.rail() + (rail ? 1 : 0)));
     }
 
     static void arrive(ServerPlayer p, Town town, UUID cityId, Ride r) {

@@ -406,8 +406,8 @@ public final class TidePool {
         boolean wet = p.isInWaterOrBubble();
         if (wet) p.setAirSupply(p.getMaxAirSupply());
         // Moisture: refills only in real water, holds in rain or a puddle, drains on land (boats and mounts too).
-        boolean deep = wet && (p.tickCount % 10 == 0 ? deepWater(p) : lastDeep.contains(p.getUUID()));
-        if (p.tickCount % 10 == 0) { if (deep) lastDeep.add(p.getUUID()); else lastDeep.remove(p.getUUID()); }
+        boolean deep = wet && (p.tickCount % 10 == 0 ? deepWater(p) : lastDeep.get().contains(p.getUUID()));
+        if (p.tickCount % 10 == 0) { if (deep) lastDeep.get().add(p.getUUID()); else lastDeep.get().remove(p.getUUID()); }
         int m = TidePoolRules.moisture(d.moisture(), deep, wet, p.isInWaterOrRain());
         if (m != d.moisture()) {
             if (m == TidePoolRules.MOISTURE_LOW - 1) Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.re_drying_out_get");
@@ -566,7 +566,7 @@ public final class TidePool {
     }
 
     /** Ticks each pair (helper, downed) has spent touching, for revive by touch. */
-    private static final java.util.Map<java.util.UUID, Integer> touching = new java.util.HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Integer>> touching = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: revive-by-touch progress
 
     /**
      * Revive by touch: Spawnlings carry no food to feed a downed teammate, so staying pressed against it for two
@@ -576,9 +576,9 @@ public final class TidePool {
         if (Forms.isDowned(helper)) return;
         for (ServerPlayer o : helper.serverLevel().getEntitiesOfClass(ServerPlayer.class, helper.getBoundingBox().inflate(TidePoolRules.REVIVE_TOUCH_RANGE),
                 o -> o != helper && isSpawnling(o) && Forms.isDowned(o) && dev.primordia.neoforge.team.Teams.allied(helper, o))) {
-            int t = touching.merge(o.getUUID(), ticks, Integer::sum);
+            int t = touching.get().merge(o.getUUID(), ticks, Integer::sum);
             if (t >= TidePoolRules.REVIVE_TOUCH_TICKS) {
-                touching.remove(o.getUUID());
+                touching.get().remove(o.getUUID());
                 Forms.revive(o, helper);
                 helper.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, o.getX(), o.getY() + 0.2, o.getZ(), 4, 0.2, 0.2, 0.2, 0);
             } else if (t == ticks) {
@@ -591,7 +591,7 @@ public final class TidePool {
     /** How far around a lost pool spot to look for its water again. */
     static final int POOL_RESEARCH = 6;
 
-    private static final java.util.Set<java.util.UUID> lastDeep = new java.util.HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Set<java.util.UUID>> lastDeep = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashSet<>()); // memory-only: last tick's depth check
 
     /** Water that refills moisture: a pool, not a puddle, a stream or a bucket splash. */
     static boolean deepWater(Player p) {

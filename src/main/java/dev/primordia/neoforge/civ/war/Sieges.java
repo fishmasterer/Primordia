@@ -103,7 +103,7 @@ public final class Sieges {
     /** Attackers count from this far outside the city's footprint. */
     static final int AREA = 24;
 
-    private static final Map<UUID, Night> nights = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Night>> nights = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a siege night in progress is lost on restart; the siege itself is saved
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -121,8 +121,8 @@ public final class Sieges {
             if (e.getVehicle().level() instanceof ServerLevel l) catapultHit(l, e.getCity(), e.getPost());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            for (Night n : nights.values()) n.bar.removeAllPlayers();
-            nights.clear();
+            for (Night n : nights.get().values()) n.bar.removeAllPlayers();
+            nights.get().clear();
             CityGuards.reset();
         });
     }
@@ -268,11 +268,11 @@ public final class Sieges {
     }
 
     static Map<UUID, Night> nights() {
-        return nights;
+        return nights.get();
     }
 
     static Night night(Siege s, RivalCity c) {
-        return nights.computeIfAbsent(s.city, k -> new Night("Siege of " + c.name()));
+        return nights.get().computeIfAbsent(s.city, k -> new Night("Siege of " + c.name()));
     }
 
     // ---- the city's shape ----------------------------------------------------------------------------------------------
@@ -653,7 +653,7 @@ public final class Sieges {
 
     /** Whether {@code who} fights for the town besieging {@code city} tonight. */
     static boolean attacker(Siege s, Entity who) {
-        Night n = nights.get(s.city);
+        Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
         if (n.attackers.contains(who.getUUID())) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
@@ -770,7 +770,7 @@ public final class Sieges {
 
     /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
     static void stand(MinecraftServer server, Siege s) {
-        Night n = nights.remove(s.city);
+        Night n = nights.get().remove(s.city);
         Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         if (n != null) {
@@ -806,7 +806,7 @@ public final class Sieges {
         if (s.isEmpty() || !s.get().fighting() || !attacker(s.get(), by)) return false;
         String role = victim.getPersistentData().getString("PrimordiaCityRole");
         if (role.equals(GUARD) || role.equals(MILITIA) || role.equals(HONOUR)) return true;
-        Night n = nights.get(city.get());
+        Night n = nights.get().get(city.get());
         return n != null && victim.getUUID().equals(n.chief) && s.get().phase == SiegeRules.Phase.CAPTAIN;
     }
 
@@ -822,7 +822,7 @@ public final class Sieges {
         if (e.getEntity().level().isClientSide || e.getEntity().getServer() == null) return;
         Optional<UUID> city = RivalCityWorld.cityOf(e.getEntity());
         if (city.isEmpty()) return;
-        Night n = nights.get(city.get());
+        Night n = nights.get().get(city.get());
         if (n == null || !e.getEntity().getUUID().equals(n.chief)) return;
         LivingEntity chief = e.getEntity();
         if (n.yielded) { e.setCanceled(true); return; }
@@ -857,7 +857,7 @@ public final class Sieges {
 
     /** A catapult stone landed: watchers within 3 blocks duck for 8 seconds (4.3). */
     public static void catapultHit(ServerLevel level, UUID city, BlockPos at) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         if (n != null) CityGuards.duck(level, n, at, WorldClock.now(level.getServer()) + GuardRules.DUCK_TICKS);
     }
 
@@ -883,7 +883,7 @@ public final class Sieges {
         String dim = p.level().dimension().location().toString();
         for (Siege s : Data.get(p.server).all()) {
             if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
-            Night n = nights.get(s.city);
+            Night n = nights.get().get(s.city);
             Optional<Town> t = TownSavedData.get(p.server).get(s.town);
             if (n == null || n.payoff <= 0 || s.phase != SiegeRules.Phase.OPEN || t.isEmpty()
                     || !RivalCities.members(p.server, t.get()).contains(p.getUUID())) return false;
@@ -930,18 +930,18 @@ public final class Sieges {
     }
 
     public static List<CreatureEntity> forTestsDefenders(ServerLevel level, UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null ? List.of() : CityGuards.all(level, n);
     }
 
     public static Optional<CreatureEntity> forTestsChief(ServerLevel level, UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null || n.chief == null ? Optional.empty()
                 : Optional.ofNullable(level.getEntity(n.chief) instanceof CreatureEntity c ? c : null);
     }
 
     public static void forTestsExpireCatapult(UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         if (n != null) n.catapultUntil = 0;
     }
 
@@ -950,7 +950,7 @@ public final class Sieges {
     }
 
     public static int forTestsGarrison(UUID city) {
-        Night n = nights.get(city);
+        Night n = nights.get().get(city);
         return n == null ? 0 : n.garrison;
     }
 

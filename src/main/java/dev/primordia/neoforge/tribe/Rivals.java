@@ -573,11 +573,11 @@ public final class Rivals {
      * steals from their store into the tribe's. Returns whether anything happened.
      */
     /** Gifts counted today per rival: {day, count}. Not saved; a restart forgives a day's count at most. */
-    static final Map<UUID, long[]> GIFTS = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> GIFTS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart forgives a day's count at most
 
     static long[] gifts(MinecraftServer server, RivalTribe r) {
         long day = WorldClock.day(server);
-        long[] g = GIFTS.computeIfAbsent(r.id(), k -> new long[]{day, 0});
+        long[] g = GIFTS.get().computeIfAbsent(r.id(), k -> new long[]{day, 0});
         if (g[0] != day) { g[0] = day; g[1] = 0; }
         return g;
     }

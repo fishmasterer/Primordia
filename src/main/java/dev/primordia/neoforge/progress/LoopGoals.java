@@ -37,9 +37,9 @@ public final class LoopGoals {
     private LoopGoals() {}
 
     /** Players told they can evolve, so the nudge comes once each time it becomes true. */
-    private static final Set<UUID> nudged = ConcurrentHashMap.newKeySet();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> nudged = dev.primordia.neoforge.util.ServerScoped.of(() -> ConcurrentHashMap.newKeySet()); // memory-only: a hint shown once per change
     /** World day of each player's last Allied gift. */
-    private static final Map<UUID, Long> lastGift = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> lastGift = dev.primordia.neoforge.util.ServerScoped.of(() -> new ConcurrentHashMap<>()); // memory-only: once a day; a restart may allow one more that day
 
     /** True while the player's stage has creature goals (the stage rule from the tide pool work). */
     public static boolean inCreatureStage(Player p) {
@@ -108,8 +108,8 @@ public final class LoopGoals {
     static void tick(ServerPlayer p) {
         if (!inCreatureStage(p)) return;
         int ready = affordableParts(p, Evolution.get(p));
-        if (ready == 0) nudged.remove(p.getUUID());
-        else if (nudged.add(p.getUUID())) {
+        if (ready == 0) nudged.get().remove(p.getUUID());
+        else if (nudged.get().add(p.getUUID())) {
             Notify.chat(p, Notify.Tone.NEWS, "progress.loop_goals.have_dna_for_visit", ready, (ready == 1 ? " new part" : " new parts"));
             p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
         }
@@ -119,10 +119,10 @@ public final class LoopGoals {
     /** An Allied species near you leaves a small gift once a day. */
     static void allyGift(ServerPlayer p) {
         long day = dev.primordia.neoforge.clock.WorldClock.day(p.server);
-        if (lastGift.getOrDefault(p.getUUID(), -1L) == day) return;
+        if (lastGift.get().getOrDefault(p.getUUID(), -1L) == day) return;
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                 p.getBoundingBox().inflate(CreatureGoals.GIFT_RANGE), c -> c.isAlive() && !c.isTame() && bond(p, c) == Bond.ALLIED)) {
-            lastGift.put(p.getUUID(), day);
+            lastGift.get().put(p.getUUID(), day);
             Progression.giveDna(p, CreatureGoals.GIFT_DNA, "gift from the " + c.getName().getString());
             p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
                     c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.3, 0.2, 0.3, 0);
@@ -195,7 +195,7 @@ public final class LoopGoals {
 
     /** Cleared between game tests. */
     public static void reset() {
-        nudged.clear();
-        lastGift.clear();
+        nudged.get().clear();
+        lastGift.get().clear();
     }
 }

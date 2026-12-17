@@ -25,7 +25,7 @@ public final class PackCommands {
     private PackCommands() {}
 
     /** The last thing each player pointed their pack at (entity id), so whistling at the sky calls that fight off. */
-    private static final Map<UUID, Integer> POINTED = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> POINTED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the last thing a player pointed at
 
     /** Your pack within whistle range: not tribe members, not creatures living at your Nest, not downed. */
     public static List<CreatureEntity> members(ServerPlayer sp) {
@@ -46,7 +46,7 @@ public final class PackCommands {
             n++;
         }
         if (n > 0) {
-            POINTED.put(sp.getUUID(), target.getId());
+            POINTED.get().put(sp.getUUID(), target.getId());
             say(sp, n + (n == 1 ? " creature attacks " : " creatures attack ") + target.getName().getString(), 1.4f);
         }
         return n;
@@ -66,7 +66,7 @@ public final class PackCommands {
 
     /** The pack drops the fight you pointed it at, or its hold, and comes back. False when there was neither. */
     public static boolean recall(ServerPlayer sp) {
-        Integer pointed = POINTED.remove(sp.getUUID());
+        Integer pointed = POINTED.get().remove(sp.getUUID());
         int n = 0;
         for (CreatureEntity c : members(sp)) {
             boolean onPointed = pointed != null && c.getTarget() != null && c.getTarget().getId() == pointed;

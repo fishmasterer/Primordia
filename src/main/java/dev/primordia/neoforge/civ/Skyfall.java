@@ -107,7 +107,7 @@ public final class Skyfall {
         COMPONENTS.register(modBus);
         WorldClock.every(20, Skyfall::tick);
         WorldClock.every(1, Skyfall::tickFalls);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> falling.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> falling.get().clear());
     }
 
     // ---- saved state --------------------------------------------------------------------------------------------
@@ -183,13 +183,13 @@ public final class Skyfall {
     /** A star on its way down: where it lands, and the ticks left. */
     record Fall(UUID town, ServerLevel level, BlockPos site, Vec3 from, int[] left) {}
 
-    static final List<Fall> falling = new ArrayList<>();
+    static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: a star still falling is lost on restart and never lands
 
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
         for (var e : new ArrayList<>(d.pending.entrySet())) {
             UUID town = e.getKey();
-            if (falling.stream().anyMatch(f -> f.town().equals(town))) continue;
+            if (falling.get().stream().anyMatch(f -> f.town().equals(town))) continue;
             Optional<Town> t = TownSavedData.get(server).get(town);
             Optional<Spire.Stone> stone = Spire.Data.get(server).stone(town);
             if (t.isEmpty() || stone.isEmpty()) continue;
@@ -210,12 +210,12 @@ public final class Skyfall {
         RandomSource r = level.getRandom();
         double a = r.nextDouble() * Math.PI * 2;
         Vec3 from = new Vec3(site.getX() + Math.cos(a) * 120, Math.min(level.getMaxBuildHeight(), site.getY() + 160), site.getZ() + Math.sin(a) * 120);
-        falling.add(new Fall(town, level, site, from, new int[]{SkyfallRules.FALL_TICKS}));
+        falling.get().add(new Fall(town, level, site, from, new int[]{SkyfallRules.FALL_TICKS}));
         level.playSound(null, site, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_STREAK.get(), SoundSource.AMBIENT, 6f, 0.5f);
     }
 
     static void tickFalls(MinecraftServer server) {
-        for (Fall f : new ArrayList<>(falling)) {
+        for (Fall f : new ArrayList<>(falling.get())) {
             int left = --f.left()[0];
             double k = 1 - left / (double) SkyfallRules.FALL_TICKS;
             Vec3 to = Vec3.atCenterOf(f.site());
@@ -225,7 +225,7 @@ public final class Skyfall {
             for (ServerPlayer p : f.level().players())
                 f.level().sendParticles(p, ParticleTypes.FIREWORK, true, at.x, at.y, at.z, 4, 0.3, 0.3, 0.3, 0.05);
             if (left > 0) continue;
-            falling.remove(f);
+            falling.get().remove(f);
             land(f.level(), f.town(), f.site());
         }
     }

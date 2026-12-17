@@ -35,7 +35,7 @@ public final class CompanionRecall {
 
     private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until) {}
 
-    private static final List<Pending> pending = new ArrayList<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: companions waited for in force-loaded chunks; a restart leaves those chunks forced
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
@@ -72,7 +72,7 @@ public final class CompanionRecall {
             if (level == null) continue;
             ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(e.x(), e.y(), e.z()));
             level.setChunkForced(chunk.x, chunk.z, true);
-            pending.add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
+            pending.get().add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
             n++;
         }
         if (n > 0) {
@@ -108,9 +108,9 @@ public final class CompanionRecall {
     }
 
     private static void tick(MinecraftServer server) {
-        if (pending.isEmpty()) return;
+        if (pending.get().isEmpty()) return;
         long now = server.overworld().getGameTime();
-        for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+        for (Iterator<Pending> it = pending.get().iterator(); it.hasNext(); ) {
             Pending w = it.next();
             ServerPlayer p = server.getPlayerList().getPlayer(w.owner());
             var found = w.level().getEntity(w.entity());
@@ -120,14 +120,14 @@ public final class CompanionRecall {
                 Notify.chat(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
             if (!done) continue;
             it.remove();
-            if (pending.stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))
+            if (pending.get().stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))
                 w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
         }
     }
 
     /** Cleared between game tests. */
     public static void reset() {
-        for (Pending w : pending) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
-        pending.clear();
+        for (Pending w : pending.get()) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
+        pending.get().clear();
     }
 }

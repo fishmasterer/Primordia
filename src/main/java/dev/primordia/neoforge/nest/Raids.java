@@ -96,8 +96,8 @@ public final class Raids {
         @Nullable public CreatureEntity leader() { return raiders.isEmpty() ? null : raiders.get(0); }
     }
 
-    private static final Map<UUID, Raid> active = new HashMap<>();
-    private static final Set<UUID> raiderIds = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a Nest raid under way is lost on restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> raiderIds = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: raiders spawned this session
 
     static void register() {
         WorldClock.everyPlayer(20, Raids::nightlyRoll);
@@ -110,24 +110,24 @@ public final class Raids {
         });
         // Raiders left over from a raid that no longer exists (a restart) don't come back.
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!e.getLevel().isClientSide() && e.getEntity().getTags().contains(RAIDER_TAG) && !raiderIds.contains(e.getEntity().getUUID())) {
+            if (!e.getLevel().isClientSide() && e.getEntity().getTags().contains(RAIDER_TAG) && !raiderIds.get().contains(e.getEntity().getUUID())) {
                 e.setCanceled(true);
             }
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            active.clear();
-            raiderIds.clear();
+            active.get().clear();
+            raiderIds.get().clear();
         });
     }
 
     @Nullable
     public static Raid raidOn(UUID owner) {
-        return active.get(owner);
+        return active.get().get(owner);
     }
 
     /** Once a night, near their Nest, a player may be raided. */
     static void nightlyRoll(ServerPlayer p) {
-        if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.NEST_RAIDS) || active.containsKey(p.getUUID())) return;
+        if (!dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.NEST_RAIDS) || active.get().containsKey(p.getUUID())) return;
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 || !dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(p.server)) return;
         long dayTime = WorldClock.dayTime(p.server);
@@ -164,7 +164,7 @@ public final class Raids {
         if (NeoForge.EVENT_BUS.post(new RaidEvent.Start(owner, nest.getBlockPos(), species)).isCanceled()) return null;
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
-        active.put(owner.getUUID(), r);
+        active.get().put(owner.getUUID(), r);
         owner.sendSystemMessage(Notify.text("nest.raids.raiders_are_coming_for", name, dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())).withStyle(ChatFormatting.RED)
                 .append(Notify.text("nest.raids.drive_them_off_or", warningTicks / 20)
                         .withStyle(ChatFormatting.GRAY)));
@@ -173,7 +173,7 @@ public final class Raids {
     }
 
     public static void tickAll(MinecraftServer server) {
-        for (Raid r : List.copyOf(active.values())) tick(server, r);
+        for (Raid r : List.copyOf(active.get().values())) tick(server, r);
     }
 
     private static void tick(MinecraftServer server, Raid r) {
@@ -277,7 +277,7 @@ public final class Raids {
     /** A raider within {@link RaidRoles#AURA_RANGE} of its raid's living leader (not the leader itself). */
     public static boolean leaderNear(CreatureEntity c) {
         if (!c.getTags().contains(RAIDER_TAG)) return false;
-        for (Raid r : active.values()) {
+        for (Raid r : active.get().values()) {
             CreatureEntity leader = r.leader();
             if (leader == null || leader == c || !leader.isAlive() || r.routedAt >= 0 || !r.raiders.contains(c)) continue;
             return leader.distanceTo(c) <= RaidRoles.AURA_RANGE;
@@ -314,15 +314,15 @@ public final class Raids {
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RaidRules.GIVE_UP_TICKS + 200, 0, false, false));
             }
             r.raiders.add(c);
-            raiderIds.add(c.getUUID());
+            raiderIds.get().add(c.getUUID());
             level.addFreshEntity(c);
         }
-        if (r.raiders.isEmpty()) active.remove(r.owner);
+        if (r.raiders.isEmpty()) active.get().remove(r.owner);
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome, @Nullable NestBlockEntity nest) {
         r.outcome = outcome;
-        active.remove(r.owner);
+        active.get().remove(r.owner);
         NeoForge.EVENT_BUS.post(new RaidEvent.End(r.owner, r.nest, r.species, outcome.name()));
         ServerPlayer owner = server.getPlayerList().getPlayer(r.owner);
         switch (outcome) {
@@ -335,7 +335,7 @@ public final class Raids {
             case CALMED -> {
                 for (CreatureEntity c : r.raiders) {
                     c.removeTag(RAIDER_TAG);
-                    raiderIds.remove(c.getUUID());
+                    raiderIds.get().remove(c.getUUID());
                     if (!c.isTame()) c.getNavigation().stop();
                 }
                 if (owner != null) {
@@ -359,7 +359,7 @@ public final class Raids {
         }
         // Everyone still raiding leaves: they melt back into the wild.
         for (CreatureEntity c : r.raiders) {
-            raiderIds.remove(c.getUUID());
+            raiderIds.get().remove(c.getUUID());
             if (c.isAlive() && !c.isRemoved() && !c.isTame()) {
                 if (c.level() instanceof ServerLevel sl) {
                     sl.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 8, 0.3, 0.3, 0.3, 0.02);
@@ -371,8 +371,8 @@ public final class Raids {
 
     /** Cleared between game tests. */
     public static void reset() {
-        active.clear();
-        raiderIds.clear();
+        active.get().clear();
+        raiderIds.get().clear();
     }
 
     static boolean isRaider(Entity e) {

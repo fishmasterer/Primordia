@@ -40,12 +40,12 @@ import java.util.regex.Pattern;
 public final class Prompts {
     private Prompts() {}
 
-    private static final Map<UUID, Long> showingUntil = new HashMap<>();
-    private static final Map<UUID, Map<Prompt, Long>> lastShown = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> showingUntil = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a prompt on screen now
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<Prompt, Long>>> lastShown = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: prompt cooldowns
     /** Per player: seconds near a calm wild creature (greet), ticks crouched near prey (stealth). */
-    private static final Map<UUID, int[]> counters = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, int[]>> counters = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: seconds toward a prompt
     /** Per player and big-creature move: hits taken, for "step aside". */
-    private static final Map<UUID, Map<String, Integer>> moveHits = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, Integer>>> moveHits = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: hits toward a prompt
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
@@ -55,23 +55,23 @@ public final class Prompts {
     }
 
     private static void forget(UUID id) {
-        showingUntil.remove(id);
-        lastShown.remove(id);
-        counters.remove(id);
-        moveHits.remove(id);
+        showingUntil.get().remove(id);
+        lastShown.get().remove(id);
+        counters.get().remove(id);
+        moveHits.get().remove(id);
     }
 
     /** Cleared between game tests. */
     public static void reset() {
-        showingUntil.clear();
-        lastShown.clear();
-        counters.clear();
-        moveHits.clear();
+        showingUntil.get().clear();
+        lastShown.get().clear();
+        counters.get().clear();
+        moveHits.get().clear();
     }
 
     /** Whether a prompt has shown to this player this session (game tests). */
     public static boolean wasShown(ServerPlayer p, Prompt prompt) {
-        return lastShown.getOrDefault(p.getUUID(), Map.of()).containsKey(prompt);
+        return lastShown.get().getOrDefault(p.getUUID(), Map.of()).containsKey(prompt);
     }
 
     /** A prompt's words, for game tests. */
@@ -91,12 +91,12 @@ public final class Prompts {
         if (p.isSpectator() || retired(p, prompt)) return false;
         long now = p.level().getGameTime();
         UUID id = p.getUUID();
-        long last = lastShown.getOrDefault(id, Map.of()).getOrDefault(prompt, Long.MIN_VALUE / 2);
+        long last = lastShown.get().getOrDefault(id, Map.of()).getOrDefault(prompt, Long.MIN_VALUE / 2);
         boolean wordless = prompt.text == null;
-        if (!InstinctPrompts.mayShow(false, now, wordless ? now : showingUntil.getOrDefault(id, 0L), last)) return false;
-        lastShown.computeIfAbsent(id, k -> new EnumMap<>(Prompt.class)).put(prompt, now);
+        if (!InstinctPrompts.mayShow(false, now, wordless ? now : showingUntil.get().getOrDefault(id, 0L), last)) return false;
+        lastShown.get().computeIfAbsent(id, k -> new EnumMap<>(Prompt.class)).put(prompt, now);
         if (wordless) return true;
-        showingUntil.put(id, now + InstinctPrompts.SHOW_TICKS);
+        showingUntil.get().put(id, now + InstinctPrompts.SHOW_TICKS);
         dev.primordia.neoforge.network.Net.send(p, new InstinctPromptPayload(prompt.id, text(prompt, args)));
         return true;
     }
@@ -105,16 +105,16 @@ public final class Prompts {
     public static void done(ServerPlayer p, Prompt prompt) {
         if (retired(p, prompt)) return;
         Journals.update(p, j -> j.learn(prompt.mark()));
-        Long last = lastShown.getOrDefault(p.getUUID(), Map.of()).get(prompt);
-        if (last != null && showingUntil.getOrDefault(p.getUUID(), 0L) > p.level().getGameTime()) {
-            showingUntil.remove(p.getUUID());
+        Long last = lastShown.get().getOrDefault(p.getUUID(), Map.of()).get(prompt);
+        if (last != null && showingUntil.get().getOrDefault(p.getUUID(), 0L) > p.level().getGameTime()) {
+            showingUntil.get().remove(p.getUUID());
             dev.primordia.neoforge.network.Net.send(p, new InstinctPromptPayload(prompt.id, Component.empty()));
         }
     }
 
     /** Retires a prompt only if it has shown before (for ones whose "thing" also happens by chance early on). */
     public static void doneIfShown(ServerPlayer p, Prompt prompt) {
-        if (lastShown.getOrDefault(p.getUUID(), Map.of()).containsKey(prompt)) done(p, prompt);
+        if (lastShown.get().getOrDefault(p.getUUID(), Map.of()).containsKey(prompt)) done(p, prompt);
     }
 
     /** A prompt's words with each key token as the bound key. */
@@ -170,7 +170,7 @@ public final class Prompts {
     public static void hitByBigMove(ServerPlayer p, String move) {
         meet(p, "fighting");
         if (retired(p, Prompt.DODGE)) return;
-        int hits = moveHits.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).merge(move, 1, Integer::sum);
+        int hits = moveHits.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>()).merge(move, 1, Integer::sum);
         if (hits >= InstinctPrompts.DODGE_HITS) show(p, Prompt.DODGE);
     }
 
@@ -194,7 +194,7 @@ public final class Prompts {
             return;
         }
         if (!Forms.isEvolved(p)) return;
-        int[] c = counters.computeIfAbsent(p.getUUID(), k -> new int[3]);
+        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[3]);
         stealth(p, c);
         if (!slow) return;
         greet(p, c);
@@ -222,7 +222,7 @@ public final class Prompts {
 
     /** Each Spawnling tick: whether it is full grown and out on land where it could crawl ashore. */
     public static void ashore(ServerPlayer p, boolean fullGrownOnLand) {
-        int[] c = counters.computeIfAbsent(p.getUUID(), k -> new int[3]);
+        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[3]);
         c[2] = fullGrownOnLand && !p.isShiftKeyDown() ? c[2] + 1 : 0;
         if (InstinctPrompts.ashoreStuck(fullGrownOnLand, c[2], p.isShiftKeyDown())) show(p, Prompt.ASHORE);
     }

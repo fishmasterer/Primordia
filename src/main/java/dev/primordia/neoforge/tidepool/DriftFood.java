@@ -79,41 +79,41 @@ public final class DriftFood {
     // ---- filter feeding --------------------------------------------------------------------------------------
 
     /** Where each Spawnling was at the last filter check, and the growth it has filtered toward its next logged plant. */
-    private static final java.util.Map<java.util.UUID, Vec3> filterAt = new java.util.HashMap<>();
-    private static final java.util.Map<java.util.UUID, Integer> filtered = new java.util.HashMap<>();
-    private static final java.util.Set<java.util.UUID> toldFilter = new java.util.HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Vec3>> filterAt = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: last filter check spot
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Integer>> filtered = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: growth toward the next logged plant
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Set<java.util.UUID>> toldFilter = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashSet<>()); // memory-only: a hint shown once
 
     /**
      * A filter mouth held still in open deep water strains plankton ({@link SwimParts#filters}): a little growth
      * each check, and a plant in the food log for every plant morsel's worth, so it still points to a plant diet.
      */
     public static void filter(ServerPlayer p) {
-        Vec3 last = filterAt.put(p.getUUID(), p.position());
+        Vec3 last = filterAt.get().put(p.getUUID(), p.position());
         if (last == null || Forms.isDowned(p)) return;
         double speed = last.distanceTo(p.position()) / SwimParts.FILTER_TICKS;
         SpawnlingData d = TidePool.data(p);
         var body = Forms.genome(p);
         if (body.isEmpty() || !TidePool.inWater(p) || !SwimParts.filters(body.get(), TidePool.deepWater(p), SeaDefence.inCover(p), speed,
                 TidePoolRules.fullSize(d.growth()))) return;
-        int f = filtered.merge(p.getUUID(), SwimParts.FILTER_GROWTH, Integer::sum);
+        int f = filtered.get().merge(p.getUUID(), SwimParts.FILTER_GROWTH, Integer::sum);
         FoodLog food = d.food();
         if (f >= SwimParts.FILTER_PER_PLANT) {
-            filtered.remove(p.getUUID());
+            filtered.get().remove(p.getUUID());
             food = food.eat(false);
             p.getFoodData().eat(PLANT_HUNGER, 0.3f);
         }
         grow(p, d, SwimParts.FILTER_GROWTH, food);
         p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
                 p.getX(), p.getY() + p.getBbHeight() * 0.6, p.getZ(), 3, 0.1, 0.05, 0.1, 0.01);
-        if (toldFilter.add(p.getUUID()))
+        if (toldFilter.get().add(p.getUUID()))
             Notify.bar(p, Notify.Tone.NEWS, "tidepool.drift_food.holding_still_filter_mouth");
     }
 
     /** Forgets a player's filter state when they leave (called on logout). */
     public static void forget(java.util.UUID id) {
-        filterAt.remove(id);
-        filtered.remove(id);
-        toldFilter.remove(id);
+        filterAt.get().remove(id);
+        filtered.get().remove(id);
+        toldFilter.get().remove(id);
     }
 
     // ---- shedding ------------------------------------------------------------------------------------------

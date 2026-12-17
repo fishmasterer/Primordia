@@ -45,7 +45,7 @@ public final class NightProwlers {
     /** Marks a prowler, so members know to fight it. */
     public static final String TAG = "PrimordiaProwler";
     /** Prowler → the tribe it came for. Not saved: a restart sends them off (they don't persist either). */
-    static final Map<UUID, UUID> PROWLERS = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> PROWLERS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: prowlers don't persist either
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> nightfall(e.getServer()));
@@ -67,17 +67,17 @@ public final class NightProwlers {
         return n;
     }
 
-    private static final Map<UUID, long[]> FIRE_CACHE = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> FIRE_CACHE = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache
 
     /** Lit campfires by a tribe's Totem, counted at most every 5 seconds (the tracker asks often). */
     public static int firesAt(MinecraftServer server, Tribe t) {
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null || !level.isLoaded(Tribes.totemPos(t))) return 0;
         long now = level.getGameTime();
-        long[] c = FIRE_CACHE.get(t.id());
+        long[] c = FIRE_CACHE.get().get(t.id());
         if (c != null && now - c[0] < 100) return (int) c[1];
         int n = fires(level, Tribes.totemPos(t));
-        FIRE_CACHE.put(t.id(), new long[]{now, n});
+        FIRE_CACHE.get().put(t.id(), new long[]{now, n});
         return n;
     }
 
@@ -144,7 +144,7 @@ public final class NightProwlers {
     public static void track(CreatureEntity c, Tribe t) {
         c.getPersistentData().putBoolean(TAG, true);
         c.restrictTo(Tribes.totemPos(t), 1);
-        PROWLERS.put(c.getUUID(), t.id());
+        PROWLERS.get().put(c.getUUID(), t.id());
     }
 
     static String compass(double angle) {
@@ -155,8 +155,8 @@ public final class NightProwlers {
 
     /** Every second: a prowler at the Totem steals and runs; one whose tribe is gone leaves. */
     public static void check(MinecraftServer server) {
-        if (PROWLERS.isEmpty()) return;
-        Iterator<Map.Entry<UUID, UUID>> it = PROWLERS.entrySet().iterator();
+        if (PROWLERS.get().isEmpty()) return;
+        Iterator<Map.Entry<UUID, UUID>> it = PROWLERS.get().entrySet().iterator();
         while (it.hasNext()) {
             var e = it.next();
             Optional<Tribe> t = TribeSavedData.get(server).get(e.getValue());
@@ -187,15 +187,15 @@ public final class NightProwlers {
 
     /** Dawn: the prowlers still out slink off. */
     static void dawn(MinecraftServer server) {
-        for (UUID id : PROWLERS.keySet())
+        for (UUID id : PROWLERS.get().keySet())
             for (ServerLevel level : server.getAllLevels())
                 if (level.getEntity(id) instanceof CreatureEntity c) c.discard();
-        PROWLERS.clear();
+        PROWLERS.get().clear();
     }
 
     /** Cleared between game tests. */
     public static void reset() {
-        PROWLERS.clear();
-        FIRE_CACHE.clear();
+        PROWLERS.get().clear();
+        FIRE_CACHE.get().clear();
     }
 }
