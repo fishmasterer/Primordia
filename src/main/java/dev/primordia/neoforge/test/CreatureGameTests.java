@@ -529,12 +529,17 @@ public final class CreatureGameTests {
         helper.runAfterDelay(20, () -> {
             helper.assertTrue(c.downedTicksForTest() == start, "The clock waits while its owner stands close");
             owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ()); // walk away: nothing holds the clock now
-            c.setDownedTicksForTest(3);
-        });
-        helper.runAfterDelay(40, () -> {
-            helper.assertTrue(c.isAlive() && !c.isDowned(), "With nothing hunting it, it gets up on its own when the clock runs out");
-            helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
-            helper.succeed();
+            // Tests run side by side, so a neighbour's hostile mob or player can wander within range. Run the clock out
+            // only while the area is clear (a threat at zero would rightly kill it), and keep it topped up otherwise.
+            helper.succeedWhen(() -> {
+                helper.assertTrue(c.isAlive(), "With nothing hunting it, it gets up on its own when the clock runs out");
+                if (c.isDowned()) {
+                    boolean clear = !dev.primordia.neoforge.form.Forms.threatened(c) && !dev.primordia.neoforge.form.Forms.allyHolding(c);
+                    c.setDownedTicksForTest(clear ? 1 : 60);
+                    helper.fail("Waiting for the clock to run out with the area clear");
+                }
+                helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
+            });
         });
     }
 
