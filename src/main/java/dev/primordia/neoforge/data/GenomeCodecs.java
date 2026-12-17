@@ -156,7 +156,13 @@ public final class GenomeCodecs {
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
-                           List<String> moves, String guard, int tiers) {
+                           List<String> moves, String guard, int tiers, String family) {
+        public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
+                        List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
+                        List<String> moves, String guard, int tiers) {
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, "");
+        }
+
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                         List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                         List<String> moves, String guard) {
@@ -165,13 +171,13 @@ public final class GenomeCodecs {
 
         public PartDefinition toDefinition(String id) {
             return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display,
-                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard));
+                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family);
         }
 
         /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
         public PartJson asTier(PartDefinition def) {
             return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
-                    reach, diet, def.unlock(), def.display(), moves, guard, 1);
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family);
         }
     }
 
@@ -194,6 +200,7 @@ public final class GenomeCodecs {
             DISPLAY.optionalFieldOf("display", dev.primordia.core.part.PartDisplay.NONE).forGetter(PartJson::display),
             Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(PartJson::moves),
             Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard),
-            Codec.intRange(1, dev.primordia.core.part.PartTiers.MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers)
+            Codec.intRange(1, dev.primordia.core.part.PartTiers.MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
+            Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family)
     ).apply(i, PartJson::new));
 }

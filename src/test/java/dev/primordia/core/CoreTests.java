@@ -143,6 +143,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         VoiceTests.run();
+        RemainsTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);

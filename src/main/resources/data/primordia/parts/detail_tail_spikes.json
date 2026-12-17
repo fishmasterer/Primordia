@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_tail_spikes",
  "slot": "detail",
+ "family": "quill",
  "socket": "surface",
  "complexity": 11,
  "cost": 75,

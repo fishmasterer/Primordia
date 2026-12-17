@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/soul_howl",
  "slot": "detail",
+ "family": "gland",
  "socket": "surface",
  "complexity": 10,
  "cost": 70,

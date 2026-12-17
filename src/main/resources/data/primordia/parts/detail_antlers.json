@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_antlers",
  "slot": "detail",
+ "family": "horn",
  "socket": "surface",
  "complexity": 8,
  "cost": 55,

@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_horns",
  "slot": "detail",
+ "family": "horn",
  "socket": "surface",
  "complexity": 7,
  "cost": 45,

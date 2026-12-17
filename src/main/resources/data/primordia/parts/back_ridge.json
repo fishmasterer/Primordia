@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/back_ridge",
  "slot": "detail",
+ "family": "plate",
  "socket": "surface",
  "complexity": 5,
  "cost": 35,
