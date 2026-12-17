@@ -64,6 +64,18 @@ public final class Keepsakes {
         return rank != Rank.ORDINARY ? Optional.of(Stamp.FOUND) : Optional.empty();
     }
 
+    /**
+     * Whether a new piece is handed over as an item. Playtest: Keepsakes filled the inventory too fast, so an
+     * ordinary creature's piece you already hold in your journal is not given again; pieces from alphas and bigger
+     * always are, as spares for tips, racks and trade.
+     */
+    public static boolean givesItem(boolean alreadyHeld, Rank rank) {
+        return !alreadyHeld || rank != Rank.ORDINARY;
+    }
+
+    /** Keepsakes of the same piece, species, stamp and rank stack this high (they no longer carry a day). */
+    public static final int STACK = 16;
+
     /** The vanilla items that come with a Given piece of this part: {@link #GIVEN_ITEM_ROLLS} takes' worth, merged by item. */
     public static List<RemainsRules.Drop> givenDrops(dev.primordia.core.part.PartDefinition def, RandomGenerator rng) {
         Map<String, Integer> n = new java.util.LinkedHashMap<>();
