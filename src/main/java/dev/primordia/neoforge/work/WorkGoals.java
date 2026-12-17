@@ -47,7 +47,7 @@ public final class WorkGoals {
         goals.addGoal(3, new dev.primordia.neoforge.civ.war.GuardPosts.KitGoal(c)); // above plain melee: watchers hold, wardens block
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> isWorking(c, Job.GUARD) && !(e instanceof Creeper)
-                        && c.work.post().map(p -> e.blockPosition().closerThan(p, dev.primordia.neoforge.civ.war.GuardPosts.leash(c))).orElse(false)));
+                        && dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).map(p -> e.blockPosition().closerThan(p, dev.primordia.neoforge.civ.war.GuardPosts.leash(c))).orElse(false)));
     }
 
     /** Has this job, belongs to someone, and isn't told to stay or knocked down. */
@@ -391,7 +391,8 @@ public final class WorkGoals {
         @Override
         public boolean canUse() {
             if (!isWorking(c, Job.GUARD) || c.work.post().isEmpty()) return false;
-            BlockPos post = c.work.post().get();
+            // A whistle order moves the guard's anchor off its post (whistle-orders-design.md).
+            BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
             // A target that has led the guard too far away is dropped.
             if (c.getTarget() != null && distTo(c, post) > dev.primordia.neoforge.civ.war.GuardPosts.leash(c) + 4) c.setTarget(null);
             return c.getTarget() == null;
@@ -399,7 +400,7 @@ public final class WorkGoals {
 
         @Override
         public void tick() {
-            BlockPos post = c.work.post().get();
+            BlockPos post = dev.primordia.neoforge.civ.war.WhistleOrders.anchor(c).orElse(c.work.post().get());
             if (distTo(c, post) > 3) walkTo(c, post, 2);
         }
 

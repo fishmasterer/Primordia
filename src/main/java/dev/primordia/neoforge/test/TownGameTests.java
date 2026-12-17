@@ -1338,4 +1338,55 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_whistle", timeoutTicks = 100)
+    public static void theWhistleOrdersYourGuards(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var W = dev.primordia.core.civ.war.WhistleRules.Order.FOLLOW;
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+
+        // Eight guards of the tribe, near the player.
+        Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        java.util.List<dev.primordia.core.tribe.TribeMember> members = new java.util.ArrayList<>(now.members());
+        java.util.List<dev.primordia.neoforge.entity.CreatureEntity> guards = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 4, 1, 3 + i / 4));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            guards.add(c);
+            members.add(new dev.primordia.core.tribe.TribeMember(c.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GUARD, members.size() + 1));
+        }
+        now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
+        TribeSavedData.get(server).put(now);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        var post = guards.get(0).work.post().orElseThrow();
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 0, "No whistle in hand, no order");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 6, "Follow takes the war party of 6");
+        long following = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).count();
+        helper.assertTrue(following == 6, "Six follow: " + following);
+        var f = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(f).orElseThrow().equals(p.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(f) == 12, "A follower is anchored on you, 12 blocks out");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.HOLD) == 8, "Hold reaches all 8");
+        var g = guards.get(7);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(g).orElseThrow().equals(g.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(g) == 4, "A holder stands where it is");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.POSTS) == 8, "Back to posts");
+        helper.assertTrue(guards.stream().noneMatch(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent())
+                && dev.primordia.neoforge.civ.war.WhistleOrders.anchor(guards.get(0)).orElseThrow().equals(post), "Each back on its post");
+
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+        guards.forEach(net.minecraft.world.entity.Entity::discard);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
 }
