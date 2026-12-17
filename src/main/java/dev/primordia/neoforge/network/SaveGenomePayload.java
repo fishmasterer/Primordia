@@ -98,7 +98,9 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
         if (!problems.isEmpty()) return new Validated(new Result(false, problems.get(0).message(), 0), null);
         int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
-        Evolution.set(player, data.withDna(data.dna() - cost));
+        var paid = data.spend(cost);
+        if (paid.isEmpty()) return new Validated(new Result(false, "Not enough DNA: this body costs " + cost + ".", 0), null);
+        Evolution.set(player, paid.get());
         Genome base = before != null ? before : proposed;
         Genome result = new Genome(base.format(), base.id(), proposed.name(), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
@@ -120,7 +122,9 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         if (!problems.isEmpty()) return new Result(false, problems.get(0).message(), 0);
 
         int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
-        Evolution.set(player, data.withDna(data.dna() - cost));
+        var paid = data.spend(cost);
+        if (paid.isEmpty()) return new Result(false, "Not enough DNA: this body costs " + cost + ".", 0);
+        Evolution.set(player, paid.get());
         // Identity fields come from the server's copy; only the body, paint and name come from the client.
         Genome base = before != null ? before : proposed;
         creature.setGenome(new Genome(base.format(), base.id(), proposed.name(), base.author(),

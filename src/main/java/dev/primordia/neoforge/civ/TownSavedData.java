@@ -172,10 +172,11 @@ public final class TownSavedData extends SavedData {
         onlineDays.forEach((id, d) -> days.putLong(id.toString(), d));
         tag.put("OnlineDays", days);
         tag.putInt("Version", 2);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWNS);
     }
 
-    static TownSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TownSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWNS);
         TownSavedData d = new TownSavedData();
         for (Tag t : tag.getList("Towns", Tag.TAG_COMPOUND)) {
             Town town = read((CompoundTag) t);

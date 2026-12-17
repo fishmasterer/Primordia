@@ -2,6 +2,7 @@ package dev.primordia.neoforge.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.progress.DnaBalance;
 import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
@@ -111,7 +112,16 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
 
     /** Earning DNA also raises lifetime DNA; spending (a negative amount) doesn't lower it. */
     public EvolutionData addDna(int amount) {
-        return new EvolutionData(Math.max(0, dna + amount), unlockedParts, visitedBiomes, lifetimeDna + Math.max(0, amount), stages, legacyReputation);
+        return new EvolutionData(DnaBalance.add(dna, amount), unlockedParts, visitedBiomes, DnaBalance.lifetimeAfter(lifetimeDna, amount), stages, legacyReputation);
+    }
+
+    /**
+     * Pays {@code cost} DNA, or returns empty without changing anything if the player can't afford it. Every DNA
+     * purchase goes through here so a missed check upstream can't hand out something for free.
+     */
+    public java.util.Optional<EvolutionData> spend(int cost) {
+        var left = DnaBalance.spend(dna, cost);
+        return left.isPresent() ? java.util.Optional.of(withDna(left.getAsInt())) : java.util.Optional.empty();
     }
 
     public EvolutionData unlock(String partId) {
