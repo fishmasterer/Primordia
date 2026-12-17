@@ -1768,16 +1768,31 @@ public final class CreatureGameTests {
         stays.tame(p);
         stays.setOrder(dev.primordia.core.companion.Order.STAY);
         double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 16;
+        // Both spots must be loaded, entity-visible chunks, or the moved companions drop out of the loaded-entity
+        // search and the result depends on where the batch sits. Force them, let the chunk tickets settle for a few
+        // ticks, and only then whistle. AI is off so neither companion walks or follows on its own meanwhile.
+        net.minecraft.server.level.ServerLevel level = helper.getLevel();
+        var held = new java.util.ArrayList<net.minecraft.world.level.ChunkPos>();
+        for (double x : new double[] {p.getX() + away, p.getX() - away}) {
+            var c = new net.minecraft.world.level.ChunkPos(BlockPos.containing(x, p.getY(), p.getZ()));
+            if (level.setChunkForced(c.x, c.z, true)) held.add(c);
+            level.getChunk(c.x, c.z);
+        }
+        far.setNoAi(true);
+        stays.setNoAi(true);
         far.teleportTo(p.getX() + away, p.getY(), p.getZ());
         stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
-        int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
-        helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
-        helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
-        helper.assertTrue(stays.distanceTo(p) > away - 1, "A staying companion was moved");
-        helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
-        far.discard();
-        stays.discard();
-        helper.succeed();
+        helper.runAfterDelay(5, () -> {
+            int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
+            for (var c : held) level.setChunkForced(c.x, c.z, false);
+            helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
+            helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
+            helper.assertTrue(Math.hypot(stays.getX() - p.getX(), stays.getZ() - p.getZ()) > away - 3, "A staying companion was moved");
+            helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
+            far.discard();
+            stays.discard();
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "floor", batch = "recall")

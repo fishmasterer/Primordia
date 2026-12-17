@@ -231,7 +231,7 @@ public final class TradeRoutes {
         return made;
     }
 
-    /** Chests and barrels standing on the town's finished Market plots. */
+    /** Chests and barrels standing on the town's finished Market plots, or across a Market that fills a ward. */
     public static List<Container> marketStores(MinecraftServer server, Town town) {
         List<Container> out = new ArrayList<>();
         Optional<ServerLevel> lvl = RivalCities.level(server, town.hall().dim());
@@ -239,10 +239,11 @@ public final class TradeRoutes {
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) {
             if (b.kind() != TownBuilding.MARKET || !b.done()) continue;
-            BlockPos o = TownBuildings.origin(hall, b.plot(), hall.getY());
-            for (Container ct : Building.containers(lvl.get(), o, 8)) {
+            BlockPos o = TownBuildings.origin(hall, b, hall.getY());
+            int reach = b.ward() ? dev.primordia.core.civ.CityGrid.WARD / 2 : dev.primordia.core.civ.CityPlan.PLOT / 2;
+            for (Container ct : Building.containers(lvl.get(), o, 10)) {
                 BlockPos at = ((net.minecraft.world.level.block.entity.BlockEntity) ct).getBlockPos();
-                if (Math.abs(at.getX() - o.getX()) <= 2 && Math.abs(at.getZ() - o.getZ()) <= 2 && Math.abs(at.getY() - o.getY()) <= 6) out.add(ct);
+                if (Math.abs(at.getX() - o.getX()) <= reach && Math.abs(at.getZ() - o.getZ()) <= reach && Math.abs(at.getY() - o.getY()) <= 6) out.add(ct);
             }
         }
         return out;

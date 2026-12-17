@@ -89,7 +89,7 @@ public final class TownEffects {
         java.util.List<Link> out = new java.util.ArrayList<>();
         java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
         for (CityPlan.Plot n : plot.neighbours(rings))
-            for (TownBuilding.Placed b : placedInOrder) if (b.plot().equals(n)) near.add(b.kind());
+            for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) near.add(b.kind());
         switch (kind) {
             case HOUSE -> {
                 if (near.contains(TownBuilding.TEMPLE)) out.add(new Link("Next to the Temple", 1));
