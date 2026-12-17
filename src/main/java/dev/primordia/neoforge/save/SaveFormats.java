@@ -44,6 +44,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:tide_pool}: a Spawnling's growth, food, pool and parent. */
+    public static final Migrations<Dynamic<?>> TIDE_POOL = Versioned.dynamic("tide_pool")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_work}: building work orders (0.12.0). */
     public static final Migrations<CompoundTag> WORK = Versioned.nbt("work")
             .step(0, Versioned.introduced())
@@ -81,6 +86,114 @@ public final class SaveFormats {
 
     /** World data {@code primordia_nests}: every owned Nest's place and last-known state, for the journal. */
     public static final Migrations<CompoundTag> NESTS = Versioned.nbt("nests")
+            .step(0, Versioned.introduced())
+            .build();
+
+    // ---- Tribe and civilization world data (versioned from 0.22.x; older files have no DataVersion, which reads as v0) ----------
+    // Influence already wrote DataVersion 1 by hand, which matches v1 here.
+
+    /** World data {@code primordia_cheer} (Cheer). */
+    public static final Migrations<CompoundTag> CHEER = Versioned.nbt("cheer")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_job_boards} (JobBoards). */
+    public static final Migrations<CompoundTag> JOB_BOARDS = Versioned.nbt("job_boards")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_skyfall} (Skyfall). */
+    public static final Migrations<CompoundTag> SKYFALL = Versioned.nbt("skyfall")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_spire} (Spire). */
+    public static final Migrations<CompoundTag> SPIRE = Versioned.nbt("spire")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_towns} (TownSavedData). */
+    public static final Migrations<CompoundTag> TOWNS = Versioned.nbt("towns")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_influence} (InfluenceData). */
+    public static final Migrations<CompoundTag> INFLUENCE = Versioned.nbt("influence")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_rival_acts} (RivalActs). */
+    public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_rival_cities} (RivalCityData). */
+    public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_robbery} (Robbery). */
+    public static final Migrations<CompoundTag> ROBBERY = Versioned.nbt("robbery")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_signal_posts} (SignalPosts). */
+    public static final Migrations<CompoundTag> SIGNAL_POSTS = Versioned.nbt("signal_posts")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_waystations} (Waystations). */
+    public static final Migrations<CompoundTag> WAYSTATIONS = Versioned.nbt("waystations")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_vehicles} (VehicleSavedData). */
+    public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_guard_posts} (GuardPosts). */
+    public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_sieges} (Sieges). */
+    public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_town_raids} (TownRaids). */
+    public static final Migrations<CompoundTag> TOWN_RAIDS = Versioned.nbt("town_raids")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_alliances} (AllianceSavedData). */
+    public static final Migrations<CompoundTag> ALLIANCES = Versioned.nbt("alliances")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_rivals} (RivalSavedData). */
+    public static final Migrations<CompoundTag> RIVALS = Versioned.nbt("rivals")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_tribe_cards} (TribeCards). */
+    public static final Migrations<CompoundTag> TRIBE_CARDS = Versioned.nbt("tribe_cards")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_tribes} (TribeSavedData). */
+    public static final Migrations<CompoundTag> TRIBES = Versioned.nbt("tribes")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_tribe_upgrades} (TribeUpgradeData). */
+    public static final Migrations<CompoundTag> TRIBE_UPGRADES = Versioned.nbt("tribe_upgrades")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_tribe_work} (TribeWorkData). */
+    public static final Migrations<CompoundTag> TRIBE_WORK = Versioned.nbt("tribe_work")
             .step(0, Versioned.introduced())
             .build();
 

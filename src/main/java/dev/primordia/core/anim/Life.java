@@ -24,11 +24,42 @@ package dev.primordia.core.anim;
  * @param pose    which tell pose {@code windup} shows
  * @param spent   the recovery after a move: head down, panting (0..1)
  * @param stunned dazed after charging into a wall (0..1), on top of spent
+ * @param act      the idle act playing ({@link Personality.Act}), NONE between acts
+ * @param actT     how far through the act (0..1)
+ * @param actBlend how much the act shows (0..1): it eases in, and out if the body moves or gets busy
+ * @param seed     the body's own seed (its UUID), for its sleeping side and its dream twitches
  */
 public record Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
                    double happy, boolean npc, double windup, dev.primordia.core.companion.MoveRules.Pose pose, double spent,
-                   double stunned) {
+                   double stunned, Personality.Act act, double actT, double actBlend, long seed) {
     public static final Life NONE = new Life(0, 0, 0, 0, 0, 0, 1, 0, false);
+
+    public Life {
+        if (act == null) act = Personality.Act.NONE;
+    }
+
+    public Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
+                double happy, boolean npc, double windup, dev.primordia.core.companion.MoveRules.Pose pose, double spent,
+                double stunned) {
+        this(hurt, eat, work, celebrate, rest, shake, health, happy, npc, windup, pose, spent, stunned, Personality.Act.NONE, 0, 0, 0);
+    }
+
+    /** How much an idle act shows (0 for the others). */
+    public double act(Personality.Act a) {
+        return act == a ? actBlend : 0;
+    }
+
+    /** An act's shape over its length: eases in over the first fifth and out over the last fifth. */
+    public double actHold(Personality.Act a) {
+        if (act != a) return 0;
+        double k = Math.min(1, Math.min(actT, 1 - actT) / 0.2);
+        return actBlend * k * k * (3 - 2 * k);
+    }
+
+    /** Which way the body curls in sleep: +1 to its right, -1 to its left. */
+    public int sleepSide() {
+        return Personality.sleepSide(seed);
+    }
 
     public Life(double hurt, double eat, double work, double celebrate, double rest, double shake, double health,
                 double happy, boolean npc) {

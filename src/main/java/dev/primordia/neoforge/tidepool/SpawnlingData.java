@@ -29,13 +29,16 @@ public record SpawnlingData(int growth, FoodLog food, Optional<GlobalPos> pool, 
             Codec.INT.optionalFieldOf("meat", 0).forGetter(FoodLog::meat)
     ).apply(i, FoodLog::new));
 
-    public static final Codec<SpawnlingData> CODEC = RecordCodecBuilder.create(i -> i.group(
+    private static final Codec<SpawnlingData> CURRENT_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.INT.optionalFieldOf("growth", 0).forGetter(SpawnlingData::growth),
             FOOD.optionalFieldOf("food", FoodLog.EMPTY).forGetter(SpawnlingData::food),
             GlobalPos.CODEC.optionalFieldOf("pool").forGetter(SpawnlingData::pool),
             GenomeCodecs.GENOME.optionalFieldOf("parent").forGetter(SpawnlingData::parent),
             Codec.INT.optionalFieldOf("moisture", TidePoolRules.MOISTURE_MAX).forGetter(SpawnlingData::moisture)
     ).apply(i, (g, f, p, parent, m) -> new SpawnlingData(g, f, p, parent, m, 0)));
+
+    /** The {@code primordia:tide_pool} attachment, versioned like the other player data. */
+    public static final Codec<SpawnlingData> CODEC = dev.primordia.neoforge.save.Versioned.codec(CURRENT_CODEC, dev.primordia.neoforge.save.SaveFormats.TIDE_POOL);
 
     /** Whether this Spawnling is a new generation of a land creature (it grows back into {@link #parent}). */
     public boolean newGeneration() {

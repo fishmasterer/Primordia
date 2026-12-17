@@ -123,6 +123,23 @@ public final class StageFlow {
         return Optional.empty();
     }
 
+    /**
+     * The line shown when {@code stage} is finished. Says where the player went, what act starts the next stage, or
+     * that the next stage isn't built yet (before, finishing Civilization would have read "ready to found a voyage").
+     */
+    public static String completionLine(String stage, Result r) {
+        var here = Stage.byId(stage);
+        String title = here.map(Stage::title).orElse(stage);
+        var next = here.flatMap(Stage::nextStage);
+        String name = next.map(s -> s.title().toLowerCase(java.util.Locale.ROOT)).orElse("");
+        String tail;
+        if (next.isEmpty()) tail = "";
+        else if (r.advanced()) tail = " Welcome to the " + Stage.byId(r.current()).map(s -> s.title().toLowerCase(java.util.Locale.ROOT)).orElse(name) + " stage.";
+        else if (!next.get().playable()) tail = " The " + name + " stage comes in a later version.";
+        else tail = " You are ready to found a " + name + ".";
+        return title + " stage complete." + tail;
+    }
+
     /** Whether a player in {@code current} has finished it and is waiting for the next stage to ship. */
     public static boolean waitingForNext(String current, Set<String> completed) {
         return completed.contains(current) && Stage.byId(current).flatMap(Stage::nextStage).map(s -> !s.playable()).orElse(false);

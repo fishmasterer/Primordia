@@ -113,10 +113,11 @@ public final class TribeSavedData extends SavedData {
         intake.forEach((k, v) -> in.putLongArray(k.toString(), v));
         tag.put("Intake", in);
         tag.putInt("Version", 1);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBES);
     }
 
-    static TribeSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static TribeSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBES);
         TribeSavedData d = new TribeSavedData();
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
             Tribe tribe = read((CompoundTag) t);

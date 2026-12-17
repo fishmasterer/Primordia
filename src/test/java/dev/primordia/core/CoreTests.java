@@ -512,6 +512,78 @@ public final class CoreTests {
         check("a flinch pulls the body back", flinch.spine().get(4).z() < base.spine().get(4).z() - 0.01);
         check("no life is the old pose", rig.pose(still.withLife(n), CreatureRig.FLAT).spine().get(8).equals(base.spine().get(8)));
 
+        // Personality: idle acts, sleep curl, dreams and the wake-up stretch.
+        {
+            check("a temperament is fixed by the seed", dev.primordia.core.anim.Personality.of(42) == dev.primordia.core.anim.Personality.of(42));
+            java.util.Set<dev.primordia.core.anim.Personality> seen = new java.util.HashSet<>();
+            for (long k = 1; k < 64; k++) seen.add(dev.primordia.core.anim.Personality.of(k * 7919));
+            check("creatures get different temperaments", seen.size() == dev.primordia.core.anim.Personality.values().length);
+            java.util.Set<dev.primordia.core.anim.Personality.Act> acts = new java.util.HashSet<>();
+            for (int k = 0; k < 200; k++) acts.add(dev.primordia.core.anim.Personality.PLAYFUL.pick(9, k));
+            check("a playful creature plays several acts", acts.size() >= 5 && !acts.contains(dev.primordia.core.anim.Personality.Act.NONE));
+
+            long seed = 0x1234_5678_9ABCL;
+            var idler = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            var standing = dev.primordia.core.anim.RigAnimator.Move.walking(0, 0, 0, true, 0);
+            var npcCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true);
+            boolean played = false;
+            for (int i = 0; i < 20 * 30 && !played; i++) {
+                idler.tick(rig.plan(), 1.6, standing, npcCue);
+                played = idler.motion(1f).life().act() != dev.primordia.core.anim.Personality.Act.NONE;
+            }
+            check("a creature standing about plays an idle act", played);
+            for (int i = 0; i < 10; i++) idler.tick(rig.plan(), 1.6, dev.primordia.core.anim.RigAnimator.Move.walking(0, 0.2, 0, true, 0), npcCue);
+            check("and stops it when it walks off", idler.motion(1f).life().actBlend() < 0.05);
+            var player = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            boolean playerActs = false;
+            var playerCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, false);
+            for (int i = 0; i < 20 * 30; i++) {
+                player.tick(rig.plan(), 1.6, standing, playerCue);
+                playerActs |= player.motion(1f).life().act() != dev.primordia.core.anim.Personality.Act.NONE;
+            }
+            check("a player's own body never plays idle acts", !playerActs);
+
+            var sleeper = new dev.primordia.core.anim.RigAnimator().seed(seed);
+            var restCue = new dev.primordia.core.anim.RigAnimator.Cues(0, dev.primordia.core.anim.Activity.REST, false, false, 1, false, false, true);
+            for (int i = 0; i < 150; i++) sleeper.tick(rig.plan(), 1.6, standing, restCue);
+            var asleep = sleeper.motion(1f);
+            int side = asleep.life().sleepSide();
+            var curled = rig.pose(asleep, CreatureRig.FLAT);
+            check("asleep the body curls to its side", Math.signum(curled.spine().get(8).x()) == side && Math.signum(curled.spine().get(0).x()) == side);
+            sleeper.tick(rig.plan(), 1.6, standing, npcCue);
+            check("waking calmly starts with a stretch", sleeper.motion(1f).life().act() == dev.primordia.core.anim.Personality.Act.STRETCH);
+            boolean yawned = false;
+            for (int i = 0; i < 80; i++) {
+                sleeper.tick(rig.plan(), 1.6, standing, npcCue);
+                yawned |= sleeper.motion(1f).life().act() == dev.primordia.core.anim.Personality.Act.YAWN;
+            }
+            check("then a yawn", yawned);
+
+            double dreamAt = -1;
+            for (double t = 0; t < 60 && dreamAt < 0; t += 0.05) if (CreatureRig.dream(seed, t) > 0.9) dreamAt = t;
+            check("a sleeper dreams now and then", dreamAt > 0);
+            var sleepLife = new dev.primordia.core.anim.Life(0, 0, 0, 0, 1, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.NONE, 0, 0, seed);
+            double quiet = dreamAt + 30;
+            while (CreatureRig.dream(seed, quiet) > 0) quiet += 0.5;
+            double peak = dreamAt + 0.05, maxDz = 0;
+            var dreamPose = rig.pose(new CreatureRig.Motion(0, peak, 0, 0).withLife(sleepLife), CreatureRig.FLAT);
+            var calmPose = rig.pose(new CreatureRig.Motion(0, quiet, 0, 0).withLife(sleepLife), CreatureRig.FLAT);
+            for (int k = 0; k < dreamPose.legs().size(); k++) maxDz = Math.max(maxDz, Math.abs(dreamPose.legs().get(k).foot().z() - calmPose.legs().get(k).foot().z()));
+            check("dreaming paws paddle", maxDz > 0.01);
+
+            var scratching = new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.SCRATCH, 0.5, 1, seed);
+            var sp = rig.pose(still.withLife(scratching), CreatureRig.FLAT);
+            check("a scratch lifts one hind foot", sp.legs().stream().filter(l -> l.foot().y() > 0.05).count() == 1);
+            var bow = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.STRETCH, 0.5, 1, seed)), CreatureRig.FLAT);
+            check("a stretch bows the front down", bow.spine().get(8).y() < bow.spine().get(0).y());
+            var sat = rig.pose(still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 0, 0, 1, 0, true, 0, dev.primordia.core.companion.MoveRules.Pose.NONE, 0, 0,
+                    dev.primordia.core.anim.Personality.Act.SIT, 0.5, 1, seed)), CreatureRig.FLAT);
+            check("sitting drops the rear", sat.spine().get(0).y() < sat.spine().get(8).y() - 0.1);
+        }
+
         // The animator: a still creature allowed to rest lies down after a while and gets up when hit.
         var plan = rig.plan();
         dev.primordia.core.anim.RigAnimator a = new dev.primordia.core.anim.RigAnimator();
@@ -1237,7 +1309,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 3,400 DNA (" + total + ")", total >= 3100 && total <= 3500); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 3,700 DNA (" + total + ")", total >= 3400 && total <= 3800); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1504,6 +1576,38 @@ public final class CoreTests {
         check("hot species never wear fur", hotNoFur);
         check("cold species stay valid", coldValid);
         check("most cold species wear their biome's fur (" + furred + " of 200)", furred >= 100 && furred <= 190);
+        // Nether integration, step 1: each Nether biome has its own coat and keeps to its own body plans.
+        boolean netherMapped = true, netherPlans = true, netherValid = true, netherIds = true, netherCoat = true;
+        for (String nb : List.of("nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas")) {
+            var c = dev.primordia.core.wild.NetherRules.climateOf("minecraft:" + nb);
+            netherMapped &= c.isPresent() && c.get().isNether();
+            if (c.isEmpty()) continue;
+            for (int i = 0; i < 4; i++) {
+                int plan = dev.primordia.core.wild.BodyPlan.forSpecies(99, "minecraft:" + nb, i, c.get());
+                netherPlans &= c.get().plans().contains(dev.primordia.core.wild.BodyPlan.ALL.get(plan).name());
+                Genome plain = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(i), plan, common, List.of(), lookup);
+                Genome nat = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(i), plan, c.get(), common, List.of(), lookup);
+                netherValid &= dev.primordia.core.wild.WildDesigns.valid(nat, lookup);
+                netherIds &= nat.id().equals(plain.id());
+                netherCoat &= !nat.paint().equals(plain.paint());
+            }
+        }
+        check("the five Nether biomes have Nether climates", netherMapped && dev.primordia.core.wild.NetherRules.climateOf("minecraft:plains").isEmpty());
+        check("Nether species keep to their biome's body plans", netherPlans);
+        check("Nether species are valid and keep their ids", netherValid && netherIds);
+        check("Nether species wear their biome's coat", netherCoat);
+        // The four Overworld calls of forSpecies are unchanged by the Nether overload.
+        check("Overworld body plans are unchanged", dev.primordia.core.wild.BodyPlan.forSpecies(5, "minecraft:plains", 2, dev.primordia.core.wild.Climate.TEMPERATE)
+                == dev.primordia.core.wild.BodyPlan.forSpecies(5, "minecraft:plains", 2));
+        float[] warped = dev.primordia.core.wild.Climate.rgbToHsb(dev.primordia.core.wild.Climate.WARPED.coat(dev.primordia.core.genome.Paint.DEFAULT).base());
+        check("warped species are teal", warped[0] > 0.4f && warped[0] < 0.55f);
+        check("Blink stops short of a wall and never passes it",
+                dev.primordia.core.wild.NetherRules.blinkDistance(20) == dev.primordia.core.wild.NetherRules.BLINK_RANGE
+                        && dev.primordia.core.wild.NetherRules.blinkDistance(3) == 2.5 && dev.primordia.core.wild.NetherRules.blinkDistance(1.2) == 0);
+        check("Nether plants are a small meal, a full one that pays DNA with a Fungal Maw",
+                dev.primordia.core.wild.NetherRules.extraNutrition(false) == 0 && !dev.primordia.core.wild.NetherRules.paysDna(false)
+                        && dev.primordia.core.wild.NetherRules.PLANT_NUTRITION + dev.primordia.core.wild.NetherRules.extraNutrition(true) == dev.primordia.core.wild.NetherRules.MAW_NUTRITION
+                        && dev.primordia.core.wild.NetherRules.paysDna(true));
         Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         java.util.Random legacy = new java.util.Random(7);
         legacy.nextDouble();
@@ -2315,7 +2419,10 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
                 dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
                 dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES,
-                dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND);
+                dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND,
+                dev.primordia.core.companion.Abilities.HEATPROOF, dev.primordia.core.companion.Abilities.FUNGIVORE,
+                dev.primordia.core.companion.Abilities.BLINK, dev.primordia.core.companion.Abilities.HOLLOW_BONES,
+                dev.primordia.core.companion.Abilities.LAVA_WALK);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

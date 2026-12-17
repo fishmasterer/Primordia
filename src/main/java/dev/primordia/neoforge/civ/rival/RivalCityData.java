@@ -274,10 +274,11 @@ public final class RivalCityData extends SavedData {
         chartersTaken.forEach((town, n) -> ct.putInt(town.toString(), n));
         tag.put("ChartersTaken", ct);
         tag.putInt("Version", 1);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
     }
 
-    static RivalCityData load(CompoundTag tag, HolderLookup.Provider registries) {
+    static RivalCityData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVAL_CITIES);
         RivalCityData d = new RivalCityData();
         for (Tag t : tag.getList("Cities", Tag.TAG_COMPOUND)) {
             RivalCity c = readCity((CompoundTag) t);

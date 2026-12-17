@@ -162,10 +162,11 @@ public final class GuardPosts {
                 }
             });
             tag.put("Posts", l);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.GUARD_POSTS);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.GUARD_POSTS);
             Data d = new Data();
             for (Tag x : tag.getList("Posts", Tag.TAG_COMPOUND)) {
                 CompoundTag t = (CompoundTag) x;

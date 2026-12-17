@@ -214,10 +214,11 @@ public final class Sieges {
                 l.add(t);
             }
             tag.put("Sieges", l);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SIEGES);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SIEGES);
             Data d = new Data();
             for (Tag x : tag.getList("Sieges", Tag.TAG_COMPOUND)) {
                 CompoundTag t = (CompoundTag) x;

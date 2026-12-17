@@ -289,3 +289,12 @@ tasks.register('flightPreview', JavaExec) {
     mainClass = 'dev.primordia.core.FlightPreview'
     args = [project.findProperty('out') ?: "${buildDir}/flight"]
 }
+
+// ./gradlew idlePreview -Pout=/tmp/idle   (frames of sleep and the idle acts: curl, wake-up stretch and yawn, look around, scratch, sit, hop, shake)
+tasks.register('idlePreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders sleeping and idle-act animations to PNG frames (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.IdlePreview'
+    args = [project.findProperty('out') ?: "${buildDir}/idle"]
+}

@@ -126,10 +126,11 @@ public final class TownRaids {
                 l.add(t);
             }
             tag.put("Plans", l);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_RAIDS);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_RAIDS);
             Data d = new Data();
             for (Tag x : tag.getList("Plans", Tag.TAG_COMPOUND)) {
                 CompoundTag t = (CompoundTag) x;

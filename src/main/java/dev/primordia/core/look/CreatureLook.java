@@ -292,6 +292,17 @@ public final class CreatureLook {
         double moving = motion == null ? 0 : motion.moving();
         dev.primordia.core.anim.Life life = motion == null ? dev.primordia.core.anim.Life.NONE : motion.life();
         double still = 1 - moving;
+        // Idle acts (picked by the creature's temperament) and sleep.
+        double lookAround = life.actHold(dev.primordia.core.anim.Personality.Act.LOOK_AROUND);
+        double stretch = life.actHold(dev.primordia.core.anim.Personality.Act.STRETCH);
+        double yawn = life.act(dev.primordia.core.anim.Personality.Act.YAWN) * Math.sin(Math.PI * life.actT());
+        double scratch = life.actHold(dev.primordia.core.anim.Personality.Act.SCRATCH);
+        double sit = life.actHold(dev.primordia.core.anim.Personality.Act.SIT);
+        double hop = life.actHold(dev.primordia.core.anim.Personality.Act.HOP);
+        double fluff = life.act(dev.primordia.core.anim.Personality.Act.SHAKE);
+        double acting = life.actBlend();
+        int sleepSide = life.sleepSide();
+        double dreaming = CreatureRig.dream(life.seed(), t) * life.rest();
 
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
@@ -313,9 +324,11 @@ public final class CreatureLook {
         double tilt = 0.30 - 0.45 * (1 - life.health()) - 0.5 * life.hurt() - 0.35 * life.rest() + 0.2 * life.celebrate()
                 // Tells lift the tail like a cat's before it springs; a spent body lets it drop.
                 + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.4 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) - 0.35 * life.spent()
-                + 0.9 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP); // a tail slam's tell: the tail goes high
+                + 0.9 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH) + 0.2 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) // a tail slam's tell: the tail goes high
+                // A play-bow stretch lifts the tail high; sitting lays it on the ground.
+                + 0.55 * stretch - 0.3 * sit;
         // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
-        double glee = Math.max(life.celebrate(), 0.7 * life.happy());
+        double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
         Vec3 tailEnd = joint;
         for (Kind k : new Kind[]{Kind.TAIL2, Kind.TAIL3}) {
             Piece p = piece(k);
@@ -325,7 +338,8 @@ public final class CreatureLook {
             double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving) * (1 - glee) * (1 - life.rest())
                     + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving * (1 - glee)
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
-                    + 0.55 * life.rest();
+                    // Asleep it wraps round toward the head on the sleeping side, the tip flicking in dreams.
+                    - 0.85 * sleepSide * life.rest() + (k == Kind.TAIL3 ? 0.3 * dreaming * Math.sin(2 * Math.PI * 4 * t) : 0);
             Vec3 flat = new Vec3(dir.x(), 0, dir.z()).normalize();
             Vec3 side = Vec3.UP.cross(flat).normalize();
             Vec3 d = BodyMesher.rotate(dir, side, -tilt * follow);   // tip up
@@ -347,14 +361,14 @@ public final class CreatureLook {
         Vec3 flatFwd = new Vec3(fwd.x(), 0, fwd.z()).normalize();
         double yaw = clamp(face.lookYaw(), -0.9, 0.9) * (face.downed() ? 0 : 1);
         double busy = life.busy();
-        double sniff = face.downed() ? 0 : Quirks.sniff(seed, t) * still * (1 - busy);
+        double sniff = face.downed() ? 0 : Quirks.sniff(seed, t) * still * (1 - busy) * (1 - acting);
         // Plant-eating creatures graze now and then while standing about (not players: their head is theirs).
         boolean grazer = false;
         for (PartPlacement p : genome.parts()) {
             PartDefinition d = parts.get(p.partId()).orElse(null);
             if (d != null && d.slot().is(PartSlot.MOUTH) && d.diet() == Diet.HERBIVORE) grazer = true;
         }
-        double graze = life.npc() && grazer && !face.downed() ? Quirks.graze(seed, t) * still * (1 - busy) : 0;
+        double graze = life.npc() && grazer && !face.downed() ? Quirks.graze(seed, t) * still * (1 - busy) * (1 - acting) : 0;
         double eatDip = Math.max(life.eat(), graze);
         // Work: a peck or chop in time with the body's dip.
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
@@ -363,11 +377,17 @@ public final class CreatureLook {
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));
         double pitch = clamp(face.lookPitch(), -0.5, 0.5) * (1 - eatDip) * (1 - life.rest()) + 0.35 * sniff + (face.downed() ? 0.3 : 0)
                 + 0.7 * eatDip + 0.5 * chop - 0.55 * hurtToss - cheer + 0.4 * life.rest()
+                // Idle acts: a yawn tips the head back, a stretch and a look-around lift it, a scratch leans it in.
+                - 0.6 * yawn - 0.25 * stretch - 0.15 * lookAround - 0.1 * sit + 0.15 * scratch
+                // Asleep the head nods a little with each slow breath.
+                + 0.04 * life.rest() * Math.sin(2 * Math.PI * 0.15 * t)
                 // Tells: rear the head back to bite, drop it low to charge, level it to pounce. Spent: droop and pant.
                 - 0.45 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK) + 0.6 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH)
                 + 0.45 * life.spent() + 0.08 * Math.sin(2 * Math.PI * 2.5 * t) * life.spent()
                 - 0.3 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_UP) + 0.15 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE);
-        yaw = yaw * (1 - life.rest()) + 0.35 * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
+        yaw = yaw * (1 - life.rest()) * (1 - lookAround) + 0.85 * sleepSide * life.rest() + 0.25 * hurtToss * Math.sin(2 * Math.PI * 3 * t)
+                // Looking around: one way, then the other; a scratch turns the head toward the itch.
+                + 0.8 * Math.sin(2 * Math.PI * life.actT()) * lookAround + 0.45 * sleepSide * scratch
                 + 0.3 * life.stunned() * Math.sin(2 * Math.PI * 1.2 * t); // dazed: the head wobbles
         Vec3 hz = BodyMesher.rotate(fwd, Vec3.UP, yaw); // positive turns toward +x, the right
         Vec3 hRight = Vec3.UP.cross(hz).normalize();
@@ -409,7 +429,8 @@ public final class CreatureLook {
                         + 0.25 * eatDip * (0.5 - 0.5 * Math.cos(2 * Math.PI * 2.5 * t)) + 0.3 * cheer
                         // Jaws open as it rears back to bite; a spent body pants with its mouth open.
                         + 0.35 * life.windup(dev.primordia.core.companion.MoveRules.Pose.REAR_BACK)
-                        + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t));
+                        + 0.2 * life.spent() * (0.5 + 0.5 * Math.sin(2 * Math.PI * 2.5 * t))
+                        + 0.95 * yawn; // a big slow yawn
                 if (biteClip != null) {
                     if (threat) add(bp, biteClip.sampleFraction(attack), 1);
                 } else {
@@ -437,7 +458,9 @@ public final class CreatureLook {
                         : life.hurt() > 0.4 || life.rest() > 0.7 || life.stunned() > 0.5 ? Quirks.Eye.CLOSED
                         : attack > 0 || life.windup() > 0.3 ? Quirks.Eye.ANGRY
                         : life.spent() > 0.5 ? Quirks.Eye.HALF
-                        : life.celebrate() > 0.5 ? Quirks.Eye.HAPPY
+                        : life.celebrate() > 0.5 || hop > 0.4 ? Quirks.Eye.HAPPY
+                        : yawn > 0.4 ? Quirks.Eye.CLOSED
+                        : scratch > 0.3 || stretch > 0.5 ? Quirks.Eye.HALF
                         : life.rest() > 0.3 || life.eat() > 0.5 ? Quirks.Eye.HALF
                         : Quirks.blinking(seed + i, t) ? Quirks.Eye.CLOSED
                         : face.happy() ? Quirks.Eye.HAPPY
@@ -506,8 +529,10 @@ public final class CreatureLook {
             if (idle != null && !face.downed()) add(bp, idle.sample(t), 1);
             if (art.partId().contains("ears_")) {
                 // Ears flick now and then, lie back on a flinch or while resting, and perk up when celebrating.
-                double flick = face.downed() ? 0 : Quirks.earFlick(seed ^ i, t) * (1 - life.rest());
-                double earBack = 40 * life.hurt() + 30 * life.rest() + 25 * (1 - life.health()) - 12 * life.celebrate() + 10 * moving;
+                double flick = face.downed() ? 0 : Quirks.earFlick(seed ^ i, t) * (1 - life.rest()) + dreaming * Math.sin(2 * Math.PI * 6 * t);
+                double earBack = 40 * life.hurt() + 30 * life.rest() + 25 * (1 - life.health()) - 12 * life.celebrate() + 10 * moving
+                        // Ears perk while looking around, flop while shaking, and go back in a yawn.
+                        - 15 * lookAround + 30 * fluff * Math.sin(2 * Math.PI * 8 * t) + 20 * yawn;
                 bp.merge("ear", new Vec3(earBack, 0, 22 * flick), Vec3::add);
             }
             PartAnim.Clip brace = art.anim().clip("brace");

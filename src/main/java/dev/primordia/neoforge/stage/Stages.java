@@ -110,10 +110,7 @@ public final class Stages {
         StageFlow.Result r = StageFlow.complete(stage, progress(p).completed());
         apply(p, r);
         if (r.finished()) {
-            String title = Stage.byId(stage).map(Stage::title).orElse(stage);
-            String next = Stage.byId(stage).flatMap(Stage::nextStage).map(s -> s.title().toLowerCase(java.util.Locale.ROOT)).orElse("");
-            String tail = r.advanced() ? " Welcome to the " + next + " stage." : next.isEmpty() ? "" : " You are ready to found a " + next + ".";
-            p.sendSystemMessage(Component.literal(title + " stage complete." + tail).withStyle(ChatFormatting.GREEN));
+            p.sendSystemMessage(Component.literal(StageFlow.completionLine(stage, r)).withStyle(ChatFormatting.GREEN));
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.StageCompleted(p, stage, r.current()));
         }
