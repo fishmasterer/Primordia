@@ -1918,6 +1918,10 @@ public final class CoreTests {
         for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
         check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
         check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
+        int own = 0;
+        for (long seed = 0; seed < 2000; seed++)
+            if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.75, world, java.util.Set.of(bob), lookup).isPresent()) own++;
+        check("a player nearby never meets their own species wild (" + own + " of 2000)", own == 0);
     }
 
     static void companionRules() {
