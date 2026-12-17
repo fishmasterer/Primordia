@@ -8,6 +8,7 @@ import dev.primordia.core.clock.WorldCalendar;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -220,6 +221,29 @@ public final class WorldClock {
         } catch (RuntimeException ex) {
             LOG.error("Primordia world clock: {} failed", what, ex);
         }
+    }
+
+    /**
+     * Debug: moves the world on {@code days} whole days, stopping at nightfall, daybreak and each new morning so the
+     * night, day and new-day events fire and saved jobs fall due as if the time had passed. Game time moves with the
+     * day time, so cooldowns and timers run out too. Ends at early morning. Returns the day reached.
+     */
+    public static long skipDays(MinecraftServer server, int days) {
+        var data = server.getWorldData().overworldData();
+        for (int d = 0; d < Math.max(0, days); d++) {
+            long dt = dayTime(server), base = Math.floorDiv(dt, WorldCalendar.DAY_TICKS) * WorldCalendar.DAY_TICKS;
+            long[] stops = {base + WorldCalendar.NIGHT_START, base + WorldCalendar.NIGHT_END, base + WorldCalendar.DAY_TICKS + 1000};
+            for (long stop : stops) {
+                long now = dayTime(server);
+                if (stop <= now) continue;
+                long step = stop - now;
+                data.setGameTime(data.getGameTime() + step);
+                for (ServerLevel level : server.getAllLevels()) level.setDayTime(level.getDayTime() + step);
+                dayAndNight(server);
+                runSavedJobs(server, now(server));
+            }
+        }
+        return day(server);
     }
 
     /** Test hook: runs saved jobs that are due now, without waiting for the next tick. */
