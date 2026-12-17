@@ -273,10 +273,11 @@ public final class Roles {
                 seen.add(c);
             }
             tag.put("LeaderSeen", seen);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider registries) {
+        static Data load(CompoundTag saved, HolderLookup.Provider registries) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
             Data d = new Data();
             for (Tag x : tag.getList("Stewards", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) x;
