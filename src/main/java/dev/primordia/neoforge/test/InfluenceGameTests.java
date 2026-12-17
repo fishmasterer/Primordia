@@ -245,4 +245,74 @@ public final class InfluenceGameTests {
         InfluenceData.get(server).forget(town.id());
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "influence_games", timeoutTicks = 300)
+    public static void theGamesAreThreeBoutsWhereNobodyIsHurt(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Town town = town(helper, p, dev.primordia.core.civ.TownStyle.HEARTHBOUND);
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var plot = TownSavedData.get(server).buildings(town.id()).get(0).plot();
+        BlockPos stage = dev.primordia.neoforge.civ.TownBuildings.origin(hall, plot, town.hall().y());
+        level.setBlockAndUpdate(stage, Blocks.LECTERN.defaultBlockState());
+        for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) {
+            level.setBlockAndUpdate(stage.offset(dx, -1, dz), Blocks.STONE.defaultBlockState());
+            if (dx != 0 || dz != 0) for (int dy = 0; dy <= 2; dy++) level.setBlockAndUpdate(stage.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        }
+        p.moveTo(stage.getX() + 1.5, stage.getY(), stage.getZ() + 0.5);
+
+        helper.assertTrue(Festivals.start(p, InfluenceRules.Kind.GAMES, true).isEmpty(), "No city met: nobody sends champions");
+        RivalCity c = nearest(server, town);
+        meet(p, c);
+        var data = RivalCityData.get(server);
+        int before = data.existing(c.id(), town.id()).orElseThrow().loyalty();
+        var s = Festivals.start(p, InfluenceRules.Kind.GAMES, true).orElseThrow();
+        helper.assertTrue(c.id().equals(s.rival), "The nearest met city sends the champions");
+
+        java.util.function.Supplier<dev.primordia.neoforge.entity.CreatureEntity> next = () -> {
+            for (int i = 0; i < 200 && s.champion == null && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+            return s.champion == null ? null : (dev.primordia.neoforge.entity.CreatureEntity) level.getEntity(s.champion);
+        };
+
+        // Bout 1: only the host can hurt it, and it yields before it falls.
+        var first = next.get();
+        helper.assertTrue(first != null && first.getCustomName().getString().startsWith(c.name()), "Bout 1: a champion in the city's name");
+        float full = first.getHealth();
+        first.hurt(level.damageSources().generic(), 100);
+        helper.assertTrue(first.isAlive() && first.getHealth() == full && s.bout == 0, "Nobody else can hurt the champion");
+        first.hurt(level.damageSources().playerAttack(p), 1000);
+        helper.assertTrue(first.isRemoved() && s.wins == 1 && s.bout == 1, "A blow past the yield line wins the bout, and nobody dies");
+
+        // Bout 2 waits out the mock player's spawn shield (60 ticks), with the pause held so no bout starts meanwhile.
+        s.pause = 1000;
+        helper.runAfterDelay(100, () -> {
+        s.pause = 0;
+        // Bout 2: the host yields instead of falling.
+        var second = next.get();
+        helper.assertTrue(second != null && second.getMaxHealth() > full, "Bout 2: the veteran is tougher");
+        // Mob blows on players scale with difficulty (none at the test server's Peaceful): test at Normal.
+        var difficulty = server.getWorldData().getDifficulty();
+        server.setDifficulty(net.minecraft.world.Difficulty.NORMAL, true);
+        p.invulnerableTime = 0;
+        p.hurt(level.damageSources().mobAttack(second), 1000);
+        server.setDifficulty(difficulty, true);
+        helper.assertTrue(p.isAlive() && p.getHealth() > 0 && s.wins == 1 && s.bout == 2 && second.isRemoved(), "The host yields the bout, unharmed (hp " + p.getHealth() + ", bout " + s.bout + ")");
+
+        // Bout 3: a minute on, it goes on points.
+        var third = next.get();
+        helper.assertTrue(third != null && p.getHealth() == p.getMaxHealth(), "Bout 3, and the host is rested");
+        third.setNoAi(true);
+        third.hurt(level.damageSources().playerAttack(p), 2);
+        for (int i = 0; i < 400 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
+        helper.assertTrue(Festivals.running(town.id()).isEmpty() && s.wins == 2 && s.stars() == 2, "Ahead on points wins: two stars (" + s.wins + ")");
+        helper.assertTrue(third.isRemoved(), "The champion leaves with the Games");
+        helper.assertTrue(data.existing(c.id(), town.id()).orElseThrow().loyalty() > before, "The city watching gains loyalty");
+
+        cleanUp(helper, tribe);
+        InfluenceData.get(server).forget(town.id());
+        helper.succeed();
+        });
+    }
 }
