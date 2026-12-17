@@ -1996,5 +1996,19 @@
   "primordia.msg.civ.player_sieges.meter": "Siege: the square %s%%",
   "primordia.msg.civ.player_sieges.knocked_out": "Knocked out. You get up again on your side's ground.",
   "primordia.msg.civ.player_sieges.attackers_won": "%s took the square of %s and carries off %s%s.",
-  "primordia.msg.civ.player_sieges.defenders_held": "%2$s held against %1$s. The attackers lose %3$s%4$s."
+  "primordia.msg.civ.player_sieges.defenders_held": "%2$s held against %1$s. The attackers lose %3$s%4$s.",
+  "primordia.msg.tribe.rivalry.met": "You have met the tribe of %s. Gifts and barter raise your tribes' meter. At 70 you can be friends with /tribe friend %s, or test them with /tribe challenge %s.",
+  "primordia.msg.tribe.rivalry.they_met": "The chief of %s came to your Totem. Your tribes have met.",
+  "primordia.msg.tribe.rivalry.standing": "%s: meter %s, %s.",
+  "primordia.msg.tribe.rivalry.chief_only": "Only a tribe's chief can do that.",
+  "primordia.msg.tribe.rivalry.no_such_tribe": "No tribe goes by that name.",
+  "primordia.msg.tribe.rivalry.refused": "%s",
+  "primordia.msg.tribe.rivalry.friends": "%s and %s are friends now. When both found towns, they start as allies.",
+  "primordia.msg.tribe.rivalry.friend_offered": "%s offers friendship. Your chief can accept with /tribe friend %s.",
+  "primordia.msg.tribe.rivalry.friend_sent": "You offered friendship to %s. It holds once their chief accepts.",
+  "primordia.msg.tribe.rivalry.challenged": "%s challenges %s to a bout at their Totem. Nobody is hurt; the loser's tribe gives a tenth of its food. The chief of %s can /tribe accept or /tribe decline. Refusing costs nothing.",
+  "primordia.msg.tribe.rivalry.no_challenge": "No challenge is waiting for your tribe.",
+  "primordia.msg.tribe.rivalry.bout_begins": "The chiefs of %s and %s face off by the Totem. Blows only wear a fighter down.",
+  "primordia.msg.tribe.rivalry.declined": "%s declined the challenge.",
+  "primordia.msg.tribe.rivalry.bout_won": "%s wins the bout. %s gives %s food."
 }

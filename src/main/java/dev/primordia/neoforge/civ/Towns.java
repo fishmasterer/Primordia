@@ -345,6 +345,7 @@ public final class Towns {
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
         Notify.chat(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
+        dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         return Optional.of(town);
     }
 

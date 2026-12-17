@@ -259,6 +259,11 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             return InteractionResult.SUCCESS;
         }
         if (!mayLive(p, t)) {
+            // Another player tribe's chief: the two tribes meet (rival multiplayer step 9).
+            if (Tribes.leadsTribe(p) && TribeSavedData.get(p.server).get(t.tribe().get()).isPresent()) {
+                TribeRivalry.visit(p, t.tribe().get());
+                return InteractionResult.SUCCESS;
+            }
             Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
             return InteractionResult.SUCCESS;
         }
