@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_crest",
  "slot": "detail",
+ "family": "feather",
  "socket": "surface",
  "complexity": 5,
  "cost": 35,

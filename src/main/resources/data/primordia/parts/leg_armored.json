@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/leg_armored",
  "slot": "leg",
+ "family": "plate",
  "socket": "side",
  "complexity": 6,
  "cost": 40, "tiers": 3,

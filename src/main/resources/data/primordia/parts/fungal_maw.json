@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/fungal_maw",
  "slot": "mouth",
+ "family": "gland",
  "socket": "spine_end",
  "complexity": 5,
  "cost": 40,

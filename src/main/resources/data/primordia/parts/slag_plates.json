@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/slag_plates",
  "slot": "body",
+ "family": "plate",
  "socket": "surface",
  "complexity": 12,
  "cost": 80,

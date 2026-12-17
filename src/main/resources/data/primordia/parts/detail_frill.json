@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_frill",
  "slot": "detail",
+ "family": "feather",
  "socket": "surface",
  "complexity": 4,
  "cost": 30,

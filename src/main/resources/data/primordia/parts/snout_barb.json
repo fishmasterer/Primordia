@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/horn_single",
  "slot": "detail",
+ "family": "fang",
  "socket": "surface",
  "complexity": 5,
  "cost": 35,
