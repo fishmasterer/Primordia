@@ -41,7 +41,7 @@ public final class SeaLifeTests {
         for (int s = 1; s < TidePoolRules.STEPS; s++) each &= !MicroSwimmers.newAt(s).isEmpty();
         check("each growth step from 1 to 4 brings a new kind", each);
         check("a hatchling meets only Glimmerfry and Needlemaws", MicroSwimmers.kindsAt(0).equals(List.of(Kind.GRAZER, Kind.HUNTER)));
-        check("by step 4 all six kinds live in the water", MicroSwimmers.kindsAt(4).size() == Kind.values().length);
+        check("by step 4 all seven kinds live in the water", MicroSwimmers.kindsAt(4).size() == Kind.values().length);
         check("the water fills up as you grow", MicroSwimmers.maxNearby(4) > MicroSwimmers.maxNearby(0));
         Set<Role> threats = EnumSet.noneOf(Role.class);
         for (Kind k : Kind.values()) if (k.threat()) threats.add(k.role);
@@ -54,6 +54,9 @@ public final class SeaLifeTests {
                 !Kind.GULPER.chases(0) && !Kind.GULPER.chases(3) && Kind.GULPER.chases(4) && Kind.GULPER.chases(TidePoolRules.STEPS));
         check("a Lurkjaw leaves Spawnlings below its step alone", !Kind.LURKJAW.chases(2) && Kind.LURKJAW.chases(3));
         check("it only turns up late", Kind.GULPER.fromStep >= 4);
+        check("a second apex hunts the weeds", Kind.KELPCOIL.role == Role.APEX && Kind.KELPCOIL.weedHunter() && !Kind.GULPER.weedHunter());
+        check("the Kelpcoil only turns up at step 4", Kind.KELPCOIL.fromStep == 4 && !Kind.KELPCOIL.chases(3) && Kind.KELPCOIL.chases(4));
+        check("the Kelpcoil is a smaller, weaker apex than the Gulper", Kind.KELPCOIL.health < Kind.GULPER.health && Kind.KELPCOIL.dna < Kind.GULPER.dna);
         check("Needlemaws still behave as before", MicroSwimmers.hunts(3) && !MicroSwimmers.hunts(4));
         check("Needlemaws flee once outgrown", Kind.HUNTER.flees(4) && !Kind.HUNTER.flees(3));
         check("a Lurkjaw strikes until full size", Kind.LURKJAW.chases(4) && !Kind.LURKJAW.chases(TidePoolRules.STEPS));
