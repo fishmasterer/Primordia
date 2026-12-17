@@ -622,10 +622,9 @@ public final class CivTests {
                 RivalCityLayout.footprint(V) == 22 && RivalCityLayout.footprint(C) == 43 && RivalCityLayout.maxFootprint() == 43);
         {
             var G = RivalCityLayout.Site.GOOD; var S = RivalCityLayout.Site.STEEP;
-            check("steep ground moves a city on at first, then it builds where it stands",
-                    RivalCityLayout.accepts(G, 0) && !RivalCityLayout.accepts(S, 0) && !RivalCityLayout.accepts(S, RivalCityLayout.STEEP_TRIES - 1)
-                    && RivalCityLayout.accepts(S, RivalCityLayout.STEEP_TRIES)
-                    && RivalCityLayout.movesOn(S, 0) && !RivalCityLayout.movesOn(S, RivalCityLayout.STEEP_TRIES));
+            check("steep ground: a city builds where it stands, levelling it; water still moves it on",
+                    RivalCityLayout.accepts(G, 0) && RivalCityLayout.accepts(S, 0) && !RivalCityLayout.movesOn(S, 0)
+                    && !RivalCityLayout.accepts(RivalCityLayout.Site.WET, 5) && RivalCityLayout.movesOn(RivalCityLayout.Site.WET, 5));
         }
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
