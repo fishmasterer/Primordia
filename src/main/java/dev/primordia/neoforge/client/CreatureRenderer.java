@@ -85,6 +85,19 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
+        renderBody(entity, genome, rig, species, cache, false, motion, stepOffset, pitch, bodyYaw, downed, scale, x, y, z, camera, hitboxes,
+                poseStack, buffers, packedLight, overlay);
+    }
+
+    /**
+     * As above. {@code still}: the body never moves (Remains), so its mesh is built once per detail tier and kept in
+     * {@code cache} instead of being rebuilt every frame.
+     */
+    public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig,
+                                  CreatureMeshes.Species species, MeshLod.TickCache cache, boolean still, CreatureRig.Motion motion,
+                                  double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
+                                  net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
+                                  PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         double distSq = entity.distanceToSqr(camera);
         MeshLod.Tier tier = MeshLod.tier(distSq, scale);
         if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
@@ -95,6 +108,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (tier == MeshLod.Tier.KEYFRAME) {
             posed = species.keyframes.get(motion);
             attack = 0;
+        } else if (still && cache != null) {
+            posed = cache.still(tier);
         } else if (tier == MeshLod.Tier.REDUCED && cache != null) {
             posed = cache.get(entity.tickCount);
         }
@@ -105,7 +120,8 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             CreatureRig.Pose p = rig.pose(motion, ground);
             List<OrientedBox> built = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
             posed = new MeshLod.Posed(p, tier == MeshLod.Tier.FULL ? built : MeshLod.withoutSmall(built));
-            if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
+            if (still && cache != null) cache.putStill(tier, posed);
+            else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
         }
         CreatureRig.Pose pose = posed.pose();
         List<OrientedBox> boxes = posed.boxes();

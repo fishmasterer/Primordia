@@ -109,7 +109,18 @@ public final class MeshLod {
             return p;
         }
 
-        public void invalidate() { tick = Long.MIN_VALUE; posed = null; }
+        public void invalidate() { tick = Long.MIN_VALUE; posed = null; still = new Posed[Tier.values().length]; }
+
+        /** Meshes for a body that never moves (Remains), one per detail tier, kept until invalidated. */
+        private Posed[] still = new Posed[Tier.values().length];
+
+        /** The still mesh built for this tier, or null. */
+        public Posed still(Tier t) { return still[t.ordinal()]; }
+
+        public Posed putStill(Tier t, Posed p) {
+            still[t.ordinal()] = p;
+            return p;
+        }
     }
 
     private static double sq(double v) { return v * v; }

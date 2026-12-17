@@ -70,7 +70,8 @@ public final class RemainsClient {
             long key = e.genomeKey();
             Genome grey = grey(key, g);
             CreatureRig rig = dev.primordia.neoforge.species.ClientGenomes.rig(key, g);
-            CreatureRenderer.renderBody(e, grey, rig, STILL, 0, 0, e.getYRot(), true, e.bodyScale(),
+            // Remains never move, so the mesh is built once per detail tier and kept on the entity.
+            CreatureRenderer.renderBody(e, grey, rig, null, e.meshCache(), true, STILL, 0, 0, e.getYRot(), true, e.bodyScale(),
                     e.getX(), e.getY(), e.getZ(), entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                     pose, buffers, light, OverlayTexture.NO_OVERLAY);
         }
