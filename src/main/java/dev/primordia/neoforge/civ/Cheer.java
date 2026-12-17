@@ -54,7 +54,7 @@ public final class Cheer {
     // ---- the bank -----------------------------------------------------------------------------------------------
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Long> banked = new HashMap<>();
 
         public static Data get(MinecraftServer server) {
@@ -78,12 +78,13 @@ public final class Cheer {
         @Override
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
             banked.forEach((t, n) -> tag.putLong(t.toString(), n));
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.CHEER);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.CHEER);
             Data d = new Data();
-            for (String k : tag.getAllKeys()) d.banked.put(UUID.fromString(k), tag.getLong(k));
+            for (String k : tag.getAllKeys()) if (!k.equals(dev.primordia.neoforge.save.Versioned.TAG)) d.banked.put(UUID.fromString(k), tag.getLong(k));
             return d;
         }
     }

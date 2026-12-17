@@ -130,6 +130,25 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /**
+     * The Cheer bank keys its root tag by town id, so a stamped file has one key that isn't a town. Loading it must
+     * skip the version, or every world with cheer banked would fail to load once the file was stamped.
+     */
+    @GameTest(template = "floor", batch = "save")
+    public static void cheerBankSurvivesItsVersionStamp(GameTestHelper helper) {
+        UUID town = UUID.randomUUID();
+        CompoundTag old = new CompoundTag();
+        old.putLong(town.toString(), 7L);
+        var provider = helper.getLevel().registryAccess();
+        var fromOld = dev.primordia.neoforge.civ.Cheer.Data.FACTORY.deserializer().apply(old, provider);
+        helper.assertTrue(fromOld.of(town) == 7L, "Unversioned bank loads");
+        CompoundTag saved = fromOld.save(new CompoundTag(), provider);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.CHEER.current(), "Cheer bank gets a version: " + saved);
+        var reloaded = dev.primordia.neoforge.civ.Cheer.Data.FACTORY.deserializer().apply(saved, provider);
+        helper.assertTrue(reloaded.of(town) == 7L, "Stamped bank reloads: " + saved);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "save")
     public static void teamsLoadFromTheOldFile(GameTestHelper helper) {
         UUID team = UUID.randomUUID(), a = UUID.randomUUID(), b = UUID.randomUUID();

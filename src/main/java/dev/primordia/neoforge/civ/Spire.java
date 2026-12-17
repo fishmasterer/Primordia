@@ -136,10 +136,11 @@ public final class Spire {
             CompoundTag r = new CompoundTag();
             raised.forEach((town, day) -> r.putLong(town.toString(), day));
             tag.put("Raised", r);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.SPIRE);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.SPIRE);
             Data d = new Data();
             for (Tag t : tag.getList("Stones", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;

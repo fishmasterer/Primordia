@@ -120,10 +120,11 @@ public final class JobBoards {
                 list.add(e);
             });
             tag.put("Boards", list);
-            return tag;
+            return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.JOB_BOARDS);
         }
 
-        static Data load(CompoundTag tag, HolderLookup.Provider reg) {
+        static Data load(CompoundTag saved, HolderLookup.Provider reg) {
+            CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.JOB_BOARDS);
             Data d = new Data();
             for (Tag t : tag.getList("Boards", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;

@@ -111,10 +111,11 @@ public final class RivalSavedData extends SavedData {
         lastRaid.forEach((t, d) -> raids.putLong(t.toString(), d));
         tag.put("LastRaid", raids);
         tag.putInt("Version", 1);
-        return tag;
+        return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVALS);
     }
 
-    public static RivalSavedData load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static RivalSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+        CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.RIVALS);
         RivalSavedData d = new RivalSavedData();
         for (Tag t : tag.getList("Rivals", Tag.TAG_COMPOUND)) {
             RivalTribe r = read((CompoundTag) t);

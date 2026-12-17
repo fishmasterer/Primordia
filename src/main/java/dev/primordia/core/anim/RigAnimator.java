@@ -92,8 +92,26 @@ public final class RigAnimator {
     private dev.primordia.core.companion.MoveRules.Pose pose = dev.primordia.core.companion.MoveRules.Pose.NONE;
     private int stillTicks, shakeTicks, wetTicks;
     private boolean npc;
+    /** This body's seed and temperament, for its idle acts and sleeping side. */
+    private long seed;
+    private Personality personality = Personality.CURIOUS;
+    private Personality.Act act = Personality.Act.NONE, queued = Personality.Act.NONE;
+    private int actTick, actCount, idleTicks, nextActAt = 160;
+    private double actBlend, prevActBlend;
     /** Visual-only offset that eases the body up after Minecraft's instant step-up onto stairs and slabs. */
     private double stepOffset, prevStepOffset;
+
+    /** Sets this body's seed (its UUID bits), which picks its temperament. Cheap to call every tick. */
+    public RigAnimator seed(long s) {
+        if (s != seed) {
+            seed = s;
+            personality = Personality.of(s);
+            nextActAt = (int) (20 * personality.pause(s, 0));
+        }
+        return this;
+    }
+
+    public Personality personality() { return personality; }
 
     /** Older entry point: a creature walking on the ground at rig scale. */
     public void tick(GaitPlanner.GaitPlan plan, double dx, double dz, double dy, boolean onGround, double yawDeltaDeg) {
@@ -218,9 +236,13 @@ public final class RigAnimator {
         boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating()
                 && ph == dev.primordia.core.companion.MoveRules.Phase.NONE;
         stillTicks = still ? stillTicks + 1 : 0;
-        boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > REST_AFTER);
+        int restAfter = seed == 0 ? REST_AFTER : personality.restAfter;
+        boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > restAfter);
         prevRest = rest;
-        rest += ((resting ? 1 : 0) - rest) * (resting ? 0.04 : 0.3);
+        // Waking up slowly (not startled by a hit or by moving off) gets a stretch and a yawn.
+        boolean calmWake = !resting && rest > 0.6 && still;
+        rest += ((resting ? 1 : 0) - rest) * (resting ? 0.04 : calmWake ? 0.12 : 0.3);
+        tickAct(c, still && !resting && rest < 0.3, calmWake);
 
         // Out of the water after a swim: shake it off.
         wetTicks = m.inWater() ? wetTicks + 1 : wetTicks;
@@ -233,12 +255,52 @@ public final class RigAnimator {
         if (shakeTicks > 0) shakeTicks--;
     }
 
+    /**
+     * Idle acts: a creature that stands about plays one now and then, picked by its temperament. An act eases out
+     * if the body moves or gets busy; the wait to the next starts when it ends.
+     */
+    private void tickAct(Cues c, boolean idle, boolean waking) {
+        prevActBlend = actBlend;
+        if (waking && npc && act != Personality.Act.STRETCH) {
+            start(Personality.Act.STRETCH);
+            queued = Personality.Act.YAWN;
+        }
+        if (act != Personality.Act.NONE) {
+            boolean keep = idle || waking || act == Personality.Act.STRETCH && rest > 0.3;
+            actBlend += ((keep ? 1 : 0) - actBlend) * (keep ? 0.35 : 0.3);
+            actTick++;
+            if (actTick >= act.seconds * 20 || (!keep && actBlend < 0.05)) {
+                act = Personality.Act.NONE;
+                actBlend = 0;
+                idleTicks = 0;
+                nextActAt = (int) (20 * personality.pause(seed, actCount));
+                if (queued != Personality.Act.NONE && keep) start(queued);
+                queued = Personality.Act.NONE;
+            }
+            return;
+        }
+        if (!npc || !idle) {
+            idleTicks = 0;
+            return;
+        }
+        if (++idleTicks >= nextActAt) start(personality.pick(seed, actCount++));
+    }
+
+    private void start(Personality.Act a) {
+        act = a;
+        actTick = 0;
+        actBlend = Math.max(actBlend, 0.2);
+    }
+
     /** The life layer at a frame. */
     public Life life(float pt) {
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
+        // A dry shake to fluff up: the same twist, shorter.
+        if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
                 lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc,
-                lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned));
+                lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),
+                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed);
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */
