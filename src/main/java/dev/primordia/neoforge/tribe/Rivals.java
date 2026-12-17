@@ -193,18 +193,12 @@ public final class Rivals {
                 RivalRules.size(config, index));
     }
 
-    /**
-     * Builds the camp once its chunk is loaded: the {@code primordia:rival_camp} blueprint (a cleared ground, two thatched
-     * huts, a fire and food stores, like a Spore tribal village) around the rival Totem, turned by the rival's index so
-     * camps don't all face the same way. Without the blueprint, just the Totem and a barrel.
-     */
-    static final String CAMP_BLUEPRINT = "primordia:rival_camp";
 
     /** A camp site: fit to build on, unfit (sea, river, someone's build, another camp), or not loaded enough to tell. */
     public enum Site { GOOD, BAD, UNKNOWN }
 
-    /** The camp's half-width (the blueprint is 15 by 15) and how close two camps may be. */
-    static final int CAMP_HALF = 7, CAMP_SPACING = 32;
+    /** How far a camp reaches from its Totem (a 29-block clearing round a fire four blocks off), and how close two camps may be. */
+    static final int CAMP_HALF = 18, CAMP_SPACING = 44;
 
     static boolean wetBiome(Holder<Biome> b) {
         return b.is(net.minecraft.tags.BiomeTags.IS_OCEAN) || b.is(net.minecraft.tags.BiomeTags.IS_DEEP_OCEAN)
@@ -242,7 +236,7 @@ public final class Rivals {
                 if (!level.getFluidState(ground).isEmpty()) wet++;
                 for (int dy = -1; dy <= 5; dy++) if (built(level, ground.above(dy))) return Site.BAD;
             }
-        return wet > 8 ? Site.BAD : Site.GOOD;
+        return wet > (2 * CAMP_HALF + 1) * (2 * CAMP_HALF + 1) / 6 ? Site.BAD : Site.GOOD; // swamps may be wet, not flooded
     }
 
     /**
@@ -280,21 +274,9 @@ public final class Rivals {
             return level.hasChunkAt(new BlockPos(xz[0], 0, xz[1])) && site(server, level, moved, xz[0], xz[1]) == Site.GOOD
                     ? buildCamp(server, moved) : moved;
         }
-        int y = groundY(level, r.camp().x(), r.camp().z());
-        BlockPos at = new BlockPos(r.camp().x(), y, r.camp().z());
-        var camp = dev.primordia.neoforge.work.Blueprints.get(CAMP_BLUEPRINT);
-        int turns = Math.floorMod(r.id().hashCode(), 4);
-        if (camp.isPresent()) {
-            // Fell the trees and level the ground first, so no trunk cuts a hut or floats over its roof (0.19.0 playtest).
-            dev.primordia.neoforge.work.Building.clearTrees(level, camp.get(), at, turns);
-            levelGround(level, at, CAMP_HALF);
-            dev.primordia.neoforge.work.Building.placeAll(level, camp.get(), at, turns);
-            stockBarrels(level, at, CAMP_HALF, r.seed());
-        }
-        RivalTotemBlock.place(level, at);
-        BlockPos store = at.east(2);
-        if (camp.isEmpty() && level.getBlockState(store).canBeReplaced()) level.setBlockAndUpdate(store, Blocks.BARREL.defaultBlockState());
-        return r.placedAt(y);
+        // The camp from the design spec: biome materials, the rival's colour, props for its trait (DESIGN.md section 4).
+        BlockPos totem = RivalCampBuilder.build(level, r, r.camp().x(), r.camp().z());
+        return r.placedAt(totem.getY());
     }
 
     /** The ground under any trees: the top block that isn't a log or leaves. */

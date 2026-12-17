@@ -99,12 +99,7 @@ public class HutStakeItem extends Item {
         lines.add(Component.literal("Use on the ground inside your tribe's land to stake it").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Sneak + use: turn it. Use at the sky: flip it").withStyle(ChatFormatting.DARK_GRAY));
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s != null) s.blueprint().ifPresent(bp -> {
-            lines.add(Component.literal("Builders take from the Totem's stores:").withStyle(ChatFormatting.GRAY));
-            for (var e : dev.primordia.core.tribe.HutRules.paidWith(bp.cost()).entrySet())
-                lines.add(Component.literal("  " + e.getValue() + " ").append(Component.translatable(
-                        net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(e.getKey())).getDescriptionId()))
-                        .withStyle(ChatFormatting.DARK_GRAY));
-        });
+        if (s != null) s.kind().ifPresent(k -> lines.add(Component.literal("Costs " + k.food()
+                + " food from the Totem. Builders gather the wood and stone.").withStyle(ChatFormatting.GRAY)));
     }
 }
