@@ -24,7 +24,8 @@ import java.util.random.RandomGenerator;
  *   <li>Every repeat wobbles a little, as vanilla's voice pitch does, so calls never sound copied.</li>
  *   <li>A wild creature performs the display it wants to see, so you can copy it by ear as well as by eye.</li>
  * </ul>
- * Sounds are vanilla sound ids played with new pitch and volume: no new audio and nothing from other games.
+ * Most sounds are vanilla sound ids played with new pitch and volume; mandibles and proboscis use Primordia's own
+ * synthesised sounds. Nothing comes from other games.
  * The Minecraft side only looks the ids up and plays them; everything that decides what is heard lives here.
  */
 public final class Voice {
@@ -101,7 +102,20 @@ public final class Voice {
             "minecraft:entity.spider.ambient", "minecraft:entity.spider.ambient", "minecraft:entity.silverfish.hurt", "minecraft:entity.silverfish.death", 1.3f, 0.9f,
             "minecraft:entity.evoker_fangs.attack", "minecraft:entity.generic.eat");
 
-    public static final List<Timbre> TIMBRES = List.of(CRITTER, BIRD, HUNTER, BRUTE, TUSKER, GRAZER, DRIFTER, CHITTER);
+    /*
+     * Two mouths vanilla has nothing close to get sounds made for Primordia (tools/sounds/synth.py): insect jaws
+     * click and rattle, and a feeding tube pipes like a reed. Hurt and death stay vanilla.
+     */
+    /** Mandibles: sharp chitters, and a rattle with a hiss as a threat. */
+    public static final Timbre MANDIBLER = new Timbre("mandibler", "primordia:creature.mandibles.chitter", "primordia:creature.mandibles.chitter",
+            "primordia:creature.mandibles.threat", "primordia:creature.mandibles.threat", "minecraft:entity.silverfish.hurt", "minecraft:entity.spider.death", 1.0f, 1.0f,
+            "primordia:creature.mandibles.chitter", "minecraft:entity.generic.eat");
+    /** A proboscis: reedy piping calls and a falling drone. */
+    public static final Timbre PIPER = new Timbre("piper", "primordia:creature.proboscis.call", "primordia:creature.proboscis.call",
+            "primordia:creature.proboscis.drone", "primordia:creature.proboscis.drone", "minecraft:entity.bee.hurt", "minecraft:entity.bee.death", 1.0f, 0.9f,
+            "minecraft:entity.bee.sting", "minecraft:item.honey_bottle.drink");
+
+    public static final List<Timbre> TIMBRES = List.of(CRITTER, BIRD, HUNTER, BRUTE, TUSKER, GRAZER, DRIFTER, CHITTER, MANDIBLER, PIPER);
 
     private static final Map<String, Timbre> MOUTHS = Map.of(
             "primordia:mouth_basic", CRITTER,
@@ -111,8 +125,8 @@ public final class Voice {
             "primordia:mouth_tusks", TUSKER,
             "primordia:mouth_grazer", GRAZER,
             "primordia:mouth_filter", DRIFTER,
-            "primordia:mouth_mandibles", CHITTER,
-            "primordia:mouth_proboscis", DRIFTER);
+            "primordia:mouth_mandibles", MANDIBLER,
+            "primordia:mouth_proboscis", PIPER);
 
     /** The timbre a mouth part gives. Mouths from add-ons sound like the basic mouth. */
     public static Timbre timbre(String mouthId) {

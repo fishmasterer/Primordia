@@ -656,6 +656,166 @@
       }
     ]
   },
+  "creature.mandibles.chitter": {
+    "subtitle": "subtitles.primordia.creature.mandibles.chitter",
+    "sounds": [
+      {
+        "name": "primordia:voice/mandibles/chitter1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/chitter3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.mandibles.threat": {
+    "subtitle": "subtitles.primordia.creature.mandibles.threat",
+    "sounds": [
+      {
+        "name": "primordia:voice/mandibles/threat1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/threat1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/threat1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/threat2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/threat2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/mandibles/threat2",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.proboscis.call": {
+    "subtitle": "subtitles.primordia.creature.proboscis.call",
+    "sounds": [
+      {
+        "name": "primordia:voice/proboscis/call1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/call3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "creature.proboscis.drone": {
+    "subtitle": "subtitles.primordia.creature.proboscis.drone",
+    "sounds": [
+      {
+        "name": "primordia:voice/proboscis/drone1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/drone1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/drone1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/drone2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/drone2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:voice/proboscis/drone2",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
   "tidepool.splash": {
     "subtitle": "subtitles.primordia.tidepool.splash",
     "sounds": [
@@ -1368,48 +1528,32 @@
     "subtitle": "subtitles.primordia.combat.stomp",
     "sounds": [
       {
-        "name": "minecraft:random/explode1",
-        "pitch": 0.94
+        "name": "primordia:combat/stomp1",
+        "pitch": 0.94,
+        "weight": 4
       },
       {
-        "name": "minecraft:random/explode1"
+        "name": "primordia:combat/stomp1",
+        "weight": 4
       },
       {
-        "name": "minecraft:random/explode1",
-        "pitch": 1.06
+        "name": "primordia:combat/stomp1",
+        "pitch": 1.06,
+        "weight": 4
       },
       {
-        "name": "minecraft:random/explode2",
-        "pitch": 0.94
+        "name": "primordia:combat/stomp2",
+        "pitch": 0.94,
+        "weight": 4
       },
       {
-        "name": "minecraft:random/explode2"
+        "name": "primordia:combat/stomp2",
+        "weight": 4
       },
       {
-        "name": "minecraft:random/explode2",
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:random/explode3",
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:random/explode3"
-      },
-      {
-        "name": "minecraft:random/explode3",
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:random/explode4",
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:random/explode4"
-      },
-      {
-        "name": "minecraft:random/explode4",
-        "pitch": 1.06
+        "name": "primordia:combat/stomp2",
+        "pitch": 1.06,
+        "weight": 4
       }
     ]
   },
@@ -1718,88 +1862,46 @@
     "subtitle": "subtitles.primordia.move.wing_beat",
     "sounds": [
       {
-        "name": "minecraft:mob/phantom/flap1",
-        "volume": 0.9,
-        "pitch": 0.94
+        "name": "primordia:move/wing1",
+        "pitch": 0.94,
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap1",
-        "volume": 0.9
+        "name": "primordia:move/wing1",
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap1",
-        "volume": 0.9,
-        "pitch": 1.06
+        "name": "primordia:move/wing1",
+        "pitch": 1.06,
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap2",
-        "volume": 0.9,
-        "pitch": 0.94
+        "name": "primordia:move/wing2",
+        "pitch": 0.94,
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap2",
-        "volume": 0.9
+        "name": "primordia:move/wing2",
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap2",
-        "volume": 0.9,
-        "pitch": 1.06
+        "name": "primordia:move/wing2",
+        "pitch": 1.06,
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap3",
-        "volume": 0.9,
-        "pitch": 0.94
+        "name": "primordia:move/wing3",
+        "pitch": 0.94,
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap3",
-        "volume": 0.9
+        "name": "primordia:move/wing3",
+        "weight": 4
       },
       {
-        "name": "minecraft:mob/phantom/flap3",
-        "volume": 0.9,
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:mob/phantom/flap4",
-        "volume": 0.9,
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:mob/phantom/flap4",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/phantom/flap4",
-        "volume": 0.9,
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:mob/phantom/flap5",
-        "volume": 0.9,
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:mob/phantom/flap5",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/phantom/flap5",
-        "volume": 0.9,
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:mob/phantom/flap6",
-        "volume": 0.9,
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:mob/phantom/flap6",
-        "volume": 0.9
-      },
-      {
-        "name": "minecraft:mob/phantom/flap6",
-        "volume": 0.9,
-        "pitch": 1.06
+        "name": "primordia:move/wing3",
+        "pitch": 1.06,
+        "weight": 4
       }
     ]
   },
@@ -1868,59 +1970,55 @@
     "subtitle": "subtitles.primordia.giant.step",
     "sounds": [
       {
-        "name": "minecraft:mob/ravager/step1",
-        "pitch": 0.94
+        "name": "primordia:giant/step1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step1"
+        "name": "primordia:giant/step1",
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step1",
-        "pitch": 1.06
+        "name": "primordia:giant/step1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step2",
-        "pitch": 0.94
+        "name": "primordia:giant/step2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step2"
+        "name": "primordia:giant/step2",
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step2",
-        "pitch": 1.06
+        "name": "primordia:giant/step2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step3",
-        "pitch": 0.94
+        "name": "primordia:giant/step3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step3"
+        "name": "primordia:giant/step3",
+        "weight": 4,
+        "attenuation_distance": 48
       },
       {
-        "name": "minecraft:mob/ravager/step3",
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:mob/ravager/step4",
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:mob/ravager/step4"
-      },
-      {
-        "name": "minecraft:mob/ravager/step4",
-        "pitch": 1.06
-      },
-      {
-        "name": "minecraft:mob/ravager/step5",
-        "pitch": 0.94
-      },
-      {
-        "name": "minecraft:mob/ravager/step5"
-      },
-      {
-        "name": "minecraft:mob/ravager/step5",
-        "pitch": 1.06
+        "name": "primordia:giant/step3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 48
       }
     ]
   },
@@ -2608,6 +2706,62 @@
       }
     ]
   },
+  "siege.drum": {
+    "subtitle": "subtitles.primordia.siege.drum",
+    "sounds": [
+      {
+        "name": "primordia:siege/war_drum1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum1",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum2",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum3",
+        "weight": 4,
+        "attenuation_distance": 64
+      },
+      {
+        "name": "primordia:siege/war_drum3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 64
+      }
+    ]
+  },
   "siege.gate": {
     "subtitle": "subtitles.primordia.siege.gate",
     "sounds": [
@@ -2707,12 +2861,117 @@
       }
     ]
   },
+  "vehicle.refit": {
+    "subtitle": "subtitles.primordia.vehicle.refit",
+    "sounds": [
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table1",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table2",
+        "pitch": 1.06
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3",
+        "pitch": 0.94
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3"
+      },
+      {
+        "name": "minecraft:block/smithing_table/smithing_table3",
+        "pitch": 1.06
+      }
+    ]
+  },
   "vehicle.wreck": {
     "subtitle": "subtitles.primordia.vehicle.wreck",
     "sounds": [
       {
         "name": "minecraft:mob/zombie/woodbreak",
         "weight": 12
+      }
+    ]
+  },
+  "vehicle.roll": {
+    "subtitle": "subtitles.primordia.vehicle.roll",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/cart_loop",
+        "weight": 12,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "vehicle.sail": {
+    "subtitle": "subtitles.primordia.vehicle.sail",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/hull_loop",
+        "weight": 12,
+        "attenuation_distance": 24
+      }
+    ]
+  },
+  "vehicle.creak": {
+    "subtitle": "subtitles.primordia.vehicle.creak",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/creak1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:vehicle/creak3",
+        "pitch": 1.06,
+        "weight": 4
       }
     ]
   },
@@ -2948,6 +3207,128 @@
       }
     ]
   },
+  "editor.place": {
+    "subtitle": "subtitles.primordia.editor.place",
+    "sounds": [
+      {
+        "name": "primordia:editor/place1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place2",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place3",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place3",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/place3",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "editor.remove": {
+    "subtitle": "subtitles.primordia.editor.remove",
+    "sounds": [
+      {
+        "name": "primordia:editor/remove1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/remove1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/remove1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/remove2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/remove2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/remove2",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
+  "editor.tick": {
+    "subtitle": "subtitles.primordia.editor.tick",
+    "sounds": [
+      {
+        "name": "primordia:editor/tick",
+        "weight": 12
+      }
+    ]
+  },
+  "editor.paint": {
+    "subtitle": "subtitles.primordia.editor.paint",
+    "sounds": [
+      {
+        "name": "primordia:editor/paint1",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/paint1",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/paint1",
+        "pitch": 1.06,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/paint2",
+        "pitch": 0.94,
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/paint2",
+        "weight": 4
+      },
+      {
+        "name": "primordia:editor/paint2",
+        "pitch": 1.06,
+        "weight": 4
+      }
+    ]
+  },
   "ui.page_turn": {
     "subtitle": "subtitles.primordia.ui.page_turn",
     "sounds": [
@@ -3156,6 +3537,55 @@
       },
       {
         "name": "minecraft:mob/axolotl/idle5"
+      }
+    ]
+  },
+  "voice.entity.bee.death": {
+    "subtitle": "subtitles.primordia.creature.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/bee/death1"
+      },
+      {
+        "name": "minecraft:mob/bee/death2"
+      }
+    ]
+  },
+  "voice.entity.bee.hurt": {
+    "subtitle": "subtitles.primordia.creature.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:mob/bee/hurt1"
+      },
+      {
+        "name": "minecraft:mob/bee/hurt1",
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/bee/hurt2"
+      },
+      {
+        "name": "minecraft:mob/bee/hurt2",
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:mob/bee/hurt3"
+      },
+      {
+        "name": "minecraft:mob/bee/hurt3",
+        "pitch": 1.2
+      }
+    ]
+  },
+  "voice.entity.bee.sting": {
+    "subtitle": "subtitles.primordia.creature.bite",
+    "sounds": [
+      {
+        "name": "minecraft:mob/bee/sting"
+      },
+      {
+        "name": "minecraft:mob/bee/sting",
+        "pitch": 0.8
       }
     ]
   },
@@ -4177,6 +4607,14 @@
       }
     ]
   },
+  "voice.entity.spider.death": {
+    "subtitle": "subtitles.primordia.creature.death",
+    "sounds": [
+      {
+        "name": "minecraft:mob/spider/death"
+      }
+    ]
+  },
   "voice.entity.squid.death": {
     "subtitle": "subtitles.primordia.creature.death",
     "sounds": [
@@ -4339,6 +4777,25 @@
     "sounds": [
       {
         "name": "minecraft:item/goat_horn/call0"
+      }
+    ]
+  },
+  "voice.item.honey_bottle.drink": {
+    "subtitle": "subtitles.primordia.creature.eat",
+    "sounds": [
+      {
+        "name": "minecraft:item/bottle/drink_honey1"
+      },
+      {
+        "name": "minecraft:item/bottle/drink_honey2"
+      },
+      {
+        "name": "minecraft:item/bottle/drink_honey3",
+        "volume": 0.35
+      },
+      {
+        "name": "minecraft:item/bottle/drink_honey3",
+        "volume": 0.75
       }
     ]
   }

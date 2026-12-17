@@ -1,0 +1,14 @@
+# Sounds
+
+Primordia plays only its own sound events (`primordia:*`), defined in `src/main/resources/assets/primordia/sounds.json`.
+
+- `events.py` lists every event: its subtitle and what it plays. A vanilla source names a vanilla sound event and
+  plays the player's own game files (nothing vanilla is copied into the jar). A `primordia:` source is one of our
+  own files under `assets/primordia/sounds`.
+- `synth.py` renders our own files from noise and oscillators (numpy and ffmpeg with libvorbis). No samples or
+  recordings go in, so they are original and MIT like the code. `--wav DIR` also writes .wav copies for listening.
+- `build_sounds.py` turns `events.py` into `sounds.json`, the subtitles in `en_us.json` and `PrimordiaSounds.java`.
+
+To add a sound: add it to `events.py` (and to `synth.py` if it is a new file), run `python3 tools/sounds/synth.py`
+then `python3 tools/sounds/build_sounds.py`, and play it with `PrimordiaSounds.YOUR_EVENT.get()`.
+`SoundGameTests` checks every event is registered, defined, subtitled and has its files.

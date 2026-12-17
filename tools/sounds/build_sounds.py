@@ -178,7 +178,7 @@ public final class PrimordiaSounds {
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.
-        for (String id : Voice.allSounds()) register(voicePath(id));
+        for (String id : Voice.allSounds()) if (id.startsWith("minecraft:")) register(voicePath(id));
     }
 
     /** The event that plays a voice sound: "minecraft:entity.fox.screech" becomes "voice.entity.fox.screech". */
