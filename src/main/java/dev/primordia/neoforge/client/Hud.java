@@ -45,6 +45,8 @@ public final class Hud {
 
     /** The bond line's colour. */
     static final int BOND = 0xFFE87AA8;
+    /** A pack creature's signature move is charged. */
+    static final int MOVE_READY = 0xFFFFD24A;
     static final int ROSTER_X = 4, ROSTER_Y = 6, GOALS_W = 118;
 
     /** Bottom of the vanilla boss bars this frame, so the rapport banner sits under them. */
@@ -153,6 +155,10 @@ public final class Hud {
         if (down) {
             g.drawString(font, Tidepool.tr("seconds", m.downedSeconds()), x + 27, y + 8, Tidepool.BAD_LIGHT, true);
             return;
+        }
+        if (m.moveReady()) { // its signature move is charged: a small gold spark at the portrait's lower left
+            g.fill(x + 1, y + 19, x + 5, y + 23, 0xFF2A1A05);
+            g.fill(x + 2, y + 20, x + 4, y + 22, MOVE_READY);
         }
         Order o = Order.values()[Math.max(0, Math.min(Order.values().length - 1, m.order()))];
         Tidepool.icon(g, "order_" + o.name().toLowerCase(java.util.Locale.ROOT), x + 18, y - 1);
@@ -396,6 +402,20 @@ public final class Hud {
             int left = usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.ABILITY_GLYPH[i], key(PlayerFormClient.ABILITY[i]),
                     left / (double) Math.max(1, a.cooldownTicks), usable, tint);
+            if (left > 0) {
+                String s = String.valueOf((left + 19) / 20);
+                g.pose().pushPose();
+                g.pose().translate(0, 0, 200);
+                g.drawString(font, s, x + 11 - font.width(s) / 2, y + 7, Tidepool.GILT, true);
+                g.pose().popPose();
+            }
+            x += 22;
+        }
+        var self = ClientForms.self().orElse(null);
+        if (self != null && PlayerFormClient.hasHeavy(self.genome)) { // the Heavy key (plan C3), only for a body with a heavy part move
+            int left = (int) Math.max(0, PlayerFormClient.heavyUsed + dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS - now);
+            Tidepool.slot(g, font, x, y, "ability_heavy", key(PlayerFormClient.HEAVY),
+                    left / (double) dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS, true, tint);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);
                 g.pose().pushPose();

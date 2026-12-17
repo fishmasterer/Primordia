@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/tail_blade",
  "slot": "detail",
+ "family": "quill",
  "socket": "spine_end",
  "complexity": 7,
  "cost": 50, "tiers": 3,

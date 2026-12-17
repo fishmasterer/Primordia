@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_quills",
  "slot": "detail",
+ "family": "quill",
  "socket": "surface",
  "complexity": 8,
  "cost": 50,

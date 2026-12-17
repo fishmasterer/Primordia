@@ -36,6 +36,22 @@ public final class Abilities {
     public static final String STEALTH = "primordia:stealth";
     /** Spitter mouth: a gland that lets you spit at things out of reach (the Spit key). */
     public static final String SPIT_GLAND = "primordia:spit_gland";
+    /** Cinder Hide: fire and lava hurt half as much, and you stop burning as soon as you leave the fire. */
+    public static final String HEATPROOF = "primordia:heatproof";
+    /** Fungal Maw: Nether fungus, roots and wart are full meals that pay DNA. */
+    public static final String FUNGIVORE = "primordia:fungivore";
+    /** Warp Gland: Dash becomes a short teleport the way you look ({@link dev.primordia.core.wild.NetherRules#BLINK_RANGE} blocks). */
+    public static final String BLINK = "primordia:blink";
+    /** Hollow Bones: soul sand doesn't slow you, and falls hurt less. */
+    public static final String HOLLOW_BONES = "primordia:hollow_bones";
+    /** Magma Treads: walk on lava while moving, like a strider, and magma blocks don't hurt. */
+    public static final String LAVA_WALK = "primordia:lava_walk";
+    /** Soul Howl (the Nether apex's part): Roar also slows everything it hits, like soul sand. */
+    public static final String SOUL_HOWL = "primordia:soul_howl";
+    /** Slag Plates: hard to knock back. */
+    public static final String SLAG = "primordia:slag";
+    /** Thermal Sails: gliding over lava, fire or a campfire lifts you. */
+    public static final String THERMAL = "primordia:thermal";
 
     /** Keys Z, X, C and G. */
     public static final int KEYS = 4;
@@ -57,6 +73,14 @@ public final class Abilities {
             .builtin(NIGHT_EYES, AbilityDef.passive(NIGHT_EYES, "Night eyes", "See in the dark and spot prey further at night."))
             .builtin(STEALTH, AbilityDef.passive(STEALTH, "Stealth", "Crouch a moment to fade from sight; your first strike from hiding is an ambush."))
             .builtin(SPIT_GLAND, AbilityDef.passive(SPIT_GLAND, "Spit gland", "Lets you spit at things out of reach."))
+            .builtin(HEATPROOF, AbilityDef.passive(HEATPROOF, "Heatproof", "Fire and lava hurt half as much; you stop burning as soon as you leave the fire."))
+            .builtin(FUNGIVORE, AbilityDef.passive(FUNGIVORE, "Fungus eater", "Nether fungus, roots and wart are full meals that earn DNA."))
+            .builtin(BLINK, AbilityDef.passive(BLINK, "Blink", "Dash becomes a short teleport the way you look. Gives Dash on its own."))
+            .builtin(HOLLOW_BONES, AbilityDef.passive(HOLLOW_BONES, "Hollow bones", "Soul sand doesn't slow you, and falls hurt half as much."))
+            .builtin(LAVA_WALK, AbilityDef.passive(LAVA_WALK, "Lava walk", "Walk on lava while moving, like a strider. Magma blocks don't hurt."))
+            .builtin(SOUL_HOWL, AbilityDef.passive(SOUL_HOWL, "Soul howl", "Your roar also slows everything it hits, like soul sand."))
+            .builtin(SLAG, AbilityDef.passive(SLAG, "Slag plates", "Heavy plates: hard to knock back."))
+            .builtin(THERMAL, AbilityDef.passive(THERMAL, "Thermals", "Gliding over lava, fire or a campfire lifts you up."))
             .builtin(ActiveAbility.LUNGE.id, active(ActiveAbility.LUNGE, "Leap forward and bite the first thing you touch."))
             .builtin(ActiveAbility.ROAR.id, active(ActiveAbility.ROAR, "Push back, weaken and slow hostile mobs around you."))
             .builtin(ActiveAbility.DASH.id, active(ActiveAbility.DASH, "A quick burst forward that dodges hits for a moment."))

@@ -146,6 +146,10 @@ The pack waiting in the Nest differs from Spore on purpose: Spawnlings have no p
   your partner colours appears 6 to 10 blocks away, glowing and calling, and waits. It can't be hurt or hunted.
   Swim up to it (or to a teammate's Spawnling) and the Swim Editor opens; the next save hatches your new body from
   an egg. B still opens the editor to look around, but saving needs a mate.
+- **Mate calls without the chore** (the 0.19 review's top Tide Pool risk). The mate always appears with open water
+  between you, never across a sandbar or in the next pond. If you haven't reached it after 10 seconds, it swims to
+  you. A met mate is saved with the player, so logging out or a restart doesn't lose it. A growth step that brings
+  new parts says how to try them on (press V, or how much DNA is still needed).
 
 ## Water guardrails (0.15.2, from the Fable review)
 

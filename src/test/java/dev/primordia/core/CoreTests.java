@@ -104,6 +104,9 @@ public final class CoreTests {
         moveRules();
         partMovesAndSides();
         stagger();
+        signatureMoves();
+        bondAndStanding();
+        heavyAndRaids();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -140,6 +143,7 @@ public final class CoreTests {
         meshLod();
         LookTests.run();
         VoiceTests.run();
+        RemainsTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
         if (failed > 0) System.exit(1);
@@ -784,6 +788,101 @@ public final class CoreTests {
         check("a body's moves and sides come from its parts", fb.has(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP) && fb.sides().front() && !fb.sides().rear());
     }
 
+    // ---- allies in the fight: signature moves and attack slots ------------------------------------------
+
+    static void signatureMoves() {
+        java.util.function.BiFunction<List<dev.primordia.core.companion.MoveRules.Kind>, java.util.Set<String>, dev.primordia.core.companion.SignatureMoves.Signature> sig =
+                (moves, abilities) -> dev.primordia.core.companion.SignatureMoves.of(new dev.primordia.core.companion.MoveRules.Body(moves,
+                        dev.primordia.core.companion.MoveRules.Sides.PLAIN, abilities));
+        check("pincers pin", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.PIN, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP), java.util.Set.of())
+                == dev.primordia.core.companion.SignatureMoves.Signature.PIN);
+        check("tusks gore", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM), java.util.Set.of())
+                == dev.primordia.core.companion.SignatureMoves.Signature.GORE_SWEEP);
+        check("horns charge", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.CHARGE), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.CHARGE);
+        check("a tail weapon slams", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.TAIL_SLAM);
+        var shellBody = new dev.primordia.core.companion.MoveRules.Body(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP),
+                dev.primordia.core.companion.MoveRules.Sides.of(java.util.Set.of(dev.primordia.core.companion.MoveRules.Guard.REAR)), java.util.Set.of(dev.primordia.core.companion.Abilities.BITE));
+        check("a shell stands guard, ahead of a bite", dev.primordia.core.companion.SignatureMoves.of(shellBody) == dev.primordia.core.companion.SignatureMoves.Signature.STAND_GUARD);
+        check("a spit gland spits", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.SPIT_GLAND, dev.primordia.core.companion.Abilities.BITE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.SPIT);
+        check("intimidate roars", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.INTIMIDATE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.ROAR);
+        check("fangs maul", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.BITE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.MAUL);
+        check("claws maul", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.DOUBLE_SWIPE), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.MAUL);
+        check("a plain body nips", dev.primordia.core.companion.SignatureMoves.of(dev.primordia.core.companion.MoveRules.Body.PLAIN) == dev.primordia.core.companion.SignatureMoves.Signature.NIP);
+        check("every signature move has a light or heavier tell", java.util.Arrays.stream(dev.primordia.core.companion.SignatureMoves.Signature.values())
+                .allMatch(s -> s.kind.weight.tell >= dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell));
+        check("a charge needs a run-up", !dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 2, 0.5, 0.5)
+                && dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 6, 0.5, 0.5));
+        check("a nip is made from bite range", dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.NIP, 1.8, 0.5, 0.5)
+                && !dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.NIP, 5, 0.5, 0.5));
+        check("big bodies reach from further off", dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.MAUL, 3.5, 1.5, 0.5));
+        check("signature moves recharge in 10 s", dev.primordia.core.companion.SignatureMoves.COOLDOWN_TICKS == 200);
+        check("two attackers at a time", dev.primordia.core.companion.SignatureMoves.slotFree(0) && dev.primordia.core.companion.SignatureMoves.slotFree(1)
+                && !dev.primordia.core.companion.SignatureMoves.slotFree(2) && !dev.primordia.core.companion.SignatureMoves.slotFree(5));
+        check("ally-only moves never join a wild creature's melee choice", !dev.primordia.core.companion.MoveRules.MELEE_PART_MOVES.contains(dev.primordia.core.companion.MoveRules.Kind.PIN)
+                && dev.primordia.core.companion.MoveRules.chooseMelee(List.of(dev.primordia.core.companion.MoveRules.Kind.PIN), dev.primordia.core.companion.MoveRules.Zone.FRONT,
+                dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.SNAP);
+    }
+
+    // ---- bond and standing (combat-allies-reputation plan, release 2) ------------------------------------
+
+    static void bondAndStanding() {
+        var T = dev.primordia.core.companion.Bond.Tier.class;
+        check("wary unlocks nothing", !dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.WARY));
+        check("familiar follows up, not covers", dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.FAMILIAR)
+                && !dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.FAMILIAR));
+        check("trusted covers, doesn't stand over", dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.TRUSTED)
+                && !dev.primordia.core.companion.BondPerks.standsOver(dev.primordia.core.companion.Bond.Tier.TRUSTED));
+        check("loyal stands over and keeps the lower perks", dev.primordia.core.companion.BondPerks.standsOver(dev.primordia.core.companion.Bond.Tier.LOYAL)
+                && dev.primordia.core.companion.BondPerks.covers(dev.primordia.core.companion.Bond.Tier.LOYAL) && dev.primordia.core.companion.BondPerks.followsUp(dev.primordia.core.companion.Bond.Tier.LOYAL));
+        check("devoted recharges in 6 s, the rest in 10", dev.primordia.core.companion.BondPerks.signatureCooldown(dev.primordia.core.companion.Bond.Tier.DEVOTED) == 120
+                && dev.primordia.core.companion.BondPerks.signatureCooldown(dev.primordia.core.companion.Bond.Tier.LOYAL) == 200);
+        check("standing over is once a day", dev.primordia.core.companion.BondPerks.standOverReady(-1, 0) && !dev.primordia.core.companion.BondPerks.standOverReady(4, 4)
+                && dev.primordia.core.companion.BondPerks.standOverReady(4, 5));
+        check("every tier says what it unlocks", java.util.Arrays.stream(dev.primordia.core.companion.Bond.Tier.values())
+                .allMatch(t -> !dev.primordia.core.companion.BondPerks.describe(t).isBlank()) && T != null);
+        check("defending pays twice a day", dev.primordia.core.social.Reputation.defendPays(0) && dev.primordia.core.social.Reputation.defendPays(1)
+                && !dev.primordia.core.social.Reputation.defendPays(2));
+        check("hostile climbs 2 a clean day", dev.primordia.core.social.Reputation.forgiven(-60, 1) == -58 && dev.primordia.core.social.Reputation.forgiven(-60, 5) == -50);
+        check("forgiveness stops at the edge of wary", dev.primordia.core.social.Reputation.forgiven(-12, 10) == -10
+                && dev.primordia.core.social.Reputation.band(dev.primordia.core.social.Reputation.forgiven(-100, 1000)) == dev.primordia.core.social.Reputation.Band.WARY);
+        check("good and mild standing never fade", dev.primordia.core.social.Reputation.forgiven(50, 10) == 50 && dev.primordia.core.social.Reputation.forgiven(-5, 10) == -5);
+        check("no clean day, no forgiveness", dev.primordia.core.social.Reputation.forgiven(-60, 0) == -60);
+        check("only allied species answer a call", dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.ALLIED)
+                && !dev.primordia.core.social.Reputation.answersCall(dev.primordia.core.social.Reputation.Band.FRIENDLY));
+        check("each pack helper adds a quarter, two at most", dev.primordia.core.social.SocialRules.withPack(40, 0) == 40 && dev.primordia.core.social.SocialRules.withPack(40, 1) == 50
+                && dev.primordia.core.social.SocialRules.withPack(40, 2) == 60 && dev.primordia.core.social.SocialRules.withPack(40, 5) == 60);
+        check("no power, no help", dev.primordia.core.social.SocialRules.withPack(0, 2) == 0);
+    }
+
+    // ---- your heavy move and raid roles (combat-allies-reputation plan, release 3) -----------------------
+
+    static void heavyAndRaids() {
+        java.util.function.Function<List<dev.primordia.core.companion.MoveRules.Kind>, dev.primordia.core.companion.MoveRules.Body> body =
+                m -> new dev.primordia.core.companion.MoveRules.Body(m, dev.primordia.core.companion.MoveRules.Sides.PLAIN);
+        var K = dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP;
+        check("tusks give the gore sweep", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, K)), false) == K);
+        check("a tail weapon slams when the target is behind", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(K, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM)), true)
+                == dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM);
+        check("otherwise the first heavy part on the body", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, K)), false) == K);
+        check("no tail, nothing behind changes", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.STOMP)), true)
+                == dev.primordia.core.companion.MoveRules.Kind.STOMP);
+        check("a plain body has no heavy move", !dev.primordia.core.companion.HeavyMoves.has(dev.primordia.core.companion.MoveRules.Body.PLAIN)
+                && !dev.primordia.core.companion.HeavyMoves.has(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, dev.primordia.core.companion.MoveRules.Kind.CRUNCH))));
+        check("horns charge", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.CHARGE)), false) == dev.primordia.core.companion.MoveRules.Kind.CHARGE);
+        check("heavy winds up 12 ticks and recharges in 8 s", dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS == 12 && dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS == 160);
+        check("the first raider leads", dev.primordia.core.nest.RaidRoles.role(0, true) == dev.primordia.core.nest.RaidRoles.Role.LEADER);
+        check("a raid has brutes, skirmishers and spitters", dev.primordia.core.nest.RaidRoles.role(1, true) == dev.primordia.core.nest.RaidRoles.Role.BRUTE
+                && dev.primordia.core.nest.RaidRoles.role(2, true) == dev.primordia.core.nest.RaidRoles.Role.SKIRMISHER
+                && dev.primordia.core.nest.RaidRoles.role(3, true) == dev.primordia.core.nest.RaidRoles.Role.SPITTER);
+        check("a body that can't spit never spits", dev.primordia.core.nest.RaidRoles.role(3, false) == dev.primordia.core.nest.RaidRoles.Role.BRUTE);
+        check("near the leader raiders take 20% less", dev.primordia.core.nest.RaidRoles.damageTaken(10, true) == 8 && dev.primordia.core.nest.RaidRoles.damageTaken(10, false) == 10);
+        check("spitters hold at 8 to 12 blocks", dev.primordia.core.nest.RaidRoles.spitterStep(5) < 0 && dev.primordia.core.nest.RaidRoles.spitterStep(10) == 0
+                && dev.primordia.core.nest.RaidRoles.spitterStep(15) > 0);
+    }
+
     // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
 
     static void stagger() {
@@ -1270,7 +1369,7 @@ public final class CoreTests {
             fair = false;
         }
         check("every found part costs 5-9 DNA per complexity point", fair);
-        check("all tier I parts together cost about 3,400 DNA (" + total + ")", total >= 3100 && total <= 3500); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin. Tiers II and III are optional upgrades on top (PartTiers)
+        check("all tier I parts together cost about 3,950 DNA (" + total + ")", total >= 3650 && total <= 4100); // 0.15.0: spitter, padded legs and ears; 0.18.0: nine creature-variety parts; part redesign: 22 new parts; tide pool snout barb and jet fin; Nether: five fossil parts, two chest samples and Soul Howl. Tiers II and III are optional upgrades on top (PartTiers)
         double body = 100 * ratioSum / Math.max(1, found);
         check("a full 100-complexity body of found parts costs 500-700 DNA (" + (int) body + ")", body >= 500 && body <= 700);
         // Levels by lifetime DNA: level 2 near 45 minutes, 3 near 2 hours, 4 near 4.5 hours, 5 near 8 hours.
@@ -1537,6 +1636,63 @@ public final class CoreTests {
         check("hot species never wear fur", hotNoFur);
         check("cold species stay valid", coldValid);
         check("most cold species wear their biome's fur (" + furred + " of 200)", furred >= 100 && furred <= 190);
+        // Nether integration, step 1: each Nether biome has its own coat and keeps to its own body plans.
+        boolean netherMapped = true, netherPlans = true, netherValid = true, netherIds = true, netherCoat = true;
+        for (String nb : List.of("nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas")) {
+            var c = dev.primordia.core.wild.NetherRules.climateOf("minecraft:" + nb);
+            netherMapped &= c.isPresent() && c.get().isNether();
+            if (c.isEmpty()) continue;
+            for (int i = 0; i < 4; i++) {
+                int plan = dev.primordia.core.wild.BodyPlan.forSpecies(99, "minecraft:" + nb, i, c.get());
+                netherPlans &= c.get().plans().contains(dev.primordia.core.wild.BodyPlan.ALL.get(plan).name());
+                Genome plain = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(i), plan, common, List.of(), lookup);
+                Genome nat = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(i), plan, c.get(), common, List.of(), lookup);
+                netherValid &= dev.primordia.core.wild.WildDesigns.valid(nat, lookup);
+                netherIds &= nat.id().equals(plain.id());
+                netherCoat &= !nat.paint().equals(plain.paint());
+            }
+        }
+        check("the five Nether biomes have Nether climates", netherMapped && dev.primordia.core.wild.NetherRules.climateOf("minecraft:plains").isEmpty());
+        check("Nether species keep to their biome's body plans", netherPlans);
+        check("Nether species are valid and keep their ids", netherValid && netherIds);
+        check("Nether species wear their biome's coat", netherCoat);
+        // The four Overworld calls of forSpecies are unchanged by the Nether overload.
+        check("Overworld body plans are unchanged", dev.primordia.core.wild.BodyPlan.forSpecies(5, "minecraft:plains", 2, dev.primordia.core.wild.Climate.TEMPERATE)
+                == dev.primordia.core.wild.BodyPlan.forSpecies(5, "minecraft:plains", 2));
+        float[] warped = dev.primordia.core.wild.Climate.rgbToHsb(dev.primordia.core.wild.Climate.WARPED.coat(dev.primordia.core.genome.Paint.DEFAULT).base());
+        check("warped species are teal", warped[0] > 0.4f && warped[0] < 0.55f);
+        check("Blink stops short of a wall and never passes it",
+                dev.primordia.core.wild.NetherRules.blinkDistance(20) == dev.primordia.core.wild.NetherRules.BLINK_RANGE
+                        && dev.primordia.core.wild.NetherRules.blinkDistance(3) == 2.5 && dev.primordia.core.wild.NetherRules.blinkDistance(1.2) == 0);
+        int r = dev.primordia.core.wild.NetherRules.LAIR_RADIUS;
+        int mid = dev.primordia.core.wild.NetherRules.ribHeight(0, 0, r), end = dev.primordia.core.wild.NetherRules.ribHeight(r - 1, 0, r);
+        check("the Nether lair's ribs arch highest in the middle and fit its headroom (" + mid + ", " + end + ")",
+                mid > end && mid < dev.primordia.core.wild.NetherRules.LAIR_HEADROOM && dev.primordia.core.wild.NetherRules.ribHeight(0, r, r) == -1
+                        && dev.primordia.core.wild.NetherRules.ribHeight(0, r - 1, r) == 0);
+        {
+            var N = new Object() {
+                boolean grows = true;
+            };
+            for (int t = 1; t < 3; t++) {
+                N.grows &= dev.primordia.core.wild.NetherRules.heatReserveSeconds(t + 1) > dev.primordia.core.wild.NetherRules.heatReserveSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.blinkRange(t + 1) > dev.primordia.core.wild.NetherRules.blinkRange(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.lavaSpeed(t + 1) > dev.primordia.core.wild.NetherRules.lavaSpeed(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.hollowFall(t + 1) < dev.primordia.core.wild.NetherRules.hollowFall(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.slagKnockback(t + 1) > dev.primordia.core.wild.NetherRules.slagKnockback(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.muskSeconds(t + 1) > dev.primordia.core.wild.NetherRules.muskSeconds(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.thermalReach(t + 1) > dev.primordia.core.wild.NetherRules.thermalReach(t);
+                N.grows &= dev.primordia.core.wild.NetherRules.howlSlowTicks(t + 1) > dev.primordia.core.wild.NetherRules.howlSlowTicks(t);
+            }
+            check("every Nether part's effect grows with its tier", N.grows);
+            check("Blink reaches 10 blocks at tier III but still stops short of a wall",
+                    dev.primordia.core.wild.NetherRules.blinkDistance(20, 3) == 10 && dev.primordia.core.wild.NetherRules.blinkDistance(4, 3) == 3.5);
+            check("a campfire on hay doubles Thermal Sails' reach from tier II",
+                    dev.primordia.core.wild.NetherRules.thermalReach(1, true) == 8 && dev.primordia.core.wild.NetherRules.thermalReach(2, true) == 24);
+        }
+        check("Nether plants are a small meal, a full one that pays DNA with a Fungal Maw",
+                dev.primordia.core.wild.NetherRules.extraNutrition(false) == 0 && !dev.primordia.core.wild.NetherRules.paysDna(false)
+                        && dev.primordia.core.wild.NetherRules.PLANT_NUTRITION + dev.primordia.core.wild.NetherRules.extraNutrition(true) == dev.primordia.core.wild.NetherRules.MAW_NUTRITION
+                        && dev.primordia.core.wild.NetherRules.paysDna(true));
         Genome old = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(7), common, List.of(), lookup);
         java.util.Random legacy = new java.util.Random(7);
         legacy.nextDouble();
@@ -1617,9 +1773,6 @@ public final class CoreTests {
                 && dev.primordia.core.companion.Order.NEST.groupNext() == dev.primordia.core.companion.Order.FOLLOW
                 && !dev.primordia.core.companion.Order.NEST.inPack() && dev.primordia.core.companion.Order.STAY.inPack());
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
-        check("no allies, no pack bonus", dev.primordia.core.companion.CompanionRules.packMultiplier(0) == 1.0);
-        check("one ally adds 20%", Math.abs(dev.primordia.core.companion.CompanionRules.packMultiplier(1) - 1.2) < 1e-9);
-        check("pack bonus is capped", dev.primordia.core.companion.CompanionRules.packMultiplier(10) == dev.primordia.core.companion.CompanionRules.PACK_BONUS_CAP);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
         check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
@@ -2351,7 +2504,11 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.GLIDE, dev.primordia.core.companion.Abilities.SWIM, dev.primordia.core.companion.Abilities.INTIMIDATE,
                 dev.primordia.core.companion.Abilities.DIG, dev.primordia.core.companion.Abilities.THORNS, dev.primordia.core.companion.Abilities.TAIL_SWIPE,
                 dev.primordia.core.companion.Abilities.POUNCE, dev.primordia.core.companion.Abilities.NIGHT_EYES,
-                dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND);
+                dev.primordia.core.companion.Abilities.STEALTH, dev.primordia.core.companion.Abilities.SPIT_GLAND,
+                dev.primordia.core.companion.Abilities.HEATPROOF, dev.primordia.core.companion.Abilities.FUNGIVORE,
+                dev.primordia.core.companion.Abilities.BLINK, dev.primordia.core.companion.Abilities.HOLLOW_BONES,
+                dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
+                dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

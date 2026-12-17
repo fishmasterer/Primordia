@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/warp_gland",
+ "slot": "detail",
+ "family": "gland",
+ "socket": "surface",
+ "complexity": 12,
+ "cost": 90,
+ "tiers": 3,
+ "reach": 0.3,
+ "stats": {
+  "perception": 2
+ },
+ "abilities": [
+  "primordia:blink"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_warped_forest"
+ }
+}

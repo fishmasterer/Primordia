@@ -46,6 +46,8 @@ public final class ActiveAbility {
     }
 
     public boolean availableWith(Set<String> abilities) {
+        // A Warp Gland turns Dash into Blink, and gives it to a body without sprinting legs too.
+        if (effect.equals(DASH.effect) && abilities.contains(Abilities.BLINK)) return true;
         return abilities.contains(requires);
     }
 

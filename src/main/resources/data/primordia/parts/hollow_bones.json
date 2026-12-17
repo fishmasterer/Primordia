@@ -1,0 +1,22 @@
+{
+ "model": "primordia:parts/hollow_bones",
+ "slot": "body",
+ "family": "fang",
+ "socket": "surface",
+ "complexity": 4,
+ "cost": 35,
+ "tiers": 3,
+ "reach": 0.2,
+ "stats": {
+  "health": -2,
+  "speed": 0.01,
+  "jump": 0.04
+ },
+ "abilities": [
+  "primordia:hollow_bones"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_soul_sand_valley"
+ }
+}

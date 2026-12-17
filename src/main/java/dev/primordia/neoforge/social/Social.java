@@ -40,6 +40,9 @@ public final class Social {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             stance.remove(e.getEntity().getUUID());
         });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 1200 == 0) forgive(p);
+        });
     }
 
     public static boolean inStance(Player p) {
@@ -73,7 +76,11 @@ public final class Social {
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
                 SocialRules.DISPLAY_COOLDOWN_TICKS)) return false;
         Effects.display(p, d);
-        if (d == Display.CALL) packAnswers(p);
+        power = SocialRules.withPack(power, packJoins(p, d));
+        if (d == Display.CALL) {
+            packAnswers(p);
+            callForHelp(p);
+        }
         dev.primordia.neoforge.civ.influence.Visitors.greet(p, d);
         dev.primordia.neoforge.civ.influence.Festivals.answer(p, d, power);
         for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(SocialRules.RANGE),
@@ -94,6 +101,50 @@ public final class Social {
         }
     }
 
+    /**
+     * Pack creatures close by that can make the same display join in (plan A5): each adds a quarter of your power,
+     * up to two. Returns how many joined.
+     */
+    static int packJoins(ServerPlayer p, Display d) {
+        int n = 0;
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(SocialRules.PACK_DISPLAY_RANGE),
+                c -> c.isTame() && c.isOwnedBy(p) && !c.isDowned() && c.distanceTo(p) <= SocialRules.PACK_DISPLAY_RANGE)) {
+            if (n >= SocialRules.PACK_DISPLAY_HELPERS) break;
+            int theirs = c.genome().map(g -> SocialRules.powers(g, PartDataLoader.INSTANCE).getOrDefault(d, 0)).orElse(0);
+            if (theirs <= 0) continue;
+            n++;
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
+            p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.NOTE, c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(),
+                    3, 0.3, 0.1, 0.3, 1);
+        }
+        return n;
+    }
+
+    /**
+     * Allied species answer your Call (plan R1): up to two of each Allied species close by come and fight beside
+     * you for a minute, once per in-game day per species.
+     */
+    public static void callForHelp(ServerPlayer p) {
+        Map<String, java.util.List<CreatureEntity>> bySpecies = new HashMap<>();
+        for (CreatureEntity c : p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(Reputation.CALL_HELP_RANGE),
+                c -> c.isAlive() && !c.isTame() && c.groupOwner().isEmpty() && !c.isApex() && !c.isGiant() && !c.isBaby()
+                        && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(c))) {
+            String sp = species(c);
+            if (!sp.isEmpty() && Reputation.answersCall(Relations.band(p, sp))) bySpecies.computeIfAbsent(sp, k -> new java.util.ArrayList<>()).add(c);
+        }
+        bySpecies.forEach((sp, list) -> {
+            long[] count = counter(p, sp);
+            if (count[3] > 0) return; // already came today
+            count[3]++;
+            list.sort(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(p)));
+            for (CreatureEntity c : list.subList(0, Math.min(Reputation.CALL_HELPERS, list.size()))) {
+                c.helpFight(p, Reputation.CALL_HELP_TICKS);
+            }
+            String name = list.get(0).genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse("Your allies");
+            p.displayClientMessage(Component.literal("The " + name + " answer your call").withStyle(ChatFormatting.GREEN), true);
+        });
+    }
+
     // ---- reputation and rewards ---------------------------------------------------------------------------
 
     public static String species(CreatureEntity c) {
@@ -108,6 +159,7 @@ public final class Social {
     public static void changeReputation(ServerPlayer p, CreatureEntity c, int delta) {
         String s = species(c);
         if (s.isEmpty()) return;
+        if (delta < 0) grudges(p).putLong("h:" + s, WorldClock.day(p.server)); // forgiveness starts over
         var change = Relations.changeStanding(p, s, delta);
         Reputation.Band before = change.before().band(), after = change.after().band();
         if (after != before) {
@@ -120,9 +172,52 @@ public final class Social {
 
     private static long[] counter(ServerPlayer p, String species) {
         long day = WorldClock.day(p.server);
-        long[] c = daily.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).computeIfAbsent(species, k -> new long[]{day, 0, 0});
-        if (c[0] != day) { c[0] = day; c[1] = 0; c[2] = 0; }
+        long[] c = daily.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).computeIfAbsent(species, k -> new long[]{day, 0, 0, 0, 0});
+        if (c[0] != day) { c[0] = day; c[1] = 0; c[2] = 0; c[3] = 0; c[4] = 0; }
         return c;
+    }
+
+    /**
+     * You (or your pack) killed something that was attacking a wild creature (plan R1): its species likes you
+     * {@link Reputation#DEFEND} more, at most {@link Reputation#DEFENDS_PER_DAY} times a day.
+     */
+    public static void defended(ServerPlayer p, net.minecraft.world.entity.LivingEntity killed) {
+        if (!(killed instanceof net.minecraft.world.entity.Mob m) || !(m.getTarget() instanceof CreatureEntity w) || w.isTame()
+                || !w.isAlive() || w.groupOwner().isPresent()) return;
+        String sp = species(w);
+        if (sp.isEmpty() || (killed instanceof CreatureEntity k && species(k).equals(sp))) return;
+        long[] count = counter(p, sp);
+        if (!Reputation.defendPays((int) count[4])) return;
+        count[4]++;
+        changeReputation(p, w, Reputation.DEFEND);
+        String name = w.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(w.getName().getString());
+        p.displayClientMessage(Component.literal("The " + name + " saw you defend one of their own").withStyle(ChatFormatting.GREEN), true);
+    }
+
+    // ---- forgiveness (plan R2) ---------------------------------------------------------------------------
+
+    static final String GRUDGES = "PrimordiaGrudges";
+
+    private static net.minecraft.nbt.CompoundTag grudges(ServerPlayer p) {
+        var data = p.getPersistentData();
+        if (!data.contains(GRUDGES)) data.put(GRUDGES, new net.minecraft.nbt.CompoundTag());
+        return data.getCompound(GRUDGES);
+    }
+
+    /** Bad standing climbs back {@link Reputation#FORGIVE_PER_DAY} a day while you leave the species alone. */
+    public static void forgive(ServerPlayer p) {
+        long today = WorldClock.day(p.server);
+        var g = grudges(p);
+        Relations.speciesStandings(p).forEach((sp, standing) -> {
+            if (standing >= Reputation.FORGIVE_FLOOR) return;
+            // A grudge from before this version counts from today.
+            if (!g.contains("h:" + sp)) g.putLong("h:" + sp, today);
+            long since = Math.max(g.getLong("h:" + sp), g.contains("f:" + sp) ? g.getLong("f:" + sp) : 0);
+            int after = Reputation.forgiven(standing, today - since);
+            if (after == standing) return;
+            g.putLong("f:" + sp, today);
+            Relations.changeStanding(p, sp, after - standing);
+        });
     }
 
     /** First meeting bonus, shared by both routes. */

@@ -78,7 +78,15 @@ public final class MoveRules {
         /** Tail club, blade or spikes: the tail lifts, then slams a 180 degree arc behind. Its rear is soft after. */
         TAIL_SLAM(Weight.HEAVY, Pose.TAIL_HIGH),
         /** Stout or armoured legs: rears up, then a ring along the ground. Jump as it lands, or be outside it. */
-        STOMP(Weight.HEAVY, Pose.REAR_UP);
+        STOMP(Weight.HEAVY, Pose.REAR_UP),
+        /** Pincers (an ally's signature): holds the target so it can't turn or move. */
+        PIN(Weight.LIGHT, Pose.SWIPE),
+        /** Shell, plates or armoured legs (an ally's signature): bellows so the target turns on it. */
+        GUARD(Weight.LIGHT, Pose.REAR_BACK),
+        /** Any body (an ally's signature when it has nothing else): a light bite that pulls attention. */
+        NIP(Weight.LIGHT, Pose.REAR_BACK),
+        /** Fangs, crusher or claws (an ally's signature): a bite that pays on soft or open targets. */
+        MAUL(Weight.LIGHT, Pose.REAR_BACK);
 
         public final Weight weight;
         public final Pose pose;
@@ -130,6 +138,10 @@ public final class MoveRules {
             case TAIL_SLAM -> new Shape(Area.REAR_ARC, 180, 2.2, 1.5, 1.4, 0.2, false);
             case STOMP -> new Shape(Area.RING, 360, 3.0, 1.5, 0.8, 0.35, true);
             case CHARGE -> new Shape(Area.LINE, 0, 1.5, 1.4, 2.0, 0, true);
+            case PIN -> new Shape(Area.CONE, 90, 1.2, 0.5, 0, 0, false);
+            case GUARD -> new Shape(Area.CONE, 360, 6.0, 0, 0, 0, false);
+            case NIP -> new Shape(Area.CONE, 90, 1.2, 0.6, 0.2, 0, false);
+            case MAUL -> new Shape(Area.CONE, 90, 1.3, 1.0, 0.3, 0, false);
             default -> new Shape(Area.CONE, SNAP_CONE, 1.0, 1.0, 0.4, 0, false);
         };
     }
@@ -368,8 +380,12 @@ public final class MoveRules {
     }
 
     /** What a body brings to a fight: its moves and its sides, from its parts. */
-    public record Body(List<Kind> moves, Sides sides) {
-        public static final Body PLAIN = new Body(List.of(Kind.SNAP), Sides.PLAIN);
+    public record Body(List<Kind> moves, Sides sides, Set<String> abilities) {
+        public static final Body PLAIN = new Body(List.of(Kind.SNAP), Sides.PLAIN, Set.of());
+
+        public Body(List<Kind> moves, Sides sides) {
+            this(moves, sides, Set.of());
+        }
 
         public static Body of(dev.primordia.core.genome.Genome genome, dev.primordia.core.part.PartLookup parts) {
             Set<String> abilities = new java.util.HashSet<>();
@@ -382,7 +398,7 @@ public final class MoveRules {
                 moves.addAll(def.moves());
                 guards.add(def.guard());
             }
-            return new Body(movesFor(abilities, moves), Sides.of(guards));
+            return new Body(movesFor(abilities, moves), Sides.of(guards), Set.copyOf(abilities));
         }
 
         public boolean has(Kind k) { return moves.contains(k); }

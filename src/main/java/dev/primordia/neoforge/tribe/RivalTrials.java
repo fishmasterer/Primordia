@@ -220,7 +220,7 @@ public final class RivalTrials {
             if (!g.id().equals(r.species())) body = g;
         }
         if (body == null) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Rivals.standY(level, x, z, r.camp().y());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);

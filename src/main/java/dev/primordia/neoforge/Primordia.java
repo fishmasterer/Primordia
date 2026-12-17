@@ -72,6 +72,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
+            () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 0.5f).clientTrackingRange(8).updateInterval(20).build("remains"));
+
     /** The Spit ability's glob (see form.SpitGlob). Sized and tracked like vanilla llama spit. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> SPIT = ENTITIES.register("spit",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
@@ -105,6 +110,11 @@ public final class Primordia {
             () -> new FossilBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.STONE)
                     .strength(3.0f, 3.0f).requiresCorrectToolForDrops().sound(SoundType.BONE_BLOCK)));
     public static final DeferredItem<BlockItem> FOSSIL_ITEM = ITEMS.registerSimpleBlockItem("fossil", FOSSIL);
+    /** A fossil set in netherrack, soul soil or basalt: the same block in Nether stone (Nether integration). */
+    public static final DeferredBlock<FossilBlock> NETHER_FOSSIL = BLOCKS.register("nether_fossil",
+            () -> new FossilBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.NETHER)
+                    .strength(2.0f, 3.0f).requiresCorrectToolForDrops().sound(SoundType.BONE_BLOCK)));
+    public static final DeferredItem<BlockItem> NETHER_FOSSIL_ITEM = ITEMS.registerSimpleBlockItem("nether_fossil", NETHER_FOSSIL);
 
     public static final DeferredItem<GeneticSampleItem> GENETIC_SAMPLE = ITEMS.registerItem("genetic_sample",
             GeneticSampleItem::new, new net.minecraft.world.item.Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON));
@@ -132,6 +142,16 @@ public final class Primordia {
     /** What Drift Food looks like (the morsel entity draws these). Not obtainable as items. */
     public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_PLANT = ITEMS.registerSimpleItem("drift_plant");
     public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_MEAT = ITEMS.registerSimpleItem("drift_meat");
+
+    /** What the Impress wish bubble shows for a wished display (Call, Dance, Flare, Glow). Not obtainable as items. */
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_CALL = ITEMS.registerSimpleItem("wish_call");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_DANCE = ITEMS.registerSimpleItem("wish_dance");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_FLARE = ITEMS.registerSimpleItem("wish_flare");
+    public static final DeferredItem<net.minecraft.world.item.Item> WISH_GLOW = ITEMS.registerSimpleItem("wish_glow");
+
+    /** The Migration Scent pouch: it leads to a site for a new Nest, like a compass (see {@code Migrations}). */
+    public static final DeferredItem<net.minecraft.world.item.Item> MIGRATION_SCENT = ITEMS.registerSimpleItem("migration_scent",
+            new net.minecraft.world.item.Item.Properties().stacksTo(1));
 
     /** Forms Primordia teams: use it on another player to invite them, they use theirs on you to accept. */
     public static final DeferredItem<dev.primordia.neoforge.team.KinshipCharmItem> KINSHIP_CHARM = ITEMS.registerItem("kinship_charm",
@@ -239,6 +259,8 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.form.PlayerHeavy.register();
+        dev.primordia.neoforge.nether.NetherLife.register(modBus);
         dev.primordia.neoforge.form.Stealth.register();
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
@@ -278,6 +300,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
+        MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
 
         modBus.addListener(Primordia::attributes);
@@ -327,6 +350,7 @@ public final class Primordia {
             e.accept(TOWN_HALL_ITEM.get());
             e.accept(TOWN_CHEST_ITEM.get());
             e.accept(FOSSIL_ITEM.get());
+            e.accept(NETHER_FOSSIL_ITEM.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.INGREDIENTS) {
             e.accept(GENETIC_SAMPLE.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {

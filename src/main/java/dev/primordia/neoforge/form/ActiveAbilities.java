@@ -76,6 +76,7 @@ public final class ActiveAbilities {
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
+        if (slot == PlayerHeavy.SLOT) return PlayerHeavy.use(p); // the Heavy key (plan C3)
         var ability = ActiveAbility.slot(slot).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
@@ -224,6 +225,8 @@ public final class ActiveAbilities {
             if (m instanceof Creeper c) c.setSwellDir(-1); // startled out of exploding
             level.sendParticles(ParticleTypes.ANGRY_VILLAGER, m.getX(), m.getEyeY() + 0.3, m.getZ(), 1, 0, 0, 0, 0);
         }
+        // Soul Howl: the roar also slows everything it reaches, like soul sand, and rallies the pack.
+        dev.primordia.neoforge.nether.NetherParts.howl(p, radius);
         // Big creatures in range take a chunk of stagger, even the apex the roar can't push.
         for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, p.getBoundingBox().inflate(radius),
                 c -> c.staggers() && c.distanceTo(p) <= radius))
@@ -246,6 +249,11 @@ public final class ActiveAbilities {
     // ---- Dash ----------------------------------------------------------------------------------------------
 
     private static void dash(ServerPlayer p, long now) {
+        if (Forms.has(p, dev.primordia.core.companion.Abilities.BLINK)) {
+            dev.primordia.neoforge.nether.NetherParts.blink(p);
+            dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
+            return;
+        }
         Vec3 dir = Vec3.directionFromRotation(0, p.getYRot());
         double speed = CombatRules.dashSpeed(p.onGround()) * power(p, ActiveAbility.DASH.effect);
         p.setDeltaMovement(dir.x * speed, p.onGround() ? 0.15 : Math.max(p.getDeltaMovement().y, 0), dir.z * speed);

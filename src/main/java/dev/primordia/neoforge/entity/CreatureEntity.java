@@ -258,6 +258,25 @@ public class CreatureEntity extends TamableAnimal {
 
     public boolean isApex() { return rank() == dev.primordia.core.progress.StageGoals.Rank.APEX; }
 
+    /**
+     * A Nether native: immune to fire and lava and unafraid of them, with stats from the alpha floor (Nether
+     * integration). Decided per creature, since every wild creature shares one entity type.
+     */
+    private boolean heatproof;
+
+    public boolean isHeatproof() { return heatproof; }
+
+    public void setHeatproof(boolean on) {
+        heatproof = on;
+        if (on) clearFire();
+        if (genome != null && !level().isClientSide) applyStats(StatCalculator.profile(genome, PartDataLoader.INSTANCE));
+    }
+
+    @Override
+    public boolean fireImmune() {
+        return heatproof || super.fireImmune();
+    }
+
     /** Players who calmed this apex: it never turns on them and comes to their defence nearby. */
     private final java.util.Set<java.util.UUID> guarding = new java.util.HashSet<>();
 
@@ -362,6 +381,11 @@ public class CreatureEntity extends TamableAnimal {
         super.tame(player);
         if (homeNest != null) setHomeNest(null);
         if (!level().isClientSide) celebrate();
+        if (!level().isClientSide && player instanceof ServerPlayer sp && genome != null) { // plan A2: show its move on befriending
+            var sig = signature();
+            sp.sendSystemMessage(Component.literal(getName().getString() + "'s signature move: " + sig.displayName + ". It " + sig.effect + ".")
+                    .withStyle(net.minecraft.ChatFormatting.GOLD));
+        }
     }
 
     /** How far this creature flees from a player, by that player's reputation with its species. */
@@ -431,10 +455,10 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(6, new FollowOwnerGoal(this, 1.0, 8.0f, 2.0f) {
             // A creature living at its Nest stays there (the Nest order).
             @Override
-            public boolean canUse() { return order != Order.NEST && super.canUse(); }
+            public boolean canUse() { return order != Order.NEST && holdAt == null && super.canUse(); }
 
             @Override
-            public boolean canContinueToUse() { return order != Order.NEST && super.canContinueToUse(); }
+            public boolean canContinueToUse() { return order != Order.NEST && holdAt == null && super.canContinueToUse(); }
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -536,6 +560,9 @@ public class CreatureEntity extends TamableAnimal {
         abilities = Set.copyOf(p.abilities());
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
         setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
+        // A native walks through fire as if it weren't there; anything else keeps the vanilla dread of it.
+        setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
+        setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
         Stats s = p.stats();
         setBase(Attributes.MAX_HEALTH, (isTame() ? s.health() : s.health() * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER)
                 * (isBaby() ? dev.primordia.core.breeding.BreedingRules.HATCHLING_HEALTH : 1.0));
@@ -545,6 +572,10 @@ public class CreatureEntity extends TamableAnimal {
         setBase(Attributes.FOLLOW_RANGE, s.perception());
         setBase(Attributes.JUMP_STRENGTH, s.jump());
         var rank = rank();
+        // Nether natives start at the alpha floor: the Nether is for a body that has been rebuilt once or twice.
+        if (heatproof && rank == dev.primordia.core.progress.StageGoals.Rank.NORMAL && !isTame()) {
+            setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * dev.primordia.core.progress.StageGoals.Rank.ALPHA.healthMultiplier);
+        }
         if (rank == dev.primordia.core.progress.StageGoals.Rank.ALPHA && !isTame()) {
             setBase(Attributes.MAX_HEALTH, getAttributeBaseValue(Attributes.MAX_HEALTH) * rank.healthMultiplier);
             setBase(Attributes.KNOCKBACK_RESISTANCE, 0.3);
@@ -617,6 +648,7 @@ public class CreatureEntity extends TamableAnimal {
         tag.putInt("DownedTicks", isDowned() ? downedTicks : 0);
         tag.putInt("Rank", entityData.get(RANK));
         tag.putString("AlphaPart", alphaPart);
+        if (heatproof) tag.putBoolean("Heatproof", true);
         if (groupOwner != null) tag.putString("PrimordiaOwner", groupOwner.encode());
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
@@ -638,6 +670,7 @@ public class CreatureEntity extends TamableAnimal {
         super.readAdditionalSaveData(tag);
         entityData.set(RANK, tag.getInt("Rank"));
         alphaPart = tag.getString("AlphaPart");
+        heatproof = tag.getBoolean("Heatproof");
         groupOwner = dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).orElse(null);
         setTribeTool(tag.getString("TribeTool"));
         if (tag.contains("Genome")) decode(tag.get("Genome")).ifPresent(this::setGenome);
@@ -743,6 +776,7 @@ public class CreatureEntity extends TamableAnimal {
                 clearApexBar(); // dying, or calmed and tamed: the fight is over
                 // Horns and antlers give any wild body the charge (step 2), with the apex's tell and wall stun.
                 if (!isTame() && isAlive() && fight.has(dev.primordia.core.companion.MoveRules.Kind.CHARGE)) chargeTick();
+                else if (isTame() && chargeLeft > 0) chargeRunTick(getTarget()); // an ally's signature charge
             }
             if (isGiant() && !isTame()) dev.primordia.neoforge.progress.Giants.tick(this);
         }
@@ -779,6 +813,7 @@ public class CreatureEntity extends TamableAnimal {
         if (--chargeCooldown > 0 || t == null || !t.isAlive()) return;
         double d = distanceTo(t);
         if (d < dev.primordia.core.progress.StageGoals.CHARGE_MIN || d > dev.primordia.core.progress.StageGoals.CHARGE_MAX) return;
+        if (!combat.slotFree(t)) return;
         chargeCooldown = dev.primordia.core.progress.StageGoals.CHARGE_COOLDOWN_TICKS;
         combat.tell(dev.primordia.core.companion.MoveRules.Kind.CHARGE, () -> {
             chargeLeft = dev.primordia.core.progress.StageGoals.CHARGE_TICKS;
@@ -811,6 +846,8 @@ public class CreatureEntity extends TamableAnimal {
         if (t != null && t.isAlive() && distanceTo(t) < getBbWidth() / 2 + 1.5) {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.progress.StageGoals.CHARGE_DAMAGE);
             t.hurt(damageSources().mobAttack(this), dmg);
+            if (isTame()) allyMoves.chargeHit(t);
+            else if (t instanceof ServerPlayer sp) BondFights.cover(sp, this); // a Trusted ally steps in
             t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -fx, -fz);
             t.hurtMarked = true;
             playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.2f, 0.8f);
@@ -851,7 +888,29 @@ public class CreatureEntity extends TamableAnimal {
     public void remove(RemovalReason reason) {
         clearApexBar();
         clearStaggerBar();
+        // The death animation is over: the body stays as Remains (creature loot, step 1).
+        if (reason == RemovalReason.KILLED && pendingRemains != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            var r = pendingRemains;
+            pendingRemains = null;
+            dev.primordia.neoforge.remains.RemainsEntity.leave(sl, this, r);
+        }
         super.remove(reason);
+    }
+
+    /** How the last hit landed (null for none, or one with no side), for a clean kill. Server only. */
+    private dev.primordia.core.companion.MoveRules.HitKind lastHitKind;
+    /** Set at death when this body will lie as Remains once its death animation ends. Server only. */
+    private dev.primordia.neoforge.remains.RemainsEntity.Pending pendingRemains;
+
+    /** A clean kill: the last hit landed on the soft side, or on a staggered or spent body. */
+    public boolean lastHitClean() {
+        return lastHitKind == dev.primordia.core.companion.MoveRules.HitKind.SOFT
+                || lastHitKind == dev.primordia.core.companion.MoveRules.HitKind.OPEN;
+    }
+
+    /** Marks this dying body to lie as Remains (see Progression's kill handler). */
+    public void leaveRemains(dev.primordia.neoforge.remains.RemainsEntity.Pending pending) {
+        this.pendingRemains = pending;
     }
 
     /** Also on chunk unload, which skips {@link #remove}: an old apex's bar used to stay on screen for good. */
@@ -937,7 +996,7 @@ public class CreatureEntity extends TamableAnimal {
             if (pounceAir > 0) pounceAirTick(t);
             if (combat.busy() || t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
             double d = distanceTo(t);
-            if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX) return;
+            if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX || !combat.slotFree(t)) return;
             pounceCooldown = CompanionRules.POUNCE_COOLDOWN_TICKS;
             combat.tell(dev.primordia.core.companion.MoveRules.Kind.POUNCE, this::pounceLeap);
             return;
@@ -1012,6 +1071,10 @@ public class CreatureEntity extends TamableAnimal {
     private final CreatureMoves moves = new CreatureMoves(this);
     private final CombatState combat = new CombatState(this);
     private final PartMoves partMoves = new PartMoves(this);
+    private final AllyMoves allyMoves = new AllyMoves(this);
+    /** Taunted (an ally's Stand guard or Nip): it attacks this one until the time runs out. */
+    @Nullable private LivingEntity tauntedBy;
+    private long tauntUntil;
     /** Its moves and guarded sides, from its parts (server). */
     private dev.primordia.core.companion.MoveRules.Body fight = dev.primordia.core.companion.MoveRules.Body.PLAIN;
 
@@ -1021,6 +1084,128 @@ public class CreatureEntity extends TamableAnimal {
     CreatureMoves moves() { return moves; }
 
     PartMoves partMoves() { return partMoves; }
+
+    AllyMoves allyMoves() { return allyMoves; }
+
+    /** What its current tell or strike is aimed at, holding one of that one's attack slots; null when none (server). */
+    @Nullable public LivingEntity attackingTarget() { return combat.attackingTarget(); }
+
+    /** Held by an ally's pincers: it can't turn or walk (server). */
+    public boolean isPinned() { return combat.pinned(); }
+
+    /** A pack creature's signature move, from its body. */
+    public dev.primordia.core.companion.SignatureMoves.Signature signature() { return allyMoves.signature(); }
+
+    /** A pack creature's signature move is charged (server). */
+    public boolean signatureReady() { return allyMoves.ready(); }
+
+    /** Standing over its downed owner (a Loyal bond, plan A4): who, and ticks until it gets them up. */
+    @Nullable private java.util.UUID standingOver;
+    private int standLeft;
+
+    @Nullable public java.util.UUID standingOver() { return standingOver; }
+
+    /** Stands over its downed owner and gets them up when the time is up, if it is still standing. */
+    public void standOver(ServerPlayer p) {
+        standingOver = p.getUUID();
+        standLeft = dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS;
+    }
+
+    private void standOverTick() {
+        if (standingOver == null) return;
+        if (!(level().getPlayerByUUID(standingOver) instanceof ServerPlayer p) || !dev.primordia.neoforge.form.Forms.isDowned(p)) {
+            standingOver = null;
+            hold(null);
+            return;
+        }
+        if (!BondFights.guarding(p, this)) {
+            standingOver = null;
+            p.displayClientMessage(Component.literal(getName().getString() + " couldn't stay by you.").withStyle(net.minecraft.ChatFormatting.RED), false);
+            return;
+        }
+        if (--standLeft <= 0) {
+            standingOver = null;
+            hold(null);
+            dev.primordia.neoforge.form.Forms.revive(p, this);
+        }
+    }
+
+    /** Answering an Allied player's Call (plan R1): fights beside them until the time runs out. */
+    @Nullable private java.util.UUID helping;
+    private long helpUntil;
+
+    /** Comes to fight beside {@code p} for {@code ticks}. */
+    public void helpFight(Player p, int ticks) {
+        helping = p.getUUID();
+        helpUntil = level().getGameTime() + ticks;
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.CALL);
+    }
+
+    /** Fighting beside a player who called it (server). */
+    public boolean isHelping() { return helping != null; }
+
+    private void helpTick() {
+        if (helping == null || tickCount % 10 != 0) return;
+        Player p = level().getPlayerByUUID(helping);
+        if (p == null || !p.isAlive() || isTame() || level().getGameTime() >= helpUntil || distanceToSqr(p) > 64 * 64) {
+            if (getTarget() != null && getTarget() != p) setTarget(null);
+            helping = null;
+            return;
+        }
+        LivingEntity foe = foeOf(p);
+        if (foe != null && getTarget() != foe) setTarget(foe);
+        else if (foe == null && getTarget() == null && distanceTo(p) > 5) getNavigation().moveTo(p, 1.2);
+    }
+
+    /** What is fighting {@code p} right now: what hit them, what they hit, or what is hunting them. */
+    @Nullable private LivingEntity foeOf(Player p) {
+        String mine = dev.primordia.neoforge.social.Social.species(this);
+        java.util.function.Predicate<LivingEntity> ok = e -> e != null && e.isAlive() && e != this && e != p && !(e instanceof Player)
+                && !(e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.social.Social.species(c).equals(mine)))
+                && distanceToSqr(e) < 32 * 32;
+        LivingEntity hurtBy = p.getLastHurtByMob();
+        if (ok.test(hurtBy) && p.tickCount - p.getLastHurtByMobTimestamp() < 200) return hurtBy;
+        LivingEntity hit = p.getLastHurtMob();
+        if (ok.test(hit) && p.tickCount - p.getLastHurtMobTimestamp() < 200) return hit;
+        return level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, p.getBoundingBox().inflate(16), m -> m.getTarget() == p && ok.test(m))
+                .stream().findFirst().orElse(null);
+    }
+
+    /** Where the whistle told it to hold (it fights what comes, then walks back), or null when it follows you. */
+    @Nullable private BlockPos holdAt;
+
+    @Nullable public BlockPos holdAt() { return holdAt; }
+
+    /** Holds at {@code pos} (null: back to following). Not saved: a hold is for one fight. */
+    public void hold(@Nullable BlockPos pos) {
+        holdAt = pos == null ? null : pos.immutable();
+        if (pos != null) getNavigation().moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, 1.2);
+    }
+
+    private void holdTick() {
+        if (holdAt == null || getTarget() != null || tickCount % 20 != 0) return;
+        if (!isTame() || isDowned() || order == Order.NEST) { holdAt = null; return; }
+        if (blockPosition().distSqr(holdAt) > 4) getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
+    }
+
+    /** Makes it attack {@code by} for {@code ticks}, whatever else it was after. */
+    void taunt(LivingEntity by, int ticks) {
+        tauntedBy = by;
+        tauntUntil = level().getGameTime() + ticks;
+        setTarget(by);
+    }
+
+    private void tauntTick() {
+        if (tauntedBy == null) return;
+        if (!tauntedBy.isAlive() || level().getGameTime() >= tauntUntil || isTame()) { tauntedBy = null; return; }
+        if (getTarget() != tauntedBy) setTarget(tauntedBy);
+    }
+
+    /** An ally's charge: runs along its aim like the apex's (see {@link #chargeTick}). */
+    void startAllyCharge() {
+        chargeLeft = dev.primordia.core.progress.StageGoals.CHARGE_TICKS;
+        dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.ROAR);
+    }
 
     /** For a moment after a tail slam its rear is soft, armoured or not (server). */
     public boolean rearExposed() { return partMoves.rearExposed(); }
@@ -1067,6 +1252,11 @@ public class CreatureEntity extends TamableAnimal {
         }
         combat.tick();
         partMoves.tick();
+        allyMoves.tick();
+        tauntTick();
+        holdTick();
+        helpTick();
+        standOverTick();
         staggerTick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
         if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
@@ -1086,7 +1276,7 @@ public class CreatureEntity extends TamableAnimal {
         else inst.removeModifier(id);
     }
 
-    /** Bites hit harder, and every friendly creature on the same target adds a pack bonus. */
+    /** Bites hit harder on open or soft targets; a pack helps through its signature moves, not a flat bonus. */
     @Override
     public boolean doHurtTarget(Entity target) {
         double mult = moves.ambush();
@@ -1094,11 +1284,6 @@ public class CreatureEntity extends TamableAnimal {
         if (bite > 1) {
             mult *= bite;
             dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
-        }
-        if (isTame()) {
-            int allies = level().getEntitiesOfClass(CreatureEntity.class, getBoundingBox().inflate(CompanionRules.PACK_RADIUS),
-                    c -> c != this && c.isTame() && c.getTarget() == target && c.isFriendlyWith(this)).size();
-            mult *= CompanionRules.packMultiplier(allies);
         }
         var attack = getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack == null || mult == 1) return super.doHurtTarget(target);
@@ -1335,6 +1520,10 @@ public class CreatureEntity extends TamableAnimal {
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
+        // A raider close to its living leader shrugs off part of each hit (plan C2): take the leader down first.
+        if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
+            amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
+        if (!level().isClientSide) lastHitKind = hit;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);
         if (hurt && hit != null && isAlive()) addStagger(dev.primordia.core.companion.StaggerRules.fill(amount, hit));
@@ -1675,6 +1864,8 @@ public class CreatureEntity extends TamableAnimal {
         Herd herd = data instanceof Herd h ? h : new Herd(getRandom().nextLong());
         herd.members++;
         super.finalizeSpawn(level, difficulty, reason, herd);
+        // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
+        if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
             setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
@@ -1696,10 +1887,17 @@ public class CreatureEntity extends TamableAnimal {
         }
     }
 
-    /** Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. */
+    /**
+     * Wild creatures in the open: grass, sand, terracotta or stone, in daylight-level light. In the Nether, on its own
+     * ground (netherrack, nylium, soul soil, basalt, blackstone) at any light, since the Nether has no daylight.
+     */
     public static boolean checkSpawnRules(EntityType<CreatureEntity> type, LevelAccessor level, MobSpawnType reason,
                                           BlockPos pos, RandomSource random) {
         var below = level.getBlockState(pos.below());
+        if (level instanceof net.minecraft.world.level.ServerLevelAccessor sla && sla.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) {
+            return below.is(BlockTags.BASE_STONE_NETHER) || below.is(BlockTags.NYLIUM) || below.is(net.minecraft.world.level.block.Blocks.SOUL_SOIL)
+                    || below.is(net.minecraft.world.level.block.Blocks.SOUL_SAND) || below.is(net.minecraft.world.level.block.Blocks.GRAVEL);
+        }
         boolean ground = below.is(BlockTags.ANIMALS_SPAWNABLE_ON) || below.is(BlockTags.SAND)
                 || below.is(BlockTags.TERRACOTTA) || below.is(BlockTags.BASE_STONE_OVERWORLD);
         return ground && (MobSpawnType.ignoresLightRequirements(reason) || level.getRawBrightness(pos, 0) > 8);

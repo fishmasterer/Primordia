@@ -33,6 +33,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.LivingEntity;
+import dev.primordia.core.nest.RaidRoles;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -73,6 +75,8 @@ public final class Raids {
         final long arriveAt;
         public final List<CreatureEntity> raiders = new ArrayList<>();
         @Nullable public Outcome outcome;
+        /** When the leader fell and the rest began to run (-1: still raiding). */
+        long routedAt = -1;
 
         Raid(UUID owner, ResourceKey<Level> dim, BlockPos nest, String species, String name, Genome genome, int count, long arriveAt) {
             this.owner = owner;
@@ -198,17 +202,85 @@ public final class Raids {
             }
         }
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED, nest); return; }
+        // The leader fell (plan C2): the rest break and run, and the Nest is safe.
+        if (r.routedAt < 0 && leader != null && !leader.isAlive()) {
+            r.routedAt = now;
+            owner.sendSystemMessage(Component.literal("The " + r.name + " raid leader is down, and the rest run!").withStyle(ChatFormatting.GREEN));
+        }
+        if (r.routedAt >= 0) {
+            if (now - r.routedAt >= RaidRoles.ROUT_TICKS) { end(server, r, Outcome.DEFENDED, nest); return; }
+            for (CreatureEntity c : alive) flee(c, centre);
+            return;
+        }
         if (now > r.arriveAt + RaidRules.GIVE_UP_TICKS) { end(server, r, Outcome.GAVE_UP, nest); return; }
-        for (CreatureEntity c : alive) {
+        for (int i = 0; i < r.raiders.size(); i++) {
+            CreatureEntity c = r.raiders.get(i);
+            if (!c.isAlive() || c.isRemoved()) continue;
             if (c.position().distanceToSqr(centre) <= RaidRules.REACH * RaidRules.REACH) {
                 end(server, r, Outcome.FOOD_TAKEN, nest);
                 return;
             }
-            if (c.getTarget() == null && c.getNavigation().isDone()) {
-                c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
-            }
+            role(c, RaidRoles.role(i, c.has(dev.primordia.core.companion.Abilities.SPIT_GLAND)), centre, now);
         }
         if (now % 40 < 10) rallyAllies(level, owner, centre, alive);
+    }
+
+    /** One raider's job this tick (plan C2). */
+    private static void role(CreatureEntity c, RaidRoles.Role role, Vec3 centre, long now) {
+        LivingEntity t = c.getTarget();
+        switch (role) {
+            case BRUTE -> {
+                // Straight for the Nest; it only turns on what hit it just now.
+                if (t != null && (c.getLastHurtByMob() != t || c.tickCount - c.getLastHurtByMobTimestamp() > RaidRoles.BRUTE_GRUDGE_TICKS)) {
+                    c.setTarget(null);
+                    t = null;
+                }
+            }
+            case SPITTER -> {
+                if (t != null && c.tickCount % 10 == 0) {
+                    int step = RaidRoles.spitterStep(c.distanceTo(t));
+                    Vec3 away = c.position().subtract(t.position()).multiply(1, 0, 1).normalize();
+                    if (step < 0) {
+                        Vec3 to = c.position().add(away.scale(4));
+                        c.getNavigation().moveTo(to.x, to.y, to.z, 1.2);
+                    } else if (step == 0) c.getNavigation().stop();
+                }
+            }
+            case SKIRMISHER -> {
+                // Comes round the side before it closes in.
+                if (t != null && c.tickCount % 10 == 0 && c.distanceTo(t) > RaidRoles.FLANK_UNTIL + 1) {
+                    Vec3 in = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
+                    Vec3 side = new Vec3(-in.z, 0, in.x).scale((c.getId() & 1) == 0 ? RaidRoles.FLANK_OFFSET : -RaidRoles.FLANK_OFFSET);
+                    Vec3 to = t.position().add(side);
+                    c.getNavigation().moveTo(to.x, to.y, to.z, 1.25);
+                }
+            }
+            case LEADER -> {}
+        }
+        if (t == null && (c.getNavigation().isDone() || role == RaidRoles.Role.BRUTE && now % 20 == 0)) {
+            c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
+        }
+    }
+
+    /** Running from the Nest after the leader fell. */
+    private static void flee(CreatureEntity c, Vec3 centre) {
+        c.setTarget(null);
+        if (c.tickCount % 10 != 0) return;
+        Vec3 away = c.position().subtract(centre).multiply(1, 0, 1);
+        if (away.lengthSqr() < 1e-4) away = new Vec3(1, 0, 0);
+        Vec3 to = c.position().add(away.normalize().scale(12));
+        c.getNavigation().moveTo(to.x, to.y, to.z, 1.4);
+    }
+
+    /** A raider within {@link RaidRoles#AURA_RANGE} of its raid's living leader (not the leader itself). */
+    public static boolean leaderNear(CreatureEntity c) {
+        if (!c.getTags().contains(RAIDER_TAG)) return false;
+        for (Raid r : active.values()) {
+            CreatureEntity leader = r.leader();
+            if (leader == null || leader == c || !leader.isAlive() || r.routedAt >= 0 || !r.raiders.contains(c)) continue;
+            return leader.distanceTo(c) <= RaidRoles.AURA_RANGE;
+        }
+        return false;
     }
 
     /** Wild creatures of a species allied with the owner turn on the raiders. */

@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/body_shell",
  "slot": "body",
+ "family": "plate",
  "socket": "surface",
  "complexity": 10,
  "cost": 65,

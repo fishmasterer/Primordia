@@ -56,6 +56,7 @@ public final class NestGameTests {
         return c;
     }
 
+    @SuppressWarnings("unchecked")
     @GameTest(template = "floor", batch = "nest")
     public static void levelTwoGivesAMigrationScent(GameTestHelper helper) {
         ServerPlayer p = creature(helper, 0);
@@ -82,6 +83,21 @@ public final class NestGameTests {
         helper.assertTrue(!back.isEmpty() && !back.hasFoil(), "A lost scent comes back, without a glint");
         helper.assertTrue(back.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getX() == np.siteX(), "Still leads to the same site");
         helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "Restoring doesn't restart the migration");
+        // 0.23.0: the scent is its own pouch, and an old compass scent is swapped for one leading to the same site.
+        helper.assertTrue(back.is(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get()), "The scent is the Migration Scent pouch");
+        p.getInventory().clearContent();
+        var old = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
+        back.getComponents().forEach(c -> old.set((net.minecraft.core.component.DataComponentType<Object>) c.type(), c.value()));
+        p.getInventory().add(old);
+        Migrations.check(p);
+        int pouches = 0, compasses = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var s = p.getInventory().getItem(i);
+            if (s.is(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get()) && Migrations.isScent(s)
+                    && s.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getZ() == np.siteZ()) pouches++;
+            if (s.is(net.minecraft.world.item.Items.COMPASS)) compasses++;
+        }
+        helper.assertTrue(pouches == 1 && compasses == 0, "An old compass scent is swapped for the pouch: " + pouches + ", " + compasses);
         // Saves and loads.
         var tag = NestProgress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, np).getOrThrow();
         helper.assertTrue(NestProgress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().equals(np), "Progress round-trips");
@@ -124,6 +140,26 @@ public final class NestGameTests {
         helper.assertTrue(r.spawned() && r.raiders.size() == RaidRules.raiders(Evolution.get(p).level()), "Raiders arrive: " + r.raiders.size());
         helper.assertTrue(r.raiders.stream().allMatch(c -> c.getTags().contains(Raids.RAIDER_TAG)), "Raiders are tagged");
         return r;
+    }
+
+    @GameTest(template = "floor", batch = "nest", timeoutTicks = 200)
+    public static void raidersRunWhenTheirLeaderFalls(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        Raids.Raid r = raid(helper, p, nest);
+        helper.assertTrue(r.raiders.size() >= 2, "Need a leader and a follower: " + r.raiders.size());
+        CreatureEntity follower = r.raiders.get(1);
+        follower.moveTo(r.leader().position());
+        float hp = follower.getHealth();
+        follower.hurt(helper.getLevel().damageSources().generic(), 5);
+        helper.assertTrue(Math.abs(hp - follower.getHealth() - 5 * dev.primordia.core.nest.RaidRoles.AURA_DAMAGE_TAKEN) < 0.01,
+                "A raider by its leader should take 20% less: lost " + (hp - follower.getHealth()));
+        r.leader().kill();
+        helper.onEachTick(() -> Raids.tickAll(p.server));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(r.outcome == Raids.Outcome.DEFENDED, "Outcome " + r.outcome);
+            helper.assertTrue(r.raiders.stream().allMatch(c -> c.isRemoved() || !c.isAlive()), "The rest should be gone");
+        });
     }
 
     @GameTest(template = "floor", batch = "nest")

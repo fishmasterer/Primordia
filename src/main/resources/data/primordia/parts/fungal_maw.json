@@ -1,0 +1,26 @@
+{
+ "model": "primordia:parts/fungal_maw",
+ "slot": "mouth",
+ "family": "gland",
+ "socket": "spine_end",
+ "complexity": 5,
+ "cost": 40,
+ "tiers": 3,
+ "reach": 0.25,
+ "stats": {
+  "health": 3,
+  "perception": 1
+ },
+ "diet": "herbivore",
+ "abilities": [
+  "primordia:fungivore"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_crimson_forest"
+ },
+ "display": {
+  "type": "primordia:call",
+  "power": 2
+ }
+}
