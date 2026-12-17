@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.road;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.road.RoadRules;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.civ.road.RouteLine;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
@@ -226,6 +227,8 @@ public final class RoadLayer {
                     set(level, at, block(leg));
                 }
             }
+        } else if (cell.kind() == RoadRules.Kind.TUNNEL && i % ShapeRules.FRAME_EVERY == 0) {
+            frame(level, cols, i, cell, i % (ShapeRules.FRAME_EVERY * 2) == 0);
         } else if (RoadRules.lantern(i, tier, cell)) {
             RouteLine.Point p = RouteLine.side(cols, i, STAKE_SIDE);
             Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
@@ -237,6 +240,27 @@ public final class RoadLayer {
                     set(level, post.above(), Blocks.LANTERN.defaultBlockState());
                 }
             }
+        }
+    }
+
+    /**
+     * A timber frame in a tunnel: log posts set into both walls and a plank beam across the roof, with a lantern
+     * hung from every other frame. Only natural stone and earth is replaced.
+     */
+    static void frame(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell cell, boolean lamp) {
+        int roof = cell.y() + RoadRules.HEADROOM + 2;
+        for (int s = -RoadRules.HALF_WIDTH - 1; s <= RoadRules.HALF_WIDTH + 1; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            boolean wall = Math.abs(s) > RoadRules.HALF_WIDTH;
+            for (int y = wall ? cell.y() + 1 : roof; y <= roof; y++) {
+                BlockPos at = new BlockPos(p.x(), y, p.z());
+                if (TownStreets.natural(id(level.getBlockState(at)))) set(level, at, block(wall ? "minecraft:spruce_log" : "minecraft:spruce_planks"));
+            }
+        }
+        if (lamp) {
+            RouteLine.Point c = cols.get(i);
+            BlockPos at = new BlockPos(c.x(), roof - 1, c.z());
+            if (level.getBlockState(at).isAir()) set(level, at, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
         }
     }
 

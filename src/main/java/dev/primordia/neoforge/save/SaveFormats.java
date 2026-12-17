@@ -157,6 +157,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_shaping} (Shaping): the Shaper's Hall's earthwork orders. */
+    public static final Migrations<CompoundTag> SHAPING = Versioned.nbt("shaping")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_vehicles} (VehicleSavedData). */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())

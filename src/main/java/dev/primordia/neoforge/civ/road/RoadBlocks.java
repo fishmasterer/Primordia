@@ -55,12 +55,17 @@ public final class RoadBlocks {
                     .noOcclusion()));
     public static final DeferredItem<Item> SURVEY_FLAG = ITEMS.register("survey_flag",
             () -> new FlagItem(new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<Item> SHAPER_STAKE = ITEMS.register("shaper_stake",
+            () -> new ShaperStakeItem(new Item.Properties().stacksTo(1)));
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(SURVEY_FLAG.get());
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(SURVEY_FLAG.get());
+                e.accept(SHAPER_STAKE.get());
+            }
         });
         Roads.register();
     }
@@ -173,6 +178,36 @@ public final class RoadBlocks {
         @Override
         public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
             if (player instanceof ServerPlayer p) Roads.flagUsed(p);
+            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        }
+    }
+
+    /**
+     * The Shaper's Stake: use it on two blocks to mark a site's corners, sneak-use it in the air to change the order,
+     * use it in the air to place the order with your Shaper's Hall.
+     */
+    public static class ShaperStakeItem extends Item {
+        public ShaperStakeItem(Properties props) {
+            super(props);
+        }
+
+        @Override
+        public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
+            lines.add(Component.translatable("item.primordia.shaper_stake.tip").withStyle(ChatFormatting.GRAY));
+        }
+
+        @Override
+        public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+            if (ctx.getPlayer() instanceof ServerPlayer p) {
+                if (p.isShiftKeyDown()) Shaping.stakeUsedInAir(p, true);
+                else Shaping.stakeUsedOn(p, ctx.getClickedPos());
+            }
+            return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            if (player instanceof ServerPlayer p) Shaping.stakeUsedInAir(p, p.isShiftKeyDown());
             return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
         }
     }

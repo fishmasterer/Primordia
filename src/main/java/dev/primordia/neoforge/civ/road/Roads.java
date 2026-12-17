@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -56,6 +57,8 @@ public final class Roads {
         WorldClock.every(100, RoadLayer::pass);
         WorldClock.every(20, RoadCaravans::tick);
         WorldClock.every(100, Outposts::pass);
+        WorldClock.everyPlayer(10, Shaping::outline);
+        WorldClock.every(100, Shaping::pass);
         Outposts.register();
         // A crew shown at a road head is never kept: one saved with its chunk is gone when the chunk comes back.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
@@ -64,6 +67,7 @@ public final class Roads {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
             walks.remove(e.getEntity().getUUID());
             flags.remove(e.getEntity().getUUID());
+            Shaping.pending.remove(e.getEntity().getUUID());
         });
     }
 
@@ -422,10 +426,11 @@ public final class Roads {
      */
     public static void dawn(MinecraftServer server, Town town) {
         int crew = crew(server, town.id());
+        boolean shaping = Shaping.dawn(server, town, crew); // a Shaper's Hall order comes before the roads
         Data d = Data.get(server);
         for (Road r : d.of(town.id())) {
             r.repairDay = -1; // holes are looked at again today
-            if (crew == 0 || r.finished || !TradeRoutes.isOpen(server, r.target, town.id())) continue;
+            if (crew == 0 || shaping || r.finished || !TradeRoutes.isOpen(server, r.target, town.id())) continue;
             RoadRules.Plan plan = r.plan();
             if (r.progress < plan.reach()) {
                 var ledger = TownSavedData.get(server).ledger(town.id());
@@ -588,13 +593,25 @@ public final class Roads {
         RoadRules.Stop s = plan.stop().get();
         String to = name(p.server, r.target);
         Optional<Integer> price = RoadRules.price(s, tier(p.server, town.get()));
+        if (s.kind() == RoadRules.StopKind.TUNNEL) {
+            if (!Shaping.hasHall(p.server, r.builder)) {
+                Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel", to);
+                return;
+            }
+            price = ShapeRules.tunnelPrice(s.length());
+            if (price.isEmpty()) {
+                Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel_long", to, s.length(), ShapeRules.MAX_TUNNEL);
+                return;
+            }
+        }
         if (price.isEmpty()) {
             Notify.chat(p, Notify.Tone.HINT, "civ.roads.marker_tunnel", to);
             return;
         }
         boolean member = RivalCities.townOf(p.server, p.getUUID()).map(t -> t.id().equals(r.builder)).orElse(false);
         if (!pay || !member) {
-            Notify.chat(p, Notify.Tone.HINT, s.kind() == RoadRules.StopKind.BRIDGE_SITE ? "civ.roads.marker_bridge" : "civ.roads.marker_cutting",
+            Notify.chat(p, Notify.Tone.HINT, s.kind() == RoadRules.StopKind.BRIDGE_SITE ? "civ.roads.marker_bridge"
+                            : s.kind() == RoadRules.StopKind.TUNNEL ? "civ.roads.marker_tunnel_paid" : "civ.roads.marker_cutting",
                     to, RoadRules.obstacle(s), price.get());
             return;
         }

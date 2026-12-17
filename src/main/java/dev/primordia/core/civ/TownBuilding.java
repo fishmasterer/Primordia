@@ -5,8 +5,8 @@ import java.util.Optional;
 /**
  * The town's buildings at level 1 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
  * districts). Each fills one 5x5 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
- * in {@code data/primordia/blueprints/town_<id>.json}, paid up front from the stockpile. The Shaper's Hall and the
- * Monument come later with landshaping and the Influence route.
+ * in {@code data/primordia/blueprints/town_<id>.json}, paid up front from the stockpile. The Monument comes later
+ * with the Influence route.
  *
  * @param district the district a building of this kind names when it is the first in its quarter
  */
@@ -18,6 +18,8 @@ public enum TownBuilding {
     BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
     WORKSHOP("workshop", "Workshop", District.WORKS, 80, 20, "Builds vehicles"),
     TEMPLE("temple", "Temple", District.TEMPLE, 80, 30, "Festivals"),
+    /** The Shaper's Hall (cities-shape-the-world design, step 7): earthwork orders and tunnels. Town size and up. */
+    SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 40, "Earthwork orders and road tunnels"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
     SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 60, "Hangs a banner for each city that joins you");
 
@@ -71,11 +73,16 @@ public enum TownBuilding {
     }
 
     /** Why a building can't go on a plot, checked in this order. */
-    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SHORT, BLOCKED }
+    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, SHORT, BLOCKED }
 
     /** Only one of this kind per town. */
     public boolean unique() {
-        return this == SPIRE;
+        return this == SPIRE || this == SHAPER;
+    }
+
+    /** The town grid a kind needs: the Shaper's Hall waits for Town size (3 rings). */
+    public int minRings() {
+        return this == SHAPER ? CitySize.TOWN.rings : 0;
     }
 
     /**
@@ -89,6 +96,7 @@ public enum TownBuilding {
         if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
         for (Placed b : placed) if (b.plot().equals(p)) return Optional.of(Refusal.TAKEN);
         if (kind.unique()) for (Placed b : placed) if (b.kind() == kind) return Optional.of(Refusal.ONE_ONLY);
+        if (rings < kind.minRings()) return Optional.of(Refusal.SMALL);
         if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
         return Optional.empty();
     }

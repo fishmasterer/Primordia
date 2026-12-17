@@ -2044,5 +2044,22 @@
   "primordia.msg.civ.waystations.stage_line": "%s: %s crates have passed it; %s.",
   "primordia.msg.civ.waystations.stall_not_yours": "This stall sells to its own town's citizens.",
   "primordia.msg.civ.waystations.stall_no_route": "This outpost stands on no open trade route, so its stall has nothing to sell.",
-  "primordia.msg.civ.roads.partner_paves": "%s has signed a Partnership: its crew paves your road from its own gate, and the two road heads will meet."
+  "primordia.msg.civ.roads.partner_paves": "%s has signed a Partnership: its crew paves your road from its own gate, and the two road heads will meet.",
+  "item.primordia.shaper_stake": "Shaper's Stake",
+  "item.primordia.shaper_stake.tip": "For a town with a Shaper's Hall. Use it on two blocks to mark the corners of a site (16 by 16 at most), sneak-use it to change the order, then use it in the air to order it. The Earthworks crew does the work.",
+  "primordia.msg.civ.shaping.not_leader": "Only your town's leader or a steward gives the Shaper's Hall orders.",
+  "primordia.msg.civ.shaping.no_hall": "Your town needs a finished Shaper's Hall to give earthwork orders.",
+  "primordia.msg.civ.shaping.first_corner": "First corner set. Level orders flatten to this height (%s). Now use the stake on the opposite corner.",
+  "primordia.msg.civ.shaping.too_big": "Too big: a site is %s blocks on a side at most.",
+  "primordia.msg.civ.shaping.order_is": "Order: %s. Mark two corners with the stake.",
+  "primordia.msg.civ.shaping.mark_corners": "Mark two corners with the stake first.",
+  "primordia.msg.civ.shaping.quote_level": "%s %s by %s to height %s: about %s blocks moved, %s materials. Sneak-use to change the order, use in the air to order it.",
+  "primordia.msg.civ.shaping.quote": "%s, %s by %s (first corner at height %s): about %s blocks moved, %s materials. Sneak-use to change the order, use in the air to order it.",
+  "primordia.msg.civ.shaping.outside_claim": "The whole site must be on your town's claimed land.",
+  "primordia.msg.civ.shaping.poor": "That order costs %s materials; the stockpile has %s.",
+  "primordia.msg.civ.shaping.ordered": "Ordered: %s, %s by %s, for %s materials. The Earthworks crew starts at dawn, before any road work.",
+  "primordia.msg.civ.shaping.no_crew": "Nobody holds the Earthworks job yet. Hang a shovel on a job board.",
+  "primordia.msg.civ.shaping.finished": "The Earthworks crew has finished: %s, %s by %s, near %s, %s.",
+  "primordia.msg.civ.roads.marker_tunnel_long": "The road to %s needs a tunnel %s blocks long here; your Shaper's Hall digs %s at most. Walk a gentler line with a Survey Flag.",
+  "primordia.msg.civ.roads.marker_tunnel_paid": "The road to %s waits at %s. Sneak-use this marker to pay %s materials for a timber-framed tunnel from your Shaper's Hall, or walk a gentler line with a Survey Flag."
 }

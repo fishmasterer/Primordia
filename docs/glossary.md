@@ -88,6 +88,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |
 | Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
 | Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Shaper's Hall | The town building (Town size and up) that orders earthworks: Level, Raise, Lower, and road tunnels | terraformer |
+| Shaper's Stake | The item that marks a site's two corners and places a Shaper's Hall order | |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a tunnel | |
 | Rest stop, Outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. (A Claim Post in the Nether is a "Nether outpost".) | fort, camp |
 

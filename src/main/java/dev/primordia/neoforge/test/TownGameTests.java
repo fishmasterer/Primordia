@@ -110,6 +110,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.road.Shaping.Data.get(server).forgetTown(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -566,6 +567,60 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.road.Roads.ledgerLine(server, town).orElse("").contains("is paved"), "The ledger says so");
             var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
             helper.assertTrue(view.roads().size() == 1 && view.roads().get(0).paved() == view.roads().get(0).xs().size(), "The Atlas draws it paved");
+        } finally {
+            dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
+        }
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_shaper", timeoutTicks = 100)
+    public static void shapersHallLevelsAMoundAndRaisesGround(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        helper.assertFalse(dev.primordia.neoforge.civ.road.Shaping.hasHall(server, town.id()), "No Hall yet");
+        TownSavedData.get(server).addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.SHAPER,
+                new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 1), UUID.randomUUID(), true));
+        helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.hasHall(server, town.id()), "The Hall stands");
+        // Flat grass with a two-block mound, and a player's planks on the grass.
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.GRASS_BLOCK);
+            for (int y = 1; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        for (int x = 2; x <= 3; x++) for (int z = 2; z <= 3; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.DIRT);
+            helper.setBlock(new BlockPos(x, 1, z), Blocks.DIRT);
+            helper.setBlock(new BlockPos(x, 2, z), Blocks.GRASS_BLOCK);
+        }
+        helper.setBlock(new BlockPos(5, 1, 5), Blocks.OAK_PLANKS);
+        BlockPos c0 = helper.absolutePos(new BlockPos(1, 0, 1)), c1 = helper.absolutePos(new BlockPos(5, 0, 5));
+        String dim = level.dimension().location().toString();
+        var level0 = new dev.primordia.core.civ.road.ShapeRules.Site(c0.getX(), c0.getZ(), c1.getX(), c1.getZ(), c0.getY());
+        dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(server, town.id(), dim, level0, dev.primordia.core.civ.road.ShapeRules.Choice.FIRST);
+        BlockPos r = helper.absolutePos(new BlockPos(1, 0, 5));
+        var raise = new dev.primordia.core.civ.road.ShapeRules.Site(r.getX(), r.getZ(), r.getX(), r.getZ(), r.getY());
+        dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(server, town.id(), dim, raise, dev.primordia.core.civ.road.ShapeRules.Choice.of(2));
+        dev.primordia.neoforge.civ.road.Roads.forTestsCrew = 1;
+        try {
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, town);
+            dev.primordia.neoforge.civ.road.Shaping.forTestsPass(server);
+            helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(2, 0, 2));
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 1, 3));
+            helper.assertBlockPresent(Blocks.AIR, new BlockPos(3, 2, 3));
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(5, 1, 5));
+            helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(1, 0, 5));
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.Data.get(server).of(town.id()).size() == 1, "The Level order is done and dropped");
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, town);
+            dev.primordia.neoforge.civ.road.Shaping.forTestsPass(server);
+            helper.assertBlockPresent(Blocks.DIRT, new BlockPos(1, 0, 5));
+            helper.assertBlockPresent(Blocks.DIRT, new BlockPos(1, 1, 5));
+            helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(1, 2, 5));
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.Data.get(server).of(town.id()).isEmpty(), "Both orders done");
         } finally {
             dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
         }
