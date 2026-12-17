@@ -136,6 +136,11 @@ public class KeepsakeItem extends Item {
         lines.add(Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1).withStyle(ChatFormatting.GOLD));
         lines.add(Notify.text("remains.keepsake.family", d.family().title).withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text(d.family() == RemainsRules.Family.HORN ? "remains.keepsake.use_horn" : "remains.keepsake.use").withStyle(ChatFormatting.DARK_GRAY));
+        boolean fin = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(d.part())
+                .map(def -> def.slot().is(dev.primordia.core.part.PartSlot.FIN)).orElse(false);
+        lines.add(Notify.text("remains.keepsake.uses").withStyle(ChatFormatting.GRAY));
+        for (String u : dev.primordia.core.remains.KeepsakeUses.usesFor(d.family(), fin, d.parsedStamp(), d.parsedRank()))
+            lines.add(Component.literal(" " + u).withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override
