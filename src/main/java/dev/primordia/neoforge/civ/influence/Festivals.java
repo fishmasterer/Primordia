@@ -92,8 +92,11 @@ public final class Festivals {
         public boolean fireworks;
         public int t, hits, asked;
         /** The Games: the city sending champions, the bout under way, bouts won, ticks into the bout, pause left. */
-        public UUID rival, champion;
-        public int bout, wins, boutT, pause;
+        public UUID rival;
+        /** The bout's champions and fighters (members at the stage, taking turns), and who has yielded. */
+        public final List<UUID> champs = new ArrayList<>(), fighters = new ArrayList<>();
+        public final Set<UUID> out = new java.util.HashSet<>();
+        public int bout, wins, goodLosses, blows, boutT, pause;
         /** The Fair: tonight's orders, the buyer at the stalls, buyers served, and the last one served. */
         public List<InfluenceRules.Lot> lots = List.of();
         public UUID buyer;
@@ -144,7 +147,7 @@ public final class Festivals {
         public int stars() {
             return switch (kind) {
                 case SONG -> InfluenceRules.songStars(hits, asks.size());
-                case GAMES -> InfluenceRules.gamesStars(wins);
+                case GAMES -> InfluenceRules.gamesStars(wins, goodLosses);
                 case FAIR -> InfluenceRules.fairStars(sold, lots.size());
                 default -> InfluenceRules.feastStars(foods);
             };
@@ -162,6 +165,12 @@ public final class Festivals {
         });
         WorldClock.every(STEP, Festivals::step);
         Games.register();
+    }
+
+    /** For tests: ends a town's festival at once, sending its guests home, with nothing won. */
+    public static void forTestsEnd(MinecraftServer server, UUID town) {
+        Session s = running.remove(town);
+        if (s != null) Games.clear(server, s);
     }
 
     static java.util.Collection<Session> all() {
