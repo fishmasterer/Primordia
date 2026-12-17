@@ -151,7 +151,7 @@ public final class RivalCamps {
         RandomSource rng = level.getRandom();
         int x = r.camp().x() + rng.nextInt(11) - 5, z = r.camp().z() + rng.nextInt(11) - 5;
         if (!level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Rivals.standY(level, x, z, r.camp().y());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360f, 0);

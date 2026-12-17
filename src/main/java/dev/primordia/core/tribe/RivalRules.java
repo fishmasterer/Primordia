@@ -38,7 +38,7 @@ public final class RivalRules {
      */
     public static final int DELIVERY_FOOD = 10;
     /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
-    public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES }
+    public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES, WATER }
 
     // ---- the chief's trials ---------------------------------------------------------------------------------
     public static final int TRIALS_TO_WIN = 3;

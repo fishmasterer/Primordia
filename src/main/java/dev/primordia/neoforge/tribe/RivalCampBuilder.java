@@ -38,20 +38,29 @@ public final class RivalCampBuilder {
      * Totem's lower half.
      */
     public static BlockPos build(ServerLevel level, RivalTribe r, int x, int z) {
-        int groundY = Rivals.groundY(level, x, z);
+        return build(level, r, x, z, Rivals.groundY(level, x, z));
+    }
+
+    /**
+     * As above, on ground at {@code groundY} (a Nether camp's cavern floor, which no heightmap finds). A Nether camp
+     * clears more head room and fills under itself with netherrack, not dirt.
+     */
+    public static BlockPos build(ServerLevel level, RivalTribe r, int x, int z, int groundY) {
         Map<CampPlan.Pos, String> plan = plan(level, r, new BlockPos(x, groundY, z));
         CampPlan.Pos t = CampPlan.totem(turns(r));
         // World position of the plan's origin (the fire, at ground level).
         BlockPos fire = new BlockPos(x - t.x(), groundY - 1, z - t.z());
         clearTrees(level, fire);
-        Rivals.levelGround(level, fire.above(), CampPlan.RADIUS);
+        if (r.nether()) Rivals.levelGround(level, fire.above(), CampPlan.RADIUS, dev.primordia.core.tribe.NetherCampRules.CLEAR_ABOVE,
+                Blocks.NETHERRACK.defaultBlockState());
+        else Rivals.levelGround(level, fire.above(), CampPlan.RADIUS);
         List<Map.Entry<CampPlan.Pos, String>> later = new ArrayList<>();
         for (var e : plan.entrySet()) {
             if (hangs(e.getValue())) later.add(e);
             else put(level, fire, e.getKey(), e.getValue());
         }
         for (var e : later) put(level, fire, e.getKey(), e.getValue());
-        Rivals.stockBarrels(level, fire.above(), CampPlan.REACH, r.seed());
+        Rivals.stockBarrels(level, fire.above(), CampPlan.REACH, r.seed(), r.nether());
         return fire.offset(t.x(), t.y(), t.z());
     }
 
@@ -59,7 +68,8 @@ public final class RivalCampBuilder {
     static boolean hangs(String block) {
         return block.contains("banner") || block.contains("carpet") || block.contains("ladder") || block.contains("dead_bush")
                 || block.contains("poppy") || block.contains("dandelion") || block.contains("cornflower") || block.contains("daisy")
-                || block.contains("sweet_berry") || block.contains("rival_totem[half=upper]");
+                || block.contains("sweet_berry") || block.contains("rival_totem[half=upper]") || block.endsWith("_roots")
+                || block.contains("torch");
     }
 
     private static void put(ServerLevel level, BlockPos fire, CampPlan.Pos p, String block) {

@@ -74,6 +74,7 @@ public final class Rivals {
     public static void register() {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
+        NetherCamps.register();
         RivalRaids.register();
         RivalTrials.register();
         Alliances.register();
@@ -139,6 +140,7 @@ public final class Rivals {
         boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day
         for (Tribe t : TribeSavedData.get(server).all()) {
             appear(server, t);
+            NetherCamps.topUp(server, t);
             scoutReports(server, t);
             if (tradeHour) traderRuns(server, t);
         }
@@ -164,10 +166,13 @@ public final class Rivals {
         List<RivalTribe> have = data.of(t.id());
         ServerLevel level = Tribes.levelOf(server, t);
         if (level == null) return have;
-        while (have.size() < due) {
+        // Nether rivals (NetherCamps) are extra: they never fill a place the Overworld rivals are due.
+        long here = have.stream().filter(r -> !r.nether()).count();
+        while (here < due) {
             RivalTribe r = create(level, t, have.size());
             data.put(r);
             have.add(r);
+            here++;
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
@@ -263,6 +268,7 @@ public final class Rivals {
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
         ServerLevel level = levelOf(server, r.camp().dim());
         if (level == null || !level.hasChunkAt(new BlockPos(r.camp().x(), 0, r.camp().z()))) return r;
+        if (r.nether()) return NetherCamps.build(server, level, r);
         Site here = site(server, level, r, r.camp().x(), r.camp().z());
         if (here == Site.UNKNOWN) return r;
         if (here == Site.BAD) {
@@ -294,11 +300,16 @@ public final class Rivals {
      * the slope.
      */
     static void levelGround(ServerLevel level, BlockPos at, int half) {
+        levelGround(level, at, half, 6, Blocks.DIRT.defaultBlockState());
+    }
+
+    /** As above, clearing {@code above} blocks up and filling with {@code fill} (netherrack under a Nether camp). */
+    static void levelGround(ServerLevel level, BlockPos at, int half, int above, net.minecraft.world.level.block.state.BlockState fill) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int dx = -half; dx <= half; dx++)
             for (int dz = -half; dz <= half; dz++) {
                 if (dx * dx + dz * dz > (half + 0.5) * (half + 0.5)) continue; // the camp is round
-                for (int dy = 0; dy <= 6; dy++) {
+                for (int dy = 0; dy <= above; dy++) {
                     p.set(at.getX() + dx, at.getY() + dy, at.getZ() + dz);
                     var st = level.getBlockState(p);
                     if (!st.isAir() && !built(level, p)) level.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
@@ -307,7 +318,7 @@ public final class Rivals {
                     p.set(at.getX() + dx, at.getY() - dy, at.getZ() + dz);
                     var st = level.getBlockState(p);
                     if (st.isAir() || st.canBeReplaced() || !level.getFluidState(p).isEmpty())
-                        level.setBlock(p, Blocks.DIRT.defaultBlockState(), 2);
+                        level.setBlock(p, fill, 2);
                     else break;
                 }
             }
@@ -318,6 +329,11 @@ public final class Rivals {
      * playtest: "barrels could be lootable"). Taking from them is stealing like sneaking at the Totem, only quieter.
      */
     static void stockBarrels(ServerLevel level, BlockPos at, int half, long seed) {
+        stockBarrels(level, at, half, seed, false);
+    }
+
+    /** As above; a Nether camp keeps hoglin meat and Nether goods instead. */
+    static void stockBarrels(ServerLevel level, BlockPos at, int half, long seed, boolean nether) {
         var rng = net.minecraft.util.RandomSource.create(seed ^ at.asLong());
         net.minecraft.world.item.Item[] food = {net.minecraft.world.item.Items.SWEET_BERRIES, net.minecraft.world.item.Items.APPLE,
                 net.minecraft.world.item.Items.BREAD, net.minecraft.world.item.Items.COOKED_MUTTON, net.minecraft.world.item.Items.DRIED_KELP,
@@ -325,6 +341,13 @@ public final class Rivals {
         net.minecraft.world.item.Item[] goods = {net.minecraft.world.item.Items.BONE, net.minecraft.world.item.Items.FEATHER,
                 net.minecraft.world.item.Items.STRING, net.minecraft.world.item.Items.FLINT, net.minecraft.world.item.Items.LEATHER,
                 net.minecraft.world.item.Items.STICK, net.minecraft.world.item.Items.WHEAT};
+        if (nether) {
+            food = new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.COOKED_PORKCHOP, net.minecraft.world.item.Items.CRIMSON_FUNGUS,
+                    net.minecraft.world.item.Items.WARPED_FUNGUS, net.minecraft.world.item.Items.COOKED_PORKCHOP};
+            goods = new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.QUARTZ, net.minecraft.world.item.Items.GLOWSTONE_DUST,
+                    net.minecraft.world.item.Items.NETHER_WART, net.minecraft.world.item.Items.MAGMA_CREAM, net.minecraft.world.item.Items.BLACKSTONE,
+                    net.minecraft.world.item.Items.BONE};
+        }
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-half, -1, -half), at.offset(half, 3, half))) {
             if (!(level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity barrel)) continue;
             int stacks = 3 + rng.nextInt(3);
@@ -415,11 +438,13 @@ public final class Rivals {
             case BERRIES -> id.equals("sweet_berries") || id.equals("glow_berries");
             case CROPS -> stack.is(net.minecraft.world.item.Items.WHEAT) || stack.is(net.minecraft.world.item.Items.CARROT)
                     || stack.is(net.minecraft.world.item.Items.POTATO) || stack.is(net.minecraft.world.item.Items.BEETROOT)
-                    || stack.is(net.minecraft.world.item.Items.MELON_SLICE) || stack.is(net.minecraft.world.item.Items.BREAD);
+                    || stack.is(net.minecraft.world.item.Items.MELON_SLICE) || stack.is(net.minecraft.world.item.Items.BREAD)
+                    || stack.is(net.minecraft.world.item.Items.HAY_BLOCK);
             case WOOD -> stack.is(net.minecraft.tags.ItemTags.LOGS) || stack.is(net.minecraft.tags.ItemTags.PLANKS);
             case STONE -> stack.is(net.minecraft.tags.ItemTags.STONE_TOOL_MATERIALS) || stack.is(net.minecraft.world.item.Items.STONE);
             case WOOL -> stack.is(net.minecraft.tags.ItemTags.WOOL);
             case BONES -> stack.is(net.minecraft.world.item.Items.BONE) || stack.is(net.minecraft.world.item.Items.BONE_MEAL);
+            case WATER -> stack.is(net.minecraft.world.item.Items.WATER_BUCKET);
         };
     }
 
@@ -527,6 +552,7 @@ public final class Rivals {
             p.displayClientMessage(Component.literal("The " + r.name() + " ignores you."), true);
             return true;
         }
+        if (r.nether() && NetherCamps.barter(p, r, held)) return true;
         if (r.won()) {
             if (Alliances.use(p, r, held)) return true;
             p.displayClientMessage(Component.literal("The " + r.name() + " already follows you (" + routeWords(r) + ")."), true);
@@ -542,6 +568,9 @@ public final class Rivals {
         }
         if (isAsk(r.askToday(today), held)) {
             held.shrink(1);
+            if (held.isEmpty() && r.askToday(today) == RivalRules.Ask.WATER) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BUCKET));
+            else if (r.askToday(today) == RivalRules.Ask.WATER && !p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.BUCKET)))
+                p.drop(new ItemStack(net.minecraft.world.item.Items.BUCKET), false);
             deliver(p.server, r.id());
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
@@ -710,18 +739,30 @@ public final class Rivals {
         double bestD = Double.MAX_VALUE;
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
             if (r.won()) continue;
-            double d = Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z());
+            // Overworld rivals first: a Nether camp is pointed to only once every Overworld one is won.
+            double d = Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z()) + (r.nether() ? 1e9 : 0);
             if (d < bestD) { bestD = d; best = r; }
         }
         return best == null ? "" : "the " + best.name() + ", " + distanceWords(t, best);
     }
 
     static String distanceWords(Tribe t, RivalTribe r) {
+        if (r.nether()) return NetherCamps.distanceWords(t, r);
         int dx = r.camp().x() - t.totem().x(), dz = r.camp().z() - t.totem().z();
         int dist = (int) Math.round(Math.hypot(dx, dz));
         String[] dirs = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
         float bearing = dev.primordia.core.tribe.RivalRaidView.bearing(t.totem().x(), t.totem().z(), r.camp().x(), r.camp().z());
         return "about " + dist + " blocks " + dirs[Math.round(bearing / 45f) % 8];
+    }
+
+    /**
+     * Where a creature stands at {@code x, z}: the top of the ground in the Overworld; in a world with a roof (the
+     * Nether) the open floor nearest {@code nearY}, so nobody is put on the roof.
+     */
+    public static int standY(ServerLevel level, int x, int z, int nearY) {
+        if (!level.dimensionType().hasCeiling() || nearY == RivalTribe.UNPLACED)
+            return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        return NetherCamps.floorNear(level, x, z, nearY, 8).orElse(nearY);
     }
 
     static ServerLevel levelOf(MinecraftServer server, String dim) {
