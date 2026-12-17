@@ -374,8 +374,75 @@ public final class Journals {
         return JournalPages.StageRoad.NONE;
     }
 
+    /**
+     * The Tribe or Town tab (cohesion design, proposal D): what the Totem or Town Hall shows, read-only. The town page
+     * wins once the player leads one; a chief without a town sees the tribe page.
+     */
+    public static dev.primordia.core.journal.HomePage home(ServerPlayer p) {
+        var town = dev.primordia.neoforge.civ.Towns.ledBy(p);
+        if (town.isPresent()) {
+            var t = town.get();
+            var tribe = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(t.id());
+            var towns = dev.primordia.neoforge.civ.TownSavedData.get(p.server);
+            var ledger = towns.ledger(t.id());
+            var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(p.server);
+            List<dev.primordia.core.journal.HomePage.Rival> rivals = new java.util.ArrayList<>();
+            int won = 0, total = 0;
+            for (java.util.UUID id : cities.atlas(t.id())) {
+                var c = cities.get(id);
+                if (c.isEmpty()) continue;
+                total++;
+                var st = cities.existing(id, t.id());
+                if (st.isEmpty() || !st.get().met()) continue;
+                String state = st.get().held().map(h -> h.kind().name().toLowerCase(java.util.Locale.ROOT)).orElse("met");
+                if (!state.equals("met")) won++;
+                int meter = dev.primordia.neoforge.faction.Relations.get(p.server, dev.primordia.core.faction.Side.town(t.id()),
+                        dev.primordia.core.faction.Side.city(id)).meter();
+                int relation = dev.primordia.core.civ.rival.RivalCityRules.relation(meter, dev.primordia.neoforge.civ.rival.RivalCities.standing(p.server, c.get(), t));
+                rivals.add(new dev.primordia.core.journal.HomePage.Rival(c.get().name(), relation, state,
+                        c.get().size().displayName + ", loyalty " + st.get().loyalty()));
+            }
+            int guards = tribe.map(tr -> (int) tr.members().stream().filter(m -> dev.primordia.core.sim.Roles.GUARD.equals(m.role())).count()).orElse(0);
+            return new dev.primordia.core.journal.HomePage("town", t.name(), dev.primordia.neoforge.civ.Towns.size(p.server, t).displayName, List.of(
+                    new dev.primordia.core.journal.HomePage.Fact("level", String.valueOf(t.level())),
+                    new dev.primordia.core.journal.HomePage.Fact("citizens", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::population).orElse(0))),
+                    new dev.primordia.core.journal.HomePage.Fact("guards", String.valueOf(guards)),
+                    new dev.primordia.core.journal.HomePage.Fact("food", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0))),
+                    new dev.primordia.core.journal.HomePage.Fact("materials", String.valueOf(ledger.amount(dev.primordia.core.sim.Resource.MATERIALS))),
+                    new dev.primordia.core.journal.HomePage.Fact("wealth", String.valueOf(ledger.amount(dev.primordia.core.sim.Resource.WEALTH))),
+                    new dev.primordia.core.journal.HomePage.Fact("districts", String.valueOf(dev.primordia.core.civ.TownEffects.namedDistricts(towns.buildings(t.id())))),
+                    new dev.primordia.core.journal.HomePage.Fact("style", t.style().displayName),
+                    new dev.primordia.core.journal.HomePage.Fact("cities", won + " / " + total),
+                    new dev.primordia.core.journal.HomePage.Fact("raids", dev.primordia.neoforge.civ.war.TownRaids.line(p.server, t))), rivals);
+        }
+        var tribe = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
+        if (tribe.isEmpty()) return dev.primordia.core.journal.HomePage.NONE;
+        var t = tribe.get();
+        var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());
+        List<dev.primordia.core.journal.HomePage.Rival> rivals = new java.util.ArrayList<>();
+        for (var r : board.rivals())
+            rivals.add(new dev.primordia.core.journal.HomePage.Rival(r.name(), r.meter(), r.won() ? "won" : "met",
+                    r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT) + " " + r.progress() + "/" + r.target()).orElse("")
+                            + (r.members() > 0 ? (r.route().isPresent() ? ", " : "") + r.members() + " members" : "")));
+        java.util.Map<String, Integer> roles = new java.util.HashMap<>();
+        for (var m : t.members()) roles.merge(m.role(), 1, Integer::sum);
+        int perDay = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * Math.max(1, t.population());
+        return new dev.primordia.core.journal.HomePage("tribe", t.name(), "chief", List.of(
+                new dev.primordia.core.journal.HomePage.Fact("kin", t.population() + " / " + t.cap(dev.primordia.core.tribe.TribeRules.MAX_MEMBERS)),
+                new dev.primordia.core.journal.HomePage.Fact("food", t.food() + " / " + t.foodCap()),
+                new dev.primordia.core.journal.HomePage.Fact("days", String.valueOf(t.food() / perDay)),
+                new dev.primordia.core.journal.HomePage.Fact("huts", String.valueOf(t.finishedHuts())),
+                new dev.primordia.core.journal.HomePage.Fact("gatherers", String.valueOf(roles.getOrDefault(dev.primordia.core.sim.Roles.GATHERER, 0))),
+                new dev.primordia.core.journal.HomePage.Fact("builders", String.valueOf(roles.getOrDefault(dev.primordia.core.sim.Roles.BUILDER, 0))),
+                new dev.primordia.core.journal.HomePage.Fact("hunters", String.valueOf(roles.getOrDefault(dev.primordia.core.sim.Roles.HUNTER, 0))),
+                new dev.primordia.core.journal.HomePage.Fact("guards", String.valueOf(roles.getOrDefault(dev.primordia.core.sim.Roles.GUARD, 0))),
+                new dev.primordia.core.journal.HomePage.Fact("rivals", board.won() + " / " + board.needed()),
+                new dev.primordia.core.journal.HomePage.Fact("peak", t.peak() + " / " + dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS)), rivals);
+    }
+
     /** Sends the journal's pages to the player and asks their client to open it. */
     public static void open(ServerPlayer p) {
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncHomePayload(home(p)));
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.SyncJournalPayload(snapshot(p)));
     }
 

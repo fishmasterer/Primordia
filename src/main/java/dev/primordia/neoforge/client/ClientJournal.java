@@ -27,6 +27,17 @@ public final class ClientJournal {
         return Optional.ofNullable(latest);
     }
 
+    private static dev.primordia.core.journal.HomePage home = dev.primordia.core.journal.HomePage.NONE;
+
+    /** The Tribe or Town tab, sent just before the pages. */
+    public static dev.primordia.core.journal.HomePage home() {
+        return home;
+    }
+
+    public static void receiveHome(dev.primordia.neoforge.network.SyncHomePayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> home = msg.page());
+    }
+
     public static void receive(SyncJournalPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             latest = msg.snapshot();

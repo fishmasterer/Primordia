@@ -172,7 +172,7 @@ public final class PlayerFormClient {
             }
             while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
-            while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
+            while (TEAM.consumeClick()) JournalScreen.request(JournalScreen.Tab.PACK); // the team lives on the Pack page
             while (ORDERS.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
                         || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)

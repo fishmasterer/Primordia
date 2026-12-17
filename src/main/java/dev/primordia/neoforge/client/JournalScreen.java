@@ -36,13 +36,25 @@ public class JournalScreen extends Screen {
     /** The bottom of the right leaf kept for the page arrows. */
     private static final int PAGER_H = 22;
 
-    enum Tab {
-        YOU("you", "nest_home"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
+    public enum Tab {
+        YOU("you", "nest_home"), HOME("home", "team"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
         GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack");
 
         final String key, glyph;
 
         Tab(String key, String glyph) { this.key = key; this.glyph = glyph; }
+    }
+
+    /** The tabs shown: the Tribe or Town tab only once the player leads one (cohesion design, proposal D). */
+    private static List<Tab> tabs() {
+        List<Tab> out = new java.util.ArrayList<>(List.of(Tab.values()));
+        if (ClientJournal.home().isEmpty()) out.remove(Tab.HOME);
+        return out;
+    }
+
+    /** A tab's ribbon label; the home tab is "Tribe" or "Town". */
+    private static String tabLabel(Tab t) {
+        return t == Tab.HOME ? Tidepool.tr("journal.home.tab." + ClientJournal.home().kind()) : Tidepool.tr("journal." + t.key + ".tab");
     }
 
     /** The tab and row the journal was last left on, so it reopens there. */
@@ -97,8 +109,18 @@ public class JournalScreen extends Screen {
     public JournalScreen(JournalPages.Snapshot snap) {
         super(Component.translatable("item.primordia.journal"));
         this.snap = snap;
+        if (!tabs().contains(tab)) tab = Tab.YOU;
         this.selected = lastRow[tab.ordinal()];
         applySkin();
+    }
+
+    /** The next opening's tab: the You page (B) or the team row of the Pack page (K). Cleared once used. */
+    private static Tab pendingTab;
+
+    /** Asks the server for the journal and opens it on {@code t}; {@code Tab.PACK} lands on the team row. */
+    public static void request(Tab t) {
+        pendingTab = t;
+        net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
     }
 
     /** Opens the journal, or refreshes it in place if it is already open. */
@@ -109,6 +131,11 @@ public class JournalScreen extends Screen {
             s.applySkin();
             s.clampSelection();
         } else mc.setScreen(new JournalScreen(snap));
+        if (pendingTab != null && mc.screen instanceof JournalScreen s) {
+            Tab t = pendingTab;
+            pendingTab = null;
+            s.select(t, t == Tab.PACK ? s.packItems().size() - 1 : 0);
+        }
     }
 
     @Override
@@ -172,8 +199,8 @@ public class JournalScreen extends Screen {
     /** A tab's ribbon above the book's top edge; the chosen one stands 2 pixels taller. */
     private Tidepool.Rect tabRect(Tab t) {
         int x = frame().x() + 14;
-        for (Tab o : Tab.values()) {
-            int w = font.width(Tidepool.tr("journal." + o.key + ".tab")) + 24;
+        for (Tab o : tabs()) {
+            int w = font.width(tabLabel(o)) + 24;
             if (o == t) return new Tidepool.Rect(x, frame().y() - TAB_ROOM, w, TAB_H);
             x += w + 2;
         }
@@ -269,6 +296,12 @@ public class JournalScreen extends Screen {
                             p.found() ? GOOD_INK : T.muted(), !p.found()));
                 }
             }
+            case HOME -> {
+                for (var r : ClientJournal.home().rivals()) {
+                    var band = dev.primordia.core.social.Reputation.band(r.relation());
+                    out.add(new Row(r.name(), r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation()), r.won() ? T.dna() : band.colour, false));
+                }
+            }
             case LINEAGE -> {
                 for (JournalPages.LineageRow r : snap.lineage()) out.add(new Row(r.mark(), r.stage(), dev.primordia.core.lineage.Path.ofName(r.mark()).colour, false));
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
@@ -324,7 +357,7 @@ public class JournalScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (button == 0) {
-            for (Tab t : Tab.values()) {
+            for (Tab t : tabs()) {
                 if (tabRect(t).contains(mx, my)) {
                     if (t != tab) select(t, lastRow[t.ordinal()]);
                     return true;
@@ -456,7 +489,9 @@ public class JournalScreen extends Screen {
             if (it.page() == null) { toggleChapter(it.chapter()); return true; }
         }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
-            Tab next = Tab.values()[(tab.ordinal() + ((mods & 1) != 0 ? Tab.values().length - 1 : 1)) % Tab.values().length];
+            List<Tab> shown = tabs();
+            int at = Math.max(0, shown.indexOf(tab));
+            Tab next = shown.get((at + ((mods & 1) != 0 ? shown.size() - 1 : 1)) % shown.size());
             select(next, lastRow[next.ordinal()]);
             return true;
         }
@@ -492,12 +527,12 @@ public class JournalScreen extends Screen {
         renderBackground(g, mx, my, pt);
         Tidepool.Rect f = frame();
         // Ribbon tabs first, so the book covers their lower ends; the chosen one stands taller.
-        for (Tab t : Tab.values()) {
+        for (Tab t : tabs()) {
             Tidepool.Rect r = tabRect(t);
             int drop = t == tab ? 0 : 2;
             T.tab(g, r.x(), r.y() + drop, r.w(), r.h(), t == tab);
             Tidepool.glyph(g, t.glyph, r.x() + 3, r.y() + drop);
-            g.drawString(font, Tidepool.tr("journal." + t.key + ".tab"), r.x() + 21, r.y() + drop + 5, t == tab ? T.cardText() : T.muted(), false);
+            g.drawString(font, tabLabel(t), r.x() + 21, r.y() + drop + 5, t == tab ? T.cardText() : T.muted(), false);
             if (hasNews(t)) {
                 g.fill(r.x() + r.w() - 7, r.y() + drop + 2, r.x() + r.w() - 2, r.y() + drop + 7, 0xFF5A1A10);
                 g.fill(r.x() + r.w() - 6, r.y() + drop + 3, r.x() + r.w() - 3, r.y() + drop + 6, EMBER_INK);
@@ -524,9 +559,10 @@ public class JournalScreen extends Screen {
             case PACK -> String.valueOf(snap.companions().size());
             case GUIDE -> Tidepool.tr("journal.count", lessonsDone(), JournalGuide.PAGES.size());
             case LINEAGE -> String.valueOf(snap.lineage().size());
+            case HOME -> String.valueOf(ClientJournal.home().rivals().size());
             case YOU -> "";
         };
-        T.heading(g, font, Tidepool.tr("journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
+        T.heading(g, font, Tidepool.tr(tab == Tab.HOME ? "journal.home.list." + ClientJournal.home().kind() : "journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
         Tidepool.right(g, font, count, listX() + listW(), f.y() + 14, T.muted(), false);
         if (tab == Tab.PARTS) drawFilter(g);
         drawList(g, rows);
@@ -535,6 +571,7 @@ public class JournalScreen extends Screen {
             case SPECIES -> Tidepool.tr("journal.species.footer", knownCount(), catalogue().size());
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case YOU -> "";
+            case HOME -> Tidepool.tr("journal.home.footer." + ClientJournal.home().kind());
             case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
             case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
         };
@@ -546,6 +583,7 @@ public class JournalScreen extends Screen {
             case PARTS -> drawPart(g);
             case LINEAGE -> { pager(g, pageX() + pageW()); drawLineage(g); }
             case PACK -> drawPack(g);
+            case HOME -> drawHome(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -1561,7 +1599,10 @@ public class JournalScreen extends Screen {
         List<PackItem> out = new ArrayList<>();
         var comps = snap.companions();
         var nests = snap.nests();
-        if (comps.isEmpty() && nests.isEmpty()) return out;
+        if (comps.isEmpty() && nests.isEmpty()) {
+            out.add(new PackItem(Tidepool.tr("journal.pack.team"), null, TEAM_ROW, null));
+            return out;
+        }
         var player = Minecraft.getInstance().player;
         String here = player == null ? "" : player.level().dimension().location().toString();
         List<JournalPages.CompanionRow> with = new ArrayList<>();
@@ -1596,7 +1637,40 @@ public class JournalScreen extends Screen {
             group.sort(DOWNED_FIRST);
             for (var c : group) out.add(new PackItem("", null, "", c));
         }
+        // Your team, last: the old Team screen folded into the Pack page (cohesion design, proposal D).
+        out.add(new PackItem(Tidepool.tr("journal.pack.team"), null, TEAM_ROW, null));
         return out;
+    }
+
+    /** The Pack page's team row is marked by this in place of a dimension. */
+    private static final String TEAM_ROW = "#team";
+    private boolean teamAsked;
+
+    /** Your team: its members with level and state, and a way to leave (was the Team screen on K). */
+    private void drawTeam(GuiGraphics g) {
+        if (!teamAsked) {
+            teamAsked = true;
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TeamActionPayload(false));
+        }
+        var info = TeamScreen.last;
+        int y = pageTitle(g, Tidepool.tr(info.inTeam() ? "team.title" : "team.title_none"),
+                info.inTeam() ? Tidepool.tr("team.count", info.members().size(), info.maxSize()) : "");
+        if (!info.inTeam()) {
+            for (String line : Tidepool.tr(info.scoreboard() ? "team.help_scoreboard" : "team.help").split("\n"))
+                y = drawWrapped(g, line, pageX(), y, pageW(), T.text()) + 2;
+            return;
+        }
+        for (var m : info.members()) {
+            if (y + 20 > frame().bottom() - 30) break;
+            int ink = m.downed() ? BAD_INK : T.text();
+            g.drawString(font, Tidepool.fit(font, m.name() + (m.self() ? " " + Tidepool.tr("team.you") : ""), pageW() - 40), pageX(), y, ink, false);
+            Tidepool.right(g, font, Tidepool.tr("level_short", m.level()), pageX() + pageW(), y, T.head(), false);
+            g.drawString(font, Tidepool.fit(font, m.state(), pageW()), pageX(), y + 10, m.downed() ? BAD_INK : T.muted(), false);
+            y += 22;
+        }
+        if (!info.scoreboard())
+            link(g, Tidepool.tr("team.leave"), pageX(), frame().bottom() - 28, false,
+                    () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TeamActionPayload(true)));
     }
 
     /** A group heading, or a companion with a small portrait, its bond tier, a health bar and a "wants" mark. */
@@ -1638,6 +1712,7 @@ public class JournalScreen extends Screen {
         if (it.companion() != null) { drawCompanion(g, it.companion()); return; }
         pager(g, pageX() + pageW());
         if (it.nest() != null) { drawNest(g, it.nest()); return; }
+        if (TEAM_ROW.equals(it.dimension())) { drawTeam(g); return; }
         if (!it.dimension().isEmpty()) {
             int y = pageTitle(g, it.heading(), "");
             drawWrapped(g, Tidepool.tr("journal.pack.left_text", dimensionName(it.dimension())), pageX(), y, pageW(), T.text());
@@ -1892,6 +1967,38 @@ public class JournalScreen extends Screen {
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
         drawWrapped(g, Tidepool.tr("journal.lineage.effect", r.effect()), pageX(), y, pageW(), T.muted());
+    }
+
+    // ---- the Tribe or Town page (cohesion design, proposal D) ------------------------------------------------------
+
+    /** A won rival's state as words: "Won", or a held city's kind ("Befriended"). */
+    private static String homeState(String state) {
+        if (state.equals("won")) return Tidepool.tr("journal.road.rival.won");
+        return dev.primordia.core.civ.rival.HeldKind.byId(state).map(k -> k.displayName).orElse(state);
+    }
+
+    /**
+     * The right page: what the Totem or Town Hall shows, read-only, then the chosen rival with the one relationship
+     * bar. Actions stay at the block.
+     */
+    private void drawHome(GuiGraphics g) {
+        var home = ClientJournal.home();
+        int y = pageTitle(g, home.name(), home.kind().equals("tribe") ? Tidepool.tr("journal.home.chief") : home.sub());
+        for (var f : home.facts())
+            y = fact(g, Tidepool.tr("journal.home.fact." + f.label()), Tidepool.fit(font, f.value(), pageW() - 70), y, T.text());
+        var rivals = home.rivals();
+        if (selected >= rivals.size()) return;
+        var r = rivals.get(selected);
+        y += 3;
+        g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
+        y += 5;
+        var band = dev.primordia.core.social.Reputation.band(r.relation());
+        g.drawString(font, Tidepool.fit(font, r.name(), pageW() - 60), pageX(), y, T.text(), false);
+        Tidepool.right(g, font, r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation()), pageX() + pageW(), y, r.won() ? T.dna() : band.colour, false);
+        y += 11;
+        Tidepool.relationBar(g, pageX(), y, pageW(), r.relation());
+        y += 9;
+        if (!r.note().isEmpty()) drawWrapped(g, r.note(), pageX(), y, pageW(), T.muted());
     }
 
     // ---- the You page ------------------------------------------------------------------------------------------
