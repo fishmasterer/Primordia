@@ -81,6 +81,10 @@ public final class RigAnimator {
     private double stride = 1, prevStride = 1;
     private double airborne, prevAirborne, swim, prevSwim, crouch, prevCrouch, land, prevLand, glide, prevGlide;
     private double pitch, prevPitch;
+    /** Falling fast enough to reach for the ground (0..1), and the countdown of the flare after touchdown (1..0). */
+    private double descend, prevDescend, touchdown, prevTouchdown;
+    /** Touchdown flare length, ticks. */
+    static final int TOUCHDOWN_TICKS = 10;
     private int ticks, airTicks;
     private double lastAirDy;
     private double hurt, prevHurt, eat, prevEat, work, prevWork, celebrate, prevCelebrate, rest, prevRest, health = 1, prevHealth = 1,
@@ -151,6 +155,12 @@ public final class RigAnimator {
         prevLand = land;
         land *= 0.65;
         if (m.onGround() && lastAirDy < -0.25 && airTicks == 0 && prevAirborne > 0.5) land = Math.max(land, landSquash(lastAirDy));
+        // Coming down out of the air: feet reach for the ground, then a flare (wings up, nose up) as they touch.
+        prevDescend = descend;
+        descend += ((air && m.dy() < -0.2 ? 1 : 0) - descend) * 0.25;
+        prevTouchdown = touchdown;
+        touchdown = Math.max(0, touchdown - 1.0 / TOUCHDOWN_TICKS);
+        if (m.onGround() && prevAirborne > 0.5) touchdown = 1;
         lastAirDy = m.onGround() ? 0 : m.dy();
 
         // Swimmers and gliders tip their nose along their path.
@@ -257,7 +267,8 @@ public final class RigAnimator {
     public CreatureRig.Motion motion(float pt) {
         return new CreatureRig.Motion(cyclePhase(pt), (ticks + pt) / 20.0, lerp(pt, prevBend, bend), lerp(pt, prevMoving, moving),
                 lerp(pt, prevStride, stride), lerp(pt, prevAirborne, airborne), lerp(pt, prevSwim, swim),
-                lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt));
+                lerp(pt, prevCrouch, crouch), lerp(pt, prevLand, land), lerp(pt, prevGlide, glide), life(pt),
+                lerp(pt, prevDescend, descend), lerp(pt, prevTouchdown, touchdown));
     }
 
     public double cyclePhase(float partialTick) {
