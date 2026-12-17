@@ -555,4 +555,33 @@ public final class TribeWorkGameTests {
         cleanUp(helper, den);
         helper.succeed();
     }
+
+    /**
+     * Playtest: kin kept attacking a creature the chief had just befriended. A fight that began while it was wild
+     * stops once it is a friend, and kin don't pick it straight back up.
+     */
+    @GameTest(template = "floor", batch = "tribe_allies", timeoutTicks = 100)
+    public static void kinStopFightingANewFriend(GameTestHelper helper) {
+        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
+        BlockPos at = helper.absolutePos(TOTEM);
+        // As Tribes.found does: the tribe is a settlement the chief leads.
+        dev.primordia.neoforge.ownership.OwnershipData.get(helper.getLevel().getServer()).putSettlement(new dev.primordia.core.ownership.Settlement(
+                t.id(), "Work Tribe", t.id(), java.util.Optional.of(chief.getUUID()),
+                helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()));
+        CreatureEntity member = kin.get(0);
+        CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 5));
+        wild.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        wild.setNoAi(true);
+        wild.setInvulnerable(true);
+        member.setTarget(wild);
+        member.setLastHurtByMob(wild);
+        helper.assertTrue(member.getTarget() == wild, "The kin is fighting the wild creature");
+        wild.tame(chief); // befriended by the chief
+        helper.succeedWhen(() -> {
+            helper.assertTrue(member.getTarget() == null, "The kin dropped its new friend as a target: " + member.getTarget());
+            helper.assertTrue(member.getLastHurtByMob() != wild, "and won't take it back up for the old hit");
+        });
+    }
 }
