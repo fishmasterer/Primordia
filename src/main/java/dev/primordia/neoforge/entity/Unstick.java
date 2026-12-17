@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.core.companion.StuckLadder;
+import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,47 +17,114 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Owned creatures climb out of pits they fall into (0.16.4 playtest: "my tribe members get stuck in a hole").
- * Minecraft's pathfinder only climbs one block at a time, so a creature at the bottom of a hole two or more blocks
- * deep stands still forever, still "walking" towards its job, its chief or its owner. When an owned creature has
- * wanted to go somewhere for a few seconds without moving, and every spot it can walk to from where it stands fits
- * in a small pocket, it scrambles out onto the nearest open ground towards where it was going.
+ * The pathing recovery service every owned creature, tribe member and worker goes through (pets, pack, tribe,
+ * builders, gatherers, guards). When a creature wants to go somewhere and isn't getting there, a
+ * {@link StuckLadder} picks ever stronger fixes: aim past the next path node, climb out of a pit
+ * (0.16.4 playtest: "my tribe members get stuck in a hole"), hop aside off a snag, find a new path, land further
+ * along its path on ground its body fits, and finally give up and rest. Making progress again resets the ladder.
  */
 final class Unstick {
-    /** Checked once a second; stuck after this many checks in a row without moving. */
-    static final int CHECK_EVERY = 20, STUCK_CHECKS = 3;
-    /** Less than this far in a second counts as not moving. */
-    static final double MOVED = 0.3;
+    /** Moving less than this between checks counts as standing still. */
+    static final double MOVED = 0.25;
     /** A walkable area this small (in standing spots) or no wider than this is a pit. */
     static final int MAX_POCKET = 30, POCKET_REACH = 5;
     /** How far out and up a creature looks for ground to climb onto. */
     static final int EXIT_REACH = 5, CLIMB = 5;
     /** The longest drop a creature walks off on its own. */
     static final int MAX_DROP = 3;
+    /** How many path nodes ahead a recovery teleport aims. */
+    static final int TELEPORT_NODES = 4;
+    /** Sideways and upward push of a hop aside. */
+    static final double HOP_SIDE = 0.3, HOP_UP = 0.42;
 
+    private final StuckLadder ladder = new StuckLadder();
     private Vec3 last;
-    private int stuck;
+    private int lastNode = -1;
+
+    /** Whether the creature gave up on its current trip (it is resting before it tries again). */
+    boolean gaveUp() {
+        return ladder.resting();
+    }
 
     void tick(CreatureEntity c) {
-        if (c.tickCount % CHECK_EVERY != 0 || !(c.level() instanceof ServerLevel level)) return;
+        if (!Ticks.every(c, StuckLadder.CHECK_TICKS) || !(c.level() instanceof ServerLevel level)) return;
         Vec3 now = c.position();
-        boolean moved = last == null || now.subtract(last).horizontalDistance() > MOVED || Math.abs(now.y - last.y) > 0.5;
+        Path path = c.getNavigation().getPath();
+        int node = path == null ? -1 : path.getNextNodeIndex();
+        boolean moved = last == null || now.subtract(last).horizontalDistance() > MOVED || Math.abs(now.y - last.y) > 0.5
+                || (node > lastNode && lastNode >= 0);
         last = now;
+        lastNode = node;
         BlockPos goal = goal(c);
-        if (moved || goal == null || !c.onGround() || c.isInWaterOrBubble() || c.isPassenger() || c.isLeashed()
-                || c.isOrderedToSit() || c.isDowned()) {
-            stuck = 0;
+        boolean held = c.isPassenger() || c.isLeashed() || c.isOrderedToSit() || c.isDowned() || c.isInWaterOrBubble()
+                || c.combat().busy();
+        if (goal == null || held) {
+            ladder.check(0, 0, true);
             return;
         }
-        if (++stuck < STUCK_CHECKS) return;
-        stuck = 0;
+        double distance = now.distanceTo(Vec3.atBottomCenterOf(goal));
+        switch (ladder.check(goal.asLong(), distance, moved)) {
+            case NONE -> {}
+            case SKIP_NODE -> {
+                if (path != null && path.getNextNodeIndex() < path.getNodeCount() - 1) {
+                    path.advance();
+                    lastNode = path.getNextNodeIndex(); // our own skip is not progress: don't let it reset the ladder
+                }
+            }
+            case PIT_CHECK -> {
+                if (c.onGround() && climbOut(level, c, goal)) ladder.escaped();
+            }
+            case HOP_ASIDE -> hopAside(c, path, goal);
+            case REPATH -> c.getNavigation().recomputePath();
+            case TELEPORT -> {
+                if (c.getTarget() == null && skipAhead(level, c, path, goal)) ladder.escaped();
+            }
+            case GIVE_UP -> c.getNavigation().stop();
+        }
+    }
+
+    /** If every spot it can walk to fits in a small pocket, puts it on the open ground nearest its goal. */
+    static boolean climbOut(ServerLevel level, CreatureEntity c, BlockPos goal) {
         Set<BlockPos> pocket = pocket(level, c, c.blockPosition());
-        if (pocket == null) return; // it could walk away: the way is just blocked, not a pit
+        if (pocket == null) return false; // it could walk away: the way is just blocked, not a pit
         BlockPos out = exit(level, c, pocket, goal);
-        if (out == null) return;
+        if (out == null) return false;
+        move(level, c, out);
+        return true;
+    }
+
+    /** A small hop to one side of the way it is heading, alternating sides, to come off a snag. */
+    void hopAside(CreatureEntity c, Path path, BlockPos goal) {
+        Vec3 to = path != null && !path.isDone() ? Vec3.atBottomCenterOf(path.getNextNodePos()) : Vec3.atBottomCenterOf(goal);
+        Vec3 heading = to.subtract(c.position()).multiply(1, 0, 1);
+        if (heading.lengthSqr() < 1e-4) heading = Vec3.directionFromRotation(0, c.getYRot());
+        heading = heading.normalize();
+        double s = ladder.hopLeft() ? 1 : -1;
+        Vec3 side = new Vec3(-heading.z * s, 0, heading.x * s);
+        c.setDeltaMovement(side.x * HOP_SIDE + heading.x * 0.1, c.onGround() ? HOP_UP : c.getDeltaMovement().y, side.z * HOP_SIDE + heading.z * 0.1);
+        c.hasImpulse = true;
+    }
+
+    /** Lands it a few nodes further along its path (or near its goal) where its whole body fits. */
+    static boolean skipAhead(ServerLevel level, CreatureEntity c, Path path, BlockPos goal) {
+        BlockPos aim = goal;
+        if (path != null && path.getNodeCount() > 0) {
+            int i = Math.min(path.getNextNodeIndex() + TELEPORT_NODES, path.getNodeCount() - 1);
+            aim = path.getNodePos(i);
+        }
+        BlockPos at = landing(level, c, aim, 0);
+        if (at == null && !aim.equals(goal)) at = landing(level, c, goal, 0);
+        if (at == null) return false;
+        move(level, c, at);
+        return true;
+    }
+
+    /** Puts it at {@code at} with a puff at both ends, and drops its path so its goal paths again from there. */
+    static void move(ServerLevel level, CreatureEntity c, BlockPos at) {
         level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.3, c.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
-        c.getNavigation().stop(); // the goal paths again from the new spot
-        c.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, c.getYRot(), c.getXRot());
+        c.getNavigation().stop();
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, c.getYRot(), c.getXRot());
+        level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.3, c.getZ(), 8, 0.3, 0.2, 0.3, 0.02);
     }
 
     /** Where the creature's current path is meant to end, if that is still some way off. */

@@ -52,7 +52,7 @@ public class TownBlueprintItem extends Item {
     /** Keeps the held blueprint's plan (Hall, grid size, taken plots) up to date for the client's ghost. */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
-        if (!selected || !(holder instanceof ServerPlayer sp) || sp.tickCount % 20 != 0) return;
+        if (!selected || !(holder instanceof ServerPlayer sp) || !dev.primordia.neoforge.util.Ticks.every(sp, 20)) return;
         var plan = TownBuildings.planOf(sp);
         if (plan.isEmpty()) stack.remove(TownBuildings.PLAN.get());
         else if (!plan.get().equals(stack.get(TownBuildings.PLAN.get()))) stack.set(TownBuildings.PLAN.get(), plan.get());

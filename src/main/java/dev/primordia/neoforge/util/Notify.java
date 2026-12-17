@@ -5,6 +5,7 @@ import dev.primordia.neoforge.network.NotifyToastPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
 import net.minecraft.server.MinecraftServer;
@@ -79,14 +80,68 @@ public final class Notify {
 
     /** A toast in the corner: something earned or unlocked. Falls back to chat for a client without the mod. */
     public static void toast(ServerPlayer p, String key, Object... args) {
-        if (p == null) return;
-        if (!Net.send(p, new NotifyToastPayload(text(key, args), Component.empty()))) chat(p, Tone.NEWS, key, args);
+        Toast.of(key).title(text(key, args)).send(p);
     }
 
     /** A toast with a short title ({@code titleKey}) and the full message under it. */
     public static void toast(ServerPlayer p, String titleKey, Component detail) {
-        if (p == null) return;
-        if (!Net.send(p, new NotifyToastPayload(text(titleKey), detail))) p.sendSystemMessage(detail.copy().withStyle(Tone.NEWS.colour));
+        Toast.of(titleKey).detail(detail).send(p);
+    }
+
+    /**
+     * The one way to send a toast. A toast has a <b>group</b>: toasts of one group that arrive while one is still on
+     * screen merge into it (the newest detail shows, with a count), so ten parts from one egg are one toast, not ten
+     * in a queue. Give it an icon (the part, item or block it is about) so it reads at a glance.
+     * <pre>{@code Notify.Toast.of("part_found").title("progress.toast.part").detail(name).icon(stack).send(p);}</pre>
+     * A client without the mod gets the title and detail in chat instead.
+     */
+    public static final class Toast {
+        private final String group;
+        private Component title, detail = Component.empty();
+        private ItemStack icon = ItemStack.EMPTY;
+
+        private Toast(String group) {
+            this.group = group;
+        }
+
+        /** A toast in {@code group}; its title defaults to the message key {@code group}. */
+        public static Toast of(String group) {
+            return new Toast(group);
+        }
+
+        /** The title, from the message key {@code key} and its arguments. */
+        public Toast title(String key, Object... args) {
+            return title(text(key, args));
+        }
+
+        public Toast title(Component title) {
+            this.title = title;
+            return this;
+        }
+
+        /** The line under the title (the newest one shows when toasts merge). */
+        public Toast detail(Component detail) {
+            this.detail = detail == null ? Component.empty() : detail;
+            return this;
+        }
+
+        public Toast icon(ItemStack icon) {
+            this.icon = icon == null ? ItemStack.EMPTY : icon.copyWithCount(1);
+            return this;
+        }
+
+        public Toast icon(net.minecraft.world.level.ItemLike item) {
+            return icon(new ItemStack(item));
+        }
+
+        public void send(ServerPlayer p) {
+            if (p == null) return;
+            Component t = title != null ? title : text(group);
+            if (Net.send(p, new NotifyToastPayload(group, t, detail, icon))) return;
+            MutableComponent fallback = t.copy().withStyle(Tone.NEWS.colour);
+            if (!detail.getString().isEmpty()) fallback.append(" ").append(detail.copy().withStyle(Tone.NOTE.colour));
+            p.sendSystemMessage(fallback);
+        }
     }
 
     /** A title across the screen. Stage changes only. */

@@ -432,7 +432,7 @@ public class VehicleEntity extends LivingEntity {
     public void tick() {
         lastYaw = getYRot();
         super.tick();
-        if (tickCount % 5 == 0) ground = sampleGround();
+        if (dev.primordia.neoforge.util.Ticks.every(this, 5)) ground = sampleGround();
         if (level().isClientSide) {
             sinceThrow++;
             sinceRam++;
@@ -440,7 +440,7 @@ public class VehicleEntity extends LivingEntity {
         }
         if (refitTo != null) {
             if (level().getGameTime() >= refitDone) finishRefit();
-            else if (tickCount % 40 == 0) {
+            else if (dev.primordia.neoforge.util.Ticks.every(this, 40)) {
                 ServerLevel sl = (ServerLevel) level();
                 sl.playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_REFIT.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.4f, 1f);
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, getX(), getY() + 1, getZ(), 6, 0.8, 0.4, 0.8, 0.05);
@@ -449,7 +449,7 @@ public class VehicleEntity extends LivingEntity {
         }
         if (reload > 0) reload--;
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
-        if ((tickCount + getId()) % 20 == 0) Vehicles.secondTick((ServerLevel) level(), this);
+        if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
             else reload = 20;
