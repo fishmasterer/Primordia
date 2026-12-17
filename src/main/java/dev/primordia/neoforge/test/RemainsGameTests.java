@@ -106,4 +106,16 @@ public final class RemainsGameTests {
         helper.assertTrue(!rack.takeLast().isEmpty() && rack.hung().size() == 2, "Taking one back frees a hook");
         helper.succeed();
     }
+
+    /** Step 4: a Keepsake is wealth in a Town Chest, more from rarer creatures. */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesAreTownWealth(GameTestHelper helper) {
+        var plain = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        var alpha = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken", "alpha"));
+        var value = dev.primordia.neoforge.civ.TownGoodsMap.of(plain);
+        helper.assertTrue(value.isPresent() && value.get().good() == dev.primordia.core.sim.Resource.WEALTH, "A Keepsake is a Town Chest good: wealth");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeItem.data(alpha).parsedRank() == dev.primordia.core.remains.RemainsRules.Rank.ALPHA,
+                "An alpha's piece remembers its rank");
+        helper.succeed();
+    }
 }
