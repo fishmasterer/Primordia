@@ -242,7 +242,13 @@ public class TownHallScreen extends Screen {
             var c = hall.held().get(i);
             int y = top + 16 + i * ROW_H;
             String head = c.name() + " · " + c.kind() + " · " + c.size() + " " + c.level() + " · " + Tidepool.tr("town.ledger_loyalty", c.loyalty());
-            g.drawString(font, Tidepool.fit(font, head, textW), x + 6, y, T.head(), false);
+            var path = dev.primordia.core.lineage.Path.ofName(c.kind());
+            int hx = x + 6;
+            if (path.hasIcon()) {
+                Tidepool.icon(g, path.icon, hx, y - 1);
+                hx += 11;
+            }
+            g.drawString(font, Tidepool.fit(font, head, textW - (hx - x - 6)), hx, y, T.head(), false);
             String sub = Tidepool.tr("town.ledger_stock", c.materials(), c.wealth())
                     + (c.focus().isEmpty() ? "" : " · " + Tidepool.tr("town.ledger_focus"));
             boolean bad = !c.note().isEmpty();

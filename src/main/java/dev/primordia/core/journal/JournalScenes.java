@@ -142,7 +142,7 @@ public final class JournalScenes {
                     step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
             new Scene("cities", List.of(
                     step("Open your Atlas.", "It maps the rival cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
-                    step("Trade, influence or force.", "Partner, Kindred or Occupied.", item("minecraft:emerald", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
+                    step("Trade, influence or force.", "Partner, Befriended or Occupied.", item("minecraft:emerald", Spot.LEFT), item("minecraft:jukebox", Spot.MID), item("minecraft:iron_sword", Spot.RIGHT)),
                     step("Claim resource nodes.", "Sneak-use the Atlas to survey.", you(Spot.LEFT), item("primordia:claim_post", Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
