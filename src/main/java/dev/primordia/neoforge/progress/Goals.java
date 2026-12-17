@@ -133,6 +133,7 @@ public final class Goals {
 
     /** The first fossil dug at level 3 or above holds the lair map, until you have one (no luck roll since 0.17.2). */
     public static void maybeLairMap(ServerPlayer player, ServerLevel level, BlockPos fossil) {
+        if (level.dimension() == net.minecraft.world.level.Level.NETHER) return; // the three lairs are Overworld lands
         EvolutionData d = Evolution.get(player);
         if (d.goals().hasLair() || d.goals().apexDealt() || d.level() < StageGoals.LAIR_MAP_LEVEL) return;
         giveLairMap(player);

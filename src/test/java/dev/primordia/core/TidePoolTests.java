@@ -88,6 +88,7 @@ public final class TidePoolTests {
         crawlOutSaysWhatCarriedOver();
         huntingIsAGameOfItsOwn();
         spikesGuardTheSideTheySitOn();
+        aMateComesToYouInTheEnd();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -589,6 +590,14 @@ public final class TidePoolTests {
         check("only the facing sets add up", dev.primordia.core.tidepool.SwimDefence.thornsToward(armoured, 0, 0, -1) == 3f);
         check("no direction falls back to all spikes", dev.primordia.core.tidepool.SwimDefence.thornsToward(armoured, 0, 0, 0)
                 == dev.primordia.core.tidepool.SwimDefence.thorns(armoured));
+    }
+
+    static void aMateComesToYouInTheEnd() {
+        check("a mate waits first", !TidePoolRules.mateApproaches(0) && !TidePoolRules.mateApproaches(TidePoolRules.MATE_PATIENCE - 1));
+        check("then swims to you", TidePoolRules.mateApproaches(TidePoolRules.MATE_PATIENCE));
+        check("after about ten seconds", TidePoolRules.MATE_PATIENCE == 200);
+        // From the far edge of the call band it arrives in well under ten more seconds.
+        check("and it isn't slow about it", TidePoolRules.MATE_MAX / TidePoolRules.MATE_APPROACH < 200);
     }
 
     static void check(String name, boolean ok) {

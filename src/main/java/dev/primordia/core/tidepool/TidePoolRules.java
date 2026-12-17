@@ -48,6 +48,18 @@ public final class TidePoolRules {
     public static final int MATE_MIN = 6, MATE_MAX = 10;
     public static final double MATE_MEET = 1.6;
 
+    /**
+     * A mate that has waited this long swims to its caller instead ({@link #MATE_APPROACH} blocks a tick), so a
+     * call never turns into a hunt for a glow behind the kelp (0.19 review: a mate for every save risks a chore).
+     */
+    public static final int MATE_PATIENCE = 200;
+    public static final double MATE_APPROACH = 0.08;
+
+    /** Whether a waiting mate, this many ticks after the call, swims to its caller. */
+    public static boolean mateApproaches(int ticksWaited) {
+        return ticksWaited >= MATE_PATIENCE;
+    }
+
     /** Whether a Spawnling with this much DNA, and no mate already waiting or met, can call one. */
     public static boolean canCallMate(int dna, boolean waiting, boolean met) {
         return !waiting && !met && dna >= MATE_CALL_DNA;

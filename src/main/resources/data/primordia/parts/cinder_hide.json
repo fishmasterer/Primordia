@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/cinder_hide",
+ "slot": "body",
+ "socket": "surface",
+ "complexity": 6,
+ "cost": 45,
+ "tiers": 3,
+ "reach": 0.2,
+ "stats": {
+  "health": 2,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:heatproof"
+ ],
+ "unlock": {
+  "type": "fossil",
+  "biome_tag": "primordia:is_nether_wastes"
+ }
+}
