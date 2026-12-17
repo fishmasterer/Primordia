@@ -200,4 +200,30 @@ public final class RivalCityGameTests {
         level.setBlockAndUpdate(centre, was);
         helper.succeed();
     }
+
+    /** 0.24 playtest: met cities never appeared in forested hills. Trunks aren't ground, and steep ground is taken in the end. */
+    @GameTest(template = "floor", batch = "rival_city_steep")
+    public static void aCityInTheTreesOrHillsStillGetsBuilt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        int p = RivalCityLayout.SQUARE;
+
+        RivalCity woods = city(helper, 7000);
+        BlockPos trunk = new BlockPos(woods.x() - p, top(level, woods.x() - p, woods.z() + p) + 1, woods.z() + p);
+        for (int dy = 0; dy < 12; dy++) level.setBlockAndUpdate(trunk.above(dy), Blocks.OAK_LOG.defaultBlockState());
+        helper.assertTrue(RivalCityWorld.lay(level, woods) == RivalCityLayout.Site.GOOD, "A tall tree on the plaza isn't a hill");
+        for (int dy = 0; dy < 12; dy++) level.setBlockAndUpdate(trunk.above(dy), Blocks.AIR.defaultBlockState());
+        RivalCityWorld.forget(server, woods.id());
+
+        RivalCity hill = city(helper, -7000);
+        BlockPos rock = new BlockPos(hill.x() + p, top(level, hill.x() + p, hill.z() + p) + 1, hill.z() + p);
+        for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.STONE.defaultBlockState());
+        helper.assertTrue(RivalCityWorld.lay(level, hill, 0) == RivalCityLayout.Site.STEEP, "Steep at first: it looks elsewhere");
+        helper.assertTrue(!RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "Nothing laid yet");
+        helper.assertTrue(RivalCityWorld.lay(level, hill, RivalCityLayout.STEEP_TRIES) == RivalCityLayout.Site.STEEP
+                && RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "After its tries it builds where it stands");
+        for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.AIR.defaultBlockState());
+        RivalCityWorld.forget(server, hill.id());
+        helper.succeed();
+    }
 }

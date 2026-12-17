@@ -99,6 +99,9 @@ public final class RivalCityWorld {
     private static final Set<UUID> ours = new HashSet<>();
     /** city id → game time it may next look for a better site. */
     private static final Map<UUID, Long> resiteAfter = new HashMap<>();
+    /** Failed tries to lay each unplaced city, and where each was first meant to stand (resites stay near it). */
+    private static final Map<UUID, Integer> tries = new HashMap<>();
+    private static final Map<UUID, int[]> firstPick = new HashMap<>();
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -140,6 +143,8 @@ public final class RivalCityWorld {
             shown.clear();
             ours.clear();
             resiteAfter.clear();
+            tries.clear();
+            firstPick.clear();
         });
     }
 
@@ -168,11 +173,13 @@ public final class RivalCityWorld {
             }
             if (!c.placed()) {
                 if (now < resiteAfter.getOrDefault(c.id(), 0L)) continue;
-                RivalCityLayout.Site site = lay(level, c);
-                if (site != RivalCityLayout.Site.GOOD && site != null) {
-                    resiteAfter.put(c.id(), now + RESITE_WAIT);
-                    resite(server, level, c);
-                }
+                int tried = tries.getOrDefault(c.id(), 0);
+                RivalCityLayout.Site site = lay(level, c, tried);
+                if (site == null || site == RivalCityLayout.Site.GOOD) { if (site != null) tries.remove(c.id()); continue; }
+                if (RivalCityLayout.accepts(site, tried)) { tries.remove(c.id()); continue; } // laid on steep ground at last
+                tries.put(c.id(), tried + 1);
+                resiteAfter.put(c.id(), now + RESITE_WAIT);
+                if (RivalCityLayout.movesOn(site, tried)) resite(server, level, c, tried + 1);
                 continue;
             }
             grow(level, c);
@@ -184,9 +191,9 @@ public final class RivalCityWorld {
      * Looks once round the first pick for a site that keeps the ring's spacing; the city moves there and is built
      * when that ground loads (and checks out). Within {@link RivalCityRules#RESITE}, so the rumour on the Atlas stays true.
      */
-    static void resite(MinecraftServer server, ServerLevel level, RivalCity c) {
-        int[] first = {c.x(), c.z()};
-        for (int n = 1; n < 8; n++) {
+    static void resite(MinecraftServer server, ServerLevel level, RivalCity c, int step) {
+        int[] first = firstPick.computeIfAbsent(c.id(), k -> new int[] {c.x(), c.z()}); // never drift further than RESITE
+        for (int n = step; n < step + 8; n++) { // each failed try looks at a new spot, not the same one again
             int[] xz = RivalCityRules.resite(first, n);
             if (!RivalCities.fits(server, level, c.dim(), xz[0], xz[1], c.id())) continue;
             RivalCityData.get(server).put(c.at(xz[0], RivalCity.UNPLACED, xz[1]));
@@ -203,6 +210,12 @@ public final class RivalCityWorld {
      */
     @Nullable
     public static RivalCityLayout.Site lay(ServerLevel level, RivalCity c) {
+        return lay(level, c, 0);
+    }
+
+    /** As {@link #lay(ServerLevel, RivalCity)}, after {@code tried} failed tries: steep ground is taken in the end. */
+    @Nullable
+    public static RivalCityLayout.Site lay(ServerLevel level, RivalCity c, int tried) {
         MinecraftServer server = level.getServer();
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS)) return null;
         CitySize size = c.size();
@@ -218,7 +231,7 @@ public final class RivalCityWorld {
         List<RivalCityLayout.Sample> samples = new ArrayList<>();
         for (int[] o : RivalCityLayout.sampleOffsets(half)) samples.add(sample(level, c.x() + o[0], c.z() + o[1], o));
         RivalCityLayout.Site site = RivalCityLayout.judge(samples);
-        if (site != RivalCityLayout.Site.GOOD) return site;
+        if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = RivalCityLayout.plazaY(samples);
         if (built(level, c.x(), c.z(), max, y) || madeBlocks(level, c.x(), c.z(), max, y) >= MADE_LIMIT) return RivalCityLayout.Site.BUILT;
 
@@ -229,7 +242,7 @@ public final class RivalCityWorld {
         RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
         data.setShown(c.id(), 0, 0);
-        return RivalCityLayout.Site.GOOD;
+        return site;
     }
 
     /** The bell stone at the centre of the square: the Rival Hall block and its bell. */
@@ -367,8 +380,18 @@ public final class RivalCityWorld {
     static RivalCityLayout.Sample sample(ServerLevel level, int x, int z, int[] o) {
         int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
         BlockState s = level.getBlockState(new BlockPos(x, top, z));
+        // Down through tree trunks to the ground: in a forest the trunks made every site look steep (0.24 playtest).
+        for (int k = 0; k < 40 && top > level.getMinBuildHeight() && overGround(s); k++)
+            s = level.getBlockState(new BlockPos(x, --top, z));
         boolean wet = s.getFluidState().is(FluidTags.WATER) || s.getFluidState().is(FluidTags.LAVA);
         return new RivalCityLayout.Sample(o[0], o[1], top, wet);
+    }
+
+    /** Trunks, leaves and plants stand on the ground; water doesn't (it is the ground's verdict). */
+    static boolean overGround(BlockState s) {
+        if (!s.getFluidState().isEmpty()) return false;
+        return s.is(net.minecraft.tags.BlockTags.LOGS) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.canBeReplaced()
+                || s.is(Blocks.MUSHROOM_STEM) || s.is(Blocks.BROWN_MUSHROOM_BLOCK) || s.is(Blocks.RED_MUSHROOM_BLOCK);
     }
 
     /** Whether every chunk under a square of half-width {@code half} is loaded. */

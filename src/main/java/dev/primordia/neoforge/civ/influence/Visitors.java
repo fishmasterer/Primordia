@@ -84,6 +84,8 @@ public final class Visitors {
 
     /** town → city → visitors still to come today. */
     private static final Map<UUID, Map<UUID, Integer>> queue = new HashMap<>();
+    /** town/city/day keys already told that visitors came. */
+    private static final java.util.Set<String> told = new java.util.HashSet<>();
     /** visitor entity → its walk. */
     private static final Map<UUID, Walk> walking = new LinkedHashMap<>();
 
@@ -103,6 +105,7 @@ public final class Visitors {
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             queue.clear();
             walking.clear();
+            told.clear();
         });
     }
 
@@ -165,7 +168,11 @@ public final class Visitors {
             UUID city = q.keySet().iterator().next();
             int left = q.get(city) - 1;
             if (left <= 0) q.remove(city); else q.put(city, left);
-            RivalCityData.get(server).get(city).ifPresent(c -> arrive(level.get(), t, c, now));
+            RivalCityData.get(server).get(city).ifPresent(c -> {
+                // The first visitor of a city each day says what visitors are for (0.24 playtest: nothing told you).
+                if (arrive(level.get(), t, c, now) != null && told.add(t.id() + "/" + city + "/" + now / 24000L))
+                    Influence.tell(server, t, Notify.text("civ.visitors.arrived", c.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
+            });
         }
     }
 

@@ -144,6 +144,23 @@ public final class RivalCityLayout {
         return Site.GOOD;
     }
 
+    /**
+     * Failed tries (on any ground) before a city builds on steep ground where it stands anyway (0.24 playtest: in rolling hills every
+     * site came out steep, so a met city never appeared). Its columns are levelled as it is stamped; only water, a
+     * claim or someone's build still turn it away.
+     */
+    public static final int STEEP_TRIES = 2;
+
+    /** Whether a city lays on a site judged {@code site} after {@code tries} failed tries. */
+    public static boolean accepts(Site site, int tries) {
+        return site == Site.GOOD || (site == Site.STEEP && tries >= STEEP_TRIES);
+    }
+
+    /** Whether a city that failed on {@code site} after {@code tries} failed tries looks elsewhere, or waits to build here. */
+    public static boolean movesOn(Site site, int tries) {
+        return site != Site.STEEP || tries < STEEP_TRIES;
+    }
+
     /** The plaza's level: the middle of its sampled heights, so the city sits in its ground rather than on a peak. */
     public static int plazaY(List<Sample> samples) {
         List<Integer> ys = new ArrayList<>();

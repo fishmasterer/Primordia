@@ -620,6 +620,13 @@ public final class CivTests {
                 && RivalCityLayout.Wall.of(T) == RivalCityLayout.Wall.PALISADE && RivalCityLayout.Wall.of(C) == RivalCityLayout.Wall.STONE);
         check("a village is 43 across, a walled city 81 with its gate turrets and ditch beyond, plus a block",
                 RivalCityLayout.footprint(V) == 22 && RivalCityLayout.footprint(C) == 43 && RivalCityLayout.maxFootprint() == 43);
+        {
+            var G = RivalCityLayout.Site.GOOD; var S = RivalCityLayout.Site.STEEP;
+            check("steep ground moves a city on at first, then it builds where it stands",
+                    RivalCityLayout.accepts(G, 0) && !RivalCityLayout.accepts(S, 0) && !RivalCityLayout.accepts(S, RivalCityLayout.STEEP_TRIES - 1)
+                    && RivalCityLayout.accepts(S, RivalCityLayout.STEEP_TRIES)
+                    && RivalCityLayout.movesOn(S, 0) && !RivalCityLayout.movesOn(S, RivalCityLayout.STEEP_TRIES));
+        }
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE
