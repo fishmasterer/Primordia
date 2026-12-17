@@ -1116,9 +1116,38 @@ public final class CivTests {
             }
         cityWalls();
         townWall();
+        townGardens();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** Crop fields in your town's empty wards: inside the ward's own ground, every crop near water, built-on wards skipped. */
+    static void townGardens() {
+        var wards = dev.primordia.core.civ.TownGardens.wards(4);
+        check("A town has 12 wards of 4 plots", wards.size() == 12 && wards.stream().allMatch(w -> w.size() == 4));
+        check("A village has no wards to plant", dev.primordia.core.civ.TownGardens.wards(2).isEmpty());
+        var w = wards.get(0);
+        var field = dev.primordia.core.civ.TownGardens.field(w);
+        boolean inside = true, wet = true;
+        for (var c : field) {
+            var at = dev.primordia.core.civ.CityPlan.plotAt(c.x(), c.z(), 4);
+            inside &= at.isPresent() && w.contains(at.get());
+            if (!c.water()) {
+                boolean near = false;
+                for (var d : field) if (d.water() && Math.abs(d.x() - c.x()) <= 4 && Math.abs(d.z() - c.z()) <= 4) near = true;
+                wet &= near;
+            }
+        }
+        check("A field stays on its ward's plots, inside a rim", inside && field.size() == 12 * 12);
+        check("Every crop is within 4 of a channel", wet);
+        check("Two channels and four crops", field.stream().filter(dev.primordia.core.civ.TownGardens.Cell::water).count() == 24
+                && field.stream().filter(c -> !c.water()).map(dev.primordia.core.civ.TownGardens.Cell::crop).distinct().count() == 4);
+        var all = dev.primordia.core.civ.TownGardens.cells(4, java.util.List.of());
+        var less = dev.primordia.core.civ.TownGardens.cells(4, java.util.List.of(w.get(3)));
+        check("A ward with a building on any plot is not planted", all.size() == 12 * 144 && less.size() == 11 * 144);
+        check("Only grass and dirt are tilled", dev.primordia.core.civ.TownGardens.tills("minecraft:grass_block")
+                && !dev.primordia.core.civ.TownGardens.tills("minecraft:oak_planks") && !dev.primordia.core.civ.TownGardens.tills("minecraft:dirt_path"));
     }
 
     /** Your town's wall (city-design spec step 5, part 3): the rival's edge in the timber look, gates first, clear of every plot. */

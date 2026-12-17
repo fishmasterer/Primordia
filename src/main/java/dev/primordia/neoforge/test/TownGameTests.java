@@ -1089,6 +1089,34 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** An empty ward's field: grass is tilled and sown, a channel floods only where water can't spill, planks are left. */
+    @GameTest(template = "floor", batch = "town_gardens", timeoutTicks = 100)
+    public static void emptyWardFieldsAreSownWhereTheGroundAllows(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos crop = new BlockPos(1, 1, 1), water = new BlockPos(3, 1, 1), spill = new BlockPos(5, 1, 1), planks = new BlockPos(7, 1, 1);
+        for (int x = 0; x <= 8; x++) for (int z = 0; z <= 2; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            helper.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+            for (int y = 2; y <= 3; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        helper.setBlock(spill.east(), Blocks.AIR);
+        helper.setBlock(planks, Blocks.OAK_PLANKS);
+        helper.setBlock(crop.above(), Blocks.SHORT_GRASS);
+        var sow = new dev.primordia.core.civ.TownGardens.Cell(0, 0, "carrots");
+        var flood = new dev.primordia.core.civ.TownGardens.Cell(0, 0, null);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownGardenLayer.plantOne(level, helper.absolutePos(crop), sow), "Grass is sown");
+        helper.assertBlockPresent(Blocks.FARMLAND, crop);
+        helper.assertBlockPresent(Blocks.CARROTS, crop.above());
+        helper.assertTrue(dev.primordia.neoforge.civ.TownGardenLayer.plantOne(level, helper.absolutePos(water), flood), "A held channel floods");
+        helper.assertBlockPresent(Blocks.WATER, water);
+        helper.assertFalse(dev.primordia.neoforge.civ.TownGardenLayer.plantOne(level, helper.absolutePos(spill), flood), "A channel that would spill stays dry");
+        helper.assertFalse(dev.primordia.neoforge.civ.TownGardenLayer.plantOne(level, helper.absolutePos(planks), sow), "Your planks are left");
+        helper.assertFalse(dev.primordia.neoforge.civ.TownGardenLayer.plantOne(level, helper.absolutePos(crop), sow), "A sown cell is done");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.clearable(level.getBlockState(helper.absolutePos(crop)))
+                && dev.primordia.neoforge.tribe.TribeHuts.clearable(level.getBlockState(helper.absolutePos(crop.above()))), "A building clears a field");
+        helper.succeed();
+    }
+
     static dev.primordia.core.civ.rival.RivalCity withTrait(dev.primordia.core.civ.rival.RivalCity c, dev.primordia.core.civ.rival.RivalTrait trait) {
         return new dev.primordia.core.civ.rival.RivalCity(c.id(), c.name(), c.species(), c.colour(), trait, c.dim(), c.x(), c.y(), c.z(),
                 c.ringLevel(), c.level(), c.citizens(), c.buildings(), c.stock(), 0, 0, 0, -1, c.wants(), c.speciality(), c.wantsDay(), c.lastDay(), c.met());

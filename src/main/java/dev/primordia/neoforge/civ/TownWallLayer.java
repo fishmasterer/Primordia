@@ -88,6 +88,10 @@ public final class TownWallLayer {
         return BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
     }
 
+    static BlockState block(String id) {
+        return Building.stateOf(id).orElse(Blocks.AIR.defaultBlockState());
+    }
+
     /** The column's ground, relative to the Hall's: the top solid block that isn't a plant, leaves or a tree. */
     static int groundAt(ServerLevel level, int x, int z, int hallGround) {
         int top = Math.min(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, hallGround + TownWall.MAX_RISE + 8);
