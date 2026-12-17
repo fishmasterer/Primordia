@@ -133,7 +133,7 @@ public final class Contest {
 
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_city_contests";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         final Map<UUID, ContestRules.Lead> leads = new HashMap<>();
         final Map<UUID, List<UUID>> firstWins = new HashMap<>();

@@ -50,7 +50,7 @@ public final class RelationGameTests {
         EvolutionData d = EvolutionData.CODEC.parse(NbtOps.INSTANCE, old).getOrThrow();
         helper.assertTrue(d.legacyReputation().equals(Map.of(species, 72)) && d.socialActs() == 4, "Parked for the ledger: " + d);
 
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setData(Primordia.EVOLUTION, d);
         helper.assertTrue(Relations.standing(p, species) == 72, "Standing read from the ledger after adopting");
         helper.assertTrue(Relations.hasMet(p, species), "An adopted species counts as met");

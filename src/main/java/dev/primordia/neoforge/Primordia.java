@@ -251,6 +251,7 @@ public final class Primordia {
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
         modBus.addListener(Primordia::spawnPlacements);
         dev.primordia.neoforge.clock.WorldClock.register();
+        dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.form.EditorSafety.register();

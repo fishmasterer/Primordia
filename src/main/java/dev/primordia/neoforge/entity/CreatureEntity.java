@@ -2108,9 +2108,13 @@ public class CreatureEntity extends TamableAnimal {
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
-            setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
+            // Every member reads its species from the same spot: the herd's origin, else where its first member
+            // spawned. Reading each member's own spot split a herd that straddled a biome border into two species.
+            if (herd.firstAt == null) herd.firstAt = blockPosition();
+            BlockPos from = herd.origin != null ? herd.origin : herd.firstAt;
+            setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), from,
                     herd.seed, herd.slot, herd.playerDesigns)
-                    : WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
+                    : WildSpawns.designFor(level.getLevel(), from, herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
@@ -2131,6 +2135,8 @@ public class CreatureEntity extends TamableAnimal {
         /** A fixed design for every member (a niche's own species), or null. */
         @Nullable final dev.primordia.core.genome.Genome genome;
         int members;
+        /** Where the first member spawned, for herds with no origin. */
+        @Nullable BlockPos firstAt;
 
         Herd(long seed) {
             this(seed, -1, true, null, null);

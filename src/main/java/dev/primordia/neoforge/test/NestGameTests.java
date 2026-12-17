@@ -32,7 +32,7 @@ public final class NestGameTests {
     private static ServerPlayer creature(GameTestHelper helper, int lifetimeDna) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 4)));
         NestBlock.hatch(p);

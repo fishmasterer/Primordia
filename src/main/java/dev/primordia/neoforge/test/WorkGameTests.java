@@ -52,7 +52,7 @@ public final class WorkGameTests {
 
     private static ServerPlayer owner(GameTestHelper helper) {
         clearArena(helper);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(6, 1, 6)));
         return p;

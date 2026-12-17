@@ -24,7 +24,7 @@ public final class RemainsGameTests {
 
     @GameTest(template = "floor", batch = "remains", timeoutTicks = 100)
     public static void huntedCreatureLeavesRemainsToTakeFrom(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         CreatureEntity wild = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
@@ -56,7 +56,7 @@ public final class RemainsGameTests {
     /** Step 2: a Keepsake of every part of a species fills its body outline and pays "Know its body". */
     @GameTest(template = "floor", batch = "remains")
     public static void keepsakesFillTheBodyOutline(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         var body = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());

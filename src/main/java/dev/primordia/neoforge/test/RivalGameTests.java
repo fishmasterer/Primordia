@@ -82,7 +82,7 @@ public final class RivalGameTests {
         c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
         c.getPersistentData().putUUID("PrimordiaRival", r.id());
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c), "a member of a rival not yet won");
-        @SuppressWarnings("removal") var p = helper.makeMockServerPlayerInLevel();
+        @SuppressWarnings("removal") var p = TestPlayers.mock(helper);
         c.befriendBy(p);
         helper.assertFalse(c.isTame(), "won't join the player one by one");
         helper.succeed();
@@ -171,7 +171,7 @@ public final class RivalGameTests {
     public static void campShowsChiefAndGuardsNearAPlayer(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         RivalTribe r = rivalAt(helper, tribe(helper, 1), new BlockPos(3, 1, 3));
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1, 1, 1)));
         helper.succeedWhen(() -> {
             var near = helper.getLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,

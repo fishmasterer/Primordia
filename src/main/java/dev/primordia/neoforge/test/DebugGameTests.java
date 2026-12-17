@@ -41,7 +41,7 @@ public final class DebugGameTests {
     /** The test commands are registered for ops, run without errors, and fail politely where there's nothing to act on. */
     @GameTest(template = "floor", batch = "debug_tools")
     public static void commandsRun(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.CREATIVE);
         try {
             helper.assertTrue(run(helper, p, "primordia help") > 10, "Help lists the commands");

@@ -46,7 +46,7 @@ public final class NetherGameTests {
 
     @GameTest(template = "floor", batch = "nether")
     public static void cinderHideHalvesBurning(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Genome g = Presets.ALL.get("starter").apply(p.getUUID());
         g = GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:cinder_hide").orElseThrow());
         Forms.set(p, java.util.Optional.of(g));
@@ -81,7 +81,7 @@ public final class NetherGameTests {
 
     @GameTest(template = "floor", batch = "nether")
     public static void netherApexIsOptionalAndGivesSoulHowl(GameTestHelper helper) {
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         Forms.set(p, java.util.Optional.of(Presets.ALL.get("starter").apply(p.getUUID())));
         CreatureEntity apex = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
         apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(helper.getLevel(), dev.primordia.neoforge.progress.ApexDesigns.SOUL_SAND));
@@ -129,7 +129,7 @@ public final class NetherGameTests {
     @GameTest(template = "floor", batch = "nether")
     public static void netherRivalsSettleBelowTheTotem(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        var p = helper.makeMockServerPlayerInLevel();
+        var p = TestPlayers.mock(helper);
         BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
         var t = dev.primordia.core.tribe.Tribe.found(java.util.UUID.randomUUID(), p.getUUID(), "Deep Tribe",
                 new dev.primordia.core.tribe.Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),

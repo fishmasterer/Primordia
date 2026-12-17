@@ -36,6 +36,10 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // The golden save corpus that SaveGameTests loads (see PROJECT_CONTEXT.md, "Save corpus").
+            systemProperty 'primordia.saveCorpus', file('src/test/resources/save-corpus').absolutePath
+            // ./gradlew runGameTestServer -PwriteSaveCorpus adds this release's files to the corpus (SaveCorpusWriter).
+            if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
     }
 

@@ -34,7 +34,7 @@ public final class JournalGameTests {
 
     @GameTest(template = "floor", batch = "journal")
     public static void journalRecordsHuntsDnaAndParts(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()))); // DNA needs a hatched creature (0.15.2)
         CreatureEntity wild = wild(helper);
         String species = Social.species(wild);
@@ -114,7 +114,7 @@ public final class JournalGameTests {
 
     @GameTest(template = "floor", batch = "journal")
     public static void companionsPageShowsYourPack(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 4)));
         CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
         c.tame(p);
@@ -139,7 +139,7 @@ public final class JournalGameTests {
 
     @GameTest(template = "floor", batch = "journal")
     public static void catalogueListsVisitedBiomesAndSpottedSpecies(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         Evolution.set(p, Evolution.get(p).visit("minecraft:plains"));
         var cat = Journals.snapshot(p).catalogue();
         helper.assertTrue(cat.size() == dev.primordia.neoforge.progress.WildSpawns.SPECIES_PER_BIOME, "Three plains species: " + cat);
@@ -177,7 +177,7 @@ public final class JournalGameTests {
 
     @GameTest(template = "floor", batch = "journal")
     public static void journalBookGivenOnceOnHatch(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         // Since 0.17.2 joining unhatched already gives it (Onboarding), so hatching later doesn't give a second.
         helper.assertTrue(Journals.get(p).bookGiven(), "Joining gives the book");
         helper.assertTrue(!Journals.giveBookOnce(p), "Hatching doesn't give another");

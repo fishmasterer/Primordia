@@ -416,7 +416,7 @@ public final class FoundationTests {
             for (java.nio.file.Path f : files.filter(p -> p.toString().endsWith(".java")).toList()) {
                 String s = java.nio.file.Files.readString(f);
                 String name = f.getFileName().toString();
-                if (s.contains("extends SavedData")) {
+                if (java.util.regex.Pattern.compile("class \\w+ extends SavedData").matcher(s).find()) {
                     savedData++;
                     if (!s.contains("Versioned.upgrade(") || !s.contains("Versioned.stamp(")) unversioned.add(name);
                 }

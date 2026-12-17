@@ -14,6 +14,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Build: in the cloud workspace (build hosts are allowed in the Default environment). `./gradlew build` → build/libs/primordia-<version>.jar. Core tests: `./gradlew coreTests`.
   In-game tests (headless server): `./gradlew runGameTestServer`.
 - CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on every PR and push to main. Wait for the green Tests check before merging.
+  The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
+  tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
+  makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run
@@ -59,6 +62,15 @@ recap card at each stage change.
 - Save versioning (stage foundation): every player attachment (form, evolution, journal, nest progress) carries
   `data_version`, world files carry `DataVersion`. All upgrade chains are in `neoforge/save/SaveFormats.java`;
   to change a format, append a step and add a case to `SaveGameTests`. Genomes keep their own `format` field.
+- Save corpus (golden saves): `src/test/resources/save-corpus/<release>/` holds what each release writes, as SNBT:
+  `world/primordia_*.snbt` (the tag each world file's loader gets) and `player.snbt` (a player's attachments).
+  `SaveGameTests.goldenSavesLoad` loads every file through its upgrade chain and loader and fails on a decode
+  error, a newer version or any field lost on saving again; `goldenSavesCoverEveryFormat` needs the newest release
+  to have a file for every format in `neoforge/save/SaveFiles.java` and a hand-built file for every older version
+  an upgrade step reads. **Each release adds its folder**: run `./gradlew runGameTestServer -PwriteSaveCorpus`
+  (it keeps the fullest copy of each file the game tests write) and commit the new folder. A format the tests
+  leave empty gets a hand-filled file in a `<release>-filled` folder; older shapes go in `*-hand-built` folders.
+  A new saved format must be added to `SaveFiles` and to the corpus.
 - Species registry: `SpeciesRegistry` (world data `primordia_species`) holds every species by UUID (the founder
   genome id): name, founder, founder body, current body + revision, owners, stage. Readable with players offline.
   It replaced `primordia_raid_species` (imported on first load).

@@ -30,7 +30,7 @@ public final class LoopGameTests {
     private LoopGameTests() {}
 
     private static ServerPlayer player(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         return p;
     }

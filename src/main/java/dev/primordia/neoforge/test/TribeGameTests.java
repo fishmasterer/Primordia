@@ -43,7 +43,7 @@ public final class TribeGameTests {
     private static ServerPlayer player(GameTestHelper helper, boolean ready) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 4; y++) for (int z = 0; z < 7; z++)
             helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
         NestBlock.hatch(p);
@@ -105,6 +105,7 @@ public final class TribeGameTests {
 
     /** Tribes and their land outlive a test, so each test cleans up after itself. */
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
@@ -113,7 +114,7 @@ public final class TribeGameTests {
     /** The debug skip: an unhatched player ends ready to found, with a Totem and a Nest to place. */
     @GameTest(template = "floor", batch = "skip_tribe")
     public static void skipToTribeMakesAPlayerReady(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
         helper.assertTrue(dev.primordia.neoforge.stage.SkipToTribe.run(p) == 1, "Skip runs");
@@ -128,7 +129,7 @@ public final class TribeGameTests {
     /** /primordia skip civilization: an unhatched player ends with a tribe and a town founded beside them. */
     @GameTest(template = "floor", batch = "skip_civ", timeoutTicks = 200)
     public static void skipToCivilizationFoundsTribeAndTown(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(4.5, 1, 4.5)));
         ownNestsAround(helper, p);
@@ -152,7 +153,7 @@ public final class TribeGameTests {
     /** /primordia skip tide_pool digs a pool if there is none and makes a Spawnling; skip creature then crawls it ashore. */
     @GameTest(template = "floor", batch = "skip_pool", timeoutTicks = 200)
     public static void skipToTidePoolThenCreature(GameTestHelper helper) {
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         p.moveTo(helper.absoluteVec(new Vec3(2.5, 1, 2.5)));
         helper.assertTrue(dev.primordia.neoforge.stage.StageSkip.run(p, Stage.TIDE_POOL) == 1, "Tide pool skip runs");

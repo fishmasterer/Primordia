@@ -113,7 +113,7 @@ public final class Skyfall {
     // ---- saved state --------------------------------------------------------------------------------------------
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         /** Towns whose star hasn't fallen yet, and the game time it may fall from. */
         final Map<UUID, Long> pending = new HashMap<>();
         /** Where each town's Star Core lies. */

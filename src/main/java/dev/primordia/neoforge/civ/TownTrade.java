@@ -275,7 +275,7 @@ public final class TownTrade {
     /** Routes, day counters and set wants ({@code primordia_town_trade}). */
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_town_trade";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         /** "from>to" */
         final Set<String> routes = new LinkedHashSet<>();

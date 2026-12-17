@@ -39,16 +39,10 @@ jobs:
       - name: Build and run plain tests (includes lang-key check)
         run: ./gradlew build --console=plain
 
-      # A few in-game tests are flaky on a clean tree (seen: wingedHunterGlidesOffALedge and two civ tests). If the suite fails,
-      # it runs once more; the job only passes if the second attempt passes, and the first attempt's failures
-      # are shown as a warning so flaky tests stay visible instead of hidden.
+      # Runs once. Flaky tests are fixed at their cause, not retried (see PROJECT_CONTEXT.md).
       - name: In-game tests (headless GameTest server)
         shell: bash  # runs with -eo pipefail, so a failing Gradle run is not masked by tee
-        run: |
-          if ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest-1.log; then exit 0; fi
-          failed=$(grep -E '^\[.*\]:\s+- ' gametest-1.log | sed 's/.*- //' | tr '\n' ' ')
-          echo "::warning title=Game tests failed on first attempt::${failed:-see gametest-1.log} Re-running once."
-          ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest-2.log
+        run: ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest.log
 
       - name: Upload logs on failure
         if: failure()
@@ -56,6 +50,6 @@ jobs:
         with:
           name: test-logs
           path: |
-            gametest-*.log
+            gametest.log
             run/logs/
           if-no-files-found: ignore

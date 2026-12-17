@@ -118,7 +118,7 @@ public final class TribeWorkGameTests {
     public static void totemGivesMealsBack(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 1, new ArrayList<>());
-        @SuppressWarnings("removal") ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        @SuppressWarnings("removal") ServerPlayer p = TestPlayers.mock(helper);
         helper.assertTrue(Tribes.takeMeal(p, t.id()).isEmpty(), "an empty store has no meal");
         Tribes.storeFood(server, t.id(), 30);
         var meal = Tribes.takeMeal(p, t.id());
@@ -227,6 +227,7 @@ public final class TribeWorkGameTests {
     }
 
     private static void cleanUp(GameTestHelper helper, Tribe t) {
+        SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }
 
@@ -268,7 +269,7 @@ public final class TribeWorkGameTests {
 
     @GameTest(template = "floor", batch = "tribe_work")
     public static void whistleCyclesTribeOrders(GameTestHelper helper) {
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
@@ -281,7 +282,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(TribeRoles.cycleOrder(chief) && TribeRoles.order(server, t.id()) == TribeOrder.WORK, "Defend to Work");
         helper.assertTrue(kin.get(0).work.job() == Job.BUILDER, "Back to building");
         helper.assertTrue(TribeRoles.setTarget(chief, t.id(), Roles.GATHERER, 3), "The chief sets targets");
-        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        ServerPlayer stranger = TestPlayers.mock(helper);
         helper.assertFalse(TribeRoles.setTarget(stranger, t.id(), Roles.GATHERER, 0), "A stranger can't");
         cleanUp(helper, t);
         helper.succeed();
@@ -290,7 +291,7 @@ public final class TribeWorkGameTests {
     /** Cohesion step 7: the order wheel's tribe wedges need the whistle in hand and the tribe stage. */
     @GameTest(template = "floor", batch = "tribe_work")
     public static void orderWheelGivesTribeOrders(GameTestHelper helper) {
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
@@ -321,7 +322,7 @@ public final class TribeWorkGameTests {
         }
         List<CreatureEntity> kin = new ArrayList<>();
         // Members answer their chief and sit while no chief is around, so the chief is here.
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         Tribe t = tribe(helper, chief.getUUID(), Diet.HERBIVORE, 1, kin);
         targets(helper, t, Roles.GATHERER, 1);
         TribeRoles.recheck(server, t);
@@ -342,7 +343,7 @@ public final class TribeWorkGameTests {
         Cow a = helper.spawn(EntityType.COW, new BlockPos(5, 1, 5));
         Cow b = helper.spawn(EntityType.COW, new BlockPos(6, 1, 5));
         List<CreatureEntity> kin = new ArrayList<>();
-        Tribe t = tribe(helper, helper.makeMockServerPlayerInLevel().getUUID(), Diet.CARNIVORE, 1, kin);
+        Tribe t = tribe(helper, TestPlayers.mock(helper).getUUID(), Diet.CARNIVORE, 1, kin);
         targets(helper, t, Roles.HUNTER, 1);
         TribeRoles.recheck(server, t);
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.HUNTER), "A meat-eating tribe hunts");
@@ -374,7 +375,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void hutStylesAndFlips(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
         claim(helper, t);
@@ -415,7 +416,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void hutStakeChecksGroundFoodAndClaim(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 0, kin);
         BlockPos origin = helper.absolutePos(new BlockPos(4, 1, 4));
@@ -428,7 +429,7 @@ public final class TribeWorkGameTests {
         helper.setBlock(new BlockPos(4, 2, 4), Blocks.COBBLESTONE_WALL);
         helper.assertTrue(TribeHuts.stake(chief, stake, origin).isEmpty(), "Refused over a player's wall");
         helper.setBlock(new BlockPos(4, 2, 4), Blocks.AIR);
-        helper.assertFalse(TribeHuts.stake(helper.makeMockServerPlayerInLevel(), stake, origin).isPresent(), "Only the chief stakes huts");
+        helper.assertFalse(TribeHuts.stake(TestPlayers.mock(helper), stake, origin).isPresent(), "Only the chief stakes huts");
 
         var order = TribeHuts.stake(chief, stake, origin);
         helper.assertTrue(order.isPresent(), "Staked over clear ground");
@@ -492,7 +493,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_huts")
     public static void totemStoresPayAndHutsFinish(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
         helper.setBlock(new BlockPos(1, 1, 3), Blocks.CHEST);
@@ -527,7 +528,7 @@ public final class TribeWorkGameTests {
     @GameTest(template = "floor", batch = "tribe_combat")
     public static void kinShareAndTheHealer(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 2, kin);
         var health = kin.get(0).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
@@ -562,7 +563,7 @@ public final class TribeWorkGameTests {
      */
     @GameTest(template = "floor", batch = "tribe_allies", timeoutTicks = 100)
     public static void kinStopFightingANewFriend(GameTestHelper helper) {
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
         BlockPos at = helper.absolutePos(TOTEM);

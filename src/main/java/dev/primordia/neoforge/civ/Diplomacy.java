@@ -380,7 +380,7 @@ public final class Diplomacy {
     /** Denunciations, alliance offers, Peaceful or Open, and truces ({@code primordia_town_diplomacy}). */
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_town_diplomacy";
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         /** denouncer → town → world day denounced */
         final Map<UUID, Map<UUID, Long>> rivals = new HashMap<>();

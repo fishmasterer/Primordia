@@ -43,7 +43,7 @@ public final class TribeLifeGameTests {
         BlockPos fire = new BlockPos(3, 1, 3);
         helper.setBlock(fire, Blocks.CAMPFIRE.defaultBlockState().setValue(CampfireBlock.LIT, false));
         // Members answer their chief and sit while no chief is around, so the chief is here.
-        ServerPlayer chief = helper.makeMockServerPlayerInLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
         BlockPos totem = helper.absolutePos(new BlockPos(0, 1, 0));
         UUID id = UUID.randomUUID();
         List<TribeMember> members = new ArrayList<>();

@@ -93,7 +93,7 @@ public final class JobBoards {
     public record Board(UUID town, ItemStack hung) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<Spire.Stone, Board> boards = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {

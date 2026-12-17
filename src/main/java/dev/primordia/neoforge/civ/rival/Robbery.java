@@ -68,7 +68,7 @@ public final class Robbery {
     public record Ambush(UUID city, UUID robber, String robberName, String item, String dim, int x, int z, long day) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Ambush> ambushes = new LinkedHashMap<>();
         /** Robberies by key "town city robber". */
         final Map<String, Integer> robbed = new LinkedHashMap<>();

@@ -121,7 +121,7 @@ public final class GuardPosts {
     public record Post(String dim, BlockPos pos) {}
 
     public static final class Data extends SavedData {
-        static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
+        public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, List<Post>> posts = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
