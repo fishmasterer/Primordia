@@ -23,6 +23,7 @@ public final class CivTests {
         townChestGoods();
         townRoles();
         townDiplomacy();
+        playerTrade();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -56,6 +57,28 @@ public final class CivTests {
         livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void playerTrade() {
+        var N = dev.primordia.core.faction.Stance.NEUTRAL;
+        check("player trade: open between met towns", dev.primordia.core.civ.PlayerTrade.openRefusal(false, true, N, false).isEmpty());
+        check("player trade: not with yourself, unmet, at war or twice",
+                dev.primordia.core.civ.PlayerTrade.openRefusal(true, true, N, false).isPresent()
+                && dev.primordia.core.civ.PlayerTrade.openRefusal(false, false, N, false).isPresent()
+                && dev.primordia.core.civ.PlayerTrade.openRefusal(false, true, dev.primordia.core.faction.Stance.WAR, false).isPresent()
+                && dev.primordia.core.civ.PlayerTrade.openRefusal(false, true, N, true).isPresent());
+        check("player trade: rivals and allies may trade", dev.primordia.core.civ.PlayerTrade.openRefusal(false, true, dev.primordia.core.faction.Stance.ALLIED, false).isEmpty());
+        check("player trade: 3 crates a route a day", dev.primordia.core.civ.PlayerTrade.full(2, 0, 50).isEmpty()
+                && dev.primordia.core.civ.PlayerTrade.full(3, 0, 50).orElseThrow() == dev.primordia.core.civ.PlayerTrade.Full.ROUTE);
+        check("player trade: a small town takes in 2 a day", dev.primordia.core.civ.PlayerTrade.full(0, 2, 4).orElseThrow() == dev.primordia.core.civ.PlayerTrade.Full.RECEIVER
+                && dev.primordia.core.civ.PlayerTrade.receiverCap(30) == 6);
+        check("player trade: a want pays more", dev.primordia.core.civ.PlayerTrade.senderPay(true) > dev.primordia.core.civ.PlayerTrade.senderPay(false));
+        check("player trade: the meter rises up to 5 a day", dev.primordia.core.civ.PlayerTrade.meterGain(0) == 1 && dev.primordia.core.civ.PlayerTrade.meterGain(5) == 0);
+        var auto = dev.primordia.core.civ.PlayerTrade.autoWants(7, 1);
+        check("player trade: two automatic wants, stable per rotation", auto.size() == 2 && auto.equals(dev.primordia.core.civ.PlayerTrade.autoWants(7, 1))
+                && !auto.get(0).equals(auto.get(1)));
+        check("player trade: set wants first, then automatic", dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of("minecraft:glass"), auto).get(0).equals("minecraft:glass")
+                && dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of(), auto).equals(auto));
     }
 
     static void townDiplomacy() {

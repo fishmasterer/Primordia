@@ -227,6 +227,7 @@ public final class TradeRoutes {
             }
             TradeDeals.tradingPost(server, c.get(), town, stores);
         }
+        made += dev.primordia.neoforge.civ.TownTrade.crews(server, town, stores); // routes to other teams' towns
         return made;
     }
 
