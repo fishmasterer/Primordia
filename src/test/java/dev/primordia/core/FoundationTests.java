@@ -38,6 +38,8 @@ public final class FoundationTests {
         cooldownsWaitAndClear();
         calendarSeesNightAndDay();
         everySaveIsVersioned();
+        dnaNeverWrapsOrGoesNegative();
+        stageCompleteLinesFitTheNextStage();
         System.out.println("Foundation tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -443,6 +445,29 @@ public final class FoundationTests {
         }
         check("every SavedData and player attachment is versioned (" + savedData + " files, " + attachments
                 + " attachments; unversioned " + unversioned + ")", unversioned.isEmpty() && savedData > 20 && attachments >= 5);
+    }
+
+    static void dnaNeverWrapsOrGoesNegative() {
+        check("dna adds", dev.primordia.core.progress.DnaBalance.add(10, 5) == 15);
+        check("dna caps instead of wrapping", dev.primordia.core.progress.DnaBalance.add(2_000_000_000, 2_000_000_000) == Integer.MAX_VALUE);
+        check("dna floors at 0", dev.primordia.core.progress.DnaBalance.add(3, -10) == 0);
+        check("lifetime ignores spending", dev.primordia.core.progress.DnaBalance.lifetimeAfter(100, -40) == 100);
+        check("lifetime caps", dev.primordia.core.progress.DnaBalance.lifetimeAfter(Integer.MAX_VALUE - 1, 50) == Integer.MAX_VALUE);
+        check("spend pays", dev.primordia.core.progress.DnaBalance.spend(50, 30).getAsInt() == 20);
+        check("spend exact", dev.primordia.core.progress.DnaBalance.spend(30, 30).getAsInt() == 0);
+        check("spend refuses short", dev.primordia.core.progress.DnaBalance.spend(29, 30).isEmpty());
+        check("negative cost refunds", dev.primordia.core.progress.DnaBalance.spend(10, -5).getAsInt() == 15);
+        check("free costs nothing", dev.primordia.core.progress.DnaBalance.spend(0, 0).getAsInt() == 0);
+    }
+
+    static void stageCompleteLinesFitTheNextStage() {
+        var toCreature = StageFlow.complete(Stage.TIDE_POOL, Set.of());
+        check("tide pool welcomes to creature", StageFlow.completionLine(Stage.TIDE_POOL, toCreature).equals("Tide Pool stage complete. Welcome to the creature stage."));
+        var creature = StageFlow.complete(Stage.CREATURE, Set.of(Stage.TIDE_POOL));
+        check("creature is ready to found a tribe", StageFlow.completionLine(Stage.CREATURE, creature).equals("Creature stage complete. You are ready to found a tribe."));
+        var civ = StageFlow.complete(Stage.CIVILIZATION, Set.of(Stage.CREATURE, Stage.TRIBE));
+        String line = StageFlow.completionLine(Stage.CIVILIZATION, civ);
+        check("an unbuilt stage isn't offered as an act (" + line + ")", line.equals("Civilization stage complete. The voyage stage comes in a later version."));
     }
 
     static void check(String name, boolean ok) {
