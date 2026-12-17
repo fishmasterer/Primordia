@@ -423,6 +423,8 @@ public final class Sieges {
         if (!g.walled()) java.util.Arrays.fill(s.open, true); // a village has no wall: the siege starts at the square
         Data.get(server).setDirty();
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
+        // The besiegers answer the bell with war drums.
+        if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
         tell(server, t, Component.literal("Dusk: the siege of " + c.name() + " opens. Its bell rings and its gates close.").withStyle(ChatFormatting.GOLD));
     }
 
@@ -648,6 +650,7 @@ public final class Sieges {
     /** The bell rope held: the city joins as Occupied, and the town takes a fifth of its stockpile (4.6). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g) {
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
+        level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.NEUTRAL, 4, 1.2f);
         TownSavedData towns = TownSavedData.get(server);
         StringBuilder loot = new StringBuilder();
         boolean hermit = c.trait() == RivalTrait.HERMIT;

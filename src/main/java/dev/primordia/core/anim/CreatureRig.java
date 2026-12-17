@@ -37,9 +37,12 @@ public final class CreatureRig {
     private final double bodyHeight;
     /** Shift from the raw spine (tail pinned at body height) so the hips sit at body height and the body is centred. */
     private final double anchorY, anchorZ;
+    /** Whether the body has wings: only winged bodies fly with their whole body (bob, tucked legs, banking). */
+    private final boolean winged;
 
     public CreatureRig(Genome genome, PartLookup parts) {
         this.genome = genome;
+        this.winged = genome.parts().stream().anyMatch(p -> parts.get(p.partId()).map(d -> d.slot().is(dev.primordia.core.part.PartSlot.WING)).orElse(false));
         this.plan = GaitPlanner.plan(GaitPlanner.extractLegs(genome, parts));
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach() * standFraction(l.leg()) / STAND_FRACTION).average().orElse(0);
         // Crawlers rest their belly on the ground.
@@ -60,6 +63,8 @@ public final class CreatureRig {
     }
 
     public GaitPlanner.GaitPlan plan() { return plan; }
+
+    public boolean winged() { return winged; }
 
     public double bodyHeight() { return bodyHeight; }
 
@@ -157,9 +162,15 @@ public final class CreatureRig {
      * @param life        reactions and activities layered on top (hurt, eat, work, celebrate, rest, ...)
      */
     public record Motion(double cyclePhase, double timeSeconds, double bend, double moving,
-                         double stride, double airborne, double swim, double crouch, double land, double glide, Life life) {
+                         double stride, double airborne, double swim, double crouch, double land, double glide, Life life,
+                         double descend, double touchdown) {
         public Motion {
             if (life == null) life = Life.NONE;
+        }
+
+        public Motion(double cyclePhase, double timeSeconds, double bend, double moving,
+                      double stride, double airborne, double swim, double crouch, double land, double glide, Life life) {
+            this(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, life, 0, 0);
         }
 
         /** A walking or standing motion on the ground (the editor preview and older callers). */
@@ -173,8 +184,65 @@ public final class CreatureRig {
         }
 
         public Motion withLife(Life l) {
-            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l);
+            return new Motion(cyclePhase, timeSeconds, bend, moving, stride, airborne, swim, crouch, land, glide, l, descend, touchdown);
         }
+    }
+
+    // ------------------------------------------------------------------------------------- flight
+
+    /** Wingbeats per second for full wings; the look beats the wings on the same clock so the body rides each stroke. */
+    public static final double FLAP_HZ = 3;
+    /** How far the body rises and falls with each wingbeat, as a fraction of standing height (at least 0.05 blocks). */
+    static final double FLAP_BOB = 0.12;
+    /** Nose-up tip on each downstroke, and the most a winged body banks into a turn, radians. */
+    static final double FLAP_PITCH = 0.12, MAX_BANK = 0.6;
+    /** A landing flare tips the nose up this far, radians. */
+    static final double FLARE_PITCH = 0.35;
+    /** Just after touchdown the body rocks back this far, radians, as the wings brake. */
+    static final double TOUCHDOWN_PITCH = 0.12;
+
+    /**
+     * How much the body is flying, 0..1: airborne with wings, and not swimming. Wingless bodies never fly; they
+     * keep the plain jump and fall pose.
+     */
+    public double flight(Motion m) {
+        return winged ? m.airborne() * (1 - m.swim()) : 0;
+    }
+
+    /** The wingbeat's phase angle, radians; the wings are highest at a quarter and lowest at three quarters. */
+    public static double flapAngle(double timeSeconds) {
+        return 2 * Math.PI * FLAP_HZ * timeSeconds;
+    }
+
+    /**
+     * Extra nose-up body pitch from flight, radians: a tip up on each downstroke, a level hold in a glide with a
+     * slow porpoise, and a flare as the feet reach for the ground.
+     */
+    public double flightPitch(Motion m) {
+        double fly = flight(m), beat = fly * (1 - m.glide()), hold = fly * m.glide();
+        double t = m.timeSeconds();
+        return -FLAP_PITCH * beat * Math.cos(flapAngle(t))
+                + 0.04 * hold * Math.sin(2 * Math.PI * 0.35 * t)
+                + FLARE_PITCH * fly * m.descend() * (1 - 0.5 * m.glide()) + TOUCHDOWN_PITCH * touchdownCurve(m.touchdown()) * (winged ? 1 : 0);
+    }
+
+    /**
+     * Bank angle from flight, radians, positive dips the creature's right side: it leans into turns, and rocks
+     * gently in a glide.
+     */
+    public double flightRoll(Motion m) {
+        double fly = flight(m);
+        double bank = MAX_BANK * Math.max(-1, Math.min(1, m.bend() / 0.8));
+        double rock = 0.06 * m.glide() * Math.sin(2 * Math.PI * 0.4 * m.timeSeconds() + 0.7);
+        return fly * (bank + rock);
+    }
+
+    /** The wing flare after touchdown, 0..1. */
+    public static double touchdownFlare(double touchdown) { return touchdownCurve(touchdown); }
+
+    /** The flare after touchdown rises fast and settles: 0 at the start and end of the 0..1 countdown. */
+    static double touchdownCurve(double k) {
+        return k <= 0 || k >= 1 ? 0 : Math.sin(Math.PI * Math.sqrt(1 - k));
     }
 
     /** Feet off the ground (jumping, falling, swimming) blend toward hanging this far below the hips, as a fraction of reach. */
@@ -203,10 +271,15 @@ public final class CreatureRig {
         // Resting bodies breathe slower and deeper.
         double breathe = (0.012 + 0.012 * life.rest()) * Math.sin(2 * Math.PI * (0.25 - 0.1 * life.rest()) * t) * still;
         Extra extra = extra(m, life, onGround);
+        extra = new Extra(extra.slope(), extra.sway(), extra.back(), extra.shake(), extra.time(), flight(m), m.glide(), flapAngle(t));
 
         // Floating bodies rise and fall gently on the water.
         double floatBob = SWIM_BOB * Math.sin(2 * Math.PI * 0.5 * m.timeSeconds()) * m.swim();
-        double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob;
+        // Flying bodies rise on each downstroke and sink on the upstroke; a glide drifts slowly up and down.
+        double fly = flight(m), beat = fly * (1 - m.glide()), hold = fly * m.glide();
+        double flap = flapAngle(t);
+        double flapBob = Math.max(0.05, FLAP_BOB * bodyHeight) * (-Math.sin(flap) * beat + 0.3 * Math.sin(2 * Math.PI * 0.35 * t) * hold);
+        double bob = (walkBob + breathe) * (1 - m.airborne()) + floatBob + flapBob;
         // Legless bodies slither, and every body undulates while swimming, harder when it swims forward.
         double waveAmp = WAVE * genome.spineLength() * Math.max(plan.legs().isEmpty() ? m.moving() : 0, m.swim() * (0.7 + 0.8 * m.moving()));
 
@@ -234,9 +307,22 @@ public final class CreatureRig {
             double paddle = m.swim() * (1 - m.airborne() * 0.5);
             double a = 2 * Math.PI * phase;
             double strokeZ = PADDLE_REACH * leg.reach() * Math.cos(a), strokeY = PADDLE_LIFT * leg.reach() * Math.sin(a);
-            Vec3 hanging = new Vec3(fx + leg.side() * 0.1 * leg.reach() * paddle,
+            Vec3 hanging0 = new Vec3(fx + leg.side() * 0.1 * leg.reach() * paddle,
                     hip[i].y() - HANG_FRACTION * leg.reach() + (strokeY * paddle + 0.5 * step.y() * (1 - paddle)) * (1 - m.airborne()),
                     hip[i].z() + strokeZ * paddle - 0.15 * leg.reach() * m.airborne());
+            Vec3 hanging = hanging0;
+            if (fly > 0) {
+                // Flying: front legs fold up under the chest and hind legs trail back along the belly, rocking a
+                // little with each stroke; coming down they swing forward and reach for the ground.
+                boolean front = leg.seg() > FRONT_LEG_SEG;
+                double rock = 0.06 * leg.reach() * Math.sin(flap - 1.2) * beat;
+                Vec3 tucked = front
+                        ? new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.35 * leg.reach() + rock, hip[i].z() + 0.3 * leg.reach())
+                        : new Vec3(hip[i].x() + leg.side() * 0.05 * leg.reach(), hip[i].y() - 0.3 * leg.reach() + rock, hip[i].z() - 0.75 * leg.reach());
+                Vec3 reaching = new Vec3(fx, hip[i].y() - 0.95 * leg.reach(), hip[i].z() + 0.25 * leg.reach());
+                Vec3 inAir = tucked.add(reaching.sub(tucked).scale(m.descend()));
+                hanging = hanging.add(inAir.sub(hanging).scale(fly));
+            }
             target[i] = grounded.scale(onGround).add(hanging.scale(1 - onGround));
 
             if (planted[i] && onGround > 0) crouch = Math.max(crouch, crouchNeeded(hip[i], target[i], leg) * onGround);
@@ -323,14 +409,29 @@ public final class CreatureRig {
         double shake = e.shake() * len * Math.sin(2 * Math.PI * 6 * e.time()) * (along - 0.5);
         double x = p.x() + bend * p.z() * p.z() + wave + e.sway() + shake;
         double y = p.y() + t.lift() + (t.slope() + e.slope()) * p.z() + bob;
-        return new Vec3(x, y, p.z() + e.back());
+        double z = p.z() + e.back();
+        if (e.fly() > 0) {
+            // In flight the neck stretches forward to lead, and the tail streams out behind: it trails each stroke
+            // in a wave running down it, and steers with a slow sweep in a glide.
+            double tail = Math.max(0, along - 0.5) * 2, neck = Math.max(0, 0.5 - along) * 2;
+            double beat = e.fly() * (1 - e.glide());
+            y += len * (0.06 * tail * tail * Math.sin(e.flap() - 1.6 - 1.5 * tail) * beat + 0.03 * tail * e.fly());
+            x += len * 0.05 * tail * Math.sin(2 * Math.PI * 0.4 * e.time()) * e.glide() * e.fly();
+            z += len * (0.06 * neck * neck - 0.04 * tail) * e.fly();
+            y -= len * 0.03 * neck * e.fly();
+        }
+        return new Vec3(x, y, z);
     }
 
     /**
      * The life layer's whole-body shaping: extra nose-down slope, sideways sway, a shift backwards (flinch) and the
      * shake amount, all in rig units.
      */
-    record Extra(double slope, double sway, double back, double shake, double time) {}
+    record Extra(double slope, double sway, double back, double shake, double time, double fly, double glide, double flap) {
+        Extra(double slope, double sway, double back, double shake, double time) {
+            this(slope, sway, back, shake, time, 0, 0, 0);
+        }
+    }
 
     /** Running leans the body this far forward (rise over run) at the longest stride. */
     static final double RUN_LEAN = 0.12;

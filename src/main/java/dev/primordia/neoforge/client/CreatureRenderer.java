@@ -116,10 +116,15 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
         if (scale != 1.0f) poseStack.scale(scale, scale, scale);
-        if (Math.abs(pitch) > 1e-3) {
+        // Winged bodies ride their wingbeats in flight (nose up on each downstroke, a flare to land) and bank into turns.
+        pitch += rig.flightPitch(motion);
+        double roll = rig.flightRoll(motion);
+        if (Math.abs(pitch) > 1e-3 || Math.abs(roll) > 1e-3) {
             // Swimmers and gliders tip nose up or down about the body's middle.
             double mid = pose.bodyHeight();
             poseStack.translate(0, mid, 0);
+            // Rig +x (the creature's right) is Minecraft -x here, so a positive roll dips the right side.
+            if (Math.abs(roll) > 1e-3) poseStack.mulPose(Axis.ZP.rotation((float) roll));
             poseStack.mulPose(Axis.XP.rotation((float) -pitch));
             poseStack.translate(0, -mid, 0);
         }

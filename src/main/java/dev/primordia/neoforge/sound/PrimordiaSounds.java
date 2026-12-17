@@ -69,6 +69,14 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> EGG_BREAK = register("egg.break");
     /** Egg laid. */
     public static final DeferredHolder<SoundEvent, SoundEvent> EGG_LAY = register("egg.lay");
+    /** Mandibles chitter. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MANDIBLE_CHITTER = register("creature.mandibles.chitter");
+    /** Mandibles rattle. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MANDIBLE_THREAT = register("creature.mandibles.threat");
+    /** Creature pipes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROBOSCIS_CALL = register("creature.proboscis.call");
+    /** Creature drones. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROBOSCIS_DRONE = register("creature.proboscis.drone");
     /** Spawnling splashes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_SPLASH = register("tidepool.splash");
     /** Mate calls. */
@@ -167,6 +175,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SIGNAL_LINK = register("signal.link");
     /** Alarm bell rings. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SIEGE_ALARM = register("siege.alarm");
+    /** War drums pound. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SIEGE_DRUM = register("siege.drum");
     /** Gate grinds open. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SIEGE_GATE = register("siege.gate");
     /** Guard takes post. */
@@ -177,20 +187,36 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> WORKSHOP_DESIGN = register("vehicle.design");
     /** Vehicle built. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_BUILT = register("vehicle.built");
+    /** Vehicle being refitted. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_REFIT = register("vehicle.refit");
     /** Vehicle breaks apart. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_WRECK = register("vehicle.wreck");
+    /** Wheels rumble. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ROLL = register("vehicle.roll");
+    /** Hull cuts through water. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_SAIL = register("vehicle.sail");
+    /** Timbers creak. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_CREAK = register("vehicle.creak");
     /** Ram hits. */
     public static final DeferredHolder<SoundEvent, SoundEvent> RAM_HIT = register("vehicle.ram");
     /** Launcher fires. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LAUNCHER_FIRE = register("vehicle.launch");
     /** Shot lands. */
     public static final DeferredHolder<SoundEvent, SoundEvent> LAUNCHER_HIT = register("vehicle.shot_lands");
+    /** Part added. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_PLACE = register("editor.place");
+    /** Part removed. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_REMOVE = register("editor.remove");
+    /** Part reshaped. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_TICK = register("editor.tick");
+    /** Paint applied. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_PAINT = register("editor.paint");
     /** Page turns. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PAGE_TURN = register("ui.page_turn");
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.
-        for (String id : Voice.allSounds()) register(voicePath(id));
+        for (String id : Voice.allSounds()) if (id.startsWith("minecraft:")) register(voicePath(id));
     }
 
     /** The event that plays a voice sound: "minecraft:entity.fox.screech" becomes "voice.entity.fox.screech". */
