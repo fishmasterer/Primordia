@@ -72,6 +72,23 @@ public final class TribeWorkGameTests {
                 helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
     }
 
+    /** The whistle reads what it points at: ripe berries or water mean gather, bare ground means hold there. */
+    @GameTest(template = "floor", batch = "tribe_party")
+    public static void partyReadsTheTarget(GameTestHelper helper) {
+        clear(helper);
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.SWEET_BERRY_BUSH.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.SweetBerryBushBlock.AGE, 3));
+        var level = helper.getLevel();
+        helper.assertTrue(dev.primordia.neoforge.tribe.Party.kindAt(level, helper.absolutePos(new BlockPos(1, 1, 1)))
+                == dev.primordia.core.tribe.PartyRules.Kind.GATHER, "ripe berries: gather");
+        helper.assertTrue(dev.primordia.neoforge.tribe.Party.kindAt(level, helper.absolutePos(new BlockPos(1, 0, 1)))
+                == dev.primordia.core.tribe.PartyRules.Kind.GATHER, "the ground under them too");
+        helper.assertTrue(dev.primordia.neoforge.tribe.Party.kindAt(level, helper.absolutePos(new BlockPos(5, 0, 5)))
+                == dev.primordia.core.tribe.PartyRules.Kind.GO, "bare floor: hold there");
+        helper.setBlock(new BlockPos(1, 1, 1), Blocks.AIR);
+        helper.succeed();
+    }
+
     private static void cleanUp(GameTestHelper helper, Tribe t) {
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }

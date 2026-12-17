@@ -33,6 +33,7 @@ public final class TribeTests {
         cardsAndFoodValue();
         foundingSteps();
         combat();
+        party();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -259,6 +260,13 @@ public final class TribeTests {
                 && dev.primordia.core.sim.Roles.describe(dev.primordia.core.sim.Roles.GATHERER).contains("Totem"));
         check("free kin grow up within two minutes", TribeRules.FREE_KIN_GROWTH_TICKS <= 2_400);
         check("all done: ready to found a town", dev.primordia.core.progress.FoundingGoals.tribeGoals(ready).get(0).text().equals("Ready to found a town"));
+    }
+
+    static void party() {
+        var k = dev.primordia.core.tribe.PartyRules.Kind.GATHER;
+        check("party line", dev.primordia.core.tribe.PartyRules.announce(3, k).equals("3 members: gather here")
+                && dev.primordia.core.tribe.PartyRules.announce(1, dev.primordia.core.tribe.PartyRules.Kind.ATTACK).equals("1 member: attack"));
+        check("gathering lasts longest", dev.primordia.core.tribe.PartyRules.ticks(k) > dev.primordia.core.tribe.PartyRules.ticks(dev.primordia.core.tribe.PartyRules.Kind.STEAL));
     }
 
     static void combat() {
