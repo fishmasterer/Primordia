@@ -362,6 +362,7 @@ public final class Sieges {
             return false;
         }
         Town t = town.get();
+        if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.WAR_BANNER)) return false;
         Data.get(server).put(new Siege(c.id(), t.id(), dim, pos));
         // Declaring: the city to -40 at most, every other rival -10 (4.1).
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();

@@ -96,7 +96,7 @@ public final class ClaimPosts {
 
     static String describe(ClaimNodes.Refusal r, int cap) {
         return switch (r) {
-            case NOT_LEADER -> "Only a town's leader places Claim Posts.";
+            case NOT_LEADER -> "Only a town's leader or a steward places Claim Posts.";
             case AT_CAP -> "Your town holds " + cap + " posts, its most. More citizens raise the cap (2 + citizens / 4).";
             case TOO_CLOSE -> "Another Claim Post stands within " + ClaimNodes.SPACING + " blocks.";
             case CLAIMED -> "This land belongs to someone else.";
@@ -109,7 +109,7 @@ public final class ClaimPosts {
      * by the caller.
      */
     public static Optional<ClaimNodes.Post> place(ServerPlayer p, ServerLevel level, BlockPos pos) {
-        Optional<Town> led = Towns.ledBy(p);
+        Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, describe(ClaimNodes.Refusal.NOT_LEADER, 0));
         Town town = led.get();
         TownSavedData data = TownSavedData.get(p.server);

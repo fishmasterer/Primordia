@@ -16,6 +16,9 @@ import dev.primordia.neoforge.civ.TownHallBlock;
 import dev.primordia.neoforge.civ.TownHallBlockEntity;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.Roles;
+import net.minecraft.world.item.ItemStack;
+import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.EvolutionData;
@@ -1708,6 +1711,49 @@ public final class TownGameTests {
         helper.assertTrue(drops.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)
                 && p.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Cheer.CHEER.get())), "Never in the inventory");
         cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_roles", timeoutTicks = 100)
+    public static void aLeaderNamesStewardsWhoBuildAndCanSucceedThem(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer b = helper.makeMockServerPlayerInLevel(), c = helper.makeMockServerPlayerInLevel();
+        for (ServerPlayer x : List.of(b, c)) {
+            ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
+            charm.interactLivingEntity(p, x, net.minecraft.world.InteractionHand.MAIN_HAND);
+            charm.interactLivingEntity(x, p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        }
+        var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
+        var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;
+        try {
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size() == 3, "Three in the team");
+            helper.assertTrue(Roles.may(server, town, p.getUUID(), BUILD) && Roles.may(server, town, p.getUUID(), LEAD), "The leader may all");
+            helper.assertTrue(!Roles.may(server, town, b.getUUID(), BUILD) && Roles.townFor(b, BUILD).isEmpty(), "A citizen of three may not build");
+            helper.assertTrue(TownBuildings.planOf(b).isEmpty(), "and holds no plan");
+
+            helper.assertTrue(Roles.toggleSteward(p, b.getUUID()), "The leader names a steward");
+            helper.assertTrue(Roles.may(server, town, b.getUUID(), BUILD) && !Roles.may(server, town, b.getUUID(), LEAD), "A steward builds but doesn't lead");
+            helper.assertTrue(TownBuildings.planOf(b).isPresent(), "and holds the plan");
+            helper.assertFalse(Roles.toggleSteward(p, c.getUUID()), "One steward for three members");
+            helper.assertFalse(Roles.toggleSteward(b, c.getUUID()), "Only the leader names stewards");
+
+            Roles.transfer(server, TownSavedData.get(server).get(town.id()).orElseThrow(), b.getUUID());
+            Town after = TownSavedData.get(server).get(town.id()).orElseThrow();
+            helper.assertTrue(after.leader().equals(b.getUUID()) && TribeSavedData.get(server).get(town.id()).orElseThrow().chief().equals(b.getUUID()),
+                    "The steward takes the seat, town and tribe");
+            helper.assertTrue(Roles.rank(server, after, p.getUUID()) == dev.primordia.core.civ.TownRoles.Rank.STEWARD, "The old leader is a steward");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, c.getUUID()).map(t -> t.id().equals(town.id())).orElse(false),
+                    "The team is still the town");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(b);
+            dev.primordia.neoforge.team.Teams.leave(c);
+            Roles.Data.get(server).forget(town.id());
+            cleanUp(helper, tribe);
+        }
         helper.succeed();
     }
 }
