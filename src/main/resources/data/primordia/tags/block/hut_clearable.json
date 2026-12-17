@@ -13,6 +13,8 @@
     "minecraft:podzol",
     "minecraft:sandstone",
     "minecraft:red_sandstone",
-    "minecraft:terracotta"
+    "minecraft:terracotta",
+    "minecraft:farmland",
+    "#minecraft:crops"
   ]
 }
