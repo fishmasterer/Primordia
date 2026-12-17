@@ -115,6 +115,7 @@ final class RemainsTests {
         keepsakes();
         uses();
         towns();
+        balance();
     }
 
     static void keepsakes() {
@@ -205,5 +206,24 @@ final class RemainsTests {
                 dev.primordia.core.remains.KeepsakeUses.CityMark.COIN, Family.HIDE, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY) == 2);
         check("town: a city you don't hold pays base", dev.primordia.core.remains.KeepsakeUses.cityPrice(
                 dev.primordia.core.remains.KeepsakeUses.CityMark.NONE, Family.FANG, TAKEN, Rank.GIANT) == 3);
+    }
+
+    /**
+     * Balance pass (creature loot): from the second hour on, befriending yields at least 70% of the hunter's Keepsakes
+     * and vanilla items an hour, and never more than 130%, so neither route is the poor one.
+     */
+    static void balance() {
+        List<PartDefinition> mix = List.of(def("mouth_fangs"), def("eyes_glow"), def("leg_stout"), def("body_plates"),
+                def("detail_tail_club"), def("wing_feather"), def("fin_side"), def("detail_horns"));
+        System.out.print(LootPerHourSim.table(mix, 4));
+        for (int h = 1; h < 4; h++) {
+            var a = LootPerHourSim.hunter(mix, h);
+            var b = LootPerHourSim.befriender(mix, h);
+            double ks = b.keepsakes() / a.keepsakes(), it = b.items() / a.items();
+            check("loot balance hour " + (h + 1) + ": befriending Keepsakes within 70-130% of hunting (" + Math.round(ks * 100) + "%)", ks >= 0.7 && ks <= 1.3);
+            check("loot balance hour " + (h + 1) + ": befriending vanilla items within 70-130% of hunting (" + Math.round(it * 100) + "%)", it >= 0.7 && it <= 1.3);
+        }
+        var g = dev.primordia.core.remains.Keepsakes.givenDrops(def("mouth_fangs"), new java.util.Random(1));
+        check("a Given fang piece comes with bone", g.stream().anyMatch(d -> d.item().equals("minecraft:bone") && d.count() >= 2));
     }
 }

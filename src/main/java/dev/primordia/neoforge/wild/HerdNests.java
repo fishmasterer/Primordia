@@ -139,7 +139,7 @@ public final class HerdNests {
         if (part.isEmpty()) return;
         data.putLong(key, today);
         p.sendSystemMessage(Notify.text("remains.keepsake.nest_gift", nest.speciesName()).withStyle(ChatFormatting.GOLD));
-        dev.primordia.neoforge.remains.KeepsakeGrants.give(p, design, part.get(), dev.primordia.core.remains.Keepsakes.Stamp.GIVEN);
+        dev.primordia.neoforge.remains.KeepsakeGrants.giveGiven(p, design, part.get());
     }
 
     /**
