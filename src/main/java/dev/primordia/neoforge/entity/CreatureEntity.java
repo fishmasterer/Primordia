@@ -344,6 +344,20 @@ public class CreatureEntity extends TamableAnimal {
         else player.sendSystemMessage(Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
 
+    /**
+     * A fight that began before the other side became a friend stops here. Targets picked by the goals already skip
+     * friends, but a target set earlier (a wild creature that was then befriended, raid survivors who joined, a rival
+     * that became an ally) used to be chased until one of them died, because Minecraft never checks a target again.
+     */
+    private void dropFriendlyTarget() {
+        LivingEntity t = getTarget();
+        if (t == null || !t.isAlive()) return;
+        if (isAlliedTo(t) || t.isAlliedTo(this) || dev.primordia.neoforge.tribe.Alliances.standsWith(this, t)) {
+            setTarget(null);
+            if (getLastHurtByMob() == t) setLastHurtByMob(null); // or the hurt-by goal picks it straight back up
+        }
+    }
+
     /** Records that this player impressed it. Returns false if they already had (then the Impress pays nothing). */
     public boolean markImpressedBy(java.util.UUID player) {
         return impressedBy.add(player);
@@ -882,6 +896,7 @@ public class CreatureEntity extends TamableAnimal {
             if (noRoomFor > 0) noRoomFor--;
             if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
+            if ((isTame() || groupOwner != null) && tickCount % 10 == 0) dropFriendlyTarget();
             if (canBeImpressed()) {
                 impress.tick(this);
                 if (impress.active() && tickCount % 20 == 0) remember();

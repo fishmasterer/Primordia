@@ -126,6 +126,21 @@ public final class Alliances {
         return RivalBonds.isAlly(r, stance(server, r));
     }
 
+    /**
+     * Whether {@code e} belongs to a rival that stands with {@code member}'s tribe: one of the ally's camp, or a
+     * fighter it sent. A tribe member never keeps fighting one, even if the fight began before the alliance.
+     */
+    public static boolean standsWith(CreatureEntity member, LivingEntity e) {
+        MinecraftServer server = member.getServer();
+        if (server == null || member.groupOwner().isEmpty() || RivalRaids.isRaider(e)) return false;
+        Optional<UUID> rival = RivalCamps.rivalOf(e);
+        if (rival.isEmpty() && e instanceof CreatureEntity o && o.getPersistentData().getBoolean(TAG_HELPER))
+            rival = o.groupOwner().map(Owner::id);
+        if (rival.isEmpty()) return false;
+        UUID tribe = member.groupOwner().get().id();
+        return RivalSavedData.get(server).get(rival.get()).filter(r -> r.tribe().equals(tribe) && isAlly(server, r)).isPresent();
+    }
+
     public static int armsLevel(MinecraftServer server, RivalTribe r) {
         return RivalBonds.armsLevel(AllianceSavedData.get(server).get(r.id()).weapons());
     }
