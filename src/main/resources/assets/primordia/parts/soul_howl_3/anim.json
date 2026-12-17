@@ -1,0 +1,59 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.soul_howl_3.flare": {
+   "animation_length": 1.0,
+   "bones": {
+    "drum": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.15": [
+       -16,
+       0,
+       0
+      ],
+      "0.70": [
+       -12,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.soul_howl_3.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "drum": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.50": [
+       -4,
+       0,
+       0
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  }
+ }
+}
