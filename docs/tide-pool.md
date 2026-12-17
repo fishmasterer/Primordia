@@ -48,6 +48,7 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 | 2 | Shellmite (prey) | Armoured (10 health), creeps on the seabed. 4 meat |
 | 3 | Lurkjaw (ambush) | Lies still on the bottom, lunges at Spawnlings below full size within 3.5 blocks. 3 meat |
 | 4 | Gulper (apex) | 0.95 blocks, always bigger than you, hunts everything; everything small flees it. At most one nearby. 8 meat, 25 DNA |
+| 4 | Kelpcoil (apex) | 0.8 blocks, ribbon-thin. Lives in kelp and seagrass and sees you there (hiding no longer saves you at step 4), but lets go the moment you swim out of the weeds and drifts back to its bed. Only spawns in a weed bed. At most one nearby. 6 meat, 20 DNA |
 
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
 seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.

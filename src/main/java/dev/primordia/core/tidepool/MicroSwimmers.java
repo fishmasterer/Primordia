@@ -47,7 +47,13 @@ public final class MicroSwimmers {
         /** Step 3: an ambush hunter half buried on the bottom, lunging at Spawnlings that pass close. */
         LURKJAW("Lurkjaw", Role.AMBUSH, 3, TidePoolRules.STEPS, 0.45, 12, 3, 9, 3, 2),
         /** Step 4: the top predator, always bigger than you. Rare, slow to turn, and best swum away from. */
-        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2);
+        GULPER("Gulper", Role.APEX, 4, 99, 0.95, 30, 4, 25, 8, 2),
+        /**
+         * Step 4: the second apex, the weed hunter. It lives in kelp and seagrass and sees you there, so cover is no
+         * longer perfectly safe at the top step, but it never leaves the weeds: open water is safe from it, where the
+         * Gulper hunts. Its weak point is its leash (research/spore-density-check.md, gap 5: one apex against six).
+         */
+        KELPCOIL("Kelpcoil", Role.APEX, 4, 99, 0.8, 24, 3, 20, 6, 2);
 
         public final String name;
         public final Role role;
@@ -101,6 +107,11 @@ public final class MicroSwimmers {
                 case APEX -> true;
                 default -> false;
             };
+        }
+
+        /** Whether it hunts in cover (sees a Spawnling hidden in the weeds) and is leashed to it (never chases out). */
+        public boolean weedHunter() {
+            return this == KELPCOIL;
         }
 
         /** Whether it is a threat a Spawnling at this step should know about (for the "new in the water" message). */
@@ -196,6 +207,10 @@ public final class MicroSwimmers {
     static final List<double[]> LURK_SHAPES = List.of(
             new double[]{0.08, 0.16, 0.3, 0.36, 0.9},
             new double[]{0.1, 0.2, 0.34, 0.8});
+    /** Kelpcoil silhouettes: long and ribbon-thin, to vanish among kelp stalks. */
+    static final List<double[]> COIL_SHAPES = List.of(
+            new double[]{0.06, 0.1, 0.13, 0.14, 0.12, 0.16, 1.6},
+            new double[]{0.05, 0.09, 0.12, 0.12, 0.15, 1.4});
     /** Gulper silhouettes: all mouth. */
     static final List<double[]> GULPER_SHAPES = List.of(
             new double[]{0.12, 0.24, 0.36, 0.42, 0.38, 1.4},
@@ -235,6 +250,12 @@ public final class MicroSwimmers {
                     new PartPlacement("primordia:fin_dorsal", 0.45, 0, Vec3.ZERO, 1.1 + rng.nextDouble() * 0.3, false),
                     new PartPlacement("primordia:fin_side", 0.6, 90, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.3, true),
                     new PartPlacement("primordia:spikes_back", 0.25, 0, Vec3.ZERO, 0.9 + rng.nextDouble() * 0.3, false)));
+            case KELPCOIL -> build(kind, COIL_SHAPES, rng, true, List.of(
+                    new PartPlacement("primordia:fin_tail", 0.0, 0, Vec3.ZERO, 0.8 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:mouth_fangs", 1.0, 0, Vec3.ZERO, 1.1 + rng.nextDouble() * 0.2, false),
+                    new PartPlacement("primordia:eyes_stalk", 0.9, 40, Vec3.ZERO, 0.7 + rng.nextDouble() * 0.2, true),
+                    new PartPlacement("primordia:fin_dorsal", 0.3, 0, Vec3.ZERO, 1.2 + rng.nextDouble() * 0.3, false),
+                    new PartPlacement("primordia:fin_dorsal", 0.65, 0, Vec3.ZERO, 1.0 + rng.nextDouble() * 0.3, false)));
         };
     }
 
