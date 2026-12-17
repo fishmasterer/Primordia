@@ -259,6 +259,7 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.nether.NetherLife.register(modBus);
         dev.primordia.neoforge.form.Stealth.register();
         dev.primordia.neoforge.team.Teams.register();

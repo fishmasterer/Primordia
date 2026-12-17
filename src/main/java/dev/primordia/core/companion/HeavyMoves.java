@@ -1,0 +1,35 @@
+package dev.primordia.core.companion;
+
+import dev.primordia.core.companion.MoveRules.Kind;
+
+import java.util.List;
+
+/**
+ * Your body's heavy move (combat-allies-reputation plan, C3): one key makes the part move your own body has, with
+ * the same shape it has on a wild creature or an ally, after a short wind-up in which you can't turn. A tail slam
+ * when the target is behind you, otherwise the first heavy part move on the body. Pure rules.
+ */
+public final class HeavyMoves {
+    private HeavyMoves() {}
+
+    /** Wind-up before the strike, ticks: you can't turn while it runs. */
+    public static final int WINDUP_TICKS = 12;
+    /** Recharge, ticks (8 s). */
+    public static final int COOLDOWN_TICKS = 160;
+    /** The player's charge runs this many ticks. */
+    public static final int CHARGE_TICKS = 10;
+    /** Part moves a player can make with the key, in the order a body with several picks them. */
+    public static final List<Kind> ORDER = List.of(Kind.GORE_SWEEP, Kind.DOUBLE_SWIPE, Kind.STOMP, Kind.TAIL_SLAM, Kind.CHARGE);
+
+    /** The heavy move for this body, or null when it has none (and the key hint is hidden). */
+    public static Kind of(MoveRules.Body body, boolean targetBehind) {
+        if (targetBehind && body.has(Kind.TAIL_SLAM)) return Kind.TAIL_SLAM;
+        for (Kind k : ORDER) if (body.has(k)) return k;
+        return null;
+    }
+
+    /** Whether this body has a heavy move at all. */
+    public static boolean has(MoveRules.Body body) {
+        return of(body, false) != null;
+    }
+}

@@ -106,6 +106,7 @@ public final class CoreTests {
         stagger();
         signatureMoves();
         bondAndStanding();
+        heavyAndRaids();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -854,6 +855,32 @@ public final class CoreTests {
         check("each pack helper adds a quarter, two at most", dev.primordia.core.social.SocialRules.withPack(40, 0) == 40 && dev.primordia.core.social.SocialRules.withPack(40, 1) == 50
                 && dev.primordia.core.social.SocialRules.withPack(40, 2) == 60 && dev.primordia.core.social.SocialRules.withPack(40, 5) == 60);
         check("no power, no help", dev.primordia.core.social.SocialRules.withPack(0, 2) == 0);
+    }
+
+    // ---- your heavy move and raid roles (combat-allies-reputation plan, release 3) -----------------------
+
+    static void heavyAndRaids() {
+        java.util.function.Function<List<dev.primordia.core.companion.MoveRules.Kind>, dev.primordia.core.companion.MoveRules.Body> body =
+                m -> new dev.primordia.core.companion.MoveRules.Body(m, dev.primordia.core.companion.MoveRules.Sides.PLAIN);
+        var K = dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP;
+        check("tusks give the gore sweep", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, K)), false) == K);
+        check("a tail weapon slams when the target is behind", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(K, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM)), true)
+                == dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM);
+        check("otherwise the first heavy part on the body", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM, K)), false) == K);
+        check("no tail, nothing behind changes", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.STOMP)), true)
+                == dev.primordia.core.companion.MoveRules.Kind.STOMP);
+        check("a plain body has no heavy move", !dev.primordia.core.companion.HeavyMoves.has(dev.primordia.core.companion.MoveRules.Body.PLAIN)
+                && !dev.primordia.core.companion.HeavyMoves.has(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP, dev.primordia.core.companion.MoveRules.Kind.CRUNCH))));
+        check("horns charge", dev.primordia.core.companion.HeavyMoves.of(body.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.CHARGE)), false) == dev.primordia.core.companion.MoveRules.Kind.CHARGE);
+        check("heavy winds up 12 ticks and recharges in 8 s", dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS == 12 && dev.primordia.core.companion.HeavyMoves.COOLDOWN_TICKS == 160);
+        check("the first raider leads", dev.primordia.core.nest.RaidRoles.role(0, true) == dev.primordia.core.nest.RaidRoles.Role.LEADER);
+        check("a raid has brutes, skirmishers and spitters", dev.primordia.core.nest.RaidRoles.role(1, true) == dev.primordia.core.nest.RaidRoles.Role.BRUTE
+                && dev.primordia.core.nest.RaidRoles.role(2, true) == dev.primordia.core.nest.RaidRoles.Role.SKIRMISHER
+                && dev.primordia.core.nest.RaidRoles.role(3, true) == dev.primordia.core.nest.RaidRoles.Role.SPITTER);
+        check("a body that can't spit never spits", dev.primordia.core.nest.RaidRoles.role(3, false) == dev.primordia.core.nest.RaidRoles.Role.BRUTE);
+        check("near the leader raiders take 20% less", dev.primordia.core.nest.RaidRoles.damageTaken(10, true) == 8 && dev.primordia.core.nest.RaidRoles.damageTaken(10, false) == 10);
+        check("spitters hold at 8 to 12 blocks", dev.primordia.core.nest.RaidRoles.spitterStep(5) < 0 && dev.primordia.core.nest.RaidRoles.spitterStep(10) == 0
+                && dev.primordia.core.nest.RaidRoles.spitterStep(15) > 0);
     }
 
     // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
