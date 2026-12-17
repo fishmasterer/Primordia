@@ -22,7 +22,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.saveddata.maps.MapDecorationTypes;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -161,9 +160,9 @@ public final class HerdNests {
     /** Marks a nest on every filled map the player carries, coloured by how its herd sees them. */
     static void markMaps(ServerPlayer p, HerdNestBlockEntity nest) {
         var type = switch (welcome(p, nest.species())) {
-            case REST -> MapDecorationTypes.GREEN_BANNER;
-            case DEFEND -> MapDecorationTypes.RED_BANNER;
-            case WATCH -> MapDecorationTypes.WHITE_BANNER;
+            case REST -> dev.primordia.neoforge.MapMarkers.NEST_RING;
+            case DEFEND -> dev.primordia.neoforge.MapMarkers.TUSKED_SKULL;
+            case WATCH -> dev.primordia.neoforge.MapMarkers.PAW_PRINT;
         };
         var inv = p.getInventory();
         for (int i = 0; i < inv.getContainerSize(); i++) {

@@ -56,11 +56,15 @@ public final class GenomeSync {
 
     /** Sends a creature's genome to a player unless their client already has it. */
     public static void ensureSent(ServerPlayer player, CreatureEntity creature) {
-        long key = creature.genomeKey();
-        if (key == 0) return;
+        ensureSent(player, creature.genomeKey(), creature.genomeTag());
+    }
+
+    /** Sends a design by key and encoded genome, if this player's client doesn't have it yet (Remains use it too). */
+    public static void ensureSent(ServerPlayer player, long key, CompoundTag tag) {
+        if (key == 0 || tag == null || tag.isEmpty()) return;
         LongSet sent = SENT.computeIfAbsent(player.getUUID(), u -> new LongOpenHashSet());
         if (sent.contains(key)) return;
-        if (Net.send(player, new GenomeDefPayload(key, creature.genomeTag()))) sent.add(key);
+        if (Net.send(player, new GenomeDefPayload(key, tag))) sent.add(key);
     }
 
     /** A tracked creature changed body: send the new design to everyone who can see it and lacks it. */

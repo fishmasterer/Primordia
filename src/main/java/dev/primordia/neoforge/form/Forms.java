@@ -315,7 +315,7 @@ public final class Forms {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
-                if (left % 100 == 0) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
+                if (left % 100 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
                         ? "You're down. A teammate can swim up to you to revive you (" : "You're down. A teammate can feed you to revive you (")
                         + left / 20 + "s)").withStyle(ChatFormatting.RED), true);
             }
@@ -390,6 +390,9 @@ public final class Forms {
             // Bite is skill, not luck (decided 16 Dec 2026): it lands on an open creature or from behind.
             double bite = ActiveAbilities.lungeHitting || dev.primordia.neoforge.stage.Stages.isSpawnling(attacker) ? 1
                     : CreatureEntity.biteMultiplier(attacker, has(attacker, Abilities.BITE), e.getEntity());
+            // Familiar pack creatures follow up when you hit an opening.
+            if (e.getEntity() instanceof CreatureEntity open && open.isOpen() && !open.isTame())
+                dev.primordia.neoforge.entity.BondFights.followUp(attacker, open);
             if (bite > 1) {
                 e.setAmount((float) (e.getAmount() * bite));
                 var v = e.getEntity();
@@ -449,13 +452,19 @@ public final class Forms {
 
     private static void death(LivingDeathEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isEvolved(p) || isDowned(p)) return;
-        if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY) || !teammateNearby(p)) return;
+        if (e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        boolean team = teammateNearby(p);
+        // Alone: a Loyal pack creature close by may stand over you instead (once per in-game day).
+        var guardian = team ? java.util.Optional.<CreatureEntity>empty() : dev.primordia.neoforge.entity.BondFights.standOver(p);
+        if (!team && guardian.isEmpty()) return;
         e.setCanceled(true);
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
-        downed.put(p.getUUID(), ticks);
+        guardian.ifPresent(c -> c.standOver(p));
+        downed.put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
         dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
+        if (!team) return;
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o != p && dev.primordia.neoforge.team.Teams.allied(p, o)) o.sendSystemMessage(Component.literal(p.getName().getString()
                     + (dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p) ? " is down! Swim up to them within " : " is down! Feed them within ")
@@ -475,7 +484,7 @@ public final class Forms {
         e.setCancellationResult(net.minecraft.world.InteractionResult.SUCCESS);
     }
 
-    public static void revive(ServerPlayer p, Player by) {
+    public static void revive(ServerPlayer p, net.minecraft.world.entity.LivingEntity by) {
         downed.remove(p.getUUID());
         p.setHealth(p.getMaxHealth() * (float) CompanionRules.REVIVE_HEALTH);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);

@@ -1753,6 +1753,8 @@ public class JournalScreen extends Screen {
         int pct = (int) Math.round(dev.primordia.core.companion.Bond.MAX_STAT_BONUS * 100 * c.bond() / dev.primordia.core.companion.Bond.MAX);
         int hold = (int) Math.round(dev.primordia.core.companion.Bond.HOLD_ON_CHANCE[tier.ordinal()] * 100);
         String gives = hold > 0 ? Tidepool.tr("journal.pack.gives_hold", pct, hold) : Tidepool.tr("journal.pack.gives", pct);
+        if (tier != dev.primordia.core.companion.Bond.Tier.WARY) // what this tier unlocks in a fight (plan A4)
+            gives += " " + Tidepool.tr("journal.pack.in_fight", dev.primordia.core.companion.BondPerks.describe(tier));
         if (tier.ordinal() + 1 < tiers.length) {
             var next = tiers[tier.ordinal() + 1];
             gives += " " + Tidepool.tr("journal.pack.next", Tidepool.tr("journal.pack.tier." + next.id()), next.from - c.bond());
@@ -1769,6 +1771,10 @@ public class JournalScreen extends Screen {
         }
         var profile = dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
         y = statChips(g, profile.stats(), x, y, w) + 3;
+        // Its signature move (plan A2): set by its body, the one it opens with when you point the whistle.
+        var sig = dev.primordia.core.companion.SignatureMoves.of(dev.primordia.core.companion.MoveRules.Body.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+        y = section(g, Tidepool.tr("journal.pack.signature"), sig.displayName, y);
+        y = drawClipped(g, sig.effect.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + sig.effect.substring(1) + ".", x, y, w, T.text(), bottom - 36) + 2;
         // What it can do, for you as a companion.
         y = section(g, Tidepool.tr("journal.pack.can_do"), "", y);
         List<String> abilities = new ArrayList<>(profile.abilities());

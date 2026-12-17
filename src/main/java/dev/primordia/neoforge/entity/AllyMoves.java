@@ -22,7 +22,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  */
 final class AllyMoves {
     private final CreatureEntity c;
-    private long readyAt;
+    private long readyAt, followUpAt;
 
     AllyMoves(CreatureEntity c) { this.c = c; }
 
@@ -30,6 +30,10 @@ final class AllyMoves {
 
     /** Charged and waiting for a target in range. */
     boolean ready() { return c.level().getGameTime() >= readyAt; }
+
+    boolean followUpReady(long now) { return now >= followUpAt; }
+
+    void followedUp(long now) { followUpAt = now + dev.primordia.core.companion.BondPerks.FOLLOW_UP_COOLDOWN_TICKS; }
 
     /** Once per server tick, for tame creatures, after the combat state. */
     void tick() {
@@ -39,7 +43,7 @@ final class AllyMoves {
         Signature s = signature();
         if (!SignatureMoves.inRange(s, c.distanceTo(t), c.getBbWidth() / 2, t.getBbWidth() / 2)
                 || !c.getSensing().hasLineOfSight(t)) return;
-        readyAt = c.level().getGameTime() + SignatureMoves.COOLDOWN_TICKS;
+        readyAt = c.level().getGameTime() + dev.primordia.core.companion.BondPerks.signatureCooldown(c.bond.tier());
         c.combat().allyTell(s.kind, () -> strike(s));
     }
 

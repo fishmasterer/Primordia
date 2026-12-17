@@ -139,8 +139,8 @@ public final class JournalGuide {
                     "The Status screen counts your friendly acts and your hunts. Late in the Creature stage, the way you lean gives you a play-style ability.",
                     "Press [key:style] to use it. It follows your lean until the stage ends, then stays.")),
             new Page("downed", "Going down", List.of(
-                    "With a teammate close by, a blow that would kill you knocks you down instead. You have a short while to be saved.",
-                    "A teammate revives you by feeding you. If nobody does, or you leave the game, you die.",
+                    "With a teammate close by, or a Loyal packmate that stands over you, a blow that would kill you knocks you down instead. You have a short while.",
+                    "A teammate revives you by feeding you, and a packmate standing over you gets you up if it holds. If not, or if you leave the game, you die.",
                     "When you die, you come back at your Nest as your species.")),
             new Page("orders", "Whistle orders", List.of(
                     "With a Bone Whistle in hand, hold [key:orders] to order your town's guards within 48 blocks: move, follow, charge, hold, or back to their posts.",

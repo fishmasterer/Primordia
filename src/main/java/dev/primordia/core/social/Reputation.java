@@ -47,6 +47,32 @@ public final class Reputation {
         return Band.ALLIED;
     }
 
+    // ---- what bands give, and the way back (combat-allies-reputation plan, R1 and R2) ---------------------
+
+    /** Defending a species (killing what attacks one of them) pays {@link #DEFEND} at most this often a day. */
+    public static final int DEFENDS_PER_DAY = 2;
+    /** Standing below this climbs back each clean day, up to it (the edge of Wary). Good standing never fades. */
+    public static final int FORGIVE_FLOOR = -10, FORGIVE_PER_DAY = 2;
+    /** Allied: your Call display brings this many to fight beside you, this long, once a day per species. */
+    public static final int CALL_HELPERS = 2, CALL_HELP_TICKS = 60 * 20;
+    public static final double CALL_HELP_RANGE = 32;
+
+    /** Whether a defend still pays today, after {@code defendsToday} already did. */
+    public static boolean defendPays(int defendsToday) {
+        return defendsToday < DEFENDS_PER_DAY;
+    }
+
+    /** Standing after {@code cleanDays} in-game days without hurting the species: bad standing fades, slowly. */
+    public static int forgiven(int standing, long cleanDays) {
+        if (standing >= FORGIVE_FLOOR || cleanDays <= 0) return standing;
+        return (int) Math.min(FORGIVE_FLOOR, standing + FORGIVE_PER_DAY * Math.min(cleanDays, 1000));
+    }
+
+    /** Whether a species at this band answers your Call to fight beside you. */
+    public static boolean answersCall(Band band) {
+        return band == Band.ALLIED;
+    }
+
     public static int clamp(int value) {
         return Math.max(MIN, Math.min(MAX, value));
     }
