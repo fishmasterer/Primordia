@@ -298,3 +298,10 @@ tasks.register('idlePreview', JavaExec) {
     mainClass = 'dev.primordia.core.IdlePreview'
     args = [project.findProperty('out') ?: "${buildDir}/idle"]
 }
+tasks.register('spawnTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free wild spawn rule tests (habitats, niches, rarity buckets).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.SpawnTests'
+}
+tasks.named('check') { dependsOn 'spawnTests' }
