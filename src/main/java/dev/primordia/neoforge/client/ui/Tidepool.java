@@ -261,6 +261,34 @@ public final class Tidepool {
         bar(g, x, y, w, frac, colour, 0);
     }
 
+    /**
+     * The one relationship bar (docs/glossary.md, "Relationship meters"): a -100..100 meter drawn as its five bands,
+     * Hostile to Allied, cold to warm, with a notch where the value sits. Species standing and rival tribe and city
+     * relation all use it, so the player learns one bar.
+     */
+    public static void relationBar(GuiGraphics g, int x, int y, int w, int value) {
+        g.blitSprite(sprite("bar"), x, y, w, 5);
+        int inner = w - 2;
+        var bands = dev.primordia.core.social.Reputation.Band.values();
+        int span = dev.primordia.core.social.Reputation.MAX - dev.primordia.core.social.Reputation.MIN;
+        var here = dev.primordia.core.social.Reputation.band(value);
+        for (int i = 0; i < bands.length; i++) {
+            int from = bands[i].floor() - dev.primordia.core.social.Reputation.MIN;
+            int to = i + 1 < bands.length ? bands[i + 1].floor() - dev.primordia.core.social.Reputation.MIN : span;
+            int a = x + 1 + inner * from / span, b = x + 1 + inner * to / span;
+            // The band you are in is bright; the rest are dimmed so the notch reads at a glance.
+            int c = bands[i] == here ? bands[i].colour : (bands[i].colour & 0x00FFFFFF) | 0x70000000;
+            g.fill(a, y + 1, b, y + 4, c);
+        }
+        int at = x + 1 + (int) Math.round(inner * (Mth.clamp(value, -100, 100) + 100) / (double) span);
+        g.fill(at - 1, y - 1, at + 1, y + 6, 0xFFF1EBDD);
+    }
+
+    /** The band name for a -100..100 meter, in the band's colour (see {@link #relationBar}). */
+    public static String bandName(int value) {
+        return tr("journal.band." + dev.primordia.core.social.Reputation.band(value).name().toLowerCase(Locale.ROOT));
+    }
+
     /** A compact bar with a live change: a Good sliver past the fill, or a Bad sliver cut from it. */
     public static void bar(GuiGraphics g, int x, int y, int w, double frac, int colour, double delta) {
         g.blitSprite(sprite("bar"), x, y, w, 5);

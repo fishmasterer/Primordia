@@ -648,7 +648,7 @@ public final class Tribes {
                     camps.get(i).camp().x(), camps.get(i).camp().y(), camps.get(i).camp().z()) : "";
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
-                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : ""));
+                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter()));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),

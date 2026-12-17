@@ -120,6 +120,7 @@ public final class CoreTests {
         everyUiKeyIsInTheLangFile();
         langUsesTheGlossary();
         pathsAreOneColourEach();
+        oneRelationshipBar();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -1636,6 +1637,18 @@ public final class CoreTests {
                 && dev.primordia.core.lineage.Path.ofName("Welcoming") == dev.primordia.core.lineage.Path.PEACEFUL);
         check("Landborn sits outside the three paths", dev.primordia.core.lineage.Path.of(dev.primordia.core.lineage.LineageRules.Mark.LANDBORN)
                 == dev.primordia.core.lineage.Path.NONE);
+    }
+
+    /** Cohesion step 5: one bar, five bands, for standing and relation alike. */
+    static void oneRelationshipBar() {
+        var B = dev.primordia.core.social.Reputation.Band.values();
+        boolean floors = true;
+        for (var b : B) floors &= dev.primordia.core.social.Reputation.band(b.floor()) == b
+                && (b.ordinal() == 0 || dev.primordia.core.social.Reputation.band(b.floor() - 1) == B[b.ordinal() - 1]);
+        check("each band's floor is where band() starts it", floors);
+        check("bands run cold to warm in five colours", B.length == 5 && java.util.Arrays.stream(B).map(b -> b.colour).distinct().count() == 5);
+        check("a declared alliance is not named like the Allied band", !dev.primordia.core.faction.Stance.ALLIED.displayName.equals(
+                dev.primordia.core.social.Reputation.Band.ALLIED.displayName));
     }
 
     static int jsonInt(String json, String key) {

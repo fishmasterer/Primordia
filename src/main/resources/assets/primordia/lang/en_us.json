@@ -1825,5 +1825,6 @@
   "primordia.msg.work.work.no_creature_yours_within": "No creature of yours within 16 blocks",
   "primordia.msg.work.work.blocks": "%s: %s, %s×%s×%s, %s blocks",
   "primordia.msg.work.work.no_blueprint": "No blueprint %s",
-  "primordia.msg.work.work.placed_blocks": "Placed %s (%s blocks)"
+  "primordia.msg.work.work.placed_blocks": "Placed %s (%s blocks)",
+  "primordia.ui.relation.line": "Relation: %s (%s)"
 }
