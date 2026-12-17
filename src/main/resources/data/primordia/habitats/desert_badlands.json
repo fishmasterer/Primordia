@@ -104,6 +104,34 @@
           "brute"
         ]
       }
+    },
+    {
+      "id": "cliff_gliders",
+      "context": "air",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true,
+        "perch": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "runner",
+          "stalker"
+        ]
+      }
     }
   ]
 }

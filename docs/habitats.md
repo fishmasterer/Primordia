@@ -91,3 +91,15 @@ get a species built on the `swimmer` plan with at least one swim part. Schools s
 after their leader. Surface schools keep to the top two blocks, others swim below the surface and settle near
 the bottom at night. A school member washed ashore walks back in. Amphibious land niches (waders) follow the
 daily rhythm and cross rivers instead of walking around them.
+
+## Gliders
+
+A niche with `"context": "air"` spawns on perches: leaves, or a ledge with an 8-block drop beside it (add
+`"perch": true` to its `where`). Its species always has a gliding part (a wing membrane is added if the body
+lacks one). Every one to two minutes a glider takes a bout. From a perch it glides down to a lower landing up to
+40 blocks away; from the ground it flaps back up to the nearest perch within 12 blocks. In the Nether, a glider
+near lava rides the heat 8 blocks up, circles for 15 seconds and then glides down. A plant-eating glider that
+sees a player within 10 blocks takes off early, away from the player. Gliders still sleep and gather with the
+daily rhythm. The shipped gliders: cliff gliders in plains, savanna, desert and badlands, canopy gliders in
+forests, taiga and jungle, peak gliders on snowy mountains above y 120, and thermal gliders in the Nether
+wastes and the soul sand and basalt biomes.

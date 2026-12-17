@@ -69,6 +69,29 @@
         1
       ],
       "rhythm": "restless"
+    },
+    {
+      "id": "thermal_gliders",
+      "context": "air",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "where": {
+        "perch": true,
+        "near_fluid": "lava"
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "runner",
+          "stalker"
+        ]
+      }
     }
   ]
 }

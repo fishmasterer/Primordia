@@ -105,6 +105,11 @@ public final class WildSpawns {
             var fin = PartDataLoader.INSTANCE.get("primordia:fin_tail");
             if (fin.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, fin.get());
         }
+        if (niche.context() == dev.primordia.core.wild.spawn.Niche.Context.AIR && !dev.primordia.core.part.StatCalculator
+                .profile(g, PartDataLoader.INSTANCE).abilities().contains(dev.primordia.core.companion.Abilities.GLIDE)) { // a glider always has wings
+            var wings = PartDataLoader.INSTANCE.get("primordia:wing_membrane");
+            if (wings.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, wings.get());
+        }
         return g;
     }
 

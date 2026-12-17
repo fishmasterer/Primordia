@@ -140,6 +140,34 @@
         ],
         "move": "amphibious"
       }
+    },
+    {
+      "id": "canopy_gliders",
+      "context": "air",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "perch": true,
+        "on": "#minecraft:leaves"
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "runner",
+          "stalker"
+        ]
+      }
     }
   ]
 }

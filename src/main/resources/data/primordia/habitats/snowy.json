@@ -147,6 +147,35 @@
         ],
         "move": "amphibious"
       }
+    },
+    {
+      "id": "peak_gliders",
+      "context": "air",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true,
+        "perch": true,
+        "min_y": 120
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "runner",
+          "stalker"
+        ]
+      }
     }
   ]
 }

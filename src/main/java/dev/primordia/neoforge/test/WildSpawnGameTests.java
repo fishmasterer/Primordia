@@ -339,4 +339,66 @@ public final class WildSpawnGameTests {
         helper.succeedWhen(() -> helper.assertTrue(c.getX() > helper.absoluteVec(new Vec3(5.2, 0, 0)).x,
                 "Across the river, at " + c.blockPosition()));
     }
+
+    // ---- Step 6: gliders -------------------------------------------------------------------------------------
+
+    private static CreatureEntity glider(GameTestHelper helper, BlockPos at) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        var wings = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:wing_membrane").orElseThrow();
+        c.setGenome(dev.primordia.core.genome.GenomeEdits.addPart(g, wings));
+        c.setWildMark(new WildMark(9494, "test_gliders", Niche.Context.AIR, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
+        return c;
+    }
+
+    private static String gliderState(CreatureEntity c) {
+        return "applies=" + dev.primordia.neoforge.wild.spawn.GliderGoal.applies(c) + " asleep=" + c.isAsleep() + " target=" + c.getTarget()
+                + " ground=" + c.onGround() + " free=" + HerdRhythmGoal.livesFree(c) + " phase=" + dev.primordia.neoforge.wild.spawn.GliderGoal.of(c).phase() + " " + dev.primordia.neoforge.wild.spawn.GliderGoal.of(c).probe()
+                + " running=" + c.goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName() + "@" + w.getPriority()).toList();
+    }
+
+    private static final net.minecraft.world.level.block.state.BlockState LEAVES =
+            Blocks.OAK_LEAVES.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+
+    /** The floor arena has a barrier roof at y 5: gliders need the sky open above it. */
+    private static void openRoof(GameTestHelper helper) {
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) helper.setBlock(new BlockPos(x, 5, z), Blocks.AIR);
+    }
+
+    /** A glider on a leafy perch takes a bout: it glides off and lands somewhere else. */
+    @GameTest(template = "floor", batch = "wild_glide", timeoutTicks = 300)
+    public static void gliderLeavesItsPerch(GameTestHelper helper) {
+        openRoof(helper);
+        // A walled yard keeps the glide inside this test's arena (the landing must be in view).
+        for (int i = 0; i <= 6; i++) for (int y = 2; y <= 8; y++) {
+            helper.setBlock(new BlockPos(i, y, 0), Blocks.STONE);
+            helper.setBlock(new BlockPos(i, y, 6), Blocks.STONE);
+            helper.setBlock(new BlockPos(0, y, i), Blocks.STONE);
+            helper.setBlock(new BlockPos(6, y, i), Blocks.STONE);
+        }
+        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(1, y, 1), Blocks.STONE);
+        helper.setBlock(new BlockPos(1, 5, 1), LEAVES);
+        CreatureEntity c = glider(helper, new BlockPos(1, 6, 1));
+        helper.assertTrue(c.has(dev.primordia.core.companion.Abilities.GLIDE), "The glider has wings");
+        BlockPos start = c.blockPosition();
+        dev.primordia.neoforge.wild.spawn.GliderGoal.of(c).boutNow();
+        boolean[] glided = new boolean[1];
+        helper.onEachTick(() -> { if (c.isGliding()) glided[0] = true; });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(glided[0], "Never glided off the perch: " + gliderState(c));
+            helper.assertTrue(c.onGround() && !c.isGliding() && !c.blockPosition().equals(start), "Not landed off the perch, at " + c.blockPosition());
+        });
+    }
+
+    /** A grounded glider flaps back up to a perch nearby. */
+    @GameTest(template = "floor", batch = "wild_glide", timeoutTicks = 300)
+    public static void gliderRegainsAPerch(GameTestHelper helper) {
+        openRoof(helper);
+        helper.setBlock(new BlockPos(5, 4, 5), LEAVES);
+        CreatureEntity c = glider(helper, new BlockPos(1, 2, 1));
+        dev.primordia.neoforge.wild.spawn.GliderGoal.of(c).boutNow();
+        BlockPos perch = helper.absolutePos(new BlockPos(5, 5, 5));
+        helper.succeedWhen(() -> helper.assertTrue(c.blockPosition().equals(perch) && !c.isNoGravity(),
+                "Not on the perch, at " + c.blockPosition() + ": " + gliderState(c)));
+    }
 }

@@ -505,6 +505,7 @@ public class CreatureEntity extends TamableAnimal {
             public boolean canUse() { return !isAquatic() && super.canUse(); } // schools swim at any depth
         });
         goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
+        goalSelector.addGoal(6, new dev.primordia.neoforge.wild.spawn.GliderGoal(this));
         // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
         // it sits only when told to.
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
@@ -777,7 +778,10 @@ public class CreatureEntity extends TamableAnimal {
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
-        if (tag.contains("WildSpawn")) setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
+        if (tag.contains("WildSpawn")) {
+            setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
+            if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
+        }
         else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
             wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }
@@ -1304,6 +1308,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** For a moment after a tail slam its rear is soft, armoured or not (server). */
     public boolean rearExposed() { return partMoves.rearExposed(); }
+
+    /** Leaps and glides toward {@code to} (a wild glider's bout; see GliderGoal). */
+    public void glideTo(net.minecraft.world.phys.Vec3 to) { moves.takeOff(to); }
 
     public boolean isGliding() { return entityData.get(GLIDING); }
 
