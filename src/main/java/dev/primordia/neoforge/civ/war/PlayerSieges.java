@@ -67,7 +67,7 @@ public final class PlayerSieges {
         }
     }
 
-    static final Map<UUID, Active> active = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Active>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // should be saved: a siege under way between player towns ends on restart (its schedule is saved, the fight is not)
     static boolean wasNight;
 
     public static void register() {
@@ -81,7 +81,7 @@ public final class PlayerSieges {
     }
 
     public static Optional<Active> active(UUID defender) {
-        return Optional.ofNullable(active.get(defender));
+        return Optional.ofNullable(active.get().get(defender));
     }
 
     // ---- declaring ---------------------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ public final class PlayerSieges {
         double dist = p.level().dimension().location().toString().equals(o.get().hall().dim())
                 ? Math.hypot(p.getX() - o.get().hall().x(), p.getZ() - o.get().hall().z()) : Double.MAX_VALUE;
         Optional<String> no = PlayerSiegeRules.refusal(TownWars.war(server, t.get().id(), defender).isPresent(), byDay, dist,
-                d.pending.containsKey(defender) || active.containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
+                d.pending.containsKey(defender) || active.get().containsKey(defender), online, d.immune.getOrDefault(defender, 0L),
                 d.sameAttacker.getOrDefault(key(t.get().id(), defender), 0L));
         if (no.isPresent()) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.pending.put(defender, new Pending(t.get().id(), WorldClock.day(server), p.blockPosition(), -1));
@@ -140,7 +140,7 @@ public final class PlayerSieges {
             }
         if (night && !wasNight) dusk(server);
         wasNight = night;
-        for (Active a : new ArrayList<>(active.values())) step(server, a, night);
+        for (Active a : new ArrayList<>(active.get().values())) step(server, a, night);
     }
 
     /** Dusk: each set siege is fought, fought against the guards alone, or waits for a defender. */
@@ -159,7 +159,7 @@ public final class PlayerSieges {
                 case FIGHT -> {
                     d.pending.remove(defender);
                     d.setDirty();
-                    active.put(defender, new Active(p.attacker(), defender, p.gather()));
+                    active.get().put(defender, new Active(p.attacker(), defender, p.gather()));
                     tellBoth(server, p.attacker(), defender, Notify.Tone.DANGER, "civ.player_sieges.begins");
                 }
                 case GUARDS_ONLY -> {
@@ -179,8 +179,8 @@ public final class PlayerSieges {
     static void step(MinecraftServer server, Active a, boolean night) {
         Optional<Town> t = TownSavedData.get(server).get(a.defender);
         Optional<ServerLevel> level = t.flatMap(x -> TownRaids.level(server, x));
-        if (t.isEmpty() || level.isEmpty() || TownWars.war(server, a.attacker, a.defender).isEmpty()) { active.remove(a.defender); return; }
-        if (!night) { active.remove(a.defender); finish(server, a.attacker, a.defender, false, false); return; }
+        if (t.isEmpty() || level.isEmpty() || TownWars.war(server, a.attacker, a.defender).isEmpty()) { active.get().remove(a.defender); return; }
+        if (!night) { active.get().remove(a.defender); finish(server, a.attacker, a.defender, false, false); return; }
         Town town = t.get();
         boolean attackerIn = !level.get().getEntitiesOfClass(ServerPlayer.class, TownRaids.squareBox(town), e -> fighter(server, a.attacker, e)).isEmpty();
         boolean defenderIn = !level.get().getEntitiesOfClass(LivingEntity.class, TownRaids.squareBox(town), e -> TownRaids.foe(server, town, e)).isEmpty();
@@ -188,7 +188,7 @@ public final class PlayerSieges {
         for (ServerPlayer p : level.get().players())
             if (p.position().distanceTo(net.minecraft.world.phys.Vec3.atCenterOf(TownRaids.hall(town))) <= TownRaidRules.PRESENT)
                 Notify.bar(p, Notify.Tone.DANGER, "civ.player_sieges.meter", Math.round(a.meter * 100));
-        if (a.meter >= 1) { active.remove(a.defender); finish(server, a.attacker, a.defender, true, false); }
+        if (a.meter >= 1) { active.get().remove(a.defender); finish(server, a.attacker, a.defender, true, false); }
     }
 
     /** A member of {@code town} able to fight. */
@@ -209,7 +209,7 @@ public final class PlayerSieges {
         if (!(e.getEntity() instanceof ServerPlayer victim) || !(e.getSource().getEntity() instanceof ServerPlayer by)) return;
         if (victim.getHealth() - e.getAmount() > 0.5f) return;
         MinecraftServer server = victim.server;
-        for (Active a : active.values()) {
+        for (Active a : active.get().values()) {
             boolean vd = fighter(server, a.defender, victim), va = fighter(server, a.attacker, victim);
             boolean bd = fighter(server, a.defender, by), ba = fighter(server, a.attacker, by);
             if (!((vd && ba) || (va && bd))) continue;
@@ -293,8 +293,8 @@ public final class PlayerSieges {
         d.immune.remove(town);
         d.sameAttacker.keySet().removeIf(k -> k.contains(town.toString()));
         d.setDirty();
-        active.remove(town);
-        active.values().removeIf(a -> a.attacker.equals(town));
+        active.get().remove(town);
+        active.get().values().removeIf(a -> a.attacker.equals(town));
     }
 
     // ---- commands -----------------------------------------------------------------------------------------------

@@ -118,7 +118,7 @@ public final class Transitions {
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 30, 0.25, 0.4, 0.25, 0.02);
         level.sendParticles(ParticleTypes.LAVA, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
         level.playSound(null, totem, PrimordiaSounds.STAGE_TOTEM.get(), SoundSource.BLOCKS, 0.8f, 0.8f);
-        rings.add(new Ring(level, totem, t.claimRadius(), 0));
+        rings.get().add(new Ring(level, totem, t.claimRadius(), 0));
         p.server.getPlayerList().broadcastSystemMessage(Notify.text("stage.transitions.founded", p.getName().getString(), t.name())
                 .withStyle(ChatFormatting.GOLD), false);
         award(p, FOUNDED);
@@ -196,19 +196,19 @@ public final class Transitions {
     record Ring(ServerLevel level, BlockPos centre, int claimRadius, int age) {}
     record Later(MinecraftServer server, long at, Runnable run) {}
 
-    static final List<Ring> rings = new ArrayList<>();
-    static final List<Later> pending = new ArrayList<>();
+    static final dev.primordia.neoforge.util.ServerScoped<List<Ring>> rings = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a transition's ring effect, a few seconds
+    static final dev.primordia.neoforge.util.ServerScoped<List<Later>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // should be saved: a stage change waiting to finish is lost on restart
 
     static void later(MinecraftServer server, int ticks, Runnable run) {
         if (ticks <= 0) run.run();
-        else pending.add(new Later(server, server.getTickCount() + ticks, run));
+        else pending.get().add(new Later(server, server.getTickCount() + ticks, run));
     }
 
     static void onTick(ServerTickEvent.Post e) {
         MinecraftServer server = e.getServer();
-        if (!pending.isEmpty()) {
+        if (!pending.get().isEmpty()) {
             List<Later> due = new ArrayList<>();
-            pending.removeIf(l -> {
+            pending.get().removeIf(l -> {
                 if (l.server() != server) return true;
                 if (l.at() > server.getTickCount()) return false;
                 due.add(l);
@@ -216,15 +216,15 @@ public final class Transitions {
             });
             due.forEach(l -> l.run().run());
         }
-        if (rings.isEmpty()) return;
+        if (rings.get().isEmpty()) return;
         List<Ring> next = new ArrayList<>();
-        for (Ring r : rings) {
+        for (Ring r : rings.get()) {
             if (r.level().getServer() != server) continue;
             drawRing(r);
             if (r.age() < RING_TICKS) next.add(new Ring(r.level(), r.centre(), r.claimRadius(), r.age() + 2));
         }
-        rings.clear();
-        rings.addAll(next);
+        rings.get().clear();
+        rings.get().addAll(next);
     }
 
     /** The claim is a square of chunks around the Totem's chunk; the ring grows into that square's border. */
@@ -246,6 +246,6 @@ public final class Transitions {
 
     /** For tests: whether a founding ring is still running. */
     public static boolean ringRunning() {
-        return !rings.isEmpty();
+        return !rings.get().isEmpty();
     }
 }

@@ -34,13 +34,13 @@ import java.util.UUID;
 public final class Social {
     private Social() {}
 
-    private static final Set<UUID> stance = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> stance = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashSet<>()); // memory-only: social stance, off after relog or restart
     /** player → species → [day, impresses, kills] */
-    private static final Map<UUID, Map<String, long[]>> daily = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, long[]>>> daily = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: today's impress and kill counts; a restart may allow a few more that day
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            stance.remove(e.getEntity().getUUID());
+            stance.get().remove(e.getEntity().getUUID());
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 1200 == 0) forgive(p);
@@ -48,7 +48,7 @@ public final class Social {
     }
 
     public static boolean inStance(Player p) {
-        return stance.contains(p.getUUID());
+        return stance.get().contains(p.getUUID());
     }
 
     public static void setStance(ServerPlayer p, boolean on) {
@@ -57,7 +57,7 @@ public final class Social {
                     : "Hatch at a Nest first to use displays."), true);
             on = false;
         }
-        if (on) stance.add(p.getUUID()); else stance.remove(p.getUUID());
+        if (on) stance.get().add(p.getUUID()); else stance.get().remove(p.getUUID());
         // The server can change the stance too (a greeting, or a refusal above), so the HUD medallion follows it.
         dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.StanceSyncPayload(on));
         p.displayClientMessage(Component.literal(on ? "Social stance: show off with your display keys" : "Social stance off")
@@ -194,7 +194,7 @@ public final class Social {
 
     private static long[] counter(ServerPlayer p, String species) {
         long day = WorldClock.day(p.server);
-        long[] c = daily.computeIfAbsent(p.getUUID(), k -> new HashMap<>()).computeIfAbsent(species, k -> new long[]{day, 0, 0, 0, 0});
+        long[] c = daily.get().computeIfAbsent(p.getUUID(), k -> new HashMap<>()).computeIfAbsent(species, k -> new long[]{day, 0, 0, 0, 0});
         if (c[0] != day) { c[0] = day; c[1] = 0; c[2] = 0; c[3] = 0; c[4] = 0; }
         return c;
     }
@@ -308,8 +308,8 @@ public final class Social {
 
     /** Cleared between game tests. */
     public static void reset() {
-        stance.clear();
+        stance.get().clear();
         for (Display d : Display.values()) WorldClock.cooldowns().clearKind("display_" + d.name().toLowerCase(java.util.Locale.ROOT));
-        daily.clear();
+        daily.get().clear();
     }
 }

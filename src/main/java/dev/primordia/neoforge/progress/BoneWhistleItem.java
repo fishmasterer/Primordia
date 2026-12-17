@@ -80,7 +80,7 @@ public class BoneWhistleItem extends Item {
     }
 
     /** When each player may next call their team (the Call Horn's 30 second wait, kept off the whistle's own cooldown). */
-    private static final java.util.Map<java.util.UUID, Long> nextTeamCall = new java.util.HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, Long>> nextTeamCall = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: a 30 second cooldown
 
     /**
      * The order wheel's Call your team (the Call Horn, merged into the whistle in cohesion step 8): teammates hear
@@ -89,12 +89,12 @@ public class BoneWhistleItem extends Item {
      */
     public static boolean callTeam(ServerPlayer sp) {
         long now = sp.serverLevel().getGameTime();
-        Long next = nextTeamCall.get(sp.getUUID());
+        Long next = nextTeamCall.get().get(sp.getUUID());
         if (next != null && now < next) {
             Notify.bar(sp, Notify.Tone.NOTE, "progress.bone_whistle_item.call_team_resting", (int) Math.ceil((next - now) / 20.0));
             return false;
         }
-        nextTeamCall.put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
+        nextTeamCall.get().put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
         dev.primordia.neoforge.goods.CallHornItem.call(sp);
         dev.primordia.neoforge.tribe.Alliances.horn(sp);
         return true;

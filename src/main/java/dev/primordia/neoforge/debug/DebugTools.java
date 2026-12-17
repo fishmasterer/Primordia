@@ -92,7 +92,7 @@ public final class DebugTools {
 
     private static final Logger LOG = LogUtils.getLogger();
     /** Players with the overlay on. Cleared when they log out. */
-    private static final Set<UUID> OVERLAY = ConcurrentHashMap.newKeySet();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> OVERLAY = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> ConcurrentHashMap.newKeySet()); // memory-only: debug overlay toggle
     static final double LOOK_RANGE = 32, FINISH_RANGE = 64;
     static final int MAX_DAYS = 30;
     static final List<String> SUMMONS = List.of("alpha", "apex", "giant", "rival_tribe", "rival_city", "visitor");
@@ -100,7 +100,7 @@ public final class DebugTools {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(DebugTools::commands);
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> OVERLAY.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> OVERLAY.get().remove(e.getEntity().getUUID()));
         WorldClock.everyPlayer(10, DebugTools::overlayTick);
     }
 
@@ -186,9 +186,9 @@ public final class DebugTools {
 
     private static int toggleOverlay(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        boolean on = OVERLAY.add(p.getUUID());
+        boolean on = OVERLAY.get().add(p.getUUID());
         if (!on) {
-            OVERLAY.remove(p.getUUID());
+            OVERLAY.get().remove(p.getUUID());
             dev.primordia.neoforge.network.Net.send(p, new DebugOverlayPayload(List.of()));
         } else overlayTick(p);
         c.getSource().sendSuccess(() -> Component.literal("Debug overlay " + (on ? "on" : "off")), false);
@@ -196,9 +196,9 @@ public final class DebugTools {
     }
 
     static void overlayTick(ServerPlayer p) {
-        if (!OVERLAY.contains(p.getUUID())) return;
+        if (!OVERLAY.get().contains(p.getUUID())) return;
         if (!p.hasPermissions(2)) { // lost op: hide it
-            OVERLAY.remove(p.getUUID());
+            OVERLAY.get().remove(p.getUUID());
             dev.primordia.neoforge.network.Net.send(p, new DebugOverlayPayload(List.of()));
             return;
         }

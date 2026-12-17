@@ -39,9 +39,9 @@ import java.util.UUID;
 public final class Stealth {
     private Stealth() {}
 
-    private static final Map<UUID, StealthRules.State> states = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, StealthRules.State>> states = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: current hiding state
     /** The visibility each hidden player had on its last tick. */
-    private static final Map<UUID, Double> lastVisibility = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Double>> lastVisibility = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: last tick's visibility
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Stealth::tick);
@@ -51,7 +51,7 @@ public final class Stealth {
     }
 
     public static boolean isHidden(Player p) {
-        StealthRules.State s = states.get(p.getUUID());
+        StealthRules.State s = states.get().get(p.getUUID());
         return s != null && s.hidden();
     }
 
@@ -80,7 +80,7 @@ public final class Stealth {
 
     /** Breaks stealth for a reason other than standing up (an ability key, an ambush, a hit). */
     public static void reveal(ServerPlayer p, Reveal why) {
-        StealthRules.State s = states.get(p.getUUID());
+        StealthRules.State s = states.get().get(p.getUUID());
         if (s == null) return;
         if (s.reveal(why, p.level().getGameTime())) revealed(p, why);
     }
@@ -89,24 +89,24 @@ public final class Stealth {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         UUID id = p.getUUID();
         boolean can = canHide(p);
-        StealthRules.State s = states.get(id);
+        StealthRules.State s = states.get().get(id);
         if (s == null) {
             if (!can) return;
             s = new StealthRules.State();
-            states.put(id, s);
+            states.get().put(id, s);
         }
         long now = p.level().getGameTime();
         boolean exposed = p.isSprinting() || p.isSwimming() || p.isInWater() || p.isFallFlying() || p.getAbilities().flying;
         Change c = s.tick(can, p.isShiftKeyDown(), exposed, now);
         if (c == Change.REVEALED) revealed(p, exposed ? Reveal.MOVED : Reveal.STOOD_UP);
         if (!s.hidden()) {
-            lastVisibility.remove(id);
-            if (!can && s.cooldownLeft(now) == 0 && s.fade() == 0) states.remove(id);
+            lastVisibility.get().remove(id);
+            if (!can && s.cooldownLeft(now) == 0 && s.fade() == 0) states.get().remove(id);
             return;
         }
         boolean moving = p.getX() != p.xo || p.getZ() != p.zo;
         double vis = StealthRules.visibility(level(p), p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), moving);
-        lastVisibility.put(id, vis);
+        lastVisibility.get().put(id, vis);
         if (c == Change.HIDDEN) {
             p.playNotifySound(PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);
             Notify.bar(p, Notify.Tone.NOTE, "form.stealth.hidden_next_strike_ambush");
@@ -128,14 +128,14 @@ public final class Stealth {
     }
 
     private static void revealed(ServerPlayer p, Reveal why) {
-        lastVisibility.remove(p.getUUID());
+        lastVisibility.get().remove(p.getUUID());
         if (why.cooldown && why != Reveal.STRUCK)
             Notify.bar(p, Notify.Tone.NOTE, "form.stealth.revealed");
     }
 
     private static void visibility(LivingEvent.LivingVisibilityEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || e.getLookingEntity() == null) return;
-        Double vis = lastVisibility.get(p.getUUID());
+        Double vis = lastVisibility.get().get(p.getUUID());
         if (vis != null && isHidden(p)) e.modifyVisibility(vis);
     }
 
@@ -157,23 +157,23 @@ public final class Stealth {
     }
 
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
-        states.remove(e.getEntity().getUUID());
-        lastVisibility.remove(e.getEntity().getUUID());
+        states.get().remove(e.getEntity().getUUID());
+        lastVisibility.get().remove(e.getEntity().getUUID());
     }
 
     /** Test hook: hide a player at once (skips the fade), as if they had crouched for the full time. */
     public static void hideForTest(ServerPlayer p) {
-        StealthRules.State s = states.computeIfAbsent(p.getUUID(), k -> new StealthRules.State());
+        StealthRules.State s = states.get().computeIfAbsent(p.getUUID(), k -> new StealthRules.State());
         long now = p.level().getGameTime();
         for (int i = 0; i < StealthRules.FADE_TICKS && !s.hidden(); i++) s.tick(true, true, false, now);
         double vis = StealthRules.visibility(level(p), p.getScale(), p.level().getMaxLocalRawBrightness(p.blockPosition()), false);
-        lastVisibility.put(p.getUUID(), vis);
+        lastVisibility.get().put(p.getUUID(), vis);
         shakeOffHunters(p, vis);
     }
 
     /** Test hook: forget all stealth state for a player. */
     public static void resetForTest(ServerPlayer p) {
-        states.remove(p.getUUID());
-        lastVisibility.remove(p.getUUID());
+        states.get().remove(p.getUUID());
+        lastVisibility.get().remove(p.getUUID());
     }
 }

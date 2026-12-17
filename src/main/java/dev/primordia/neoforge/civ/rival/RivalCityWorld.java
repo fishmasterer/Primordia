@@ -94,14 +94,14 @@ public final class RivalCityWorld {
     static final int RESITE_WAIT = 100;
 
     /** city id → entity uuids shown now. */
-    private static final Map<UUID, List<UUID>> shown = new HashMap<>();
-    private static final Set<UUID> ours = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<UUID>>> shown = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: entities shown now, re-shown when the city loads
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session, so stray saved copies are dropped
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     /** city id → game time it may next look for a better site. */
-    private static final Map<UUID, Long> resiteAfter = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> resiteAfter = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a retry timer, a restart just retries sooner
     /** Failed tries to lay each unplaced city, and where each was first meant to stand (resites stay near it). */
-    private static final Map<UUID, Integer> tries = new HashMap<>();
-    private static final Map<UUID, int[]> firstPick = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> tries = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: failed tries this session
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, int[]>> firstPick = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: first site of a city still being laid; worth saving only if resites drift after restarts
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -118,7 +118,7 @@ public final class RivalCityWorld {
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
         WorldClock.every(RivalCityLayout.PASS_TICKS, RivalCityWorld::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.contains(e.getEntity().getUUID())) e.setCanceled(true);
+            if (!e.getLevel().isClientSide() && cityOf(e.getEntity()).isPresent() && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
         });
         // City folk can't be fought, except a besieged city's defenders by its besiegers at night (Force).
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
@@ -140,11 +140,11 @@ public final class RivalCityWorld {
             }
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            shown.clear();
-            ours.clear();
-            resiteAfter.clear();
-            tries.clear();
-            firstPick.clear();
+            shown.get().clear();
+            ours.get().clear();
+            resiteAfter.get().clear();
+            tries.get().clear();
+            firstPick.get().clear();
         });
     }
 
@@ -168,18 +168,18 @@ public final class RivalCityWorld {
             if (lvl.isEmpty()) continue;
             ServerLevel level = lvl.get();
             if (!level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) {
-                if (shown.containsKey(c.id())) hide(server, c.id());
+                if (shown.get().containsKey(c.id())) hide(server, c.id());
                 continue;
             }
             if (!c.placed()) {
-                if (now < resiteAfter.getOrDefault(c.id(), 0L)) continue;
-                int tried = tries.getOrDefault(c.id(), 0);
+                if (now < resiteAfter.get().getOrDefault(c.id(), 0L)) continue;
+                int tried = tries.get().getOrDefault(c.id(), 0);
                 RivalCityLayout.Site site = lay(level, c, tried);
-                if (site == null || site == RivalCityLayout.Site.GOOD) { if (site != null) tries.remove(c.id()); continue; }
-                if (RivalCityLayout.accepts(site, tried)) { tries.remove(c.id()); continue; } // laid on steep ground at last
+                if (site == null || site == RivalCityLayout.Site.GOOD) { if (site != null) tries.get().remove(c.id()); continue; }
+                if (RivalCityLayout.accepts(site, tried)) { tries.get().remove(c.id()); continue; } // laid on steep ground at last
                 LOG.info("Rival city {} at {}, {}: try {} found the site {}", c.name(), c.x(), c.z(), tried + 1, site);
-                tries.put(c.id(), tried + 1);
-                resiteAfter.put(c.id(), now + RESITE_WAIT);
+                tries.get().put(c.id(), tried + 1);
+                resiteAfter.get().put(c.id(), now + RESITE_WAIT);
                 if (RivalCityLayout.movesOn(site, tried)) resite(server, level, c, tried + 1);
                 continue;
             }
@@ -193,7 +193,7 @@ public final class RivalCityWorld {
      * when that ground loads (and checks out). Within {@link RivalCityRules#RESITE}, so the rumour on the Atlas stays true.
      */
     static void resite(MinecraftServer server, ServerLevel level, RivalCity c, int step) {
-        int[] first = firstPick.computeIfAbsent(c.id(), k -> new int[] {c.x(), c.z()}); // never drift further than RESITE
+        int[] first = firstPick.get().computeIfAbsent(c.id(), k -> new int[] {c.x(), c.z()}); // never drift further than RESITE
         for (int n = step; n < step + 8; n++) { // each failed try looks at a new spot, not the same one again
             int[] xz = RivalCityRules.resite(first, n);
             if (!RivalCities.fits(server, level, c.dim(), xz[0], xz[1], c.id())) continue;
@@ -278,8 +278,8 @@ public final class RivalCityWorld {
     }
 
     /** Plans by city and size, so a city being stamped over several passes isn't planned again each pass. */
-    private static final Map<UUID, dev.primordia.core.civ.CityBuilder.Plan> plans = new HashMap<>();
-    private static final Map<UUID, CitySize> planned = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.CityBuilder.Plan>> plans = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, CitySize>> planned = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
 
     /** A city's look: its trait's kit in its biome's wood and the highlight colour nearest its species paint. */
     public static dev.primordia.core.civ.CityKit kit(ServerLevel level, RivalCity c) {
@@ -289,11 +289,11 @@ public final class RivalCityWorld {
     }
 
     static dev.primordia.core.civ.CityBuilder.Plan plan(ServerLevel level, RivalCity c, CitySize size) {
-        if (planned.get(c.id()) != size || !plans.containsKey(c.id())) {
-            plans.put(c.id(), dev.primordia.core.civ.CityBuilder.build(kit(level, c), size, (int) c.id().getLeastSignificantBits()));
-            planned.put(c.id(), size);
+        if (planned.get().get(c.id()) != size || !plans.get().containsKey(c.id())) {
+            plans.get().put(c.id(), dev.primordia.core.civ.CityBuilder.build(kit(level, c), size, (int) c.id().getLeastSignificantBits()));
+            planned.get().put(c.id(), size);
         }
-        return plans.get(c.id());
+        return plans.get().get(c.id());
     }
 
     /**
@@ -315,8 +315,8 @@ public final class RivalCityWorld {
         stampRows(level, c, plan, done, stop);
         if (stop >= rows) {
             data.setShown(c.id(), 0, size.ordinal() + 1);
-            plans.remove(c.id());
-            planned.remove(c.id());
+            plans.get().remove(c.id());
+            planned.get().remove(c.id());
         } else data.setShown(c.id(), stop, s[1]);
     }
 
@@ -503,7 +503,7 @@ public final class RivalCityWorld {
 
     static void display(ServerLevel level, RivalCity c) {
         Vec3 hall = new Vec3(c.x() + 0.5, c.y() + 1, c.z() + 0.5);
-        boolean active = shown.containsKey(c.id());
+        boolean active = shown.get().containsKey(c.id());
         boolean near = false;
         int range = active ? HIDE_RANGE : SHOW_RANGE;
         for (ServerPlayer p : level.players()) if (!p.isSpectator() && p.position().distanceToSqr(hall) <= (double) range * range) { near = true; break; }
@@ -511,7 +511,7 @@ public final class RivalCityWorld {
             if (active) hide(level.getServer(), c.id());
             return;
         }
-        List<UUID> list = shown.computeIfAbsent(c.id(), k -> new ArrayList<>());
+        List<UUID> list = shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
         list.removeIf(id -> !(find(level.getServer(), id) instanceof CreatureEntity e) || !e.isAlive());
         Map<String, Integer> have = new HashMap<>();
         for (UUID id : list) if (find(level.getServer(), id) instanceof CreatureEntity e)
@@ -583,14 +583,14 @@ public final class RivalCityWorld {
 
     /** Runs the townsfolk's routine once, as if a player stood near (tests). */
     public static void forTestsTownsfolk(ServerLevel level, RivalCity c) {
-        townsfolk(level, c, shown.computeIfAbsent(c.id(), k -> new ArrayList<>()));
+        townsfolk(level, c, shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()));
     }
 
     /** Takes one shown citizen out of the world: gone indoors, or no longer wanted. */
     static void send(MinecraftServer server, UUID city, CreatureEntity e) {
-        List<UUID> list = shown.get(city);
+        List<UUID> list = shown.get().get(city);
         if (list != null) list.remove(e.getUUID());
-        ours.remove(e.getUUID());
+        ours.get().remove(e.getUUID());
         e.discard();
     }
 
@@ -631,12 +631,12 @@ public final class RivalCityWorld {
 
     /** Sends one role's shown citizens home (out of the world). */
     static void dismiss(MinecraftServer server, UUID city, String role) {
-        List<UUID> list = shown.get(city);
+        List<UUID> list = shown.get().get(city);
         if (list == null) return;
         list.removeIf(id -> {
             Entity e = find(server, id);
             if (e == null || !role.equals(e.getPersistentData().getString(TAG_ROLE))) return false;
-            ours.remove(id);
+            ours.get().remove(id);
             e.discard();
             return true;
         });
@@ -655,7 +655,7 @@ public final class RivalCityWorld {
     /** The working citizens a city shows now (tests). */
     public static List<String> forTestsWorkers(MinecraftServer server, UUID city) {
         List<String> out = new ArrayList<>();
-        for (UUID id : shown.getOrDefault(city, List.of()))
+        for (UUID id : shown.get().getOrDefault(city, List.of()))
             if (find(server, id) instanceof CreatureEntity e && e.getPersistentData().getString(TAG_ROLE).startsWith(WORKER))
                 out.add(e.getCustomName() == null ? "" : e.getCustomName().getString());
         return out;
@@ -680,29 +680,29 @@ public final class RivalCityWorld {
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);
-        ours.add(e.getUUID());
+        ours.get().add(e.getUUID());
         if (!level.addFreshEntity(e)) {
-            ours.remove(e.getUUID());
+            ours.get().remove(e.getUUID());
             return null;
         }
         e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing their own city
-        shown.computeIfAbsent(c.id(), k -> new ArrayList<>()).add(e.getUUID());
+        shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()).add(e.getUUID());
         return e;
     }
 
     static void hide(MinecraftServer server, UUID city) {
-        for (UUID id : shown.getOrDefault(city, List.of())) {
+        for (UUID id : shown.get().getOrDefault(city, List.of())) {
             Entity e = find(server, id);
-            ours.remove(id);
+            ours.get().remove(id);
             if (e != null) e.discard();
         }
-        shown.remove(city);
+        shown.get().remove(city);
     }
 
     /** The city folk shown now (for tests and the routes). */
     public static List<Entity> folk(MinecraftServer server, UUID city) {
         List<Entity> out = new ArrayList<>();
-        for (UUID id : shown.getOrDefault(city, List.of())) { Entity e = find(server, id); if (e != null) out.add(e); }
+        for (UUID id : shown.get().getOrDefault(city, List.of())) { Entity e = find(server, id); if (e != null) out.add(e); }
         return out;
     }
 

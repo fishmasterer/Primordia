@@ -64,7 +64,7 @@ public final class Party {
         }
     }
 
-    static final Map<UUID, Command> COMMANDS = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Command>> COMMANDS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a party order, members go back to their roles
 
     /** The members following {@code p} within whistle range, in a tribe {@code p} may command. */
     public static List<CreatureEntity> of(ServerPlayer p) {
@@ -93,7 +93,7 @@ public final class Party {
             Notify.bar(p, Notify.Tone.DANGER, "tribe.party.party_won_t_turn");
             return true;
         }
-        COMMANDS.remove(p.getUUID());
+        COMMANDS.get().remove(p.getUUID());
         say(p, n, Kind.ATTACK, target.position());
         return true;
     }
@@ -105,7 +105,7 @@ public final class Party {
         ServerLevel level = p.serverLevel();
         Kind kind = kindAt(level, clicked);
         BlockPos at = kind == Kind.GO ? clicked.above() : clicked;
-        COMMANDS.put(p.getUUID(), new Command(kind, at, level.getGameTime()));
+        COMMANDS.get().put(p.getUUID(), new Command(kind, at, level.getGameTime()));
         for (CreatureEntity c : party) {
             c.setTarget(null);
             c.getNavigation().stop();
@@ -116,7 +116,7 @@ public final class Party {
 
     /** Whistle in the air with a command standing: the party falls back in behind you. */
     public static boolean recall(ServerPlayer p) {
-        if (COMMANDS.remove(p.getUUID()) == null) return false;
+        if (COMMANDS.get().remove(p.getUUID()) == null) return false;
         Notify.bar(p, Notify.Tone.NEWS, "tribe.party.party_falls_in_behind");
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 0.8f, 0.9f);
         return true;
@@ -148,10 +148,10 @@ public final class Party {
         if (t.isEmpty()) return Optional.empty();
         Optional<ServerPlayer> leader = TribeGoals.leader(c, t.get());
         if (leader.isEmpty()) return Optional.empty();
-        Command cmd = COMMANDS.get(leader.get().getUUID());
+        Command cmd = COMMANDS.get().get(leader.get().getUUID());
         if (cmd == null) return Optional.empty();
         if (c.level().getGameTime() > cmd.until) {
-            COMMANDS.remove(leader.get().getUUID());
+            COMMANDS.get().remove(leader.get().getUUID());
             return Optional.empty();
         }
         return cmd.done.contains(c.getUUID()) ? Optional.empty() : Optional.of(cmd);
@@ -159,7 +159,7 @@ public final class Party {
 
     /** Ends {@code cmd} for everyone, telling its player why. */
     static void end(CreatureEntity c, Command cmd, String why) {
-        COMMANDS.entrySet().removeIf(e -> {
+        COMMANDS.get().entrySet().removeIf(e -> {
             if (e.getValue() != cmd) return false;
             ServerPlayer p = c.getServer() == null ? null : c.getServer().getPlayerList().getPlayer(e.getKey());
             if (p != null) p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.GRAY), true);
@@ -283,7 +283,7 @@ public final class Party {
                 TribeGoals.harvest(level, spot, s, c);
                 value = (int) Math.round(value * TribeGoals.gatherShare(t.get().copy().diet()));
             } else {
-                TribeGoals.USED.computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(spot.asLong(), now);
+                TribeGoals.USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(spot.asLong(), now);
                 level.playSound(null, spot, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
                         ? PrimordiaSounds.TRIBE_FISH.get() : PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
             }

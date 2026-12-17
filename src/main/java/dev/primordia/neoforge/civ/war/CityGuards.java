@@ -48,12 +48,12 @@ final class CityGuards {
     static final ResourceLocation MILITIA_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "militia_damage");
 
     /** guard → what it does tonight. */
-    private static final Map<UUID, Duty> duties = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Duty>> duties = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: tonight's guard duties, set again when a siege night starts
     /** guard → the attacker it has taken. */
-    private static final Map<UUID, UUID> taken = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> taken = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: who each guard is fighting now
     /** guard → game time it gets up; guards that have had their one recovery. */
-    private static final Map<UUID, Long> gettingUp = new HashMap<>();
-    private static final Set<UUID> recovered = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> gettingUp = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a downed guard's timer, a restart gets it up
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> recovered = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: tonight's one recovery
 
     /** A defender's line, its post on that line, and whether it charges (rally) rather than holds. */
     static final class Duty {
@@ -75,10 +75,10 @@ final class CityGuards {
     }
 
     static void reset() {
-        duties.clear();
-        taken.clear();
-        gettingUp.clear();
-        recovered.clear();
+        duties.get().clear();
+        taken.get().clear();
+        gettingUp.get().clear();
+        recovered.get().clear();
     }
 
     // ---- placing them ------------------------------------------------------------------------------------------------
@@ -132,14 +132,14 @@ final class CityGuards {
             CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, near, GuardRules.Line.WALL, s.banner);
             if (e == null) continue;
             e.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-            duties.get(e.getUUID()).sally = true;
+            duties.get().get(e.getUUID()).sally = true;
         }
     }
 
     /** Whether a sallying guard stands by the banner, on its feet. */
     static boolean atBanner(ServerLevel level, Sieges.Night n, BlockPos banner) {
         for (CreatureEntity e : standing(level, n)) {
-            Duty d = duties.get(e.getUUID());
+            Duty d = duties.get().get(e.getUUID());
             if (d != null && d.sally && e.position().distanceTo(Vec3.atBottomCenterOf(banner)) <= SiegeRules.AT_BANNER) return true;
         }
         return false;
@@ -149,7 +149,7 @@ final class CityGuards {
     static int secondBell(ServerLevel level, Sieges.Night n) {
         int up = 0;
         for (CreatureEntity e : all(level, n)) if (e.isDowned()) {
-            gettingUp.remove(e.getUUID());
+            gettingUp.get().remove(e.getUUID());
             e.getUp((float) GuardRules.RECOVER_HEALTH);
             up++;
         }
@@ -183,7 +183,7 @@ final class CityGuards {
         GuardPosts.kit(e, kit);
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
-        duties.put(e.getUUID(), d);
+        duties.get().put(e.getUUID(), d);
         e.goalSelector.addGoal(0, new DefendGoal(e, d));
         n.guards.add(e.getUUID());
         return e;
@@ -194,11 +194,11 @@ final class CityGuards {
     /** Half meter: every guard still up charges the square, with a militia of citizens at half health and strength. */
     static void rally(MinecraftServer server, ServerLevel level, Sieges.Siege s, RivalCity c, Sieges.Geo g, Sieges.Night n) {
         for (CreatureEntity e : all(level, n)) {
-            Duty d = duties.get(e.getUUID());
+            Duty d = duties.get().get(e.getUUID());
             if (d == null) continue;
-            if (e.isDowned() && !recovered.contains(e.getUUID())) {
-                recovered.add(e.getUUID());
-                gettingUp.remove(e.getUUID());
+            if (e.isDowned() && !recovered.get().contains(e.getUUID())) {
+                recovered.get().add(e.getUUID());
+                gettingUp.get().remove(e.getUUID());
                 e.getUp((float) GuardRules.RECOVER_HEALTH);
             }
             d.charge = true;
@@ -209,8 +209,8 @@ final class CityGuards {
             if (m == null) continue;
             GuardPosts.scale(m.getAttribute(Attributes.ATTACK_DAMAGE), MILITIA_DAMAGE, 0.5);
             m.setHealth(m.getMaxHealth() * 0.5f);
-            duties.get(m.getUUID()).charge = true;
-            recovered.add(m.getUUID()); // the militia doesn't get up again
+            duties.get().get(m.getUUID()).charge = true;
+            recovered.get().add(m.getUUID()); // the militia doesn't get up again
         }
     }
 
@@ -228,7 +228,7 @@ final class CityGuards {
             if (e == null) continue;
             body.ifPresent(e::setGenome);
             e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " relief").withStyle(ChatFormatting.RED));
-            Duty d = duties.get(e.getUUID());
+            Duty d = duties.get().get(e.getUUID());
             if (d != null) d.charge = true;
             came++;
         }
@@ -246,7 +246,7 @@ final class CityGuards {
             if (chief.isDowned()) chief.getUp(1);
             chief.setHealth(chief.getMaxHealth());
             Duty d = new Duty(c.id(), g, SiegeRules.Gate.NORTH, GuardRules.Line.BELL, bellSpot(g, 0));
-            duties.put(chief.getUUID(), d);
+            duties.get().put(chief.getUUID(), d);
             chief.goalSelector.addGoal(0, new DefendGoal(chief, d));
             n.chief = chief.getUUID();
         }
@@ -259,13 +259,13 @@ final class CityGuards {
         for (CreatureEntity e : all(level, n)) {
             if (!e.isDowned()) continue;
             UUID id = e.getUUID();
-            if (!recovered.contains(id) && !gettingUp.containsKey(id)) gettingUp.put(id, now + GuardRules.RECOVER_TICKS);
-            Long at = gettingUp.get(id);
+            if (!recovered.get().contains(id) && !gettingUp.get().containsKey(id)) gettingUp.get().put(id, now + GuardRules.RECOVER_TICKS);
+            Long at = gettingUp.get().get(id);
             if (at != null && now >= at) {
-                gettingUp.remove(id);
-                recovered.add(id);
+                gettingUp.get().remove(id);
+                recovered.get().add(id);
                 e.getUp((float) GuardRules.RECOVER_HEALTH);
-                Duty d = duties.get(id);
+                Duty d = duties.get().get(id);
                 if (d != null) e.teleportTo(d.post.getX() + 0.5, d.post.getY(), d.post.getZ() + 0.5);
             } else {
                 e.holdDown(Sieges.SECOND * 3);
@@ -277,7 +277,7 @@ final class CityGuards {
     /** Watchers near a catapult hit duck until {@code until}. */
     static void duck(ServerLevel level, Sieges.Night n, BlockPos at, long until) {
         for (CreatureEntity e : all(level, n)) {
-            Duty d = duties.get(e.getUUID());
+            Duty d = duties.get().get(e.getUUID());
             if (d != null && GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
         }
     }
@@ -285,15 +285,15 @@ final class CityGuards {
     /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
     static void dismiss(ServerLevel level, Sieges.Night n) {
         for (UUID id : n.guards) {
-            duties.remove(id);
-            taken.remove(id);
-            gettingUp.remove(id);
-            recovered.remove(id);
-            GuardPosts.kits.remove(id);
+            duties.get().remove(id);
+            taken.get().remove(id);
+            gettingUp.get().remove(id);
+            recovered.get().remove(id);
+            GuardPosts.kits.get().remove(id);
             if (level.getEntity(id) instanceof CreatureEntity e) e.discard();
         }
         if (n.chief != null) {
-            duties.remove(n.chief);
+            duties.get().remove(n.chief);
             if (level.getEntity(n.chief) instanceof CreatureEntity chief) {
                 if (chief.isDowned()) chief.getUp(1);
                 chief.discard(); // the city shows its chief again when someone comes near
@@ -343,7 +343,7 @@ final class CityGuards {
         }
         if (foes.isEmpty()) return Optional.empty();
         Map<UUID, Integer> counts = new HashMap<>();
-        for (Map.Entry<UUID, UUID> e : taken.entrySet()) if (!e.getKey().equals(c.getUUID())) counts.merge(e.getValue(), 1, Integer::sum);
+        for (Map.Entry<UUID, UUID> e : taken.get().entrySet()) if (!e.getKey().equals(c.getUUID())) counts.merge(e.getValue(), 1, Integer::sum);
         return GuardRules.pick(foes, counts).map(f -> byId.get(f.id()));
     }
 
@@ -380,7 +380,7 @@ final class CityGuards {
 
         @Override
         public boolean canUse() {
-            return c.isAlive() && !c.isDowned() && duties.get(c.getUUID()) == d && nightOf(c, d) != null;
+            return c.isAlive() && !c.isDowned() && duties.get().get(c.getUUID()) == d && nightOf(c, d) != null;
         }
 
         @Override
@@ -395,7 +395,7 @@ final class CityGuards {
 
         @Override
         public void stop() {
-            taken.remove(c.getUUID());
+            taken.get().remove(c.getUUID());
             c.getNavigation().stop();
         }
 
@@ -404,7 +404,7 @@ final class CityGuards {
             if (cooldown > 0) cooldown--;
             ServerLevel level = (ServerLevel) c.level();
             boolean yielded = c.getUUID().equals(chiefOf(d)) && Sieges.nights().get(d.city) != null && Sieges.nights().get(d.city).yielded;
-            if (yielded) { c.getNavigation().stop(); taken.remove(c.getUUID()); return; }
+            if (yielded) { c.getNavigation().stop(); taken.get().remove(c.getUUID()); return; }
             if (!d.sally && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
@@ -414,9 +414,9 @@ final class CityGuards {
             if (--think <= 0) {
                 think = 10;
                 Optional<LivingEntity> t = pick(c, d);
-                if (t.isPresent()) taken.put(c.getUUID(), t.get().getUUID()); else taken.remove(c.getUUID());
+                if (t.isPresent()) taken.get().put(c.getUUID(), t.get().getUUID()); else taken.get().remove(c.getUUID());
             }
-            LivingEntity t = Optional.ofNullable(taken.get(c.getUUID())).map(level::getEntity)
+            LivingEntity t = Optional.ofNullable(taken.get().get(c.getUUID())).map(level::getEntity)
                     .filter(e -> e instanceof LivingEntity l && l.isAlive()).map(e -> (LivingEntity) e).orElse(null);
             GuardRules.Kit kit = GuardPosts.kitOf(c).orElse(GuardRules.Kit.BRAWLER);
             boolean holds = d.sally || (!d.charge && kit != GuardRules.Kit.BRAWLER);

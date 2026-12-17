@@ -28,22 +28,22 @@ public final class DownedAllies {
 
     /** Allies farther than this aren't marked. */
     public static final double RANGE = 256;
-    private static final Map<UUID, DownedAlliesPayload> last = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, DownedAlliesPayload>> last = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new ConcurrentHashMap<>()); // memory-only: the last HUD sent, so only changes are sent
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.tickCount % HudSync.PERIOD == 5) send(p);
         });
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> last.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> last.remove(e.getEntity().getUUID()));
-        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> last.remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> last.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> last.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> last.get().remove(e.getEntity().getUUID()));
     }
 
     static void send(ServerPlayer p) {
         DownedAlliesPayload now = build(p);
-        DownedAlliesPayload before = last.get(p.getUUID()); // null after a login, respawn or dimension change: always send
+        DownedAlliesPayload before = last.get().get(p.getUUID()); // null after a login, respawn or dimension change: always send
         if (now.equals(before)) return;
-        if (Net.send(p, now)) last.put(p.getUUID(), now);
+        if (Net.send(p, now)) last.get().put(p.getUUID(), now);
     }
 
     public static DownedAlliesPayload build(ServerPlayer p) {

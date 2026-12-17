@@ -104,7 +104,7 @@ public final class Vehicles {
     static final double REACH = 8;
 
     /** Towns whose vehicle upkeep was short today: their Workshops won't start a build until the next day pays. */
-    private static final Map<UUID, Long> unpaid = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> unpaid = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: today's short upkeep, a restart forgives one day
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
@@ -118,9 +118,9 @@ public final class Vehicles {
         modBus.addListener(Vehicles::payloads);
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
-            unpaid.clear();
-            for (Flight f : flights) f.stone().discard();
-            flights.clear();
+            unpaid.get().clear();
+            for (Flight f : flights.get()) f.stone().discard();
+            flights.get().clear();
         });
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> tickFlights());
         // A stone left over from a crash or a reload has no flight to finish: clear it.
@@ -232,7 +232,7 @@ public final class Vehicles {
     }
 
     static boolean unpaidToday(MinecraftServer server, UUID town) {
-        Long day = unpaid.get(town);
+        Long day = unpaid.get().get(town);
         return day != null && day == dev.primordia.neoforge.clock.WorldClock.day(server);
     }
 
@@ -504,7 +504,7 @@ public final class Vehicles {
     record Flight(net.minecraft.world.entity.Display.BlockDisplay stone, net.minecraft.world.phys.Vec3 from,
                   net.minecraft.world.phys.Vec3 to, int ticks, int[] age) {}
 
-    static final List<Flight> flights = new ArrayList<>();
+    static final dev.primordia.neoforge.util.ServerScoped<List<Flight>> flights = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: stones in flight for a few ticks
     /** Ticks a stone is in the air. */
     public static final int STONE_FLIGHT_TICKS = 16;
 
@@ -526,13 +526,13 @@ public final class Vehicles {
         stone.moveTo(from.x, from.y, from.z);
         stone.addTag("primordia_catapult_stone");
         level.addFreshEntity(stone);
-        flights.add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
+        flights.get().add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
     }
 
     /** The catapult stones in the air now. */
     public static List<net.minecraft.world.entity.Display.BlockDisplay> stonesInFlight() {
         List<net.minecraft.world.entity.Display.BlockDisplay> out = new ArrayList<>();
-        for (Flight f : flights) out.add(f.stone());
+        for (Flight f : flights.get()) out.add(f.stone());
         return out;
     }
 
@@ -544,8 +544,8 @@ public final class Vehicles {
 
     /** Moves every stone along its arc, three blocks high at the top, and lands the ones that are done. */
     static void tickFlights() {
-        if (flights.isEmpty()) return;
-        var it = flights.iterator();
+        if (flights.get().isEmpty()) return;
+        var it = flights.get().iterator();
         while (it.hasNext()) {
             Flight f = it.next();
             int age = ++f.age()[0];
@@ -586,12 +586,12 @@ public final class Vehicles {
         var ledger = towns.ledger(t.id());
         var paid = ledger.spend(Map.of(Resource.WEALTH, (long) n * VehicleRules.UPKEEP_WEALTH));
         if (paid == ledger) {
-            unpaid.put(t.id(), day);
+            unpaid.get().put(t.id(), day);
             ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
             if (leader != null) Notify.chat(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", n, n);
             return false;
         }
-        unpaid.remove(t.id());
+        unpaid.get().remove(t.id());
         towns.putLedger(t.id(), paid);
         return true;
     }

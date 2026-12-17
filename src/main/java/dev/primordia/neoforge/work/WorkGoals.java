@@ -117,7 +117,7 @@ public final class WorkGoals {
     }
 
     /** Which step each builder is on, by order: builders sharing an order pick different steps. */
-    private static final Map<UUID, Map<UUID, Integer>> ON_STEP = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<UUID, Integer>>> ON_STEP = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.concurrent.ConcurrentHashMap<>()); // memory-only: which step each builder is on
 
     static final class BuildGoal extends Goal {
         private final CreatureEntity c;
@@ -174,10 +174,10 @@ public final class WorkGoals {
         }
 
         private void leaveStep() {
-            Map<UUID, Integer> on = ON_STEP.get(order.id());
+            Map<UUID, Integer> on = ON_STEP.get().get(order.id());
             if (on == null) return;
             on.remove(c.getUUID());
-            if (on.isEmpty()) ON_STEP.remove(order.id());
+            if (on.isEmpty()) ON_STEP.get().remove(order.id());
         }
 
         @Override
@@ -202,7 +202,7 @@ public final class WorkGoals {
             c.setWaitingFor("");
             List<Blueprint.Placement> steps = Building.steps(blueprint, order.turns());
             if (target == null || index < 0 || index >= steps.size() || Building.settled(level, order, steps.get(index))) {
-                Map<UUID, Integer> others = ON_STEP.computeIfAbsent(order.id(), k -> new java.util.concurrent.ConcurrentHashMap<>());
+                Map<UUID, Integer> others = ON_STEP.get().computeIfAbsent(order.id(), k -> new java.util.concurrent.ConcurrentHashMap<>());
                 others.remove(c.getUUID());
                 Optional<Integer> next = order.next(steps, p -> Building.settled(level, order, p), i -> others.containsValue(i));
                 WorkData.get(c.getServer()).setDirty();

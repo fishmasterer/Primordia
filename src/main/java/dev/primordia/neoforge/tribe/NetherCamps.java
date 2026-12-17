@@ -245,7 +245,7 @@ public final class NetherCamps {
     // ---- barter -----------------------------------------------------------------------------------------------
 
     /** Trades made today, by rival: (day, count). Kept in memory; a restart only gives a fresh day's stock. */
-    private static final Map<UUID, long[]> traded = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> traded = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart only gives a fresh day's stock
 
     /** The kind of Overworld good {@code held} is to a Nether rival, if it wants it. */
     static Optional<RivalRules.Ask> want(ItemStack held) {
@@ -280,7 +280,7 @@ public final class NetherCamps {
             p.displayClientMessage(Notify.text("tribe.nether_camps.trade_for_at_time", r.name(), price), true);
             return true;
         }
-        long[] today = traded.compute(r.id(), (k, v) -> v == null || v[0] != day ? new long[]{day, 0} : v);
+        long[] today = traded.get().compute(r.id(), (k, v) -> v == null || v[0] != day ? new long[]{day, 0} : v);
         if (today[1] >= NetherCampRules.TRADES_PER_DAY) {
             p.displayClientMessage(Notify.text("tribe.nether_camps.have_nothing_more_trade", r.name()), true);
             return true;

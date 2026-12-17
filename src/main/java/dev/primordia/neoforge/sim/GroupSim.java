@@ -66,9 +66,9 @@ public final class GroupSim {
     static final String TAG_MEMBER = "PrimordiaSimMember";
 
     /** member id → entity uuid, for members shown right now. Not saved: entities re-link when they load. */
-    private static final Map<UUID, UUID> shown = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> shown = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: entities shown now, they re-link when they load
     /** Groups a player is near. */
-    private static final Set<UUID> active = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: groups near a player now
     private static long lastAbsorbDay = -1;
     private static final Random RNG = new Random();
 
@@ -78,21 +78,21 @@ public final class GroupSim {
         NeoForge.EVENT_BUS.addListener(GroupSim::left);
         NeoForge.EVENT_BUS.addListener(GroupSim::died);
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
-            shown.clear();
-            active.clear();
+            shown.get().clear();
+            active.get().clear();
             lastAbsorbDay = -1;
         });
         GroupCommands.register();
     }
 
     public static boolean isActive(UUID group) {
-        return active.contains(group);
+        return active.get().contains(group);
     }
 
     /** How many of a group's members are shown as entities right now. */
     public static int shownCount(SimGroup g) {
         int n = 0;
-        for (SimMember m : g.members()) if (shown.containsKey(m.id())) n++;
+        for (SimMember m : g.members()) if (shown.get().containsKey(m.id())) n++;
         return n;
     }
 
@@ -102,23 +102,23 @@ public final class GroupSim {
         for (SimGroup g : List.copyOf(reg.all())) {
             ServerLevel level = level(server, g.dimension());
             if (level == null) continue;
-            boolean near = playerWithin(level, g, active.contains(g.id()) ? HIDE_RANGE : SHOW_RANGE);
+            boolean near = playerWithin(level, g, active.get().contains(g.id()) ? HIDE_RANGE : SHOW_RANGE);
             if (near && level.isLoaded(home(g))) {
-                if (active.add(g.id())) reg.catchUp(g.id(), today, RNG);
+                if (active.get().add(g.id())) reg.catchUp(g.id(), today, RNG);
                 reg.find(g.id()).ifPresent(cur -> show(level, cur));
-            } else if (active.remove(g.id())) {
+            } else if (active.get().remove(g.id())) {
                 hide(server, g.id());
             }
         }
         reg.advance(today, BUDGET, RNG);
         if (today != lastAbsorbDay) {
             lastAbsorbDay = today;
-            reg.absorbRivals(g -> active.contains(g.id()));
+            reg.absorbRivals(g -> active.get().contains(g.id()));
         }
         // Members that left the record (hunger, absorption limits) stop being shown.
-        for (UUID member : List.copyOf(shown.keySet())) {
+        for (UUID member : List.copyOf(shown.get().keySet())) {
             if (memberGroup(reg, member).isEmpty()) {
-                Entity e = findEntity(server, shown.remove(member));
+                Entity e = findEntity(server, shown.get().remove(member));
                 if (e != null) e.discard();
             }
         }
@@ -129,7 +129,7 @@ public final class GroupSim {
         int showing = shownCount(g);
         for (SimMember m : g.members()) {
             if (showing >= DISPLAY_CAP) break;
-            if (shown.containsKey(m.id())) continue;
+            if (shown.get().containsKey(m.id())) continue;
             CreatureEntity c = spawn(level, g, m);
             if (c == null) break;
             showing++;
@@ -156,9 +156,9 @@ public final class GroupSim {
         CompoundTag tag = c.getPersistentData();
         tag.putUUID(TAG_GROUP, g.id());
         tag.putUUID(TAG_MEMBER, m.id());
-        shown.put(m.id(), c.getUUID());
+        shown.get().put(m.id(), c.getUUID());
         if (!level.addFreshEntity(c)) {
-            shown.remove(m.id());
+            shown.get().remove(m.id());
             return null;
         }
         return c;
@@ -170,7 +170,7 @@ public final class GroupSim {
         Optional<SimGroup> g = reg.find(groupId);
         if (g.isEmpty()) return;
         for (SimMember m : g.get().members()) {
-            UUID eid = shown.remove(m.id());
+            UUID eid = shown.get().remove(m.id());
             if (eid == null) continue;
             if (findEntity(server, eid) instanceof CreatureEntity c) {
                 float health = c.getHealth() / c.getMaxHealth();
@@ -187,7 +187,7 @@ public final class GroupSim {
         Optional<UUID[]> ids = ids(c);
         if (ids.isEmpty()) return;
         UUID member = ids.get()[1];
-        UUID linked = shown.get(member);
+        UUID linked = shown.get().get(member);
         if (linked != null && linked.equals(c.getUUID())) return; // just spawned by us
         MinecraftServer server = e.getLevel().getServer();
         Optional<SimGroup> g = GroupRegistry.get(server).find(ids.get()[0]);
@@ -196,14 +196,14 @@ public final class GroupSim {
             e.setCanceled(true);
             return;
         }
-        shown.put(member, c.getUUID());
+        shown.get().put(member, c.getUUID());
     }
 
     private static void left(EntityLeaveLevelEvent e) {
         if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
         ids(c).ifPresent(ids -> {
-            if (c.getUUID().equals(shown.get(ids[1]))) {
-                shown.remove(ids[1]);
+            if (c.getUUID().equals(shown.get().get(ids[1]))) {
+                shown.get().remove(ids[1]);
                 if (c.isAlive()) {
                     float health = c.getHealth() / c.getMaxHealth();
                     GroupRegistry.get(e.getLevel().getServer()).update(ids[0], g -> g.withMember(ids[1], m -> m.withHealth(health)));
@@ -215,7 +215,7 @@ public final class GroupSim {
     private static void died(LivingDeathEvent e) {
         if (e.getEntity().level().isClientSide() || !(e.getEntity() instanceof CreatureEntity c)) return;
         ids(c).ifPresent(ids -> {
-            shown.remove(ids[1]);
+            shown.get().remove(ids[1]);
             GroupRegistry reg = GroupRegistry.get(c.getServer());
             reg.update(ids[0], g -> g.without(ids[1]));
             reg.find(ids[0]).filter(g -> g.members().isEmpty() && g.rival()).ifPresent(g -> reg.remove(g.id()));

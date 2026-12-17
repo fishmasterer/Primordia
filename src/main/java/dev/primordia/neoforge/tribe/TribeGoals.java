@@ -59,7 +59,7 @@ public final class TribeGoals {
     static final int ORDER_PRIORITY = 3, ROLE_PRIORITY = 5;
 
     /** Food a member is carrying home, by member. Lost if the member unloads, which costs little. */
-    static final Map<UUID, Integer> CARRIED = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> CARRIED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: food carried home, lost if the member unloads
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
@@ -151,11 +151,11 @@ public final class TribeGoals {
     }
 
     static int carried(CreatureEntity c) {
-        return CARRIED.getOrDefault(c.getUUID(), 0);
+        return CARRIED.get().getOrDefault(c.getUUID(), 0);
     }
 
     static void carry(CreatureEntity c, int points) {
-        CARRIED.merge(c.getUUID(), points, Integer::sum);
+        CARRIED.get().merge(c.getUUID(), points, Integer::sum);
     }
 
     /**
@@ -168,8 +168,8 @@ public final class TribeGoals {
             walkTo(c, totem, 1.0);
             return false;
         }
-        int load = CARRIED.getOrDefault(c.getUUID(), 0);
-        CARRIED.remove(c.getUUID());
+        int load = CARRIED.get().getOrDefault(c.getUUID(), 0);
+        CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
             Tribes.storeFood(c.getServer(), t.id(), load);
             c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
@@ -201,10 +201,10 @@ public final class TribeGoals {
     }
 
     /** Foraging spots each tribe used lately: tribe → block → game time. Not saved; a restart just frees them. */
-    static final Map<UUID, Map<Long, Long>> USED = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<Long, Long>>> USED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: foraging spots used lately
 
     static boolean rested(Tribe t, BlockPos p, long now) {
-        Map<Long, Long> used = USED.get(t.id());
+        Map<Long, Long> used = USED.get().get(t.id());
         if (used == null) return true;
         used.values().removeIf(at -> now - at > TribeWorkRules.SPOT_REST_TICKS);
         return !used.containsKey(p.asLong());
@@ -337,7 +337,7 @@ public final class TribeGoals {
             if (++work < TribeWorkRules.ticksFor(base, skill)) return;
             work = 0;
             if (foraging) {
-                USED.computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
+                USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
                 level.playSound(null, target, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
                         ? PrimordiaSounds.TRIBE_FISH.get() : PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
                 carry(c, Math.max(1, (int) Math.round(value * skill)));
@@ -465,24 +465,24 @@ public final class TribeGoals {
      * and leading them anywhere: they follow whatever the tribe's order is, until picked again or the order goes back
      * to Work. Not saved: a restart sends everyone back to their roles.
      */
-    static final Map<UUID, UUID> FOLLOWING = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> FOLLOWING = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: members following a player, back to work after a restart
 
     /** Bone Whistle on a member: it starts or stops following {@code p}. Returns whether it now follows. */
     public static boolean toggleFollow(ServerPlayer p, CreatureEntity c) {
-        boolean now = FOLLOWING.remove(c.getUUID()) == null;
-        if (now) FOLLOWING.put(c.getUUID(), p.getUUID());
+        boolean now = FOLLOWING.get().remove(c.getUUID()) == null;
+        if (now) FOLLOWING.get().put(c.getUUID(), p.getUUID());
         c.getNavigation().stop();
         TribeRoles.tribeOf(c).ifPresent(t -> TribeRoles.recheck(p.server, t)); // jobs pause while following
         return now;
     }
 
     public static boolean follows(CreatureEntity c) {
-        return FOLLOWING.containsKey(c.getUUID());
+        return FOLLOWING.get().containsKey(c.getUUID());
     }
 
     /** The Work order calls everyone home: picked followers go back to their roles. */
     public static void releaseFollowers(Tribe t) {
-        FOLLOWING.keySet().removeIf(t::has);
+        FOLLOWING.get().keySet().removeIf(t::has);
     }
 
     /** A rallied member gives up a target this far from its leader, or one it hasn't landed a hit on in this long. */
@@ -503,7 +503,7 @@ public final class TribeGoals {
     /** Who {@code c} should follow now: the player who picked it, else the chief under Rally; empty if no one. */
     static Optional<ServerPlayer> leader(CreatureEntity c, Tribe t) {
         if (c.getServer() == null) return Optional.empty();
-        UUID picked = FOLLOWING.get(c.getUUID());
+        UUID picked = FOLLOWING.get().get(c.getUUID());
         if (picked != null) {
             ServerPlayer p = c.getServer().getPlayerList().getPlayer(picked);
             return p != null && p.level() == c.level() ? Optional.of(p) : Optional.empty();

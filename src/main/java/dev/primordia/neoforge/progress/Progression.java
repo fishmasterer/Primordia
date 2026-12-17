@@ -45,14 +45,14 @@ public final class Progression {
     public static final double WILD_SAMPLE_CHANCE = 0.3;
 
     /** Recent kills per player and mob type, for {@link DnaRewards#kill(double, boolean, boolean, int)}. */
-    private static final java.util.Map<java.util.UUID, java.util.Map<String, Integer>> recentKills = new java.util.HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, java.util.Map<String, Integer>>> recentKills = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new java.util.HashMap<>()); // memory-only: recent kills for diminishing DNA
 
     /** Counts this kill and returns how many of the same kind came before it. */
     private static int recordKill(ServerPlayer player, LivingEntity victim) {
         // Wild creatures are counted per species (they all share one entity type), everything else per mob type.
         String kind = victim instanceof CreatureEntity c && c.genome().isPresent() ? "species:" + c.genome().get().id()
                 : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
-        var mine = recentKills.computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
+        var mine = recentKills.get().computeIfAbsent(player.getUUID(), k -> new java.util.HashMap<>());
         int before = mine.getOrDefault(kind, 0);
         mine.put(kind, before + 1);
         return before;
@@ -60,7 +60,7 @@ public final class Progression {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
-                recentKills.remove(e.getEntity().getUUID()));
+                recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         Giants.register();
@@ -232,7 +232,7 @@ public final class Progression {
         if (!(e.getEntity() instanceof ServerPlayer player) || player.tickCount % 40 != 0 || player.isSpectator()) return;
         Goals.tick(player);
         if (player.tickCount % DnaRewards.KILL_MEMORY_TICKS == 0) {
-            var mine = recentKills.get(player.getUUID());
+            var mine = recentKills.get().get(player.getUUID());
             if (mine != null) {
                 mine.replaceAll((k, v) -> v - 1);
                 mine.values().removeIf(v -> v <= 0);

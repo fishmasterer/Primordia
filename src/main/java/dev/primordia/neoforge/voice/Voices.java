@@ -32,7 +32,7 @@ public final class Voices {
 
     private record Pending(LivingEntity source, Layer layer, long at) {}
 
-    private static final List<Pending> pending = new ArrayList<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Pending>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: sounds queued for the next ticks
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer().overworld().getGameTime()));
@@ -130,14 +130,14 @@ public final class Voices {
         long now = level.getServer().overworld().getGameTime();
         for (Layer l : layers) {
             if (l.delay() <= 0) emit(e, l);
-            else synchronized (pending) { pending.add(new Pending(e, l, now + l.delay())); }
+            else synchronized (pending.get()) { pending.get().add(new Pending(e, l, now + l.delay())); }
         }
     }
 
     private static void tick(long now) {
         List<Pending> due = new ArrayList<>();
-        synchronized (pending) {
-            for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+        synchronized (pending.get()) {
+            for (Iterator<Pending> it = pending.get().iterator(); it.hasNext(); ) {
                 Pending p = it.next();
                 if (p.at() <= now) { due.add(p); it.remove(); }
             }
@@ -170,6 +170,6 @@ public final class Voices {
 
     /** Cleared between game tests. */
     public static void reset() {
-        synchronized (pending) { pending.clear(); }
+        synchronized (pending.get()) { pending.get().clear(); }
     }
 }

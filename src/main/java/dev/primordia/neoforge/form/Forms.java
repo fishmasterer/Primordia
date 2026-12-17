@@ -64,8 +64,8 @@ public final class Forms {
     public static final int PLAYER_DOWNED_TICKS = 30 * 20;
     public static final double TEAMMATE_RANGE = 64;
 
-    private static final Map<UUID, Integer> downed = new HashMap<>();
-    private static final Map<UUID, Integer> recentMeals = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> downed = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a downed player's count, reset by a restart
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> recentMeals = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: recent meals for the full-belly rule
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Forms::loggedIn);
@@ -131,12 +131,12 @@ public final class Forms {
     }
 
     public static boolean isDowned(Player player) {
-        return downed.containsKey(player.getUUID());
+        return downed.get().containsKey(player.getUUID());
     }
 
     /** Seconds a downed player has left to be revived (0 when not downed). */
     public static int downedSecondsLeft(Player player) {
-        Integer ticks = downed.get(player.getUUID());
+        Integer ticks = downed.get().get(player.getUUID());
         return ticks == null ? 0 : (ticks + 19) / 20;
     }
 
@@ -178,7 +178,7 @@ public final class Forms {
 
     private static void respawned(PlayerEvent.PlayerRespawnEvent e) {
         if (e.getEntity() instanceof ServerPlayer p) {
-            downed.remove(p.getUUID());
+            downed.get().remove(p.getUUID());
             applyStats(p);
             sync(p);
             dev.primordia.neoforge.entity.CreatureEntity.bringCompanions(p, e.isEndConquered());
@@ -200,8 +200,8 @@ public final class Forms {
 
     private static void loggedOut(PlayerEvent.PlayerLoggedOutEvent e) {
         // Like a downed player who disconnects in Apex Legends or Fortnite: leaving while down counts as dying.
-        if (downed.remove(e.getEntity().getUUID()) != null) e.getEntity().getPersistentData().putBoolean(LEFT_DOWNED, true);
-        recentMeals.remove(e.getEntity().getUUID());
+        if (downed.get().remove(e.getEntity().getUUID()) != null) e.getEntity().getPersistentData().putBoolean(LEFT_DOWNED, true);
+        recentMeals.get().remove(e.getEntity().getUUID());
     }
 
     // ---- stats ---------------------------------------------------------------------------------------------
@@ -312,17 +312,17 @@ public final class Forms {
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         UUID uuid = p.getUUID();
-        if (downed.containsKey(uuid)) {
+        if (downed.get().containsKey(uuid)) {
             // Forgiving downs (0.25): the clock stops while an ally stands with you.
-            int left = downed.get(uuid) - (allyHolding(p) ? 0 : 1);
+            int left = downed.get().get(uuid) - (allyHolding(p) ? 0 : 1);
             if (left <= 0 && !threatened(p)) {
                 getUpAlone(p); // nobody came, but nothing is hunting you either
             } else if (left <= 0) {
-                downed.remove(uuid);
+                downed.get().remove(uuid);
                 sync(p);
                 p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
             } else {
-                downed.put(uuid, left);
+                downed.get().put(uuid, left);
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
@@ -332,7 +332,7 @@ public final class Forms {
             }
             return;
         }
-        if (p.tickCount % 1200 == 0) recentMeals.computeIfPresent(uuid, (k, v) -> v > 1 ? v - 1 : null);
+        if (p.tickCount % 1200 == 0) recentMeals.get().computeIfPresent(uuid, (k, v) -> v > 1 ? v - 1 : null);
         if (!isEvolved(p) || p.tickCount % 5 != 0) return;
         if (p.tickCount % 20 == 0 && !p.getAbilities().invulnerable) {
             genome(p).ifPresent(g -> p.causeFoodExhaustion((float) DietRules.upkeepExhaustionPerSecond(
@@ -447,10 +447,10 @@ public final class Forms {
             if (!dev.primordia.core.wild.NetherRules.paysDna(maw)) return;
             nutrition = dev.primordia.core.wild.NetherRules.MAW_NUTRITION;
         }
-        int meals = recentMeals.getOrDefault(p.getUUID(), 0);
+        int meals = recentMeals.get().getOrDefault(p.getUUID(), 0);
         Progression.giveDna(p, DnaRewards.food(nutrition, meals), "ate");
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.EAT);
-        recentMeals.put(p.getUUID(), meals + 1);
+        recentMeals.get().put(p.getUUID(), meals + 1);
     }
 
     // ---- downed and revive (co-op) -----------------------------------------------------------------------
@@ -472,7 +472,7 @@ public final class Forms {
         p.setHealth(1);
         int ticks = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) * 20;
         guardian.ifPresent(c -> c.standOver(p));
-        downed.put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
+        downed.get().put(p.getUUID(), Math.max(ticks, dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS + 20));
         dev.primordia.neoforge.progress.Prompts.meet(p, "downed");
         sync(p);
         if (!team) return;
@@ -496,7 +496,7 @@ public final class Forms {
     }
 
     public static void revive(ServerPlayer p, net.minecraft.world.entity.LivingEntity by) {
-        downed.remove(p.getUUID());
+        downed.get().remove(p.getUUID());
         p.setHealth(p.getMaxHealth() * (float) CompanionRules.REVIVE_HEALTH);
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         p.removeEffect(MobEffects.WEAKNESS);
@@ -507,7 +507,7 @@ public final class Forms {
 
     /** The clock ran out somewhere safe: the player gets up by themselves, weaker than a revive leaves them. */
     static void getUpAlone(ServerPlayer p) {
-        downed.remove(p.getUUID());
+        downed.get().remove(p.getUUID());
         p.setHealth(Math.max(1, p.getMaxHealth() * (float) CompanionRules.SELF_RECOVER_HEALTH));
         p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
         p.removeEffect(MobEffects.WEAKNESS);
@@ -533,7 +533,7 @@ public final class Forms {
     /** Test hook: knock a player down as if they had died with a teammate near. */
     public static void knockDownForTest(ServerPlayer p) {
         p.setHealth(1);
-        downed.put(p.getUUID(), PLAYER_DOWNED_TICKS);
+        downed.get().put(p.getUUID(), PLAYER_DOWNED_TICKS);
     }
 
     /** Test hook. */

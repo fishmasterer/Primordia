@@ -46,20 +46,20 @@ public final class WhistleOrders {
     /** One guard's standing order. {@code at} is unused for Follow, which tracks the giver. */
     public record Command(Order order, BlockPos at, UUID giver, long issued) {}
 
-    static final Map<UUID, Command> commands = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Command>> commands = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: guards' standing orders, they go back to their posts after a restart
 
     public static void register() {
         WorldClock.every(20, WhistleOrders::tick);
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> commands.clear());
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> commands.get().clear());
     }
 
     public static Optional<Command> of(CreatureEntity c) {
-        return Optional.ofNullable(commands.get(c.getUUID()));
+        return Optional.ofNullable(commands.get().get(c.getUUID()));
     }
 
     /** Where a guard is anchored now: the order's spot, its giver for Follow, else its post. */
     public static Optional<BlockPos> anchor(CreatureEntity c) {
-        Command cmd = commands.get(c.getUUID());
+        Command cmd = commands.get().get(c.getUUID());
         if (cmd == null) return c.work.post();
         if (cmd.order() == Order.FOLLOW) {
             ServerPlayer p = c.getServer() == null ? null : c.getServer().getPlayerList().getPlayer(cmd.giver());
@@ -71,7 +71,7 @@ public final class WhistleOrders {
 
     /** The leash under an order, if the guard has one. */
     public static Optional<Integer> leash(CreatureEntity c) {
-        return Optional.ofNullable(commands.get(c.getUUID())).map(cmd -> cmd.order().leash);
+        return Optional.ofNullable(commands.get().get(c.getUUID())).map(cmd -> cmd.order().leash);
     }
 
     /** Whether the player has a town with a guard in whistle reach (for the orders prompt). */
@@ -116,8 +116,8 @@ public final class WhistleOrders {
         long now = p.server.overworld().getGameTime();
         for (int i = 0; i < n; i++) {
             CreatureEntity c = near.get(i);
-            if (order == Order.POSTS) commands.remove(c.getUUID());
-            else commands.put(c.getUUID(), new Command(order, order == Order.HOLD ? c.blockPosition() : at, p.getUUID(), now));
+            if (order == Order.POSTS) commands.get().remove(c.getUUID());
+            else commands.get().put(c.getUUID(), new Command(order, order == Order.HOLD ? c.blockPosition() : at, p.getUUID(), now));
             c.setTarget(null);
             c.getNavigation().stop();
         }
@@ -149,13 +149,13 @@ public final class WhistleOrders {
     /** Lapsed orders end: after 10 minutes, or once the giver has gone. */
     static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
-        commands.entrySet().removeIf(e -> {
+        commands.get().entrySet().removeIf(e -> {
             ServerPlayer p = server.getPlayerList().getPlayer(e.getValue().giver());
             return !WhistleRules.stands(e.getValue().issued(), now, p != null);
         });
     }
 
     public static void forTestsClear() {
-        commands.clear();
+        commands.get().clear();
     }
 }

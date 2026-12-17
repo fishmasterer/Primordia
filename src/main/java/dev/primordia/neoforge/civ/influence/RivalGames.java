@@ -45,10 +45,10 @@ public final class RivalGames {
     public record Invite(UUID guest, int stake, boolean accepted) {}
 
     /** Open invitations by host town. Kept until the Games are held; a restart forgets them (nothing is paid until then). */
-    static final Map<UUID, Invite> invites = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Invite>> invites = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: nothing is paid until the Games are held
 
     public static Optional<Invite> invite(UUID host) {
-        return Optional.ofNullable(invites.get(host));
+        return Optional.ofNullable(invites.get().get(host));
     }
 
     // ---- inviting ----------------------------------------------------------------------------------------------
@@ -63,7 +63,7 @@ public final class RivalGames {
         if (g.isEmpty() || guest.equals(host.get().id())) { Notify.chat(p, Notify.Tone.NOTE, "civ.diplomacy.no_such_town"); return false; }
         if (!Diplomacy.met(server, host.get().id(), guest)) { Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.not_met", g.get().name()); return false; }
         int s = InfluenceRules.stake(stake);
-        invites.put(host.get().id(), new Invite(guest, s, false));
+        invites.get().put(host.get().id(), new Invite(guest, s, false));
         Notify.chatAll(server, RivalCities.members(server, host.get()), Notify.Tone.NEWS, "civ.rival_games.invited", g.get().name(), s);
         Notify.chatAll(server, RivalCities.members(server, g.get()), Notify.Tone.NEWS, "civ.rival_games.invitation", host.get().name(), s, host.get().name());
         return true;
@@ -74,7 +74,7 @@ public final class RivalGames {
         MinecraftServer server = p.server;
         Optional<Town> mine = RivalCities.townOf(server, p.getUUID());
         Optional<Town> h = TownSavedData.get(server).get(host);
-        Invite inv = invites.get(host);
+        Invite inv = invites.get().get(host);
         if (mine.isEmpty() || h.isEmpty() || inv == null || !inv.guest().equals(mine.get().id())) {
             Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.no_invitation");
             return false;
@@ -83,7 +83,7 @@ public final class RivalGames {
             Notify.chat(p, Notify.Tone.NOTE, "civ.rival_games.leader_accepts");
             return false;
         }
-        invites.put(host, new Invite(inv.guest(), inv.stake(), true));
+        invites.get().put(host, new Invite(inv.guest(), inv.stake(), true));
         Notify.chatAll(server, RivalCities.members(server, h.get()), Notify.Tone.NEWS, "civ.rival_games.accepted", mine.get().name());
         Notify.chatAll(server, RivalCities.members(server, mine.get()), Notify.Tone.NEWS, "civ.rival_games.you_accepted", h.get().name());
         return true;
@@ -93,11 +93,11 @@ public final class RivalGames {
 
     /** The Games begin: an accepted invitation makes them rival Games, and both towns put in the stake if both can. */
     static void begin(MinecraftServer server, Town t, Festivals.Session s) {
-        Invite inv = invites.get(t.id());
+        Invite inv = invites.get().get(t.id());
         if (inv == null || !inv.accepted()) return;
         Optional<Town> g = TownSavedData.get(server).get(inv.guest());
         if (g.isEmpty()) return;
-        invites.remove(t.id());
+        invites.get().remove(t.id());
         s.guestTown = inv.guest();
         TownSavedData towns = TownSavedData.get(server);
         int paid = InfluenceRules.stakePaid(inv.stake(), towns.ledger(t.id()).amount(Resource.WEALTH), towns.ledger(inv.guest()).amount(Resource.WEALTH));
@@ -397,7 +397,7 @@ public final class RivalGames {
 
     /** For tests: forgets all invitations. */
     public static void forTestsClear() {
-        invites.clear();
+        invites.get().clear();
     }
 
     // ---- commands ---------------------------------------------------------------------------------------------------

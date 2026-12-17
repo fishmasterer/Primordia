@@ -236,7 +236,7 @@ public final class WildSpawnGameTests {
 
     /** A live (AI on) diurnal herd of {@code n}, marked so it has a herd id. */
     static List<CreatureEntity> liveHerd(GameTestHelper helper, int n, long id, long dayTime) {
-        HerdRhythmGoal.TEST_DAY_TIME.put(id, dayTime);
+        HerdRhythmGoal.TEST_DAY_TIME.get().put(id, dayTime);
         List<CreatureEntity> out = new java.util.ArrayList<>();
         for (int i = 0; i < n; i++) {
             CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1 + i, 2, 1));

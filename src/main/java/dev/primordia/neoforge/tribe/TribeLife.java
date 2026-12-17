@@ -81,17 +81,17 @@ public final class TribeLife {
     }
 
     private record Hearth(BlockPos pos, long found) {}
-    private static final Map<UUID, Hearth> HEARTHS = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Hearth>> HEARTHS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: camp life around each hearth, rebuilt from the world
 
     /** The tribe's hearth: the nearest campfire to the Totem within {@link #HEARTH_RANGE}, else the Totem. Rechecked every 10 seconds. */
     static BlockPos hearth(ServerLevel level, Tribe t) {
         long now = level.getGameTime();
-        Hearth h = HEARTHS.get(t.id());
+        Hearth h = HEARTHS.get().get(t.id());
         if (h != null && now - h.found() < 200) return h.pos();
         BlockPos totem = Tribes.totemPos(t);
         BlockPos pos = BlockPos.findClosestMatch(totem, HEARTH_RANGE, 4, p -> level.getBlockState(p).getBlock() instanceof CampfireBlock)
                 .map(BlockPos::immutable).orElse(totem);
-        HEARTHS.put(t.id(), new Hearth(pos, now));
+        HEARTHS.get().put(t.id(), new Hearth(pos, now));
         return pos;
     }
 
@@ -138,7 +138,7 @@ public final class TribeLife {
     // ---- dusk gathering ---------------------------------------------------------------------------------------
 
     /** Last tick a drum beat or tune note was played, by tribe, so a ring of members plays each beat once. */
-    private static final Map<UUID, Long> DRUMMED = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> DRUMMED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the last drum beat
     static final float[] PENTATONIC = {0, 2, 4, 7, 9, 12};
 
     static final class GatherGoal extends Slow {
@@ -193,8 +193,8 @@ public final class TribeLife {
     /** The drum, and every other bar a few notes of a pentatonic tune; played once per tick for the whole ring. */
     static void music(ServerLevel level, Tribe t, BlockPos hearth, long now) {
         int beat = TribeLifeRules.drum(now);
-        if (beat == 0 || Long.valueOf(now).equals(DRUMMED.get(t.id()))) return;
-        DRUMMED.put(t.id(), now);
+        if (beat == 0 || Long.valueOf(now).equals(DRUMMED.get().get(t.id()))) return;
+        DRUMMED.get().put(t.id(), now);
         level.playSound(null, hearth, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.RECORDS, beat == 2 ? 0.9f : 0.6f, beat == 2 ? 0.7f : 0.85f);
         // A different tune each bar, from the tick and the tribe, so two nights never sound alike.
         long bar = now / 40;
@@ -242,11 +242,11 @@ public final class TribeLife {
     // ---- day --------------------------------------------------------------------------------------------------
 
     /** Who is chatting with whom (both ways), so two members never pick the same partner. */
-    static final Map<UUID, UUID> CHATTING = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> CHATTING = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: who chats with whom now
 
     static boolean idleAdult(CreatureEntity o) {
         return o.isAlive() && !o.isBaby() && !o.isDowned() && o.getTarget() == null && o.activity() == Activity.NONE
-                && o.getNavigation().isDone() && !CHATTING.containsKey(o.getUUID());
+                && o.getNavigation().isDone() && !CHATTING.get().containsKey(o.getUUID());
     }
 
     /** An idle adult goes over to another and they chatter for a few seconds, sometimes ending in a happy hop. */
@@ -259,7 +259,7 @@ public final class TribeLife {
 
         @Override
         public boolean canUse() {
-            if (slow() || c.isBaby() || phase(c) != Phase.DAY || CHATTING.containsKey(c.getUUID())) return false;
+            if (slow() || c.isBaby() || phase(c) != Phase.DAY || CHATTING.get().containsKey(c.getUUID())) return false;
             if (c.getRandom().nextInt(TribeLifeRules.CHAT_ODDS) != 0) return false;
             Optional<Tribe> t = free(c);
             if (t.isEmpty()) return false;
@@ -279,8 +279,8 @@ public final class TribeLife {
         public void start() {
             walk = talk = 0;
             done = false;
-            CHATTING.put(c.getUUID(), partner.getUUID());
-            CHATTING.put(partner.getUUID(), c.getUUID());
+            CHATTING.get().put(c.getUUID(), partner.getUUID());
+            CHATTING.get().put(partner.getUUID(), c.getUUID());
         }
 
         @Override
@@ -293,10 +293,10 @@ public final class TribeLife {
         public void stop() {
             super.stop();
             if (partner != null) {
-                CHATTING.remove(partner.getUUID());
+                CHATTING.get().remove(partner.getUUID());
                 partner = null;
             }
-            CHATTING.remove(c.getUUID());
+            CHATTING.get().remove(c.getUUID());
         }
 
         @Override
@@ -323,7 +323,7 @@ public final class TribeLife {
 
     /** Who tagged whom last (tagged → tagger, with the tick), so a tagged hatchling chases back at once. */
     private record Tag(UUID by, long at) {}
-    private static final Map<UUID, Tag> TAGGED = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Tag>> TAGGED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a game of tag
 
     /** Hatchlings play tag: chase another hatchling (or a grown member), tag it with a hop, run off, get chased back. */
     static final class PlayGoal extends Slow {
@@ -338,7 +338,7 @@ public final class TribeLife {
             if (slow() || !c.isBaby() || phase(c) != Phase.DAY) return false;
             Optional<Tribe> t = free(c);
             if (t.isEmpty()) return false;
-            Tag tag = TAGGED.remove(c.getUUID());
+            Tag tag = TAGGED.get().remove(c.getUUID());
             if (tag != null && c.level().getGameTime() - tag.at() < 60 && c.level() instanceof ServerLevel sl
                     && sl.getEntity(tag.by()) instanceof CreatureEntity back) {
                 it = back;
@@ -390,7 +390,7 @@ public final class TribeLife {
             c.celebrate();
             it.celebrate();
             Voices.say(c, Voice.Utterance.IDLE);
-            if (it.isBaby()) TAGGED.put(it.getUUID(), new Tag(c.getUUID(), c.level().getGameTime()));
+            if (it.isBaby()) TAGGED.get().put(it.getUUID(), new Tag(c.getUUID(), c.level().getGameTime()));
             Vec3 d = c.position().subtract(it.position()).multiply(1, 0, 1);
             d = d.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : d.normalize();
             away = c.position().add(d.scale(6));
@@ -401,7 +401,7 @@ public final class TribeLife {
     // ---- coming home ------------------------------------------------------------------------------------------
 
     /** Ticks each tribe's chief has been away. Not saved: after a restart the first homecoming is quiet. */
-    static final Map<UUID, Integer> AWAY = new HashMap<>();
+    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> AWAY = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: after a restart the first homecoming is quiet
 
     static void tick(MinecraftServer server) {
         if (server.getTickCount() % 20 != 0) return;
@@ -411,9 +411,9 @@ public final class TribeLife {
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             boolean online = chief != null && chief.level() == level;
             double d = online ? Math.sqrt(chief.distanceToSqr(Vec3.atBottomCenterOf(Tribes.totemPos(t)))) : Double.MAX_VALUE;
-            int was = AWAY.getOrDefault(t.id(), 0);
+            int was = AWAY.get().getOrDefault(t.id(), 0);
             if (TribeLifeRules.welcomes(was, online, d)) welcome(level, t, chief);
-            AWAY.put(t.id(), TribeLifeRules.away(was, online, d, 20));
+            AWAY.get().put(t.id(), TribeLifeRules.away(was, online, d, 20));
         }
     }
 
@@ -433,8 +433,8 @@ public final class TribeLife {
 
     /** For game tests. */
     static void forget(UUID tribe) {
-        AWAY.remove(tribe);
-        HEARTHS.remove(tribe);
-        DRUMMED.remove(tribe);
+        AWAY.get().remove(tribe);
+        HEARTHS.get().remove(tribe);
+        DRUMMED.get().remove(tribe);
     }
 }

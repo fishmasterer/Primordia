@@ -26,18 +26,18 @@ public final class EditorSafety {
 
     private record Session(Vec3 at, long until) {}
 
-    private static final Map<UUID, Session> editing = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Session>> editing = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: an open editor session
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(EditorSafety::changeTarget);
         NeoForge.EVENT_BUS.addListener(EditorSafety::incomingDamage);
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
-                editing.remove(e.getEntity().getUUID()));
+                editing.get().remove(e.getEntity().getUUID()));
     }
 
     /** The self-editor was just opened for this player: anything hunting them lets go. */
     public static void opened(ServerPlayer p) {
-        editing.put(p.getUUID(), new Session(p.position(), p.level().getGameTime() + MAX_TICKS));
+        editing.get().put(p.getUUID(), new Session(p.position(), p.level().getGameTime() + MAX_TICKS));
         for (Mob m : p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(32), m -> m.getTarget() == p)) {
             m.setTarget(null);
             m.getNavigation().stop();
@@ -46,14 +46,14 @@ public final class EditorSafety {
 
     /** The edit was saved (or abandoned by moving off): safety ends. */
     public static void closed(Player p) {
-        editing.remove(p.getUUID());
+        editing.get().remove(p.getUUID());
     }
 
     public static boolean isSafe(Player p) {
-        Session s = editing.get(p.getUUID());
+        Session s = editing.get().get(p.getUUID());
         if (s == null) return false;
         if (p.level().getGameTime() > s.until() || p.position().distanceTo(s.at()) > MAX_DRIFT || !p.isAlive()) {
-            editing.remove(p.getUUID());
+            editing.get().remove(p.getUUID());
             return false;
         }
         return true;

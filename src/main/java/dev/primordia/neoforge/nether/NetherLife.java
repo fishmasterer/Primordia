@@ -85,7 +85,7 @@ public final class NetherLife {
     // ---- the pack through portals --------------------------------------------------------------------------
 
     /** Pack members to bring along, by player, between leaving one level and arriving in the next. */
-    private static final Map<UUID, List<UUID>> travelling = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<UUID>>> travelling = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: pack members crossing a portal with their player
 
     /** Without this a pack is stranded, as vanilla pets are. Members and party within 16 blocks go with you. */
     private static void leaving(EntityTravelToDimensionEvent e) {
@@ -97,8 +97,8 @@ public final class NetherLife {
         // A tribe's hunting party follows the same way (Nether design, "Your own tribe").
         for (CreatureEntity c : dev.primordia.neoforge.tribe.Party.of(p))
             if (c.distanceTo(p) <= NetherRules.PACK_PORTAL_RANGE && !pack.contains(c.getUUID())) pack.add(c.getUUID());
-        if (pack.isEmpty()) travelling.remove(p.getUUID());
-        else travelling.put(p.getUUID(), pack);
+        if (pack.isEmpty()) travelling.get().remove(p.getUUID());
+        else travelling.get().put(p.getUUID(), pack);
     }
 
     /** Pack members close enough to come through a portal with {@code p}: tame, theirs, following, and up. */
@@ -110,7 +110,7 @@ public final class NetherLife {
 
     private static void arrived(PlayerEvent.PlayerChangedDimensionEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        List<UUID> pack = travelling.remove(p.getUUID());
+        List<UUID> pack = travelling.get().remove(p.getUUID());
         if (pack == null) return;
         ServerLevel from = p.server.getLevel(e.getFrom());
         if (from == null) return;

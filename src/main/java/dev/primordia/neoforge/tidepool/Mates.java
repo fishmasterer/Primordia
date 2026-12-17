@@ -35,28 +35,28 @@ public final class Mates {
     private Mates() {}
 
     /** Player → their waiting mate's entity id. Not saved: a mate lost to a restart is called again. */
-    private static final Map<UUID, UUID> waiting = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, UUID>> waiting = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a mate lost to a restart is called again
     /** Players who have met a mate and may save one new body. */
-    private static final Set<UUID> met = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> met = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashSet<>()); // memory-only: a cache; the met flag itself is saved in the player's data
 
-    public static boolean waiting(ServerPlayer p) { return waiting.containsKey(p.getUUID()); }
+    public static boolean waiting(ServerPlayer p) { return waiting.get().containsKey(p.getUUID()); }
     public static boolean met(ServerPlayer p) {
         // A met mate survives logging out or a restart, so a found mate is never lost (kept in the player's own NBT).
-        if (!met.contains(p.getUUID()) && p.getPersistentData().getBoolean(MET_TAG)) met.add(p.getUUID());
-        return met.contains(p.getUUID());
+        if (!met.get().contains(p.getUUID()) && p.getPersistentData().getBoolean(MET_TAG)) met.get().add(p.getUUID());
+        return met.get().contains(p.getUUID());
     }
 
     /** Player NBT flag: a mate was met and not yet used. */
     static final String MET_TAG = "primordia_mate_met";
 
     private static void setMet(ServerPlayer p, boolean v) {
-        if (v) { met.add(p.getUUID()); p.getPersistentData().putBoolean(MET_TAG, true); }
-        else { met.remove(p.getUUID()); p.getPersistentData().remove(MET_TAG); }
+        if (v) { met.get().add(p.getUUID()); p.getPersistentData().putBoolean(MET_TAG, true); }
+        else { met.get().remove(p.getUUID()); p.getPersistentData().remove(MET_TAG); }
     }
 
     /** For game tests: makes this the player's waiting mate, as a call would. */
     public static void waitFor(ServerPlayer p, MicroSwimmer mate) {
-        waiting.put(p.getUUID(), mate.getUUID());
+        waiting.get().put(p.getUUID(), mate.getUUID());
     }
 
     /** For game tests and ops: lets this player save a new body without finding a mate. */
@@ -89,7 +89,7 @@ public final class Mates {
         if (body == null) return false;
         MicroSwimmer mate = MicroSwimmer.createMate(level, at, dev.primordia.core.genome.GenomeEdits.withPaint(body, partner(body.paint())), p);
         level.addFreshEntity(mate);
-        waiting.put(p.getUUID(), mate.getUUID());
+        waiting.get().put(p.getUUID(), mate.getUUID());
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.CALL);
         Notify.bar(p, Notify.Tone.NEWS, "tidepool.mates.mate_answers_call_swim");
         return true;
@@ -133,11 +133,11 @@ public final class Mates {
 
     /** Meets the mate if this Spawnling is close enough to it or to a teammate's Spawnling. Public for game tests. */
     public static void checkMeet(ServerPlayer p) {
-        UUID mateId = waiting.get(p.getUUID());
+        UUID mateId = waiting.get().get(p.getUUID());
         if (mateId == null) return;
         var e = p.serverLevel().getEntity(mateId);
         if (!(e instanceof MicroSwimmer mate) || !mate.isAlive()) {
-            waiting.remove(p.getUUID());
+            waiting.get().remove(p.getUUID());
             return;
         }
         double meet = TidePoolRules.MATE_MEET * TidePoolRules.MATE_MEET;
@@ -158,7 +158,7 @@ public final class Mates {
         level.sendParticles(ParticleTypes.HEART, mate.getX(), mate.getY() + 0.2, mate.getZ(), 5, 0.3, 0.2, 0.3, 0);
         level.playSound(null, mate.blockPosition(), PrimordiaSounds.TIDE_MATE.get(), SoundSource.PLAYERS, 1.0f, 1.5f);
         mate.discard();
-        waiting.remove(p.getUUID());
+        waiting.get().remove(p.getUUID());
         setMet(p, true);
         TidePool.openSwimEditor(p);
     }
@@ -181,12 +181,12 @@ public final class Mates {
 
     /** A Spawnling that leaves the stage, logs out or dies drops its mate. */
     public static void forget(ServerPlayer p) {
-        UUID mateId = waiting.remove(p.getUUID());
+        UUID mateId = waiting.get().remove(p.getUUID());
         if (mateId != null && p.serverLevel().getEntity(mateId) instanceof MicroSwimmer m) m.discard();
     }
 
     /** Whether a mate's owner still wants it. */
     static boolean wanted(UUID owner, UUID mate) {
-        return mate.equals(waiting.get(owner));
+        return mate.equals(waiting.get().get(owner));
     }
 }

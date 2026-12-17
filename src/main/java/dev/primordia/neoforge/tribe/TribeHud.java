@@ -27,7 +27,7 @@ public final class TribeHud {
 
     /** The strip shows while the player is this close to a member or the Totem. */
     static final int RANGE = 48;
-    private static final Map<UUID, TribeHudPayload> last = new ConcurrentHashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, TribeHudPayload>> last = dev.primordia.neoforge.util.ServerScoped.of(() -> new ConcurrentHashMap<>()); // memory-only: the last HUD sent
 
     public static void register() {
         WorldClock.everyPlayer(20, TribeHud::sync);
@@ -35,8 +35,8 @@ public final class TribeHud {
 
     static void sync(ServerPlayer p) {
         TribeHudPayload now = build(p);
-        if (now.equals(last.get(p.getUUID()))) return;
-        last.put(p.getUUID(), now);
+        if (now.equals(last.get().get(p.getUUID()))) return;
+        last.get().put(p.getUUID(), now);
         if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
     }
 

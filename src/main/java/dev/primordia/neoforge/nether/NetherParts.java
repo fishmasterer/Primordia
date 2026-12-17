@@ -115,12 +115,12 @@ public final class NetherParts {
     // ---- Cinder Hide and Magma Treads: heat ---------------------------------------------------------------
 
     /** Ticks of full heat immunity left, by player (Cinder Hide). */
-    private static final Map<UUID, Integer> reserve = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> reserve = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: ticks of heat immunity left
     /** Players whose next bite sets its target alight (Cinder Hide II). */
-    private static final Set<UUID> banked = new HashSet<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> banked = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: a charged bite
 
     public static int reserveTicks(Player p) {
-        return reserve.getOrDefault(p.getUUID(), NetherRules.heatReserveSeconds(tier(p, Abilities.HEATPROOF)) * 20);
+        return reserve.get().getOrDefault(p.getUUID(), NetherRules.heatReserveSeconds(tier(p, Abilities.HEATPROOF)) * 20);
     }
 
     /**
@@ -140,7 +140,7 @@ public final class NetherParts {
         int hide = tier(victim, Abilities.HEATPROOF);
         if (hide > 0) {
             if (victim instanceof Player p) {
-                if (hide >= 2) banked.add(p.getUUID());
+                if (hide >= 2) banked.get().add(p.getUUID());
                 if (reserveTicks(p) > 0) {
                     e.setCanceled(true);
                     return;
@@ -159,7 +159,7 @@ public final class NetherParts {
     /** Cinder Hide II: fire soaked up goes into your next bite, which sets its target alight. */
     private static void bankedBite(LivingIncomingDamageEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || e.getSource().getDirectEntity() != p) return;
-        if (!banked.remove(p.getUUID())) return;
+        if (!banked.get().remove(p.getUUID())) return;
         e.getEntity().igniteForSeconds(NetherRules.BANKED_FIRE_SECONDS);
         p.serverLevel().sendParticles(ParticleTypes.FLAME, e.getEntity().getX(), e.getEntity().getY(0.5), e.getEntity().getZ(), 10, 0.3, 0.3, 0.3, 0.02);
     }
@@ -177,12 +177,12 @@ public final class NetherParts {
     }
 
     /** The last hit's damage, by player, for Slag Plates III (small hits don't knock you back). */
-    private static final Map<UUID, Float> lastHit = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Float>> lastHit = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the last hit's damage
 
     private static void knockback(LivingKnockBackEvent e) {
         LivingEntity v = e.getEntity();
         if (v.level().isClientSide) return;
-        if (tier(v, Abilities.SLAG) >= 3 && lastHit.getOrDefault(v.getUUID(), 99f) < NetherRules.SLAG_SMALL_HIT) {
+        if (tier(v, Abilities.SLAG) >= 3 && lastHit.get().getOrDefault(v.getUUID(), 99f) < NetherRules.SLAG_SMALL_HIT) {
             e.setCanceled(true);
             return;
         }
@@ -208,7 +208,7 @@ public final class NetherParts {
     private static void serverTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % 2 != 0) return;
         Set<String> a = Forms.abilities(p);
-        lastHit.remove(p.getUUID());
+        lastHit.get().remove(p.getUUID());
         // Cinder Hide: the reserve drains in the heat, refills at half speed out of it, and water empties it.
         int hide = a.contains(Abilities.HEATPROOF) ? tier(p, Abilities.HEATPROOF) : 0;
         if (hide > 0) {
@@ -219,10 +219,10 @@ public final class NetherParts {
                 left = Math.min(full, left + 2 / NetherRules.HEAT_REFILL_STEP);
                 if (p.isOnFire()) p.clearFire(); // you never keep burning
             }
-            reserve.put(p.getUUID(), left);
+            reserve.get().put(p.getUUID(), left);
         } else {
-            reserve.remove(p.getUUID());
-            banked.remove(p.getUUID());
+            reserve.get().remove(p.getUUID());
+            banked.get().remove(p.getUUID());
         }
         var kb = p.getAttribute(Attributes.KNOCKBACK_RESISTANCE);
         if (kb != null) {
@@ -271,7 +271,7 @@ public final class NetherParts {
 
     private record Crust(ResourceKey<Level> dim, BlockPos pos, long until) {}
 
-    private static final List<Crust> crusts = new ArrayList<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<List<Crust>> crusts = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: short-lived slag crusts
 
     /** Lava you cross hardens for a few seconds so your pack and team can follow. Never inside another's claim. */
     private static void crustUnder(ServerPlayer p) {
@@ -283,13 +283,13 @@ public final class NetherParts {
             if (!f.is(FluidTags.LAVA) || !f.isSource() || !level.getBlockState(at).is(Blocks.LAVA)) continue;
             if (!Claims.may(p, level.dimension(), at, ClaimAction.PLACE)) continue;
             level.setBlock(at, Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
-            crusts.add(new Crust(level.dimension(), at.immutable(), level.getGameTime() + NetherRules.CRUST_TICKS));
+            crusts.get().add(new Crust(level.dimension(), at.immutable(), level.getGameTime() + NetherRules.CRUST_TICKS));
         }
     }
 
     private static void crustTick(ServerTickEvent.Post e) {
-        if (crusts.isEmpty()) return;
-        for (Iterator<Crust> it = crusts.iterator(); it.hasNext(); ) {
+        if (crusts.get().isEmpty()) return;
+        for (Iterator<Crust> it = crusts.get().iterator(); it.hasNext(); ) {
             Crust c = it.next();
             ServerLevel level = e.getServer().getLevel(c.dim());
             if (level == null || level.getGameTime() >= c.until()) {
@@ -305,11 +305,11 @@ public final class NetherParts {
     }
 
     private static void meltAllCrust(net.minecraft.server.MinecraftServer server) {
-        for (Crust c : crusts) {
+        for (Crust c : crusts.get()) {
             ServerLevel level = server.getLevel(c.dim());
             if (level != null) melt(level, c.pos());
         }
-        crusts.clear();
+        crusts.get().clear();
     }
 
     // ---- Fungal Maw: musk ----------------------------------------------------------------------------------
@@ -443,7 +443,7 @@ public final class NetherParts {
     // ---- Warp Gland: Blink ---------------------------------------------------------------------------------
 
     /** Game time until which a player's body lets arrows and fireballs through (Warp Gland II+). */
-    private static final Map<UUID, Long> phasing = new HashMap<>();
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> phasing = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a short phasing window
 
     /**
      * Warp Gland: Dash becomes a teleport where you look, upward too (6/8/10 blocks by tier). It stops short of the
@@ -486,7 +486,7 @@ public final class NetherParts {
         p.causeFoodExhaustion(NetherRules.BLINK_EXHAUSTION);
         level.playSound(null, to.x, to.y, to.z, dev.primordia.neoforge.sound.PrimordiaSounds.BLINK.get(), SoundSource.PLAYERS, 0.7f, 1.4f);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + p.getBbHeight() / 2, to.z, 20, 0.3, 0.5, 0.3, 0.05);
-        if (gland >= 2) phasing.put(p.getUUID(), level.getGameTime() + NetherRules.BLINK_PHASE_TICKS);
+        if (gland >= 2) phasing.get().put(p.getUUID(), level.getGameTime() + NetherRules.BLINK_PHASE_TICKS);
         if (gland >= 3) {
             // The after-image: a lingering shape where you were, and the chase loses you.
             level.sendParticles(ParticleTypes.SOUL, left.x, left.y + p.getBbHeight() / 2, left.z, 30, 0.25, p.getBbHeight() / 3, 0.25, 0.0);
@@ -507,7 +507,7 @@ public final class NetherParts {
     /** Warp Gland II+: arrows and fireballs pass through you for a moment after a Blink. */
     private static void phase(ProjectileImpactEvent e) {
         if (!(e.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof ServerPlayer p)) return;
-        Long until = phasing.get(p.getUUID());
+        Long until = phasing.get().get(p.getUUID());
         if (until != null && p.level().getGameTime() <= until) e.setCanceled(true);
     }
 
@@ -559,7 +559,7 @@ public final class NetherParts {
 
     /** For Slag Plates III, called with every hit a player takes. */
     static void recordHit(LivingEntity victim, float amount) {
-        if (victim instanceof Player) lastHit.put(victim.getUUID(), amount);
+        if (victim instanceof Player) lastHit.get().put(victim.getUUID(), amount);
     }
 
     // ---- Nether-born -----------------------------------------------------------------------------------------
