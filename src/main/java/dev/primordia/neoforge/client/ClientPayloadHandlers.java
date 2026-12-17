@@ -135,6 +135,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.hud = msg);
     }
 
+    public static void downedAllies(dev.primordia.neoforge.network.DownedAlliesPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.downed = msg);
+    }
+
     public static void combatFeedback(dev.primordia.neoforge.network.CombatFeedbackPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
             if (msg.shake() > 0) CameraShake.start(msg.shake());

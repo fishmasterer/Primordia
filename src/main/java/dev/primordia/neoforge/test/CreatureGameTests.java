@@ -492,6 +492,31 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor")
+    public static void downedAlliesAreMarkedForOwnerAndTeammatesOnly(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "Nothing marked while no one is down");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        formTeam(owner, mate);
+        try {
+            var marks = dev.primordia.neoforge.hud.DownedAllies.build(owner).markers();
+            helper.assertTrue(marks.size() == 1 && marks.get(0).entityId() == c.getId() && !marks.get(0).player(), "The owner sees their downed companion: " + marks);
+            helper.assertTrue(marks.get(0).seconds() > 0 && Math.abs(marks.get(0).x() - c.getX()) <= 0.25, "The marker carries the timer and where it lies: " + marks.get(0));
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(mate).markers().size() == 1, "A teammate sees it too");
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(stranger).markers().isEmpty(), "A stranger doesn't");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "The marker goes once it is back up");
+        helper.succeed();
+    }
+
     /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
         ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());

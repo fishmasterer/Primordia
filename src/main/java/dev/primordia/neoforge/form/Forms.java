@@ -134,6 +134,12 @@ public final class Forms {
         return downed.containsKey(player.getUUID());
     }
 
+    /** Seconds a downed player has left to be revived (0 when not downed). */
+    public static int downedSecondsLeft(Player player) {
+        Integer ticks = downed.get(player.getUUID());
+        return ticks == null ? 0 : (ticks + 19) / 20;
+    }
+
     // ---- sync --------------------------------------------------------------------------------------------
 
     static SyncFormPayload payload(ServerPlayer p) {

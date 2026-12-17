@@ -311,6 +311,7 @@
  "primordia.ui.journal.goals.goal_hint": "Goals change as you play.",
  "primordia.ui.journal.goals.today_hint": "New instincts every morning. Swap one a day on the journal's You page.",
  "primordia.ui.seconds": "%ss",
+ "primordia.ui.downed_marker": "Down!  %sm",
  "item.primordia.building_plans": "Building Plans",
  "primordia.ui.journal.guide.nest.title": "The Nest",
  "primordia.ui.journal.guide.nest.0": "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
