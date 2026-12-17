@@ -249,15 +249,18 @@ public final class TribeTests {
                 && gp.get(2).text().startsWith("Last changes"));
         var noNest = new dev.primordia.core.progress.FoundingGoals.Prep(false, 3, 2, 2, true, false, false, 500, 0);
         check("no Nest: that first", dev.primordia.core.progress.FoundingGoals.goals(noNest).get(0).text().startsWith("Place a Nest"));
-        var fresh = new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 20, 18, false, true);
+        var fresh = new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 10, 18, false, true);
         var tg = dev.primordia.core.progress.FoundingGoals.tribeGoals(fresh);
-        check("new tribe: kin hatching, then food " + tg, tg.get(0).need() == TribeRules.FREE_KIN && tg.get(1).need() == 36);
+        check("new tribe: kin hatching, then a hunt as food runs out today " + tg, tg.get(0).need() == TribeRules.FREE_KIN
+                && tg.get(1).text().startsWith("Lead a hunt") && tg.get(1).need() == 18);
+        var fed = dev.primordia.core.progress.FoundingGoals.tribeGoals(new dev.primordia.core.progress.FoundingGoals.TribeState(1, 3, 20, 18, false, true));
+        check("a day's food in store: no food nag " + fed, fed.stream().noneMatch(x -> x.text().contains("food")));
         var hungry = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 0, 36, true, false);
         check("starving comes first", dev.primordia.core.progress.FoundingGoals.tribeGoals(hungry).get(0).text().startsWith("Feed the Totem"));
         var full = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 3, "the Mossback Tribe, about 230 blocks north-east");
         var fg = dev.primordia.core.progress.FoundingGoals.tribeGoals(full);
         check("full at 6: build a Den, then the scouted rival, then grow " + fg, fg.get(0).text().startsWith("Build a Den")
-                && fg.get(1).text().equals("Win the Mossback Tribe, about 230 blocks north-east") && fg.get(2).need() == 8);
+                && fg.get(1).text().equals("Win the Mossback Tribe, about 230 blocks north-east") && fg.get(2).need() == TribeRules.TOWN_MEMBERS);
         var mid = new dev.primordia.core.progress.FoundingGoals.TribeState(8, 9, 200, 54, false, false, 10, 1, 9, 1, 3, "the Mossback Tribe, about 230 blocks north-east");
         var mg = dev.primordia.core.progress.FoundingGoals.tribeGoals(mid);
         check("past 8: rivals and 14 members " + mg, mg.size() == 2 && mg.get(0).have() == 1 && mg.get(0).need() == 3
@@ -268,8 +271,7 @@ public final class TribeTests {
         var ready = new dev.primordia.core.progress.FoundingGoals.TribeState(10, 13, 200, 78, false, false, 14, 2, 14, 3, 3, "");
         var waiting = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 10, 1, 6, 1, 3, "");
         var wg = dev.primordia.core.progress.FoundingGoals.tribeGoals(waiting);
-        check("first rival won, under 8: grow, and more rivals come " + wg, wg.size() == 1
-                && wg.get(0).text().contains("more rival tribes will settle") && wg.get(0).need() == 8);
+        check("no rival scouted: grow to 14 " + wg, wg.size() == 1 && wg.get(0).need() == TribeRules.TOWN_MEMBERS);
         var noHut = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 0, null);
         check("no hut yet: plan the first", dev.primordia.core.progress.FoundingGoals.tribeGoals(noHut).get(0).text().startsWith("Plan your first hut"));
         var stuck = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 1,
@@ -279,7 +281,7 @@ public final class TribeTests {
                 && sg.have() == 12 && sg.need() == 60);
         var going = new dev.primordia.core.progress.FoundingGoals.TribeState(4, 6, 200, 36, false, false, 6, 0, 6, 0, 0, "", 1,
                 new dev.primordia.core.progress.FoundingGoals.Site("Larder", 30, 60, ""));
-        check("builder busy: shown", dev.primordia.core.progress.FoundingGoals.tribeGoals(going).get(0).text().equals("Your builder is raising the Larder"));
+        check("builder busy: no nag", dev.primordia.core.progress.FoundingGoals.tribeGoals(going).stream().noneMatch(x -> x.text().contains("Larder")));
         check("every role says what it does", !dev.primordia.core.sim.Roles.describe(dev.primordia.core.sim.Roles.BUILDER).isEmpty()
                 && dev.primordia.core.sim.Roles.describe(dev.primordia.core.sim.Roles.GATHERER).contains("Totem"));
         check("free kin grow up within two minutes", TribeRules.FREE_KIN_GROWTH_TICKS <= 2_400);
@@ -297,7 +299,7 @@ public final class TribeTests {
         var trading = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trade", 2, 10, "berries",
                 "Larder", "+300 food store, unlocks Traders"));
         check("trade: build the Larder first " + trading, trading.get(0).text().equals("Build a Larder: +300 food store, unlocks Traders"));
-        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: today they ask for berries")
+        check("trade: today's ask and deliveries " + trading, trading.get(1).text().equals("Trade with the Mossback Tribe: carry them loads of berries")
                 && trading.get(1).have() == 2 && trading.get(1).need() == 10);
         var trials = with.apply(new dev.primordia.core.progress.FoundingGoals.RivalStep("the Mossback Tribe", "x", "trials", 1, 3, "", "", ""));
         check("trials line " + trials, trials.get(0).text().startsWith("Trials of the Mossback Tribe") && trials.get(0).have() == 1);
@@ -337,7 +339,7 @@ public final class TribeTests {
     static void combat() {
         var none = dev.primordia.core.tribe.TribeUpgrades.State.NONE;
         check("untrained kin have 75%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none) + 0.25) < 1e-9);
-        check("fully trained kin have 90%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) + 0.10) < 1e-9);
+        check("fully trained kin have 120%", Math.abs(dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(none.trainKin().trainKin().trainKin()) - 0.20) < 1e-9);
         check("a skilled hunter with a spear hits 40% harder",
                 Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("hunter", 1.5, true) - 0.40) < 1e-9);
         check("an unskilled guard hits 25% softer", Math.abs(dev.primordia.core.tribe.TribeCombatRules.attackDelta("guard", 0.5, false) + 0.25) < 1e-9);

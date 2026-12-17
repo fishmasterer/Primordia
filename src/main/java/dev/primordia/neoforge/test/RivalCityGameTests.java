@@ -32,6 +32,10 @@ public final class RivalCityGameTests {
 
     /** A level 1 city record off the test grid (other tests leave blocks behind), its ground loaded and nobody's claims near. */
     private static RivalCity city(GameTestHelper helper, int offsetX) {
+        return city(helper, offsetX, UUID.randomUUID());
+    }
+
+    private static RivalCity city(GameTestHelper helper, int offsetX, UUID species) {
         ServerLevel level = helper.getLevel();
         BlockPos c = helper.absolutePos(new BlockPos(3, 0, 3)).offset(offsetX, 0, 0);
         int max = RivalCityLayout.maxFootprint();
@@ -42,7 +46,7 @@ public final class RivalCityGameTests {
                 Claims.map(level.getServer()).ownerAt(ref).ifPresent(o -> Claims.unclaim(level.getServer(), ref, o));
             }
         var s = RivalCityRules.start(1);
-        RivalCity city = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.BUILDER,
+        RivalCity city = new RivalCity(UUID.randomUUID(), "Testholm", species, 0, RivalTrait.BUILDER,
                 level.dimension().location().toString(), c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(),
                 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         RivalCityData.get(level.getServer()).put(city);
@@ -219,10 +223,8 @@ public final class RivalCityGameTests {
         RivalCity hill = city(helper, -7000);
         BlockPos rock = new BlockPos(hill.x() + p, top(level, hill.x() + p, hill.z() + p) + 1, hill.z() + p);
         for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.STONE.defaultBlockState());
-        helper.assertTrue(RivalCityWorld.lay(level, hill, 0) == RivalCityLayout.Site.STEEP, "Steep at first: it looks elsewhere");
-        helper.assertTrue(!RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "Nothing laid yet");
-        helper.assertTrue(RivalCityWorld.lay(level, hill, RivalCityLayout.STEEP_TRIES) == RivalCityLayout.Site.STEEP
-                && RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "After its tries it builds where it stands");
+        helper.assertTrue(RivalCityWorld.lay(level, hill, 0) == RivalCityLayout.Site.STEEP
+                && RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "Steep ground: it builds where it stands at once");
         for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.AIR.defaultBlockState());
         RivalCityWorld.forget(server, hill.id());
         helper.succeed();
@@ -263,6 +265,33 @@ public final class RivalCityGameTests {
         helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "a herd nest in the woods is no one's build");
         for (BlockPos r : rim) level.setBlockAndUpdate(r, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(nest, Blocks.AIR.defaultBlockState());
+        RivalCityWorld.forget(server, c.id());
+        helper.succeed();
+    }
+
+    /** 0.24.6 playtest ("the cities feel largely unpopulated"): townsfolk are out by day and home by night. */
+    @GameTest(template = "floor", batch = "rival_city_folk_day", timeoutTicks = 400)
+    public static void townsfolkAreOutByDayAndHomeByNight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity c = city(helper, 13000, body.id());
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        long was = level.getDayTime();
+        int want = dev.primordia.core.civ.rival.CityRoutine.shown(laid.citizens());
+        level.setDayTime(6000); // noon
+        RivalCityWorld.forTestsTownsfolk(level, laid);
+        long out = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
+        helper.assertTrue(out == want, "at noon all " + want + " townsfolk are out, saw " + out);
+        level.setDayTime(18000); // midnight
+        RivalCityWorld.forTestsTownsfolk(level, laid);
+        long night = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
+        helper.assertTrue(night == 0, "at midnight they are all home, saw " + night);
+        level.setDayTime(was);
+        RivalCityWorld.forTestsHide(server, c.id());
         RivalCityWorld.forget(server, c.id());
         helper.succeed();
     }

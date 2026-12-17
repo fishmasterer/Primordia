@@ -162,6 +162,16 @@ public class TotemScreen extends Screen {
                 var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
                         .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
                 k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
+                // What the next tier gives, and the mark it puts on every kin (Fable's review, step 1).
+                int next = tabs.kinTier() + 1;
+                if (next <= dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS.length) {
+                    long more = Math.round((dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[next - 1]
+                            - (tabs.kinTier() > 0 ? dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] : 0)) * 100);
+                    var mark = dev.primordia.core.tribe.TribeUpgrades.KinMark.of(next);
+                    k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(mark.isPresent()
+                            ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
+                            : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
+                }
             }
         }
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {

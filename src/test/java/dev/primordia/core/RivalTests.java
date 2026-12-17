@@ -124,8 +124,9 @@ public final class RivalTests {
 
     static void schedule() {
         check("no rival before founding", RivalRules.due(C, 0) == 0);
-        check("one rival at founding", RivalRules.due(C, 1) == 1 && RivalRules.due(C, 7) == 1);
-        check("all five at 8 members", RivalRules.due(C, 8) == 5 && RivalRules.due(C, 12) == 5);
+        check("all five at founding", RivalRules.due(C, 1) == 5 && RivalRules.due(C, 12) == 5);
+        var late = new RivalsConfig(5, List.of(6), 8, 150, 400, 3);
+        check("a pack with a release size still gets one first", RivalRules.due(late, 1) == 1 && RivalRules.due(late, 8) == 5);
         check("sizes 6, 8, 10, 7, 12", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10
                 && RivalRules.size(C, 3) == 7 && RivalRules.size(C, 4) == 12);
         // Density check gap 3: five rivals as in Spore, but the town still needs three wins, so Tribe takes no longer.
@@ -239,7 +240,13 @@ public final class RivalTests {
         RivalTribe.Outcome last = null;
         for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) { last = x.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); x = last.rival(); }
         check("allied at 6 deliveries", RivalRules.ALLY_DELIVERIES == 6 && last.won() && x.wonBy().orElseThrow() == Route.TRADE);
-        check("six deliveries take about 30 minutes", (RivalRules.ALLY_DELIVERIES - 1) * RivalRules.DELIVERY_GAP_TICKS <= 30 * 60 * 20);
+        check("six Trader deliveries take about 30 minutes", (RivalRules.ALLY_DELIVERIES - 1) * RivalRules.DELIVERY_GAP_TICKS <= 30 * 60 * 20);
+        RivalTribe hand = r;
+        RivalTribe.Outcome handLast = null;
+        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) { handLast = hand.deliver(0, 1000, true); hand = handLast.rival(); }
+        check("the chief's loads count back to back, no gap", handLast.won() && hand.trade().deliveries() == RivalRules.ALLY_DELIVERIES);
+        check("a Trader still waits after a hand load", !d.rival().deliver(1, 1000, true).rival().trade().ready(1001));
+        check("a hand load is a real errand", RivalRules.handLoad(RivalRules.Ask.WOOD) == 16 && RivalRules.handLoad(RivalRules.Ask.WATER) >= 1);
         check("a won route adds 15 food a day", x.routeFoodPerDay() == 15 && r.routeFoodPerDay() == 0);
         Set<RivalRules.Ask> seen = new HashSet<>();
         for (int day = 0; day < 6; day++) seen.add(r.askToday(day));
@@ -251,23 +258,28 @@ public final class RivalTests {
 
     static void trialsRoute() {
         RivalTribe r = rival(Diet.CARNIVORE);
-        var p = r.trialPassed(1, 0);
+        check("a new rival's trial is open", r.trialOpen(0));
+        var p = r.trialPassed(0);
         check("a trial passes and raises the relation", p.rival().trials().passed() == 1 && p.meterDelta() > 0);
-        check("one trial per half day", RivalRules.trialPeriod(11_999) == 0 && RivalRules.trialPeriod(12_000) == 1
-                && RivalRules.trialPeriod(24_000) == 2);
-        check("one trial a period", !p.rival().trialOpen(1, 0) && p.rival().trialPassed(1, 0).rival() == p.rival());
-        var f = p.rival().trialFailed(2, 0);
-        check("a failed trial uses up the day", !f.rival().trialOpen(2, 0) && f.rival().trials().passed() == 1);
-        var w = f.rival().trialPassed(3, 0).rival().trialPassed(4, 0);
-        check("three passed trials win", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
+        check("the next trial is open at once", p.rival().trialOpen(0) && p.rival().nextTrial() != r.nextTrial());
+        var f = p.rival().trialFailed(100);
+        long back = 100 + RivalRules.TRIAL_RETRY_TICKS;
+        check("a failed trial is a short breather, not a day", !f.rival().trialOpen(back - 1) && f.rival().trialOpen(back)
+                && RivalRules.TRIAL_RETRY_TICKS <= 1_200 && f.rival().trials().passed() == 1);
+        check("the wait shows how long is left", f.rival().trialWaitTicks(100) == RivalRules.TRIAL_RETRY_TICKS);
+        var w = f.rival().trialPassed(back).rival().trialPassed(back);
+        check("three passed trials win back to back", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
         var down = r.chiefDefeated(100).rival();
-        check("no trial while the chief is down", !down.trialOpen(9, 200));
+        check("no trial while the chief is down", !down.trialOpen(200));
         boolean noFood = true;
-        for (int day = 0; day < 30; day++) noFood &= rival(Diet.NONE).trialToday(day) != Trial.FAVOURITE_FOOD;
+        for (int n = 0; n < 30; n++) noFood &= RivalRules.trialOn(Diet.NONE, n * 13L, n) != Trial.FAVOURITE_FOOD;
         check("a mouthless rival never asks for food", noFood);
-        Set<Trial> kinds = new HashSet<>();
-        for (int day = 0; day < 12; day++) kinds.add(r.trialToday(day));
-        check("trials vary", kinds.size() == 3);
+        for (Diet diet : new Diet[]{Diet.CARNIVORE, Diet.HERBIVORE, Diet.OMNIVORE})
+            for (long seed = 0; seed < 6; seed++) {
+                Set<Trial> kinds = new HashSet<>();
+                for (int n = 0; n < RivalRules.TRIALS_TO_WIN; n++) kinds.add(RivalRules.trialOn(diet, seed, n));
+                check("three in a row are one of each kind (" + diet + ", " + seed + ")", kinds.size() == 3);
+            }
     }
 
     static void giftsAndRegrowth() {
@@ -278,8 +290,8 @@ public final class RivalTests {
         check("goodwill fades each dusk", g.rival().dusk().goodwill() == 15 && RivalRules.fade(1) == 0);
         var two = g.rival().guardDefeated();
         check("goodwill helps a raid once", two.rival().members() == 4 && two.rival().goodwill() == 0);
-        var retry = g.rival().trialFailed(1, 0);
-        check("goodwill buys a trial retry", retry.rival().trialOpen(1, 0) && retry.rival().goodwill() == 0);
+        var retry = g.rival().trialFailed(0);
+        check("goodwill buys a trial retry", retry.rival().trialOpen(0) && retry.rival().goodwill() == 0);
         var slip = g.rival().deliver(1, 0).rival().tradeDayEnd(2);
         check("goodwill forgives a slipped trade", slip.rival().trade().deliveries() == 1 && slip.meterDelta() == 0 && slip.rival().goodwill() == 0);
         RivalTribe hurt = r.guardDefeated().rival().guardDefeated().rival();
@@ -295,7 +307,7 @@ public final class RivalTests {
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) { var o = t.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS); t = o.rival(); trade = o.dna(); }
         RivalTribe c = rival(Diet.OMNIVORE);
         int trials = 0;
-        for (int d = 0; d < 3; d++) { var o = c.trialPassed(d, 0); c = o.rival(); trials = o.dna(); }
+        for (int d = 0; d < 3; d++) { var o = c.trialPassed(0); c = o.rival(); trials = o.dna(); }
         check("every route pays 150 DNA", raid == 150 && trade == 150 && trials == 150);
     }
 
@@ -308,7 +320,7 @@ public final class RivalTests {
         check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 3);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
-        for (int d = 0; d < 3; d++) tr = tr.trialPassed(d, 0).rival();
+        for (int d = 0; d < 3; d++) tr = tr.trialPassed(0).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
         var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 13);
@@ -318,10 +330,10 @@ public final class RivalTests {
         var rec = RivalView.routesRecord(List.of(a, tr, td));
         // Density check gap 3: the Drum Circle lets a failed trial be retried at once.
         RivalTribe drum = rival(Diet.OMNIVORE);
-        drum = drum.trialFailed(5, 0, true).rival();
-        check("with drums a failed trial keeps the half day open", drum.trialOpen(5, 0));
-        drum = drum.trialFailed(5, 0, false).rival();
-        check("without drums it uses the half day", !drum.trialOpen(5, 0));
+        drum = drum.trialFailed(5, true).rival();
+        check("with drums a failed trial can be retried at once", drum.trialOpen(5));
+        drum = drum.trialFailed(5, false).rival();
+        check("without drums it needs a breather", !drum.trialOpen(5));
         check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
         check("five hut kinds, the two new ones optional extras", dev.primordia.core.tribe.HutKind.values().length == 5
                 && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
@@ -437,7 +449,7 @@ public final class RivalTests {
         int other = -50; // worst start: already on the Hostile line
         RivalTribe ally = rival(Diet.CARNIVORE);
         for (int t = 0; t < RivalRules.TRIALS_TO_WIN; t++) {
-            RivalTribe.Outcome o = ally.trialPassed(t, 0);
+            RivalTribe.Outcome o = ally.trialPassed(0);
             other += RivalBonds.ripple(RivalBonds.FEUD_START, o.meterDelta());
             if (o.won()) other += RivalBonds.winRipple(RivalBonds.FEUD_START, Route.TRIALS);
             ally = o.rival();
@@ -449,7 +461,7 @@ public final class RivalTests {
             RivalTribe.Outcome g = cold.gift();
             other = Math.min(100, other + g.meterDelta());
             cold = g.rival();
-            RivalTribe.Outcome t = cold.trialPassed(day, 0);
+            RivalTribe.Outcome t = cold.trialPassed(day);
             if (!t.won()) { other += t.meterDelta(); cold = t.rival(); }
         }
         check("...and gifts and trials still bring it back to Friendly", RivalRules.mood(other) == Mood.FRIENDLY);

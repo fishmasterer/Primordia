@@ -24,9 +24,9 @@ public final class LineageRules {
         KINDRED(Stage.CREATURE, "Kindred", "Hatching kin costs less food"),
         HUNTER(Stage.CREATURE, "Hunter", "Hunters bring home more food"),
         ADAPTIVE(Stage.CREATURE, "Adaptive", "Builders work faster"),
-        FRIENDLY(Stage.TRIBE, "Welcoming", "Sets your first town's style"),
-        INDUSTRIOUS(Stage.TRIBE, "Industrious", "Sets your first town's style"),
-        AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sets your first town's style");
+        FRIENDLY(Stage.TRIBE, "Welcoming", "Influence wins cities " + LineageRules.TOWN_MARK_PERCENT + "% faster"),
+        INDUSTRIOUS(Stage.TRIBE, "Industrious", "Town Chests take in " + LineageRules.TOWN_MARK_PERCENT + "% more a day"),
+        AGGRESSIVE(Stage.TRIBE, "Aggressive", "Sieges take a city's square " + LineageRules.TOWN_MARK_PERCENT + "% faster");
 
         public final String stage, displayName, effect;
 
@@ -50,6 +50,21 @@ public final class LineageRules {
     public static final int FORAGER_BIOME_DNA = 18;
     /** A Landborn's fossil DNA multiplier. */
     public static final double LANDBORN_FOSSIL = 1.1;
+    /**
+     * How much a Tribe mark speeds its own route in Civilization (Fable's review, step 1: the three Tribe marks
+     * differ, the way the Creature marks do in Tribe). A town's style is its tribe's mark, so the town carries it.
+     */
+    public static final int TOWN_MARK_PERCENT = 25;
+    public static final double TOWN_MARK = 1 + TOWN_MARK_PERCENT / 100.0;
+
+    /** The Tribe mark a town carries, from its style (the style is set from the same card as the mark). */
+    public static Mark townMark(dev.primordia.core.civ.TownStyle style) {
+        return switch (style) {
+            case HEARTHBOUND -> Mark.FRIENDLY;
+            case MARTIAL -> Mark.AGGRESSIVE;
+            case MERCANTILE -> Mark.INDUSTRIOUS;
+        };
+    }
 
     /** The Tide Pool mark from what the Spawnling ate: 65% or more of one kind, or a mix. */
     public static Mark tidePool(FoodLog food) {

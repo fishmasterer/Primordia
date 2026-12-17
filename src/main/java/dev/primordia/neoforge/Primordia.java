@@ -253,6 +253,7 @@ public final class Primordia {
         dev.primordia.neoforge.clock.WorldClock.register();
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
+        dev.primordia.neoforge.progress.BodyGrowthEvents.register();
         dev.primordia.neoforge.form.EditorSafety.register();
         dev.primordia.neoforge.team.PlayerProperty.register();
         dev.primordia.neoforge.social.Social.register();
@@ -556,7 +557,7 @@ public final class Primordia {
                                 .suggests((c, b) -> SharedSuggestionProvider.suggest(dev.primordia.neoforge.stage.StageSkip.TARGETS, b))
                                 .executes(c -> dev.primordia.neoforge.stage.StageSkip.run(c.getSource().getPlayerOrException(),
                                         StringArgumentType.getString(c, "stage")))))
-                // Test shortcut: every rival tribe settles now instead of waiting for 8 members.
+                // Test shortcut: every rival tribe settles now (a datapack may hold the later ones back by tribe size).
                 .then(Commands.literal("rivals").then(Commands.literal("appear").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     var led = dev.primordia.neoforge.tribe.Tribes.ledBy(player);

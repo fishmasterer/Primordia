@@ -200,7 +200,7 @@ public final class GenomeCodecs {
             DISPLAY.optionalFieldOf("display", dev.primordia.core.part.PartDisplay.NONE).forGetter(PartJson::display),
             Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(PartJson::moves),
             Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard),
-            Codec.intRange(1, dev.primordia.core.part.PartTiers.MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
+            Codec.intRange(1, dev.primordia.core.part.PartTiers.FOUND_MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
             Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family)
     ).apply(i, PartJson::new));
 }
