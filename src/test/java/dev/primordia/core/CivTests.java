@@ -27,6 +27,7 @@ public final class CivTests {
         freeCities();
         cityContest();
         townWar();
+        playerSieges();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -82,6 +83,23 @@ public final class CivTests {
                 && !auto.get(0).equals(auto.get(1)));
         check("player trade: set wants first, then automatic", dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of("minecraft:glass"), auto).get(0).equals("minecraft:glass")
                 && dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of(), auto).equals(auto));
+    }
+
+    static void playerSieges() {
+        check("player siege: declared at war, by day, near the Hall", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 0).isEmpty());
+        check("player siege: not at peace, by night, far off or twice", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(false, true, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, false, 100, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 161, false, 5, 0, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, true, 5, 0, 0).isPresent());
+        check("player siege: safe days after a siege", dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 6, 0).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 5, 0, 9).isPresent()
+                && dev.primordia.core.civ.war.PlayerSiegeRules.refusal(true, true, 100, false, 9, 6, 9).isEmpty());
+        check("player siege: fought once a defender was on at midday", dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(true, 10, 10) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.FIGHT
+                && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 12) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.WAIT
+                && dev.primordia.core.civ.war.PlayerSiegeRules.atDusk(false, 10, 13) == dev.primordia.core.civ.war.PlayerSiegeRules.Tonight.GUARDS_ONLY);
+        check("player siege: a fifth, half at half stakes; a tenth back", dev.primordia.core.civ.war.PlayerSiegeRules.tribute(100, false) == 20
+                && dev.primordia.core.civ.war.PlayerSiegeRules.tribute(100, true) == 10 && dev.primordia.core.civ.war.PlayerSiegeRules.repulsed(100, false) == 10);
+        check("player siege: guards hold if as many as the attackers", dev.primordia.core.civ.war.PlayerSiegeRules.guardsHold(2, 2) && !dev.primordia.core.civ.war.PlayerSiegeRules.guardsHold(1, 2));
     }
 
     static void townWar() {

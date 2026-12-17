@@ -1989,5 +1989,12 @@
   "primordia.msg.civ.town_war.not_at_war": "Your town isn't at war with %s.",
   "primordia.msg.civ.town_war.peace_offered": "%s offers peace. Your leader can accept with /town peace %s.",
   "primordia.msg.civ.town_war.peace_sent": "You offered peace to %s. It holds once their leader accepts.",
-  "primordia.msg.civ.town_war.peace": "Peace between %s and %s. A truce holds for %s days, and neither can name the other rival until it ends."
+  "primordia.msg.civ.town_war.peace": "Peace between %s and %s. A truce holds for %s days, and neither can name the other rival until it ends.",
+  "primordia.msg.civ.player_sieges.declared": "%s lays siege to %s for %s. The attackers gather at %s, %s. It is fought at the first dusk after a defender is online at midday.",
+  "primordia.msg.civ.player_sieges.ally_besieged": "Your ally %s is to be besieged by %s.",
+  "primordia.msg.civ.player_sieges.begins": "Dusk: the siege of %2$s by %1$s begins. Attackers must hold the square until its meter fills. Dawn ends it. Nobody dies and nothing is dropped.",
+  "primordia.msg.civ.player_sieges.meter": "Siege: the square %s%%",
+  "primordia.msg.civ.player_sieges.knocked_out": "Knocked out. You get up again on your side's ground.",
+  "primordia.msg.civ.player_sieges.attackers_won": "%s took the square of %s and carries off %s%s.",
+  "primordia.msg.civ.player_sieges.defenders_held": "%2$s held against %1$s. The attackers lose %3$s%4$s."
 }
