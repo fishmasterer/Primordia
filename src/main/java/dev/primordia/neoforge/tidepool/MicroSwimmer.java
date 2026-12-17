@@ -267,6 +267,19 @@ public class MicroSwimmer extends CreatureEntity {
         return tickCount < chokeUntil;
     }
 
+    @Override
+    public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // A bitten Glimmerfry that lives darts away from whatever bit it, so a school has to be chased down.
+        if (hurt && isAlive() && !level().isClientSide && dev.primordia.core.tidepool.SwimHunting.darts(kind()) && source.getEntity() != null) {
+            Vec3 away = position().subtract(source.getEntity().position());
+            if (away.lengthSqr() < 1e-6) away = new Vec3(getRandom().nextDouble() - 0.5, 0, getRandom().nextDouble() - 0.5);
+            setDeltaMovement(away.normalize().scale(dev.primordia.core.tidepool.SwimHunting.DART));
+            hurtMarked = true;
+        }
+        return hurt;
+    }
+
     /** Ticks a fed hunter leaves other micro-swimmers alone. */
     static final int FED_TICKS = 600;
     private int fedUntil;

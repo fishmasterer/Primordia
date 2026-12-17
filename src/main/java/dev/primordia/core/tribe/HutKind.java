@@ -16,16 +16,17 @@ import java.util.Optional;
  * Larder the gatherer's basket and the trader's pack, the Watch Post the hunter's spear and the guard's shield.
  *
  * @param limit    most of this hut a tribe may have
- * @param food     food points taken from the Totem when the hut is staked
+ * @param food     food points taken from the Totem when the hut is staked: in the Tribe stage food is the only
+ *                 price, and builders find the wood and stone themselves (Tribe vs Civilization split)
  * @param tools    roles whose tool this hut stocks
  * @param effect   one line for the Huts tab
  */
 public enum HutKind {
-    DEN("den", "Den", 2, 60, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
-    LARDER("larder", "Larder", 1, 40, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
-    WATCH_POST("watch_post", "Watch Post", 2, 30, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
-    MENDER("mender", "Mender's Hut", 1, 40, List.of(), "Your healer heals twice as much"),
-    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 30, List.of(), "A failed chief's trial can be tried again at once");
+    DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, kin hatch here"),
+    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, unlocks Traders"),
+    WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, raids seen early"),
+    MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Your healer heals twice as much"),
+    DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "A failed chief's trial can be tried again at once");
 
     private final String id, title, effect;
     private final int limit, food;
