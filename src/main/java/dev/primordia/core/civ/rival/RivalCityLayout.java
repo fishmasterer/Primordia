@@ -1,19 +1,16 @@
 package dev.primordia.core.civ.rival;
 
-import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
-import dev.primordia.core.civ.TownBuilding;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Where a rival city's blocks go (rival cities foundation design, "Built in the world lazily"): the same
- * {@link CityPlan} street grid as a player's town, its buildings on plots nearest the plaza first, and a wall by size:
- * none for a village, a palisade for a town, stone for a city, with a gate where each avenue meets it.
- * Pure: the mod side asks this where to put things.
+ * Where a rival city's blocks go: the 81 x 81 {@link dev.primordia.core.civ.CityGrid} plan of the city-design spec,
+ * built whole by {@link dev.primordia.core.civ.CityBuilder} in its trait's look, with a wall by size: a fence for a
+ * village, a palisade for a town, stone for a city, with a gate where each avenue meets it. Pure: the mod side asks
+ * this where to put things.
  */
 public final class RivalCityLayout {
     private RivalCityLayout() {}
@@ -38,19 +35,22 @@ public final class RivalCityLayout {
         }
     }
 
-    /** Half-width of the street grid of a size: the last street's outer edge. */
+    /** Half-width of the square (city-design spec section 6: 21 x 21). */
+    public static final int SQUARE = dev.primordia.core.civ.CityGrid.SQUARE;
+
+    /** Half-width of the streets of a size: a village's lanes end inside its fence, a town's and city's at the wall street. */
     public static int gridEdge(CitySize size) {
-        return CityPlan.FIRST_STREET + size.rings * CityPlan.STEP;
+        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF - 1 : dev.primordia.core.civ.CityGrid.WALL - 1;
     }
 
-    /** Half-width of the wall ring, one block of verge outside the grid. */
+    /** Half-width of the wall ring: the wall's inner face. */
     public static int wallRing(CitySize size) {
-        return gridEdge(size) + 2;
+        return dev.primordia.core.civ.CityGrid.WALL;
     }
 
-    /** Half-width of the ground a city of this size covers: the wall plus a block, or the grid plus a block. */
+    /** Half-width of the ground a city of this size covers: a village's 43 across, a town's and city's 81, plus a block. */
     public static int footprint(CitySize size) {
-        return Wall.of(size) == Wall.NONE ? gridEdge(size) + 1 : wallRing(size) + 1;
+        return size == CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF + 1 : dev.primordia.core.civ.CityGrid.HALF + 1;
     }
 
     /** The most ground a city can ever cover: what it claims from the start, so it can grow without meeting claims. */
@@ -66,7 +66,7 @@ public final class RivalCityLayout {
         int r = wallRing(size);
         int ax = Math.abs(dx), az = Math.abs(dz);
         if (Math.max(ax, az) != r) return Optional.empty();
-        return Optional.of(Math.min(ax, az) <= CityPlan.AVENUE ? WallPart.GATE : WallPart.WALL);
+        return Optional.of(Math.min(ax, az) <= dev.primordia.core.civ.CityGrid.AVENUE ? WallPart.GATE : WallPart.WALL);
     }
 
     /** Every wall-ring offset of a size, gates included, in a fixed order. */
@@ -85,32 +85,11 @@ public final class RivalCityLayout {
         return out;
     }
 
-    /**
-     * The plots in the order a city fills them: inner ring first, then round the quarters, so its first buildings
-     * ring the plaza on every side. The same at every size, so a building keeps its plot as the city grows.
-     */
-    public static final List<CityPlan.Plot> PLOT_ORDER = order();
+    /** Where the market keeper stands: in front of the stall on the square's south-east side. */
+    public static final int[] KEEPER = {6, 8};
 
-    private static List<CityPlan.Plot> order() {
-        List<CityPlan.Plot> all = new ArrayList<>(CityPlan.plots(CitySize.CITY.rings));
-        all.sort(Comparator.comparingInt(CityPlan.Plot::ring).thenComparingInt(p -> p.ex() + p.ez())
-                .thenComparingInt(p -> p.quarter().ordinal()).thenComparingInt(CityPlan.Plot::ex));
-        return List.copyOf(all);
-    }
-
-    /** The plot of a city's {@code index}-th building, if the grid has room. */
-    public static Optional<CityPlan.Plot> plotFor(int index) {
-        return index >= 0 && index < PLOT_ORDER.size() ? Optional.of(PLOT_ORDER.get(index)) : Optional.empty();
-    }
-
-    /** The plot of a city's first building of a kind (where its market keeper stands, say). */
-    public static Optional<CityPlan.Plot> plotOf(List<TownBuilding> buildings, TownBuilding kind) {
-        int i = buildings.indexOf(kind);
-        return i < 0 ? Optional.empty() : plotFor(i);
-    }
-
-    /** Buildings placed in one pass at most, and the ticks between passes (design: 2 every 5 seconds). */
-    public static final int PER_PASS = 2, PASS_TICKS = 100;
+    /** Rows of the city stamped in one pass, and the ticks between passes: a whole city goes down in about half a minute. */
+    public static final int PER_PASS = 6, PASS_TICKS = 40;
 
     // ---- the site ---------------------------------------------------------------------------------------------
 
@@ -134,7 +113,7 @@ public final class RivalCityLayout {
             out.add(new int[]{i, half});
         }
         out.add(new int[]{half, half});
-        int p = CityPlan.PLAZA;
+        int p = SQUARE;
         for (int[] o : new int[][]{{0, 0}, {p, p}, {-p, p}, {p, -p}, {-p, -p}}) out.add(o);
         return out;
     }
@@ -147,7 +126,7 @@ public final class RivalCityLayout {
     public static Site judge(List<Sample> samples) {
         int wet = 0, pMin = Integer.MAX_VALUE, pMax = Integer.MIN_VALUE, fMin = Integer.MAX_VALUE, fMax = Integer.MIN_VALUE;
         for (Sample s : samples) {
-            boolean plaza = Math.abs(s.dx()) <= CityPlan.PLAZA && Math.abs(s.dz()) <= CityPlan.PLAZA;
+            boolean plaza = Math.abs(s.dx()) <= SQUARE && Math.abs(s.dz()) <= SQUARE;
             if (s.wet()) {
                 if (plaza) return Site.WET;
                 wet++;
@@ -165,7 +144,7 @@ public final class RivalCityLayout {
     /** The plaza's level: the middle of its sampled heights, so the city sits in its ground rather than on a peak. */
     public static int plazaY(List<Sample> samples) {
         List<Integer> ys = new ArrayList<>();
-        for (Sample s : samples) if (Math.abs(s.dx()) <= CityPlan.PLAZA && Math.abs(s.dz()) <= CityPlan.PLAZA) ys.add(s.y());
+        for (Sample s : samples) if (Math.abs(s.dx()) <= SQUARE && Math.abs(s.dz()) <= SQUARE) ys.add(s.y());
         if (ys.isEmpty()) for (Sample s : samples) ys.add(s.y());
         ys.sort(Integer::compare);
         return ys.get(ys.size() / 2);

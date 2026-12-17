@@ -97,6 +97,9 @@ public final class Charters {
         return owed;
     }
 
+    /** Why the last founding was refused, for tests. */
+    public static String lastRefusal = "";
+
     /** Founds a Charter city at one of the town's Claim Posts. Returns the city, or empty with the reason told. */
     public static Optional<RivalCity> found(ServerPlayer p, ServerLevel level, BlockPos post) {
         MinecraftServer server = p.server;
@@ -112,6 +115,7 @@ public final class Charters {
         if (why == null && !RivalCityWorld.loaded(level, post.getX(), post.getZ(), RivalCityLayout.maxFootprint()))
             why = "Stand nearer: the ground for the city isn't all loaded.";
         if (why != null) {
+            lastRefusal = why;
             p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
@@ -133,6 +137,7 @@ public final class Charters {
         if (site != null && site != RivalCityLayout.Site.GOOD) {
             RivalCityWorld.forget(server, c.id());
             for (ChunkRef ch : given) Claims.claim(server, ch, mine, 0, p.getUUID());
+            lastRefusal = site.name();
             p.displayClientMessage(Component.literal("The ground here won't take a city (" + site.name().toLowerCase()
                     + "): try another Claim Post.").withStyle(ChatFormatting.RED), true);
             return Optional.empty();

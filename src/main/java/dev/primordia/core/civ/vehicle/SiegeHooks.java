@@ -54,7 +54,7 @@ public final class SiegeHooks {
     public static List<int[]> wallPosts(CitySize size) {
         List<int[]> out = new ArrayList<>();
         if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) return out;
-        int r = RivalCityLayout.wallRing(size), g = CityPlan.AVENUE + 1;
+        int r = RivalCityLayout.wallRing(size), g = dev.primordia.core.civ.CityGrid.AVENUE + 1;
         for (int sx : new int[]{-1, 1}) for (int sz : new int[]{-1, 1}) out.add(new int[]{sx * r, sz * r});
         for (int s : new int[]{-1, 1}) {
             out.add(new int[]{s * g, -r});
