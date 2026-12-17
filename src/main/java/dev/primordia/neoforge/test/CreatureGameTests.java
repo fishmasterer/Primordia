@@ -517,6 +517,27 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void downedCompanionWaitsWithOwnerAndGetsUpAloneWhenSafe(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        int start = c.downedTicksForTest();
+        helper.assertTrue(start >= 60 * 20 || dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) != 60,
+                "The default revive window is 60 seconds, got " + start / 20);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(c.downedTicksForTest() == start, "The clock waits while its owner stands close");
+            owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ()); // walk away: nothing holds the clock now
+            c.setDownedTicksForTest(3);
+        });
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(c.isAlive() && !c.isDowned(), "With nothing hunting it, it gets up on its own when the clock runs out");
+            helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
+            helper.succeed();
+        });
+    }
+
     /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
         ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
