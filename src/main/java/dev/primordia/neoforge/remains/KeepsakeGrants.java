@@ -52,7 +52,25 @@ public final class KeepsakeGrants {
         Genome g = c.genome().orElse(null);
         if (g == null || !dev.primordia.neoforge.form.Forms.isEvolved(p)) return Optional.empty();
         var part = Keepsakes.pickShed(g, pieces(p, g.id().toString()), new java.util.Random(c.getRandom().nextLong()));
-        return part.map(id -> give(p, g, id, Keepsakes.Stamp.GIVEN));
+        return part.map(id -> giveGiven(p, g, id));
+    }
+
+    /**
+     * Gives a Given piece (shed, moult or nest gift) and the vanilla items that come with it, so befriending keeps up
+     * with hunting ({@link Keepsakes#GIVEN_ITEM_ROLLS}).
+     */
+    public static ItemStack giveGiven(ServerPlayer p, Genome g, String partId) {
+        ItemStack out = give(p, g, partId, Keepsakes.Stamp.GIVEN);
+        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).orElse(null);
+        if (def == null) return out;
+        for (var d : Keepsakes.givenDrops(def, new java.util.Random(p.getRandom().nextLong()))) {
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.ResourceLocation.tryParse(d.item()));
+            item.ifPresent(i -> {
+                ItemStack s = new ItemStack(i, d.count());
+                if (!p.getInventory().add(s)) p.drop(s, false);
+            });
+        }
+        return out;
     }
 
     /**
