@@ -23,6 +23,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
+    public static final ModConfigSpec.BooleanValue TOWN_WAR;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -57,6 +58,8 @@ public final class PrimordiaConfig {
                 .define("rivalCityBuilds", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
+        TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
+                "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         SPEC = b.build();
     }
 

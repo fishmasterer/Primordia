@@ -53,6 +53,7 @@ public final class Diplomacy {
     static void register() {
         NeoForge.EVENT_BUS.addListener(Diplomacy::commands);
         TownTrade.register();
+        dev.primordia.neoforge.civ.war.TownWars.register();
     }
 
     static Side side(UUID town) {
@@ -86,6 +87,30 @@ public final class Diplomacy {
 
     public static TownDiplomacy.Mode mode(MinecraftServer server, UUID town) {
         return Data.get(server).mode(town, TownSavedData.get(server).onlineDays(town));
+    }
+
+    /** The world day {@code by} named {@code target} rival, if it did. */
+    public static Optional<Long> rivalSince(MinecraftServer server, UUID by, UUID target) {
+        return Optional.ofNullable(Data.get(server).rivals.getOrDefault(by, Map.of()).get(target));
+    }
+
+    /** For tests: backdates a rivalry. */
+    public static void forTestsRivalSince(MinecraftServer server, UUID by, UUID target, long day) {
+        Data d = Data.get(server);
+        d.rivals.computeIfAbsent(by, k -> new LinkedHashMap<>()).put(target, day);
+        d.setDirty();
+    }
+
+    /** Peace: both rivalries are dropped and a truce starts. */
+    public static void makeTruce(MinecraftServer server, UUID a, UUID b, long until) {
+        Data d = Data.get(server);
+        Optional.ofNullable(d.rivals.get(a)).ifPresent(m -> m.remove(b));
+        Optional.ofNullable(d.rivals.get(b)).ifPresent(m -> m.remove(a));
+        d.truce(a, b, until);
+    }
+
+    public static boolean inTruce(MinecraftServer server, UUID a, UUID b) {
+        return Data.get(server).inTruce(a, b, WorldClock.day(server));
     }
 
     public static boolean denounced(MinecraftServer server, UUID by, UUID target) {

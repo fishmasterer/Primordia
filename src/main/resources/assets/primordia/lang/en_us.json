@@ -1980,5 +1980,14 @@
   "primordia.msg.civ.rival_games.bout_won": "%s wins the bout. Bouts: %s to %s.",
   "primordia.msg.civ.rival_games.bout_on_points": "Time: %s wins the bout on points. Bouts: %s to %s.",
   "primordia.msg.civ.rival_games.result": "%s wins the Games, %s bouts to %s, and takes the pot of %s wealth.",
-  "primordia.msg.civ.rival_games.draw": "The Games between %s and %s end in a draw, %s bouts each. Each town gets its stake back."
+  "primordia.msg.civ.rival_games.draw": "The Games between %s and %s end in a draw, %s bouts each. Each town gets its stake back.",
+  "primordia.msg.civ.town_war.city_not_held": "No town holds a city by that name.",
+  "primordia.msg.civ.town_war.city_safe": "%s is one of %s's home cities. It can't be fought over.",
+  "primordia.msg.civ.town_war.too_soon": "Your towns changed stance too recently. Try again tomorrow.",
+  "primordia.msg.civ.town_war.declared": "%s has declared war on %s. Their aim: %s. Sieges between the towns are now possible, and trade between them stops.",
+  "primordia.msg.civ.town_war.ally_at_war": "Your ally %s is now at war with %s.",
+  "primordia.msg.civ.town_war.not_at_war": "Your town isn't at war with %s.",
+  "primordia.msg.civ.town_war.peace_offered": "%s offers peace. Your leader can accept with /town peace %s.",
+  "primordia.msg.civ.town_war.peace_sent": "You offered peace to %s. It holds once their leader accepts.",
+  "primordia.msg.civ.town_war.peace": "Peace between %s and %s. A truce holds for %s days, and neither can name the other rival until it ends."
 }

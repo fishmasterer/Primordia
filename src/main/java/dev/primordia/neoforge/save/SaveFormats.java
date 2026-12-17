@@ -177,6 +177,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_wars} (TownWars): wars between player towns, their aims, peace offers. */
+    public static final Migrations<CompoundTag> TOWN_WARS = Versioned.nbt("town_wars")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_trade} (TownTrade): routes between player towns, day counters, set wants. */
     public static final Migrations<CompoundTag> TOWN_TRADE = Versioned.nbt("town_trade")
             .step(0, Versioned.introduced())
