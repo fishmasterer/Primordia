@@ -161,7 +161,7 @@ public final class RivalActs {
             default -> false;
         };
         // Otherwise a strong city looks to absorb a weak neighbour (Hermits keep to themselves).
-        if (!acted && c.trait() != RivalTrait.HERMIT) acted = announceAbsorb(server, c, today);
+        if (!acted && c.trait() != RivalTrait.HERMIT && !FreeCities.is(server, c.id())) acted = announceAbsorb(server, c, today);
         if (acted) data.acted(c.id(), today);
         return acted;
     }
@@ -309,7 +309,7 @@ public final class RivalActs {
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id())) continue;
-            boolean takeable = free(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
+            boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), distance(c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, distance(c, o)));
         }

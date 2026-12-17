@@ -167,6 +167,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_free_cities} (FreeCities): the free cities, the town pairs that raised them, holders. */
+    public static final Migrations<CompoundTag> FREE_CITIES = Versioned.nbt("free_cities")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_trade} (TownTrade): routes between player towns, day counters, set wants. */
     public static final Migrations<CompoundTag> TOWN_TRADE = Versioned.nbt("town_trade")
             .step(0, Versioned.introduced())

@@ -24,6 +24,7 @@ public final class CivTests {
         townRoles();
         townDiplomacy();
         playerTrade();
+        freeCities();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -79,6 +80,29 @@ public final class CivTests {
                 && !auto.get(0).equals(auto.get(1)));
         check("player trade: set wants first, then automatic", dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of("minecraft:glass"), auto).get(0).equals("minecraft:glass")
                 && dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of(), auto).equals(auto));
+    }
+
+    static void freeCities() {
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2), c = new java.util.UUID(0, 3);
+        check("free cities: Halls within 1500 share a middle", FreeCityRules.contested(1500) && !FreeCityRules.contested(1501));
+        check("free cities: a pair's key is the same either way", FreeCityRules.pairKey(a, b).equals(FreeCityRules.pairKey(b, a)));
+        var sites = FreeCityRules.candidates(0, 0, 1000, 0);
+        check("free cities: first sites sit off the line, either side of the midpoint", sites.get(0)[0] == 500 && sites.get(0)[1] == 160
+                && sites.get(1)[0] == 500 && sites.get(1)[1] == -160);
+        boolean between = true;
+        for (int[] xz : sites) if (xz[0] < 300 || xz[0] > 700) between = false;
+        check("free cities: every candidate stays near the middle", between);
+        java.util.Optional<java.util.UUID> none = java.util.Optional.empty();
+        check("free cities: nobody holds below 25", FreeCityRules.holder(Map.of(a, 24, b, 10), none).isEmpty());
+        check("free cities: most loyalty holds", FreeCityRules.holder(Map.of(a, 40, b, 30), none).equals(java.util.Optional.of(a)));
+        check("free cities: the holder keeps it on a tie", FreeCityRules.holder(Map.of(a, 40, b, 40), java.util.Optional.of(b)).equals(java.util.Optional.of(b)));
+        check("free cities: strictly ahead takes it", FreeCityRules.holder(Map.of(a, 41, b, 40), java.util.Optional.of(b)).equals(java.util.Optional.of(a)));
+        check("free cities: a tie with no holder goes the same way every time", FreeCityRules.holder(Map.of(c, 30, a, 30), none).equals(java.util.Optional.of(a)));
+        check("free cities: a holder that falls below 25 lets go", FreeCityRules.holder(Map.of(a, 20), java.util.Optional.of(a)).isEmpty());
+        var joined = RivalCityRules.tribute(HeldKind.JOINED, 2, 0, 0);
+        var free = FreeCityRules.tribute(2, 0);
+        check("free cities: double a joined city's tribute", free.get(Resource.WEALTH) == 2 * joined.get(Resource.WEALTH)
+                && free.get(Resource.MATERIALS) == 2 * joined.get(Resource.MATERIALS) && free.get(Resource.WEALTH) > 0);
     }
 
     static void townDiplomacy() {

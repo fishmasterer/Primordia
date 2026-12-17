@@ -354,6 +354,10 @@ public final class Sieges {
             return false;
         }
         RivalCity c = city.get();
+        if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, c.id())) {
+            Notify.chat(p, Notify.Tone.DANGER, "civ.free_cities.no_siege", c.name());
+            return false;
+        }
         boolean holds = town.isPresent() && RivalCityData.get(server).existing(c.id(), town.get().id()).map(CityStanding::holds).orElse(false);
         boolean other = town.isPresent() && RivalCities.heldByAnotherNotAtWar(server, c.id(), town.get().id());
         Optional<String> no = SiegeRules.declareRefusal(town.isPresent(), byDay, gateDistance(server, c, pos),

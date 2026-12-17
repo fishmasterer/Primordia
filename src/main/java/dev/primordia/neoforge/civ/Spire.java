@@ -186,6 +186,7 @@ public final class Spire {
         RivalCityData data = RivalCityData.get(server);
         List<Banner> out = new ArrayList<>();
         for (UUID id : data.atlas(t.id())) {
+            if (dev.primordia.neoforge.civ.rival.FreeCities.is(server, id)) continue; // the contested middle never counts (research 13.5)
             Optional<RivalCity> c = data.get(id);
             int colour = c.map(RivalCity::colour).orElse(0xFFFFFF);
             // An absorbed city's banner goes with the city that absorbed it.
