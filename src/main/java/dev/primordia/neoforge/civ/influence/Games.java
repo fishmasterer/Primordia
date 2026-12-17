@@ -378,7 +378,7 @@ public final class Games {
             }
             if (host == null) return;
             c.getLookControl().setLookAt(host, 30, 30);
-            if (c.getNavigation().isDone() || c.tickCount % 10 == 0) c.getNavigation().moveTo(host, 1.15);
+            if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 10)) c.getNavigation().moveTo(host, 1.15);
             double reach = c.getBbWidth() / 2 + host.getBbWidth() / 2 + 1.5;
             if (cooldown == 0 && c.distanceTo(host) <= reach) {
                 c.swing(InteractionHand.MAIN_HAND);

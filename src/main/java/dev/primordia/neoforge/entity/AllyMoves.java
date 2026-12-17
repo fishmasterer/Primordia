@@ -37,7 +37,7 @@ final class AllyMoves {
 
     /** Once per server tick, for tame creatures, after the combat state. */
     void tick() {
-        if (!c.isTame() || c.isDowned() || c.combat().busy() || c.isCharging() || c.tickCount % 4 != 0 || !ready()) return;
+        if (!c.isTame() || c.isDowned() || c.combat().busy() || c.isCharging() || !dev.primordia.neoforge.util.Ticks.every(c, 4) || !ready()) return;
         LivingEntity t = c.getTarget();
         if (t == null || !t.isAlive() || !c.canAttack(t)) return;
         Signature s = signature();

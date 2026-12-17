@@ -152,7 +152,14 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.scale(-1, 1, 1);
         PoseStack.Pose last = poseStack.last();
 
-        drawLook(boxes, genome, look, last, buffers, packedLight, overlay);
+        drawLook(boxes, genome, look, last, buffers, packedLight, overlay,
+                entity instanceof dev.primordia.neoforge.entity.CreatureEntity ce ? dev.primordia.core.genome.ColourMorph.tint(ce.colourVariant()) : 0xFFFFFFFF);
+        // Kin training's marks: a crest, then war paint (the larger build is the entity's own scale).
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.training() > 0) {
+            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+            for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
+                drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
+        }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, last, buffers, packedLight, overlay);
         }
@@ -177,10 +184,17 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
                                 PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay) {
+        drawLook(boxes, genome, look, last, buffers, light, overlay, 0xFFFFFFFF);
+    }
+
+    /** As above, with an individual's colour morph ({@link dev.primordia.core.genome.ColourMorph}) tinted over its body (not its eyes or glow). */
+    public static void drawLook(List<OrientedBox> boxes, Genome genome, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                PoseStack.Pose last, MultiBufferSource buffers, int light, int overlay, int tint) {
         VertexConsumer plain = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
-        for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box, colour(genome, box.paint()), light, overlay);
+        for (OrientedBox box : boxes) if (box.skin() == null) drawBox(plain, last, box,
+                box.paint() == OrientedBox.Paint.WHITE ? colour(genome, box.paint()) : dev.primordia.core.genome.ColourMorph.apply(colour(genome, box.paint()), tint), light, overlay);
         VertexConsumer skinned = buffers.getBuffer(RenderType.entityCutoutNoCull(look.atlas()));
-        for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay);
+        for (OrientedBox box : boxes) if (box.skin() != null) drawSkinned(skinned, last, box, look.width(), look.height(), light, overlay, tint);
         if (look.glow() != null) {
             VertexConsumer glow = buffers.getBuffer(RenderType.eyes(look.glow()));
             for (OrientedBox box : boxes) {
@@ -193,6 +207,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
     /** A box textured from an atlas: each face takes its own rectangle, 16 texture pixels per block. */
     public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay) {
+        drawSkinned(vc, pose, box, texW, texH, light, overlay, 0xFFFFFFFF);
+    }
+
+    public static void drawSkinned(VertexConsumer vc, PoseStack.Pose pose, OrientedBox box, int texW, int texH, int light, int overlay, int tint) {
         Vec3[] corners = corners(box);
         for (int f = 0; f < OrientedBox.FACES.size(); f++) {
             int[] idx = OrientedBox.FACES.get(f);
@@ -202,7 +220,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 Vec3 c = corners[ci];
                 float[] uv = box.skin().corner(f, (ci & 1) != 0 ? 1 : -1, (ci & 2) != 0 ? 1 : -1, (ci & 4) != 0 ? 1 : -1);
                 vc.addVertex(pose, (float) c.x(), (float) c.y(), (float) c.z())
-                        .setColor(0xFFFFFFFF)
+                        .setColor(tint)
                         .setUv(uv[0] / texW, uv[1] / texH)
                         .setOverlay(overlay)
                         .setLight(light)

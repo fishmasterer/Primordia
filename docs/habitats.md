@@ -107,3 +107,16 @@ sees a player within 10 blocks takes off early, away from the player. Gliders st
 daily rhythm. The shipped gliders: cliff gliders in plains, savanna, desert and badlands, canopy gliders in
 forests, taiga and jungle, peak gliders on snowy mountains above y 120, and thermal gliders in the Nether
 wastes and the soul sand and basalt biomes.
+
+## Species variety
+
+A niche with no original species gets a species of its own in each biome, built on one of its `plans`. Its
+`diet` and `abilities` are honoured too: up to 24 designs are tried for one that fits, and failing that its mouths
+are swapped for a wild mouth of the right diet. The `more_<habitat>.json` merge files add 19 such niches across
+the overworld and Nether habitats (diggers, striders, scavengers, bark crawlers, den stalkers, river brutes,
+snow hoppers, mud tanks, shell tanks, ember skitters and more).
+
+Within a species, each herd wears one of six colour morphs (plain, warm, cool, dusky, olive and a rare dark one),
+and each animal is a shade lighter or darker. The morph is a tint over the species' paint, synced to clients and
+saved with the creature; wild creatures from older saves get one when they load.
+

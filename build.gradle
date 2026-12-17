@@ -79,6 +79,13 @@ tasks.register('nestTests', JavaExec) {
     mainClass = 'dev.primordia.core.NestTests'
 }
 tasks.named('check') { dependsOn 'nestTests' }
+tasks.register('foundationSystemsTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FoundationSystemsTests'
+}
+tasks.named('check') { dependsOn 'foundationSystemsTests' }
 // The core tests are a plain main() runner, not JUnit.
 tasks.named('test') { enabled = false }
 

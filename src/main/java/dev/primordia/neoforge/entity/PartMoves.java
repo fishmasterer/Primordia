@@ -67,7 +67,7 @@ final class PartMoves {
             c.combat().strikeDone();
         }
         if (c.combat().phase() == MoveRules.Phase.TELL) tellMarks();
-        else if (!c.combat().busy() && !c.isTame() && c.tickCount % 5 == 0) tailWatch();
+        else if (!c.combat().busy() && !c.isTame() && dev.primordia.neoforge.util.Ticks.every(c, 5)) tailWatch();
     }
 
     /** Something hit it from behind: a body with a tail weapon answers with a slam (after its tell), not instantly. */

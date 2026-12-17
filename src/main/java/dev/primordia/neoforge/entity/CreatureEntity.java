@@ -154,10 +154,16 @@ public class CreatureEntity extends TamableAnimal {
     /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
     private static final EntityDataAccessor<Boolean> GLIDING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Colour variation within the species (see {@link dev.primordia.core.genome.ColourMorph}); -1 for none. */
+    private static final EntityDataAccessor<Integer> COLOUR_VARIANT =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** Entity events for one-off animations: a meal, and a short celebration. */
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
             net.minecraft.network.syncher.SynchedEntityData.defineId(CreatureEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
+    private static final EntityDataAccessor<Integer> TRAINING =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** An apex's health bar, shown to players nearby. */
     @Nullable private net.minecraft.server.level.ServerBossEvent apexBar;
 
@@ -193,6 +199,8 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(WAITING_FOR, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
+        builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
+        builder.define(TRAINING, 0);
     }
 
     // ---- social ------------------------------------------------------------------------------------------
@@ -213,6 +221,13 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setWaitingFor(String itemId) {
         if (!itemId.equals(waitingFor())) entityData.set(WAITING_FOR, itemId);
+    }
+
+    /** Kin training tier for the marks it wears (0 for anything that isn't trained kin). */
+    public int training() { return entityData.get(TRAINING); }
+
+    public void setTraining(int tier) {
+        if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
     }
 
     public void setTribeTool(String tool) {
@@ -773,6 +788,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
+        tag.putInt("ColourVariant", colourVariant());
         tag.putInt("WildSpawnVersion", 1); // saves from before the spawner lack this (see readAdditionalSaveData)
         if (wildMark != null) tag.put("WildSpawn", wildMark.save());
         if (!impressedBy.isEmpty()) {
@@ -818,6 +834,10 @@ public class CreatureEntity extends TamableAnimal {
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        if (tag.contains("ColourVariant")) setColourVariant(tag.getInt("ColourVariant"));
+        else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
+            setColourVariant(dev.primordia.core.genome.ColourMorph.roll(tag.contains("WildSpawn") ? tag.getCompound("WildSpawn").getLong("Herd")
+                    : tag.contains("HerdNest") ? tag.getLong("HerdNest") : getUUID().getMostSignificantBits(), getUUID().getLeastSignificantBits()));
         if (tag.contains("WildSpawn")) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -896,22 +916,22 @@ public class CreatureEntity extends TamableAnimal {
                 setGenome(WildSpawns.designFor(sl, blockPosition(), getRandom().nextLong()));
             }
             serverAbilityTick();
-            if (tickCount % 200 == 0) {
+            if (dev.primordia.neoforge.util.Ticks.every(this, 200)) {
                 moultTick();
                 dev.primordia.neoforge.remains.TrophyRackBlockEntity.expire(this);
             }
-            if (isTame() && tickCount % 20 == 0) Bonds.tick(this, 20);
+            if (isTame() && dev.primordia.neoforge.util.Ticks.every(this, 20)) Bonds.tick(this, 20);
             if (noRoomFor > 0) noRoomFor--;
-            if (order == Order.NEST && tickCount % 40 == 0) NestKeeping.check(this);
+            if (order == Order.NEST && dev.primordia.neoforge.util.Ticks.every(this, 40)) NestKeeping.check(this);
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
-            if ((isTame() || groupOwner != null) && tickCount % 10 == 0) dropFriendlyTarget();
+            if ((isTame() || groupOwner != null) && dev.primordia.neoforge.util.Ticks.every(this, 10)) dropFriendlyTarget();
             if (canBeImpressed()) {
                 impress.tick(this);
-                if (impress.active() && tickCount % 20 == 0) remember();
-                if (tickCount % 20 == 0 && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
+                if (impress.active() && dev.primordia.neoforge.util.Ticks.every(this, 20)) remember();
+                if (dev.primordia.neoforge.util.Ticks.every(this, 20) && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if (isApex() && !isTame() && isAlive()) {
-                if (tickCount % 10 == 0) apexBarTick();
+                if (dev.primordia.neoforge.util.Ticks.every(this, 10)) apexBarTick();
                 chargeTick();
             } else {
                 clearApexBar(); // dying, or calmed and tamed: the fight is over
@@ -1118,7 +1138,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!staggers() || !isAlive()) { clearStaggerBar(); stagger = 0; return; }
         double cap = dev.primordia.core.companion.StaggerRules.capacity(getMaxHealth());
         stagger = dev.primordia.core.companion.StaggerRules.decay(stagger, cap, level().getGameTime() - lastStaggerHit);
-        if (tickCount % 5 != 0) return;
+        if (!dev.primordia.neoforge.util.Ticks.every(this, 5)) return;
         boolean down = combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED;
         // The apex's shows whenever its health bar does; an alpha's or giant's once it is in a fight.
         boolean show = isApex() || stagger > 0 || down || getTarget() != null;
@@ -1304,7 +1324,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isHelping() { return helping != null; }
 
     private void helpTick() {
-        if (helping == null || tickCount % 10 != 0) return;
+        if (helping == null || !dev.primordia.neoforge.util.Ticks.every(this, 10)) return;
         Player p = level().getPlayerByUUID(helping);
         if (p == null || !p.isAlive() || isTame() || level().getGameTime() >= helpUntil || distanceToSqr(p) > 64 * 64) {
             if (getTarget() != null && getTarget() != p) setTarget(null);
@@ -1342,7 +1362,7 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void holdTick() {
-        if (holdAt == null || getTarget() != null || tickCount % 20 != 0) return;
+        if (holdAt == null || getTarget() != null || !dev.primordia.neoforge.util.Ticks.every(this, 20)) return;
         if (!isTame() || isDowned() || order == Order.NEST) { holdAt = null; return; }
         if (blockPosition().distSqr(holdAt) > 4) getNavigation().moveTo(holdAt.getX() + 0.5, holdAt.getY(), holdAt.getZ() + 0.5, 1.1);
     }
@@ -1371,6 +1391,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Leaps and glides toward {@code to} (a wild glider's bout; see GliderGoal). */
     public void glideTo(net.minecraft.world.phys.Vec3 to) { moves.takeOff(to); }
+
+    /** This animal's colour variation within its species, or -1 for the species' own colours. */
+    public int colourVariant() { return entityData.get(COLOUR_VARIANT); }
+
+    public void setColourVariant(int v) { entityData.set(COLOUR_VARIANT, v); }
 
     public boolean isGliding() { return entityData.get(GLIDING); }
 
@@ -1413,7 +1438,7 @@ public class CreatureEntity extends TamableAnimal {
             toggle(speed, SWIM_ID, has(Abilities.SWIM) && isInWater(), CompanionRules.SWIM_MULTIPLIER - 1);
         }
         var follow = getAttribute(Attributes.FOLLOW_RANGE);
-        if (follow != null && tickCount % 20 == 0)
+        if (follow != null && dev.primordia.neoforge.util.Ticks.every(this, 20))
             toggle(follow, NIGHT_EYES_ID, has(Abilities.NIGHT_EYES) && level().isNight(), CompanionRules.NIGHT_EYES_RANGE - 1);
         if (has(Abilities.POUNCE)) pounceTick();
         if (has(Abilities.GLIDE) && !onGround() && getDeltaMovement().y < -CompanionRules.GLIDE_MAX_FALL) {
@@ -1428,7 +1453,7 @@ public class CreatureEntity extends TamableAnimal {
         standOverTick();
         staggerTick();
         if (isAlive() && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) moves.tick();
-        if (has(Abilities.INTIMIDATE) && tickCount % CompanionRules.INTIMIDATE_INTERVAL_TICKS == 0) {
+        if (has(Abilities.INTIMIDATE) && dev.primordia.neoforge.util.Ticks.every(this, CompanionRules.INTIMIDATE_INTERVAL_TICKS)) {
             LivingEntity owner = getOwner();
             for (Monster m : level().getEntitiesOfClass(Monster.class, getBoundingBox().inflate(CompanionRules.INTIMIDATE_RADIUS))) {
                 LivingEntity t = m.getTarget();
@@ -1945,8 +1970,8 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public void aiStep() {
         super.aiStep();
-        if (!level().isClientSide && recentMeals > 0 && tickCount % 1200 == 0) recentMeals--;
-        if (!level().isClientSide && tickCount % 20 == 0) {
+        if (!level().isClientSide && recentMeals > 0 && dev.primordia.neoforge.util.Ticks.every(this, 1200)) recentMeals--;
+        if (!level().isClientSide && dev.primordia.neoforge.util.Ticks.every(this, 20)) {
             float g = (float) dev.primordia.core.breeding.BreedingRules.growth(getAge(), growTicks);
             if (Math.abs(g - entityData.get(GROWTH)) > 0.005f) entityData.set(GROWTH, g);
         }
@@ -2107,6 +2132,7 @@ public class CreatureEntity extends TamableAnimal {
         super.finalizeSpawn(level, difficulty, reason, herd);
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
+        if (!isTame() && colourVariant() < 0) setColourVariant(dev.primordia.core.genome.ColourMorph.roll(herd.seed, getRandom().nextLong()));
         if (genome == null && !isTame()) {
             setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
                     herd.seed, herd.slot, herd.playerDesigns)

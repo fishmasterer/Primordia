@@ -54,7 +54,7 @@ final class CreatureMoves {
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
         if (c.combat().busy()) return; // a move's tell, strike or recovery is running
-        if (c.tickCount % 5 != 0) return;
+        if (!dev.primordia.neoforge.util.Ticks.every(c, 5)) return;
         if (t == null) {
             followGlide(now);
             return;

@@ -34,13 +34,7 @@ public final class ClientPayloadHandlers {
 
     /** A Primordia toast (util.Notify.toast): something earned or unlocked. */
     public static void toast(dev.primordia.neoforge.network.NotifyToastPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> {
-            var mc = Minecraft.getInstance();
-            var id = net.minecraft.client.gui.components.toasts.SystemToast.SystemToastId.PERIODIC_NOTIFICATION;
-            mc.getToasts().addToast(msg.detail().getString().isEmpty()
-                    ? new net.minecraft.client.gui.components.toasts.SystemToast(id, msg.title(), null)
-                    : net.minecraft.client.gui.components.toasts.SystemToast.multiline(mc, id, msg.title(), msg.detail()));
-        });
+        ctx.enqueueWork(() -> dev.primordia.neoforge.client.ui.Toasts.handle(msg));
     }
 
     public static void instinctPrompt(dev.primordia.neoforge.network.InstinctPromptPayload msg, IPayloadContext ctx) {
@@ -63,7 +57,10 @@ public final class ClientPayloadHandlers {
     }
 
     public static void syncEvolution(SyncEvolutionPayload msg, IPayloadContext ctx) {
-        ctx.enqueueWork(() -> ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna(), msg.style(), msg.stage()));
+        ctx.enqueueWork(() -> {
+            ClientState.complexityCap = msg.complexityCap();
+            ClientState.set(msg.dna(), new HashSet<>(msg.unlocked()), msg.lifetimeDna(), msg.style(), msg.stage());
+        });
     }
 
     public static void syncForm(dev.primordia.neoforge.network.SyncFormPayload msg, IPayloadContext ctx) {

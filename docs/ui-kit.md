@@ -131,6 +131,7 @@ and `_plate`.
 | `gem("dna" / "sand" / "coral")` | 7x7 cut gem bullet |
 | `bar(x, y, w, frac, colour[, delta])` | Compact 5 px bar for 9 px rows; `delta` shows a green or red sliver for a live change |
 | `gauge(x, y, w, frac, colour, ticks)` | Ornate 7 px bar with gilded caps and tick marks |
+| `gauge(x, y, w, eased, colour, ticks)` | The same gauge drawn from an animated value (see "Animated bars" below) |
 | `chip(font, x, y, text, colour)` | Rounded tag, returns its width |
 | `medallion(x, y, downed)` + `medallionRim(...)` | 24x24 round portrait frame; draw contents at (x+4, y+4, 16x16) between the two |
 | `levelBadge(font, x, y, level, frac)` | 24x24 badge with a clockwise DNA ring |
@@ -157,3 +158,25 @@ and each screen's main action ("Done", "Back to Game", "Play Selected World") a 
 its own backdrop and header: settings get the tribe camp and a centred gold tab, lists (worlds, servers, packs,
 languages) get the planet, a panel on the left and a teal tab, and in-game menus get the dimmed game, a compact panel
 and the Star Core crest. Art comes from `tools/art/make_title_screen.py`; `-Pshots=menus` screenshots them.
+
+## Animated bars
+
+Every HUD bar that shows a changing value draws through `HudAnim` (client) and `core.anim.Eased`, so they all move the
+same way: a gain shows as a pale segment out to the new value and the bar fills into it; a loss drops the bar at once
+and leaves a reddish trail that holds for 0.4 s, then drains; a milestone (a level, a finished goal) glows for 0.7 s.
+
+```java
+Eased hp = HudAnim.of("hp:" + entityId, health / maxHealth);   // a stable id per bar
+HudAnim.fill(g, x, y, w, h, hp, colour);                        // plain fill, or Tidepool.gauge(..., hp, ...)
+HudAnim.flash("dna");                                           // milestone glow
+HudAnim.reset("dna");                                           // next value snaps (a new level starts empty)
+```
+
+## Toasts
+
+Send toasts with `Notify.Toast`, never vanilla toasts. A toast has a group: toasts of one group that arrive while one is
+on screen merge into it (newest detail, a count), so an egg that unlocks six parts shows one toast, not six.
+
+```java
+Notify.Toast.of("parts_found").title("progress.toast.parts_found").detail(name).icon(item).send(player);
+```

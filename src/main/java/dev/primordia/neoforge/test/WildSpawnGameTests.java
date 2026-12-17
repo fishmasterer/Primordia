@@ -59,6 +59,53 @@ public final class WildSpawnGameTests {
         helper.succeed();
     }
 
+    /** Wild creatures get a colour morph within their species, and keep it through a save. */
+    @GameTest(template = "floor")
+    public static void wildCreaturesVaryInColour(GameTestHelper helper) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 2, 3));
+        c.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(c.blockPosition()), net.minecraft.world.entity.MobSpawnType.NATURAL, null);
+        int v = c.colourVariant();
+        helper.assertTrue(v >= 0, "A wild spawn gets a colour variant");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        c.saveWithoutId(tag);
+        CreatureEntity copy = Primordia.CREATURE.get().create(helper.getLevel());
+        copy.load(tag);
+        helper.assertTrue(copy.colourVariant() == v, "The variant survives a save: " + copy.colourVariant() + " vs " + v);
+        var old = tag.copy();
+        old.remove("ColourVariant");
+        CreatureEntity older = Primordia.CREATURE.get().create(helper.getLevel());
+        older.load(old);
+        helper.assertTrue(older.colourVariant() >= 0, "A wild creature saved before colour variation gets one on load");
+        c.discard();
+        helper.succeed();
+    }
+
+    /** Every slot-less land niche gets its own species with the diet the niche asks for (logged as a roster). */
+    @GameTest(template = "floor")
+    public static void nicheSpeciesKeepTheirDiet(GameTestHelper helper) {
+        var biomes = helper.getLevel().registryAccess().registryOrThrow(Registries.BIOME);
+        var roster = new StringBuilder();
+        java.util.Set<java.util.UUID> ids = new java.util.HashSet<>();
+        int count = 0;
+        for (String id : List.of("minecraft:plains", "minecraft:forest", "minecraft:jungle", "minecraft:desert", "minecraft:snowy_plains",
+                "minecraft:swamp", "minecraft:beach", "minecraft:nether_wastes", "minecraft:crimson_forest", "minecraft:warped_forest",
+                "minecraft:basalt_deltas")) {
+            var holder = biomes.getHolderOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.parse(id)));
+            for (Niche n : dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(helper.getLevel(), holder).niches()) {
+                if (n.slot() >= 0 || n.context() != Niche.Context.LAND) continue;
+                var g = dev.primordia.neoforge.progress.WildSpawns.designForNiche(helper.getLevel(), id, holder, n);
+                String diet = dev.primordia.core.progress.Diet.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).id();
+                helper.assertTrue(n.body().diet().isEmpty() || n.body().diet().contains(diet), id + " " + n.id() + " wants " + n.body().diet() + ", got " + diet);
+                ids.add(g.id());
+                count++;
+                roster.append(String.format("%n  %s / %s: %s, %s, %d parts", id, n.id(), g.name(), diet, g.parts().size()));
+            }
+        }
+        helper.assertTrue(ids.size() == count, "Each niche in each biome is its own species");
+        org.slf4j.LoggerFactory.getLogger("primordia").info("Wild niche species roster:{}", roster);
+        helper.succeed();
+    }
+
     /** The probe finds the floor as a land point, and a pool as water and surface points. */
     @GameTest(template = "floor")
     public static void probeFindsGroundAndWater(GameTestHelper helper) {

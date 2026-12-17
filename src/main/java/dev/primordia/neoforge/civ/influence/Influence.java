@@ -108,6 +108,9 @@ public final class Influence {
 
     /** A loyalty gain from Influence: halved when outshone, then the trait's multiplier through the shared hook. */
     public static int gain(MinecraftServer server, Town t, RivalCity c, int amount, LoyaltySource source, int townRenown) {
+        // A Welcoming tribe's town wins cities by Influence faster (its Tribe mark).
+        if (dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.FRIENDLY)
+            amount = (int) Math.round(amount * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
         int v = InfluenceRules.outshine(amount, outshone(server, t, c, townRenown));
         if (v <= 0) return 0;
         return RivalCities.addLoyalty(server, c.id(), t.id(), v, source, townRenown < InfluenceRules.city(c).total());

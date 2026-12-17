@@ -46,7 +46,8 @@ public record UnlockRule(Type type, String where, double chance) {
             case STARTER -> "Starter part";
             case FOSSIL -> "Dig up fossils in " + prettyTag(where);
             case LOOT -> "Find a sample in " + prettyTag(where) + " chests";
-            case REFINE -> "Find " + prettyPart(where) + " again";
+            case REFINE -> dev.primordia.core.part.PartTiers.tierOf(where) >= dev.primordia.core.part.PartTiers.FOUND_MAX
+                    ? "Win a rival city whose species wears it" : "Find " + prettyPart(where) + " again";
             case NONE -> where.isEmpty() ? "Can't be found in the world" : "Defeat or calm the apex in " + prettyTag(where);
         };
     }
