@@ -220,10 +220,15 @@ public final class JournalPages {
         return new Ledger(Math.max(0, spendable), cheapest, buys, next);
     }
 
-    /** DNA sources the player has never earned from, in the order the ledger lists them ("Other" is left out). */
-    public static List<DnaSource> untried(Journal journal) {
+    /**
+     * DNA sources the player has never earned from, given the DNA page's rows, in the order the ledger lists them.
+     * "Other" and the tribe's own rewards (which come with the Tribe stage) are left out.
+     */
+    public static List<DnaSource> untried(List<DnaRow> earned) {
+        java.util.Set<DnaSource> have = java.util.EnumSet.noneOf(DnaSource.class);
+        for (DnaRow r : earned) if (r.dna() > 0) have.add(r.source());
         List<DnaSource> out = new ArrayList<>();
-        for (DnaSource s : DnaSource.values()) if (s != DnaSource.OTHER && journal.dnaFrom(s) <= 0) out.add(s);
+        for (DnaSource s : DnaSource.values()) if (s != DnaSource.OTHER && s != DnaSource.TRIBE && !have.contains(s)) out.add(s);
         return out;
     }
 

@@ -34,6 +34,11 @@ public final class JournalTests {
         catalogueShowsOnlyWhatYouKnow();
         companionsSortPackFirst();
         everyLessonHasAScene();
+        redesignSnapshotFields();
+        partsCompareWithTheWornOne();
+        ledgerShowsWhatDnaBuys();
+        everyStageHasARoad();
+        guideChaptersCoverEveryLesson();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -327,6 +332,107 @@ public final class JournalTests {
             }
         }
         for (String k : List.of("read", "watch", "replay")) check("lang has scene." + k, lang.contains("\"primordia.ui.journal.scene." + k + "\""));
+    }
+
+    // ---- journal redesign ------------------------------------------------------------------------------------------
+
+    static void redesignSnapshotFields() {
+        var snap = new JournalPages.Snapshot(List.of(), List.of(), List.of(), JournalPages.progress(Journal.EMPTY, 0, Map.of(), List.of(), Set.of()));
+        check("snapshot defaults to the creature stage, no card, no ledger", snap.stage().equals("creature") && snap.you().isEmpty()
+                && snap.ledger() == JournalPages.Ledger.NONE && snap.lessonsDone().isEmpty());
+        var card = new JournalPages.YouCard("Reedfolk", "chief", List.of(new JournalPages.Chip("food", "food", "12")), "Food for one more day", false);
+        var ledger = new JournalPages.Ledger(128, 25, List.of(new JournalPages.Buy("primordia:claws", 60, true)), new JournalPages.Buy("found_tribe", 300, false));
+        var s2 = snap.withStage("tribe", card).withLedger(ledger).withLessonsDone(Set.of("tribe"))
+                .withRoad(JournalPages.StageRoad.creature(2, 5, false)).withGoal(new JournalPages.GoalPlace(true, 1, 2, 3, "x", "nest"));
+        check("withers keep the redesign fields", s2.stage().equals("tribe") && s2.you().name().equals("Reedfolk")
+                && s2.ledger().spendable() == 128 && s2.lessonsDone().contains("tribe") && s2.goal().known());
+        check("redesign fields survive the older withers", s2.withCompanions(List.of()).withNests(List.of()).withCatalogue(List.of())
+                .withLineage(List.of(), "").you().chips().size() == 1);
+    }
+
+    static void partsCompareWithTheWornOne() {
+        var basic = new PartDefinition("primordia:mouth_basic", PartSlot.MOUTH, 5, 0, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.5, Diet.OMNIVORE, UnlockRule.STARTER);
+        var crusher = new PartDefinition("primordia:mouth_crusher", PartSlot.MOUTH, 8, 40, new Stats(2, -0.011, 2, 0, 0, 0), Set.of(), 0.5, Diet.CARNIVORE, UnlockRule.NONE);
+        var legs = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 4, 0, new Stats(0, 0.02, 0, 0, 0, 0), Set.of(), 0.5, Diet.NONE, UnlockRule.STARTER);
+        var worn = JournalPages.worn(crusher, List.of(legs, basic));
+        check("the worn part is the one of the same kind", worn.isPresent() && worn.get() == basic);
+        check("a part is not compared with itself", JournalPages.worn(basic, List.of(basic)).isEmpty());
+        var d = JournalPages.compare(crusher, worn);
+        check("differences only, in the journal's order", d.size() == 3 && d.get(0).stat().equals("health") && d.get(1).stat().equals("speed")
+                && d.get(2).stat().equals("attack"));
+        check("better and worse", d.get(0).better() && d.get(1).worse() && Math.abs(d.get(2).delta() - 1) < 1e-9);
+        check("an empty slot shows what it adds", JournalPages.compare(crusher, java.util.Optional.empty()).get(2).delta() == 2);
+        String blurb = JournalPages.blurb(crusher);
+        check("blurb names the slot and diet: " + blurb, blurb.startsWith("A mouth for meat eaters") && blurb.endsWith("."));
+        check("blurb for a part with nothing", JournalPages.blurb(new PartDefinition("x:eye", PartSlot.EYES, 1, 0, Stats.ZERO, Set.of(), 0.5,
+                Diet.NONE, UnlockRule.NONE)).equals("A pair of eyes for looks."));
+    }
+
+    static void ledgerShowsWhatDnaBuys() {
+        var cheap = new PartDefinition("a:cheap", PartSlot.DETAIL, 1, 25, Stats.ZERO, Set.of(), 0.5, Diet.NONE, UnlockRule.NONE);
+        var mid = new PartDefinition("a:mid", PartSlot.DETAIL, 1, 60, Stats.ZERO, Set.of(), 0.5, Diet.NONE, UnlockRule.NONE);
+        var dear = new PartDefinition("a:dear", PartSlot.DETAIL, 1, 500, Stats.ZERO, Set.of(), 0.5, Diet.NONE, UnlockRule.NONE);
+        var locked = new PartDefinition("a:locked", PartSlot.DETAIL, 1, 5, Stats.ZERO, Set.of(), 0.5, Diet.NONE, UnlockRule.NONE);
+        var worn = new PartDefinition("a:worn", PartSlot.DETAIL, 1, 10, Stats.ZERO, Set.of(), 0.5, Diet.NONE, UnlockRule.NONE);
+        var l = JournalPages.ledger(100, List.of(cheap, mid, dear, locked, worn), Set.of("a:cheap", "a:mid", "a:dear", "a:worn"), Set.of("a:worn"), null);
+        check("cheapest found part not worn", l.cheapest() == 25);
+        check("affordable found parts, cheapest first", l.affordable().size() == 2 && l.affordable().get(0).what().equals("a:cheap")
+                && l.affordable().get(1).what().equals("a:mid"));
+        check("negative DNA shows as none", JournalPages.ledger(-5, List.of(), Set.of(), Set.of(), null).spendable() == 0);
+        Journal j = Journal.EMPTY.earned("hunt", 30).earned("fossil", 20);
+        var untried = JournalPages.untried(JournalPages.dna(j));
+        check("sources not tried yet", !untried.contains(DnaSource.HUNTING) && !untried.contains(DnaSource.FOSSILS)
+                && untried.contains(DnaSource.EATING) && !untried.contains(DnaSource.OTHER));
+        var row = new JournalPages.SpeciesRow("a", "A", 0, Reputation.band(0), 0, 0, 3, "",
+                1 << dev.primordia.core.progress.StudyLadder.Rung.MEET.ordinal());
+        var left = JournalPages.firstsLeft(List.of(row, new JournalPages.SpeciesRow("b", "B", 0, Reputation.band(0), 0, 0, -1)));
+        check("firsts left on met species only", left.count() == dev.primordia.core.progress.StudyLadder.RUNGS - 1 && left.dna() > 0);
+    }
+
+    static void everyStageHasARoad() {
+        var pool = JournalPages.StageRoad.tidePool(2, 5);
+        check("tide pool road: grow, then crawl ashore", pool.stage().equals("tide_pool") && pool.next().equals("creature")
+                && pool.steps().size() == 2 && !pool.ready());
+        var rivals = List.of(new JournalPages.Rival("Ashfolk", "won", "trade", 5, 5), new JournalPages.Rival("Mirekin", "wary", "trials", 2, 3));
+        var tribe = JournalPages.StageRoad.tribe("Reedfolk", 9, 1, 3, 9, 14, rivals);
+        check("tribe road carries its rivals", tribe.rivals().size() == 2 && tribe.rivals().get(0).won() && !tribe.rivals().get(1).won());
+        var civ = JournalPages.StageRoad.civilization("Riverbend", 16, 0, 2, 7, List.of(new JournalPages.Rival("Saltmarsh", "partner", "", 100, 100)));
+        check("civilization road: cities and growth", civ.stage().equals("civilization") && civ.steps().size() == 2 && civ.rivals().get(0).won());
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        for (var r : List.of(pool, tribe, civ)) {
+            for (var st : r.steps()) check("lang has road step " + st.key(), lang.contains("\"primordia.ui.journal.road." + st.key() + "\""));
+            check("lang has ready line for " + r.next(), lang.contains("\"primordia.ui.journal.road.ready." + r.next() + "\""));
+        }
+        for (String state : List.of("won", "friendly", "wary", "hostile"))
+            check("lang has rival state " + state, lang.contains("\"primordia.ui.journal.road.rival." + state + "\""));
+        for (String route : List.of("raid", "trade", "trials"))
+            check("lang has rival route " + route, lang.contains("\"primordia.ui.journal.road.rival.route." + route + "\""));
+        for (DnaSource src : JournalPages.untried(List.of()))
+            check("lang says how to start " + src.id(), lang.contains("\"primordia.ui.journal.ledger.how." + src.id() + "\""));
+        for (String b : List.of("found_tribe", "hatch_kin")) check("lang names buy " + b, lang.contains("\"primordia.ui.journal.ledger.buy." + b + "\""));
+        for (String c : List.of("health", "size", "plants", "meat", "damp", "parts", "kin", "food", "gather", "build", "hunt", "guard",
+                "citizens", "materials", "wealth", "districts", "guards"))
+            check("lang has chip " + c, lang.contains("\"primordia.ui.journal.chip." + c + "\""));
+    }
+
+    static void guideChaptersCoverEveryLesson() {
+        var chapters = dev.primordia.core.journal.JournalGuide.CHAPTERS;
+        java.util.Set<String> inChapters = new java.util.HashSet<>();
+        for (var c : chapters) for (String p : c.pages()) check("lesson " + p + " is in one chapter only", inChapters.add(p));
+        for (var p : dev.primordia.core.journal.JournalGuide.PAGES) check("lesson " + p.id() + " has a chapter", inChapters.contains(p.id()));
+        for (String id : inChapters) check("chapter lesson " + id + " is a guide page", dev.primordia.core.journal.JournalGuide.PAGES.stream().anyMatch(p -> p.id().equals(id)));
+        for (var c : chapters) check("chapter " + c.id() + " is a stage or the journal",
+                c.id().equals("journal") || dev.primordia.core.stage.Stage.byId(c.id()).isPresent());
+        check("chapters in stage order", chapters.get(0).id().equals("tide_pool") && chapters.get(1).id().equals("creature")
+                && chapters.get(2).id().equals("tribe") && chapters.get(3).id().equals("civilization"));
+        check("chapterOf", dev.primordia.core.journal.JournalGuide.chapterOf("nest").equals("creature")
+                && dev.primordia.core.journal.JournalGuide.chapterOf("tidepool_ashore").equals("tide_pool"));
     }
 
     static void near(String name, double actual, double expected) {

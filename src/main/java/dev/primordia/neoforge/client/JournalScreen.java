@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.journal.JournalGuide;
 import dev.primordia.core.journal.JournalPages;
 import dev.primordia.core.social.Reputation;
+import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
@@ -13,24 +14,31 @@ import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * The creature journal: an open book with labelled ribbon tabs along its top edge. The You page is a full spread
- * (your creature, the next goal with a compass, and the road out of the current stage, Creature or Tribe); the
- * other tabs keep a list on the left page and the chosen entry on the right. Opened by the Creature Journal item or
- * the J key; the server sends the pages ({@link JournalPages.Snapshot}) each time.
+ * The creature journal: an open book with six labelled ribbon tabs along its top edge (You, Pack, Species, Parts,
+ * Guide, Lineage). Its skin follows the player's stage: basalt and water in the Tide Pool, leather for a creature,
+ * laced hide for a tribe and dressed stone for a town; inside a textured cover it lays two flat leaves so text never
+ * sits on a busy texture. The left leaf is a list or grid and the right leaf the chosen entry; the You tab is one
+ * spread. An entry that needs more room has a second page, turned with the arrows at the foot of the right leaf, so
+ * nothing is cut off at the page edge. Opened by the Creature Journal item or the J key; the server sends the pages
+ * ({@link JournalPages.Snapshot}) each time.
  */
 public class JournalScreen extends Screen {
-    private static final Theme T = Theme.JOURNAL;
     private static final int W = 400, H = 214;
     /** Room above the book for the ribbon tabs. */
     private static final int TAB_ROOM = 14, TAB_H = 18;
     private static final int ROW_H = 22;
+    /** The bottom of the right leaf kept for the page arrows. */
+    private static final int PAGER_H = 22;
 
     enum Tab {
-        YOU("you", "nest_home"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), GUIDE("guide", "ability_style"), PARTS("parts", "nest_evolve"),
-        LINEAGE("lineage", "pack"), NESTS("nests", "nest_food");
+        YOU("you", "nest_home"), PACK("pack", "order_rally"), SPECIES("species", "rapport"), PARTS("parts", "nest_evolve"),
+        GUIDE("guide", "ability_style"), LINEAGE("lineage", "pack");
 
         final String key, glyph;
 
@@ -45,26 +53,62 @@ public class JournalScreen extends Screen {
     private Tab tab = lastTab;
     private int selected;
     private int scroll;
-    /** Lines scrolled on the right page (guide pages can be longer than one page). */
+    /** Lines scrolled on a long guide text page. */
     private int pageScroll;
     private int pageLines, pageFit;
     /** How far the You page's portrait has been turned by dragging; it also turns slowly on its own. */
     private float portraitDrag;
     private boolean draggingPortrait;
-    /** Hit boxes drawn this frame: "Show me how" on the goal card, and the Status link. */
-    private Tidepool.Rect howButton, statusLink, portraitBox;
+    /** Hit boxes drawn this frame: "Show me how" on the goal card, and the You page's portrait. */
+    private Tidepool.Rect howButton, portraitBox;
+
+    // ---- the skin -----------------------------------------------------------------------------------------------
+
+    /** The book's skin for the player's stage, and the inks that read on its leaves. */
+    private Theme T = Theme.JOURNAL;
+    private int GOOD_INK, WARY_INK, BAD_INK, LINK_INK;
+    /** The raid colour of the HUD's ember rim. */
+    private static final int EMBER_INK = 0xFFD8402A;
+    /** The laced hide is mid-toned, so its teal is darker than the other skins'. */
+    private static final Theme CAMP = new Theme(Theme.CAMP.prefix(), Theme.CAMP.text(), Theme.CAMP.muted(), Theme.CAMP.head(), 0xFF14594F,
+            Theme.CAMP.trough(), Theme.CAMP.troughFill(), Theme.CAMP.title(), Theme.CAMP.cardText(), Theme.CAMP.cardMuted(), Theme.CAMP.rule());
+
+    /** The skin for a stage: the same skins the HUD and the stage's other menus use. */
+    static Theme skinFor(String stage) {
+        return switch (stage) {
+            case Stage.TIDE_POOL -> Theme.POOL;
+            case Stage.TRIBE -> CAMP;
+            case Stage.CIVILIZATION -> Theme.HALL;
+            default -> Theme.JOURNAL;
+        };
+    }
+
+    private void applySkin() {
+        T = skinFor(snap.stage());
+        if (T == Theme.POOL) { // light inks on the dark pool
+            GOOD_INK = 0xFF7BD389; WARY_INK = 0xFFF0C96A; BAD_INK = 0xFFFF8A6A; LINK_INK = 0xFF9AD8FF;
+        } else if (T == CAMP) { // darker inks on the mid-toned hide
+            GOOD_INK = 0xFF2F5E2A; WARY_INK = 0xFF7A4A08; BAD_INK = 0xFFA4301E; LINK_INK = 0xFF1F4A7A;
+        } else { // cream paper and stone
+            GOOD_INK = 0xFF3E7D3A; WARY_INK = 0xFFA0701A; BAD_INK = 0xFFA4301E; LINK_INK = 0xFF2D5F9A;
+        }
+    }
 
     public JournalScreen(JournalPages.Snapshot snap) {
         super(Component.translatable("item.primordia.journal"));
         this.snap = snap;
         this.selected = lastRow[tab.ordinal()];
+        applySkin();
     }
 
     /** Opens the journal, or refreshes it in place if it is already open. */
     public static void open(JournalPages.Snapshot snap) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof JournalScreen s) s.snap = snap;
-        else mc.setScreen(new JournalScreen(snap));
+        if (mc.screen instanceof JournalScreen s) {
+            s.snap = snap;
+            s.applySkin();
+            s.clampSelection();
+        } else mc.setScreen(new JournalScreen(snap));
     }
 
     @Override
@@ -90,10 +134,10 @@ public class JournalScreen extends Screen {
         return new Tidepool.Rect(r.x(), r.y() + TAB_ROOM, r.w(), r.h());
     }
 
-    /** Left page: the list. */
+    /** Left page: the list. The Parts grid sits under its slot filter. */
     private int listX() { return frame().x() + 12; }
 
-    private int listY() { return frame().y() + 28; }
+    private int listY() { return frame().y() + 28 + (tab == Tab.PARTS ? 15 : 0); }
 
     private int listW() { return frame().w() * 2 / 5 - 18; }
 
@@ -101,10 +145,16 @@ public class JournalScreen extends Screen {
 
     private int spineX() { return frame().x() + frame().w() * 2 / 5; }
 
+    /** The You spread's spine. */
+    private int youSpine() { return frame().x() + frame().w() * 2 / 5 + 4; }
+
     /** Right page: the entry. */
     private int pageX() { return spineX() + 10; }
 
     private int pageW() { return frame().right() - 12 - pageX(); }
+
+    /** The lowest y an entry may draw to: below it the page arrows live. */
+    private int pageBottom() { return frame().bottom() - PAGER_H; }
 
     /** Entries per list row: the species catalogue is a grid of tiles, the other lists one entry per row. */
     private int cols() { return grid() ? GRID_COLS : 1; }
@@ -130,6 +180,74 @@ public class JournalScreen extends Screen {
         throw new IllegalStateException();
     }
 
+    /** Whether a tab has something new: a companion that is downed or wants something, or a lesson not yet read. */
+    private boolean hasNews(Tab t) {
+        return switch (t) {
+            case PACK -> snap.companions().stream().anyMatch(c -> c.downed() || !c.want().isEmpty());
+            case GUIDE -> guideItems().stream().anyMatch(i -> i.page() != null && isNewLesson(i.page()));
+            default -> false;
+        };
+    }
+
+    // ---- pages within an entry -----------------------------------------------------------------------------------
+
+    /** The entry's page (0 or 1), how many it has, and the arrows drawn this frame. */
+    private int page, pageCount = 1;
+    private Tidepool.Rect pagePrev, pageNext;
+
+    /**
+     * Declares the entry's pages by name and draws the arrows, "1 / 2" and the other page's name at the foot of the
+     * right leaf, as in a vanilla book. Call before drawing the entry, so {@link #page} is in range.
+     */
+    private void pager(GuiGraphics g, int right, String... names) {
+        pageCount = Math.max(1, names.length);
+        pagePrev = pageNext = null;
+        page = Math.max(0, Math.min(page, pageCount - 1));
+        if (pageCount < 2) return;
+        int y = frame().bottom() - 19, x = right;
+        pageNext = button(g, ">", x -= 13, y, 13);
+        String num = (page + 1) + " / " + pageCount;
+        x -= font.width(num) + 4;
+        g.drawString(font, num, x, y + 3, T.muted(), false);
+        pagePrev = button(g, "<", x -= 15, y, 13);
+        Tidepool.right(g, font, names[page == 0 ? 1 : 0], x - 4, y + 3, T.muted(), false);
+    }
+
+    private void turn(int by) {
+        int to = Math.max(0, Math.min(page + by, pageCount - 1));
+        if (to != page) {
+            page = to;
+            pageScroll = 0;
+            Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                    net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1f));
+        }
+    }
+
+    // ---- links -------------------------------------------------------------------------------------------------
+
+    /** Blue text ending in ">" that jumps elsewhere: collected each frame for clicks. */
+    private record Link(Tidepool.Rect r, Runnable go) {}
+
+    private final List<Link> links = new ArrayList<>();
+
+    /** Draws a link at (x, y), or right-aligned to x when {@code alignRight}; returns its width. */
+    private int link(GuiGraphics g, String text, int x, int y, boolean alignRight, Runnable go) {
+        int w = font.width(text);
+        int lx = alignRight ? x - w : x;
+        Tidepool.Rect r = new Tidepool.Rect(lx, y - 1, w, 10);
+        boolean over = r.contains(mouseX, mouseY);
+        g.drawString(font, text, lx, y, over ? T.head() : LINK_INK, false);
+        if (over) g.fill(lx, y + 9, lx + w, y + 10, T.head());
+        links.add(new Link(r, go));
+        return w;
+    }
+
+    /** Opens the Species tab on the catalogue entry with this id. */
+    private void showSpecies(String id) {
+        var cat = catalogue();
+        for (int i = 0; i < cat.size(); i++) if (cat.get(i).id().equals(id)) { select(Tab.SPECIES, i); return; }
+    }
+
     // ---- rows ------------------------------------------------------------------------------------------------
 
     private record Row(String title, String sub, int subColour, boolean faded) {}
@@ -139,15 +257,14 @@ public class JournalScreen extends Screen {
         switch (tab) {
             case YOU -> { } // a full spread, no list
             case GUIDE -> {
-                for (JournalGuide.Page p : JournalGuide.PAGES) {
-                    out.add(new Row(Tidepool.tr("journal.guide." + p.id() + ".title"), "", T.muted(), false));
-                }
+                for (GuideItem i : guideItems())
+                    out.add(new Row(i.page() == null ? chapterTitle(i.chapter()) : Tidepool.tr("journal.guide." + i.page() + ".title"), "", T.muted(), false));
             }
             case SPECIES -> {
                 for (JournalPages.CatalogueEntry e : catalogue()) out.add(new Row(e.name(), e.biome(), T.muted(), e.known() != JournalPages.Known.MET));
             }
             case PARTS -> {
-                for (JournalPages.PartRow p : snap.parts()) {
+                for (JournalPages.PartRow p : parts()) {
                     out.add(new Row(partName(p.id()), p.found() ? Tidepool.tr("journal.parts.found") : Tidepool.tr("journal.parts.locked"),
                             p.found() ? GOOD_INK : T.muted(), !p.found()));
                 }
@@ -157,17 +274,7 @@ public class JournalScreen extends Screen {
                 if (!snap.lean().isEmpty()) out.add(new Row(Tidepool.tr("journal.lineage.now"), leanMark(), T.muted(), true));
             }
             case PACK -> {
-                for (JournalPages.CompanionRow c : snap.companions()) {
-                    String sub = c.downed() ? Tidepool.tr("journal.pack.downed")
-                            : !c.inPack() ? Tidepool.tr("journal.pack.order.nest") : Tidepool.tr("journal.pack.tier." + c.tier().id());
-                    out.add(new Row(c.name(), sub, c.downed() ? BAD_INK : c.inPack() ? T.dna() : T.muted(), !c.loaded()));
-                }
-            }
-            case NESTS -> {
-                for (JournalPages.NestRow n : snap.nests()) {
-                    out.add(new Row(Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), whereFromHere(n),
-                            n.home() ? T.dna() : T.muted(), false));
-                }
+                for (PackItem i : packItems()) out.add(new Row(i.heading(), "", T.muted(), false));
             }
         }
         return out;
@@ -197,8 +304,17 @@ public class JournalScreen extends Screen {
         selected = row;
         scroll = 0;
         pageScroll = 0;
+        page = 0;
         clampSelection();
         lastRow[tab.ordinal()] = selected;
+        onSelect();
+    }
+
+    /** A guide lesson counts as read once chosen; a chapter heading opens or folds its chapter. */
+    private void onSelect() {
+        if (tab != Tab.GUIDE) return;
+        var items = guideItems();
+        if (selected < items.size() && items.get(selected).page() != null) seenLessons.add(items.get(selected).page());
     }
 
     // ---- input -----------------------------------------------------------------------------------------------
@@ -212,13 +328,17 @@ public class JournalScreen extends Screen {
                     return true;
                 }
             }
+            if (pagePrev != null && pagePrev.contains(mx, my)) { turn(-1); return true; }
+            if (pageNext != null && pageNext.contains(mx, my)) { turn(1); return true; }
+            for (Link l : List.copyOf(links)) {
+                if (l.r().contains(mx, my)) {
+                    l.go().run();
+                    return true;
+                }
+            }
             if (tab == Tab.YOU) {
                 if (howButton != null && howButton.contains(mx, my) && !snap.goal().lesson().isEmpty()) {
                     showLesson(snap.goal().lesson());
-                    return true;
-                }
-                if (statusLink != null && statusLink.contains(mx, my) && ClientForms.self().isPresent()) {
-                    Minecraft.getInstance().setScreen(new StatusScreen());
                     return true;
                 }
                 if (portraitBox != null && portraitBox.contains(mx, my)) {
@@ -228,14 +348,18 @@ public class JournalScreen extends Screen {
                 return super.mouseClicked(mx, my, button);
             }
             if (tab == Tab.GUIDE) {
-                if (readButton != null && readButton.contains(mx, my)) { reading = !reading; pageScroll = 0; return true; }
+                if (tryButton != null && tryButton.contains(mx, my)) { onClose(); return true; }
                 var sc = dev.primordia.core.journal.JournalScenes.forPage(scenePage);
-                if (!reading && sc.isPresent()) {
+                if (page == 0 && sc.isPresent()) {
                     int n = sc.get().steps().size();
                     if (replayButton != null && replayButton.contains(mx, my)) { goToStep(0, false); sceneAuto = true; scenePrevStep = -1; return true; }
                     if (prevButton != null && prevButton.contains(mx, my)) { goToStep(Math.max(0, sceneStep - 1), true); return true; }
                     if (nextButton != null && nextButton.contains(mx, my)) { goToStep(Math.min(n - 1, sceneStep + 1), true); return true; }
                 }
+            }
+            if (tab == Tab.PARTS && filterBox != null && filterBox.contains(mx, my)) {
+                cycleFilter(mx < filterBox.x() + filterBox.w() / 2.0 ? -1 : 1);
+                return true;
             }
             if (tab == Tab.SPECIES && trackButton != null && trackButton.contains(mx, my)) {
                 net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.TrackSpeciesPayload(trackSpecies));
@@ -247,9 +371,12 @@ public class JournalScreen extends Screen {
                 int col = grid() ? Math.min(GRID_COLS - 1, (int) ((mx - listX()) / (TILE + 2))) : 0;
                 int i = scroll + (int) ((my - listY()) / unitH()) * cols() + col;
                 if (i < rows().size()) {
-                    if (i != selected) pageScroll = 0;
-                    selected = i;
-                    lastRow[tab.ordinal()] = i;
+                    // A chapter heading opens or folds its chapter; the rows above it don't move.
+                    if (tab == Tab.GUIDE && guideItems().get(i).page() == null) toggleChapter(guideItems().get(i).chapter());
+                    if (i != selected) { pageScroll = 0; page = 0; }
+                    selected = Math.min(i, rows().size() - 1);
+                    lastRow[tab.ordinal()] = selected;
+                    onSelect();
                     return true;
                 }
             }
@@ -272,10 +399,13 @@ public class JournalScreen extends Screen {
         return super.mouseReleased(mx, my, button);
     }
 
-    /** Opens the How-to page with this id ("social"), from the goal card's "Show me how". */
+    /** Opens the Guide on the lesson with this id ("social"), from the goal card's "Show me how". */
     void showLesson(String id) {
-        for (int i = 0; i < JournalGuide.PAGES.size(); i++) {
-            if (JournalGuide.PAGES.get(i).id().equals(id)) {
+        String chapter = JournalGuide.chapterOf(id);
+        if (!chapterOpen(chapter)) toggleChapter(chapter);
+        var items = guideItems();
+        for (int i = 0; i < items.size(); i++) {
+            if (id.equals(items.get(i).page())) {
                 select(Tab.GUIDE, i);
                 return;
             }
@@ -284,13 +414,19 @@ public class JournalScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
-        if (tab == Tab.YOU) return super.mouseScrolled(mx, my, dx, dy);
-        if (mx < spineX()) {
+        int spine = tab == Tab.YOU ? youSpine() : spineX();
+        if (tab != Tab.YOU && mx < spine) {
             scroll = clampScroll(scroll - (int) Math.signum(dy) * cols());
             return true;
         }
-        if (tab == Tab.GUIDE) {
-            pageScroll = Math.max(0, Math.min(pageScroll - (int) Math.signum(dy) * 2, Math.max(0, pageLines - pageFit)));
+        if (mx >= spine) {
+            // A long guide text scrolls first; otherwise the wheel turns the page.
+            if (tab == Tab.GUIDE && page == pageCount - 1 && pageLines > pageFit) {
+                int before = pageScroll;
+                pageScroll = Math.max(0, Math.min(pageScroll - (int) Math.signum(dy) * 2, pageLines - pageFit));
+                if (pageScroll != before || dy < 0) return true;
+            }
+            turn(dy < 0 ? 1 : -1);
             return true;
         }
         return super.mouseScrolled(mx, my, dx, dy);
@@ -298,9 +434,11 @@ public class JournalScreen extends Screen {
 
     private void moveTo(int i) {
         pageScroll = 0;
+        page = 0;
         selected = i;
         clampSelection();
         lastRow[tab.ordinal()] = selected;
+        onSelect();
     }
 
     @Override
@@ -311,15 +449,25 @@ public class JournalScreen extends Screen {
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP && n > 0) { moveTo(Math.max(0, selected - across)); return true; }
         if (across > 1 && key == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT && n > 0) { moveTo(Math.min(n - 1, selected + 1)); return true; }
         if (across > 1 && key == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT && n > 0) { moveTo(Math.max(0, selected - 1)); return true; }
+        if (tab == Tab.GUIDE && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE) && n > 0) {
+            var it = guideItems().get(selected);
+            if (it.page() == null) { toggleChapter(it.chapter()); return true; }
+        }
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB) {
             Tab next = Tab.values()[(tab.ordinal() + ((mods & 1) != 0 ? Tab.values().length - 1 : 1)) % Tab.values().length];
             select(next, lastRow[next.ordinal()]);
             return true;
         }
-        // Page Up / Page Down scroll a long entry (controllers: the right stick, see the Controlify bridge).
+        // Page Up / Page Down turn the entry's page (controllers: the triggers, see the Controlify bridge). A long
+        // guide text scrolls before it turns.
         if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN || key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
-            int step = key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN ? 2 : -2;
-            pageScroll = Math.max(0, Math.min(pageScroll + step, Math.max(0, pageLines - pageFit)));
+            boolean down = key == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN;
+            if (tab == Tab.GUIDE && page == pageCount - 1 && pageLines > pageFit) {
+                int before = pageScroll;
+                pageScroll = Math.max(0, Math.min(pageScroll + (down ? 2 : -2), pageLines - pageFit));
+                if (pageScroll != before) return true;
+            }
+            turn(down ? 1 : -1);
             return true;
         }
         if (PlayerFormClient.JOURNAL.matches(key, scan)) { onClose(); return true; }
@@ -336,7 +484,9 @@ public class JournalScreen extends Screen {
         trackTip = null;
         studyTip = null;
         trackButton = null;
-        readButton = replayButton = prevButton = nextButton = null;
+        filterBox = null;
+        links.clear();
+        tryButton = replayButton = prevButton = nextButton = null;
         renderBackground(g, mx, my, pt);
         Tidepool.Rect f = frame();
         // Ribbon tabs first, so the book covers their lower ends; the chosen one stands taller.
@@ -346,16 +496,37 @@ public class JournalScreen extends Screen {
             T.tab(g, r.x(), r.y() + drop, r.w(), r.h(), t == tab);
             Tidepool.glyph(g, t.glyph, r.x() + 3, r.y() + drop);
             g.drawString(font, Tidepool.tr("journal." + t.key + ".tab"), r.x() + 21, r.y() + drop + 5, t == tab ? T.cardText() : T.muted(), false);
+            if (hasNews(t)) {
+                g.fill(r.x() + r.w() - 7, r.y() + drop + 2, r.x() + r.w() - 2, r.y() + drop + 7, 0xFF5A1A10);
+                g.fill(r.x() + r.w() - 6, r.y() + drop + 3, r.x() + r.w() - 3, r.y() + drop + 6, EMBER_INK);
+            }
         }
         T.panel(g, f);
+        int spine = tab == Tab.YOU ? youSpine() : spineX();
+        if (T != Theme.JOURNAL) {
+            // The cover follows the stage; inside it two flat leaves, so text never sits on the cover's texture.
+            T.card(g, f.x() + 6, f.y() + 6, spine - f.x() - 8, f.h() - 12);
+            T.card(g, spine + 2, f.y() + 6, f.right() - 6 - spine - 2, f.h() - 12);
+        } else {
+            g.fill(spine, f.y() + 8, spine + 1, f.bottom() - 8, T.rule());
+        }
         if (tab == Tab.YOU) {
             drawYou(g, mx, my);
             return;
         }
-        g.fill(spineX(), f.y() + 8, spineX() + 1, f.bottom() - 8, T.rule());
 
         List<Row> rows = rows();
-        T.heading(g, font, Tidepool.tr("journal." + tab.key + ".list"), listX(), f.y() + 12, listW());
+        String count = switch (tab) {
+            case SPECIES -> Tidepool.tr("journal.count", knownCount(), catalogue().size());
+            case PARTS -> Tidepool.tr("journal.count", snap.progress().partsFound(), snap.progress().partsTotal());
+            case PACK -> String.valueOf(snap.companions().size());
+            case GUIDE -> Tidepool.tr("journal.count", lessonsDone(), JournalGuide.PAGES.size());
+            case LINEAGE -> String.valueOf(snap.lineage().size());
+            case YOU -> "";
+        };
+        T.heading(g, font, Tidepool.tr("journal." + tab.key + ".list"), listX(), f.y() + 12, listW() - font.width(count) - 6);
+        Tidepool.right(g, font, count, listX() + listW(), f.y() + 14, T.muted(), false);
+        if (tab == Tab.PARTS) drawFilter(g);
         drawList(g, rows);
         String footer = switch (tab) {
             case GUIDE -> Tidepool.tr("journal.guide.footer", ClientJournal.keyName("journal"));
@@ -363,8 +534,7 @@ public class JournalScreen extends Screen {
             case PARTS -> Tidepool.tr("journal.parts.footer", snap.progress().partsFound(), snap.progress().partsTotal());
             case YOU -> "";
             case LINEAGE -> Tidepool.tr("journal.lineage.footer", snap.lineage().size());
-            case NESTS -> Tidepool.tr("journal.nests.footer", snap.nests().size());
-            case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size());
+            case PACK -> Tidepool.tr("journal.pack.footer", snap.companions().size(), snap.progress().packSlots());
         };
         g.drawString(font, Tidepool.fit(font, footer, listW()), listX(), f.bottom() - 16, T.muted(), false);
 
@@ -372,9 +542,8 @@ public class JournalScreen extends Screen {
             case GUIDE -> drawGuide(g);
             case SPECIES -> drawSpecies(g);
             case PARTS -> drawPart(g);
-            case LINEAGE -> drawLineage(g);
-            case NESTS -> drawNest(g);
-            case PACK -> drawCompanion(g);
+            case LINEAGE -> { pager(g, pageX() + pageW()); drawLineage(g); }
+            case PACK -> drawPack(g);
             case YOU -> { }
         }
         if ((tab == Tab.SPECIES || tab == Tab.PARTS) && tileTip != null) T.tooltip(g, font, List.of(tileTip), mx, my, width, height);
@@ -397,15 +566,21 @@ public class JournalScreen extends Screen {
         }
         int y = listY();
         for (int i = scroll; i < rows.size() && i < scroll + visibleRows(); i++) {
-            Row r = rows.get(i);
             if (i == selected) T.cardSelected(g, listX() - 4, y - 1, listW() + 6, ROW_H - 1);
-            int x = listX();
-            if (r.faded()) {
-                Tidepool.icon(g, "lock", x, y + 2);
-                x += 11;
+            switch (tab) {
+                case PACK -> drawPackRow(g, packItems().get(i), y, i == selected);
+                case GUIDE -> drawGuideRow(g, guideItems().get(i), y, i == selected);
+                default -> {
+                    Row r = rows.get(i);
+                    int x = listX();
+                    if (r.faded()) {
+                        Tidepool.icon(g, "lock", x, y + 2);
+                        x += 11;
+                    }
+                    g.drawString(font, Tidepool.fit(font, r.title(), listW() - (x - listX())), x, y + 2, r.faded() ? T.muted() : rowText(i == selected), false);
+                    if (!r.sub().isEmpty()) g.drawString(font, Tidepool.fit(font, r.sub(), listW()), listX(), y + 11, r.subColour(), false);
+                }
             }
-            g.drawString(font, Tidepool.fit(font, r.title(), listW() - (x - listX())), x, y + 2, r.faded() ? T.muted() : T.cardText(), false);
-            if (!r.sub().isEmpty()) g.drawString(font, Tidepool.fit(font, r.sub(), listW()), listX(), y + 11, r.subColour(), false);
             y += ROW_H;
         }
         if (rows.size() > visibleRows()) {
@@ -417,10 +592,15 @@ public class JournalScreen extends Screen {
         }
     }
 
+    /** Text on a list row: card text on the selected card, page text elsewhere. */
+    private int rowText(boolean selectedRow) {
+        return selectedRow ? T.cardText() : T.text();
+    }
+
     /** The right page's title line, with optional right-aligned text. */
     private int pageTitle(GuiGraphics g, String title, String right) {
         int y = frame().y() + 12;
-        T.heading(g, font, Tidepool.fit(font, title, pageW() - font.width(right) - 8), pageX(), y, pageW());
+        T.heading(g, font, Tidepool.fit(font, title, pageW() - font.width(right) - 8), pageX(), y, pageW() - (right.isEmpty() ? 0 : font.width(right) + 6));
         if (!right.isEmpty()) Tidepool.right(g, font, right, pageX() + pageW(), y + 2, T.muted(), false);
         return y + 16;
     }
@@ -440,26 +620,135 @@ public class JournalScreen extends Screen {
         return y + 11;
     }
 
-    private void drawGuide(GuiGraphics g) {
-        if (JournalGuide.PAGES.isEmpty()) return;
-        JournalGuide.Page p = JournalGuide.PAGES.get(Math.min(selected, JournalGuide.PAGES.size() - 1));
-        var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
-        // The Read / Watch switch in the title row (pages without a scene are text only).
-        readButton = null;
-        String right = "";
-        if (scene.isPresent()) {
-            String label = Tidepool.tr(reading ? "journal.scene.watch" : "journal.scene.read");
-            int bw = font.width(label) + 10;
-            readButton = new Tidepool.Rect(pageX() + pageW() - bw, frame().y() + 10, bw, 13);
-            T.button(g, readButton.x(), readButton.y(), bw, 13, readButton.contains(mouseX, mouseY) ? 1 : 0, false);
-            g.drawString(font, label, readButton.x() + 5, readButton.y() + 3, T.buttonText(false, true), false);
+    /** A section heading on the right page; returns the y under it. */
+    private int section(GuiGraphics g, String title, String right, int y) {
+        T.heading(g, font, title, pageX(), y, pageW() - (right.isEmpty() ? 0 : font.width(right) + 6));
+        if (!right.isEmpty()) Tidepool.right(g, font, right, pageX() + pageW(), y + 2, T.muted(), false);
+        return y + 14;
+    }
+
+    // ---- the Guide: chapters by stage --------------------------------------------------------------------------
+
+    /** One line of the Guide list: a chapter heading ({@code page} null) or one of its lessons. */
+    private record GuideItem(String chapter, String page) {}
+
+    /** Chapters opened or folded by hand, against their default (only your stage's chapter starts open). */
+    private static final Set<String> toggled = new HashSet<>();
+    /** Lessons chosen since the game started, so new ones can carry a dot. */
+    private static final Set<String> seenLessons = new HashSet<>();
+
+    /** The chapter of the player's stage: the Creature chapter before hatching. */
+    private String currentChapter() {
+        String s = snap.stage();
+        for (var c : JournalGuide.CHAPTERS) if (c.id().equals(s)) return s;
+        return Stage.CREATURE;
+    }
+
+    private boolean chapterOpen(String id) {
+        boolean byDefault = id.equals(currentChapter());
+        return toggled.contains(id) != byDefault;
+    }
+
+    private void toggleChapter(String id) {
+        if (!toggled.remove(id)) toggled.add(id);
+        clampSelection();
+    }
+
+    /** A stage chapter the player is past. */
+    private boolean chapterDone(String id) {
+        int o = Stage.order(id);
+        return o >= 0 && Stage.order(snap.stage()) > o;
+    }
+
+    /** A stage chapter still ahead: folded and marked "later", but it can be opened to read ahead. */
+    private boolean chapterLater(String id) {
+        int o = Stage.order(id);
+        return o >= 0 && o > Stage.order(currentChapter());
+    }
+
+    private List<GuideItem> guideItems() {
+        List<GuideItem> out = new ArrayList<>();
+        for (var c : JournalGuide.CHAPTERS) {
+            out.add(new GuideItem(c.id(), null));
+            if (chapterOpen(c.id())) for (String p : c.pages()) out.add(new GuideItem(c.id(), p));
         }
-        if (scene.isPresent() && !reading) {
-            int top = pageTitle(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p.id() + ".title"), pageW() - (readButton == null ? 0 : readButton.w() + 6)), right);
+        return out;
+    }
+
+    private static String chapterTitle(String id) {
+        return Tidepool.tr("journal.guide.chapter." + id);
+    }
+
+    private int lessonsDone() {
+        int n = 0;
+        for (var p : JournalGuide.PAGES) if (snap.lessonsDone().contains(p.id())) n++;
+        return n;
+    }
+
+    /** A lesson of your stage's chapter that you haven't done or opened yet. */
+    private boolean isNewLesson(String id) {
+        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id);
+    }
+
+    /** A chapter heading with its state, or a lesson with its mark: a tick, the gem of your goal, or a new-dot. */
+    private void drawGuideRow(GuiGraphics g, GuideItem it, int y, boolean sel) {
+        int x = listX();
+        if (it.page() == null) {
+            String id = it.chapter();
+            boolean open = chapterOpen(id);
+            g.drawString(font, open ? "\u25BE" : "\u25B8", x, y + 6, T.muted(), false);
+            g.drawString(font, Tidepool.title(Tidepool.fit(font, chapterTitle(id), listW() - 50)), x + 9, y + 6, sel ? T.cardText() : T.head(), false);
+            var chapter = JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+            int done = (int) chapter.pages().stream().filter(snap.lessonsDone()::contains).count();
+            if (chapterDone(id) || done == chapter.pages().size()) tick(g, x + listW() - 8, y + 6, GOOD_INK);
+            else if (chapterLater(id)) Tidepool.right(g, font, Tidepool.tr("journal.guide.later"), x + listW(), y + 6, T.muted(), false);
+            else Tidepool.right(g, font, done + "/" + chapter.pages().size(), x + listW(), y + 6, T.muted(), false);
+            return;
+        }
+        String id = it.page();
+        x += 9;
+        boolean done = snap.lessonsDone().contains(id);
+        boolean goal = id.equals(snap.goal().lesson());
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.guide." + id + ".title"), listW() - 22), x, y + 2, done ? T.muted() : rowText(sel), false);
+        if (goal) {
+            Tidepool.gem(g, "dna", x, y + 12);
+            g.drawString(font, Tidepool.tr("journal.guide.your_goal"), x + 9, y + 11, T.dna(), false);
+        }
+        if (done) tick(g, listX() + listW() - 8, y + 2, GOOD_INK);
+        else if (isNewLesson(id)) {
+            g.fill(listX() + listW() - 6, y + 3, listX() + listW() - 1, y + 8, 0xFF5A1A10);
+            g.fill(listX() + listW() - 5, y + 4, listX() + listW() - 2, y + 7, EMBER_INK);
+        }
+    }
+
+    /** A small tick mark. */
+    private static void tick(GuiGraphics g, int x, int y, int colour) {
+        g.fill(x, y + 4, x + 2, y + 6, colour);
+        g.fill(x + 1, y + 5, x + 3, y + 7, colour);
+        for (int i = 0; i < 5; i++) g.fill(x + 3 + i, y + 5 - i, x + 5 + i, y + 7 - i, colour);
+    }
+
+    private void drawGuide(GuiGraphics g) {
+        var items = guideItems();
+        if (items.isEmpty()) return;
+        GuideItem it = items.get(Math.min(selected, items.size() - 1));
+        if (it.page() == null) {
+            pager(g, pageX() + pageW());
+            drawChapter(g, it.chapter());
+            return;
+        }
+        JournalGuide.Page p = JournalGuide.page(it.page());
+        var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
+        String lesson = Tidepool.tr("journal.guide.lesson", JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(it.chapter()))
+                .findFirst().map(c -> c.pages().indexOf(p.id()) + 1).orElse(1), JournalGuide.CHAPTERS.stream()
+                .filter(c -> c.id().equals(it.chapter())).findFirst().map(c -> c.pages().size()).orElse(1));
+        if (scene.isPresent()) pager(g, pageX() + pageW(), Tidepool.tr("journal.guide.page.scene"), Tidepool.tr("journal.guide.page.text"));
+        else pager(g, pageX() + pageW());
+        int top = pageTitle(g, Tidepool.tr("journal.guide." + p.id() + ".title"), lesson);
+        if (scene.isPresent() && page == 0) {
             drawScene(g, scene.get(), top);
             return;
         }
-        int top = pageTitle(g, Tidepool.fit(font, Tidepool.tr("journal.guide." + p.id() + ".title"), pageW() - (readButton == null ? 0 : readButton.w() + 6)), right);
         // Paragraphs as wrapped lines, with a half-blank line (null) between them.
         List<FormattedCharSequence> lines = new ArrayList<>();
         for (int i = 0; i < p.paragraphs().size(); i++) {
@@ -469,7 +758,7 @@ public class JournalScreen extends Screen {
             if (i > 0) lines.add(null);
             lines.addAll(font.split(FormattedText.of(ClientJournal.guideText(text)), pageW()));
         }
-        int bottom = frame().bottom() - 14;
+        int bottom = pageBottom() - 2;
         pageLines = lines.size();
         pageFit = Math.max(1, (bottom - top) / 10);
         pageScroll = Math.max(0, Math.min(pageScroll, Math.max(0, pageLines - pageFit)));
@@ -478,14 +767,31 @@ public class JournalScreen extends Screen {
             if (lines.get(i) != null) g.drawString(font, lines.get(i), pageX(), y, T.text(), false);
             y += 10;
         }
-        if (pageScroll + pageFit < pageLines) Tidepool.right(g, font, Tidepool.tr("journal.more"), pageX() + pageW(), bottom + 1, T.muted(), false);
+        if (pageScroll + pageFit < pageLines) g.drawString(font, Tidepool.tr("journal.more"), pageX(), frame().bottom() - 16, T.muted(), false);
+    }
+
+    /** A chapter heading's page: its lessons, each with its mark. */
+    private void drawChapter(GuiGraphics g, String id) {
+        pageLines = pageFit = 0;
+        var chapter = JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(id)).findFirst().orElseThrow();
+        String state = chapterDone(id) ? Tidepool.tr("journal.guide.done") : chapterLater(id) ? Tidepool.tr("journal.guide.later") : "";
+        int y = pageTitle(g, chapterTitle(id), state);
+        y = drawWrapped(g, Tidepool.tr("journal.guide.chapter." + id + ".about"), pageX(), y, pageW(), T.muted()) + 4;
+        for (String p : chapter.pages()) {
+            if (y + 10 > pageBottom()) break;
+            boolean done = snap.lessonsDone().contains(p);
+            if (done) tick(g, pageX(), y, GOOD_INK);
+            else Tidepool.gem(g, p.equals(snap.goal().lesson()) ? "dna" : "sand", pageX() + 1, y + 1);
+            String title = Tidepool.tr("journal.guide." + p + ".title");
+            link(g, title + " >", pageX() + 12, y, false, () -> showLesson(p));
+            if (p.equals(snap.goal().lesson())) Tidepool.right(g, font, Tidepool.tr("journal.guide.your_goal"), pageX() + pageW(), y, T.dna(), false);
+            y += 12;
+        }
     }
 
     // ---- How-to scenes ---------------------------------------------------------------------------------------
 
-    /** Whether the How-to page shows its paragraphs instead of its scene (remembered while the journal is open). */
-    private static boolean reading;
-    private Tidepool.Rect readButton, replayButton, prevButton, nextButton;
+    private Tidepool.Rect tryButton, replayButton, prevButton, nextButton;
     /** The scene's page, the step shown, and when that step started (ms). */
     private String scenePage = "";
     private int sceneStep, scenePrevStep = -1;
@@ -608,7 +914,7 @@ public class JournalScreen extends Screen {
             int dx = x + 4 + i * 14;
             boolean on = i <= sceneStep;
             if (i < n - 1) g.fill(dx + 3, ty + 4, dx + 14, ty + 5, on && i < sceneStep ? T.dna() : T.troughFill());
-            g.fill(dx - 1, ty + 1, dx + 6, ty + 8, 0xFF5A3A22);
+            g.fill(dx - 1, ty + 1, dx + 6, ty + 8, T.trough());
             g.fill(dx, ty + 2, dx + 5, ty + 7, on ? T.dna() : T.troughFill());
         }
         int bx = x + w;
@@ -616,6 +922,12 @@ public class JournalScreen extends Screen {
         prevButton = button(g, "<", bx -= 18, ty - 2, 16);
         String replay = Tidepool.tr("journal.scene.replay");
         replayButton = button(g, replay, bx -= font.width(replay) + 12, ty - 2, font.width(replay) + 10);
+        // Try it: close the book and do it.
+        String tryIt = Tidepool.tr("journal.scene.try");
+        int tw = font.width(tryIt) + 10;
+        tryButton = new Tidepool.Rect(bx -= tw + 2, ty - 2, tw, 13);
+        T.button(g, tryButton.x(), tryButton.y(), tw, 13, tryButton.contains(mouseX, mouseY) ? 1 : 0, true);
+        g.drawString(font, tryIt, tryButton.x() + 5, tryButton.y() + 3, T.buttonText(true, true), false);
     }
 
     private Tidepool.Rect button(GuiGraphics g, String label, int x, int y, int w) {
@@ -739,6 +1051,7 @@ public class JournalScreen extends Screen {
      * and how to learn more.
      */
     private void drawSpecies(GuiGraphics g) {
+        pager(g, pageX() + pageW());
         var entries = catalogue();
         if (entries.isEmpty()) {
             pageTitle(g, Tidepool.tr("journal.species.none_title"), "");
@@ -765,6 +1078,7 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalPages.SpeciesRow s = met.get();
+        pager(g, pageX() + pageW(), Tidepool.tr("journal.species.page.card"), Tidepool.tr("journal.species.page.notes"));
         String bond = s.bond().isEmpty() ? bandName(s.band()) : bondName(s.bond());
         int bondColour = s.bond().equals("DOMINATED") ? BAD_INK : bandColour(s.band());
         // Track: the Goal Scent and the You page's compass lead to the nearest herd of this species.
@@ -779,6 +1093,10 @@ public class JournalScreen extends Screen {
         trackSpecies = tracking ? "" : s.id();
         if (overTrack) trackTip = Tidepool.tr(tracking ? "journal.species.untrack.tip" : "journal.species.track.tip");
 
+        if (page == 1) {
+            drawFieldNotes(g, s, body, y);
+            return;
+        }
         int ph = 66, pw = 88;
         T.card(g, x, y, pw, ph);
         if (body != null) {
@@ -809,11 +1127,18 @@ public class JournalScreen extends Screen {
                 : Tidepool.tr("journal.species.met_day", s.firstMetDay() + 1), iw), ix, iy, T.muted(), false);
         iy += 10;
         drawStudy(g, s.study(), ix, iy, iw);
+        // Under the card: what each first still pays, and a pointer to the notes.
+        y = Math.max(y + ph + 6, iy + 14);
+        int left = dev.primordia.core.progress.StudyLadder.RUNGS - dev.primordia.core.progress.StudyLadder.count(s.study());
+        if (left > 0) y = drawClipped(g, Tidepool.tr("journal.species.firsts_left", left), x, y, w, T.text(), pageBottom()) + 2;
+        drawClipped(g, Tidepool.tr("journal.species.notes_next"), x, y, w, T.muted(), pageBottom());
+    }
 
-        // Field notes: each tier opens as you befriend more of them.
-        y = Math.max(y + ph + 5, iy + 13);
-        T.heading(g, font, Tidepool.tr("journal.species.notes"), x, y, w);
-        y += 14;
+    /** A met species' second page: field notes, each tier opening as you befriend more of them (Hunter's Journal style). */
+    private void drawFieldNotes(GuiGraphics g, JournalPages.SpeciesRow s, dev.primordia.core.genome.Genome body, int y) {
+        int x = pageX(), w = pageW();
+        dev.primordia.core.progress.Diet diet = body == null ? null : dev.primordia.core.progress.Diet.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        y = section(g, Tidepool.tr("journal.species.notes"), "", y);
         int lx = x + 46, lw = w - 46;
         var taste = body == null ? null : dev.primordia.core.social.Taste.generate(
                 body.id().getMostSignificantBits() ^ body.id().getLeastSignificantBits(),
@@ -891,7 +1216,7 @@ public class JournalScreen extends Screen {
 
     private int noteTier(GuiGraphics g, int y, boolean open, String label, String text, int lx, int lw) {
         tierLabel(g, y, open, label);
-        int bottom = frame().bottom() - 10;
+        int bottom = pageBottom();
         for (FormattedCharSequence line : font.split(FormattedText.of(text), lw)) {
             if (y + 9 > bottom) break;
             g.drawString(font, line, lx, y, open ? T.text() : T.muted(), false);
@@ -923,9 +1248,60 @@ public class JournalScreen extends Screen {
         });
     }
 
-    /** The parts as tiles: found ones on your body with a DNA gem, locked ones dark with a lock. */
+    /** The parts list, filtered to one slot when a filter is chosen. */
+    private static String slotFilter = "";
+    private Tidepool.Rect filterBox;
+
+    private List<JournalPages.PartRow> parts() {
+        if (slotFilter.isEmpty()) return snap.parts();
+        List<JournalPages.PartRow> out = new ArrayList<>();
+        for (var p : snap.parts()) if (p.slot().equals(slotFilter)) out.add(p);
+        return out.isEmpty() ? snap.parts() : out;
+    }
+
+    /** The slots that have parts, in the order the editor lists them. */
+    private List<String> slots() {
+        java.util.TreeSet<String> s = new java.util.TreeSet<>(Comparator.comparingInt((String id) -> dev.primordia.core.part.PartSlot.byId(id)
+                .map(dev.primordia.core.part.PartSlot::ordinal).orElse(99)).thenComparing(id -> id));
+        for (var p : snap.parts()) s.add(p.slot());
+        return new ArrayList<>(s);
+    }
+
+    private void cycleFilter(int by) {
+        List<String> all = new ArrayList<>();
+        all.add("");
+        all.addAll(slots());
+        int i = Math.max(0, all.indexOf(slotFilter));
+        slotFilter = all.get(Math.floorMod(i + by, all.size()));
+        selected = 0;
+        scroll = 0;
+        page = 0;
+        lastRow[tab.ordinal()] = 0;
+    }
+
+    /** The slot filter above the Parts grid: "< All slots >", clicked on either half to step through the slots. */
+    private void drawFilter(GuiGraphics g) {
+        int y = frame().y() + 27;
+        String label = slotFilter.isEmpty() ? Tidepool.tr("journal.parts.filter.all") : slotName(slotFilter);
+        int w = listW();
+        filterBox = new Tidepool.Rect(listX(), y, w, 13);
+        T.card(g, listX(), y, w, 13);
+        g.drawString(font, "<", listX() + 4, y + 3, filterBox.contains(mouseX, mouseY) && mouseX < listX() + w / 2 ? T.head() : T.cardMuted(), false);
+        g.drawString(font, ">", listX() + w - 9, y + 3, filterBox.contains(mouseX, mouseY) && mouseX >= listX() + w / 2 ? T.head() : T.cardMuted(), false);
+        g.drawString(font, label, listX() + (w - font.width(label)) / 2, y + 3, T.cardText(), false);
+    }
+
+    /** Part ids on your body now. */
+    private Set<String> wornIds() {
+        Set<String> out = new HashSet<>();
+        ClientForms.self().ifPresent(f -> f.genome.parts().forEach(pp -> out.add(pp.partId())));
+        return out;
+    }
+
+    /** The parts as tiles: found ones on your body with a DNA gem, locked ones dark with a lock, the worn ones with a teal corner. */
     private void drawPartGrid(GuiGraphics g) {
-        var parts = snap.parts();
+        var parts = parts();
+        var worn = wornIds();
         tileTip = null;
         for (int i = scroll; i < parts.size() && i < scroll + visibleRows(); i++) {
             var p = parts.get(i);
@@ -937,8 +1313,11 @@ public class JournalScreen extends Screen {
             if (body != null) portrait(g, body, x + 2, y + 2, x + TILE - 2, y + TILE - 2, !p.found());
             if (p.found()) Tidepool.gem(g, "dna", x + TILE - 9, y + 2);
             else Tidepool.icon(g, "lock", x + 2, y + 2);
+            if (worn.contains(p.id())) {
+                for (int d = 0; d < 6; d++) g.fill(x + 2, y + TILE - 3 - d, x + 8 - d, y + TILE - 2 - d, 0xFF1F8A7C);
+            }
             if (mouseX >= x && mouseX < x + TILE && mouseY >= y && mouseY < y + TILE)
-                tileTip = partName(p.id()) + "  ·  " + slotName(p.slot());
+                tileTip = partName(p.id()) + "  ·  " + slotName(p.slot()) + (worn.contains(p.id()) ? "  ·  " + Tidepool.tr("journal.parts.wearing_short") : "");
         }
         if (parts.size() > visibleRows()) {
             int track = listBottom() - listY();
@@ -949,16 +1328,35 @@ public class JournalScreen extends Screen {
         }
     }
 
-    /** One part: your body wearing it (dark while locked), how it was found or where to look, and what it gives. */
+    private static final String[] STAT_FMT = {"%+.0f", "%+.0f%%", "%+.1f", "%+.0f", "%+.0f", "%+.2f"};
+
+    /** A stat value as the journal shows it: speed as a percentage of the base walk. */
+    private static String statText(int i, double v) {
+        return String.format(java.util.Locale.ROOT, STAT_FMT[i], i == 1 ? v / 0.22 * 100 : v);
+    }
+
+    /**
+     * One part, on two pages. "What it does": your body wearing it, cost and complexity, one sentence on what it is
+     * for, its stats against the part you wear in that slot, its abilities and any diet change. "Where to find": how it
+     * is unlocked, the species you know that wear it, and how you found it.
+     */
     private void drawPart(GuiGraphics g) {
-        if (snap.parts().isEmpty()) {
+        var all = parts();
+        if (all.isEmpty()) {
+            pager(g, pageX() + pageW());
             pageTitle(g, Tidepool.tr("journal.parts.list"), "");
             return;
         }
-        JournalPages.PartRow p = snap.parts().get(Math.min(selected, snap.parts().size() - 1));
+        JournalPages.PartRow p = all.get(Math.min(selected, all.size() - 1));
+        pager(g, pageX() + pageW(), Tidepool.tr("journal.parts.page.does"), Tidepool.tr("journal.parts.page.where"));
         int x = pageX(), w = pageW();
         int y = pageTitle(g, partName(p.id()), slotName(p.slot()));
-        int ph = 62;
+        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).orElse(null);
+        if (page == 1) {
+            drawPartWhere(g, p, def, y);
+            return;
+        }
+        int ph = 50;
         T.card(g, x, y, w, ph);
         var body = specimen(p.id());
         if (body != null) {
@@ -968,69 +1366,115 @@ public class JournalScreen extends Screen {
                     new dev.primordia.core.look.FaceInput(0, 0, body.name().hashCode(), false, false));
             if (!p.found()) com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         }
-        y += ph + 5;
-        if (p.found()) {
-            Tidepool.gem(g, "dna", x, y + 1);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.found") + "  ·  " + p.note(), w - 10), x + 10, y, GOOD_INK, false);
-            y += 12;
-        } else {
-            Tidepool.icon(g, "lock", x, y);
-            g.drawString(font, Tidepool.tr("journal.parts.locked"), x + 11, y, T.muted(), false);
-            y += 12;
-            g.drawString(font, Tidepool.tr("journal.parts.where"), x, y, T.head(), false);
-            y += 10;
-            y = drawWrapped(g, p.note(), x, y, w, T.text()) + 3;
-        }
-        var def = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(p.id()).orElse(null);
-        int bottom = frame().bottom() - 8;
-        if (def != null) {
-            // Stats as icon chips, as on the You page.
-            int cx = x;
-            String[] icons = {"health", "speed", "attack", "armour", "senses", "jump"};
-            var st = def.stats();
-            double[] v = {st.health(), st.speed() / 0.22 * 100, st.attack(), st.defence(), st.perception(), st.jump()};
-            String[] fmt = {"%+.0f", "%+.0f%%", "%+.1f", "%+.0f", "%+.0f", "%+.2f"};
-            boolean anyStat = false;
-            for (int i = 0; i < icons.length; i++) {
-                if (Math.abs(v[i]) < 1e-6) continue;
-                String text = String.format(java.util.Locale.ROOT, fmt[i], v[i]);
+        y += ph + 4;
+        int bottom = pageBottom();
+        if (def == null) return;
+        // DNA cost, complexity, found or not.
+        Tidepool.icon(g, "dna", x, y - 1);
+        g.drawString(font, String.valueOf(def.cost()), x + 11, y, T.text(), false);
+        int cx = x + 16 + font.width(String.valueOf(def.cost()));
+        Tidepool.icon(g, "complexity", cx, y - 1);
+        g.drawString(font, String.valueOf(def.complexity()), cx + 11, y, T.text(), false);
+        Tidepool.right(g, font, Tidepool.tr(p.found() ? "journal.parts.found" : "journal.parts.locked"), x + w, y, p.found() ? GOOD_INK : T.muted(), false);
+        y += 12;
+        // What it is for, in one sentence.
+        String blurbKey = "primordia.ui.journal.parts.blurb." + p.id().replace(':', '.');
+        String blurb = net.minecraft.client.resources.language.I18n.exists(blurbKey)
+                ? net.minecraft.client.resources.language.I18n.get(blurbKey) : JournalPages.blurb(def);
+        y = drawClipped(g, blurb, x, y, w, T.text(), bottom) + 3;
+        // Against the part you wear in that slot.
+        List<dev.primordia.core.part.PartDefinition> wearing = new ArrayList<>();
+        for (String id : wornIds()) dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(id).ifPresent(wearing::add);
+        var worn = JournalPages.worn(def, wearing);
+        boolean wearingThis = wornIds().contains(p.id());
+        if (y + 22 <= bottom) {
+            String head = wearingThis ? Tidepool.tr("journal.parts.gives") : worn.map(o -> Tidepool.tr("journal.parts.against", partName(o.id())))
+                    .orElse(Tidepool.tr("journal.parts.adds"));
+            y = section(g, Tidepool.fit(font, head, w), "", y);
+            var deltas = wearingThis ? JournalPages.compare(def, java.util.Optional.empty()) : JournalPages.compare(def, worn);
+            cx = x;
+            if (deltas.isEmpty()) g.drawString(font, Tidepool.tr("journal.parts.same"), x, y, T.muted(), false);
+            for (var d : deltas) {
+                int i = JournalPages.STATS.indexOf(d.stat());
+                String text = statText(i, d.delta());
                 int cw = font.width(text) + 12;
                 if (cx + cw > x + w) { cx = x; y += 11; }
-                Tidepool.icon(g, icons[i], cx, y - 1);
-                g.drawString(font, text, cx + 10, y, v[i] < 0 ? BAD_INK : GOOD_INK, false);
+                Tidepool.icon(g, d.stat(), cx, y - 1);
+                g.drawString(font, text, cx + 10, y, d.better() ? GOOD_INK : BAD_INK, false);
                 cx += cw + 4;
-                anyStat = true;
             }
-            if (anyStat) y += 12;
-            // Each ability with what it does, and the key it unlocks.
-            List<String> abilities = new ArrayList<>(def.abilities());
-            java.util.Collections.sort(abilities);
-            for (String a : abilities) {
-                if (y + 9 > bottom) break;
-                var ab = dev.primordia.core.companion.Abilities.REGISTRY.get(a).orElse(null);
-                String name = ab != null ? ab.name() : a.substring(a.indexOf(':') + 1).replace('_', ' ');
-                String text = name + ": " + (ab != null ? ab.description() : "");
-                for (var act : dev.primordia.core.companion.Abilities.active())
-                    if (act.requires.equals(a) && act.key < ABILITY_KEY.length)
-                        text += " " + Tidepool.tr("journal.parts.unlocks", act.displayName, ClientJournal.keyName(ABILITY_KEY[act.key]));
-                y = drawClipped(g, text, x, y, w, T.text(), bottom) + 1;
-            }
-            if (def.diet() != dev.primordia.core.progress.Diet.NONE && y + 9 <= bottom)
-                y = drawClipped(g, Tidepool.tr("journal.parts.diet." + def.diet().id()), x, y, w, T.text(), bottom) + 1;
-            if (!def.display().isNone() && y + 9 <= bottom) {
-                String d = def.display().type();
-                d = d.substring(d.indexOf(':') + 1);
-                y = drawClipped(g, Tidepool.tr("journal.parts.display", Tidepool.tr("journal.parts.display." + d), def.display().power()), x, y, w, T.text(), bottom) + 1;
-            }
-            if (y + 9 <= bottom) {
-                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.parts.cost", def.cost(), def.complexity()), w), x, y + 2, T.muted(), false);
-                y += 13;
+            y += 13;
+        }
+        // Each ability, the key it binds and what it does.
+        List<String> abilities = new ArrayList<>(def.abilities());
+        java.util.Collections.sort(abilities);
+        for (String a : abilities) {
+            if (y + 9 > bottom) break;
+            var ab = dev.primordia.core.companion.Abilities.REGISTRY.get(a).orElse(null);
+            String name = ab != null ? ab.name() : a.substring(a.indexOf(':') + 1).replace('_', ' ');
+            String text = name + ": " + (ab != null ? ab.description() : "");
+            for (var act : dev.primordia.core.companion.Abilities.active())
+                if (act.requires.equals(a) && act.key < ABILITY_KEY.length)
+                    text += " " + Tidepool.tr("journal.parts.unlocks", act.displayName, ClientJournal.keyName(ABILITY_KEY[act.key]));
+            Tidepool.gem(g, "coral", x, y + 1);
+            y = drawClipped(g, text, x + 10, y, w - 10, T.text(), bottom) + 1;
+        }
+        if (!def.display().isNone() && y + 9 <= bottom) {
+            String d = def.display().type();
+            d = d.substring(d.indexOf(':') + 1);
+            y = drawClipped(g, Tidepool.tr("journal.parts.display", Tidepool.tr("journal.parts.display." + d), def.display().power()), x, y, w, T.text(), bottom) + 1;
+        }
+        // A warning when wearing it would change what you eat.
+        var self = ClientForms.self().map(f -> f.genome).orElse(null);
+        if (def.diet() != dev.primordia.core.progress.Diet.NONE && self != null && y + 9 <= bottom) {
+            var now = dev.primordia.core.progress.Diet.of(self, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+            var after = dev.primordia.core.progress.Diet.of(specimen(p.id()) == null ? self : specimen(p.id()), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+            if (after != now && after != dev.primordia.core.progress.Diet.NONE) {
+                String icon = StatusScreen.dietIcon(after);
+                if (icon != null) Tidepool.icon(g, icon, x, y - 1);
+                drawClipped(g, Tidepool.tr("journal.parts.changes_diet", Tidepool.tr("diet." + after.id())), x + 11, y, w - 11, WARY_INK, bottom);
             }
         }
-        if (p.found() && y + 9 <= bottom) {
-            var you = ClientForms.self().map(f -> f.genome).orElse(null);
-            boolean wearing = you != null && you.parts().stream().anyMatch(pp -> pp.partId().equals(p.id()));
-            drawClipped(g, Tidepool.tr(wearing ? "journal.parts.wearing" : "journal.parts.use"), x, y, w, T.muted(), bottom);
+    }
+
+    /** A part's second page: how to unlock it, the species you know that wear it, and how you found it. */
+    private void drawPartWhere(GuiGraphics g, JournalPages.PartRow p, dev.primordia.core.part.PartDefinition def, int y) {
+        int x = pageX(), w = pageW(), bottom = pageBottom();
+        if (p.found()) {
+            Tidepool.gem(g, "dna", x, y + 1);
+            y = drawClipped(g, Tidepool.tr("journal.parts.found_how", p.note()), x + 10, y, w - 10, GOOD_INK, bottom) + 1;
+            boolean wearing = wornIds().contains(p.id());
+            y = drawClipped(g, Tidepool.tr(wearing ? "journal.parts.wearing" : "journal.parts.use"), x, y, w, T.muted(), bottom) + 4;
+        } else {
+            y = section(g, Tidepool.tr("journal.parts.where"), "", y);
+            Tidepool.gem(g, "sand", x + 1, y + 1);
+            y = drawClipped(g, p.note(), x + 11, y, w - 11, T.text(), bottom) + 4;
+        }
+        // Seen on: species you know that wear this part, each a link to its entry.
+        List<JournalPages.CatalogueEntry> wearers = new ArrayList<>();
+        for (var e : catalogue()) {
+            if (e.known() == JournalPages.Known.UNKNOWN || e.body().isEmpty()) continue;
+            if (e.body().get().parts().stream().anyMatch(pp -> pp.partId().equals(p.id()))) wearers.add(e);
+        }
+        if (y + 24 > bottom) return;
+        y = section(g, Tidepool.tr("journal.parts.seen_on"), wearers.isEmpty() ? "" : String.valueOf(wearers.size()), y);
+        if (wearers.isEmpty()) {
+            drawClipped(g, Tidepool.tr("journal.parts.seen_on.none"), x, y, w, T.muted(), bottom);
+            return;
+        }
+        for (var e : wearers) {
+            if (y + 20 > bottom) break;
+            boolean met = e.known() == JournalPages.Known.MET;
+            T.card(g, x, y, w, 20);
+            portrait(g, e.body().get(), x + 2, y + 1, x + 24, y + 19, !met);
+            g.drawString(font, Tidepool.fit(font, met ? e.name() : Tidepool.tr("journal.species.seen_title"), w - 60), x + 27, y + 2, T.cardText(), false);
+            String where = e.biome().isEmpty() ? "" : e.biome();
+            var row = snap.met(e.id());
+            if (row.isPresent()) where = bandName(row.get().band()) + (where.isEmpty() ? "" : ", " + where);
+            g.drawString(font, Tidepool.fit(font, where, w - 60), x + 27, y + 11, row.map(r -> bandColour(r.band())).orElse(T.cardMuted()), false);
+            String id = e.id();
+            link(g, ">", x + w - 5, y + 6, true, () -> showSpecies(id));
+            y += 22;
         }
     }
 
@@ -1046,37 +1490,12 @@ public class JournalScreen extends Screen {
         return y;
     }
 
-    /** "Attack +1.0, Speed -5%. Bite. Diet: carnivore" from a part's numbers. */
-    private static String gives(dev.primordia.core.part.PartDefinition def) {
-        List<String> out = new ArrayList<>();
-        var st = def.stats();
-        if (st.health() != 0) out.add(Tidepool.tr("stat.health") + String.format(java.util.Locale.ROOT, " %+.0f", st.health()));
-        if (st.speed() != 0) out.add(Tidepool.tr("stat.speed") + String.format(java.util.Locale.ROOT, " %+.0f%%", st.speed() / 0.22 * 100));
-        if (st.attack() != 0) out.add(Tidepool.tr("stat.attack") + String.format(java.util.Locale.ROOT, " %+.1f", st.attack()));
-        if (st.defence() != 0) out.add(Tidepool.tr("stat.armour") + String.format(java.util.Locale.ROOT, " %+.0f", st.defence()));
-        if (st.perception() != 0) out.add(Tidepool.tr("stat.senses") + String.format(java.util.Locale.ROOT, " %+.0f", st.perception()));
-        if (st.jump() != 0) out.add(Tidepool.tr("stat.jump") + String.format(java.util.Locale.ROOT, " %+.2f", st.jump()));
-        String s = String.join(", ", out);
-        if (!def.abilities().isEmpty()) {
-            List<String> ab = new ArrayList<>();
-            for (String a : def.abilities()) {
-                String n = a.contains(":") ? a.substring(a.indexOf(':') + 1) : a;
-                ab.add(n.replace('_', ' '));
-            }
-            s = s.isEmpty() ? String.join(", ", ab) : s + ". " + String.join(", ", ab);
-        }
-        if (def.diet() != dev.primordia.core.progress.Diet.NONE)
-            s = (s.isEmpty() ? "" : s + ". ") + Tidepool.tr("diet." + def.diet().id());
-        return s;
-    }
-
     /** The mark the current stage leans toward ("Grazer" from "Grazer: 40 plants, 3 meat"). */
     private String leanMark() {
         int colon = snap.lean().indexOf(':');
         return colon < 0 ? snap.lean() : snap.lean().substring(0, colon);
     }
 
-    /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     /** "120 blocks north-east" on this level, or the dimension's name if it's elsewhere. */
     private String whereFromHere(JournalPages.NestRow n) {
         return whereFromHere(n.dimension(), n.x(), n.z());
@@ -1101,11 +1520,124 @@ public class JournalScreen extends Screen {
         };
     }
 
+    // ---- Pack: companions and Nests ----------------------------------------------------------------------------
+
+    /**
+     * One line of the Pack list: a group heading (With you, one of your Nests, or a place companions were left) or a
+     * companion. {@code nest} is set on a Nest's heading, {@code dimension} on a left-behind group's heading.
+     */
+    private record PackItem(String heading, JournalPages.NestRow nest, String dimension, JournalPages.CompanionRow companion) {}
+
+    /** Downed first, then the pack order (closest bond first, then by name). */
+    private static final Comparator<JournalPages.CompanionRow> DOWNED_FIRST =
+            Comparator.comparing((JournalPages.CompanionRow c) -> !c.downed()).thenComparing(JournalPages.CompanionRow.ORDER);
+
+    /**
+     * The Pack list in groups: the companions with you, then each Nest with those that live there, then companions
+     * left in another dimension under where they were left.
+     */
+    private List<PackItem> packItems() {
+        List<PackItem> out = new ArrayList<>();
+        var comps = snap.companions();
+        var nests = snap.nests();
+        if (comps.isEmpty() && nests.isEmpty()) return out;
+        var player = Minecraft.getInstance().player;
+        String here = player == null ? "" : player.level().dimension().location().toString();
+        List<JournalPages.CompanionRow> with = new ArrayList<>();
+        java.util.Map<Integer, List<JournalPages.CompanionRow>> atNest = new java.util.HashMap<>();
+        java.util.Map<String, List<JournalPages.CompanionRow>> left = new java.util.TreeMap<>();
+        for (var c : comps) {
+            if (c.inPack() && (here.isEmpty() || c.dimension().equals(here))) { with.add(c); continue; }
+            int best = -1;
+            double bestDist = 0;
+            for (int i = 0; i < nests.size(); i++) {
+                var n = nests.get(i);
+                if (!n.dimension().equals(c.dimension())) continue;
+                double d = Math.hypot(n.x() - c.x(), n.z() - c.z());
+                if (best < 0 || d < bestDist) { best = i; bestDist = d; }
+            }
+            if (!c.inPack() && best >= 0) atNest.computeIfAbsent(best, k -> new ArrayList<>()).add(c);
+            else left.computeIfAbsent(c.dimension(), k -> new ArrayList<>()).add(c);
+        }
+        out.add(new PackItem(Tidepool.tr("journal.pack.with_you"), null, "", null));
+        with.sort(DOWNED_FIRST);
+        for (var c : with) out.add(new PackItem("", null, "", c));
+        for (int i = 0; i < nests.size(); i++) {
+            var n = nests.get(i);
+            out.add(new PackItem(Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), n, "", null));
+            var group = new ArrayList<>(atNest.getOrDefault(i, List.of()));
+            group.sort(DOWNED_FIRST);
+            for (var c : group) out.add(new PackItem("", null, "", c));
+        }
+        for (var e : left.entrySet()) {
+            out.add(new PackItem(Tidepool.tr("journal.pack.left_in", dimensionName(e.getKey())), null, e.getKey(), null));
+            var group = new ArrayList<>(e.getValue());
+            group.sort(DOWNED_FIRST);
+            for (var c : group) out.add(new PackItem("", null, "", c));
+        }
+        return out;
+    }
+
+    /** A group heading, or a companion with a small portrait, its bond tier, a health bar and a "wants" mark. */
+    private void drawPackRow(GuiGraphics g, PackItem it, int y, boolean sel) {
+        int x = listX(), w = listW();
+        if (it.companion() == null) {
+            String right = it.nest() != null ? whereFromHere(it.nest())
+                    : it.dimension().isEmpty() ? it.heading().isEmpty() ? "" : snap.companions().stream().filter(JournalPages.CompanionRow::inPack).count()
+                    + "/" + snap.progress().packSlots() : "";
+            int rw = right.isEmpty() ? 0 : font.width(right) + 6;
+            String title = Tidepool.fit(font, it.heading(), w - rw);
+            g.drawString(font, Tidepool.title(title), x, y + 6, sel ? T.cardText() : T.head(), false);
+            int tw = font.width(Tidepool.title(title));
+            if (w - rw > tw + 8) g.fill(x + tw + 5, y + 10, x + w - rw, y + 11, T.rule());
+            if (!right.isEmpty()) Tidepool.right(g, font, right, x + w, y + 6, T.muted(), false);
+            return;
+        }
+        var c = it.companion();
+        c.body().ifPresent(b -> portrait(g, b, x, y, x + 18, y + 19, false));
+        int tx = x + 21, tw = w - 21 - 38;
+        g.drawString(font, Tidepool.fit(font, c.name(), tw), tx, y + 2, c.loaded() ? rowText(sel) : T.muted(), false);
+        String sub = c.downed() ? Tidepool.tr("journal.pack.downed") : Tidepool.tr("journal.pack.tier." + c.tier().id());
+        g.drawString(font, Tidepool.fit(font, sub, tw), tx, y + 11, c.downed() ? BAD_INK : T.dna(), false);
+        if (c.loaded() && c.maxHealth() > 0)
+            T.bar(g, x + w - 34, y + 3, 34, c.health() / c.maxHealth(), c.health() < c.maxHealth() / 3 ? BAD_INK : GOOD_INK);
+        if (!c.want().isEmpty()) {
+            g.fill(x + w - 34, y + 12, x + w - 29, y + 17, WARY_INK);
+            g.drawString(font, Tidepool.tr("journal.pack.wants_mark"), x + w - 27, y + 11, WARY_INK, false);
+        }
+    }
+
+    private void drawPack(GuiGraphics g) {
+        var items = packItems();
+        if (items.isEmpty() || selected >= items.size()) {
+            pager(g, pageX() + pageW());
+            return;
+        }
+        PackItem it = items.get(selected);
+        if (it.companion() != null) { drawCompanion(g, it.companion()); return; }
+        pager(g, pageX() + pageW());
+        if (it.nest() != null) { drawNest(g, it.nest()); return; }
+        if (!it.dimension().isEmpty()) {
+            int y = pageTitle(g, it.heading(), "");
+            drawWrapped(g, Tidepool.tr("journal.pack.left_text", dimensionName(it.dimension())), pageX(), y, pageW(), T.text());
+            return;
+        }
+        // With you: the pack's slots and how to grow them.
+        long inPack = snap.companions().stream().filter(JournalPages.CompanionRow::inPack).count();
+        int y = pageTitle(g, Tidepool.tr("journal.pack.with_you"), Tidepool.tr("journal.pack.slots", inPack, snap.progress().packSlots()));
+        int slots = snap.progress().packSlots();
+        int sw = Math.min(30, (pageW() - (slots - 1) * 3) / Math.max(1, slots));
+        for (int i = 0; i < slots; i++) {
+            int sx = pageX() + i * (sw + 3);
+            if (i < inPack) T.cardSelected(g, sx, y, sw, 12);
+            else T.card(g, sx, y, sw, 12);
+        }
+        y += 18;
+        drawWrapped(g, Tidepool.tr(snap.companions().isEmpty() ? "journal.pack.empty" : "journal.pack.with_you_text"), pageX(), y, pageW(), T.text());
+    }
+
     /** One of your Nests: where it is, which way and how far, its food store and who waits or lives there. */
-    private void drawNest(GuiGraphics g) {
-        List<JournalPages.NestRow> rows = snap.nests();
-        if (selected >= rows.size()) return;
-        JournalPages.NestRow n = rows.get(selected);
+    private void drawNest(GuiGraphics g, JournalPages.NestRow n) {
         int y = pageTitle(g, Tidepool.tr(n.home() ? "journal.nests.home" : "journal.nests.nest"), dimensionName(n.dimension()));
         y = fact(g, Tidepool.tr("journal.nests.at"), n.x() + ", " + n.y() + ", " + n.z(), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.from_here"), whereFromHere(n), y, T.text());
@@ -1115,112 +1647,196 @@ public class JournalScreen extends Screen {
         y = fact(g, Tidepool.tr("journal.nests.waiting"), n.waiting() + " / " + n.waitCapacity(), y, T.text());
         y = fact(g, Tidepool.tr("journal.nests.living"), n.residents().size() + " / " + n.residentCapacity(), y, T.text());
         if (!n.residents().isEmpty()) {
-            y = drawWrapped(g, String.join(", ", n.residents()), pageX(), y, pageW(), T.dna()) + 2;
+            y = drawClipped(g, String.join(", ", n.residents()), pageX(), y, pageW(), T.dna(), pageBottom()) + 2;
         }
         y += 3;
         g.fill(pageX(), y, pageX() + pageW(), y + 1, T.rule());
         y += 5;
-        drawWrapped(g, Tidepool.tr(n.home() ? "journal.nests.home_note" : "journal.nests.note"), pageX(), y, pageW(), T.muted());
+        drawClipped(g, Tidepool.tr(n.home() ? "journal.nests.home_note" : "journal.nests.note"), pageX(), y, pageW(), T.muted(), pageBottom());
     }
 
-
     /**
-     * One companion: its live model, order and job, health, where it is, then its bond (tier, what the next tier needs,
-     * what the bond gives now), any care request, its favourite food and its abilities.
+     * One companion, on two pages. "Now": its portrait, order, job, health and where it is, then the one thing you can
+     * act on (its care request, with time left and reward), then its bond as five named tiers. "Body": its stats, what
+     * each ability does for you, what it likes, and a link to its kind in the catalogue.
      */
-    private void drawCompanion(GuiGraphics g) {
-        List<JournalPages.CompanionRow> rows = snap.companions();
-        if (selected >= rows.size()) return;
-        JournalPages.CompanionRow c = rows.get(selected);
+    private void drawCompanion(GuiGraphics g, JournalPages.CompanionRow c) {
+        pager(g, pageX() + pageW(), Tidepool.tr("journal.pack.page.now"), Tidepool.tr("journal.pack.page.body"));
         var body = c.body().orElse(null);
         int x = pageX(), w = pageW();
         int y = pageTitle(g, c.name(), body == null ? "" : Tidepool.fit(font, body.name(), w / 2));
-        int ph = 66, pw = 88;
+        if (page == 1) {
+            drawCompanionBody(g, c, body, y);
+            return;
+        }
+        int ph = 58, pw = 80;
         T.card(g, x, y, pw, ph);
         if (body != null) {
             float yaw = dev.primordia.neoforge.client.ui.CreaturePortrait.FRONT + (net.minecraft.Util.getMillis() % 40_000L) * 360f / 40_000f;
             dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, body, x + 3, y + 3, x + pw - 3, y + ph - 3, yaw, 12, true,
                     new dev.primordia.core.look.FaceInput(0, 0, c.id().hashCode(), c.downed(), false));
         }
-        int ix = x + pw + 6, iw = x + w - ix, iy = y;
-        // Order and job.
+        int ix = x + pw + 6, iw = x + w - ix, iy = y + 1;
         String orderIcon = switch (c.order()) { case "follow", "hunt", "stay" -> "order_" + c.order(); default -> "food"; };
         Tidepool.icon(g, orderIcon, ix, iy - 1);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.order." + c.order()), iw - 11), ix + 11, iy, T.text(), false);
         iy += 11;
-        if (!c.job().equals("idle")) {
-            Tidepool.icon(g, "role_" + c.job(), ix, iy - 1);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.job." + c.job()), iw - 11), ix + 11, iy, T.text(), false);
-            iy += 11;
-        }
-        // Health, or that it is too far away to know.
+        Tidepool.icon(g, "role_" + (c.job().equals("idle") ? "idle" : c.job()), ix, iy - 1);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.job." + c.job()), iw - 11), ix + 11, iy, c.job().equals("idle") ? T.muted() : T.text(), false);
+        iy += 11;
         if (c.downed()) {
             Tidepool.icon(g, "downed", ix, iy - 1);
-            g.drawString(font, Tidepool.tr("journal.pack.downed"), ix + 11, iy, BAD_INK, false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.downed"), iw - 11), ix + 11, iy, BAD_INK, false);
             iy += 11;
         } else if (c.loaded() && c.maxHealth() > 0) {
             Tidepool.icon(g, "health", ix, iy - 1);
-            g.drawString(font, Tidepool.number(Math.round(c.health())) + " / " + Tidepool.number(Math.round(c.maxHealth())), ix + 11, iy, T.text(), false);
-            iy += 10;
-            T.bar(g, ix, iy, iw, c.health() / c.maxHealth(), c.health() < c.maxHealth() / 3 ? BAD_INK : GOOD_INK);
-            iy += 8;
+            String hp = Tidepool.number(Math.round(c.health())) + "/" + Tidepool.number(Math.round(c.maxHealth()));
+            T.bar(g, ix + 11, iy + 2, iw - 13 - font.width(hp), c.health() / c.maxHealth(), c.health() < c.maxHealth() / 3 ? BAD_INK : GOOD_INK);
+            Tidepool.right(g, font, hp, ix + iw, iy, T.text(), false);
+            iy += 11;
         } else {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.far"), iw), ix, iy, T.muted(), false);
             iy += 11;
         }
         g.drawString(font, Tidepool.fit(font, whereFromHere(c.dimension(), c.x(), c.z()), iw), ix, iy, T.muted(), false);
+        y += ph + 4;
 
-        // Bond.
-        y += ph + 5;
-        var tier = c.tier();
-        T.heading(g, font, Tidepool.tr("journal.pack.bond"), x, y, w);
-        y += 14;
-        g.drawString(font, Tidepool.tr("journal.pack.tier." + tier.id()), x, y, T.dna(), false);
-        Tidepool.right(g, font, c.bond() + " / " + dev.primordia.core.companion.Bond.MAX, x + w, y, T.muted(), false);
-        y += 10;
-        T.bar(g, x, y, w, c.bond() / (double) dev.primordia.core.companion.Bond.MAX, T.dna());
-        y += 8;
-        int pct = (int) Math.round(dev.primordia.core.companion.Bond.MAX_STAT_BONUS * 100 * c.bond() / dev.primordia.core.companion.Bond.MAX);
-        int hold = (int) Math.round(dev.primordia.core.companion.Bond.HOLD_ON_CHANCE[tier.ordinal()] * 100);
-        String gives = hold > 0 ? Tidepool.tr("journal.pack.gives_hold", pct, hold) : Tidepool.tr("journal.pack.gives", pct);
-        if (tier.ordinal() + 1 < dev.primordia.core.companion.Bond.Tier.values().length) {
-            var next = dev.primordia.core.companion.Bond.Tier.values()[tier.ordinal() + 1];
-            gives += " " + Tidepool.tr("journal.pack.next", Tidepool.tr("journal.pack.tier." + next.id()), next.from - c.bond());
-        }
-        y = drawWrapped(g, gives, x, y, w, T.text()) + 2;
-        // Care request.
+        // Wants: the one thing to act on.
         String favName = c.favourite().isEmpty() ? "" : net.minecraft.core.registries.BuiltInRegistries.ITEM
                 .get(net.minecraft.resources.ResourceLocation.parse(c.favourite())).getDescription().getString();
         if (!c.want().isEmpty()) {
-            String want = Tidepool.tr("journal.pack.want." + c.want(), favName);
-            if (c.wantSecs() > 0) want += " " + Tidepool.tr("journal.pack.want_left", (c.wantSecs() + 59) / 60);
-            y = drawWrapped(g, want, x, y, w, WARY_INK);
+            T.cardSelected(g, x, y, w, 24);
+            if (c.want().equals("favourite") && !c.favourite().isEmpty())
+                g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .get(net.minecraft.resources.ResourceLocation.parse(c.favourite()))), x + 4, y + 4);
+            else Tidepool.icon(g, "heart_social", x + 7, y + 7);
+            String left = c.wantSecs() > 0 ? Tidepool.tr("journal.pack.want_left_short", (c.wantSecs() + 59) / 60) : "";
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.want_short." + c.want(), favName), w - 30 - font.width(left)), x + 24, y + 3, WARY_INK, false);
+            if (!left.isEmpty()) Tidepool.right(g, font, left, x + w - 4, y + 3, T.cardMuted(), false);
+            String reward = Tidepool.tr("journal.pack.want_reward", dev.primordia.core.companion.Bond.WANT_GAIN);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.want_how." + c.want()), w - 34 - font.width(reward)), x + 24, y + 13, T.cardMuted(), false);
+            Tidepool.right(g, font, reward, x + w - 4, y + 13, GOOD_INK, false);
+            y += 27;
         } else {
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.no_want"), w), x, y, T.muted(), false);
-            y += 10;
+            y += 12;
         }
-        // Favourite food and abilities.
-        if (!c.favourite().isEmpty()) {
-            g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM
-                    .get(net.minecraft.resources.ResourceLocation.parse(c.favourite()))), x, y - 2);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.pack.favourite", favName), w - 20), x + 20, y + 3, T.text(), false);
-            y += 16;
+
+        // Bond: five segments named by tier, and what it gives now.
+        var tier = c.tier();
+        y = section(g, Tidepool.tr("journal.pack.bond"), c.bond() + " / " + dev.primordia.core.companion.Bond.MAX, y);
+        var tiers = dev.primordia.core.companion.Bond.Tier.values();
+        int segW = (w - (tiers.length - 1) * 2) / tiers.length;
+        for (int i = 0; i < tiers.length; i++) {
+            int sx = x + i * (segW + 2);
+            int from = tiers[i].from, to = i + 1 < tiers.length ? tiers[i + 1].from : dev.primordia.core.companion.Bond.MAX + 1;
+            double fill = to <= from ? (c.bond() >= from ? 1 : 0) : Math.max(0, Math.min(1, (c.bond() - from + 1) / (double) (to - from)));
+            T.bar(g, sx, y, segW, fill, i == tier.ordinal() ? T.dna() : GOOD_INK);
+            String name = Tidepool.fit(font, Tidepool.tr("journal.pack.tier." + tiers[i].id()), segW);
+            g.drawString(font, name, sx + (segW - font.width(name)) / 2, y + 7, i == tier.ordinal() ? T.text() : T.muted(), false);
         }
-        if (body != null) {
-            List<String> names = new ArrayList<>();
-            for (String a : dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).abilities())
-                names.add(dev.primordia.core.companion.Abilities.REGISTRY.get(a).map(dev.primordia.core.companion.AbilityDef::name)
-                        .orElse(a.substring(a.indexOf(':') + 1).replace('_', ' ')));
-            java.util.Collections.sort(names);
-            String text = names.isEmpty() ? Tidepool.tr("journal.pack.no_abilities") : Tidepool.tr("journal.pack.abilities", String.join(", ", names));
-            for (FormattedCharSequence line : font.split(FormattedText.of(text), w)) {
-                if (y + 9 > frame().bottom() - 8) break;
-                g.drawString(font, line, x, y, T.muted(), false);
-                y += 10;
+        y += 19;
+        int pct = (int) Math.round(dev.primordia.core.companion.Bond.MAX_STAT_BONUS * 100 * c.bond() / dev.primordia.core.companion.Bond.MAX);
+        int hold = (int) Math.round(dev.primordia.core.companion.Bond.HOLD_ON_CHANCE[tier.ordinal()] * 100);
+        String gives = hold > 0 ? Tidepool.tr("journal.pack.gives_hold", pct, hold) : Tidepool.tr("journal.pack.gives", pct);
+        if (tier.ordinal() + 1 < tiers.length) {
+            var next = tiers[tier.ordinal() + 1];
+            gives += " " + Tidepool.tr("journal.pack.next", Tidepool.tr("journal.pack.tier." + next.id()), next.from - c.bond());
+        }
+        drawClipped(g, gives, x, y, w, T.text(), pageBottom());
+    }
+
+    /** A companion's second page: stats, what its abilities do for you, what it likes, and its kind. */
+    private void drawCompanionBody(GuiGraphics g, JournalPages.CompanionRow c, dev.primordia.core.genome.Genome body, int y) {
+        int x = pageX(), w = pageW(), bottom = pageBottom();
+        if (body == null) {
+            drawWrapped(g, Tidepool.tr("journal.pack.far"), x, y, w, T.muted());
+            return;
+        }
+        var profile = dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        y = statChips(g, profile.stats(), x, y, w) + 3;
+        // What it can do, for you as a companion.
+        y = section(g, Tidepool.tr("journal.pack.can_do"), "", y);
+        List<String> abilities = new ArrayList<>(profile.abilities());
+        java.util.Collections.sort(abilities);
+        if (abilities.isEmpty()) {
+            g.drawString(font, Tidepool.tr("journal.pack.no_abilities"), x, y, T.muted(), false);
+            y += 11;
+        }
+        for (String a : abilities) {
+            if (y + 9 > bottom - 36) break;
+            var ab = dev.primordia.core.companion.Abilities.REGISTRY.get(a).orElse(null);
+            String name = ab != null ? ab.name() : a.substring(a.indexOf(':') + 1).replace('_', ' ');
+            Tidepool.gem(g, "coral", x, y + 1);
+            y = drawClipped(g, name + ": " + (ab != null ? ab.description() : ""), x + 10, y, w - 10, T.text(), bottom - 36);
+        }
+        y += 2;
+        // Likes: its favourite food and the displays its kind answers best.
+        if (y + 16 <= bottom - 22) {
+            int lx = x;
+            g.drawString(font, Tidepool.tr("journal.species.likes"), lx, y + 4, T.muted(), false);
+            lx += font.width(Tidepool.tr("journal.species.likes")) + 4;
+            if (!c.favourite().isEmpty()) {
+                g.renderItem(new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                        .get(net.minecraft.resources.ResourceLocation.parse(c.favourite()))), lx, y);
+                lx += 18;
             }
+            var diet = dev.primordia.core.progress.Diet.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+            var taste = dev.primordia.core.social.Taste.generate(body.id().getMostSignificantBits() ^ body.id().getLeastSignificantBits(),
+                    dev.primordia.core.social.SocialRules.powers(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE), diet);
+            for (var d : taste.likes()) {
+                if (lx + 16 > x + w) break;
+                Tidepool.glyph(g, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), lx, y);
+                lx += 17;
+            }
+            y += 18;
+        }
+        // Its kind: a card that opens its species entry.
+        var kind = catalogue().stream().filter(e -> e.body().map(b -> b.id().equals(body.id())).orElse(false)
+                || e.known() != JournalPages.Known.UNKNOWN && e.name().equals(body.name())).findFirst();
+        if (kind.isPresent() && y + 20 <= bottom) {
+            var e = kind.get();
+            T.card(g, x, y, w, 20);
+            portrait(g, body, x + 2, y + 1, x + 24, y + 19, false);
+            g.drawString(font, Tidepool.fit(font, e.name().isEmpty() ? body.name() : e.name(), w - 80), x + 27, y + 2, T.cardText(), false);
+            var row = snap.met(e.id());
+            String standing = row.map(r -> r.bond().isEmpty() ? bandName(r.band()) : bondName(r.bond())).orElse(Tidepool.tr("journal.pack.its_kind"));
+            g.drawString(font, Tidepool.fit(font, standing, w - 80), x + 27, y + 11, row.map(r -> bandColour(r.band())).orElse(T.cardMuted()), false);
+            String id = e.id();
+            link(g, Tidepool.tr("journal.link.species"), x + w - 5, y + 6, true, () -> showSpecies(id));
         }
     }
 
+    /** Six stat chips in two columns; returns the y under them. */
+    private int statChips(GuiGraphics g, dev.primordia.core.part.Stats st, int x, int y, int w) {
+        double speedPct = (st.speed() / 0.22 - 1) * 100;
+        String[] shown = {
+                String.format(java.util.Locale.ROOT, "%.0f", Math.max(8, Math.min(60, st.health()))),
+                String.format(java.util.Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, speedPct))),
+                String.format(java.util.Locale.ROOT, "%.1f", Math.max(1, st.attack())),
+                String.format(java.util.Locale.ROOT, "%.0f", st.defence()),
+                String.format(java.util.Locale.ROOT, "%.0f", st.perception()),
+                String.format(java.util.Locale.ROOT, "%.2f", st.jump())};
+        List<JournalPages.Chip> chips = new ArrayList<>();
+        for (int i = 0; i < 6; i++) chips.add(new JournalPages.Chip(STAT_ICON[i], STAT_ICON[i], shown[i]));
+        return chips(g, chips, x, y, w, "stat.");
+    }
+
+    /** Chips in two columns of three: icon, label and value. Labels are lang keys under {@code prefix}. */
+    private int chips(GuiGraphics g, List<JournalPages.Chip> chips, int x, int y, int w, String prefix) {
+        int cw = (w - 3) / 2;
+        for (int i = 0; i < chips.size(); i++) {
+            var c = chips.get(i);
+            int cx = x + (i % 2) * (cw + 3), cy = y + (i / 2) * 13;
+            T.card(g, cx, cy, cw, 12);
+            Tidepool.icon(g, c.icon(), cx + 2, cy + 1);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr(prefix + c.label()), cw - 14 - font.width(c.value()) - 4), cx + 13, cy + 2, T.cardMuted(), false);
+            Tidepool.right(g, font, c.value(), cx + cw - 3, cy + 2, T.cardText(), false);
+        }
+        return y + (chips.size() + 1) / 2 * 13;
+    }
+
+    /** One finished stage: its mark, the body at that moment, what earned it and what it did next. */
     private void drawLineage(GuiGraphics g) {
         List<JournalPages.LineageRow> rows = snap.lineage();
         if (selected >= rows.size()) { // the "Now" row, or an empty page
@@ -1256,20 +1872,24 @@ public class JournalScreen extends Screen {
     private static final String[] STAT_ICON = {"health", "speed", "attack", "armour", "senses", "jump"};
 
     /**
-     * The You page, a full spread. Left: your creature (drag to turn), name, diet and stage, six stat chips, the parts
-     * you wear and a link to the Status card. Right: the next goal with a compass that turns with you, the road out of
-     * the current stage (Creature or Tribe) with its steps, and today's instincts.
+     * The You page, a full spread on two pages. Page 1, what to do now: on the left your card (your creature, then the
+     * Spawnling, tribe or town that "you" are), six chips, your DNA and links; on the right the next goal with a
+     * compass, the road out of the stage and today's line. Page 2 is the DNA ledger.
      */
     private void drawYou(GuiGraphics g, int mx, int my) {
         Tidepool.Rect f = frame();
-        int spine = f.x() + f.w() * 2 / 5 + 4;
-        g.fill(spine, f.y() + 8, spine + 1, f.bottom() - 8, T.rule());
+        int spine = youSpine();
         howButton = null;
-        statusLink = null;
         portraitBox = null;
-        List<String> tip = drawSelf(g, f.x() + 12, f.y() + 10, spine - 10 - (f.x() + 12), mx, my);
-        List<String> tip2 = drawNext(g, spine + 10, f.y() + 10, f.right() - 12 - (spine + 10), f.bottom() - 10, mx, my);
-        if (tip2 != null) tip = tip2;
+        pager(g, f.right() - 12, Tidepool.tr("journal.you.page.you"), Tidepool.tr("journal.you.page.ledger"));
+        List<String> tip;
+        if (page == 1) {
+            tip = drawLedger(g, f.x() + 12, f.y() + 10, spine - 10 - (f.x() + 12), spine + 10, f.right() - 12 - (spine + 10), mx, my);
+        } else {
+            tip = drawSelf(g, f.x() + 12, f.y() + 10, spine - 10 - (f.x() + 12), mx, my);
+            List<String> tip2 = drawNext(g, spine + 10, f.y() + 10, f.right() - 12 - (spine + 10), f.bottom() - PAGER_H, mx, my);
+            if (tip2 != null) tip = tip2;
+        }
         if (tip != null) T.tooltip(g, font, tip, mx, my, width, height);
     }
 
@@ -1284,9 +1904,10 @@ public class JournalScreen extends Screen {
         var genome = form.genome;
         var profile = dev.primordia.core.part.StatCalculator.profile(genome, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
         var diet = dev.primordia.core.progress.Diet.of(genome, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
-        List<String> tip = null;
+        JournalPages.YouCard card = snap.you();
+        String stage = snap.stage();
 
-        int ph = 80;
+        int ph = 72;
         portraitBox = new Tidepool.Rect(x, y, w, ph);
         T.card(g, x, y, w, ph);
         // A slow turn, like a specimen on a stand, plus however far you dragged it.
@@ -1297,65 +1918,67 @@ public class JournalScreen extends Screen {
         dev.primordia.neoforge.client.ui.CreaturePortrait.draw(g, genome, x + 4, y + 4, x + w - 4, y + ph - 4, portraitYaw, 12, true,
                 new dev.primordia.core.look.FaceInput(lookYaw, lookPitch, genome.name().hashCode(), false, false));
         g.drawString(font, Tidepool.tr("journal.you.drag"), x + 4, y + ph - 11, T.cardMuted(), false);
-        y += ph + 5;
+        y += ph + 4;
 
-        T.heading(g, font, Tidepool.fit(font, genome.name(), w - 70), x, y, 0);
-        Tidepool.right(g, font, Tidepool.tr("journal.you.generation", genome.generation()), x + w, y + 2, T.muted(), false);
+        // Name: your body's, or your Spawnling's, tribe's or town's, with what you are on the right.
+        String name = card.isEmpty() ? genome.name() : card.name();
+        String sub = switch (card.sub()) {
+            case "" -> Tidepool.tr("journal.you.generation", genome.generation());
+            case "spawnling" -> Tidepool.tr("journal.you.spawnling");
+            case "chief" -> Tidepool.tr("journal.you.chief", genome.name());
+            default -> card.sub();
+        };
+        T.heading(g, font, Tidepool.fit(font, name, w - font.width(sub) - 6), x, y, 0);
+        Tidepool.right(g, font, sub, x + w, y + 2, T.muted(), false);
         y += 13;
         String dietIcon = StatusScreen.dietIcon(diet);
         int tx = x;
         if (dietIcon != null) { Tidepool.icon(g, dietIcon, x, y - 1); tx += 11; }
-        String stage = snap.road().isEmpty() ? snap.progress().stage() : stageTitle(snap.road().stage());
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("diet." + diet.id()) + "  ·  " + Tidepool.tr("journal.you.stage", stage), w - (tx - x)), tx, y, T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("diet." + diet.id()) + "  ·  " + Tidepool.tr("journal.you.stage", stageTitle(stage)),
+                w - (tx - x)), tx, y, T.muted(), false);
         y += 12;
 
-        var st = profile.stats();
-        double speedPct = (st.speed() / 0.22 - 1) * 100;
-        String[] shown = {
-                String.format(java.util.Locale.ROOT, "%.0f", Math.max(8, Math.min(60, st.health()))),
-                String.format(java.util.Locale.ROOT, "%+.0f%%", Math.max(-40, Math.min(60, speedPct))),
-                String.format(java.util.Locale.ROOT, "%.1f", Math.max(1, st.attack())),
-                String.format(java.util.Locale.ROOT, "%.0f", st.defence()),
-                String.format(java.util.Locale.ROOT, "%.0f", st.perception()),
-                String.format(java.util.Locale.ROOT, "%.2f", st.jump())};
-        int cw = (w - 3) / 2;
-        for (int i = 0; i < 6; i++) {
-            int cx = x + (i % 2) * (cw + 3), cy = y + (i / 2) * 13;
-            T.card(g, cx, cy, cw, 12);
-            Tidepool.icon(g, STAT_ICON[i], cx + 2, cy + 1);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("stat." + STAT_ICON[i]), cw - 36), cx + 13, cy + 2, T.cardMuted(), false);
-            Tidepool.right(g, font, shown[i], cx + cw - 3, cy + 2, T.cardText(), false);
-        }
-        y += 3 * 13 + 2;
+        // Six chips: the body's stats for a creature, the stage's own numbers otherwise.
+        if (card.chips().isEmpty()) y = statChips(g, profile.stats(), x, y, w) + 2;
+        else y = chips(g, card.chips(), x, y, w, "journal.chip.") + 2;
 
-        // The parts you wear, as chips (each kind once), on as many as two rows.
-        java.util.LinkedHashSet<String> parts = new java.util.LinkedHashSet<>();
-        for (var pp : genome.parts()) parts.add(pp.partId());
-        int px = x, rowsUsed = 1, hidden = 0;
-        for (String id : parts) {
-            String name = partName(id);
-            int pw = font.width(name) + 8;
-            if (px + pw > x + w) {
-                if (rowsUsed == 2) { hidden++; continue; }
-                rowsUsed++;
-                px = x;
-            }
-            T.chip(g, font, px, y + (rowsUsed - 1) * 13, name, T.cardText());
-            px += pw + 2;
-        }
-        if (parts.isEmpty()) g.drawString(font, Tidepool.tr("journal.you.no_parts"), x, y + 2, T.muted(), false);
-        else if (hidden > 0) tip = hover(mx, my, x, y, w, 26) ? List.of(Tidepool.tr("journal.you.more_parts", hidden)) : null;
-        y += rowsUsed * 13 + 2;
+        // The DNA line: what you can spend, and the way to the ledger.
+        T.card(g, x, y, w, 13);
+        Tidepool.gem(g, "dna", x + 3, y + 3);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.dna", Tidepool.number(snap.ledger().spendable())), w - 60), x + 13, y + 3, T.cardText(), false);
+        link(g, Tidepool.tr("journal.link.ledger"), x + w - 4, y + 3, true, () -> turn(1));
+        y += 16;
 
-        String link = Tidepool.tr("journal.you.status", ClientJournal.keyName("status"));
-        statusLink = new Tidepool.Rect(x, y, font.width(link), 10);
-        boolean over = statusLink.contains(mx, my);
-        g.drawString(font, link, x, y, over ? T.head() : LINK_INK, false);
-        if (over) g.fill(x, y + 9, x + font.width(link), y + 10, T.head());
-        return tip;
+        // Links for the stage.
+        if (Stage.TIDE_POOL.equals(stage)) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.swim_editor"), w), x, y, T.muted(), false);
+            y += 10;
+        } else if (Stage.TRIBE.equals(stage)) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.totem"), w), x, y, T.muted(), false);
+            y += 10;
+        } else if (Stage.CIVILIZATION.equals(stage)) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.you.town_hall"), w), x, y, T.muted(), false);
+            y += 10;
+        }
+        if (!Stage.TIDE_POOL.equals(stage)) {
+            String status = Tidepool.tr(card.isEmpty() ? "journal.you.status" : "journal.you.status_body", ClientJournal.keyName("status"));
+            link(g, Tidepool.fit(font, status, w), x, y, false, () -> Minecraft.getInstance().setScreen(new StatusScreen()));
+            y += 10;
+        }
+        if (card.isEmpty()) {
+            snap.nests().stream().filter(JournalPages.NestRow::home).findFirst().ifPresent(n -> {
+                String home = Tidepool.tr("journal.you.home_nest", whereFromHere(n));
+                int at = frame().bottom() - 18;
+                link(g, Tidepool.fit(font, home, w), x, at, false, () -> {
+                    var items = packItems();
+                    for (int i = 0; i < items.size(); i++) if (items.get(i).nest() == n) { select(Tab.PACK, i); return; }
+                });
+            });
+        }
+        return null;
     }
 
-    /** Right page: the next goal, the road out of this stage, today's instincts. Returns a tooltip or null. */
+    /** Right page: the next goal, the road out of this stage, today's line. Returns a tooltip or null. */
     private List<String> drawNext(GuiGraphics g, int x, int y, int w, int bottom, int mx, int my) {
         List<String> tip = null;
         T.heading(g, font, Tidepool.tr("journal.goal.title"), x, y + 2, w);
@@ -1366,7 +1989,7 @@ public class JournalScreen extends Screen {
         } else {
             var goal = goals.get(0);
             JournalPages.GoalPlace place = snap.goal();
-            int ch = 54;
+            int ch = 50;
             T.cardSelected(g, x, y, w, ch);
             int tx = x + 6;
             if (place.known()) {
@@ -1375,7 +1998,7 @@ public class JournalScreen extends Screen {
             }
             int tw = x + w - 6 - tx, ty = y + 4;
             for (FormattedCharSequence line : font.split(FormattedText.of(goal.text()), tw)) {
-                if (ty > y + 24) break;
+                if (ty > y + 14) break;
                 g.drawString(font, line, tx, ty, T.cardText(), false);
                 ty += 10;
             }
@@ -1390,38 +2013,32 @@ public class JournalScreen extends Screen {
             if (!place.lesson().isEmpty()) {
                 String how = Tidepool.tr("journal.goal.how");
                 int bw = font.width(how) + 10;
-                howButton = new Tidepool.Rect(x + w - 4 - bw, y + ch - 16, bw, 13);
+                howButton = new Tidepool.Rect(x + w - 4 - bw, y + ch - 15, bw, 13);
                 boolean over = howButton.contains(mx, my);
                 T.button(g, howButton.x(), howButton.y(), bw, 13, over ? 1 : 0, false);
                 g.drawString(font, how, howButton.x() + 5, howButton.y() + 3, T.buttonText(false, true), false);
             }
-            y += ch + 3;
-            // Later goals on the tracker, one line each (the old Goals tab's list).
-            for (int i = 1; i < goals.size() && i < 3; i++) {
-                var later = goals.get(i);
-                String line = later.need() > 0 ? later.text() + "  " + Math.min(later.have(), later.need()) + "/" + later.need() : later.text();
-                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.goal.then", line), w), x, y, T.muted(), false);
-                y += 10;
-            }
-            y += 3;
+            y += ch + 4;
         }
 
-        // The road out of this stage.
         JournalPages.StageRoad road = snap.road();
+        String stage = snap.stage();
         if (road.isEmpty()) {
-            if (!snap.progress().stage().isEmpty()) {
-                T.heading(g, font, Tidepool.tr("journal.you.stage", snap.progress().stage()), x, y, w);
-                y += 14;
-            }
+            y = section(g, x, w, Tidepool.tr("journal.you.stage", stageTitle(stage)), "", y);
+        } else if ("tribe".equals(road.stage())) {
+            y = drawTribeRoad(g, road, x, y, w);
+        } else if ("civilization".equals(road.stage())) {
+            y = drawCityRoad(g, road, x, y, w);
         } else {
-            T.heading(g, font, Tidepool.tr("journal.road.title", stageTitle(road.next())), x, y, w);
-            y += 14;
+            y = section(g, x, w, Tidepool.tr("journal.road.title", stageTitle(road.next())), "", y);
             if ("creature".equals(road.stage())) {
                 int top = y;
                 y = drawLevelRoad(g, x, y, w);
                 if (hover(mx, my, x, top, w, y - top)) tip = dnaTip();
-            } else if (!road.tribe().isEmpty()) {
-                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.road.tribe_line", road.tribe(), road.members()), w), x, y, T.text(), false);
+            } else {
+                y = drawNodes(g, x, y, w, road.steps().get(0).have(), road.steps().get(0).need(), null);
+                String line = Tidepool.fit(font, Tidepool.tr("journal.road.growth", road.steps().get(0).have(), road.steps().get(0).need()), w);
+                g.drawString(font, line, x + (w - font.width(line)) / 2, y, T.text(), false);
                 y += 12;
             }
             if (road.ready()) {
@@ -1429,31 +2046,138 @@ public class JournalScreen extends Screen {
                 g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.road.ready." + road.next()), w - 11), x + 11, y, GOOD_INK, false);
                 y += 11;
             }
-            for (JournalPages.RoadStep step : road.steps()) {
-                Tidepool.gem(g, step.done() ? "dna" : "sand", x + 1, y + 1);
-                String text = Tidepool.tr("journal.road." + step.key(), step.need());
-                g.drawString(font, Tidepool.fit(font, text, w - 40), x + 11, y, step.done() ? T.muted() : T.text(), false);
-                Tidepool.right(g, font, step.have() + "/" + step.need(), x + w, y, step.done() ? GOOD_INK : T.muted(), false);
-                y += 11;
-            }
+            for (JournalPages.RoadStep step : road.steps()) y = roadStep(g, step, x, y, w);
             y += 3;
         }
 
-        // Today's instincts, as many as fit.
-        var today = ClientState.hud.today();
-        if (!today.isEmpty() && y + 22 <= bottom) {
-            g.drawString(font, Tidepool.tr("journal.today"), x, y, T.head(), false);
-            y += 11;
-            for (var inst : today) {
-                if (y + 10 > bottom) break;
-                boolean done = inst.have() >= inst.need();
-                Tidepool.gem(g, done ? "dna" : "sand", x + 1, y + 1);
-                g.drawString(font, Tidepool.fit(font, inst.text(), w - 40), x + 11, y, done ? T.muted() : T.text(), false);
-                if (inst.need() > 0) Tidepool.right(g, font, Math.min(inst.have(), inst.need()) + "/" + inst.need(), x + w, y, T.muted(), false);
-                y += 11;
+        // Today: the Tide Pool's lean, a creature's instincts, the tribe's food days, a town's raid warning.
+        JournalPages.YouCard card = snap.you();
+        if (card.alarm() && !card.today().isEmpty()) {
+            int ay = Math.min(y, bottom - 16);
+            g.fill(x, ay, x + w, ay + 14, 0xFF5A1A10);
+            g.fill(x + 1, ay + 1, x + w - 1, ay + 13, 0xFFF6D8C8);
+            g.drawString(font, Tidepool.fit(font, card.today(), w - 8), x + 4, ay + 3, EMBER_INK, false);
+        } else if (Stage.TIDE_POOL.equals(stage) && !card.today().isEmpty() && y + 22 <= bottom) {
+            y = section(g, x, w, Tidepool.tr("journal.you.first_body"), "", y);
+            drawClipped(g, card.today(), x, y, w, T.text(), bottom);
+        } else if (Stage.TRIBE.equals(stage) && !card.today().isEmpty() && y + 10 <= bottom) {
+            Tidepool.icon(g, "food", x, y - 1);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.today_line", card.today()), w - 11), x + 11, y, card.today().matches("Food for \\d+ more days") ? T.text() : WARY_INK, false);
+        } else if (card.isEmpty()) {
+            var today = ClientState.hud.today();
+            if (!today.isEmpty() && y + 22 <= bottom) {
+                int done = (int) today.stream().filter(i -> i.have() >= i.need()).count();
+                y = section(g, x, w, Tidepool.tr("journal.today"), Tidepool.tr("journal.today.done", done, today.size()), y);
+                for (var inst : today) {
+                    if (y + 10 > bottom) break;
+                    boolean ok = inst.have() >= inst.need();
+                    if (ok) tick(g, x, y, GOOD_INK);
+                    else Tidepool.gem(g, "sand", x + 1, y + 1);
+                    g.drawString(font, Tidepool.fit(font, inst.text(), w - 40), x + 11, y, ok ? T.muted() : T.text(), false);
+                    if (inst.need() > 0) Tidepool.right(g, font, Math.min(inst.have(), inst.need()) + "/" + inst.need(), x + w, y, ok ? GOOD_INK : T.muted(), false);
+                    y += 11;
+                }
             }
         }
         return tip;
+    }
+
+    /** A heading at any x on the spread; returns the y under it. */
+    private int section(GuiGraphics g, int x, int w, String title, String right, int y) {
+        T.heading(g, font, title, x, y, w - (right.isEmpty() ? 0 : font.width(right) + 6));
+        if (!right.isEmpty()) Tidepool.right(g, font, right, x + w, y + 2, T.muted(), false);
+        return y + 14;
+    }
+
+    private int roadStep(GuiGraphics g, JournalPages.RoadStep step, int x, int y, int w) {
+        if (step.done()) tick(g, x, y, GOOD_INK);
+        else Tidepool.gem(g, "sand", x + 1, y + 1);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.road." + step.key(), step.need()), w - 40), x + 11, y, step.done() ? T.muted() : T.text(), false);
+        Tidepool.right(g, font, step.have() + "/" + step.need(), x + w, y, step.done() ? GOOD_INK : T.muted(), false);
+        return y + 11;
+    }
+
+    /** The Tribe's road to a town: each rival tribe as a chip with its standing and route, then the members bar. */
+    private int drawTribeRoad(GuiGraphics g, JournalPages.StageRoad road, int x, int y, int w) {
+        y = section(g, x, w, Tidepool.tr("journal.road.town"), "", y);
+        var rivals = road.steps().get(0);
+        y = roadStep(g, rivals, x, y, w);
+        int cols = 3, cw = (w - (cols - 1) * 3) / cols, i = 0;
+        for (var r : road.rivals()) {
+            if (i >= 6) break;
+            int cx = x + (i % cols) * (cw + 3), cy = y + (i / cols) * 22;
+            T.card(g, cx, cy, cw, 20);
+            String state = r.won() ? "won" : r.state();
+            int col = switch (state) { case "won", "friendly" -> GOOD_INK; case "wary" -> WARY_INK; case "hostile" -> BAD_INK; default -> T.cardMuted(); };
+            g.blitSprite(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, "tribe/rival_" + state),
+                    cx + 2, cy + 2, 16, 16);
+            g.drawString(font, Tidepool.fit(font, r.name(), cw - 21), cx + 19, cy + 2, T.cardText(), false);
+            String line = r.won() ? Tidepool.tr("journal.road.rival.won") : r.need() > 0 && !r.route().isEmpty()
+                    ? Tidepool.tr("journal.road.rival.route." + r.route(), r.have(), r.need()) : Tidepool.tr("journal.road.rival." + state);
+            g.drawString(font, Tidepool.fit(font, line, cw - 21), cx + 19, cy + 11, col, false);
+            i++;
+        }
+        y += (Math.min(i, 6) + cols - 1) / cols * 22 + 1;
+        var members = road.steps().get(1);
+        y = roadStep(g, members, x, y, w);
+        T.bar(g, x, y, w, Math.min(1, road.members() / (double) Math.max(1, members.need())), T.dna());
+        return y + 9;
+    }
+
+    /** The Civilization stage: rival cities won by route, then the town's growth from village to city. */
+    private int drawCityRoad(GuiGraphics g, JournalPages.StageRoad road, int x, int y, int w) {
+        var cities = road.steps().get(0);
+        y = section(g, x, w, Tidepool.tr("journal.road.cities"), Tidepool.tr("journal.road.cities.won", cities.have(), road.rivals().size()), y);
+        int bx = x;
+        java.util.Set<String> kinds = new java.util.LinkedHashSet<>();
+        for (var r : road.rivals()) {
+            if (bx + 14 > x + w) break;
+            boolean won = r.won();
+            T.card(g, bx, y, 13, 13);
+            if (won) {
+                String letter = r.state().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+                g.drawString(font, letter, bx + (13 - font.width(letter)) / 2 + 1, y + 3, GOOD_INK, false);
+                kinds.add(r.state());
+            } else if (r.state().equals("met") && r.have() > 0) {
+                g.fill(bx + 2, y + 10, bx + 2 + Math.max(1, 9 * r.have() / Math.max(1, r.need())), y + 11, T.dna());
+            }
+            bx += 15;
+        }
+        y += 16;
+        if (!kinds.isEmpty()) {
+            StringBuilder key = new StringBuilder();
+            for (String k : kinds) key.append(key.length() == 0 ? "" : "  ").append(k.substring(0, 1).toUpperCase(java.util.Locale.ROOT)).append(' ')
+                    .append(Tidepool.tr("journal.road.city." + k));
+            g.drawString(font, Tidepool.fit(font, key.toString(), w), x, y, T.muted(), false);
+            y += 11;
+        }
+        var growth = road.steps().get(1);
+        y = section(g, x, w, Tidepool.tr("journal.road.growth_title"), "", y + 1);
+        String[] names = {Tidepool.tr("journal.road.size.village"), Tidepool.tr("journal.road.size.town"), Tidepool.tr("journal.road.size.city")};
+        return drawNodes(g, x, y, w, growth.have() + 1, 3, names);
+    }
+
+    /** Nodes on a line, the first {@code reached} filled, numbered or with a name under each. Returns the y under it. */
+    private int drawNodes(GuiGraphics g, int x, int y, int w, int reached, int n, String[] names) {
+        n = Math.max(2, n);
+        int x0 = x + 8, x1 = x + w - 8, cy = y + 4;
+        g.fill(x0, cy, x1, cy + 2, T.trough());
+        g.fill(x0, cy, x0 + (int) Math.round((x1 - x0) * Math.max(0, Math.min(n - 1, reached - 1)) / (double) (n - 1)), cy + 2, T.dna());
+        for (int i = 0; i < n; i++) {
+            int nx = x0 + (x1 - x0) * i / (n - 1);
+            boolean got = i < reached;
+            g.fill(nx - 4, cy - 3, nx + 5, cy + 5, T.trough());
+            g.fill(nx - 3, cy - 2, nx + 4, cy + 4, got ? T.dna() : T.troughFill());
+            if (names == null) {
+                String num = String.valueOf(i + 1);
+                g.drawString(font, num, nx - font.width(num) / 2 + 1, cy - 2, got ? 0xFFF2E8D0 : T.muted(), false);
+            } else {
+                String s = names[i];
+                int sx = i == 0 ? nx - 4 : i == n - 1 ? nx + 4 - font.width(s) : nx - font.width(s) / 2;
+                g.drawString(font, s, sx, cy + 7, got ? T.text() : T.muted(), false);
+            }
+        }
+        return y + (names == null ? 12 : 20);
     }
 
     /** The Creature stage's five evolution levels as nodes on a line, with the DNA to the next one. */
@@ -1467,7 +2191,7 @@ public class JournalScreen extends Screen {
         for (int i = 0; i < n; i++) {
             int nx = x0 + (x1 - x0) * i / (n - 1);
             boolean got = i < p.level();
-            g.fill(nx - 4, cy - 3, nx + 5, cy + 5, 0xFF5A3A22);
+            g.fill(nx - 4, cy - 3, nx + 5, cy + 5, T.trough());
             g.fill(nx - 3, cy - 2, nx + 4, cy + 4, got ? T.dna() : T.troughFill());
             String num = String.valueOf(i + 1);
             g.drawString(font, num, nx - font.width(num) / 2 + 1, cy - 2, got ? 0xFFF2E8D0 : T.muted(), false);
@@ -1480,7 +2204,7 @@ public class JournalScreen extends Screen {
         return y + 13;
     }
 
-    /** The old Progress page's DNA breakdown, as a tooltip on the level road. */
+    /** Where your DNA came from, as a tooltip on the level road. */
     private List<String> dnaTip() {
         List<String> out = new ArrayList<>();
         out.add(Tidepool.tr("journal.progress.sources"));
@@ -1489,6 +2213,104 @@ public class JournalScreen extends Screen {
             out.add(Tidepool.tr("journal.dna." + r.source().id()) + ": " + Tidepool.number(r.dna()) + " (" + Math.round(r.share() * 100) + "%)");
         out.add(Tidepool.tr("journal.progress.dna") + ": " + Tidepool.number(snap.progress().lifetimeDna()));
         return out;
+    }
+
+    /**
+     * The DNA ledger, the You tab's second page. Left: DNA to spend, DNA earned in all, the level track and what the
+     * next level gives, then what it buys. Right: where it came from, biggest first, the sources not tried yet, and the
+     * species firsts left. It answers how much do I have, what should I buy, where do I get more.
+     */
+    private List<String> drawLedger(GuiGraphics g, int x, int y, int w, int rx, int rw, int mx, int my) {
+        JournalPages.Ledger l = snap.ledger();
+        JournalPages.StageProgress p = snap.progress();
+        int bottom = frame().bottom() - 10;
+        y = section(g, x, w, Tidepool.tr("journal.ledger.title"), "", y + 2);
+        T.cardSelected(g, x, y, w, 28);
+        g.blitSprite(Tidepool.sprite("icon_dna"), x + 5, y + 5, 18, 18);
+        String spend = Tidepool.number(l.spendable());
+        g.drawString(font, Tidepool.title(spend), x + 28, y + 4, T.dna(), false);
+        g.drawString(font, Tidepool.tr("journal.ledger.to_spend"), x + 32 + font.width(Tidepool.title(spend)), y + 4, T.cardText(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.earned", Tidepool.number(p.lifetimeDna())), w - 32), x + 28, y + 15, T.cardMuted(), false);
+        y += 33;
+        y = drawLevelRoad(g, x, y, w);
+        if (!p.atTop()) {
+            int more = dev.primordia.core.progress.DnaRewards.packSlots(p.level() + 1) - dev.primordia.core.progress.DnaRewards.packSlots(p.level());
+            String gives = Tidepool.tr(more > 0 ? "journal.ledger.next_slot" : "journal.ledger.next_level", p.level() + 1);
+            g.drawString(font, Tidepool.fit(font, gives, w), x + (w - Math.min(w, font.width(gives))) / 2, y - 2, T.muted(), false);
+            y += 9;
+        }
+        y = section(g, x, w, Tidepool.tr("journal.ledger.buys"), "", y);
+        if (l.cheapest() > 0) {
+            Tidepool.gem(g, "sand", x + 1, y + 1);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.new_parts"), w - 50), x + 10, y, T.text(), false);
+            Tidepool.right(g, font, Tidepool.tr("journal.ledger.from", l.cheapest()), x + w, y, l.cheapest() <= l.spendable() ? GOOD_INK : T.muted(), false);
+            y += 11;
+        }
+        for (var b : l.affordable()) {
+            if (y + 10 > bottom - 11) break;
+            Tidepool.gem(g, "dna", x + 7, y + 1);
+            g.drawString(font, Tidepool.fit(font, partName(b.what()), w - 40), x + 16, y, GOOD_INK, false);
+            Tidepool.right(g, font, String.valueOf(b.cost()), x + w, y, GOOD_INK, false);
+            y += 11;
+        }
+        if (l.cheapest() == 0 && l.affordable().isEmpty()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.no_parts"), w), x, y, T.muted(), false);
+            y += 11;
+        }
+        if (l.next() != null && y + 10 <= bottom) {
+            var b = l.next();
+            if (b.open()) Tidepool.gem(g, "dna", x + 1, y + 1);
+            else Tidepool.icon(g, "lock", x, y);
+            boolean afford = b.open() && b.cost() <= l.spendable();
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.buy." + b.what()), w - 40), x + 11, y, b.open() ? T.text() : T.muted(), false);
+            Tidepool.right(g, font, String.valueOf(b.cost()), x + w, y, afford ? GOOD_INK : T.muted(), false);
+            y += 13;
+        }
+        if (y + 20 <= bottom) drawClipped(g, Tidepool.tr("journal.ledger.level_note"), x, y, w, T.muted(), bottom);
+
+        // Right: where it came from.
+        int ry = frame().y() + 12;
+        int total = 0;
+        for (var r : snap.dna()) total += r.dna();
+        ry = section(g, rx, rw, Tidepool.tr("journal.ledger.from_title"), Tidepool.number(total), ry);
+        int rbottom = frame().bottom() - PAGER_H;
+        var untried = JournalPages.untried(snap.dna());
+        var firsts = JournalPages.firstsLeft(snap.species());
+        // Keep room for "Not tried yet" (heading and two lines) and the firsts card.
+        int reserve = (untried.isEmpty() ? 0 : 14 + Math.min(2, untried.size()) * 10) + 18;
+        if (snap.dna().isEmpty()) {
+            g.drawString(font, Tidepool.tr("journal.progress.no_dna"), rx, ry, T.muted(), false);
+            ry += 12;
+        }
+        for (var r : snap.dna()) {
+            if (ry + 17 > rbottom - reserve) break;
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.dna." + r.source().id()), rw - 70), rx, ry, T.text(), false);
+            String amount = Tidepool.number(r.dna());
+            Tidepool.right(g, font, amount, rx + rw, ry, T.dna(), false);
+            Tidepool.right(g, font, Math.round(r.share() * 100) + "%", rx + rw - font.width(amount) - 8, ry, T.muted(), false);
+            T.bar(g, rx, ry + 10, rw, r.dna() / (double) Math.max(1, snap.dna().get(0).dna()), T.dna());
+            ry += 17;
+        }
+        if (!untried.isEmpty() && ry + 24 <= rbottom - 18) {
+            ry = section(g, rx, rw, Tidepool.tr("journal.ledger.untried"), "", ry + 1);
+            for (var s : untried) {
+                if (ry + 10 > rbottom - 18) break;
+                Tidepool.gem(g, "sand", rx + 1, ry + 1);
+                String name = Tidepool.tr("journal.dna." + s.id()) + ": ";
+                g.drawString(font, name, rx + 10, ry, T.text(), false);
+                g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.how." + s.id()), rw - 10 - font.width(name)), rx + 10 + font.width(name), ry, T.muted(), false);
+                ry += 10;
+            }
+            ry += 2;
+        }
+        if (firsts.count() > 0 && ry + 15 <= rbottom) {
+            T.cardSelected(g, rx, ry, rw, 15);
+            String species = Tidepool.tr("journal.link.species");
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.ledger.firsts", firsts.count(), Tidepool.number(firsts.dna())), rw - font.width(species) - 12),
+                    rx + 4, ry + 4, T.cardText(), false);
+            link(g, species, rx + rw - 4, ry + 4, true, () -> select(Tab.SPECIES, 0));
+        }
+        return null;
     }
 
     /** "the Reed skitter, 84 blocks north-east", from where you stand now. */
@@ -1538,15 +2360,12 @@ public class JournalScreen extends Screen {
 
     /** "Tribe" for "tribe", from the stage list. */
     private static String stageTitle(String id) {
-        return dev.primordia.core.stage.Stage.byId(id).map(dev.primordia.core.stage.Stage::title).orElse(id);
+        return Stage.byId(id).map(Stage::title).orElse(Stage.NONE.equals(id) ? Stage.byId(Stage.CREATURE).orElseThrow().title() : id);
     }
 
     // ---- text and colours ------------------------------------------------------------------------------------
 
-    /** Darker greens and reds that read on the journal's cream pages. */
-    private static final int GOOD_INK = 0xFF3E7D3A, WARY_INK = 0xFFA0701A, BAD_INK = 0xFFA4301E, LINK_INK = 0xFF2D5F9A;
-
-    static int bandColour(Reputation.Band b) {
+    int bandColour(Reputation.Band b) {
         return switch (b) {
             case ALLIED, FRIENDLY -> GOOD_INK;
             case WARY -> WARY_INK;

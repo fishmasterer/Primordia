@@ -8,8 +8,8 @@ import dev.primordia.neoforge.client.JournalScreen;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The journal is driven by keys (Up/Down pick a row, Tab changes tab, Page Up/Down scroll the entry), so a controller
- * just presses those: left stick or d-pad up/down for rows, bumpers for tabs, right stick for the entry. A is a no-op
+ * The journal is driven by keys (Up/Down pick a row, Tab changes tab, Page Up/Down turn the entry's page), so a controller
+ * just presses those: left stick or d-pad up/down for rows, bumpers for tabs, right stick to turn the page. A is a no-op
  * and B closes, as on any screen.
  */
 final class JournalScreenProcessor extends ScreenProcessor<JournalScreen> {

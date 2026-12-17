@@ -114,7 +114,7 @@ public final class JournalGuide {
                     "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Kindred). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use this book to open it. You: your creature and what to do next. Pack: your companions. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
+                    "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
 
     /**
      * The Guide's chapters (journal redesign), one per stage and one for the book itself: the chapter id (a stage id,

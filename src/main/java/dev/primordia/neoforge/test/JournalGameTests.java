@@ -80,6 +80,26 @@ public final class JournalGameTests {
         dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf2, new dev.primordia.neoforge.network.SyncJournalPayload(full));
         var back2 = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf2).snapshot();
         helper.assertTrue(back2.equals(full), "Goal place and stage road round-trip: " + full + " vs " + back2);
+
+        // Journal redesign: a creature's snapshot carries its stage, a road and the DNA ledger, and the stage's card,
+        // rivals, ledger and lessons done all survive the trip.
+        helper.assertTrue(snap.stage().equals(dev.primordia.core.stage.Stage.CREATURE) && !snap.road().isEmpty(),
+                "A creature's journal has the creature road: " + snap.road());
+        helper.assertTrue(snap.ledger().next() != null && snap.ledger().next().what().equals("found_tribe"), "The ledger shows founding a tribe next");
+        helper.assertTrue(snap.lessonsDone().contains("nest"), "Hatching counts the Nest lesson as done: " + snap.lessonsDone());
+        var redesign = full.withRoad(dev.primordia.core.journal.JournalPages.StageRoad.civilization("Riverbend", 16, 1, 1, 2,
+                        java.util.List.of(new dev.primordia.core.journal.JournalPages.Rival("Saltmarsh", "partner", "", 100, 100),
+                                new dev.primordia.core.journal.JournalPages.Rival("Ironreach", "met", "", 30, 100))))
+                .withStage(dev.primordia.core.stage.Stage.CIVILIZATION, new dev.primordia.core.journal.JournalPages.YouCard("Riverbend", "Town",
+                        java.util.List.of(new dev.primordia.core.journal.JournalPages.Chip("food", "food", "36"),
+                                new dev.primordia.core.journal.JournalPages.Chip("heart_social", "citizens", "16")), "Raid: Ironreach at dusk today", true))
+                .withLedger(new dev.primordia.core.journal.JournalPages.Ledger(540, 25, java.util.List.of(
+                        new dev.primordia.core.journal.JournalPages.Buy("primordia:claws", 60, true)), null))
+                .withLessonsDone(java.util.Set.of("town", "journal"));
+        var buf3 = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.encode(buf3, new dev.primordia.neoforge.network.SyncJournalPayload(redesign));
+        var back3 = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf3).snapshot();
+        helper.assertTrue(back3.equals(redesign), "Stage, card, rivals, ledger and lessons round-trip: " + redesign + " vs " + back3);
         helper.succeed();
     }
 
