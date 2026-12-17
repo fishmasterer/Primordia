@@ -145,11 +145,11 @@ public final class RivalCityLayout {
     }
 
     /**
-     * Failed tries (on any ground) before a city builds on steep ground where it stands anyway (0.24 playtest: in rolling hills every
-     * site came out steep, so a met city never appeared). Its columns are levelled as it is stamped; only water, a
-     * claim or someone's build still turn it away.
+     * Failed tries before a city builds on steep ground where it stands. None (0.24.6 playtest log: a city in the
+     * hills hopped 45 blocks a minute, the count started over at each reload, and it was never built while the player
+     * stood there). Its columns are levelled as it is stamped; only water, a claim or someone's build turn it away.
      */
-    public static final int STEEP_TRIES = 2;
+    public static final int STEEP_TRIES = 0;
 
     /** Whether a city lays on a site judged {@code site} after {@code tries} failed tries. */
     public static boolean accepts(Site site, int tries) {

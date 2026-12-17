@@ -91,8 +91,8 @@ public final class RivalCityWorld {
     /** Shown citizens besides the chief and keeper, at most (camps show 6 in all; so does a city). */
     public static final int CITIZENS_SHOWN = 4;
     public static final int SHOW_RANGE = 64, HIDE_RANGE = 96;
-    /** Ticks before a city whose ground didn't fit looks for another spot nearby. */
-    static final int RESITE_WAIT = 1200;
+    /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
+    static final int RESITE_WAIT = 100;
 
     /** city id → entity uuids shown now. */
     private static final Map<UUID, List<UUID>> shown = new HashMap<>();

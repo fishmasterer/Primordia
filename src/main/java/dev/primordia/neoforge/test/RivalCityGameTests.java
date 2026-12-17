@@ -219,10 +219,8 @@ public final class RivalCityGameTests {
         RivalCity hill = city(helper, -7000);
         BlockPos rock = new BlockPos(hill.x() + p, top(level, hill.x() + p, hill.z() + p) + 1, hill.z() + p);
         for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.STONE.defaultBlockState());
-        helper.assertTrue(RivalCityWorld.lay(level, hill, 0) == RivalCityLayout.Site.STEEP, "Steep at first: it looks elsewhere");
-        helper.assertTrue(!RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "Nothing laid yet");
-        helper.assertTrue(RivalCityWorld.lay(level, hill, RivalCityLayout.STEEP_TRIES) == RivalCityLayout.Site.STEEP
-                && RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "After its tries it builds where it stands");
+        helper.assertTrue(RivalCityWorld.lay(level, hill, 0) == RivalCityLayout.Site.STEEP
+                && RivalCityData.get(server).get(hill.id()).orElseThrow().placed(), "Steep ground: it builds where it stands at once");
         for (int dy = 0; dy < RivalCityLayout.PLAZA_RANGE + 4; dy++) level.setBlockAndUpdate(rock.above(dy), Blocks.AIR.defaultBlockState());
         RivalCityWorld.forget(server, hill.id());
         helper.succeed();
