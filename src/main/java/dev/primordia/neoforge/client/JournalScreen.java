@@ -219,7 +219,7 @@ public class JournalScreen extends Screen {
             page = to;
             pageScroll = 0;
             Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1f));
+                    dev.primordia.neoforge.sound.PrimordiaSounds.PAGE_TURN.get(), 1f));
         }
     }
 

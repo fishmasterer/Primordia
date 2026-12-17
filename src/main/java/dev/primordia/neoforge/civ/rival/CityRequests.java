@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -100,7 +99,7 @@ public final class CityRequests {
             ItemStack gift = new ItemStack(spec, MarketRules.lotSize(c.speciality()));
             if (!p.getInventory().add(gift)) p.drop(gift, false);
         }
-        p.level().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.7f, 1.0f);
+        p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1.0f);
         p.sendSystemMessage(Component.literal(d.request().job() + " of " + c.name() + " thanks you" + (got > 0 ? ": loyalty +" + got + "," : ",") + " and "
                 + MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality()) + ".").withStyle(ChatFormatting.YELLOW));
         return true;
