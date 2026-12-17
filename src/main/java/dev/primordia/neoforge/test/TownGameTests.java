@@ -1806,6 +1806,50 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "town_war", timeoutTicks = 100)
+    public static void openRivalTownsCanGoToWarOnlyWithTheSwitchOn(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        towns.put(b);
+        try {
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN)
+                    && dev.primordia.neoforge.civ.Diplomacy.setMode(q, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Both ask to be Open");
+            for (int i = 0; i < dev.primordia.core.civ.TownDiplomacy.MODE_DELAY_DAYS; i++) { towns.tickOnlineDay(a.id()); towns.tickOnlineDay(b.id()); }
+            long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+            dev.primordia.neoforge.civ.Diplomacy.forTestsRivalSince(server, a.id(), b.id(), today - 1);
+
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = false;
+            helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.declareTribute(p, b.id()), "No war with the server switch off");
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
+            helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.declareTribute(q, a.id()), "Rivalton never named Oakmere rival");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.declareTribute(p, b.id()), "Oakmere declares war for tribute");
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.atWar(server, dev.primordia.core.faction.Side.town(a.id()), dev.primordia.core.faction.Side.town(b.id()))
+                    && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).map(w -> w.aim() == dev.primordia.core.civ.TownDiplomacy.Aim.TRIBUTE).orElse(false),
+                    "At war, with the aim kept");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.peace(q, a.id()), "Rivalton offers peace");
+            helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.peace(p, b.id()), "Accepting waits out the stance cooldown");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isPresent(), "Still at war until it passes");
+        } finally {
+            dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
+            dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(a.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(b.id());
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(a.id()));
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(b.id()));
+            towns.remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "city_contest", timeoutTicks = 200)
     public static void anotherTownWinsOverAHeldCityByStayingAhead(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();

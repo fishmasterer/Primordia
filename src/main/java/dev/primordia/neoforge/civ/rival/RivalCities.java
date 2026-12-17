@@ -284,6 +284,7 @@ public final class RivalCities {
         }
         FreeCities.newDay(server);
         Contest.newDay(server);
+        dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
     }
 

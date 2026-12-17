@@ -26,6 +26,7 @@ public final class CivTests {
         playerTrade();
         freeCities();
         cityContest();
+        townWar();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -81,6 +82,23 @@ public final class CivTests {
                 && !auto.get(0).equals(auto.get(1)));
         check("player trade: set wants first, then automatic", dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of("minecraft:glass"), auto).get(0).equals("minecraft:glass")
                 && dev.primordia.core.civ.PlayerTrade.wants(java.util.List.of(), auto).equals(auto));
+    }
+
+    static void townWar() {
+        var N = dev.primordia.core.faction.Stance.NEUTRAL;
+        var W = dev.primordia.core.faction.Stance.WAR;
+        var since = java.util.Optional.of(10L);
+        check("war: allowed when all rules hold", dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, false, true, since, 11, 3, 2).isEmpty());
+        check("war: off by the server switch", dev.primordia.core.civ.TownDiplomacy.warRefusal(false, true, N, false, true, since, 11, 3, 2).isPresent());
+        check("war: both Open, no truce, not at war already", dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, false, false, since, 11, 3, 2).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, true, true, since, 11, 3, 2).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, W, false, true, since, 11, 3, 2).isPresent());
+        check("war: rivals for a full day first", dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, false, true, java.util.Optional.empty(), 11, 3, 2).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, false, true, since, 10, 3, 2).isPresent());
+        check("war: not on a town more than a level below", dev.primordia.core.civ.TownDiplomacy.warRefusal(true, true, N, false, true, since, 11, 4, 2).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.levelAllows(1, 5));
+        check("war: five quiet days end it", dev.primordia.core.civ.TownDiplomacy.quietEnough(10, 15) && !dev.primordia.core.civ.TownDiplomacy.quietEnough(10, 14));
+        check("war: peace leaves the meter at -9 at least", dev.primordia.core.civ.TownDiplomacy.peaceMeter(-60) == -9 && dev.primordia.core.civ.TownDiplomacy.peaceMeter(5) == 5);
     }
 
     static void cityContest() {

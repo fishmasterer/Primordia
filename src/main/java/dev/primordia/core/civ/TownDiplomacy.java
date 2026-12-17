@@ -85,4 +85,58 @@ public final class TownDiplomacy {
         if (theyDenounced) return "Calls you rival";
         return "Neutral";
     }
+
+    // ---- war between towns (rival multiplayer design, step 8) ---------------------------------------------------
+
+    /** What a war is for: the one thing a siege win can take. */
+    public enum Aim {
+        TRIBUTE("Tribute", "a fifth of the defender's ledger"),
+        CITY("A contested city", "the seat of one of the defender's won cities");
+
+        public final String displayName, description;
+
+        Aim(String displayName, String description) {
+            this.displayName = displayName;
+            this.description = description;
+        }
+    }
+
+    /** A town may declare on a town at most this many levels below its own. */
+    public static final int LEVEL_GAP = 1;
+    /** A war with no siege for this many days ends by itself. */
+    public static final int QUIET_WAR_DAYS = 5;
+
+    /** Whether the attacker's level lets it declare on the defender. */
+    public static boolean levelAllows(int attackerLevel, int defenderLevel) {
+        return defenderLevel >= attackerLevel - LEVEL_GAP;
+    }
+
+    /**
+     * Why one leader can't declare war now, or empty. The server's switch, met, not at war or allied already, no
+     * truce, both towns Open, the attacker named the defender rival a full day ago, and the level rule.
+     */
+    public static Optional<String> warRefusal(boolean switchOn, boolean met, Stance stance, boolean inTruce, boolean bothOpen,
+                                              Optional<Long> rivalSince, long today, int attackerLevel, int defenderLevel) {
+        if (!switchOn) return Optional.of("War between towns is off on this server.");
+        if (!met) return Optional.of("Meet that town first.");
+        if (stance == Stance.WAR) return Optional.of("You are at war already.");
+        if (stance == Stance.ALLIED) return Optional.of("End the alliance first.");
+        if (inTruce) return Optional.of("A truce holds between you for now.");
+        if (!bothOpen) return Optional.of("Both towns must be Open. A Peaceful town can't be at war.");
+        if (rivalSince.isEmpty()) return Optional.of("Name them your rival first, and wait a day.");
+        if (!rivalLongEnough(rivalSince.get(), today)) return Optional.of("They must stand as your rival for a full day first.");
+        if (!levelAllows(attackerLevel, defenderLevel))
+            return Optional.of("Their town is more than " + LEVEL_GAP + " level below yours. Pick on someone your own size.");
+        return Optional.empty();
+    }
+
+    /** Whether a war whose last siege (or start) was on {@code last} has gone quiet long enough to end. */
+    public static boolean quietEnough(long last, long today) {
+        return today - last >= QUIET_WAR_DAYS;
+    }
+
+    /** The meter peace leaves: at least the peace floor. */
+    public static int peaceMeter(int meter) {
+        return Math.max(meter, RelationRules.PEACE_MIN);
+    }
 }
