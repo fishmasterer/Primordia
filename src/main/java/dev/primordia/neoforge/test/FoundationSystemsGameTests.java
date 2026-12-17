@@ -1,0 +1,106 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.companion.StuckLadder;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.NestBlock;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.util.Ticks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** In-game checks for the shared systems: the tick cadence and the pathing recovery ladder. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class FoundationSystemsGameTests {
+    private FoundationSystemsGameTests() {}
+
+    /**
+     * A tame starter in a 5x5 pen with walls three high (too high to hop), wanting to go somewhere outside it. The
+     * only way out is climbing onto the wall top, which only the recovery ladder's pit step does.
+     */
+    private static CreatureEntity penned(GameTestHelper helper) {
+        for (int x = 0; x < 7; x++) for (int y = 1; y < 8; y++) for (int z = 0; z < 7; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) for (int y = 1; y <= 3; y++)
+            if (x == 0 || x == 6 || z == 0 || z == 6) helper.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        ServerPlayer owner = TestPlayers.mock(helper);
+        owner.moveTo(helper.absoluteVec(new Vec3(0.5, 4, 0.5)));
+        NestBlock.hatch(owner);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.setGenome(Presets.ALL.get("starter").apply(owner.getUUID()));
+        c.tame(owner);
+        c.setNoAi(true); // nothing else steers it: only the recovery ladder acts
+        return c;
+    }
+
+    private static void wantToGo(GameTestHelper helper, CreatureEntity c) {
+        BlockPos goal = helper.absolutePos(new BlockPos(3, 1, -6));
+        c.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0);
+    }
+
+    /** Out of the pen's 5x5 floor: on a wall top or beyond. Measured from the pen's centre, so test rotation doesn't matter. */
+    private static boolean outsidePen(GameTestHelper helper, CreatureEntity c) {
+        Vec3 centre = helper.absoluteVec(new Vec3(3.5, 1, 3.5));
+        return c.getY() >= centre.y + 2 || Math.abs(c.getX() - centre.x) > 2.5 || Math.abs(c.getZ() - centre.z) > 2.5;
+    }
+
+    @GameTest(template = "floor", batch = "foundation", timeoutTicks = 200)
+    public static void penned_creature_climbs_out_through_the_ladder(GameTestHelper helper) {
+        CreatureEntity c = penned(helper);
+        wantToGo(helper, c);
+        // The pit step comes at the ladder's PIT_AT check: well inside the timeout.
+        int bound = (StuckLadder.PIT_AT + 2) * StuckLadder.CHECK_TICKS + 20;
+        helper.onEachTick(() -> {
+            c.setOnGround(true); // no AI means no physics step to set it; it is standing on the floor
+            if (!outsidePen(helper, c) && c.getNavigation().getPath() == null) wantToGo(helper, c);
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.isAlive(), "The creature should be alive");
+            helper.assertTrue(outsidePen(helper, c), "A penned creature that wants out should climb out");
+        });
+        helper.runAfterDelay(bound + 1, () -> {
+            var path = c.getNavigation().getPath();
+            if (!outsidePen(helper, c)) helper.fail("Still penned after " + bound + " ticks; path="
+                    + (path == null ? "none" : path.getTarget().toShortString() + " nodes=" + path.getNodeCount() + " next=" + path.getNextNodeIndex())
+                    + " at=" + c.blockPosition().toShortString() + " ground=" + c.onGround() + " tame=" + c.isTame());
+        });
+    }
+
+    @GameTest(template = "floor", batch = "foundation", timeoutTicks = 260)
+    public static void sitting_creature_is_left_where_it_is(GameTestHelper helper) {
+        CreatureEntity c = penned(helper);
+        c.setOrderedToSit(true);
+        wantToGo(helper, c);
+        helper.runAfterDelay(240, () -> {
+            helper.assertFalse(outsidePen(helper, c), "A creature told to sit is never moved by the recovery ladder");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "foundation")
+    public static void cadence_spreads_spawned_creatures(GameTestHelper helper) {
+        int[] perTick = new int[20];
+        for (int i = 0; i < 10; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 5, 1, 1 + i / 5));
+            c.setNoAi(true);
+            for (int t = 0; t < 20; t++) {
+                c.tickCount = t;
+                if (Ticks.every(c, 20)) perTick[t]++;
+            }
+            helper.assertTrue(java.util.stream.IntStream.range(0, 20).filter(t -> {
+                c.tickCount = t;
+                return Ticks.every(c, 20);
+            }).count() == 1, "Each creature runs a 20-tick check once per 20 ticks");
+        }
+        int max = java.util.Arrays.stream(perTick).max().orElse(0);
+        helper.assertTrue(max <= 4, "Ten creatures spawned together should spread over the period, most on one tick: " + max);
+        helper.succeed();
+    }
+}

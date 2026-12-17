@@ -93,7 +93,7 @@ sentence. Pick the channel by the kind of news:
 | Channel | For | Examples |
 | --- | --- | --- |
 | Action bar | What just happened to you | A hit landed, an order was taken, a cooldown |
-| Toast | Something you earned or unlocked | A DNA first, a part, a level, a milestone |
+| Toast | Something you earned or unlocked (`Notify.Toast`, grouped so repeats merge) | A DNA first, a part, a level, a milestone |
 | Title | Stage changes only | "Tribe" |
 | Chat | Other players, and anything you may want to scroll back to | A raid warning, a trade offer |
 

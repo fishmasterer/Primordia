@@ -1,0 +1,59 @@
+{
+    DataVersion: 1,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "market",
+                "workshop"
+            ],
+            Citizens: 24,
+            Colour: 0,
+            Dim: "minecraft:overworld",
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 116189189, -1415297166, -1177854681, -96385384],
+            LastDay: 9223372036854775807L,
+            LastDefeat: -1L,
+            Level: 2,
+            Met: 1b,
+            Name: "Gatewick",
+            Pos: [I; 871122, -59, -9355538],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1966142972, 531252492, -1350542033, -31657004],
+            StockFOOD: 0L,
+            StockFUEL: 0L,
+            StockMATERIALS: 0L,
+            StockWEALTH: 0L,
+            Trait: "MERCHANT",
+            Wants: [
+                "minecraft:sand"
+            ],
+            WantsDay: 0L
+        }
+    ],
+    MetTowns: {
+        551c252b-29f2-4c38-93a6-5712ef01d139: [],
+        5aa4cad2-07a4-4835-85a9-1064b769dbd3: [],
+        63f2f120-6b82-4eb0-b17c-62d7d7056ebd: [],
+        c3390f09-abb4-4e93-a854-e0b99087ff73: []
+    },
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    WantFilled: {
+        "0c4cdd61-fb34-0045-fc2e-bc59f40c51c2|minecraft:oak_log": 3L,
+        "33e5709c-06b1-387d-9e95-773b94bd0e5a|minecraft:sand": 0L,
+        "72999100-45f6-ae8c-48a2-d596fbf50195|minecraft:wheat": 0L,
+        "9eb90df0-cb2f-8ddc-1930-7fe2b2ea1325|minecraft:sand": 3L,
+        "9eb90df0-cb2f-8ddc-1930-7fe2b2ea1325|minecraft:wheat": 3L,
+        "fc412363-1ac4-1484-ec56-07f36fe27eed|minecraft:sand": 0L
+    }
+}

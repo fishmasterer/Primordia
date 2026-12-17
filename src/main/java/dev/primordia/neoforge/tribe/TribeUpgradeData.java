@@ -45,6 +45,7 @@ public final class TribeUpgradeData extends SavedData {
     public static final Factory<TribeUpgradeData> FACTORY = new Factory<>(TribeUpgradeData::new, TribeUpgradeData::load, null);
     static final ResourceLocation KIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_health");
     static final ResourceLocation KIN_ATTACK = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_attack");
+    static final ResourceLocation KIN_SIZE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "kin_training_size");
 
     private final Map<UUID, TribeUpgrades.State> states = new HashMap<>();
 
@@ -87,7 +88,9 @@ public final class TribeUpgradeData extends SavedData {
         String kind = after.kinTier() > TribeUpgrades.TRIBE_KIN_TIERS ? "Citizen training " : "Kin training ";
         p.sendSystemMessage(Component.literal(kind + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
                 + ": your kin now have " + Math.round((1 + dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(after)) * 100)
-                + "% of your body's health and attack.").withStyle(ChatFormatting.GOLD));
+                + "% of your body's health and attack."
+                + TribeUpgrades.KinMark.of(after.kinTier()).map(m -> " " + m.displayName + " marks every one of them.").orElse(""))
+                .withStyle(ChatFormatting.GOLD));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.4f);
         return true;
     }
@@ -144,6 +147,10 @@ public final class TribeUpgradeData extends SavedData {
         double share = dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(s);
         modifier(c.getAttribute(Attributes.MAX_HEALTH), KIN_HEALTH, share);
         modifier(c.getAttribute(Attributes.ATTACK_DAMAGE), KIN_ATTACK, share);
+        // The marks training puts on kin: a crest and war paint (drawn from the synced tier), then a larger build.
+        c.setTraining(s.kinTier());
+        modifier(c.getAttribute(Attributes.SCALE), KIN_SIZE,
+                TribeUpgrades.KinMark.LARGER.worn(s.kinTier()) ? TribeUpgrades.KIN_SIZE_BONUS : 0);
         if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 

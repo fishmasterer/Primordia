@@ -98,8 +98,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
 
     private static Validated validateAndCharge(ServerPlayer player, Genome before, Genome proposed) {
         EvolutionData data = Evolution.get(player);
-        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(),
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(data.lifetimeDna()));
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(), data.complexityCap());
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
         if (!problems.isEmpty()) return new Validated(new Result(false, problems.get(0).message(), 0), null);
         int cost = StatCalculator.editCost(before, proposed, PartDataLoader.INSTANCE);
@@ -121,8 +120,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
 
         Genome before = creature.genome().orElse(null);
         EvolutionData data = Evolution.get(player);
-        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(),
-                dev.primordia.core.progress.CreatureGoals.complexityCapFor(data.lifetimeDna()));
+        var context = new GenomeValidator.PlayerContext(data.unlockedParts(), data.dna(), data.complexityCap());
         List<GenomeValidator.Violation> problems = GenomeValidator.validate(before, proposed, PartDataLoader.INSTANCE, context);
         if (!problems.isEmpty()) return new Result(false, problems.get(0).message(), 0);
 

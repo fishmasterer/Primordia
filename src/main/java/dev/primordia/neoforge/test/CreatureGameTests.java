@@ -379,7 +379,7 @@ public final class CreatureGameTests {
         helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back"), "Sample didn't unlock");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "Sample should be used up");
         // A repeat sample refines the part one tier at a time (PartTiers), and only a full line pays DNA.
-        for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.MAX; tier++) {
+        for (int tier = 2; tier <= dev.primordia.core.part.PartTiers.FOUND_MAX; tier++) {
             player.setItemInHand(InteractionHand.MAIN_HAND, GeneticSampleItem.of("primordia:spikes_back"));
             player.getMainHandItem().use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
             helper.assertTrue(Evolution.get(player).unlockedParts().contains("primordia:spikes_back_" + tier), "Repeat sample refines to tier " + tier);

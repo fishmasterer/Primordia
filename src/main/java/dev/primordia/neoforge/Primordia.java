@@ -254,6 +254,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
+        dev.primordia.neoforge.progress.BodyGrowthEvents.register();
         dev.primordia.neoforge.form.EditorSafety.register();
         dev.primordia.neoforge.team.PlayerProperty.register();
         dev.primordia.neoforge.social.Social.register();

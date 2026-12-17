@@ -566,6 +566,9 @@ public final class Sieges {
                 for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
                 double before = s.meter;
                 s.meter = SiegeRules.meterTick(s.meter, g.size(), attacker, defender, large, now < n.catapultUntil, SECOND);
+                // An Aggressive tribe's town takes the square faster (its Tribe mark).
+                if (s.meter > before && dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.AGGRESSIVE)
+                    s.meter = Math.min(1, before + (s.meter - before) * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
                 if (c.trait() == RivalTrait.DEVOUT && !n.secondBell && SiegeRules.secondBell(before, s.meter)) {
                     n.secondBell = true;
                     int up = CityGuards.secondBell(level, n);

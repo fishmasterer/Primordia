@@ -239,7 +239,7 @@ public final class Raids {
                 }
             }
             case SPITTER -> {
-                if (t != null && c.tickCount % 10 == 0) {
+                if (t != null && dev.primordia.neoforge.util.Ticks.every(c, 10)) {
                     int step = RaidRoles.spitterStep(c.distanceTo(t));
                     Vec3 away = c.position().subtract(t.position()).multiply(1, 0, 1).normalize();
                     if (step < 0) {
@@ -250,7 +250,7 @@ public final class Raids {
             }
             case SKIRMISHER -> {
                 // Comes round the side before it closes in.
-                if (t != null && c.tickCount % 10 == 0 && c.distanceTo(t) > RaidRoles.FLANK_UNTIL + 1) {
+                if (t != null && dev.primordia.neoforge.util.Ticks.every(c, 10) && c.distanceTo(t) > RaidRoles.FLANK_UNTIL + 1) {
                     Vec3 in = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
                     Vec3 side = new Vec3(-in.z, 0, in.x).scale((c.getId() & 1) == 0 ? RaidRoles.FLANK_OFFSET : -RaidRoles.FLANK_OFFSET);
                     Vec3 to = t.position().add(side);
@@ -267,7 +267,7 @@ public final class Raids {
     /** Running from the Nest after the leader fell. */
     private static void flee(CreatureEntity c, Vec3 centre) {
         c.setTarget(null);
-        if (c.tickCount % 10 != 0) return;
+        if (!dev.primordia.neoforge.util.Ticks.every(c, 10)) return;
         Vec3 away = c.position().subtract(centre).multiply(1, 0, 1);
         if (away.lengthSqr() < 1e-4) away = new Vec3(1, 0, 0);
         Vec3 to = c.position().add(away.normalize().scale(12));

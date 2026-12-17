@@ -36,6 +36,14 @@ public final class CreatureGoals {
         return cap;
     }
 
+    /**
+     * As above, raised by the Tribe and Civilization wins ({@link BodyGrowth#capBonus}): your body keeps evolving
+     * after the Creature stage.
+     */
+    public static int complexityCapFor(int lifetimeDna, java.util.Set<String> growth) {
+        return Math.min(BodyGrowth.MAX_CAP, complexityCapFor(lifetimeDna) + BodyGrowth.capBonus(growth));
+    }
+
     /** What reaching growth step {@code step} (1 to 3) opens up, one line each. */
     public static List<String> stepPerks(int step) {
         return switch (step) {
