@@ -172,6 +172,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_city_contests} (Contest): who is ahead at each held city, each town's first wins. */
+    public static final Migrations<CompoundTag> CITY_CONTESTS = Versioned.nbt("city_contests")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_trade} (TownTrade): routes between player towns, day counters, set wants. */
     public static final Migrations<CompoundTag> TOWN_TRADE = Versioned.nbt("town_trade")
             .step(0, Versioned.introduced())

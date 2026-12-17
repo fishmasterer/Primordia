@@ -283,6 +283,7 @@ public final class RivalCities {
             mopUp(server, t);
         }
         FreeCities.newDay(server);
+        Contest.newDay(server);
         RivalActs.newDay(server);
     }
 
@@ -366,6 +367,11 @@ public final class RivalCities {
         CityStanding s = data.standing(city, town, online);
         RivalCityRules.Applied a = RivalCityRules.addLoyalty(s, c.get(), amount, source, lessRenowned, relation(server, c.get(), t.get()),
                 heldByAnotherNotAtWar(server, city, town) || RivalActs.absorbedAway(server, city, town) || FreeCities.is(server, city), seatFree(server, city), online);
+        // Courting a city another town holds: loyalty stops at the challenge cap (rival multiplayer design, step 6).
+        if (a.delta() > 0 && Contest.courtingHeld(server, city, town) && a.standing().loyalty() > dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP) {
+            int top = Math.max(dev.primordia.core.civ.rival.ContestRules.CHALLENGE_CAP, s.loyalty());
+            a = new RivalCityRules.Applied(a.standing().withLoyalty(top), top - s.loyalty(), a.joined());
+        }
         data.put(a.standing());
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(), a.standing().loyalty(), source.name()));
@@ -470,6 +476,7 @@ public final class RivalCities {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
         }
+        Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
     }

@@ -197,10 +197,16 @@ public final class Spire {
                 continue;
             }
             Optional<CityStanding.Held> ally = Optional.empty();
-            for (CityStanding s : data.standingsOf(flies))
-                if (s.holds() && !s.town().equals(t.id()) && Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = s.held();
+            boolean taken = false;
+            for (CityStanding s : data.standingsOf(flies)) {
+                if (!s.holds() || s.town().equals(t.id())) continue;
+                if (Relations.allied(server, Side.town(t.id()), Side.town(s.town()))) ally = s.held();
+                else if (TownSavedData.get(server).get(s.town()).isPresent()) taken = true;
+            }
+            // Another town holds it: excused from the need (rival multiplayer design, step 6).
+            SpireRules.Hook other = taken ? SpireRules.Hook.TAKEN : SpireRules.Hook.OUT;
             out.add(ally.map(h -> new Banner(id, SpireRules.Hook.ALLIED, colour, SpireRules.mark(h.kind())))
-                    .orElse(new Banner(id, SpireRules.Hook.OUT, colour, SpireRules.Mark.PLAIN)));
+                    .orElse(new Banner(id, other, colour, SpireRules.Mark.PLAIN)));
         }
         return out;
     }
@@ -352,7 +358,7 @@ public final class Spire {
             boolean ours = now.getBlock() instanceof WallBannerBlock;
             if (!ours && !now.isAir()) continue;
             Banner b = i < banners.size() ? banners.get(i) : null;
-            if (b == null || b.hook() == SpireRules.Hook.OUT) {
+            if (b == null || b.hook() == SpireRules.Hook.OUT || b.hook() == SpireRules.Hook.TAKEN) {
                 if (ours) level.setBlock(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                 continue;
             }

@@ -52,7 +52,8 @@ public final class AtlasView {
     public static Cap loyaltyCap(int relation, boolean heldByAnotherNotAtWar) {
         if (relation <= RivalCityRules.HOSTILE)
             return new Cap(RivalCityRules.HOSTILE_LOYALTY_CAP, "hostile: capped at " + RivalCityRules.HOSTILE_LOYALTY_CAP + " until relation is above " + RivalCityRules.HOSTILE);
-        if (heldByAnotherNotAtWar) return new Cap(RivalCityRules.JOIN, "another town holds it: it won't join you unless you are at war with them");
+        if (heldByAnotherNotAtWar) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: stay ahead of their loyalty for "
+                + ContestRules.OVERTAKE_DAYS + " of their days and it comes over to you, unless it is one of their home cities");
         return new Cap(RivalCityRules.JOIN, "it joins you at " + RivalCityRules.JOIN);
     }
 

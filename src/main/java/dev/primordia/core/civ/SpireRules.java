@@ -19,7 +19,8 @@ public final class SpireRules {
     public static final int RAISED_DNA = 500;
 
     /** Whose banner hangs on a hook. */
-    public enum Hook { OWN, ALLIED, OUT }
+    /** TAKEN: another town, not an ally, holds the city (step 6). It hangs no banner and is excused from the need. */
+    public enum Hook { OWN, ALLIED, OUT, TAKEN }
 
     /** The mark a banner carries: how its city joined (win-routes section 6). */
     public enum Mark { COIN, LANTERN, BLADE, PLAIN }
@@ -33,11 +34,29 @@ public final class SpireRules {
         };
     }
 
-    /** The count on a Spire: the Atlas size, the town's own banners and the allied ones (before the half floor). */
-    public record Count(int atlas, int own, int allied) {
+    /**
+     * The count on a Spire: the Atlas size, the town's own banners, the allied ones (before the half floor), and the
+     * cities other towns hold. Those are excused from the need, no more of them than the town's own banners, so
+     * losing a contested city slows a town and never locks it out.
+     */
+    public record Count(int atlas, int own, int allied, int taken) {
+        public Count(int atlas, int own, int allied) {
+            this(atlas, own, allied, 0);
+        }
+
         /** Allied banners that count: no more than the town's own. */
         public int alliedCounted() {
             return Math.min(allied, own);
+        }
+
+        /** Cities held by other towns that are excused: no more than the town's own banners. */
+        public int excused() {
+            return Math.min(taken, own);
+        }
+
+        /** Banners the Spire needs. */
+        public int need() {
+            return atlas - excused();
         }
 
         public int banners() {
@@ -45,31 +64,36 @@ public final class SpireRules {
         }
 
         public int out() {
-            return atlas - own - allied;
+            return atlas - own - allied - taken;
         }
 
         public boolean full() {
-            return atlas > 0 && banners() >= atlas;
+            return atlas > 0 && banners() >= need();
         }
 
         /** "Spire: 5 of 7 banners (4 yours, 1 allied)". */
         public String line() {
             if (atlas == 0) return "Spire: no cities on your Atlas yet";
-            StringBuilder s = new StringBuilder("Spire: " + banners() + " of " + atlas + " banners");
-            if (allied == 0) return s.append(own == banners() && own > 0 ? " (all yours)" : "").toString();
-            s.append(" (").append(own).append(" yours, ").append(alliedCounted()).append(" allied");
-            if (allied > alliedCounted()) s.append("; ").append(allied - alliedCounted()).append(" more allied wait on your own, half must be yours");
-            return s.append(")").toString();
+            StringBuilder s = new StringBuilder("Spire: " + banners() + " of " + need() + " banners");
+            if (allied == 0) s.append(own == banners() && own > 0 ? " (all yours)" : "");
+            else {
+                s.append(" (").append(own).append(" yours, ").append(alliedCounted()).append(" allied");
+                if (allied > alliedCounted()) s.append("; ").append(allied - alliedCounted()).append(" more allied wait on your own, half must be yours");
+                s.append(")");
+            }
+            if (excused() > 0) s.append(", ").append(excused()).append(excused() == 1 ? " city" : " cities").append(" held by other towns excused");
+            return s.toString();
         }
     }
 
     public static Count count(List<Hook> hooks) {
-        int own = 0, allied = 0;
+        int own = 0, allied = 0, taken = 0;
         for (Hook h : hooks) {
             if (h == Hook.OWN) own++;
             else if (h == Hook.ALLIED) allied++;
+            else if (h == Hook.TAKEN) taken++;
         }
-        return new Count(hooks.size(), own, allied);
+        return new Count(hooks.size(), own, allied, taken);
     }
 
     /** Why the leader can't raise the last banner, checked in this order. */

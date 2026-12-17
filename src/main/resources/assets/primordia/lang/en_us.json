@@ -1961,5 +1961,9 @@
   "primordia.msg.civ.free_cities.now_hold": "Your town now holds the free city %s: your loyalty is the highest there. It pays you double tribute each day you stay ahead.",
   "primordia.msg.civ.free_cities.lost_hold": "%s has passed your loyalty at the free city %s and holds it now. Trade and festivals there can win it back.",
   "primordia.msg.civ.free_cities.let_go": "Your loyalty at the free city %s fell below %s. Nobody holds it now.",
-  "primordia.msg.civ.free_cities.no_siege": "%s is a free city. It can't be besieged: the town with the most loyalty holds it, so court it with trade and festivals."
+  "primordia.msg.civ.free_cities.no_siege": "%s is a free city. It can't be besieged: the town with the most loyalty holds it, so court it with trade and festivals.",
+  "primordia.msg.civ.contest.passed": "%s has passed your loyalty at %s. If they stay ahead for %s of your days, the city goes over to them. Trade, festivals, a governor or posted guards there can answer it.",
+  "primordia.msg.civ.contest.ahead": "Your loyalty at %s is now above %s's. Stay ahead for %s of their days and the city comes over to you.",
+  "primordia.msg.civ.contest.still_ahead": "%s is still ahead of your loyalty at %s. %s more of your days and the city goes over to them.",
+  "primordia.msg.civ.contest.fell_back": "Your loyalty at %s is highest again. The city stays yours."
 }
