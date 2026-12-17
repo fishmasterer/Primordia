@@ -28,6 +28,7 @@ public final class InfluenceTests {
         song();
         grandFestival();
         games();
+        fair();
         kindred();
         System.out.println("Influence tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -129,6 +130,24 @@ public final class InfluenceTests {
                 && !InfluenceRules.hostWinsOnPoints(10, 20, 10, 20) && !InfluenceRules.hostWinsOnPoints(8, 20, 12, 20));
         check("stars are bouts won, 0 to 3", InfluenceRules.gamesStars(0) == 0 && InfluenceRules.gamesStars(2) == 2 && InfluenceRules.gamesStars(5) == 3);
         check("a Games night is valued like the others", InfluenceRules.value(Kind.GAMES, 3, new Extras(false, false, false), 0, true) == 22);
+    }
+
+    static void fair() {
+        var everyday = java.util.Map.of("minecraft:bone_meal", 8, "minecraft:arrow", 16);
+        var wants = List.of("minecraft:iron_ingot", "minecraft:glass");
+        var lots = InfluenceRules.fairLots(42, wants, everyday, InfluenceRules.FAIR_BUYERS);
+        check("six buyers", lots.size() == 6);
+        check("the same seed, the same buyers", lots.equals(InfluenceRules.fairLots(42, wants, everyday, 6)));
+        check("a wanted good is half a market lot", lots.stream().filter(l -> l.wanted()).allMatch(l ->
+                l.count() == dev.primordia.core.civ.rival.MarketRules.lotSize(l.item()) / 2 && wants.contains(l.item())));
+        check("an everyday good comes in its usual count", lots.stream().filter(l -> !l.wanted()).allMatch(l -> everyday.get(l.item()) == l.count()));
+        int wanted = 0;
+        for (long seed = 0; seed < 200; seed++)
+            for (var l : InfluenceRules.fairLots(seed, wants, everyday, 6)) if (l.wanted()) wanted++;
+        check("most buyers are after the board's wants (" + wanted + " of 1200)", wanted > 600 && wanted < 850);
+        check("no wants: everyday goods only", InfluenceRules.fairLots(1, List.of(), everyday, 6).stream().noneMatch(l -> l.wanted()));
+        check("a want pays more", new InfluenceRules.Lot("x", 1, true).pay() > new InfluenceRules.Lot("x", 1, false).pay());
+        check("stars as a Song", InfluenceRules.fairStars(6, 6) == 3 && InfluenceRules.fairStars(3, 6) == 1 && InfluenceRules.fairStars(2, 6) == 0);
     }
 
     static void grandFestival() {
