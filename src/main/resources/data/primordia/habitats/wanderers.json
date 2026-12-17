@@ -1,0 +1,94 @@
+{
+  "biomes": [
+    "#minecraft:is_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "roaming_foragers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "hopper",
+          "runner",
+          "critter",
+          "grazer"
+        ],
+        "diet": [
+          "herbivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "drifting_browsers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "longneck",
+          "tank",
+          "strider"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "night_prowler",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "time": [
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "plans": [
+          "stalker",
+          "brute",
+          "crawler"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    }
+  ]
+}

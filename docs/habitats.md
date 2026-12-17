@@ -58,7 +58,11 @@ so they don't share the cap with cows and sheep). Once a second per player it:
    the server config scales all of these (0 turns wild spawning off).
 2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd, and looks for
    spawn points within 48 blocks of the player's height. Each point uses the habitat of its own biome.
-3. Rolls a niche that fits the column and places the herd. The third member leads it as the alpha.
+3. Rolls a niche that fits the column and places the herd. The third member leads it as the alpha. For variety,
+   each herd of a niche already around the player cuts that niche's weight (weight / (1 + 2 per herd)), and when
+   every fitting niche in the rolled bucket already has 2 herds nearby, the roll moves up to the next rarer bucket
+   that doesn't. `wanderers.json` adds roaming foragers, drifting browsers and a rare night prowler to every
+   overworld habitat (except closed ones), each with its own species per biome.
 
 A spawner creature is removed when nobody has been within 96 blocks for 30 seconds, or when it is over a day old
 and nobody is within 48 blocks. Never removed: owned creatures, nest herds, giants and apexes, name-tagged,

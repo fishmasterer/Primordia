@@ -87,15 +87,34 @@ public final class SpawnRules {
 
     /** One pick: bucket, then niche by weight, then herd size. Empty when nothing fits. */
     public static Optional<Pick> pick(List<Check> checks, BucketOdds odds, RandomGenerator random) {
+        return pick(checks, odds, id -> 0, random);
+    }
+
+    /** A niche with this many of its herds nearby counts as crowded: its bucket gives way to a rarer one. */
+    public static final int CROWDED = 2;
+
+    /**
+     * One pick, with variety: {@code nearby} says how many herds of each niche (by id) already live around the spot.
+     * Within a bucket a niche's weight shrinks with each herd of it nearby (weight / (1 + 2 per herd)), and when
+     * every fitting niche in the rolled bucket is crowded the pick moves up to the next rarer bucket that isn't, so
+     * the same two common species don't fill the whole area.
+     */
+    public static Optional<Pick> pick(List<Check> checks, BucketOdds odds, java.util.function.ToIntFunction<String> nearby,
+                                      RandomGenerator random) {
         Map<Niche.Bucket, List<Niche>> byBucket = byBucket(checks);
         Niche.Bucket landed = fallTo(odds.roll(random.nextDouble()), byBucket);
         if (landed == null) return Optional.empty();
+        for (int i = landed.ordinal() + 1; crowded(byBucket.get(landed), nearby) && i < Niche.Bucket.values().length; i++) {
+            List<Niche> rarer = byBucket.get(Niche.Bucket.values()[i]);
+            if (rarer != null && !crowded(rarer, nearby)) landed = Niche.Bucket.values()[i];
+        }
         List<Niche> in = byBucket.get(landed);
-        int total = in.stream().mapToInt(Niche::weight).sum();
-        int r = random.nextInt(total);
+        double total = 0;
+        for (Niche n : in) total += share(n, nearby);
+        double r = random.nextDouble() * total;
         Niche chosen = in.get(in.size() - 1);
         for (Niche n : in) {
-            r -= n.weight();
+            r -= share(n, nearby);
             if (r < 0) {
                 chosen = n;
                 break;
@@ -105,6 +124,15 @@ public final class SpawnRules {
         for (Check ch : checks) if (ch.niche() == chosen) point = ch.point();
         int herd = chosen.herdMin() + random.nextInt(chosen.herdMax() - chosen.herdMin() + 1);
         return Optional.of(new Pick(chosen, point, herd));
+    }
+
+    private static double share(Niche n, java.util.function.ToIntFunction<String> nearby) {
+        return n.weight() / (1.0 + 2.0 * Math.max(0, nearby.applyAsInt(n.id())));
+    }
+
+    private static boolean crowded(List<Niche> niches, java.util.function.ToIntFunction<String> nearby) {
+        for (Niche n : niches) if (nearby.applyAsInt(n.id()) < CROWDED) return false;
+        return true;
     }
 
     private static Map<Niche.Bucket, List<Niche>> byBucket(List<Check> checks) {
