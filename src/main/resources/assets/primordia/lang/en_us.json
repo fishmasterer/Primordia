@@ -652,6 +652,8 @@
  "primordia.ui.journal.pack.gives": "Gives +%s%% health and attack.",
  "primordia.ui.journal.pack.gives_hold": "Gives +%s%% health and attack, and a %s%% chance to hold on at 1 HP.",
  "primordia.ui.journal.pack.next": "%s in %s more.",
+ "primordia.ui.journal.pack.in_fight": "In a fight: %s.",
+ "primordia.ui.journal.pack.signature": "Signature move",
  "primordia.ui.journal.pack.want.groom": "Wants grooming: right-click it with an empty hand.",
  "primordia.ui.journal.pack.want.favourite": "Craving %s: feed it one.",
  "primordia.ui.journal.pack.want.walk": "Wants a walk: travel 20 blocks with it.",

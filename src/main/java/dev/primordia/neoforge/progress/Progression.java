@@ -179,12 +179,14 @@ public final class Progression {
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.
             if (victim instanceof CreatureEntity other && other.isOwnedBy(owner)) return;
+            dev.primordia.neoforge.social.Social.defended(owner, victim); // your pack's deeds are yours, good ones too
             int dna = DnaRewards.kill(maxHealth, hostile, true, recordKill(owner, victim));
             if (victim instanceof CreatureEntity wild && !wild.isTame()) dna = dev.primordia.neoforge.social.Social.killed(owner, wild, dna);
             giveDna(owner, dev.primordia.core.progress.Instincts.atNight(dna, DailyInstincts.night(owner)), creature.getName().getString() + " hunted");
             hunted(owner);
         } else if (killer instanceof ServerPlayer player) {
             if (victim instanceof CreatureEntity other && other.isOwnedBy(player)) return;
+            dev.primordia.neoforge.social.Social.defended(player, victim);
             if (!dev.primordia.neoforge.stage.Stages.allows(player, dev.primordia.core.stage.StageRules.Feature.WILD_DNA) && dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return; // the Tide Pool pays its own way
             boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {

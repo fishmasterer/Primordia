@@ -1601,6 +1601,84 @@ public final class CreatureGameTests {
         });
     }
 
+    // ---- bond and standing (combat-allies-reputation plan, release 2) -----------------------------------
+
+    @GameTest(template = "floor", batch = "bondstanding", timeoutTicks = 380)
+    public static void loyalAllyStandsOverASoloPlayerOnceADay(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        dev.primordia.neoforge.entity.BondFights.resetStandOver(p);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(p);
+        c.bond.add(dev.primordia.core.companion.Bond.Tier.LOYAL.from);
+        helper.assertTrue(dev.primordia.neoforge.entity.BondFights.standOver(p).isPresent(), "No Loyal ally to stand over its owner: tier "
+                + c.bond.tier() + " d " + c.distanceTo(p) + " members " + dev.primordia.neoforge.entity.PackCommands.members(p).size());
+        dev.primordia.neoforge.entity.BondFights.resetStandOver(p);
+        long[] downedAt = {-1};
+        helper.runAtTickTime(70, () -> { // a fresh player can't be hurt for its first 3 s
+            boolean hurt = p.hurt(helper.getLevel().damageSources().generic(), 1000);
+            helper.assertTrue(p.isAlive() && dev.primordia.neoforge.form.Forms.isDowned(p), "A Loyal ally didn't stand over its solo owner: hurt "
+                    + hurt + " alive " + p.isAlive() + " hp " + p.getHealth());
+            downedAt[0] = helper.getTick();
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(downedAt[0] >= 0 && !dev.primordia.neoforge.form.Forms.isDowned(p) && p.isAlive(), "Not back up yet");
+            helper.assertTrue(helper.getTick() - downedAt[0] >= dev.primordia.core.companion.BondPerks.STAND_OVER_REVIVE_TICKS - 1, "Got up too early");
+            helper.assertTrue(dev.primordia.neoforge.entity.BondFights.standOver(p).isEmpty(), "It could stand over you twice in one day");
+        });
+    }
+
+    @GameTest(template = "floor", batch = "bondstanding")
+    public static void aWaryAllyDoesNotStandOver(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.BondFights.resetStandOver(p);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(p);
+        c.bond.add(dev.primordia.core.companion.Bond.Tier.TRUSTED.from);
+        helper.assertTrue(dev.primordia.neoforge.entity.BondFights.standOver(p).isEmpty(), "Only Loyal allies stand over you");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "bondstanding")
+    public static void callBringsTwoAlliedCreaturesOnceADay(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID());
+        List<CreatureEntity> herd = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity w = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + 2 * i, 1, 1));
+            w.setGenome(g);
+            herd.add(w);
+        }
+        String sp = dev.primordia.neoforge.social.Social.species(herd.get(0));
+        dev.primordia.neoforge.faction.Relations.changeStanding(p, sp, 80);
+        dev.primordia.neoforge.social.Social.callForHelp(p);
+        helper.assertTrue(herd.stream().filter(CreatureEntity::isHelping).count() == 2, "Allied species should send two: "
+                + herd.stream().filter(CreatureEntity::isHelping).count());
+        herd.forEach(w -> w.helpFight(p, -1)); // let them go, then call again the same day
+        dev.primordia.neoforge.social.Social.callForHelp(p);
+        helper.succeedWhen(() -> helper.assertTrue(herd.stream().noneMatch(CreatureEntity::isHelping), "They came twice in one day"));
+    }
+
+    @GameTest(template = "floor", batch = "bondstanding")
+    public static void defendingAHerdRaisesStandingTwiceADay(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity w = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        w.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(java.util.UUID.randomUUID()));
+        w.setNoAi(true);
+        String sp = dev.primordia.neoforge.social.Social.species(w);
+        int before = dev.primordia.neoforge.faction.Relations.standing(p, sp);
+        for (int i = 0; i < 3; i++) {
+            var zb = zombieAt(helper, 5.5, 5.5);
+            zb.setTarget(w);
+            zb.hurt(helper.getLevel().damageSources().playerAttack(p), 1000);
+        }
+        int after = dev.primordia.neoforge.faction.Relations.standing(p, sp);
+        helper.assertTrue(after - before == 2 * dev.primordia.core.social.Reputation.DEFEND, "Defending should pay twice a day: " + before + " -> " + after);
+        helper.succeed();
+    }
+
     // ---- creatures use their parts' moves (CreatureTactics) --------------------------------------------
 
     /** A wild creature with {@code part}, standing at (3.5, y, 0.5), AI on, hunting a pig at z. */
