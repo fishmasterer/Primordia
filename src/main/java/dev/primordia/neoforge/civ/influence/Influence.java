@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -156,8 +158,7 @@ public final class Influence {
             CityStanding now = data.existing(id, t.id()).orElse(s);
             if (!now.holds() && InfluenceRules.envoy(now.loyalty(), now.progress(ROUTE, HONOURED)) && now.progress(ROUTE, ENVOY) == 0) {
                 RivalCities.putProgress(server, id, t.id(), ROUTE, ENVOY, (int) Math.max(1, online));
-                tell(server, t, Component.literal(c.name() + " sends an envoy. Hold a festival with " + c.name()
-                        + " as your only guest of honour and score two stars, and it joins you that night.").withStyle(ChatFormatting.GOLD));
+                tell(server, t, Notify.text("civ.influence.sends_envoy_hold_festival", c.name(), c.name()).withStyle(ChatFormatting.GOLD));
             }
         }
     }
@@ -171,7 +172,7 @@ public final class Influence {
         if (!Tribes.migrant(server, t.id())) return;
         RivalCities.putProgress(server, c.id(), t.id(), ROUTE, MIGRANTS, sent + 1);
         RivalCities.putProgress(server, c.id(), t.id(), ROUTE, LAST_MIGRANT, (int) online);
-        tell(server, t, Component.literal("A migrant from " + c.name() + " has joined " + t.name() + ".").withStyle(ChatFormatting.GREEN));
+        tell(server, t, Notify.text("civ.influence.migrant_from_has_joined", c.name(), t.name()).withStyle(ChatFormatting.GREEN));
     }
 
     static void tell(MinecraftServer server, Town t, Component msg) {
@@ -192,7 +193,7 @@ public final class Influence {
         if (c.isEmpty() || t.isEmpty()) return;
         InfluenceData.Plan plan = InfluenceData.get(p.server).plan(t.get().id());
         if (plan.guests().contains(c.get().id())) {
-            p.sendSystemMessage(Component.literal(c.get().name() + " is a guest of honour at your next festival.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Notify.chat(p, Notify.Tone.NEWS, "civ.influence.guest_honour_at_next", c.get().name());
             return;
         }
         p.sendSystemMessage(button("[Invite " + c.get().name() + " to your next festival]", "/festival invite",
@@ -216,18 +217,18 @@ public final class Influence {
     /** Invites the city the player stands in as a guest of honour. The oldest invitation gives way past two. */
     public static boolean invite(ServerPlayer p) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { p.sendSystemMessage(Component.literal("Found a town first.").withStyle(ChatFormatting.RED)); return false; }
+        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.influence.found_town_first"); return false; }
         if (!dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.FESTIVAL)) return false;
         RivalCities.meet(p);
         Optional<RivalCity> c = cityNear(p);
         if (c.isEmpty()) {
-            p.sendSystemMessage(Component.literal("Invitations are delivered in person: stand in the city you want to invite.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.influence.invitations_are_delivered_in");
             return false;
         }
         long online = TownSavedData.get(p.server).onlineDays(t.get().id());
         CityStanding s = RivalCityData.get(p.server).standing(c.get().id(), t.get().id(), online);
         if (s.holds()) {
-            p.sendSystemMessage(Component.literal(c.get().name() + " already answers to you.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.influence.already_answers", c.get().name());
             return false;
         }
         InfluenceData data = InfluenceData.get(p.server);
@@ -238,7 +239,7 @@ public final class Influence {
             while (guests.size() > InfluenceRules.MAX_GUESTS) guests.remove(0);
         }
         data.put(t.get().id(), plan.withGuests(guests));
-        p.sendSystemMessage(Component.literal(c.get().name() + " will come to your next festival as a guest of honour.").withStyle(ChatFormatting.LIGHT_PURPLE));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.influence.will_come_next_festival", c.get().name());
         return true;
     }
 

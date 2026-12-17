@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.companion.Order;
@@ -193,8 +195,7 @@ public final class Alliances {
         if (meter < dev.primordia.core.faction.RelationRules.ALLY_MIN)
             Relations.change(server, mine, side(won), dev.primordia.core.faction.RelationRules.ALLY_MIN - meter);
         Relations.setStance(server, mine, side(won), Stance.ALLIED);
-        tellChief(server, won.tribe(), Component.literal("The " + won.name() + " now stand with you as allies. They will help when you are raided, "
-                + "and a Call Horn blown at their Totem asks them for a war party.").withStyle(ChatFormatting.GOLD));
+        tellChief(server, won.tribe(), Notify.text("tribe.alliances.now_stand_with_as", won.name()).withStyle(ChatFormatting.GOLD));
     }
 
     /** Moves the player's meter with {@code b} and tells the chief when its mood changes. */
@@ -203,7 +204,7 @@ public final class Alliances {
         change(server, b, delta);
         RivalRules.Mood after = RivalRules.mood(Rivals.meter(server, b));
         if (before != after)
-            tellChief(server, b.tribe(), Component.literal(why + " They are now " + after.name().toLowerCase(java.util.Locale.ROOT) + ".")
+            tellChief(server, b.tribe(), Notify.text("tribe.alliances.they_are_now", why, after.name().toLowerCase(java.util.Locale.ROOT))
                     .withStyle(after == RivalRules.Mood.HOSTILE ? ChatFormatting.RED : ChatFormatting.YELLOW));
     }
 
@@ -211,7 +212,7 @@ public final class Alliances {
     static RelationLedger.Change change(MinecraftServer server, RivalTribe r, int delta) {
         RelationLedger.Change c = Relations.change(server, Side.tribe(r.tribe()), side(r), delta);
         if (c.before().stance() == Stance.ALLIED && c.after().stance() != Stance.ALLIED)
-            tellChief(server, r.tribe(), Component.literal("The " + r.name() + " no longer stand with you. Gifts at their Totem can win them back.")
+            tellChief(server, r.tribe(), Notify.text("tribe.alliances.no_longer_stand_with", r.name())
                     .withStyle(ChatFormatting.RED));
         return c;
     }
@@ -231,13 +232,13 @@ public final class Alliances {
         boolean ally = isAlly(server, r);
         if (isWeapon(held)) {
             if (!ally) {
-                p.displayClientMessage(Component.literal("The " + r.name() + " will not take weapons from you until you make amends."), true);
+                p.displayClientMessage(Notify.text("tribe.alliances.will_not_take_weapons", r.name()), true);
                 return true;
             }
             AllianceSavedData data = AllianceSavedData.get(server);
             AllianceSavedData.Ally a = data.get(r.id());
             if (!RivalBonds.takesWeapon(a.weapons())) {
-                p.displayClientMessage(Component.literal("The " + r.name() + " are as well armed as they can be."), true);
+                p.displayClientMessage(Notify.text("tribe.alliances.are_as_well_armed", r.name()), true);
                 return true;
             }
             String name = held.getHoverName().getString();
@@ -256,7 +257,7 @@ public final class Alliances {
             held.shrink(1);
             change(server, r, RivalRules.METER_GIFT);
             p.level().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Component.literal("The " + r.name() + " accept your gift."), true);
+            p.displayClientMessage(Notify.text("tribe.alliances.accept_gift", r.name()), true);
             return true;
         }
         p.displayClientMessage(Component.literal(ally
@@ -271,7 +272,7 @@ public final class Alliances {
     static void allyKilled(MinecraftServer server, RivalTribe r) {
         if (!RivalBonds.allyRoute(r)) return;
         int delta = r.personality().attack(RivalRules.METER_ATTACK);
-        tellChief(server, r.tribe(), Component.literal("The " + r.name() + " saw you kill one of their own.").withStyle(ChatFormatting.RED));
+        tellChief(server, r.tribe(), Notify.text("tribe.alliances.saw_kill_one_their", r.name()).withStyle(ChatFormatting.RED));
         change(server, r, delta);
         ripple(server, r, delta);
     }
@@ -310,7 +311,7 @@ public final class Alliances {
         c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
         c.setGenome(body.get());
         c.getPersistentData().putBoolean(tag, true);
-        c.setCustomName(Component.literal(ally.name() + " fighter").withStyle(ChatFormatting.AQUA));
+        c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " fighter").withStyle(ChatFormatting.AQUA));
         ours.add(c.getUUID());
         if (!level.addFreshEntity(c)) { ours.remove(c.getUUID()); return null; }
         return c;
@@ -329,7 +330,7 @@ public final class Alliances {
             boolean friends = bond(server, ally, raider.get()) == Bond.FRIENDS;
             int n = RivalBonds.helpers(Rivals.meter(server, ally), ally.members(), friends);
             if (friends) {
-                tellChief(server, raid.tribe, Component.literal("The " + ally.name() + " will not fight their friends, the " + raider.get().name() + ".")
+                tellChief(server, raid.tribe, Notify.text("tribe.alliances.will_not_fight_their", ally.name(), raider.get().name())
                         .withStyle(ChatFormatting.GRAY));
                 continue;
             }
@@ -362,7 +363,7 @@ public final class Alliances {
             list.add(c);
             sent++;
         }
-        if (sent > 0) tellChief(server, raid.tribe, Component.literal("The " + ally.get().name() + " have come to help.").withStyle(ChatFormatting.GREEN));
+        if (sent > 0) tellChief(server, raid.tribe, Notify.text("tribe.alliances.have_come_help", ally.get().name()).withStyle(ChatFormatting.GREEN));
     }
 
     /** The raid on a tribe ended: its helpers go home. */
@@ -419,15 +420,14 @@ public final class Alliances {
             fighters.add(c);
         }
         if (fighters.isEmpty()) {
-            p.sendSystemMessage(Component.literal("The " + r.name() + " could not gather a war party here.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.could_not_gather_war", r.name());
             return;
         }
         Party old = parties.put(r.id(), new Party(r.id(), p.getUUID(), fighters, WorldClock.now(server) + RivalBonds.WAR_PARTY_TICKS));
         if (old != null) old.fighters().forEach(Alliances::sendHome);
         data.put(r.id(), a.withParty(today));
         change(server, r, -RivalBonds.WAR_PARTY_COST);
-        p.sendSystemMessage(Component.literal("The " + r.name() + " send " + fighters.size() + " fighters with you for "
-                + RivalBonds.WAR_PARTY_TICKS / 1200 + " minutes.").withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.alliances.send_fighters_with_for", r.name(), fighters.size(), RivalBonds.WAR_PARTY_TICKS / 1200);
     }
 
     /** The chief struck a rival member: a war party whose tribe is friends with that rival goes home. */
@@ -445,8 +445,7 @@ public final class Alliances {
             if (bond(server, ally.get(), hit.get()) != Bond.FRIENDS) continue;
             parties.remove(party.ally());
             party.fighters().forEach(Alliances::sendHome);
-            p.sendSystemMessage(Component.literal("The " + ally.get().name() + " will not raid their friends, the " + hit.get().name() + ". They go home.")
-                    .withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "tribe.alliances.will_not_raid_their", ally.get().name(), hit.get().name());
         }
     }
 
@@ -472,8 +471,7 @@ public final class Alliances {
                 Optional<RivalTribe> by = rivals.stream().filter(b -> !b.id().equals(ally.id()) && !b.won() && b.placed() && b.members() > 0 && !b.nether()
                         && bond(server, ally, b) == Bond.FEUD).findFirst();
                 data.put(ally.id(), a.called(today, by.map(RivalTribe::id)));
-                chief.sendSystemMessage(Component.literal("The " + ally.name() + " are under attack by "
-                        + by.map(b -> "the " + b.name()).orElse("a wild alpha") + ". Reach their camp before dusk.").withStyle(ChatFormatting.GOLD));
+                Notify.chat(chief, Notify.Tone.NEWS, "tribe.alliances.are_under_attack_by", ally.name(), by.map(b -> "the " + b.name()).orElse("a wild alpha"));
                 chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.NEUTRAL, 0.6f, 1.3f);
                 anyOpen = true;
                 break;
@@ -491,7 +489,7 @@ public final class Alliances {
             Optional<RivalTribe> r = RivalSavedData.get(server).get(id);
             if (r.isEmpty()) return;
             RivalSavedData.get(server).put(r.get().withMembers(RivalBonds.afterIgnored(r.get().members())));
-            tellChief(server, r.get().tribe(), Component.literal("Nobody came to help the " + r.get().name() + ". They lost one of their own, and they remember.")
+            tellChief(server, r.get().tribe(), Notify.text("tribe.alliances.nobody_came_help_they", r.get().name())
                     .withStyle(ChatFormatting.RED));
             change(server, r.get(), RivalBonds.IGNORED_METER);
         });
@@ -518,7 +516,7 @@ public final class Alliances {
                 list = spawnAttackers(level, r.get(), a.attacker().flatMap(u -> RivalSavedData.get(server).get(u)));
                 if (list.isEmpty()) return;
                 attackers.put(id, list);
-                chief.sendSystemMessage(Component.literal("The attackers are here. Defend the " + r.get().name() + "!").withStyle(ChatFormatting.RED));
+                Notify.chat(chief, Notify.Tone.DANGER, "tribe.alliances.attackers_are_here_defend", r.get().name());
                 return;
             }
             list.removeIf(c -> !c.isAlive() || c.isRemoved());
@@ -526,7 +524,7 @@ public final class Alliances {
                 attackers.remove(id);
                 data.put(id, a.callClosed());
                 change(server, r.get(), RivalBonds.ANSWERED_METER);
-                chief.sendSystemMessage(Component.literal("You saved the " + r.get().name() + ". They will not forget it.").withStyle(ChatFormatting.GREEN));
+                Notify.chat(chief, Notify.Tone.NEWS, "tribe.alliances.saved_they_will_not", r.get().name());
                 Progression.giveDna(chief, RivalBonds.ANSWERED_DNA, "helped the " + r.get().name());
                 return;
             }
@@ -565,7 +563,7 @@ public final class Alliances {
             c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
             c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
             c.setGenome(body.get());
-            c.setCustomName(Component.literal(by.get().name() + " attacker").withStyle(ChatFormatting.RED));
+            c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(by.get().name()) + " attacker").withStyle(ChatFormatting.RED));
             c.getPersistentData().putBoolean(TAG_ATTACKER, true);
             c.setPersistenceRequired();
             ours.add(c.getUUID());
@@ -627,7 +625,7 @@ public final class Alliances {
                 p.fighters().forEach(Alliances::sendHome);
                 ServerPlayer chief = server.getPlayerList().getPlayer(p.chief());
                 if (chief != null && !p.fighters().isEmpty())
-                    chief.sendSystemMessage(Component.literal("Your allies' war party heads home.").withStyle(ChatFormatting.GRAY));
+                    Notify.chat(chief, Notify.Tone.NOTE, "tribe.alliances.allies_war_party_heads");
             }
         }
         if (enabled()) tickCalls(server);
@@ -638,7 +636,7 @@ public final class Alliances {
         for (RivalTribe r : RivalSavedData.get(server).all()) {
             if (!RivalBonds.reforms(r, stance(server, r), Rivals.meter(server, r))) continue;
             if (Relations.setStance(server, Side.tribe(r.tribe()), side(r), Stance.ALLIED) == RelationLedger.StanceResult.CHANGED)
-                tellChief(server, r.tribe(), Component.literal("The " + r.name() + " stand with you again.").withStyle(ChatFormatting.GREEN));
+                tellChief(server, r.tribe(), Notify.text("tribe.alliances.stand_with_again", r.name()).withStyle(ChatFormatting.GREEN));
         }
     }
 

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
@@ -191,15 +193,14 @@ public final class TownBuildings {
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), kind.blueprint(), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
-            p.displayClientMessage(Component.literal("Your builders already have too many plans open.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        p.sendSystemMessage(Component.literal(kind.displayName + " planned. Your builders raise it from the stockpile's materials.")
-                .withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.town_buildings.planned_builders_raise_from", kind.displayName);
         return Optional.of(o);
     }
 

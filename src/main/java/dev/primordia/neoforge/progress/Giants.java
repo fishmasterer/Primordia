@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.GiantRules;
@@ -57,11 +59,10 @@ public final class Giants {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     CreatureEntity g = spawnNear(p);
                     if (g == null) {
-                        c.getSource().sendFailure(Component.literal("No open dry ground 48 to 80 blocks away for a giant."));
+                        c.getSource().sendFailure(Notify.text("progress.giants.no_open_dry_ground"));
                         return 0;
                     }
-                    c.getSource().sendSuccess(() -> Component.literal("A " + g.getName().getString() + " appeared at "
-                            + g.blockPosition().toShortString() + "."), true);
+                    c.getSource().sendSuccess(() -> Notify.text("progress.giants.appeared_at", g.getName().getString(), g.blockPosition().toShortString()), true);
                     return 1;
                 })));
     }
@@ -250,7 +251,7 @@ public final class Giants {
         giant.spawnAtLocation(new ItemStack(Items.BONE, bones));
         giant.spawnAtLocation(new ItemStack(Items.BONE_BLOCK, 2));
         player.serverLevel().playSound(null, giant.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        player.sendSystemMessage(Component.literal("You felled the " + giant.getName().getString() + "!").withStyle(ChatFormatting.GOLD));
+        Notify.chat(player, Notify.Tone.NEWS, "progress.giants.felled", giant.getName().getString());
     }
 
     /** Cleared between game tests. */

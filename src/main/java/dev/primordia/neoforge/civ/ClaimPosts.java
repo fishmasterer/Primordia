@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.ClaimNodes;
@@ -133,9 +135,7 @@ public final class ClaimPosts {
         data.putPost(town.id(), post);
         int y = ClaimNodes.dailyYield(kind.get(), post.distanceTo(town.hall().x(), town.hall().z()));
         level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        p.sendSystemMessage(Component.literal(kind.get().displayName + " claimed for " + town.name() + ": " + y + " "
-                + kind.get().good.name().toLowerCase() + " a day, 1 wealth upkeep. Visit within " + ClaimNodes.FADE_DAYS
-                + " days you play or it fades.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
         return Optional.of(post);
     }
 
@@ -202,7 +202,7 @@ public final class ClaimPosts {
         if (d.upkeep() > 0) {
             var paid = ledger.spend(Map.of(Resource.WEALTH, (long) d.upkeep()));
             if (paid == ledger) {
-                tell(server, t, "Claim Posts unpaid today: " + d.upkeep() + " wealth upkeep was short, so the nodes gave nothing.");
+                tell(server, t, Notify.text("civ.claim_posts.claim_posts_unpaid_today", d.upkeep()));
                 return false;
             }
             ledger = paid;
@@ -215,9 +215,9 @@ public final class ClaimPosts {
         return true;
     }
 
-    static void tell(MinecraftServer server, Town t, String text) {
+    static void tell(MinecraftServer server, Town t, Component text) {
         ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-        if (leader != null) leader.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.GRAY));
+        if (leader != null) leader.sendSystemMessage(text.copy().withStyle(Notify.Tone.NOTE.colour));
     }
 
     /** The level a post stands in. */

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -74,7 +76,7 @@ public final class CityRequests {
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         Optional<Today> d = town.flatMap(t -> today(p.server, c, t)).filter(x -> x.ward().equals(ward));
         if (d.isEmpty()) {
-            p.sendSystemMessage(Component.literal("Busy at work in " + c.name() + ".").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.city_requests.busy_at_work_in", c.name());
             return;
         }
         fill(p, c, town.get(), d.get(), held);
@@ -85,7 +87,7 @@ public final class CityRequests {
         var ask = d.request().ask();
         Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(ask.item()));
         if (held.getItem() != want || held.getCount() < ask.count()) {
-            p.sendSystemMessage(Component.literal(words(d, c) + ".").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "civ.city_requests.sentence", words(d, c));
             return false;
         }
         MinecraftServer server = p.server;
@@ -100,8 +102,7 @@ public final class CityRequests {
             if (!p.getInventory().add(gift)) p.drop(gift, false);
         }
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.7f, 1.0f);
-        p.sendSystemMessage(Component.literal(d.request().job() + " of " + c.name() + " thanks you" + (got > 0 ? ": loyalty +" + got + "," : ",") + " and "
-                + MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality()) + ".").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.city_requests.thanks", d.request().job(), c.name(), (got > 0 ? ": loyalty +" + got + "," : ","), MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()));
         return true;
     }
 }

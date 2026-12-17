@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Bond;
 import net.minecraft.ChatFormatting;
@@ -35,8 +37,7 @@ public final class Bonds {
         long now = c.level().getGameTime();
         if (!c.bond.canGroom(now)) {
             long secs = (c.bond.groomWait(now) + 19) / 20;
-            p.displayClientMessage(Component.literal(c.getName().getString() + " was groomed recently (again in "
-                    + (secs >= 60 ? (secs + 59) / 60 + " min" : secs + " s") + ")."), true);
+            p.displayClientMessage(Notify.text("entity.bonds.was_groomed_recently_again", c.getName().getString(), (secs >= 60 ? (secs + 59) / 60 + " min" : secs + " s")), true);
             c.playSound(PrimordiaSounds.BOND_SHAKE.get(), 0.4f, 1.3f);
             return;
         }
@@ -62,7 +63,7 @@ public final class Bonds {
 
     public static void openPouch(CreatureEntity c, ServerPlayer p) {
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x2, id, inv, c.pouch, 2),
-                Component.literal(c.getName().getString() + "'s pouch")));
+                Notify.text("entity.bonds.pouch", c.getName().getString())));
         c.playSound(PrimordiaSounds.GOODS_DROP.get(), 0.6f, 1.0f);
     }
 
@@ -74,8 +75,7 @@ public final class Bonds {
     static void heldOn(CreatureEntity c) {
         c.playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.6f, 1.4f);
         if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 4, 0.3, 0.2, 0.3, 0);
-        if (c.getOwner() instanceof ServerPlayer o) o.displayClientMessage(Component.literal(c.getName().getString()
-                + " toughed it out so you wouldn't worry!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        if (c.getOwner() instanceof ServerPlayer o) Notify.bar(o, Notify.Tone.NEWS, "entity.bonds.toughed_out_so_wouldn", c.getName().getString());
     }
 
     // ---- over time ----------------------------------------------------------------------------------------
@@ -89,9 +89,7 @@ public final class Bonds {
             var choices = Bond.favouriteChoices(c.diet());
             if (!choices.isEmpty()) {
                 c.bond.setFavourite(choices.get(c.getRandom().nextInt(choices.size())));
-                if (owner != null) owner.sendSystemMessage(Component.literal(c.getName().getString() + "'s favourite food is "
-                        + itemName(c.bond.favourite()) + ". Right-click it with an empty hand to groom it, or sneak to open its pouch.")
-                        .withStyle(ChatFormatting.GRAY));
+                if (owner != null) Notify.chat(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
             }
         }
         int before = c.bond.value();
@@ -103,8 +101,7 @@ public final class Bonds {
         if (walked > 0 && owner != null) after(c, owner, walked, c.getName().getString() + " loved the walk", wanted == Bond.Want.WALK);
         Bond.Want started = c.bond.updateWant(now, near, new java.util.Random(c.getRandom().nextLong()), c.getX(), c.getZ());
         if (started != null && owner != null) {
-            owner.sendSystemMessage(Component.literal(c.getName().getString() + " " + started.describe(itemName(c.bond.favourite()))
-                    + ". Answer within " + Bond.WANT_WINDOW_TICKS / 1200 + " minutes for a bigger bond.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Notify.chat(owner, Notify.Tone.NEWS, "entity.bonds.answer_within_minutes_for", c.getName().getString(), started.describe(itemName(c.bond.favourite())), Bond.WANT_WINDOW_TICKS / 1200);
             c.playSound(PrimordiaSounds.SCENT.get(), 1.0f, 1.2f);
         }
         if (c.bond.want() != null && c.tickCount % 60 < ticks && c.level() instanceof ServerLevel sl) {
@@ -126,8 +123,7 @@ public final class Bonds {
         c.applyBond();
         Bond.Tier now = c.bond.tier();
         if (now == before || p == null) return;
-        p.sendSystemMessage(Component.literal(c.getName().getString() + " is now " + now.title() + " (bond " + c.bond.value()
-                + "). " + perk(now)).withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "entity.bonds.now_bond", c.getName().getString(), now.title(), c.bond.value(), perk(now));
         c.playSound(PrimordiaSounds.MILESTONE.get(), 0.8f, 1.0f);
     }
 

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CombatRules;
@@ -152,7 +154,7 @@ public final class Forms {
             sync(p);
             if (p.getPersistentData().getBoolean(LEFT_DOWNED)) {
                 p.getPersistentData().remove(LEFT_DOWNED);
-                p.sendSystemMessage(Component.literal("You left while down, so you didn't make it.").withStyle(ChatFormatting.RED));
+                Notify.chat(p, Notify.Tone.DANGER, "form.forms.left_while_down_so");
                 p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
             }
         }
@@ -491,7 +493,7 @@ public final class Forms {
         p.removeEffect(MobEffects.WEAKNESS);
         p.removeEffect(MobEffects.DIG_SLOWDOWN);
         sync(p);
-        p.sendSystemMessage(Component.literal("Revived by " + by.getName().getString() + ".").withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "form.forms.revived_by", by.getName().getString());
     }
 
     /** Test hook: knock a player down as if they had died with a teammate near. */

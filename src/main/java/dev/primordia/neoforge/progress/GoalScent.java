@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.journal.SpeciesRecord;
 import dev.primordia.core.progress.CreatureGoals;
@@ -99,8 +101,8 @@ public final class GoalScent {
         if (!p.getInventory().add(s)) return false;
         data.putBoolean(GIVEN, true);
         p.getPersistentData().put(Player.PERSISTED_NBT_TAG, data);
-        if (first) p.sendSystemMessage(Component.literal("You find a Goal Scent. ").withStyle(ChatFormatting.GREEN)
-                .append(Component.literal("Use it to sniff out roughly where your next goal lies. If you lose it, your Nest gives you another.")
+        if (first) p.sendSystemMessage(Notify.text("progress.goal_scent.find_goal_scent").withStyle(ChatFormatting.GREEN)
+                .append(Notify.text("progress.goal_scent.use_sniff_out_roughly")
                         .withStyle(ChatFormatting.GRAY)));
         return true;
     }
@@ -115,20 +117,20 @@ public final class GoalScent {
     /** One sniff: a rough direction and distance in words, and a drift of scent roughly that way. */
     public static void sniff(ServerPlayer p) {
         if (!LoopGoals.inCreatureStage(p) || !dev.primordia.neoforge.form.Forms.isEvolved(p)) {
-            p.displayClientMessage(Component.literal("You can't make anything out yet."), true);
+            p.displayClientMessage(Notify.text("progress.goal_scent.can_t_make_anything"), true);
             return;
         }
         p.getCooldowns().addCooldown(Primordia.GOAL_SCENT.get(), COOLDOWN);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SCENT.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
         Target t = target(p);
         if (t == null) {
-            p.displayClientMessage(Component.literal("You sniff, but nothing stands out.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "progress.goal_scent.sniff_but_nothing_stands");
             return;
         }
         double dx = t.pos().getX() + 0.5 - p.getX(), dz = t.pos().getZ() + 0.5 - p.getZ();
         double dist = Math.sqrt(dx * dx + dz * dz);
         String where = dist < 6 ? "right here" : words(bearing(p.getYRot(), dx, dz)) + ", " + (dist < NEAR ? "close by" : dist < MID ? "a way off" : "far off");
-        p.displayClientMessage(Component.literal("You smell " + t.what() + ": " + where + ".").withStyle(ChatFormatting.GREEN), true);
+        Notify.bar(p, Notify.Tone.NEWS, "progress.goal_scent.smell", t.what(), where);
         if (dist >= 6) drift(p, Math.atan2(dz, dx) + Math.toRadians((p.getRandom().nextFloat() * 2 - 1) * SPREAD));
     }
 

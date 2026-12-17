@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.core.progress.FoundingGoals;
@@ -64,13 +66,10 @@ public final class FoundingSteps {
         ServerPlayer p = e.getServerPlayer();
         unlockRecipe(p);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Ready to found a tribe").withStyle(ChatFormatting.GOLD)));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Your kind is ready to gather")));
-        p.sendSystemMessage(Component.literal("Craft a Totem from " + FoundingGoals.LOGS + " stripped logs, " + FoundingGoals.BONE_BLOCKS
-                        + " bone blocks, " + FoundingGoals.FEATHERS + " feathers and a Species Card, place it near your Nest and use it.")
-                .withStyle(ChatFormatting.YELLOW));
-        p.sendSystemMessage(Component.literal("Your kin will hatch with the body you have when you found, so make any last changes at the Nest first.")
-                .withStyle(ChatFormatting.GRAY));
+        p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("progress.founding_steps.ready_found_tribe").withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("progress.founding_steps.kind_ready_gather")));
+        Notify.chat(p, Notify.Tone.HINT, "progress.founding_steps.craft_totem_from_stripped", FoundingGoals.LOGS, FoundingGoals.BONE_BLOCKS, FoundingGoals.FEATHERS);
+        Notify.chat(p, Notify.Tone.NOTE, "progress.founding_steps.kin_will_hatch_with");
     }
 
     /** Players who finished before this release, or lost the recipe, get it back when they join. */

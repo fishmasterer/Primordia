@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
@@ -150,9 +152,7 @@ public final class Atlas {
         }
         RivalCityData.get(p.server).addNode(t.get().id(), new RivalCityData.Node(level.dimension().location().toString(), at.getX(), at.getZ(), kind.get().id));
         level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
-        p.sendSystemMessage(Component.literal(kind.get().displayName + " found and marked on your town's Atlas. A Claim Post here would bring in "
-                + ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z()))
-                + " " + kind.get().good.name().toLowerCase() + " a day.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.atlas.found_marked_on_town", kind.get().displayName, ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z())), kind.get().good.name().toLowerCase());
         return kind;
     }
 }

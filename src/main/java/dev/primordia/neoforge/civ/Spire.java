@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.core.civ.SpireRules;
 import dev.primordia.core.civ.Town;
@@ -237,13 +239,13 @@ public final class Spire {
         MinecraftServer server = p.server;
         Optional<Town> at = townAt(p.serverLevel(), pos);
         if (at.isEmpty()) {
-            p.displayClientMessage(Component.literal("This Spire stands on no town's land.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.spire.this_spire_stands_on");
             return;
         }
         Town t = at.get();
         SpireRules.Count c = count(server, t);
         if (!RivalCities.members(server, t).contains(p.getUUID())) {
-            p.sendSystemMessage(Component.literal(t.name() + "'s " + c.line()).withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.spire.possessive", t.name(), c.line());
             return;
         }
         boolean leader = t.leader().equals(p.getUUID());
@@ -307,18 +309,17 @@ public final class Spire {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
             if (m == null) continue;
             m.connection.send(new ClientboundSetTitlesAnimationPacket(10, 80, 20));
-            m.connection.send(new ClientboundSetTitleTextPacket(Component.literal("The Last Banner").withStyle(ChatFormatting.GOLD)));
-            m.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(t.name() + " is one")));
+            m.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.spire.last_banner").withStyle(ChatFormatting.GOLD)));
+            m.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.spire.one", t.name())));
             Transitions.award(m, RAISED);
         }
         Progression.giveDna(leader, SpireRules.RAISED_DNA, "raised the last banner");
         Skyfall.raised(server, t.id(), level.getGameTime());
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m != null) m.sendSystemMessage(Component.literal("Watch the sky: a star will fall near the Spire at nightfall.").withStyle(ChatFormatting.GRAY));
+            if (m != null) Notify.chat(m, Notify.Tone.NOTE, "civ.spire.watch_sky_star_will");
         }
-        server.getPlayerList().broadcastSystemMessage(Component.literal(leader.getName().getString()
-                + " raised the last banner on the Unity Spire. " + t.name() + " is one.").withStyle(ChatFormatting.GOLD), false);
+        server.getPlayerList().broadcastSystemMessage(Notify.text("civ.spire.raised_last_banner_on", leader.getName().getString(), t.name()).withStyle(ChatFormatting.GOLD), false);
         NeoForge.EVENT_BUS.post(new CityEvent.SpireRaised(server, t.id()));
     }
 

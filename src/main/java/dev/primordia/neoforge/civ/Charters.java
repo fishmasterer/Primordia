@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.CharterRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -74,7 +76,7 @@ public final class Charters {
         public InteractionResult useOn(UseOnContext ctx) {
             if (!(ctx.getPlayer() instanceof ServerPlayer p) || !(ctx.getLevel() instanceof ServerLevel level)) return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide);
             if (!level.getBlockState(ctx.getClickedPos()).is(ClaimPosts.CLAIM_POST.get())) {
-                p.displayClientMessage(Component.literal("Use a Charter on one of your town's Claim Posts.").withStyle(ChatFormatting.YELLOW), true);
+                Notify.bar(p, Notify.Tone.HINT, "civ.charters.use_charter_on_one");
                 return InteractionResult.FAIL;
             }
             if (found(p, level, ctx.getClickedPos()).isPresent() && !p.getAbilities().instabuild) ctx.getItemInHand().shrink(1);
@@ -92,8 +94,7 @@ public final class Charters {
             data.tookCharter(t.id());
         }
         if (owed > 0)
-            p.sendSystemMessage(Component.literal(t.name() + " grants you a Charter. Use it on one of your Claim Posts, "
-                    + CharterRules.MIN_DISTANCE + " blocks or more from your Hall, to found a city of your own there.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "civ.charters.grants_charter_use_on", t.name(), CharterRules.MIN_DISTANCE);
         return owed;
     }
 
@@ -138,8 +139,7 @@ public final class Charters {
             RivalCityWorld.forget(server, c.id());
             for (ChunkRef ch : given) Claims.claim(server, ch, mine, 0, p.getUUID());
             lastRefusal = site.name();
-            p.displayClientMessage(Component.literal("The ground here won't take a city (" + site.name().toLowerCase()
-                    + "): try another Claim Post.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.charters.ground_here_won_t", site.name().toLowerCase());
             return Optional.empty();
         }
         // The Claim Post makes way for the city (laying it may already have cleared the block).
@@ -150,8 +150,7 @@ public final class Charters {
         RivalCities.join(server, c.id(), t.id(), HeldKind.CHARTERED, RivalCityRules.JOIN);
         RivalCities.putProgress(server, c.id(), t.id(), "trade", TradeRoute.OPEN, 1); // its road home is open from the start
         level.playSound(null, post, dev.primordia.neoforge.sound.PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 2, 1);
-        p.sendSystemMessage(Component.literal(c.name() + " is founded by charter of " + t.name() + ". It grows on its own, under a governor;"
-                + " ride a road to it to link its Signal Post.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.charters.founded_by_charter_grows", c.name(), t.name());
         return Optional.of(data.get(c.id()).orElse(c));
     }
 }

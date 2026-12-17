@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.civ.JobBoardRules;
 import dev.primordia.core.civ.Town;
@@ -161,15 +163,14 @@ public final class JobBoards {
     static void placed(ServerPlayer p, BlockPos pos) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty() || Claims.ownerAt(p.server, p.level().dimension(), pos).filter(new Claimant(Claimant.SETTLEMENT, t.get().id())::equals).isEmpty()) {
-            p.sendSystemMessage(Component.literal("A job board works on your town's own land. This one sets no job.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.job_boards.job_board_works_on");
             return;
         }
         Data d = Data.get(p.server);
         d.boards.put(at(p.level(), pos), new Board(t.get().id(), ItemStack.EMPTY));
         d.setDirty();
         apply(p.server, t.get().id());
-        p.sendSystemMessage(Component.literal("Job board set. Hang a Gatherer's Basket or hoe for a gatherer, a Hunter's Spear or sword for a hunter, "
-                + "a Builder's Mallet, pickaxe or axe for a builder, or a Trade Tally or emerald for a trader. Your town's boards now set its jobs, and each guard post is a guard.").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
     }
 
     static boolean hang(ServerPlayer p, BlockPos pos, ItemStack stack) {
@@ -213,7 +214,7 @@ public final class JobBoards {
     static void describe(ServerPlayer p, BlockPos pos) {
         Board b = Data.get(p.server).boards.get(at(p.level(), pos));
         if (b == null) {
-            p.displayClientMessage(Component.literal("This board sets no job: it isn't on a town's land.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.job_boards.this_board_sets_no");
             return;
         }
         String job = tool(b.hung()).map(t -> JobBoardRules.role(t)).map(r -> "One " + r + " (" + b.hung().getHoverName().getString() + ")")

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.progress.Diet;
@@ -94,8 +96,7 @@ public final class NetherCamps {
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
-                chief.sendSystemMessage(Component.literal("A Nether tribe, the " + r.name() + ", lives below your village: "
-                        + distanceWords(t, r) + ".").withStyle(ChatFormatting.GOLD));
+                Notify.chat(chief, Notify.Tone.NEWS, "tribe.nether_camps.nether_tribe_lives_below", r.name(), distanceWords(t, r));
         }
         return mine;
     }
@@ -270,17 +271,17 @@ public final class NetherCamps {
         long day = WorldClock.day(p.server);
         if (!r.won() && Rivals.isAsk(r.askToday(day), held) && r.trade().ready(WorldClock.now(p.server))) return false;
         if (!r.won() && RivalRules.raids(Rivals.meter(p.server, r))) {
-            p.displayClientMessage(Component.literal("The " + r.name() + " won't trade with you."), true);
+            p.displayClientMessage(Notify.text("tribe.nether_camps.won_t_trade_with", r.name()), true);
             return true;
         }
         int price = NetherCampRules.price(kind.get(), held.is(Items.HAY_BLOCK));
         if (held.getCount() < price) {
-            p.displayClientMessage(Component.literal("The " + r.name() + " trade for " + price + " at a time."), true);
+            p.displayClientMessage(Notify.text("tribe.nether_camps.trade_for_at_time", r.name(), price), true);
             return true;
         }
         long[] today = traded.compute(r.id(), (k, v) -> v == null || v[0] != day ? new long[]{day, 0} : v);
         if (today[1] >= NetherCampRules.TRADES_PER_DAY) {
-            p.displayClientMessage(Component.literal("The " + r.name() + " have nothing more to trade today."), true);
+            p.displayClientMessage(Notify.text("tribe.nether_camps.have_nothing_more_trade", r.name()), true);
             return true;
         }
         NetherCampRules.Good good = NetherCampRules.goodOn(r.seed(), day, (int) today[1]);
@@ -292,8 +293,7 @@ public final class NetherCamps {
         String words = got.getCount() + " " + got.getHoverName().getString();
         give(p, got);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 0.7f, 1.0f);
-        p.displayClientMessage(Component.literal("The " + r.name() + " trade you " + words + " ("
-                + (NetherCampRules.TRADES_PER_DAY - today[1]) + " more today)."), true);
+        p.displayClientMessage(Notify.text("tribe.nether_camps.trade_more_today", r.name(), words, (NetherCampRules.TRADES_PER_DAY - today[1])), true);
         return true;
     }
 

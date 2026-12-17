@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.nest.RaidRules;
@@ -155,8 +157,8 @@ public final class RivalRaids {
         active.put(tribe.id(), raid);
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.chief());
         if (chief != null) {
-            chief.sendSystemMessage(Component.literal("The " + rival.name() + " are coming to raid your Totem! ").withStyle(ChatFormatting.RED)
-                    .append(Component.literal("They arrive in " + warningTicks / 20 + " s.").withStyle(ChatFormatting.GRAY)));
+            chief.sendSystemMessage(Notify.text("tribe.rival_raids.are_coming_raid_totem", rival.name()).withStyle(ChatFormatting.RED)
+                    .append(Notify.text("tribe.rival_raids.they_arrive_in", warningTicks / 20).withStyle(ChatFormatting.GRAY)));
             chief.serverLevel().playSound(null, chief.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.1f);
         }
         return raid;
@@ -261,7 +263,7 @@ public final class RivalRaids {
         switch (outcome) {
             case DEFENDED -> {
                 if (chief != null) {
-                    chief.sendSystemMessage(Component.literal("Your tribe beat off the " + r.name + " raiders.").withStyle(ChatFormatting.GREEN));
+                    Notify.chat(chief, Notify.Tone.NEWS, "tribe.rival_raids.tribe_beat_off_raiders", r.name);
                     Progression.giveDna(chief, RivalRaidRules.DEFENDED_DNA, "defended the tribe");
                 }
             }
@@ -274,7 +276,7 @@ public final class RivalRaids {
                         : "The " + r.name + " raiders reached your Totem, found no food and left.").withStyle(ChatFormatting.RED));
             }
             case GAVE_UP -> {
-                if (chief != null) chief.sendSystemMessage(Component.literal("The " + r.name + " raiders give up and head home.").withStyle(ChatFormatting.GRAY));
+                if (chief != null) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rival_raids.raiders_give_up_head", r.name);
             }
             case CALLED_OFF -> {
             }

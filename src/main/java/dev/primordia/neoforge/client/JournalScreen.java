@@ -1140,7 +1140,7 @@ public class JournalScreen extends Screen {
         g.drawString(font, bond, ix, iy, bondColour, false);
         Tidepool.right(g, font, (s.reputation() > 0 ? "+" : "") + s.reputation(), x + w, iy, bondColour, false);
         iy += 10;
-        T.bar(g, ix, iy, iw, (s.reputation() - Reputation.MIN) / (double) (Reputation.MAX - Reputation.MIN), bondColour);
+        Tidepool.relationBar(g, ix, iy, iw, s.reputation());
         iy += 8;
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.species.counts", s.befriended(), s.hunted()), iw), ix, iy, T.text(), false);
         iy += 10;

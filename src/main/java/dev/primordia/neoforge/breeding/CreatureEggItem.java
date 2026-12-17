@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.neoforge.Primordia;
@@ -43,8 +45,7 @@ public class CreatureEggItem extends Item {
             if (level.getBlockEntity(pos) instanceof EggBlockEntity egg) egg.start(data, ctx.getPlayer());
             level.playSound(null, pos, PrimordiaSounds.EGG_LAY.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
             if (ctx.getPlayer() != null) {
-                ctx.getPlayer().displayClientMessage(Component.literal("The egg will hatch in about "
-                        + BreedingRules.INCUBATION_TICKS / 1200 + " minutes, or half that on moss or next to a Nest or fire."), true);
+                ctx.getPlayer().displayClientMessage(Notify.text("breeding.creature_egg_item.egg_will_hatch_in", BreedingRules.INCUBATION_TICKS / 1200), true);
             }
             stack.consume(1, ctx.getPlayer());
         }
@@ -54,18 +55,18 @@ public class CreatureEggItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         EggData data = stack.get(Primordia.EGG_DATA.get());
-        return data == null ? super.getName(stack) : Component.literal(data.genome().name() + " Egg");
+        return data == null ? super.getName(stack) : Notify.text("breeding.creature_egg_item.egg", data.genome().name());
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         EggData data = stack.get(Primordia.EGG_DATA.get());
         if (data == null) {
-            lines.add(Component.literal("Empty shell").withStyle(ChatFormatting.GRAY));
+            lines.add(Notify.text("breeding.creature_egg_item.empty_shell").withStyle(ChatFormatting.GRAY));
             return;
         }
-        if (!data.parents().isEmpty()) lines.add(Component.literal("Laid by " + data.parents()).withStyle(ChatFormatting.GRAY));
-        for (String n : data.notes()) lines.add(Component.literal("Mutation: " + n).withStyle(ChatFormatting.LIGHT_PURPLE));
-        lines.add(Component.literal("Place it to incubate. Moss, a Nest or fire keeps it warm.").withStyle(ChatFormatting.DARK_GRAY));
+        if (!data.parents().isEmpty()) lines.add(Notify.text("breeding.creature_egg_item.laid_by", data.parents()).withStyle(ChatFormatting.GRAY));
+        for (String n : data.notes()) lines.add(Notify.text("breeding.creature_egg_item.mutation", n).withStyle(ChatFormatting.LIGHT_PURPLE));
+        lines.add(Notify.text("breeding.creature_egg_item.place_incubate_moss_nest").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
@@ -256,12 +258,11 @@ public class VehicleEntity extends LivingEntity {
         if (level().isClientSide) return InteractionResult.SUCCESS;
         ServerPlayer sp = (ServerPlayer) player;
         if (!Vehicles.mayUse(sp, this)) {
-            sp.displayClientMessage(Component.literal("This vehicle belongs to another town.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(sp, Notify.Tone.DANGER, "civ.vehicle_entity.this_vehicle_belongs_another");
             return InteractionResult.CONSUME;
         }
         if (refitting()) {
-            sp.displayClientMessage(Component.literal("Being refitted into \"" + refitTo.name() + "\": "
-                    + Math.max(1, (refitTicksLeft() + 1199) / 1200) + " min left."), true);
+            sp.displayClientMessage(Notify.text("civ.vehicle_entity.being_refitted_into_min", refitTo.name(), Math.max(1, (refitTicksLeft() + 1199) / 1200)), true);
             return InteractionResult.CONSUME;
         }
         if (!player.isSecondaryUseActive() && player.getItemInHand(hand).getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem) {
@@ -273,20 +274,19 @@ public class VehicleEntity extends LivingEntity {
             return InteractionResult.CONSUME;
         }
         if (!canAddPassenger(player)) {
-            sp.displayClientMessage(Component.literal("No free seat."), true);
+            sp.displayClientMessage(Notify.text("civ.vehicle_entity.no_free_seat"), true);
             return InteractionResult.CONSUME;
         }
         player.startRiding(this);
         if (getFirstPassenger() == player && !VehicleRules.canDrive(design, player.getBbHeight()))
-            sp.displayClientMessage(Component.literal("Too heavy for you to pull. A large body or a Spring engine can drive it.")
-                    .withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         return InteractionResult.CONSUME;
     }
 
     void openHold(ServerPlayer p) {
         int rows = holdSlots() / 9;
         if (rows == 0) {
-            p.displayClientMessage(Component.literal("This vehicle has no hold. Add a cargo crate or use a bigger chassis."), true);
+            p.displayClientMessage(Notify.text("civ.vehicle_entity.this_vehicle_has_no"), true);
             return;
         }
         MenuType<ChestMenu> type = switch (rows) {
@@ -302,7 +302,7 @@ public class VehicleEntity extends LivingEntity {
             public boolean stillValid(Player who) {
                 return isAlive() && who.distanceToSqr(VehicleEntity.this) < 64;
             }
-        }, Component.literal(design.name() + " hold")));
+        }, Notify.text("civ.vehicle_entity.hold", design.name())));
     }
 
     @Override

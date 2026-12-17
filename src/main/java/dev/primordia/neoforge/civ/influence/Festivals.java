@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.brigadier.context.CommandContext;
 import dev.primordia.core.civ.Town;
@@ -208,10 +210,10 @@ public final class Festivals {
     static void menu(ServerPlayer p, Town t, BlockPos stage) {
         MinecraftServer server = p.server;
         InfluenceData.Plan plan = InfluenceData.get(server).plan(t.id());
-        p.sendSystemMessage(Component.literal("Festival stage of " + t.name()).withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.festivals.festival_stage", t.name());
         Optional<Session> now = running(t.id());
         if (now.isPresent()) {
-            p.sendSystemMessage(Component.literal("A " + now.get().kind.displayName + " is under way.").withStyle(ChatFormatting.LIGHT_PURPLE));
+            Notify.chat(p, Notify.Tone.NEWS, "civ.festivals.under_way", now.get().kind.displayName);
             return;
         }
         List<String> names = new ArrayList<>();
@@ -321,16 +323,14 @@ public final class Festivals {
         running.put(t.id(), s);
         level.playSound(null, stage, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
-        Influence.tell(server, t, Component.literal((grand != null ? "The Grand Festival" : "A " + kind.displayName) + " begins at "
-                + t.name() + "'s Temple, with " + who + " and " + foods + (foods == 1 ? " food" : " foods") + " on the table.")
+        Influence.tell(server, t, Notify.text("civ.festivals.begins_at_temple_with", (grand != null ? "The Grand Festival" : "A " + kind.displayName), t.name(), who, foods, (foods == 1 ? " food" : " foods"))
                 .withStyle(ChatFormatting.GOLD));
         if (kind == InfluenceRules.Kind.FAIR) Fair.announce(host, s);
         if (kind == InfluenceRules.Kind.GAMES)
             host.sendSystemMessage(Component.literal("Stay by the stage. Three bouts: a sparring partner, a veteran, then their champion. Nobody is hurt.")
                     .withStyle(ChatFormatting.YELLOW));
         if (kind == InfluenceRules.Kind.SONG)
-            host.sendSystemMessage(Component.literal("Stay in social stance. The crowd will ask for displays: answer each with the same one.")
-                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+            Notify.chat(host, Notify.Tone.NEWS, "civ.festivals.stay_in_social_stance");
         return s;
     }
 
@@ -379,12 +379,12 @@ public final class Festivals {
                 || host.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2)) {
             running.remove(s.town);
             Games.clear(server, s);
-            Influence.tell(server, t.get(), Component.literal("The festival broke up: its host left the stage. Nothing was won.").withStyle(ChatFormatting.RED));
+            Influence.tell(server, t.get(), Notify.text("civ.festivals.festival_broke_up_host").withStyle(ChatFormatting.RED));
             return;
         }
         if (!s.fireworks && !level.getEntitiesOfClass(FireworkRocketEntity.class, new AABB(s.stage).inflate(FIREWORK_RANGE)).isEmpty()) {
             s.fireworks = true;
-            host.displayClientMessage(Component.literal("Fireworks! The crowd roars.").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(host, Notify.Tone.NEWS, "civ.festivals.fireworks_crowd_roars");
         }
         if (s.t % 40 < ticks) level.sendParticles(ParticleTypes.NOTE, s.stage.getX() + 0.5, s.stage.getY() + 1.5, s.stage.getZ() + 0.5, 3, 1.5, 0.5, 1.5, 1);
         int now = s.askIndex();
@@ -399,7 +399,7 @@ public final class Festivals {
         if (now >= 0 && s.answeredAsk != now) {
             int window = InfluenceRules.window(Social.power(host, s.asks.get(now)));
             if (s.sinceAsk() < window)
-                host.displayClientMessage(Component.literal("The crowd asks for: " + s.asks.get(now).displayName + "!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                Notify.bar(host, Notify.Tone.NEWS, "civ.festivals.crowd_asks_for", s.asks.get(now).displayName);
         }
         if (s.kind == InfluenceRules.Kind.FAIR) Fair.tick(server, level, host, s, buyerBefore);
         if (s.kind == InfluenceRules.Kind.GAMES && Games.tick(server, level, host, s, ticks)) { finish(server, t.get(), s); return; }
@@ -475,13 +475,12 @@ public final class Festivals {
         }
         InfluenceData.get(server).put(t.id(), InfluenceData.get(server).plan(t.id()).held(online, s.free));
         String starText = stars + (stars == 1 ? " star" : " stars");
-        Influence.tell(server, t, Component.literal("The " + s.kind.displayName + " is over: " + starText
-                + (s.kind == InfluenceRules.Kind.SONG ? " (" + s.hits + " of " + s.asks.size() + " asks answered)"
+        Influence.tell(server, t, Notify.text("civ.festivals.over", s.kind.displayName, starText, (s.kind == InfluenceRules.Kind.SONG ? " (" + s.hits + " of " + s.asks.size() + " asks answered)"
                 : s.kind == InfluenceRules.Kind.GAMES ? " (" + s.wins + " of " + InfluenceRules.BOUTS + " bouts won)"
-                : s.kind == InfluenceRules.Kind.FAIR ? " (" + s.sold + " of " + s.lots.size() + " buyers served)" : "") + ".")
+                : s.kind == InfluenceRules.Kind.FAIR ? " (" + s.sold + " of " + s.lots.size() + " buyers served)" : ""))
                 .withStyle(ChatFormatting.GOLD));
         if (!lines.isEmpty()) Influence.tell(server, t, Component.literal(String.join(", ", lines)).withStyle(ChatFormatting.LIGHT_PURPLE));
-        else Influence.tell(server, t, Component.literal("No city in range was watching. Meet your neighbours first.").withStyle(ChatFormatting.GRAY));
+        else Influence.tell(server, t, Notify.text("civ.festivals.no_city_in_range").withStyle(ChatFormatting.GRAY));
         if (s.grand != null) {
             Optional<RivalCity> c = data.get(s.grand);
             Optional<CityStanding.Held> held = data.existing(s.grand, t.id()).flatMap(CityStanding::held);
@@ -495,7 +494,7 @@ public final class Festivals {
                 if (RivalCities.join(server, s.grand, t.id(), HeldKind.KINDRED, loyalty))
                     hangBanner(server, t, s.stage, c.get());
             } else if (c.isPresent() && !already) {
-                Influence.tell(server, t, Component.literal(c.get().name() + "'s envoy wanted two stars. Try again after the town rests.")
+                Influence.tell(server, t, Notify.text("civ.festivals.envoy_wanted_two_stars", c.get().name())
                         .withStyle(ChatFormatting.GRAY));
             }
         }
@@ -549,7 +548,7 @@ public final class Festivals {
     static int status(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
-        if (t.isEmpty()) { p.sendSystemMessage(Component.literal("Found a town first.").withStyle(ChatFormatting.RED)); return 0; }
+        if (t.isEmpty()) { Notify.chat(p, Notify.Tone.DANGER, "civ.festivals.found_town_first"); return 0; }
         for (String line : Influence.renown(p.server, t.get()).lines()) p.sendSystemMessage(Component.literal(line).withStyle(ChatFormatting.YELLOW));
         List<BlockPos> st = stages(p.server, t.get());
         menu(p, t.get(), st.isEmpty() ? p.blockPosition() : st.get(0));

@@ -6,7 +6,7 @@ package dev.primordia.core.faction;
  * breaks on its own if the meter falls to {@link RelationRules#ALLIANCE_BREAKS}.
  */
 public enum Stance {
-    NEUTRAL("Neutral"), ALLIED("Allied"), WAR("At war");
+    NEUTRAL("Neutral"), ALLIED("Alliance"), WAR("At war");
 
     public final String displayName;
 

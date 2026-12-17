@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.civ.Town;
@@ -93,10 +95,9 @@ public final class Towns {
         ServerPlayer p = e.getServerPlayer();
         unlockRecipe(p);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal("Ready to found a town").withStyle(ChatFormatting.GOLD)));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Your tribe has outgrown its camp")));
-        p.sendSystemMessage(Component.literal("Craft a Town Hall from iron, a bell and a banner, place it on your tribe's land and use it.")
-                .withStyle(ChatFormatting.YELLOW));
+        p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.towns.ready_found_town").withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.tribe_has_outgrown_camp")));
+        Notify.chat(p, Notify.Tone.HINT, "civ.towns.craft_town_hall_from");
     }
 
     static void unlockRecipe(ServerPlayer p) {
@@ -168,7 +169,7 @@ public final class Towns {
     static void use(ServerPlayer p, TownHallBlockEntity hall) {
         if (hall.town().isEmpty()) {
             if (hall.placer().filter(p.getUUID()::equals).isEmpty()) {
-                p.sendSystemMessage(Component.literal("Only the creature who raised this Town Hall can found a town here.").withStyle(ChatFormatting.GRAY));
+                Notify.chat(p, Notify.Tone.NOTE, "civ.towns.only_creature_who_raised");
                 return;
             }
             openScreen(p, hall);
@@ -176,7 +177,7 @@ public final class Towns {
         }
         Optional<Town> town = TownSavedData.get(p.server).get(hall.town().get());
         if (town.isEmpty() || !friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()))) {
-            p.sendSystemMessage(Component.literal("This Town Hall belongs to another town.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
             return;
         }
         openScreen(p, hall);
@@ -323,28 +324,22 @@ public final class Towns {
         level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
-        p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Welcome to the civilization stage")));
-        p.sendSystemMessage(Component.literal("You founded " + townName + ". " + carry.citizens()
-                + " members are now its citizens, and they keep their roles.").withStyle(ChatFormatting.GOLD));
-        p.sendSystemMessage(Component.literal("Style: " + carry.style().displayName + " (" + carry.style().perk()
-                + "). The town's land grew by " + grown + " chunks.").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.literal("The Totem and huts stay and keep working. A bell and beds count as a village, so pillager raids can find your town.")
-                .withStyle(ChatFormatting.GRAY));
+        p.connection.send(new ClientboundSetSubtitleTextPacket(Notify.text("civ.towns.welcome_civilization_stage")));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.towns.founded_members_are_now", townName, carry.citizens());
+        Notify.chat(p, Notify.Tone.NOTE, "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
+        Notify.chat(p, Notify.Tone.NOTE, "civ.towns.totem_huts_stay_keep");
         // The first-hour step 1 (research 9.3): a Town Chest comes with the Hall.
         net.minecraft.world.item.ItemStack chest = new net.minecraft.world.item.ItemStack(Primordia.TOWN_CHEST_ITEM.get());
         if (!p.getInventory().add(chest)) p.drop(chest, false);
-        p.sendSystemMessage(Component.literal("Here is a Town Chest. Place it on your town's land: wood, stone, ores and emeralds put in it become the town's materials and wealth, and food feeds your citizens.")
-                .withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.towns.here_town_chest_place");
         // The first-hour step 4: the first Claim Post is free.
         net.minecraft.world.item.ItemStack post = new net.minecraft.world.item.ItemStack(ClaimPosts.CLAIM_POST_ITEM.get());
         if (!p.getInventory().add(post)) p.drop(post, false);
-        p.sendSystemMessage(Component.literal("And a Claim Post: place it on a resource node (ore underground, farmland, a river crossing or a coast) to bring in goods every day.")
-                .withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.towns.claim_post_place_on");
         // The Atlas comes with the Hall too: the rival cities around the town, rumoured until met.
         net.minecraft.world.item.ItemStack atlas = dev.primordia.neoforge.civ.rival.Atlas.stack();
         if (!p.getInventory().add(atlas)) p.drop(atlas, false);
-        p.sendSystemMessage(Component.literal("And an Atlas: rival cities have settled around you. Use it to see them, rumoured until you meet them; sneak-use it to survey for nodes.")
-                .withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.towns.atlas_rival_cities_have");
         return Optional.of(town);
     }
 
@@ -357,7 +352,7 @@ public final class Towns {
         BlockState state = level.getBlockState(pos);
         if (state.getBlock() instanceof TownHallBlock) level.setBlock(pos, state.setValue(TownHallBlock.FOUNDED, true), Block.UPDATE_ALL);
         TownSavedData.get(p.server).put(town.withHall(new Town.Hall(dim(level), pos.getX(), pos.getY(), pos.getZ())));
-        p.sendSystemMessage(Component.literal(town.name() + " gathers at its new Town Hall.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.towns.gathers_at_new_town", town.name());
     }
 
     /** One action from the Hall's screen, after the range check. */
@@ -394,7 +389,7 @@ public final class Towns {
                 // One Town Blueprint for the leader or a steward; another only if they have none.
                 if (hall.town().isEmpty() || Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isEmpty()) return;
                 if (p.getInventory().countItem(TownBuildings.TOWN_BLUEPRINT.get()) > 0) {
-                    p.displayClientMessage(Component.literal("You already carry a Town Blueprint.").withStyle(ChatFormatting.GRAY), true);
+                    Notify.bar(p, Notify.Tone.NOTE, "civ.towns.already_carry_town_blueprint");
                     return;
                 }
                 net.minecraft.world.item.ItemStack bp = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
@@ -517,7 +512,7 @@ public final class Towns {
             for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity ce) ce.celebrate();
         });
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 60, 20));
-        p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(town.name() + " reached level " + c.level()).withStyle(ChatFormatting.GOLD)));
+        p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.towns.reached_level", town.name(), c.level()).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
         Charters.giveOwed(p, raised);

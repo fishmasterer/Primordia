@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -94,8 +96,7 @@ public final class TradeDeals {
             if (cur.isPresent() && cur.get().late(online)) {
                 clear(server, cityId, town.id());
                 put(server, cityId, town.id(), TradeContracts.RETRY, (int) (online + TradeContracts.RETRY_DAYS));
-                tell(server, town, c.get().name() + "'s " + cur.get().kind().displayName.toLowerCase() + " ran out of time. It will ask again in "
-                        + TradeContracts.RETRY_DAYS + " days.", ChatFormatting.GRAY);
+                tell(server, town, Notify.text("civ.trade_deals.ran_out_time_will", c.get().name(), cur.get().kind().displayName.toLowerCase(), TradeContracts.RETRY_DAYS), ChatFormatting.GRAY);
                 cur = Optional.empty();
             }
             if (cur.isEmpty()) {
@@ -105,8 +106,7 @@ public final class TradeDeals {
                     TradeContracts.Contract offer = TradeContracts.offer(tier.get(), c.get().wants(),
                             TradeRoute.Grade.of(get(server, cityId, town.id(), TradeRoute.GRADE)), c.get().trait(), online);
                     store(server, cityId, town.id(), offer);
-                    tell(server, town, c.get().name() + " offers a contract. " + TradeContracts.describe(offer, online, RivalCityWorld::itemName),
-                            ChatFormatting.GOLD);
+                    tell(server, town, Notify.text("civ.trade_deals.offers_contract", c.get().name(), TradeContracts.describe(offer, online, RivalCityWorld::itemName)), ChatFormatting.GOLD);
                 }
             }
             boolean running = online - get(server, cityId, town.id(), TradeRoute.LAST_DELIVERY) < RivalCityRules.PARTNER_CUT_DAYS
@@ -139,8 +139,7 @@ public final class TradeDeals {
         clear(server, cityId, town.id());
         RivalCities.addRelation(server, cityId, town.id(), 5, "a contract kept");
         String name = RivalCityData.get(server).get(cityId).map(RivalCity::name).orElse("The city");
-        tell(server, town, name + ": contract kept. " + TradeContracts.reward(c.tier()).text + "."
-                + (c.tier() == 3 ? " Sneak-use its market keeper to sign the buyout." : ""), ChatFormatting.GOLD);
+        tell(server, town, Notify.text("civ.trade_deals.contract_kept", name, TradeContracts.reward(c.tier()).text, (c.tier() == 3 ? " Sneak-use its market keeper to sign the buyout." : "")), ChatFormatting.GOLD);
     }
 
     // ---- at the keeper --------------------------------------------------------------------------------------------
@@ -154,8 +153,7 @@ public final class TradeDeals {
             Resource r = Resource.valueOf(cur.get().item());
             var ledger = towns.ledger(town.id());
             if (ledger.amount(r) < cur.get().need()) {
-                p.sendSystemMessage(Component.literal("Your stockpile holds " + ledger.amount(r) + " " + r.name().toLowerCase() + "; the shortage needs "
-                        + cur.get().need() + ".").withStyle(ChatFormatting.RED));
+                Notify.chat(p, Notify.Tone.DANGER, "civ.trade_deals.stockpile_holds_shortage_needs", ledger.amount(r), r.name().toLowerCase(), cur.get().need());
                 return;
             }
             towns.putLedger(town.id(), ledger.spend(Map.of(r, (long) cur.get().need())));
@@ -227,10 +225,10 @@ public final class TradeDeals {
         }
     }
 
-    static void tell(MinecraftServer server, Town town, String text, ChatFormatting style) {
+    static void tell(MinecraftServer server, Town town, Component text, ChatFormatting style) {
         for (UUID m : RivalCities.members(server, town)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(Component.literal(text).withStyle(style));
+            if (p != null) p.sendSystemMessage(text.copy().withStyle(style));
         }
     }
 }

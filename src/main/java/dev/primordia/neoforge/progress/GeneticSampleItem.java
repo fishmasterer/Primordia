@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.ChatFormatting;
@@ -51,8 +53,8 @@ public class GeneticSampleItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         String part = stack.get(Primordia.SAMPLE_PART.get());
         if (part != null) {
-            lines.add(Component.literal("Part: " + Progression.prettyPart(part)).withStyle(ChatFormatting.YELLOW));
-            lines.add(Component.literal("Right-click to unlock").withStyle(ChatFormatting.GRAY));
+            lines.add(Notify.text("progress.genetic_sample_item.part", Progression.prettyPart(part)).withStyle(ChatFormatting.YELLOW));
+            lines.add(Notify.text("progress.genetic_sample_item.right_click_unlock").withStyle(ChatFormatting.GRAY));
         }
     }
 

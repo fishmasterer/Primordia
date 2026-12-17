@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.travel;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.SignalRules;
 import dev.primordia.core.civ.Town;
@@ -166,17 +168,16 @@ public final class SignalPosts {
         String dim = p.level().dimension().location().toString();
         Optional<Post> post = t.flatMap(town -> landFor(p.server, town, dim, pos));
         if (post.isEmpty()) {
-            p.displayClientMessage(Component.literal("A Signal Post goes on your town's land or a city you hold.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.signal_posts.signal_post_goes_on");
             return false;
         }
         Data data = Data.get(p.server);
         if (data.of(post.get().land()).isPresent()) {
-            p.displayClientMessage(Component.literal("This place already has its Signal Post.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.signal_posts.this_place_already_has");
             return false;
         }
         data.put(post.get());
-        p.displayClientMessage(Component.literal("Signal Post raised. It links to your town's once a Road or Rail route joins them.")
-                .withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.signal_post_raised_links");
         return true;
     }
 
@@ -232,19 +233,18 @@ public final class SignalPosts {
         Optional<Post> here = data.at(dim, pos);
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (here.isEmpty() || t.isEmpty()) {
-            p.displayClientMessage(Component.literal("This Signal Post answers to nobody you know.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.signal_posts.this_signal_post_answers");
             return;
         }
         List<Post> net = network(p.server, t.get());
         if (!net.contains(here.get())) {
-            p.displayClientMessage(Component.literal("Not linked yet: ride a Road or Rail route between this city and your town.")
-                    .withStyle(ChatFormatting.YELLOW), true);
+            Notify.bar(p, Notify.Tone.HINT, "civ.signal_posts.not_linked_yet_ride");
             return;
         }
         List<Post> others = new ArrayList<>(net);
         others.remove(here.get());
         if (others.isEmpty()) {
-            p.displayClientMessage(Component.literal("No other Signal Post is linked to this one yet.").withStyle(ChatFormatting.YELLOW), true);
+            Notify.bar(p, Notify.Tone.HINT, "civ.signal_posts.no_other_signal_post");
             return;
         }
         Optional<Post> current = Optional.ofNullable(chosen.get(p.getUUID())).flatMap(data::of).filter(others::contains);
@@ -253,16 +253,14 @@ public final class SignalPosts {
             if (p.isShiftKeyDown()) current = Optional.of(next);
             else {
                 chosen.put(p.getUUID(), next.land());
-                p.displayClientMessage(Component.literal("Signal set for " + name(p.server, next) + ". Sneak-use to ring it.")
-                        .withStyle(ChatFormatting.AQUA), true);
+                Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.signal_set_for_sneak", name(p.server, next));
                 return;
             }
         }
         chosen.put(p.getUUID(), current.get().land());
         channels.put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
         p.serverLevel().playSound(null, pos, PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
-        p.displayClientMessage(Component.literal("Ringing for " + name(p.server, current.get()) + ": stand still for 5 seconds.")
-                .withStyle(ChatFormatting.AQUA), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.ringing_for_stand_still", name(p.server, current.get()));
     }
 
     static void tick(MinecraftServer server) {
@@ -274,7 +272,7 @@ public final class SignalPosts {
             if (p == null) { it.remove(); continue; }
             if (SignalRules.broken(c.hurt, p.position().distanceTo(c.from))) {
                 it.remove();
-                p.displayClientMessage(Component.literal("The signal breaks.").withStyle(ChatFormatting.RED), true);
+                Notify.bar(p, Notify.Tone.DANGER, "civ.signal_posts.signal_breaks");
                 continue;
             }
             p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 2, 0.3, 0.6, 0.3, 0.01);
@@ -290,13 +288,13 @@ public final class SignalPosts {
         if (level == null) return false;
         if (!level.getBlockState(to.pos()).is(SIGNAL_POST.get()) && level.isLoaded(to.pos())) {
             Data.get(server).remove(to.land());
-            p.displayClientMessage(Component.literal("That Signal Post is gone.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "civ.signal_posts.that_signal_post_gone");
             return false;
         }
         BlockPos at = to.pos().above();
         p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), p.getXRot());
         level.playSound(null, at, PrimordiaSounds.SIGNAL_LINK.get(), SoundSource.BLOCKS, 1f, 1.2f);
-        p.displayClientMessage(Component.literal("You arrive at " + name(server, to) + ".").withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.arrive_at", name(server, to));
         return true;
     }
 

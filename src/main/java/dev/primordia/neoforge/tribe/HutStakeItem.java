@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.tribe.HutKind;
 import net.minecraft.ChatFormatting;
@@ -65,7 +67,7 @@ public class HutStakeItem extends Item {
         if (sp.isShiftKeyDown()) {
             stack.set(TribeHuts.STAKE.get(), s.turned());
             sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
-            sp.displayClientMessage(Component.literal("Hut Stake turned").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.hut_stake_turned");
             return InteractionResult.SUCCESS;
         }
         BlockPos at = origin(ctx.getClickedPos(), ctx.getClickedFace(), ctx.getLevel(), TribeHuts.suggestions(sp.serverLevel(), s));
@@ -77,8 +79,7 @@ public class HutStakeItem extends Item {
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
         if (selected && holder instanceof ServerPlayer sp && sp.tickCount % 40 == 0) {
             String hut = kindOf(stack).map(HutKind::title).orElse("hut");
-            sp.displayClientMessage(Component.literal("Hut Stake: " + hut + ". Sneak-use to turn, use at the sky to flip, use on the ground to confirm.")
-                    .withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.hut_stake_sneak_use", hut);
         }
     }
 
@@ -90,16 +91,15 @@ public class HutStakeItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        return Component.literal("Hut Stake" + kindOf(stack).map(k -> ": " + k.title() + " (" + k.style(s.style()).name() + ")").orElse(""));
+        return Notify.text("tribe.hut_stake_item.hut_stake", kindOf(stack).map(k -> ": " + k.title() + " (" + k.style(s.style()).name() + ")").orElse(""));
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         kindOf(stack).ifPresent(k -> lines.add(Component.literal(k.effect()).withStyle(ChatFormatting.GRAY)));
-        lines.add(Component.literal("Use on the ground inside your tribe's land to stake it").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Sneak + use: turn it. Use at the sky: flip it").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("tribe.hut_stake_item.use_on_ground_inside").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("tribe.hut_stake_item.sneak_use_turn_use").withStyle(ChatFormatting.DARK_GRAY));
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s != null) s.kind().ifPresent(k -> lines.add(Component.literal("Costs " + k.food()
-                + " food from the Totem. Builders gather the wood and stone.").withStyle(ChatFormatting.GRAY)));
+        if (s != null) s.kind().ifPresent(k -> lines.add(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food()).withStyle(ChatFormatting.GRAY)));
     }
 }
