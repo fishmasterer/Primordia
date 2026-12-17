@@ -800,6 +800,8 @@
   "block.primordia.signal_post": "Signal Post",
   "block.primordia.spire_stone": "Spire Stone",
   "block.primordia.job_board": "Job Board",
+  "block.primordia.waystation": "Waystation",
+  "block.primordia.waystation.tip": "Costs your town 20 materials. Guards your trade routes from robbers for 128 blocks either way, on any route that passes within 64 blocks.",
   "item.primordia.cheer": "Cheer",
   "item.primordia.cheer.tip": "Your citizens' thanks. Walk over it to bank it with your town; the Town Hall's bell spends it.",
   "block.primordia.job_board.tip": "On your town's land: hang a hoe (gatherer), sword (hunter), pickaxe or axe (builder) or emerald (trader). Each tool is one citizen's job.",

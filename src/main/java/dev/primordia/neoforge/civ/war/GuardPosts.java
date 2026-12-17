@@ -400,7 +400,7 @@ public final class GuardPosts {
     /** Whether a guard may fight this: raiders, hostile mobs (not creepers), never a protected player. */
     static boolean foe(CreatureEntity c, LivingEntity e) {
         if (!e.isAlive() || e == c) return false;
-        if (RivalRaids.isRaider(e) || TownRaids.isRaider(e)) return true;
+        if (RivalRaids.isRaider(e) || TownRaids.isRaider(e) || dev.primordia.neoforge.civ.rival.Robbery.isRobber(e)) return true;
         return e instanceof Enemy && !(e instanceof Creeper);
     }
 
