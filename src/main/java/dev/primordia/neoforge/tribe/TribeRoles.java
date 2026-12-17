@@ -201,13 +201,24 @@ public final class TribeRoles {
     public static boolean cycleOrder(ServerPlayer p) {
         Optional<Tribe> t = commandedBy(p);
         if (t.isEmpty()) return false;
-        TribeOrder next = work(p.server, t.get()).order().next();
-        setOrder(p.server, t.get(), next);
-        p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.get().name(), next.title(), next.hint())
+        give(p, t.get(), work(p.server, t.get()).order().next());
+        return true;
+    }
+
+    /** The order wheel's tribe wedges: gives a tribe order. Returns false if the player commands no tribe. */
+    public static boolean giveOrder(ServerPlayer p, TribeOrder next) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        give(p, t.get(), next);
+        return true;
+    }
+
+    private static void give(ServerPlayer p, Tribe t, TribeOrder next) {
+        setOrder(p.server, t, next);
+        p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.name(), next.title(), next.hint())
                 .withStyle(next == TribeOrder.DEFEND ? ChatFormatting.RED : ChatFormatting.GOLD), true);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS,
                 0.9f, 0.8f + next.ordinal() * 0.2f);
-        return true;
     }
 
     public static void setOrder(MinecraftServer server, Tribe t, TribeOrder o) {

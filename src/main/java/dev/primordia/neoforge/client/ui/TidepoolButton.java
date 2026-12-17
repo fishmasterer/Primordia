@@ -19,6 +19,12 @@ public class TidepoolButton extends Button {
         super(x, y, w, h, message, onPress, DEFAULT_NARRATION);
     }
 
+    /** The palette's click (cohesion step 10), not vanilla's: every Primordia button sounds like Primordia. */
+    @Override
+    public void playDownSound(net.minecraft.client.sounds.SoundManager sounds) {
+        Tidepool.click();
+    }
+
     public static TidepoolButton of(String text, OnPress onPress, int x, int y, int w) {
         return new TidepoolButton(x, y, w, Tidepool.BUTTON_H, Component.literal(text), onPress);
     }

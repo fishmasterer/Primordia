@@ -78,7 +78,7 @@ public final class JournalScenes {
                     step("Parts give abilities.", "Bite, roar, sprint and spit come from parts.", you(Spot.MID), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability1] lunges and bites.", "With a bite part.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability1", Spot.ABOVE_LEFT), glyph("ability_lunge", Spot.ABOVE_MID)),
                     step("[key:ability2] roars.", "Intimidate scares enemies away.", you(Spot.LEFT), wild(Spot.RIGHT), key("ability2", Spot.ABOVE_LEFT), glyph("ability_roar", Spot.ABOVE_MID)),
-                    step("Check your abilities.", "Press [key:status] for stats and cooldowns.", you(Spot.MID), key("status", Spot.ABOVE_MID)))),
+                    step("Check your abilities.", "Status, on the journal's You page, shows stats and cooldowns.", you(Spot.MID), key("journal", Spot.ABOVE_MID)))),
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
@@ -92,7 +92,7 @@ public final class JournalScenes {
             new Scene("team", List.of(
                     step("Craft a Kinship Charm.", "A bone, string and a gold nugget.", item("minecraft:bone", Spot.LEFT), item("minecraft:string", Spot.MID), item("primordia:kinship_charm", Spot.RIGHT)),
                     step("Use it on another player.", "They use theirs on you to accept.", you(Spot.LEFT), item("primordia:kinship_charm", Spot.ABOVE_MID), you(Spot.RIGHT)),
-                    step("Share a Nest and a pack.", "Press [key:team] to see your team.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("team", Spot.ABOVE_MID)))),
+                    step("Share a Nest and a pack.", "Your team is on the journal's Pack page.", you(Spot.LEFT), item("primordia:nest", Spot.MID), you(Spot.RIGHT), key("journal", Spot.ABOVE_MID)))),
             new Scene("growing", List.of(
                     step("Earn DNA to level up.", "Levels at 500, 1,350, 2,950 and 4,950.", you(Spot.MID), glyph("gem_dna", Spot.ABOVE_MID), bar(0.6, Spot.RIGHT)),
                     step("Go for firsts.", "Meet, impress, defeat, bond, beat the alpha.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),

@@ -32,13 +32,12 @@ import java.util.Set;
 
 /**
  * Client side of playing as your creature: draws players as their creature, runs the ability keys (Z, X, C, G)
- * and the status screen key (B), and shows a small DNA and ability HUD.
+ * and the order wheel key (H), and shows a small DNA and ability HUD.
  */
 public final class PlayerFormClient {
     private PlayerFormClient() {}
 
     static final String CATEGORY = "key.categories.primordia";
-    public static final KeyMapping STATUS = new KeyMapping("key.primordia.status", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_B, CATEGORY);
     /**
      * Fourth ability key (Spit) in combat stance and the fourth display (glow) in social stance, the way Z, X and C
      * double as call, dance and flare. Kept under its old id so players' rebinds survive.
@@ -56,8 +55,7 @@ public final class PlayerFormClient {
     static long heavyUsed = -100000;
     public static final KeyMapping STYLE_ABILITY = new KeyMapping("key.primordia.style_ability", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY);
     public static final KeyMapping JOURNAL = new KeyMapping("key.primordia.journal", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_J, CATEGORY);
-    public static final KeyMapping TEAM = new KeyMapping("key.primordia.team", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, CATEGORY);
-    /** Hold with the Bone Whistle in hand: the radial of orders for your town's guards (whistle-orders-design.md). */
+    /** Hold with the Bone Whistle in hand: the one order wheel, for the pack, the tribe or the town's guards. */
     public static final KeyMapping ORDERS = new KeyMapping("key.primordia.orders", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping STANCE = new KeyMapping("key.primordia.stance", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, CATEGORY);
 
@@ -70,8 +68,6 @@ public final class PlayerFormClient {
     public static final class ModEvents {
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
-            e.register(STATUS);
-            e.register(TEAM);
             e.register(STANCE);
             e.register(ORDERS);
             e.register(JOURNAL);
@@ -164,19 +160,13 @@ public final class PlayerFormClient {
             ClientForms.tick();
             Minecraft mc = Minecraft.getInstance();
             if (mc.player == null || mc.screen != null) return;
-            while (STATUS.consumeClick()) {
-                // A Spawnling's status key opens the Swim Editor (its growth is on the HUD).
-                if (dev.primordia.neoforge.stage.Stages.isSpawnling(mc.player))
-                    PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenSwimEditorPayload.INSTANCE);
-                else if (ClientForms.self().isPresent()) mc.setScreen(new StatusScreen());
-            }
             while (STYLE_ABILITY.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
             while (JOURNAL.consumeClick()) PacketDistributor.sendToServer(dev.primordia.neoforge.network.OpenJournalPayload.INSTANCE);
-            while (TEAM.consumeClick()) mc.setScreen(new TeamScreen());
             while (ORDERS.consumeClick()) {
                 if (mc.player.getMainHandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem
                         || mc.player.getOffhandItem().getItem() instanceof dev.primordia.neoforge.progress.BoneWhistleItem)
                     mc.setScreen(new WhistleOrdersScreen());
+                else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
             while (STANCE.consumeClick()) {
                 // A Spawnling's call key calls a mate (it has no social stance yet).
@@ -233,6 +223,7 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null) return;
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
+            RecapCard.render(e.getGuiGraphics(), mc);
         }
     }
 

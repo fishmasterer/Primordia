@@ -213,6 +213,8 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_PAINT = register("editor.paint");
     /** Page turns. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PAGE_TURN = register("ui.page_turn");
+    /** Button clicks. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> UI_CLICK = register("ui.click");
     /** Spawnling darts aside. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FIN_DODGE = register("tidepool.dodge");
     /** Remains eaten. */

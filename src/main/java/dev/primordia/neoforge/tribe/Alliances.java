@@ -64,7 +64,7 @@ import java.util.UUID;
  * Rival feuds and living alliances (docs/rival-relations.md, release 1). Feuds: each pair of a tribe's rivals has a
  * meter in the relations ledger, and deliberate acts towards one rival ripple to the rivals it feuds with or is
  * friends with. Alliances: a rival won by Trade or Trials stays an ally that sends fighters when the tribe is
- * raided, sends a war party at the Call Horn, calls for help at dawn, and can be armed with weapons. The rules are in
+ * raided, sends a war party when you call your team at its Totem, calls for help at dawn, and can be armed with weapons. The rules are in
  * {@link RivalBonds}; this class is the Minecraft side.
  */
 public final class Alliances {
@@ -262,7 +262,7 @@ public final class Alliances {
         }
         p.displayClientMessage(Component.literal(ally
                 ? "The " + r.name() + " stand with you (arms level " + armsLevel(server, r) + " of " + RivalBonds.MAX_ARMS
-                        + "). Give them weapons to arm them, or blow a Call Horn here for a war party."
+                        + "). Give them weapons to arm them, or call your team with the Bone Whistle here for a war party."
                 : "The " + r.name() + " are cold towards you (" + RivalRules.mood(Rivals.meter(server, r)).name().toLowerCase(java.util.Locale.ROOT)
                         + "). Bring food to win them back."), true);
         return true;
@@ -374,7 +374,7 @@ public final class Alliances {
 
     // ---- b) allies join your raid -------------------------------------------------------------------------------
 
-    /** The Call Horn was blown. Near an ally's Totem it asks for a war party; returns whether an ally was there. */
+    /** The team was called (the Bone Whistle's Call your team, or an old Call Horn). Near an ally's Totem it asks for a war party; returns whether an ally was there. */
     public static boolean horn(ServerPlayer p) {
         if (!enabled()) return false;
         Optional<Tribe> t = Tribes.ledBy(p);

@@ -70,13 +70,21 @@ public class ScentPostBlockEntity extends BlockEntity {
 
     /** One pass: warn intruders, heal the home pack. Returns how many intruders were warned. */
     public int check(ServerLevel level) {
+        return guard(level, worldPosition, keepers, lastWarned);
+    }
+
+    /**
+     * The territory pass, shared by the Scent Post and the Species Banner that replaces it in the Tribe stage (cohesion
+     * step 8): warn intruders within {@link #RADIUS}, heal the keeper's side. Returns how many intruders were warned.
+     */
+    public static int guard(ServerLevel level, BlockPos worldPosition, Keepers keepers, Map<UUID, Long> lastWarned) {
         UUID keeper = keepers.owner();
         if (keeper == null) return 0;
         AABB area = new AABB(worldPosition).inflate(RADIUS);
         long now = level.getGameTime();
         int warned = 0;
         for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, area, p -> !p.isSpectator())) {
-            if (friendly(p)) continue;
+            if (keepers.mayUse(p)) continue;
             Long last = lastWarned.get(p.getUUID());
             if (last != null && now - last < WARN_EVERY) continue;
             lastWarned.put(p.getUUID(), now);

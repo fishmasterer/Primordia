@@ -73,6 +73,15 @@ public final class JournalGameTests {
         var back = dev.primordia.neoforge.network.SyncJournalPayload.STREAM_CODEC.decode(buf).snapshot();
         helper.assertTrue(back.equals(snap), "Journal pages round-trip over the network: " + snap + " vs " + back);
 
+        // The Tribe or Town tab (cohesion step 6): hidden for a creature, and its page survives the trip.
+        helper.assertTrue(Journals.home(p).isEmpty(), "No Tribe or Town tab before founding a tribe");
+        var home = new dev.primordia.core.journal.HomePage("town", "Mossford", "Village",
+                java.util.List.of(new dev.primordia.core.journal.HomePage.Fact("citizens", "15")),
+                java.util.List.of(new dev.primordia.core.journal.HomePage.Rival("Reedholm", 42, "kindred", "Town, loyalty 60")));
+        var hbuf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC.encode(hbuf, new dev.primordia.neoforge.network.SyncHomePayload(home));
+        helper.assertTrue(dev.primordia.neoforge.network.SyncHomePayload.STREAM_CODEC.decode(hbuf).page().equals(home), "Home page round-trips");
+
         // The You page's goal place and stage road survive the trip too.
         var full = snap.withGoal(new dev.primordia.core.journal.JournalPages.GoalPlace(true, -12, 64, 300, "the Reed skitter", "social"))
                 .withRoad(dev.primordia.core.journal.JournalPages.StageRoad.tribe("Mossback", 9, 1, 2, 11, 14));

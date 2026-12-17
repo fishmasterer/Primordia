@@ -22,7 +22,7 @@ public final class JournalGuide {
     }
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
-    public static final Set<String> KEYS = Set.of("status", "journal", "team", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
+    public static final Set<String> KEYS = Set.of("journal", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
             "sneak", "style", "orders");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
@@ -30,7 +30,7 @@ public final class JournalGuide {
     public static final List<Page> PAGES = List.of(
             new Page("tidepool_grow", "Eat and grow", List.of(
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
-                    "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate, swim to it, then press [key:status] for the Swim Editor.",
+                    "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore.")),
             new Page("tidepool_ashore", "Crawl ashore", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
@@ -53,7 +53,7 @@ public final class JournalGuide {
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.")),
+                    "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
@@ -68,7 +68,7 @@ public final class JournalGuide {
             new Page("team", "Your team", List.of(
                     "Craft a Kinship Charm from a bone, string and a gold nugget. Use it on another player to invite them, and they use theirs on you to accept.",
                     "Teammates can share your Nest, and your pack defends them. A downed teammate is revived if you feed them within 30 seconds.",
-                    "Press [key:team] to see your team or leave it.")),
+                    "Your team is at the end of the journal's Pack page, where you can also leave it.")),
             new Page("growing", "Growing stronger", List.of(
                     "All the DNA you earn counts toward your level, even after you spend it. Levels come at 500, 1,350, 2,950 and 4,950 DNA, and they give you more pack slots.",
                     "Most DNA comes from firsts. Each species has five: meet one, impress one, defeat one, bond with them, and beat their alpha. The same hunt or meal again pays little.",
@@ -121,7 +121,7 @@ public final class JournalGuide {
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it, then press [key:status] for the Swim Editor.",
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens.",
                     "Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
             new Page("fighting", "Fighting", List.of(
                     "Wild creatures wind up before they strike. When one does, step aside: a lunge leaps where it aimed, so a late sidestep makes it miss.",

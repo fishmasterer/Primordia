@@ -72,6 +72,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Citizen | A creature living in your town | villager, townsfolk |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
+| Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
+| Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
+| Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |
 | Totem | Your tribe's centre block | |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |
@@ -106,16 +109,24 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | Key | Id | Does |
 | --- | --- | --- |
 | Z X C | `ability1` to `ability3` | Abilities; displays in social stance |
-| G | `display4` | Fourth display (Glow) |
+| G | `display4` | Ability 4; the Glow display in social stance |
 | V | `stance` | Switch stance |
 | Y | `heavy` | Heavy move |
 | R | `style_ability` | Play-style ability |
 | J | `journal` | The journal |
-| B | `status` | Status screen (folds into the journal's You page in step 6) |
-| K | `team` | Team screen (folds into the journal's Pack page in step 6) |
-| H | `orders` | Order wheel |
+| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization |
+
+Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had
+keys B and K before 0.24.0.
 
 Key ids are saved in players' options files: rename labels, never ids.
+
+## Sound palette
+
+Interface, reward and stage-change sounds are one family (`tools/sounds/palette.py`): a plucked "shell" note in D
+major pentatonic. A button is one quiet note (`ui.click`), a reward a short rising run (`reward.chime`,
+`goal.complete`, `reward.milestone`), and a stage change the full run over a low drum (`stage.*`). New interface or
+reward sounds use this voice and scale; play them through `PrimordiaSounds`, never a vanilla `SoundEvents` constant.
 
 ## Pacing targets
 
