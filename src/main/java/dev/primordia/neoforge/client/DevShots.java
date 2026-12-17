@@ -34,7 +34,10 @@ public final class DevShots {
     /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
     static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
     static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS;
+    /** {@code -Pshots=fight}: two staged brawls (walkers, then winged fliers) timed frame by frame; logs FIGHT lines. */
+    static final boolean FIGHT = "fight".equals(System.getProperty("primordia.shots"));
+    static final boolean JUNGLE = "jungle".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || FIGHT || JUNGLE;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -46,12 +49,12 @@ public final class DevShots {
             worldRequested = true;
             GameRules rules = new GameRules();
             rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
-            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+            rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(JUNGLE, null);
             rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(JUNGLE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -73,6 +76,14 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (JUNGLE) {
+            jungle(mc, c);
+            return;
+        }
+        if (FIGHT) {
+            fight(mc, c);
             return;
         }
         if (GOODS) {
@@ -351,6 +362,185 @@ public final class DevShots {
     static void put(net.minecraft.server.level.ServerLevel level, String blueprint, int x, int z, int turns) {
         dev.primordia.neoforge.work.Blueprints.get(blueprint).ifPresent(bp ->
                 dev.primordia.neoforge.work.Building.placeAll(level, bp, new net.minecraft.core.BlockPos(x, -60, z), turns));
+    }
+
+    static long frameLast, frameSum, frameMax, frames;
+    static long[] frameList = new long[20000];
+    static boolean timing;
+
+    @SubscribeEvent
+    public static void frame(net.neoforged.neoforge.client.event.RenderFrameEvent.Post e) {
+        if (!FIGHT && !JUNGLE) return;
+        long now = System.nanoTime();
+        if (timing && frameLast != 0) {
+            long d = now - frameLast;
+            frameSum += d;
+            frameMax = Math.max(frameMax, d);
+            if (frames < frameList.length) frameList[(int) frames] = d;
+            frames++;
+        }
+        frameLast = now;
+    }
+
+    static void report(Minecraft mc, String label) {
+        timing = false;
+        long[] sorted = java.util.Arrays.copyOf(frameList, (int) Math.min(frames, frameList.length));
+        java.util.Arrays.sort(sorted);
+        var server = mc.getSingleplayerServer();
+        org.slf4j.LoggerFactory.getLogger("primordia").info("FIGHT {}: {} frames, avg {} ms, p95 {} ms, max {} ms, server {} ms/tick, creatures {}",
+                label, frames, String.format("%.2f", frameSum / 1e6 / Math.max(1, frames)),
+                sorted.length == 0 ? 0 : String.format("%.2f", sorted[(int) (sorted.length * 0.95)] / 1e6),
+                String.format("%.2f", frameMax / 1e6), server == null ? -1 : String.format("%.2f", server.getAverageTickTimeNanos() / 1e6),
+                mc.level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, mc.player.getBoundingBox().inflate(64)).size());
+        frameSum = frameMax = frames = 0;
+    }
+
+    static void brawl(Minecraft mc, boolean fliers) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        int n = Integer.getInteger("primordia.fight.n", 16);
+        server.execute(() -> {
+            var level = server.overworld();
+            var walker = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(new java.util.UUID(0, 1));
+            var flier = dev.primordia.core.genome.GenomeEdits.addPart(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(new java.util.UUID(0, 2)),
+                    dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:wing_membrane").orElseThrow());
+            java.util.List<dev.primordia.neoforge.entity.CreatureEntity> a = new java.util.ArrayList<>(), b = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                for (int side = 0; side < 2; side++) {
+                    var e = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+                    if (e == null) continue;
+                    boolean air = fliers && side == 0;
+                    e.moveTo(((i % 8) - 4) * 2.0, air ? -52 : -60, side == 0 ? -6 - (i / 8) * 2 : 6 + (i / 8) * 2, 0, 0);
+                    e.setGenome(air ? flier : walker);
+                    e.setPersistenceRequired();
+                    if (air) e.setWildMark(new dev.primordia.neoforge.wild.spawn.WildMark(9494, "fight", dev.primordia.core.wild.spawn.Niche.Context.AIR,
+                            level.getGameTime(), dev.primordia.core.wild.spawn.Niche.Rhythm.DIURNAL));
+                    level.addFreshEntity(e);
+                    (side == 0 ? a : b).add(e);
+                }
+            }
+            for (int i = 0; i < Math.min(a.size(), b.size()); i++) {
+                a.get(i).setTarget(b.get(i));
+                b.get(i).setTarget(a.get(i));
+                if (fliers && i % 2 == 0) a.get(i).glideTo(b.get(i).position());
+            }
+        });
+    }
+
+    /** Keeps the brawl going: anyone without a target picks the nearest of the other side; nobody dies. */
+    static void keepFighting(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            var level = server.overworld();
+            var all = level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, new net.minecraft.world.phys.AABB(-40, -64, -40, 40, -20, 40));
+            for (var c : all) {
+                if (c.getHealth() < c.getMaxHealth() * 0.5f) c.heal(c.getMaxHealth());
+                if (c.getTarget() == null || !c.getTarget().isAlive()) {
+                    dev.primordia.neoforge.entity.CreatureEntity best = null;
+                    for (var o : all) if (o != c && (o.getZ() > 0) != (c.getZ() > 0) && (best == null || o.distanceToSqr(c) < best.distanceToSqr(c))) best = o;
+                    if (best != null) c.setTarget(best);
+                }
+            }
+        });
+    }
+
+    static void census(Minecraft mc, String label) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            var sp = server.getPlayerList().getPlayers().get(0);
+            var all = sp.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, sp.getBoundingBox().inflate(96));
+            long air = all.stream().filter(e -> e.wildMark() != null && e.wildMark().context == dev.primordia.core.wild.spawn.Niche.Context.AIR).count();
+            long glide = all.stream().filter(e -> e.has(dev.primordia.core.companion.Abilities.GLIDE)).count();
+            long flying = all.stream().filter(e -> !e.onGround()).count();
+            long mobs = sp.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, sp.getBoundingBox().inflate(96)).size();
+            org.slf4j.LoggerFactory.getLogger("primordia").info("CENSUS {}: creatures {}, air-niche {}, gliders {}, off ground {}, all mobs {}",
+                    label, all.size(), air, glide, flying, mobs);
+            for (var e : all) if (!e.onGround()) org.slf4j.LoggerFactory.getLogger("primordia").info("  OFF {} y={} noGrav={} gliding={} glide={} v={} target={} below={} in={} goals={}",
+                    e.getName().getString(), String.format("%.2f", e.getY()), e.isNoGravity(), e.isGliding(), e.has(dev.primordia.core.companion.Abilities.GLIDE), e.getDeltaMovement(),
+                    e.getTarget() == null ? "-" : e.getTarget().getName().getString(), sp.serverLevel().getBlockState(e.blockPosition().below()).getBlock(),
+                    sp.serverLevel().getBlockState(e.blockPosition()).getBlock(),
+                    e.goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList());
+        });
+    }
+
+    static void jungle(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        if (tick % 20 == 0 && tick > 1700) keepFightingPlayer(mc);
+        switch (tick) {
+            case 20 -> {
+                mc.options.renderDistance().set(6);
+                mc.options.simulationDistance().set(6);
+            }
+            case 40 -> {
+                var server = mc.getSingleplayerServer();
+                if (server == null) return;
+                server.execute(() -> {
+                    var level = server.overworld();
+                    var found = level.findClosestBiome3d(b -> b.is(net.minecraft.world.level.biome.Biomes.JUNGLE), net.minecraft.core.BlockPos.ZERO, 6400, 32, 64);
+                    var sp = server.getPlayerList().getPlayers().get(0);
+                    if (found == null) { org.slf4j.LoggerFactory.getLogger("primordia").info("JUNGLE: none found"); return; }
+                    var at = found.getFirst();
+                    level.getChunk(at);
+                    int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ());
+                    org.slf4j.LoggerFactory.getLogger("primordia").info("JUNGLE at {} y {}", at, y);
+                    sp.teleportTo(level, at.getX() + 0.5, y + 1, at.getZ() + 0.5, 0, 20);
+                    sp.setGameMode(GameType.SURVIVAL);
+                });
+                c.sendCommand("time set 1000");
+                c.sendCommand("difficulty normal");
+                c.sendCommand("primordia hatch");
+                c.sendCommand("effect give @s resistance infinite 4 true");
+                c.sendCommand("effect give @s regeneration infinite 4 true");
+            }
+            case 400 -> timing = true;
+            case 1000 -> { report(mc, "jungle idle, early"); census(mc, "early"); timing = true; }
+            case 1600 -> { report(mc, "jungle idle, late"); census(mc, "late"); }
+            case 1700 -> timing = true;
+            case 2300 -> { report(mc, "jungle fight"); census(mc, "fight"); mc.stop(); }
+            default -> { }
+        }
+    }
+
+    /** Every wild creature within 24 blocks turns on the player, and stays on them; nobody dies. */
+    static void keepFightingPlayer(Minecraft mc) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            var sp = server.getPlayerList().getPlayers().get(0);
+            for (var e : sp.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class, sp.getBoundingBox().inflate(24))) {
+                if (e.isTame()) continue;
+                if (e.getHealth() < e.getMaxHealth() * 0.5f) e.heal(e.getMaxHealth());
+                if (e.getTarget() != sp) e.setTarget(sp);
+                if (e.tickCount % 40 == 0) e.hurt(sp.damageSources().playerAttack(sp), 1f);
+            }
+        });
+    }
+
+    static void fight(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        if (tick % 20 == 0) keepFighting(mc);
+        switch (tick) {
+            case 40 -> {
+                c.sendCommand("time set 6000");
+                c.sendCommand("difficulty normal");
+                c.sendCommand("primordia hatch");
+                c.sendCommand("kill @e[type=!player]");
+                c.sendCommand("tp @s 0 -54 -16 0 25");
+            }
+            case 60 -> brawl(mc, false);
+            case 120 -> timing = true;
+            case 520 -> {
+                report(mc, "walkers");
+                c.sendCommand("kill @e[type=!player]");
+            }
+            case 540 -> brawl(mc, true);
+            case 600 -> timing = true;
+            case 1000 -> {
+                report(mc, "fliers");
+                mc.stop();
+            }
+            default -> { }
+        }
     }
 
     static void shot(Minecraft mc, String name) {

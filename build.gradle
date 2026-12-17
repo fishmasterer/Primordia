@@ -25,7 +25,8 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts'] ? project.property('shots') : 'true')
+            if (project.hasProperty('jfr')) jvmArgument '-XX:StartFlightRecording=filename=/tmp/client.jfr,settings=profile'
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'crawl', 'goods', 'huts', 'fight', 'jungle'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -36,6 +37,11 @@ neoForge {
         gameTestServer {
             type = "gameTestServer"
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        perfServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'primordiaperf'
+            jvmArgument '-XX:StartFlightRecording=filename=/tmp/perf.jfr,settings=profile'
         }
     }
 
