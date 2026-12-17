@@ -7,6 +7,7 @@ import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -211,6 +212,7 @@ public final class CreatureLook {
         List<Piece> pieces = new ArrayList<>();
         int along = 0;
         String pattern = g.paint().pattern() == null ? "solid" : g.paint().pattern();
+        Hide hide = Hide.of(g, seed);
         int total = 0;
         for (Dim d : dims) total += d.d;
         boolean anyGlow = false;
@@ -218,8 +220,8 @@ public final class CreatureLook {
             int[] main = at.get(d.kind.name());
             int[] coat = d.coat ? at.get(d.kind.name() + "_coat") : new int[]{0, 0};
             Piece p = new Piece(d.kind, d.w, d.h, d.d, d.s0, d.s1, along, main[0], main[1], coat[0], coat[1], d.coat, false);
-            boolean lit = BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, false, d.kind == Kind.HEAD ? eyeRects : List.of());
-            if (d.coat) BodyPainter.paint(atlas, glow, p, ramps, pattern, seed, total, true, List.of());
+            boolean lit = BodyPainter.paint(atlas, glow, p, ramps, pattern, hide, seed, total, false, d.kind == Kind.HEAD ? eyeRects : List.of());
+            if (d.coat) BodyPainter.paint(atlas, glow, p, ramps, pattern, hide, seed, total, true, List.of());
             if (lit) p = new Piece(p.kind, p.w, p.h, p.d, p.s0, p.s1, p.along0, p.u, p.v, p.coatU, p.coatV, p.coat, true);
             anyGlow |= lit;
             pieces.add(p);
@@ -230,7 +232,7 @@ public final class CreatureLook {
         CreatureLook look = new CreatureLook(g, List.copyOf(pieces), atlas, glow, pupilRow, seed, headRaise, anyGlow);
         for (var e : used.entrySet()) {
             int[] pos = at.get("part:" + e.getKey());
-            atlas.blit(e.getValue().colour(ramps), pos[0], pos[1]);
+            atlas.blit(e.getValue().colour(ramps, pattern, seed), pos[0], pos[1]);
             if (e.getValue().glow() != null) {
                 glow.blit(e.getValue().glowLayer(g.paint().detail()), pos[0], pos[1]);
                 look.anyGlowParts = true;
@@ -512,10 +514,11 @@ public final class CreatureLook {
             if (brace != null && threat) add(bp, brace.sampleFraction(attack), 1);
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            pose(out, art, turned(f, p.shape()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false));
+            double grow = def.slot().is(PartSlot.DETAIL) ? PartTiers.lookScale(p.partId(), false) : 1;
+            pose(out, art, turned(f, p.shape()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
-                pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false));
+                pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, handle, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
             drawn.add(i);
         }

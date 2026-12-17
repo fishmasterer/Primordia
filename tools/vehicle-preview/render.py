@@ -12,10 +12,10 @@ import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-FIT = {'BANNER', 'CREST', 'GLOW', 'WHEEL', 'GEAR', 'CRATE'}
-DISC = {'WHEEL', 'GEAR'}
+FIT = {'BANNER', 'CREST', 'GLOW', 'WHEEL', 'GEAR', 'CRATE', 'SHIELD'}
+DISC = {'WHEEL', 'GEAR', 'SHIELD'}
 TEXFILE = {r: r.lower() for r in ['PAINT', 'HULL', 'ACCENT', 'CLOTH', 'BANNER', 'CREST', 'WOOD', 'DARK_WOOD', 'IRON', 'PLATE',
-                                   'DIAMOND', 'COPPER', 'REDSTONE', 'WHEEL', 'GEAR', 'CRATE', 'ROPE', 'STONE', 'SACK']}
+                                   'DIAMOND', 'COPPER', 'REDSTONE', 'WHEEL', 'GEAR', 'CRATE', 'ROPE', 'STONE', 'SACK', 'SHIELD', 'GOLD']}
 TEXFILE['GLOW'] = 'lantern'
 
 _cache = {}
@@ -49,7 +49,7 @@ def load(path):
 
 
 def tint(v, role):
-    if role in ('PAINT', 'HULL', 'BANNER'):
+    if role in ('PAINT', 'HULL', 'BANNER', 'SHIELD'):
         return v['paint']
     if role in ('ACCENT', 'CLOTH'):
         return v['accent']
@@ -205,8 +205,9 @@ def bounds(v):
     return np.array(pts)
 
 
-def render(v, yaw=212, pitch=-24, W=640, H=480, S=2, ground=True, fill=0.78, sky=None):
-    """A vehicle framed to fill the picture, on grass or water."""
+def render(v, yaw=212, pitch=-24, W=640, H=480, S=2, ground=True, fill=0.78, sky=None, proj=None):
+    """A vehicle framed to fill the picture, on grass or water. Pass a list as proj to get back a function from
+    vehicle space to the picture's pixels."""
     pts = bounds(v)
     c = Canvas(W * S, H * S, yaw, pitch, 1, 0, 0, **({'sky': sky} if sky else {}))
     P = (c.R @ pts.T).T
@@ -220,6 +221,11 @@ def render(v, yaw=212, pitch=-24, W=640, H=480, S=2, ground=True, fill=0.78, sky
         ext = np.abs(pts[:, [0, 2]]).max(0)
         c.shadow(min(ext[0], 1.6) + 0.25, min(ext[1], 2.6) + 0.25, y=0.164 if v['sea'] else 0.004, k=0.3 if v['sea'] else 0.42)
     c.draw(v)
+    if proj is not None:
+        def to_px(x, y, z):
+            q, _ = c.project(np.array([[x, y, z]], float))
+            return q[0, 0] / S, q[0, 1] / S
+        proj.append(to_px)
     return c.image(S)
 
 
@@ -240,22 +246,28 @@ def label(im, text, size=17):
 
 
 SAMPLES = {
-    'cargo-wagon': 'Cargo wagon: wagon, wheels, 2 cargo crates, spring engine, awning',
-    'war-wagon-ram': 'War wagon: wagon, wheels, ram, iron plating, spring engine, lantern',
-    'catapult': 'Catapult cart: cart, wheels, catapult (cocked)',
-    'skiff': 'Skiff: skiff, sail, cargo crate, crest, figurehead',
-    'legged-walker': 'Walker: wagon, legs, banner mast, diamond plating, spring engine',
-    'barge': 'Trade barge: barge, sail, oars, cargo crate, banner mast',
-    'trade-cart': 'Trade cart: cart, wheels, cargo crate, figurehead',
-    'war-barge': 'War barge: barge, oars, banner mast, iron plating, spring engine',
+    'cargo-wagon': 'Cargo wagon: 2 deck crates, engine at the rear; awning, lantern, bell',
+    'war-wagon-ram': 'War wagon: ram at the front, plated sides, engine; shields, lantern',
+    'catapult': 'Catapult cart: catapult on the deck; bunting',
+    'skiff': 'Skiff: sail on the mast, deck crate; figurehead, lantern, shields',
+    'legged-walker': 'Walker: legs, banner on the mast, diamond front, engine',
+    'barge': 'Trade barge: sail, oars, 2 deck crates; awning, figurehead',
+    'trade-cart': 'Trade cart: deck crate; figurehead, lantern, bunting',
+    'war-barge': 'War barge: oars, banner mast, iron front, engine; shields',
     'catapult-thrown': 'Catapult cart, just thrown',
+    'siege-wagon-a': 'Same parts, mounts A: crate at the rear, plated sides',
+    'siege-wagon-b': 'Same parts, mounts B: crate on deck, plated front',
 }
 PARTS = [
     ('chassis-cart', 'Cart (chassis)'), ('chassis-wagon', 'Wagon (chassis)'), ('chassis-skiff', 'Skiff (chassis)'), ('chassis-barge', 'Barge (chassis)'),
-    ('part-wheels-cart', 'Wheels (cart pair)'), ('part-wheels-wagon', 'Wheels (wagon set)'), ('part-legs-wagon', 'Legs'), ('part-sail-skiff', 'Sail'),
-    ('part-oars-barge', 'Oars'), ('part-cargo_crate-cart', 'Cargo crate'), ('part-banner_mast-cart', 'Banner mast'), ('part-ram-wagon', 'Ram'),
-    ('part-catapult-cart', 'Catapult'), ('part-spring_engine-cart', 'Spring engine'), ('part-iron_plating-cart', 'Iron plating'),
-    ('part-diamond_plating-cart', 'Diamond plating'),
+    ('part-wheels-under-cart', 'Wheels, under (cart)'), ('part-wheels-under-wagon', 'Wheels, under (wagon)'), ('part-legs-under-wagon', 'Legs, under'),
+    ('part-sail-mast-skiff', 'Sail, mast'), ('part-oars-sides-barge', 'Oars, sides'), ('part-cargo_crate-deck-cart', 'Cargo crate, deck'),
+    ('part-cargo_crate-rear-cart', 'Cargo crate, rear rack'), ('part-banner_mast-mast-cart', 'Banner mast, mast'), ('part-ram-front-wagon', 'Ram, front'),
+    ('part-catapult-deck-cart', 'Catapult, deck'), ('part-spring_engine-deck-wagon', 'Spring engine, deck'), ('part-spring_engine-rear-wagon', 'Spring engine, rear'),
+    ('part-iron_plating-sides-cart', 'Iron plating, sides'), ('part-iron_plating-front-cart', 'Iron plating, front'),
+    ('part-diamond_plating-sides-cart', 'Diamond plating, sides'), ('part-diamond_plating-front-skiff', 'Diamond plating, front (boat)'),
+    ('trim-figurehead', 'Trim: figurehead'), ('trim-lantern', 'Trim: lantern'), ('trim-awning', 'Trim: awning'), ('trim-bunting', 'Trim: bunting'),
+    ('trim-shields', 'Trim: shield row'), ('trim-bell', 'Trim: bell'),
 ]
 
 

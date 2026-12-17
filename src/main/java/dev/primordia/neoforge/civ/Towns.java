@@ -204,7 +204,7 @@ public final class Towns {
                     .orElse(TownFounding.carryover(0, 0, 1, TownStyle.MERCANTILE));
             String name = tribe.map(t -> defaultName(t.name())).orElse("");
             msg = new OpenTownHallPayload(hall.getBlockPos(), false, name, refusal, c.style().displayName, c.style().perk(),
-                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "");
+                    c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
@@ -217,7 +217,8 @@ public final class Towns {
                 for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
                     citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
-                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings));
+                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
+                    dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town));
         }
         Net.send(p, msg);
     }
@@ -371,6 +372,18 @@ public final class Towns {
                         s.dimension(), s.x(), s.y(), s.z())));
                 openScreen(p, hall);
             }
+            case TownHallActionPayload.FOCUS -> {
+                // Any member may set a held city's governor focus from the town's Hall (research 13.1).
+                Optional<Town> town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID())
+                        .filter(t -> hall.town().filter(t.id()::equals).isPresent());
+                if (town.isEmpty()) return;
+                try {
+                    dev.primordia.neoforge.civ.rival.Governors.cycleFocus(p.server, UUID.fromString(text), town.get());
+                } catch (IllegalArgumentException e) {
+                    return;
+                }
+                openScreen(p, hall);
+            }
             case TownHallActionPayload.BLUEPRINT -> {
                 // One Town Blueprint for the leader; another only if they have none.
                 if (hall.town().isEmpty() || ledBy(p).filter(t -> t.id().equals(hall.town().get())).isEmpty()) return;
@@ -441,6 +454,10 @@ public final class Towns {
         if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
         parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        int held = 0;
+        for (UUID id : rivals.atlas(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
         return String.join(" · ", parts);

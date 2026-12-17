@@ -26,7 +26,11 @@ public final class PartArtLoader implements ResourceManagerReloadListener {
 
     private volatile Map<String, PartArt> arts = Map.of();
 
-    public ArtLookup lookup() { return id -> Optional.ofNullable(arts.get(id)); }
+    /** Tier ids (spikes_back_2) use their own art when a pack has it, and the base part's art otherwise. */
+    public ArtLookup lookup() {
+        return id -> Optional.ofNullable(arts.get(id))
+                .or(() -> Optional.ofNullable(arts.get(dev.primordia.core.part.PartTiers.baseOf(id))));
+    }
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {

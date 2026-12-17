@@ -116,6 +116,11 @@ public final class Vehicles {
         modBus.addListener(Vehicles::payloads);
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> unpaid.clear());
+        // Riders sit behind the plating too.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getEntity().getVehicle() instanceof VehicleEntity v && !(e.getSource().getEntity() != null && v.hasPassenger(e.getSource().getEntity())))
+                e.setAmount((float) (e.getAmount() * v.armour(e.getSource())));
+        });
     }
 
     private static void payloads(RegisterPayloadHandlersEvent e) {

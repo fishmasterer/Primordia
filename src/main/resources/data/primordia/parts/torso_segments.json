@@ -3,7 +3,7 @@
  "slot": "body",
  "socket": "surface",
  "complexity": 5,
- "cost": 35, "tiers": 3,
+ "cost": 35,
  "reach": 0.3,
  "stats": {
   "defence": 2

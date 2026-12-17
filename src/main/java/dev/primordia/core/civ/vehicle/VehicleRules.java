@@ -60,7 +60,43 @@ public final class VehicleRules {
         for (VehiclePart one : List.of(VehiclePart.RAM, VehiclePart.CATAPULT, VehiclePart.BANNER_MAST, VehiclePart.SPRING_ENGINE))
             if (d.count(one) > 1) out.add("One " + one.title.toLowerCase() + " per vehicle.");
         if (d.has(VehiclePart.SPRING_ENGINE) && !c.heavy()) out.add("A light chassis needs no engine.");
+        for (VehicleDesign.Fitted f : d.fitted())
+            if (!f.part().chassis() && !f.part().mounts().contains(f.mount()))
+                out.add(f.part().title + " can't go on the " + f.mount().title.toLowerCase() + ".");
+        for (Mount m : Mount.values()) {
+            int n = d.on(m).size(), room = m.room(c);
+            if (n > room) out.add(room == 0 ? "A " + c.title + " has nothing " + m.title.toLowerCase() + " it."
+                    : "The " + m.title.toLowerCase() + " holds " + room + (room == 1 ? " part." : " parts."));
+        }
         return out;
+    }
+
+    // ---- armour -----------------------------------------------------------------------------------------------
+
+    /** Damage let through by iron and diamond plating on the side it faces. */
+    public static final double IRON_ARMOUR = 0.6, DIAMOND_ARMOUR = 0.4;
+
+    /**
+     * Which mount takes a hit from a direction: within 45 degrees of straight ahead the front, from 45 to 135 the
+     * sides, behind that nothing (the rear is never plated). {@code degrees} is the angle from the vehicle's facing
+     * to the attacker, either way round.
+     */
+    public static java.util.Optional<Mount> facing(double degrees) {
+        double a = Math.abs(((degrees % 360) + 540) % 360 - 180);
+        if (a <= 45) return java.util.Optional.of(Mount.FRONT);
+        if (a <= 135) return java.util.Optional.of(Mount.SIDES);
+        return java.util.Optional.empty();
+    }
+
+    /** The share of a hit that gets through, to the vehicle or its riders, from that angle. */
+    public static double damageFactor(VehicleDesign d, double degrees) {
+        var m = facing(degrees);
+        if (m.isEmpty()) return 1.0;
+        double f = 1.0;
+        for (VehiclePart p : d.on(m.get()))
+            if (p == VehiclePart.DIAMOND_PLATING) f = Math.min(f, DIAMOND_ARMOUR);
+            else if (p == VehiclePart.IRON_PLATING) f = Math.min(f, IRON_ARMOUR);
+        return f;
     }
 
     public static boolean valid(VehicleDesign d) {
@@ -149,7 +185,7 @@ public final class VehicleRules {
         Map<String, Integer> out = new LinkedHashMap<>();
         d.chassis().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
         for (VehiclePart p : d.parts()) p.cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
-        d.looks().trim().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
+        for (VehicleLooks.Placed t : d.looks().trims()) t.trim().cost.forEach((k, v) -> out.merge(k, v, Integer::sum));
         return out;
     }
 

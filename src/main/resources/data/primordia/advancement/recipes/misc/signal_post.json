@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_town_chest": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": { "items": [ { "items": "primordia:town_chest" } ] }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": { "recipe": "primordia:signal_post" }
+    }
+  },
+  "requirements": [ [ "has_town_chest", "has_the_recipe" ] ],
+  "rewards": { "recipes": [ "primordia:signal_post" ] }
+}

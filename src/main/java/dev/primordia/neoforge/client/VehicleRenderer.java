@@ -105,7 +105,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
 
     static int colour(dev.primordia.core.civ.vehicle.VehicleDesign d, VehicleMesh.Role r) {
         int rgb = switch (r) {
-            case PAINT, HULL, BANNER -> d.looks().paint();
+            case PAINT, HULL, BANNER, SHIELD -> d.looks().paint();
             case ACCENT, CLOTH -> d.looks().accent();
             case CREST -> crest(d.looks().paint());
             default -> 0xFFFFFF; // the texture's own colours

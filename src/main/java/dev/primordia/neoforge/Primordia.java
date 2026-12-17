@@ -262,6 +262,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
         dev.primordia.neoforge.civ.war.TownRaids.register();
+        dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);

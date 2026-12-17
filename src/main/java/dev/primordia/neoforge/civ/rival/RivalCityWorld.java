@@ -531,6 +531,7 @@ public final class RivalCityWorld {
         String held = s.held().map(h -> ", it answers to you (" + h.kind().name().toLowerCase() + ")").orElse("");
         p.sendSystemMessage(Component.literal("Relation " + RivalCities.relation(p.server, c, town.get()) + ", loyalty "
                 + s.loyalty() + "/" + RivalCityRules.JOIN + held + ".").withStyle(ChatFormatting.YELLOW));
+        if (s.holds()) Governors.hallUsed(p, c, town.get(), s, online);
     }
 
     /** The market keeper tells what the city wants this rotation and what it sells. */
@@ -576,6 +577,7 @@ public final class RivalCityWorld {
         hide(server, city);
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
+        RivalActs.Data.get(server).forget(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

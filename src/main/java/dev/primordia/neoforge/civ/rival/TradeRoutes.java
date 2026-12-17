@@ -140,7 +140,11 @@ public final class TradeRoutes {
         if (TradeRoute.left(grade(server, cityId, town), done) <= 0) return Optional.empty();
         int streakItem = get(server, cityId, town.id(), TradeRoute.STREAK_ITEM), streak = get(server, cityId, town.id(), TradeRoute.STREAK);
         int code = item.hashCode() | 1; // never 0, so "no streak" is 0
-        TradeRoute.Worth w = TradeRoute.worth(item, c.get().wants(), streakItem == code ? item : "", streak);
+        // A want counts double only for the first crate of it today: a rival's caravan or another town may have got there first.
+        long today = WorldClock.day(server);
+        List<String> open = c.get().wants().stream()
+                .filter(want -> dev.primordia.core.civ.rival.RivalActRules.wantPays(RivalCityData.get(server).wantFilled(cityId, want), today)).toList();
+        TradeRoute.Worth w = TradeRoute.worth(item, open, streakItem == code ? item : "", streak);
         int gained = RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
         RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
@@ -150,7 +154,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
-        if (w.wanted()) RivalCityData.get(server).markWant(cityId, item, WorldClock.day(server));
+        if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
         TradeDeals.delivered(server, cityId, town, item);
         return Optional.of(new Delivered(w, gained));
     }
