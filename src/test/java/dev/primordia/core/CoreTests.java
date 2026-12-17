@@ -2149,6 +2149,27 @@ public final class CoreTests {
         // Same-tier wild creatures (20 to 40 health, 2 to 6 armour) take 3 to 6 hits from a player with an iron sword.
         double plated = dev.primordia.core.companion.CombatRules.bodyBonusWithGear(8, 15, dev.primordia.core.companion.CombatRules.ARMOUR_OVERLAP);
         check("plated body in iron armour: armour 15 plus 4, not 23", 15 + plated == 19);
+        // Tribe playtest (Dec 2026): a jungle body (scythes, beak, spines, horns: attack 20) three-shot a rival chief
+        // with a stone sword. Part attack past a set of fangs now counts at half, up to a cap.
+        check("body attack up to fangs counts in full", dev.primordia.core.companion.CombatRules.playerBodyAttack(4) == 4
+                && dev.primordia.core.companion.CombatRules.playerBodyAttack(2) == 2 && dev.primordia.core.companion.CombatRules.playerBodyAttack(-1) == 0);
+        check("body attack past fangs counts at half", dev.primordia.core.companion.CombatRules.playerBodyAttack(6) == 5);
+        check("a maxed-out body punches no harder than a netherite sword",
+                1 + dev.primordia.core.companion.CombatRules.playerBodyAttack(39) <= 8);
+        double stoneSword = 4, strongBody = dev.primordia.core.companion.CombatRules.playerBodyAttack(19);
+        double strongHit = 1 + stoneSword + dev.primordia.core.companion.CombatRules.bodyBonusWithGear(strongBody, stoneSword,
+                dev.primordia.core.companion.CombatRules.WEAPON_OVERLAP);
+        check("a strong body with a stone sword hits like a netherite sword, not 21 (" + strongHit + ")", strongHit >= 8 && strongHit <= 10);
+        double smallChief = 10 * dev.primordia.core.companion.CombatRules.WILD_HEALTH_MULTIPLIER;
+        double chiefHealth = smallChief + dev.primordia.core.tribe.RivalRules.chiefHealthBonus(smallChief);
+        double chiefArmour = dev.primordia.core.tribe.RivalRules.chiefArmourBonus(0);
+        check("a small-bodied chief still has the floor health and armour", chiefHealth == 80 && chiefArmour == 4);
+        check("a big-bodied chief keeps twice its body's health", dev.primordia.core.tribe.RivalRules.chiefHealthBonus(60) == 60
+                && dev.primordia.core.tribe.RivalRules.chiefArmourBonus(6) == 0);
+        int critHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit * 1.5, chiefHealth, chiefArmour);
+        int plainHits = dev.primordia.core.companion.CombatRules.hitsToKill(strongHit, chiefHealth, chiefArmour);
+        check("the strongest body needs 6+ crits or 8+ plain sword hits on a chief (" + critHits + "/" + plainHits + ")",
+                critHits >= 6 && plainHits >= 8);
         check("cooldowns: lunge < dash < roar", dev.primordia.core.companion.ActiveAbility.LUNGE.cooldownTicks
                 < dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks
                 && dev.primordia.core.companion.ActiveAbility.DASH.cooldownTicks < dev.primordia.core.companion.ActiveAbility.ROAR.cooldownTicks);

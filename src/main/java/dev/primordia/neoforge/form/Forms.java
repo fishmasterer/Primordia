@@ -267,7 +267,7 @@ public final class Forms {
     static void applyGear(ServerPlayer p, Stats s) {
         double weapon = gearBonus(p, Attributes.ATTACK_DAMAGE, "attack");
         double armour = gearBonus(p, Attributes.ARMOR, "armor");
-        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(s.attack() - 1, weapon, CombatRules.WEAPON_OVERLAP),
+        modifier(p, Attributes.ATTACK_DAMAGE, "attack", CombatRules.bodyBonusWithGear(CombatRules.playerBodyAttack(s.attack() - 1), weapon, CombatRules.WEAPON_OVERLAP),
                 AttributeModifier.Operation.ADD_VALUE);
         modifier(p, Attributes.ARMOR, "armor", CombatRules.bodyBonusWithGear(s.defence(), armour, CombatRules.ARMOUR_OVERLAP),
                 AttributeModifier.Operation.ADD_VALUE);

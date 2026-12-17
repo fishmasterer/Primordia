@@ -59,6 +59,7 @@ public final class RivalCamps {
     public static final int SHOW_RANGE = 48, HIDE_RANGE = 80, DISPLAY_CAP = 6, PERIOD = 20;
     static final String TAG_RIVAL = "PrimordiaRival", TAG_CHIEF = "PrimordiaRivalChief";
     static final ResourceLocationHolder CHIEF_HEALTH = new ResourceLocationHolder("rival_chief_health");
+    static final ResourceLocationHolder CHIEF_ARMOUR = new ResourceLocationHolder("rival_chief_armour");
 
     /** rival id → entity uuids shown now (chief first if shown). */
     private static final Map<UUID, List<UUID>> shown = new HashMap<>();
@@ -165,9 +166,13 @@ public final class RivalCamps {
         if (chief) {
             c.getPersistentData().putBoolean(TAG_CHIEF, true);
             c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
+            // Twice the body's health, with a floor so a small-bodied chief is still a real fight (RivalRules).
             var health = c.getAttribute(Attributes.MAX_HEALTH);
-            if (health != null && !health.hasModifier(CHIEF_HEALTH.id()))
-                health.addPermanentModifier(new AttributeModifier(CHIEF_HEALTH.id(), 1.0, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            if (health != null) health.addOrReplacePermanentModifier(new AttributeModifier(CHIEF_HEALTH.id(),
+                    dev.primordia.core.tribe.RivalRules.chiefHealthBonus(health.getBaseValue()), AttributeModifier.Operation.ADD_VALUE));
+            var armour = c.getAttribute(Attributes.ARMOR);
+            if (armour != null) armour.addOrReplacePermanentModifier(new AttributeModifier(CHIEF_ARMOUR.id(),
+                    dev.primordia.core.tribe.RivalRules.chiefArmourBonus(armour.getBaseValue()), AttributeModifier.Operation.ADD_VALUE));
             c.setHealth(c.getMaxHealth());
         }
         c.restrictTo(campPos(r), 16);

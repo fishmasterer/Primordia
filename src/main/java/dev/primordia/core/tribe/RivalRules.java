@@ -19,6 +19,23 @@ public final class RivalRules {
     // ---- raid (Spore wiki: guards, Totem, chief who returns until the Totem is gone) ---------------------------
     /** A defeated rival chief returns after this long while their Totem still stands (3 minutes). */
     public static final long CHIEF_RETURN_TICKS = 3 * 60 * 20;
+    /**
+     * A rival chief has twice its wild body's health, and never less than {@link #CHIEF_MIN_HEALTH} with
+     * {@link #CHIEF_MIN_ARMOUR} armour (Tribe playtest, Dec 2026: a small-bodied chief went down to three sword
+     * hits). The floor makes the chief a fight of about eight hits for the strongest body with a sword, more for
+     * an ordinary one, before crits, lunges and kin help.
+     */
+    public static final double CHIEF_HEALTH_MULTIPLIER = 2.0, CHIEF_MIN_HEALTH = 80, CHIEF_MIN_ARMOUR = 4;
+
+    /** Max health a chief adds on top of its body's (wild) health. */
+    public static double chiefHealthBonus(double bodyHealth) {
+        return Math.max(bodyHealth * (CHIEF_HEALTH_MULTIPLIER - 1), CHIEF_MIN_HEALTH - bodyHealth);
+    }
+
+    /** Armour a chief adds on top of its body's own. */
+    public static double chiefArmourBonus(double bodyArmour) {
+        return Math.max(0, CHIEF_MIN_ARMOUR - bodyArmour);
+    }
     /** Spore's Normal difficulty sends about 4 to 6 raiders. */
     public static final int RAID_MIN = 4, RAID_MAX = 6;
     /** Food points one theft from a rival's store takes; each regrown member costs {@link #REGROW_FOOD}. */
