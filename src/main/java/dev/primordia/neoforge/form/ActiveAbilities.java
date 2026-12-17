@@ -76,6 +76,7 @@ public final class ActiveAbilities {
 
     /** Returns true if the ability fired. */
     public static boolean use(ServerPlayer p, int slot) {
+        if (slot == PlayerHeavy.SLOT) return PlayerHeavy.use(p); // the Heavy key (plan C3)
         var ability = ActiveAbility.slot(slot).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {

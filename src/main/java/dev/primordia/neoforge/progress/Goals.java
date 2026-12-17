@@ -163,7 +163,7 @@ public final class Goals {
         Evolution.set(player, d.withGoals(d.goals().withLair(lair.getX(), lair.getZ())));
         ItemStack map = net.minecraft.world.item.MapItem.create(level, lair.getX(), lair.getZ(), (byte) 2, true, true);
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, lair, "+",
-                net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
+                dev.primordia.neoforge.MapMarkers.TUSKED_SKULL);
         map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Apex Lair Map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
         player.sendSystemMessage(Component.literal("Inside the fossil: a map to an apex lair in " + kind.where + ".").withStyle(ChatFormatting.GOLD));

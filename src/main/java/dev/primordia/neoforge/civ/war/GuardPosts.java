@@ -202,7 +202,7 @@ public final class GuardPosts {
             return;
         }
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
-        p.sendSystemMessage(Component.literal("Guard post set. Hang a shield on it for a Warden, a bow for a Watcher (on a wall or tower), or leave it bare for a Brawler.")
+        p.sendSystemMessage(Component.literal("Guard post set. Hang a Guard's Shield (or any shield) on it for a Warden, a Tribe Bow (or any bow) for a Watcher (on a wall or tower), or leave it bare for a Brawler.")
                 .withStyle(ChatFormatting.YELLOW));
     }
 

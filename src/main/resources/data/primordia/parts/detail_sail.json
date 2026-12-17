@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_sail",
  "slot": "detail",
+ "family": "feather",
  "socket": "surface",
  "complexity": 9,
  "cost": 60,

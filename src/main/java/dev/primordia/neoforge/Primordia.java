@@ -72,6 +72,11 @@ public final class Primordia {
             () -> EntityType.Builder.<dev.primordia.neoforge.tidepool.DriftMorsel>of(dev.primordia.neoforge.tidepool.DriftMorsel::new, MobCategory.MISC)
                     .sized(0.06f, 0.06f).clientTrackingRange(4).updateInterval(4).build("drift_morsel"));
 
+    /** A wild creature's body after a hunt: take a part, or feed from it (see remains.RemainsEntity). */
+    public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.remains.RemainsEntity>> REMAINS = ENTITIES.register("remains",
+            () -> EntityType.Builder.<dev.primordia.neoforge.remains.RemainsEntity>of(dev.primordia.neoforge.remains.RemainsEntity::new, MobCategory.MISC)
+                    .sized(1.0f, 0.5f).clientTrackingRange(8).updateInterval(20).build("remains"));
+
     /** The Spit ability's glob (see form.SpitGlob). Sized and tracked like vanilla llama spit. */
     public static final DeferredHolder<EntityType<?>, EntityType<dev.primordia.neoforge.form.SpitGlob>> SPIT = ENTITIES.register("spit",
             () -> EntityType.Builder.<dev.primordia.neoforge.form.SpitGlob>of(dev.primordia.neoforge.form.SpitGlob::new, MobCategory.MISC)
@@ -254,6 +259,7 @@ public final class Primordia {
         dev.primordia.neoforge.stage.Stages.register();
         dev.primordia.neoforge.tidepool.TidePool.register();
         dev.primordia.neoforge.form.ActiveAbilities.register();
+        dev.primordia.neoforge.form.PlayerHeavy.register();
         dev.primordia.neoforge.nether.NetherLife.register(modBus);
         dev.primordia.neoforge.form.Stealth.register();
         dev.primordia.neoforge.team.Teams.register();
@@ -294,6 +300,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
+        MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
 
         modBus.addListener(Primordia::attributes);

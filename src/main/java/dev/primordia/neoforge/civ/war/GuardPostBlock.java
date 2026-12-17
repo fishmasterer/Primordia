@@ -33,7 +33,7 @@ public class GuardPostBlock extends Block {
     static final VoxelShape SHAPE = Block.box(5, 0, 5, 11, 16, 11);
 
     public enum Hung implements StringRepresentable {
-        NONE, SHIELD, BOW, CROSSBOW;
+        NONE, SHIELD, BOW, CROSSBOW, TRIBE_SHIELD, TRIBE_BOW;
 
         @Override
         public String getSerializedName() {
@@ -42,17 +42,19 @@ public class GuardPostBlock extends Block {
 
         public dev.primordia.core.civ.war.GuardRules.Token token() {
             return switch (this) {
-                case SHIELD -> dev.primordia.core.civ.war.GuardRules.Token.SHIELD;
-                case BOW, CROSSBOW -> dev.primordia.core.civ.war.GuardRules.Token.BOW;
+                case SHIELD, TRIBE_SHIELD -> dev.primordia.core.civ.war.GuardRules.Token.SHIELD;
+                case BOW, CROSSBOW, TRIBE_BOW -> dev.primordia.core.civ.war.GuardRules.Token.BOW;
                 case NONE -> dev.primordia.core.civ.war.GuardRules.Token.NONE;
             };
         }
 
-        ItemStack item() {
+        public ItemStack item() {
             return switch (this) {
                 case SHIELD -> new ItemStack(Items.SHIELD);
                 case BOW -> new ItemStack(Items.BOW);
                 case CROSSBOW -> new ItemStack(Items.CROSSBOW);
+                case TRIBE_SHIELD -> new ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield"));
+                case TRIBE_BOW -> new ItemStack(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow"));
                 case NONE -> ItemStack.EMPTY;
             };
         }
@@ -61,6 +63,8 @@ public class GuardPostBlock extends Block {
             if (s.is(Items.SHIELD)) return SHIELD;
             if (s.is(Items.BOW)) return BOW;
             if (s.is(Items.CROSSBOW)) return CROSSBOW;
+            if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_shield")) return TRIBE_SHIELD;
+            if (dev.primordia.neoforge.tribe.TribeHuts.isTool(s, "tribe_bow")) return TRIBE_BOW;
             return NONE;
         }
     }
