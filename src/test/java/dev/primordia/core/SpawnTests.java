@@ -32,6 +32,7 @@ public final class SpawnTests {
         bucketOdds();
         picks();
         spawner();
+        nativeSlots();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -225,5 +226,46 @@ public final class SpawnTests {
         check("young with a player at 60: kept", !dev.primordia.core.wild.spawn.SpawnerRules.despawn(1000, 0, 60 * 60));
         check("remembered for three days", dev.primordia.core.wild.spawn.SpawnerRules.remembered(72000 + 5, 5 + 71999)
                 && !dev.primordia.core.wild.spawn.SpawnerRules.remembered(72005, 72005));
+    }
+
+    static Niche bodied(String id, List<String> plans, List<String> diet, int slot) {
+        return new Niche(id, slot, Context.LAND, Bucket.COMMON, 1, 2, 4, Set.of(), Set.of(), Niche.Where.ANY, Niche.Rhythm.DIURNAL,
+                new Niche.Body(diet, plans, List.of(), "walker", 0));
+    }
+
+    static void nativeSlots() {
+        var natives = List.of(new dev.primordia.core.wild.spawn.NativeSlots.Traits("stalker", "carnivore"),
+                new dev.primordia.core.wild.spawn.NativeSlots.Traits("grazer", "herbivore"),
+                new dev.primordia.core.wild.spawn.NativeSlots.Traits("critter", "omnivore"),
+                new dev.primordia.core.wild.spawn.NativeSlots.Traits("brute", "herbivore"));
+        List<Niche> niches = List.of(bodied("grazers", List.of("grazer", "tank"), List.of("herbivore"), -1),
+                bodied("hunters", List.of("stalker"), List.of("carnivore"), -1),
+                bodied("critters", List.of("critter"), List.of(), -1),
+                bodied("brute", List.of("brute"), List.of(), -1),
+                niche("fish", Context.WATER, Bucket.COMMON, 1));
+        Set<String> base = Set.of("grazers", "hunters", "critters", "brute", "fish");
+        var out = dev.primordia.core.wild.spawn.NativeSlots.assign(niches, base, natives);
+        Map<String, Integer> slot = new HashMap<>();
+        for (Niche n : out) slot.put(n.id(), n.slot());
+        check("hunter niche gets the stalker", slot.get("hunters") == 0);
+        check("grazer niche gets the grazer", slot.get("grazers") == 1);
+        check("critter niche gets the critter", slot.get("critters") == 2);
+        check("brute niche gets the brute", slot.get("brute") == 3);
+        check("water niche keeps no slot", slot.get("fish") == -1);
+        var five = new ArrayList<>(niches);
+        five.add(bodied("extra", List.of(), List.of(), -1));
+        var out5 = dev.primordia.core.wild.spawn.NativeSlots.assign(five, Set.of("grazers", "hunters", "critters", "brute", "extra"), natives);
+        long filled = out5.stream().filter(n -> n.slot() >= 0).count();
+        check("five land niches: four get species, one its own", filled == 4
+                && out5.stream().filter(n -> n.id().equals("extra")).findFirst().orElseThrow().slot() == -1);
+        var merged = dev.primordia.core.wild.spawn.NativeSlots.assign(niches, Set.of("grazers"), natives);
+        check("merged-in niches get their own species", merged.stream().filter(n -> n.slot() >= 0).count() == 1);
+        var fixed = dev.primordia.core.wild.spawn.NativeSlots.assign(List.of(bodied("a", List.of(), List.of(), 1),
+                bodied("b", List.of("grazer"), List.of(), -1)), Set.of("a", "b"), natives);
+        check("an explicit slot is kept and not given twice", fixed.get(0).slot() == 1 && fixed.get(1).slot() != 1 && fixed.get(1).slot() >= 0);
+        Habitat grounded = new Habitat(List.of("x:y"), 1, false, false, List.of(niche("g", Context.LAND, Bucket.COMMON, 1),
+                niche("w", Context.WATER, Bucket.COMMON, 1)), List.of("#minecraft:dirt"));
+        var gn = grounded.groundedNiches();
+        check("habitat ground fills land niches only", gn.get(0).where().on().equals(List.of("#minecraft:dirt")) && gn.get(1).where().on().isEmpty());
     }
 }

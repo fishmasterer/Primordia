@@ -1918,7 +1918,7 @@ public class CreatureEntity extends TamableAnimal {
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
-            setGenome(herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
+            setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
                     herd.seed, herd.slot, herd.playerDesigns)
                     : WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
@@ -1938,24 +1938,32 @@ public class CreatureEntity extends TamableAnimal {
         final boolean playerDesigns;
         /** Where the herd started: every member takes its species from this spot's biome, even across a border. */
         @Nullable final BlockPos origin;
+        /** A fixed design for every member (a niche's own species), or null. */
+        @Nullable final dev.primordia.core.genome.Genome genome;
         int members;
 
         Herd(long seed) {
-            this(seed, -1, true, null);
+            this(seed, -1, true, null, null);
         }
 
-        Herd(long seed, int slot, boolean playerDesigns, @Nullable BlockPos origin) {
+        Herd(long seed, int slot, boolean playerDesigns, @Nullable BlockPos origin, @Nullable dev.primordia.core.genome.Genome genome) {
             super(false); // no babies
             this.seed = seed;
             this.slot = slot;
             this.playerDesigns = playerDesigns;
             this.origin = origin;
+            this.genome = genome;
         }
     }
 
     /** Spawn group data for a herd the wild spawner places: one species slot of the origin's biome, shared by every member. */
     public static SpawnGroupData herd(long seed, int slot, boolean playerDesigns, BlockPos origin) {
-        return new Herd(seed, slot, playerDesigns, origin.immutable());
+        return new Herd(seed, slot, playerDesigns, origin.immutable(), null);
+    }
+
+    /** Spawn group data for a herd of one given design (a niche's own species). */
+    public static SpawnGroupData herd(long seed, dev.primordia.core.genome.Genome design) {
+        return new Herd(seed, -1, false, null, design);
     }
 
     /**
