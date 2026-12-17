@@ -41,8 +41,8 @@ import java.util.UUID;
 
 /**
  * The rival chief's trials (Tribe stage spec, "Win the chief's respect"): bring its favourite food, defeat an alpha
- * threatening its camp, or stand your ground through its bluff charge without striking. One a day; three passed win
- * the rival. A trial reads the rival rather than matching keys (no Impress encounter).
+ * threatening its camp, or stand your ground through its bluff charge without striking. Back to back, one of each
+ * kind in turn; three passed win the rival. A trial reads the rival rather than matching keys (no Impress encounter).
  */
 public final class RivalTrials {
     private RivalTrials() {}
@@ -114,13 +114,13 @@ public final class RivalTrials {
      */
     static boolean offer(ServerPlayer p, RivalTribe r, ItemStack held) {
         MinecraftServer server = p.server;
-        long day = Rivals.trialPeriod(server), now = server.overworld().getGameTime();
-        Trial today = r.trialToday(day);
+        long now = server.overworld().getGameTime();
+        Trial today = r.nextTrial();
         if (running.containsKey(r.id())) {
             p.displayClientMessage(Notify.text("tribe.rival_trials.trial_under_way"), true);
             return true;
         }
-        if (!r.trialOpen(day, now)) return false;
+        if (!r.trialOpen(now)) return false;
         if (today == Trial.FAVOURITE_FOOD) {
             if (!held.is(favouriteFood(r))) return false;
             held.shrink(1);
@@ -184,7 +184,9 @@ public final class RivalTrials {
         if (passed) Rivals.trialPassed(server, r.rival);
         else Rivals.trialFailed(server, r.rival);
         String after = passed ? " " + passedLine(server, r.rival)
-                : drums ? " Your Drum Circle keeps the chief's attention: try again now." : " Try again tomorrow.";
+                : drums ? " Your Drum Circle keeps the chief's attention: try again now."
+                : RivalSavedData.get(server).get(r.rival).map(x -> x.trialOpen(server.overworld().getGameTime())).orElse(false)
+                ? " Your goodwill buys another try now." : " Catch your breath and try again in a minute.";
         if (p != null) p.sendSystemMessage(Component.literal(line + after)
                 .withStyle(passed ? ChatFormatting.GREEN : ChatFormatting.GRAY));
     }

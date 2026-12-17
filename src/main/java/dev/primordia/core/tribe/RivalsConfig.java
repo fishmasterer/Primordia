@@ -15,8 +15,8 @@ import java.util.List;
  */
 public record RivalsConfig(int count, List<Integer> sizes, int releasePopulation, int minDistance, int maxDistance,
                            int winsNeeded) {
-    /** The built-in numbers: 5 rivals of 6, 8, 10, 7 and 12; the later four at 8 members; 150 to 400 blocks away; 3 to win. */
-    public static final RivalsConfig DEFAULT = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 8, 150, 400, 3);
+    /** The built-in numbers: 5 rivals of 6, 8, 10, 7 and 12; all five at founding (core gameplay plan, step 2); 150 to 400 blocks away; 3 to win. */
+    public static final RivalsConfig DEFAULT = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 1, 150, 400, 3);
 
     /** Every rival must be won (the old rule, for packs that don't say {@code wins_needed}). */
     public RivalsConfig(int count, List<Integer> sizes, int releasePopulation, int minDistance, int maxDistance) {

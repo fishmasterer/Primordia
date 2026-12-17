@@ -123,7 +123,7 @@ public final class JournalScenes {
                     step("Builders raise it.", "Paid from the Totem's stores and chests.", kin(Spot.LEFT), item("minecraft:oak_planks", Spot.MID), glyph("icon_role_builder", Spot.ABOVE_LEFT)),
                     step("A Den makes room for 4 more.", "2 Dens at most. Huts grow your land.", kin(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("rivals", List.of(
-                    step("Rival tribes live nearby.", "More come out at 8 members.", kin(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("Rival tribes live nearby.", "They settle the day you found your tribe.", kin(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Win each your own way.", "Raid it, trade with it, or beat its trials.", you(Spot.LEFT), wild(Spot.RIGHT), item("minecraft:emerald", Spot.ABOVE_MID)),
                     step("All won and 14 members?", "You are ready to found a town.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_MID)),
                     step("Craft a Town Hall.", "Iron, a bell and a banner.", item("minecraft:iron_ingot", Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:white_banner", Spot.RIGHT)))),

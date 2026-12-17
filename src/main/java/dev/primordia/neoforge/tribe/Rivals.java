@@ -384,14 +384,19 @@ public final class Rivals {
     // ---- the routes -------------------------------------------------------------------------------------------
 
     /**
-     * The rival's ask arrived (a Trader's run or the chief's own hands). Returns whether it counted: at most one
-     * every {@link RivalRules#DELIVERY_GAP_TICKS}.
+     * A Trader's run with the rival's ask arrived. Returns whether it counted: at most one every
+     * {@link RivalRules#DELIVERY_GAP_TICKS}.
      */
     public static boolean deliver(MinecraftServer server, UUID rival) {
+        return deliver(server, rival, false);
+    }
+
+    /** As above; {@code byHand} is the chief's own load, which always counts (no gap). */
+    public static boolean deliver(MinecraftServer server, UUID rival, boolean byHand) {
         Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
-        RivalTribe.Outcome o = r.deliver(WorldClock.day(server), WorldClock.now(server));
+        RivalTribe.Outcome o = r.deliver(WorldClock.day(server), WorldClock.now(server), byHand);
         apply(server, r, o, "Your traders became allies of the " + r.name() + ".");
         return o.rival() != r;
     }
@@ -428,8 +433,9 @@ public final class Rivals {
     }
 
     /**
-     * Whether {@code stack} is what the rival asks for today, so the chief can carry a delivery by hand (the same
-     * count and 5-minute gap as a Trader's run). Spore's tribal stage wins friends with gifts; here the right gift is trade.
+     * Whether {@code stack} is what the rival asks for today, so the chief can carry a delivery by hand: a load of
+     * {@link RivalRules#handLoad} items that counts at once. Spore's tribal stage wins friends with gifts; here the
+     * right gift is trade.
      */
     public static boolean isAsk(RivalRules.Ask ask, ItemStack stack) {
         if (stack.isEmpty()) return false;
@@ -450,26 +456,48 @@ public final class Rivals {
         };
     }
 
-    /** The half day the chief's trials count in: one trial per period ({@link RivalRules#trialPeriod}). */
-    public static long trialPeriod(MinecraftServer server) {
-        return RivalRules.trialPeriod(WorldClock.dayTime(server));
+    /** Items matching today's ask in the player's inventory. */
+    public static int askCount(ServerPlayer p, RivalRules.Ask ask) {
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (isAsk(ask, s)) n += s.getCount();
+        for (ItemStack s : p.getInventory().offhand) if (isAsk(ask, s)) n += s.getCount();
+        return n;
     }
 
-    /** Real minutes, rounded up, until the next trial period opens. */
-    static long minutesToNextTrial(MinecraftServer server) {
-        long left = RivalRules.TRIAL_PERIOD_TICKS - Math.floorMod(WorldClock.dayTime(server), RivalRules.TRIAL_PERIOD_TICKS);
-        return Math.max(1, (left + 1199) / 1200);
+    /** Takes {@code n} items of the ask from the player's inventory, the held stack first; water leaves its buckets. */
+    public static void takeAsk(ServerPlayer p, RivalRules.Ask ask, ItemStack held, int n) {
+        int left = n;
+        List<ItemStack> stacks = new ArrayList<>();
+        stacks.add(held);
+        stacks.addAll(p.getInventory().items);
+        stacks.addAll(p.getInventory().offhand);
+        for (ItemStack s : stacks) {
+            if (left == 0) break;
+            if (!isAsk(ask, s)) continue;
+            int take = Math.min(left, s.getCount());
+            s.shrink(take);
+            left -= take;
+        }
+        if (ask == RivalRules.Ask.WATER)
+            for (int i = 0; i < n - left; i++)
+                if (!p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.BUCKET)))
+                    p.drop(new ItemStack(net.minecraft.world.item.Items.BUCKET), false);
+    }
+
+    /** Real minutes, rounded up, until the chief can try a trial again after a failure. */
+    static long minutesToNextTrial(MinecraftServer server, RivalTribe r) {
+        return Math.max(1, (r.trialWaitTicks(server.overworld().getGameTime()) + 1199) / 1200);
     }
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
-                r.trialPassed(trialPeriod(server), server.overworld().getGameTime()),
+                r.trialPassed(server.overworld().getGameTime()),
                 "The chief of the " + r.name() + " respects you. They will follow your lead."));
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r ->
-                apply(server, r, r.trialFailed(trialPeriod(server), server.overworld().getGameTime(), drums(server, r)), ""));
+                apply(server, r, r.trialFailed(server.overworld().getGameTime(), drums(server, r)), ""));
     }
 
     /** Whether the rival's player tribe has a finished Drum Circle, so a failed trial can be retried at once. */
@@ -592,22 +620,20 @@ public final class Rivals {
         }
         if (RivalTrials.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
-        long tick = WorldClock.now(p.server);
-        if (isAsk(r.askToday(today), held) && !r.trade().ready(tick)) {
-            long mins = Math.max(1, (r.trade().waitTicks(tick) + 1199) / 1200);
-            p.displayClientMessage(Notify.text("tribe.rivals.has_just_traded_come", r.name(), mins), true);
-            return true;
-        }
-        if (isAsk(r.askToday(today), held)) {
-            held.shrink(1);
-            if (held.isEmpty() && r.askToday(today) == RivalRules.Ask.WATER) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.BUCKET));
-            else if (r.askToday(today) == RivalRules.Ask.WATER && !p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.BUCKET)))
-                p.drop(new ItemStack(net.minecraft.world.item.Items.BUCKET), false);
-            deliver(p.server, r.id());
+        RivalRules.Ask ask = r.askToday(today);
+        if (isAsk(ask, held)) {
+            // The chief's own load counts at once: the route is as quick as gathering six loads.
+            int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+            if (have < load) {
+                p.displayClientMessage(Notify.text("tribe.rivals.bring_a_load", r.name(), load, ask.name().toLowerCase(), have), true);
+                return true;
+            }
+            takeAsk(p, ask, held, load);
+            deliver(p.server, r.id(), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
-            if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_today_trade_come", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES), true);
+            if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES, load), true);
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
@@ -664,15 +690,15 @@ public final class Rivals {
             p.displayClientMessage(Notify.text("tribe.rivals.stole_food_from", kept, r.name()), true);
             return true;
         }
-        long day = WorldClock.day(p.server), period = trialPeriod(p.server);
-        RivalRules.Trial trial = r.trialToday(period);
+        long day = WorldClock.day(p.server);
+        RivalRules.Trial trial = r.nextTrial();
         String trialWords = switch (trial) {
             case FAVOURITE_FOOD -> "bring " + RivalTrials.favouriteFood(r).getDescription().getString();
             case DEFEAT_ALPHA -> "defeat an alpha (use the Totem with an empty hand)";
             case STAND_GROUND -> "stand through a bluff charge (use the Totem with an empty hand)";
         };
         var pers = r.personality();
-        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(period, p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server) + " min")), true);
+        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server, r) + " min")), true);
         return true;
     }
 
