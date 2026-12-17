@@ -69,6 +69,13 @@ public final class LoopGoals {
                 met, bonded, nearest, g.alphaSpecies().size(), g.apexDealt(), g.hasLair(), fromTidePool);
     }
 
+    /** The stage's own goal, pinned above the chores; for now only the Tribe stage has one (its town). */
+    public static java.util.Optional<CreatureGoals.Goal> stage(ServerPlayer p) {
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(p) || inCreatureStage(p)) return java.util.Optional.empty();
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) return java.util.Optional.empty();
+        return FoundingSteps.stageGoal(p);
+    }
+
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {

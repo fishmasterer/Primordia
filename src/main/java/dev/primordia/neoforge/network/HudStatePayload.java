@@ -17,11 +17,11 @@ import java.util.List;
  * @param impressId entity id of the creature you are impressing, or -1
  */
 public record HudStatePayload(List<Member> pack, int packLimit, int impressId, int rapport, int misses, List<Goal> goals,
-                              List<Goal> today)
+                              List<Goal> today, Goal stage)
         implements CustomPacketPayload {
     public static final Type<HudStatePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "hud_state"));
 
-    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0, List.of(), List.of());
+    public static final HudStatePayload EMPTY = new HudStatePayload(List.of(), 0, -1, 0, 0, List.of(), List.of(), Goal.NONE);
 
     /**
      * One pack member. {@code order} is an Order ordinal; {@code downedSeconds} is the revive time left;
@@ -57,6 +57,9 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
 
     /** One line of the goal tracker; {@code need} 0 means no progress bar. */
     public record Goal(String text, int have, int need) {
+        /** No goal: the stage line is hidden. */
+        public static final Goal NONE = new Goal("", 0, 0);
+
         public static final StreamCodec<ByteBuf, Goal> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Goal::text, ByteBufCodecs.VAR_INT, Goal::have, ByteBufCodecs.VAR_INT, Goal::need, Goal::new);
     }
@@ -68,7 +71,7 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
         @Override
         public HudStatePayload decode(ByteBuf b) {
             return new HudStatePayload(PACK.decode(b), ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.INT.decode(b),
-                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), GOALS.decode(b), GOALS.decode(b));
+                    ByteBufCodecs.VAR_INT.decode(b), ByteBufCodecs.VAR_INT.decode(b), GOALS.decode(b), GOALS.decode(b), Goal.STREAM_CODEC.decode(b));
         }
 
         @Override
@@ -80,6 +83,7 @@ public record HudStatePayload(List<Member> pack, int packLimit, int impressId, i
             ByteBufCodecs.VAR_INT.encode(b, p.misses);
             GOALS.encode(b, p.goals);
             GOALS.encode(b, p.today);
+            Goal.STREAM_CODEC.encode(b, p.stage);
         }
     };
 

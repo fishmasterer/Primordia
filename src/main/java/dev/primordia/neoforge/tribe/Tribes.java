@@ -272,6 +272,9 @@ public final class Tribes {
         String start = HutKind.startingRole(tribe.copy().diet());
         Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
         Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
+        int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
         Notify.chat(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }
@@ -361,6 +364,7 @@ public final class Tribes {
             completed = dev.primordia.neoforge.stage.Stages.completeCurrent(chief).finished();
         if (!completed)
             chief.sendSystemMessage(Notify.text("tribe.tribes.ready_found_town").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        chief.sendSystemMessage(Notify.text("tribe.tribes.town_brings").withStyle(ChatFormatting.GOLD));
     }
 
     /** Whether this chief's tribe has met the town gate: every rival won and 14 members reached at least once. */

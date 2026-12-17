@@ -1715,6 +1715,8 @@
   "primordia.msg.tribe.tribes.first_keep_food_in": "First: keep food in the Totem (sneak-use it with an empty hand to take a meal back), then plan a hut on its Huts tab. Huts are paid in food; your builders gather the rest. The goal tracker shows the next step.",
   "primordia.msg.tribe.tribes.tribe_has_reached_members": "Your tribe has reached %s members. Win %s more rival tribe%s to be ready to found a town.",
   "primordia.msg.tribe.tribes.ready_found_town": "Ready to found a town.",
+  "primordia.msg.tribe.tribes.town_brings": "A town brings buildings, citizens with jobs, vehicles and rival cities to win.",
+  "primordia.msg.tribe.tribes.goal_found_town": "Your goal: found a town. Win %s rival tribes (raid them, trade with them, or pass their chief's trials) and grow to %s members. The line at the top of the screen tracks it.",
   "primordia.msg.tribe.tribes.kin_hatched_at_totem": "A kin hatched at the Totem. It grows up in a minute, then takes a job.",
   "primordia.msg.tribe.tribes.hungry_for_too_long": "Hungry for too long, one of your kin left the %s.",
   "primordia.msg.tribe.tribes.went_hungry_tonight_bring": "The %s went hungry tonight. Bring food to the Totem.",
