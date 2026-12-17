@@ -1,12 +1,12 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.tribe.HutKind;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
@@ -49,7 +49,7 @@ public class HutStakeItem extends Item {
         if (s == null) return net.minecraft.world.InteractionResultHolder.fail(stack);
         if (player instanceof ServerPlayer sp) {
             stack.set(TribeHuts.STAKE.get(), s.flipped());
-            sp.playNotifySound(SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.8f, 0.9f);
+            sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 0.9f);
             sp.displayClientMessage(Component.literal(dev.primordia.core.work.Blueprint.mirrored(s.flipped().turns())
                     ? "Hut Stake flipped" : "Hut Stake flipped back").withStyle(ChatFormatting.GOLD), true);
         }
@@ -64,7 +64,7 @@ public class HutStakeItem extends Item {
         if (!(ctx.getPlayer() instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (sp.isShiftKeyDown()) {
             stack.set(TribeHuts.STAKE.get(), s.turned());
-            sp.playNotifySound(SoundEvents.WOOD_HIT, SoundSource.PLAYERS, 0.8f, 1.2f);
+            sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
             sp.displayClientMessage(Component.literal("Hut Stake turned").withStyle(ChatFormatting.GOLD), true);
             return InteractionResult.SUCCESS;
         }

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
@@ -21,7 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.Container;
@@ -117,7 +117,7 @@ public final class TradeRoutes {
         if (!free) towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
         put(server, cityId, town.id(), TradeRoute.OPEN, 1);
         put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 1, 1);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
         p.sendSystemMessage(Component.literal("A trade route to " + c.get().name() + " is open" + (free ? ", free for a Mercantile town" : "")
                 + ". Bring crates of " + TradeRoute.CRATE + " of one item; what it wants counts double. A trail takes 1 a day: ride a road (2) or a rail (3) here to raise it.")
                 .withStyle(ChatFormatting.GOLD));
@@ -176,7 +176,7 @@ public final class TradeRoutes {
         Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_TRADE, SoundSource.NEUTRAL, 1, 1);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
         tell(p, c, t.get(), d.get());
     }
 

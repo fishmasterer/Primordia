@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.VehicleEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.CitySize;
@@ -32,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -267,7 +267,7 @@ public final class Vehicles {
             int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
             p.displayClientMessage(Component.literal("Refitting into \"" + d.get().name() + "\": ready in " + minutes + " minutes.")
                     .withStyle(ChatFormatting.GREEN), false);
-            p.level().playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+            p.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
             return;
         }
         if (action != WorkshopPayloads.Action.BUILD) return;
@@ -280,7 +280,7 @@ public final class Vehicles {
         int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
         p.displayClientMessage(Component.literal("Building \"" + d.get().name() + "\": ready in " + minutes + " minutes, in front of the Workshop.")
                 .withStyle(ChatFormatting.GREEN), false);
-        p.level().playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+        p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
     /** Takes the materials and starts the build, or says why not. */
@@ -345,7 +345,7 @@ public final class Vehicles {
         VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
         if (v == null) return;
         if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
-        level.playSound(null, workshop, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
         if (p != null) p.displayClientMessage(Component.literal("\"" + d.name() + "\" is ready at the Workshop.").withStyle(ChatFormatting.GREEN), false);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
@@ -381,7 +381,7 @@ public final class Vehicles {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) v.spawnAtLocation(s);
         }
-        level.playSound(null, v.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.9f);
+        level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_WRECK.get(), SoundSource.NEUTRAL, 1f, 0.9f);
         level.sendParticles(ParticleTypes.CLOUD, v.getX(), v.getY() + 0.5, v.getZ(), 20, 0.8, 0.4, 0.8, 0.02);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Wrecked(v, v.town()));
     }
@@ -425,7 +425,7 @@ public final class Vehicles {
             if (gate == null) continue;
             RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
             BlockPos at = new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
-            level.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.8f);
+            level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_RAM);
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 8, 0.4, 0.5, 0.4, 0.1);
             NeoForge.EVENT_BUS.post(new VehicleEvent.RamAtGate(v, v.town(), c.id(), at, wall.name(),
@@ -444,7 +444,7 @@ public final class Vehicles {
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             BlockPos at = new BlockPos(px, top, pz);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
-            level.playSound(null, v.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 1.2f, 0.5f);
+            level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.2f, 0.5f);
             // A stone you can watch fly, then a puff on the post. No block is changed.
             launchStone(level, new net.minecraft.world.phys.Vec3(v.getX(), v.getY() + 2.2, v.getZ()),
                     new net.minecraft.world.phys.Vec3(px + 0.5, top + 0.5, pz + 0.5));
@@ -518,7 +518,7 @@ public final class Vehicles {
                 level.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
                 level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
                         net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()), p.x, p.y, p.z, 16, 0.3, 0.3, 0.3, 0.1);
-                level.playSound(null, BlockPos.containing(p), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.6f, 1.4f);
+                level.playSound(null, BlockPos.containing(p), PrimordiaSounds.LAUNCHER_HIT.get(), SoundSource.NEUTRAL, 0.6f, 1.4f);
                 stone.discard();
                 it.remove();
             }

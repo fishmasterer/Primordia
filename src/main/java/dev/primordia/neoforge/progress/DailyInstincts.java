@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.UnlockRule;
 import dev.primordia.core.progress.CreatureGoals;
@@ -15,7 +16,6 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -175,7 +175,7 @@ public final class DailyInstincts {
                 int bonded = LoopGoals.bondedCount(p);
                 p.displayClientMessage(Component.literal("Instinct done: " + kind.text()).withStyle(ChatFormatting.GREEN), false);
                 Progression.giveDna(p, Instincts.instinctDna(bonded), "instinct");
-                p.playNotifySound(SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.5f, 1.6f);
+                p.playNotifySound(PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
             }
         }
         if (!changed) return;
@@ -208,7 +208,7 @@ public final class DailyInstincts {
         p.sendSystemMessage(Component.literal("All of today's instincts done! ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(locked.isEmpty() ? "+" + Instincts.ALL_DONE_DNA + " DNA." : "You found a Genetic Sample.")
                         .withStyle(ChatFormatting.GRAY)));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.7f, 1.2f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);
     }
 
     /** Today's instincts as tracker lines (done ones included, so you see your progress). */

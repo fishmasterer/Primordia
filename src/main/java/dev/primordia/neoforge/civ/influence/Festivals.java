@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.brigadier.context.CommandContext;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -33,7 +34,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionResult;
@@ -286,7 +286,7 @@ public final class Festivals {
         List<Display> asks = kind == InfluenceRules.Kind.SONG ? InfluenceRules.asks(level.getRandom().nextLong(), likes, InfluenceRules.ASKS) : List.of();
         Session s = new Session(t.id(), host.getUUID(), kind, t.hall().dim(), stage, guests, asks, foods, music, banners, free, grand);
         running.put(t.id(), s);
-        level.playSound(null, stage, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.0f);
+        level.playSound(null, stage, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
         Influence.tell(server, t, Component.literal((grand != null ? "The Grand Festival" : "A " + kind.displayName) + " begins at "
                 + t.name() + "'s Temple, with " + who + " and " + foods + (foods == 1 ? " food" : " foods") + " on the table.")
@@ -355,7 +355,7 @@ public final class Festivals {
             ItemStack icon = ImpressEncounter.icon(new dev.primordia.core.social.Taste.Wish(Optional.of(d)), null);
             for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.stage).inflate(16), Visitors::isVisitor))
                 c.setImpressDisplay(icon, 50);
-            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.BLOCKS, 1.0f, 1.2f);
+            level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_BELL.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
         }
         if (now >= 0 && s.answeredAsk != now) {
             int window = InfluenceRules.window(Social.power(host, s.asks.get(now)));
@@ -383,9 +383,9 @@ public final class Festivals {
         if (hit) {
             s.hits++;
             level.sendParticles(ParticleTypes.HEART, s.stage.getX() + 0.5, s.stage.getY() + 1.5, s.stage.getZ() + 0.5, 6, 2, 0.5, 2, 0);
-            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.0f, 1.0f + s.hits / 12f);
+            level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.0f, 1.0f + s.hits / 12f);
         } else {
-            level.playSound(null, s.stage, SoundEvents.NOTE_BLOCK_BASS.value(), SoundSource.BLOCKS, 1.0f, 0.6f);
+            level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_BASS.get(), SoundSource.BLOCKS, 1.0f, 0.6f);
         }
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, new AABB(s.stage).inflate(16), Visitors::isVisitor))
             c.setImpressDisplay(ItemStack.EMPTY, -1);

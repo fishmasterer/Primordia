@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.nest.MigrationRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
@@ -21,7 +22,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.ItemStack;
@@ -112,7 +112,7 @@ public final class Migrations {
                 .append(Component.literal("Follow it about " + (int) Math.sqrt(origin.distSqr(site)) + " blocks and place a new Nest there within 3 days"
                         + (required > 0 ? ", with at least " + required + " of your pack," : "") + " for DNA and more herd room. "
                         + "Your old Nest stays where it is.").withStyle(ChatFormatting.GRAY)));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.FOX_SNIFF, SoundSource.PLAYERS, 1.0f, 0.9f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         return site;
     }
 
@@ -203,7 +203,7 @@ public final class Migrations {
         p.sendSystemMessage(Component.literal("Migration complete! ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal("This Nest is your new home and respawn point, and has room for "
                         + nest.herdCapacity() + " waiting creatures. Your old Nest still works.").withStyle(ChatFormatting.GRAY)));
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 0.8f);
+        level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.MigrationCompleted(p, pos, np.scentLevel()));
         return true;
     }

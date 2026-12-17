@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.faction.Relations;
@@ -10,7 +11,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -106,7 +106,7 @@ public class GiftBundleItem extends BundleItem {
             var b = Tribes.ledBy(to);
             if (a.isPresent() && b.isPresent()) Relations.gift(from.server, Side.tribe(a.get().id()), Side.tribe(b.get().id()), worth);
         }
-        from.level().playSound(null, to.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.8f, 1.2f);
+        from.level().playSound(null, to.blockPosition(), PrimordiaSounds.GOODS_DROP.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         if (from.level() instanceof ServerLevel sl)
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, to.getX(), to.getY() + 1.8, to.getZ(), 6, 0.3, 0.3, 0.3, 0);
         from.displayClientMessage(Component.literal("You gave " + to.getScoreboardName() + " a gift."), true);
@@ -140,7 +140,7 @@ public class GiftBundleItem extends BundleItem {
             for (ItemStack s : c.itemsCopy()) if (!player.getInventory().add(s)) player.drop(s, false);
             stack.set(DataComponents.BUNDLE_CONTENTS, BundleContents.EMPTY);
             stack.remove(Goods.GIFT_FROM.get());
-            level.playSound(null, player.blockPosition(), SoundEvents.BUNDLE_DROP_CONTENTS, SoundSource.PLAYERS, 0.8f, 1.0f);
+            level.playSound(null, player.blockPosition(), PrimordiaSounds.GOODS_DROP.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
             if (from != null && !from.id().equals(player.getUUID()))
                 player.displayClientMessage(Component.literal("You opened " + from.name() + "'s gift."), true);
         }

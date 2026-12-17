@@ -1282,7 +1282,7 @@ public class EditorScreen extends Screen {
     /** A new mouth gives the creature a new voice: it calls out once in it, so you hear what you picked. */
     private void callOut(String mouthId) {
         var t = dev.primordia.core.voice.Voice.timbre(mouthId);
-        var sound = net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.get(net.minecraft.resources.ResourceLocation.parse(t.call()));
+        var sound = dev.primordia.neoforge.voice.Voices.sound(t.call());
         if (sound != null && minecraft != null) minecraft.getSoundManager().play(
                 net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(sound, Math.max(0.5f, Math.min(2.0f, t.callPitch())), 0.8f));
     }

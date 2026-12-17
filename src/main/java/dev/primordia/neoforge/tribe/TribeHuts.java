@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.ownership.Owner;
@@ -30,7 +31,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
@@ -450,7 +450,7 @@ public final class TribeHuts {
         TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false)));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
-        level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int total = HutRules.paidWith(bp.get().cost()).values().stream().mapToInt(Integer::intValue).sum();
         p.sendSystemMessage(Component.literal(k.get().title() + " staked. Builders take its " + total
                 + " blocks from the Totem's stores; planks also pay for slabs and fences.").withStyle(ChatFormatting.GOLD));

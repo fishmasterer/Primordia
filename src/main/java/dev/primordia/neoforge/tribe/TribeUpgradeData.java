@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
@@ -19,7 +20,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -86,7 +86,7 @@ public final class TribeUpgradeData extends SavedData {
         p.sendSystemMessage(Component.literal(kind + after.kinTier() + " of " + TribeUpgrades.KIN_TRAINING_DNA.length
                 + ": your kin now have " + Math.round((1 + dev.primordia.core.tribe.TribeCombatRules.kinShareDelta(after)) * 100)
                 + "% of your body's health and attack.").withStyle(ChatFormatting.GOLD));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.4f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.4f);
         return true;
     }
 
@@ -102,7 +102,7 @@ public final class TribeUpgradeData extends SavedData {
         get(p.server).put(t.get().id(), after);
         p.sendSystemMessage(Component.literal("Mastery " + after.rank(role) + " of " + TribeUpgrades.MASTERY_DNA.length + " for every "
                 + role + ": +" + Math.round(after.rank(role) * TribeUpgrades.MASTERY_SKILL * 100) + "% role skill.").withStyle(ChatFormatting.GOLD));
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.5f, 1.6f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
         return true;
     }
 

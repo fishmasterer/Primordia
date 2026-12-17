@@ -223,6 +223,7 @@ public final class Primordia {
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
+        dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);

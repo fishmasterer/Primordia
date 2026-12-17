@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.serialization.Dynamic;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.RigAnimator;
@@ -68,7 +69,6 @@ import dev.primordia.neoforge.progress.Progression;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -287,7 +287,7 @@ public class CreatureEntity extends TamableAnimal {
             // An apex can't be led, but a calmed one accepts you and its species with it.
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
-            playSound(SoundEvents.PLAYER_LEVELUP, 1.0f, 0.7f);
+            playSound(PrimordiaSounds.MILESTONE.get(), 1.0f, 0.7f);
             player.sendSystemMessage(Component.literal(getName().getString() + " is calmed and accepts you.").withStyle(net.minecraft.ChatFormatting.GOLD));
             dev.primordia.neoforge.progress.Goals.apexDealt(player, this, "calmed");
             dev.primordia.neoforge.progress.Goals.apexCalmed(player, this);
@@ -309,7 +309,7 @@ public class CreatureEntity extends TamableAnimal {
         setTarget(null);
         getNavigation().stop();
         level().broadcastEntityEvent(this, (byte) 7);
-        playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.2f);
+        playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
         for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
         else player.sendSystemMessage(Component.literal(getName().getString() + " has befriended you!").withStyle(net.minecraft.ChatFormatting.GREEN));
@@ -790,7 +790,7 @@ public class CreatureEntity extends TamableAnimal {
     private void chargeTellTick() {
         if (!(level() instanceof ServerLevel sl)) return;
         double yaw = Math.toRadians(combat.lockedYaw()), fx = -Math.sin(yaw), fz = Math.cos(yaw);
-        if (tickCount % 6 == 0) playSound(SoundEvents.RAVAGER_STEP, 1.0f, 0.7f);
+        if (tickCount % 6 == 0) playSound(PrimordiaSounds.CHARGE_PAW.get(), 1.0f, 0.7f);
         if (tickCount % 3 != 0) return;
         var ground = getBlockStateOn();
         var dust = new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, ground.isAir() ? net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState() : ground);
@@ -813,7 +813,7 @@ public class CreatureEntity extends TamableAnimal {
             t.hurt(damageSources().mobAttack(this), dmg);
             t.knockback(dev.primordia.core.progress.StageGoals.CHARGE_KNOCKBACK, -fx, -fz);
             t.hurtMarked = true;
-            playSound(SoundEvents.RAVAGER_ATTACK, 1.2f, 0.8f);
+            playSound(PrimordiaSounds.CHARGE_HIT.get(), 1.2f, 0.8f);
             if (t instanceof ServerPlayer p) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.6));
             endCharge();
             combat.strikeDone();
@@ -823,8 +823,8 @@ public class CreatureEntity extends TamableAnimal {
             // Head first into a wall or tree: stunned, and wide open.
             endCharge();
             combat.stun(dev.primordia.core.companion.MoveRules.WALL_STUN_TICKS);
-            playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 1.4f, 0.5f);
-            playSound(SoundEvents.ANVIL_LAND, 0.6f, 0.6f);
+            playSound(PrimordiaSounds.CHARGE_CRASH.get(), 1.4f, 0.5f);
+            playSound(PrimordiaSounds.CLANG.get(), 0.6f, 0.6f);
             if (level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.EXPLOSION, getX() + fx * getBbWidth() / 2, getY(0.5), getZ() + fz * getBbWidth() / 2, 1, 0, 0, 0, 0);
                 for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24)) {
@@ -887,7 +887,7 @@ public class CreatureEntity extends TamableAnimal {
         stagger = 0;
         if (chargeLeft > 0) endCharge();
         combat.stun(dev.primordia.core.companion.StaggerRules.COLLAPSE_TICKS);
-        playSound(SoundEvents.RAVAGER_STUNNED, 1.4f, 0.8f);
+        playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.3), getZ(), 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0);
             for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24))
@@ -967,7 +967,7 @@ public class CreatureEntity extends TamableAnimal {
         hasImpulse = true;
         hurtMarked = true;
         pounceAir = dev.primordia.core.companion.MoveRules.LEAP_TIMEOUT_TICKS;
-        playSound(net.minecraft.sounds.SoundEvents.GOAT_LONG_JUMP, 1.0f, 0.8f);
+        playSound(PrimordiaSounds.LEAP.get(), 1.0f, 0.8f);
     }
 
     private void leapAt(LivingEntity t) {
@@ -976,7 +976,7 @@ public class CreatureEntity extends TamableAnimal {
         double v = CompanionRules.pounceSpeed(Math.max(0, d - 1));
         setDeltaMovement(dx / d * v, CompanionRules.POUNCE_UP, dz / d * v);
         hasImpulse = true;
-        playSound(net.minecraft.sounds.SoundEvents.GOAT_LONG_JUMP, 1.0f, 0.8f);
+        playSound(PrimordiaSounds.LEAP.get(), 1.0f, 0.8f);
     }
 
     /** In the air after a wild pounce: bite the target on contact, then land spent. */
@@ -988,7 +988,7 @@ public class CreatureEntity extends TamableAnimal {
             float dmg = (float) (getAttributeValue(Attributes.ATTACK_DAMAGE) * dev.primordia.core.companion.MoveRules.POUNCE_DAMAGE);
             if (t.hurt(damageSources().mobAttack(this), dmg)) {
                 setLastHurtMob(t);
-                playSound(SoundEvents.PLAYER_ATTACK_STRONG, 1.0f, 0.9f);
+                playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
                 dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.BITE);
             }
         }
