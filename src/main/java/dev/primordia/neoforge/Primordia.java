@@ -270,6 +270,7 @@ public final class Primordia {
         dev.primordia.neoforge.team.Teams.register();
         dev.primordia.neoforge.faction.Relations.register();
         dev.primordia.neoforge.hud.HudSync.register();
+        dev.primordia.neoforge.hud.DownedAllies.register();
         dev.primordia.neoforge.content.BuiltinContent.register();
         dev.primordia.neoforge.wild.spawn.WildSpawning.register();
         dev.primordia.neoforge.ownership.Ownership.register();
@@ -453,6 +454,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openNest(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.HudStatePayload.TYPE, dev.primordia.neoforge.network.HudStatePayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.hudState(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.DownedAlliesPayload.TYPE, dev.primordia.neoforge.network.DownedAlliesPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.downedAllies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.SyncSpawnlingPayload.TYPE, dev.primordia.neoforge.network.SyncSpawnlingPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.syncSpawnling(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CallMatePayload.TYPE, dev.primordia.neoforge.network.CallMatePayload.STREAM_CODEC,

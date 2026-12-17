@@ -41,7 +41,7 @@ public final class Remains {
             SERIALIZERS.register("keepsake_tip", () -> KeepsakeTips.SERIALIZER);
 
     public static final DeferredItem<KeepsakeItem> KEEPSAKE = ITEMS.registerItem("keepsake", KeepsakeItem::new,
-            new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+            new Item.Properties().stacksTo(dev.primordia.core.remains.Keepsakes.STACK).rarity(Rarity.UNCOMMON));
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);

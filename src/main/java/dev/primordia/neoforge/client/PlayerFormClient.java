@@ -213,6 +213,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientForms.clear();
+            ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
         }

@@ -133,7 +133,8 @@ public class KeepsakeItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         Data d = data(stack);
         if (d == null) return;
-        lines.add(Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1).withStyle(ChatFormatting.GOLD));
+        lines.add((d.day() >= 0 ? Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1)
+                : Notify.text("remains.keepsake.stamp_only", d.parsedStamp().title)).withStyle(ChatFormatting.GOLD));
         lines.add(Notify.text("remains.keepsake.family", d.family().title).withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text(d.family() == RemainsRules.Family.HORN ? "remains.keepsake.use_horn" : "remains.keepsake.use").withStyle(ChatFormatting.DARK_GRAY));
         boolean fin = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(d.part())

@@ -122,6 +122,7 @@ final class RemainsTests {
         towns();
         balance();
         tooltip();
+        inventory();
     }
 
     static void keepsakes() {
@@ -247,5 +248,14 @@ final class RemainsTests {
         check("tooltip: a Given feather sells best to Lantern cities", fin.get(3).contains("Lantern"));
         var found = dev.primordia.core.remains.KeepsakeUses.usesFor(Family.HIDE, false, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY);
         check("tooltip: anything else sells best to Coin cities", found.get(3).contains("Coin") && found.get(3).contains("2 emeralds"));
+    }
+
+    /** Playtest: Keepsakes filled the inventory too fast. */
+    static void inventory() {
+        check("inventory: a new piece is given", dev.primordia.core.remains.Keepsakes.givesItem(false, Rank.ORDINARY));
+        check("inventory: an ordinary repeat of a held piece is not", !dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ORDINARY));
+        check("inventory: an alpha's repeat is still given as a spare", dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.ALPHA)
+                && dev.primordia.core.remains.Keepsakes.givesItem(true, Rank.APEX));
+        check("inventory: Keepsakes stack", dev.primordia.core.remains.Keepsakes.STACK > 1);
     }
 }

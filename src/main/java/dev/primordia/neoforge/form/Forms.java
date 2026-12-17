@@ -134,6 +134,12 @@ public final class Forms {
         return downed.containsKey(player.getUUID());
     }
 
+    /** Seconds a downed player has left to be revived (0 when not downed). */
+    public static int downedSecondsLeft(Player player) {
+        Integer ticks = downed.get(player.getUUID());
+        return ticks == null ? 0 : (ticks + 19) / 20;
+    }
+
     // ---- sync --------------------------------------------------------------------------------------------
 
     static SyncFormPayload payload(ServerPlayer p) {
@@ -307,8 +313,11 @@ public final class Forms {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         UUID uuid = p.getUUID();
         if (downed.containsKey(uuid)) {
-            int left = downed.get(uuid) - 1;
-            if (left <= 0) {
+            // Forgiving downs (0.25): the clock stops while an ally stands with you.
+            int left = downed.get(uuid) - (allyHolding(p) ? 0 : 1);
+            if (left <= 0 && !threatened(p)) {
+                getUpAlone(p); // nobody came, but nothing is hunting you either
+            } else if (left <= 0) {
                 downed.remove(uuid);
                 sync(p);
                 p.hurt(p.damageSources().genericKill(), Float.MAX_VALUE);
@@ -317,7 +326,7 @@ public final class Forms {
                 p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 10, 5, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 10, 10, false, false));
                 p.addEffect(new MobEffectInstance(MobEffects.DIG_SLOWDOWN, 10, 5, false, false));
-                if (left % 100 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
+                if (p.tickCount % 100 == 0 && !dev.primordia.neoforge.entity.BondFights.isStoodOver(p)) p.displayClientMessage(Component.literal((dev.primordia.neoforge.tidepool.TidePool.isSpawnling(p)
                         ? "You're down. A teammate can swim up to you to revive you (" : "You're down. A teammate can feed you to revive you (")
                         + left / 20 + "s)").withStyle(ChatFormatting.RED), true);
             }
@@ -494,6 +503,31 @@ public final class Forms {
         p.removeEffect(MobEffects.DIG_SLOWDOWN);
         sync(p);
         Notify.chat(p, Notify.Tone.NEWS, "form.forms.revived_by", by.getName().getString());
+    }
+
+    /** The clock ran out somewhere safe: the player gets up by themselves, weaker than a revive leaves them. */
+    static void getUpAlone(ServerPlayer p) {
+        downed.remove(p.getUUID());
+        p.setHealth(Math.max(1, p.getMaxHealth() * (float) CompanionRules.SELF_RECOVER_HEALTH));
+        p.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        p.removeEffect(MobEffects.WEAKNESS);
+        p.removeEffect(MobEffects.DIG_SLOWDOWN);
+        sync(p);
+        Notify.chat(p, Notify.Tone.NEWS, "form.forms.got_up_alone");
+    }
+
+    /** True if a living, standing player allied with {@code who} is close enough to hold its revive clock. */
+    public static boolean allyHolding(net.minecraft.world.entity.LivingEntity who) {
+        return !who.level().getEntitiesOfClass(Player.class, who.getBoundingBox().inflate(CompanionRules.DOWNED_HOLD_RANGE),
+                o -> o != who && o.isAlive() && !o.isSpectator() && !isDowned(o) && dev.primordia.neoforge.team.Teams.allied(o, who)).isEmpty();
+    }
+
+    /** True if a hostile mob, or anything hunting {@code who} or its side, is within the safe range. */
+    public static boolean threatened(net.minecraft.world.entity.LivingEntity who) {
+        return !who.level().getEntitiesOfClass(net.minecraft.world.entity.Mob.class, who.getBoundingBox().inflate(CompanionRules.DOWNED_SAFE_RANGE),
+                m -> m != who && m.isAlive() && !(m instanceof CreatureEntity c && c.isDowned()) && !dev.primordia.neoforge.team.Teams.allied(m, who)
+                        && (m instanceof net.minecraft.world.entity.monster.Enemy
+                            || (m.getTarget() != null && (m.getTarget() == who || dev.primordia.neoforge.team.Teams.allied(m.getTarget(), who))))).isEmpty();
     }
 
     /** Test hook: knock a player down as if they had died with a teammate near. */

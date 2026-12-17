@@ -1384,7 +1384,14 @@ public class CreatureEntity extends TamableAnimal {
             // While the owner is dead the clock waits: they can't feed it, and they'll bring it back on respawn.
             if (getOwner() instanceof Player owner && owner.isDeadOrDying()) return;
             if (getOwner() == null && getOwnerUUID() != null) return; // owner offline: wait for them
-            if (--downedTicks <= 0) {
+            // Forgiving downs (0.25): a companion's clock stops while an ally stands with it, and if it runs out with
+            // nothing hunting it, it gets up on its own. Town and siege guards keep their own rules.
+            if (isTame() && dev.primordia.neoforge.form.Forms.allyHolding(this)) return;
+            if (--downedTicks <= 0 && isTame() && !dev.primordia.neoforge.form.Forms.threatened(this)) {
+                getUp((float) CompanionRules.SELF_RECOVER_HEALTH);
+                if (getOwner() instanceof ServerPlayer owner)
+                    Notify.chat(owner, Notify.Tone.NEWS, "entity.creature_entity.got_up_alone", getName().getString());
+            } else if (downedTicks <= 0) {
                 entityData.set(DOWNED, false);
                 hurt(damageSources().genericKill(), Float.MAX_VALUE); // nobody came: it dies for real
             } else if (downedTicks % 20 == 0 && level() instanceof ServerLevel sl) {
@@ -1797,6 +1804,12 @@ public class CreatureEntity extends TamableAnimal {
         setHealth(Math.max(1, getMaxHealth() * healthShare));
         level().broadcastEntityEvent(this, (byte) 7);
     }
+
+    /** Test hook: ticks left on a downed creature's revive clock. */
+    public int downedTicksForTest() { return downedTicks; }
+
+    /** Test hook: sets a downed creature's revive clock. */
+    public void setDownedTicksForTest(int ticks) { if (isDowned()) downedTicks = ticks; }
 
     /** Keeps a downed creature down for at least this many ticks more (a guard waiting to get up). */
     public void holdDown(int ticks) {
