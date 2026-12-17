@@ -38,6 +38,9 @@ public class BoneWhistleItem extends Item {
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.TribeRoles.cycleOrder(sp)) {
             // Sneak-use: the tribe order (Work, Rally, Defend). Plain use still orders the pack.
             player.getCooldowns().addCooldown(this, 10);
+        } else if (player instanceof ServerPlayer sp && dev.primordia.neoforge.tribe.Party.recall(sp)) {
+            // Plain use with a party command standing: the party falls back in behind you.
+            player.getCooldowns().addCooldown(this, 10);
         } else if (player instanceof ServerPlayer sp) {
             List<CreatureEntity> mine = sp.serverLevel().getEntitiesOfClass(CreatureEntity.class,
                     new AABB(sp.blockPosition()).inflate(RANGE), c -> c.isOwnedBy(sp) && !c.isDowned()
@@ -60,9 +63,23 @@ public class BoneWhistleItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Pointing at a block with members following you: the party gathers, raids or holds there. */
+    @Override
+    public InteractionResult useOn(net.minecraft.world.item.context.UseOnContext ctx) {
+        if (!(ctx.getPlayer() instanceof ServerPlayer sp) || sp.isShiftKeyDown()) return InteractionResult.PASS;
+        if (!dev.primordia.neoforge.tribe.Party.command(sp, ctx.getClickedPos())) return InteractionResult.PASS;
+        sp.getCooldowns().addCooldown(this, 10);
+        return InteractionResult.CONSUME;
+    }
+
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
-        if (!(target instanceof CreatureEntity c)) return InteractionResult.PASS;
+        if (!(target instanceof CreatureEntity c)) {
+            // An animal or monster: your party hunts or fights it.
+            if (player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && dev.primordia.neoforge.tribe.Party.attack(sp, target))
+                return InteractionResult.CONSUME;
+            return player.level().isClientSide ? InteractionResult.SUCCESS : InteractionResult.PASS;
+        }
         // The client can't tell a tribe member's owner (that check is server-only), and a PASS there falls through to
         // use(), which ordered everyone in range (0.16.0 playtest). Clicking any creature is about that creature.
         if (player.level().isClientSide) return InteractionResult.SUCCESS;
@@ -79,6 +96,10 @@ public class BoneWhistleItem extends Item {
                 return InteractionResult.CONSUME;
             }
         }
+        // Someone else's creature (a rival's member, a wild beast): your party fights it.
+        if (!c.isOwnedBy(player) && player instanceof ServerPlayer sp && !sp.isShiftKeyDown() && !c.isDowned()
+                && dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).filter(t -> dev.primordia.neoforge.tribe.TribeRoles.mayCommand(sp, t)).isEmpty()
+                && dev.primordia.neoforge.tribe.Party.attack(sp, c)) return InteractionResult.CONSUME;
         if (!c.isOwnedBy(player) || c.isDowned()) return InteractionResult.CONSUME;
         if (player instanceof ServerPlayer sp && sp.isShiftKeyDown()) {
             // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
