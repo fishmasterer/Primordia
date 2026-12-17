@@ -708,7 +708,16 @@ public final class TidePool {
             // The bite cap holds for anything it throws or shoots too, so bows and tridents can't farm the sea.
             // A snout barb (found on Lurkjaws) adds to the bite on top of the cap.
             float barb = Forms.genome(sp).map(dev.primordia.core.tidepool.SwimParts::barbBite).orElse(0f);
-            e.setAmount(Math.min(e.getAmount(), bite(data(sp).step())) + barb);
+            float capped = Math.min(e.getAmount(), bite(data(sp).step())) + barb;
+            // Hunting: a sprint-swim bite strikes harder, and a Shellmite's shell needs fangs or a barb to crack.
+            var kind = target instanceof MicroSwimmer m ? m.kind() : null;
+            boolean striking = sp.isSprinting() && inWater(sp);
+            float hit = dev.primordia.core.tidepool.SwimHunting.bite(capped, striking, kind, Forms.genome(sp).orElse(null));
+            e.setAmount(hit);
+            if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE && hit < capped * (striking ? dev.primordia.core.tidepool.SwimHunting.STRIKE : 1) && sp.tickCount % 10 == 0)
+                sp.displayClientMessage(Component.literal("The shell turns your bite. Fangs or a snout barb would crack it.").withStyle(ChatFormatting.GRAY), true);
+            if (striking) sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
+                    target.getX(), target.getY() + target.getBbHeight() / 2, target.getZ(), 4, 0.1, 0.1, 0.1, 0.05);
         }
         // ...and a monster that already had it in its sights (or a stray trident) does nothing while it is in water.
         if (e.getEntity() instanceof Player sv && isSpawnling(sv) && waterHere(sv) && attacker instanceof net.minecraft.world.entity.monster.Enemy
