@@ -84,12 +84,11 @@ public final class RivalCityWorld {
             () -> new RivalHallBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_YELLOW).strength(-1, 3_600_000)
                     .sound(SoundType.WOOD).noLootTable()));
 
-    public static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole";
+    public static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole", TAG_INDEX = "PrimordiaCityIndex";
     static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
     public static final int WORKERS = 8;
-    /** Shown citizens besides the chief and keeper, at most (camps show 6 in all; so does a city). */
-    public static final int CITIZENS_SHOWN = 4;
+    /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
     public static final int SHOW_RANGE = 64, HIDE_RANGE = 96;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
     static final int RESITE_WAIT = 100;
@@ -521,14 +520,78 @@ public final class RivalCityWorld {
         if (have.getOrDefault(CHIEF, 0) == 0) spawn(level, c, CHIEF, new BlockPos(c.x() + 2, c.y() + 1, c.z()));
         if (standing && c.buildings().contains(TownBuilding.MARKET) && have.getOrDefault(KEEPER, 0) == 0)
             spawn(level, c, KEEPER, new BlockPos(c.x() + RivalCityLayout.KEEPER[0], c.y() + 1, c.z() + RivalCityLayout.KEEPER[1]));
-        RandomSource rng = level.getRandom();
-        int want = Math.min(CITIZENS_SHOWN, c.citizens());
-        for (int i = have.getOrDefault(CITIZEN, 0); i < want; i++) {
-            int p = RivalCityLayout.SQUARE - 2;
-            if (spawn(level, c, CITIZEN, new BlockPos(c.x() + rng.nextInt(2 * p + 1) - p, c.y() + 1, c.z() + rng.nextInt(2 * p + 1) - p)) == null) break;
-        }
+        townsfolk(level, c, list);
         builtSize(RivalCityData.get(level.getServer()).shown(c.id())).filter(s -> s != CitySize.VILLAGE)
                 .ifPresent(size -> workers(level, c, size, have));
+    }
+
+    /**
+     * The townsfolk's day ({@link dev.primordia.core.civ.rival.CityRoutine}): each has a house, leaves by its door in
+     * the morning, spends the day at the square or on its own street, walks home at dusk and goes in.
+     */
+    static void townsfolk(ServerLevel level, RivalCity c, List<UUID> list) {
+        var look = dev.primordia.core.civ.CityKit.Look.of(c.trait());
+        CitySize built = builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null);
+        List<int[]> doors = built == null ? List.of() : dev.primordia.core.civ.CityBuilder.doors(look, built);
+        long time = level.getDayTime();
+        int want = Math.min(dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), Math.max(1, c.citizens()));
+        Map<Integer, CreatureEntity> by = new HashMap<>();
+        for (UUID id : list)
+            if (find(level.getServer(), id) instanceof CreatureEntity e && CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE)))
+                by.put(e.getPersistentData().getInt(TAG_INDEX), e);
+        RandomSource rng = level.getRandom();
+        for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
+            CreatureEntity e = by.get(i);
+            if (i >= want) { if (e != null) send(level.getServer(), c.id(), e); continue; }
+            int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
+            BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
+            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i);
+            switch (phase) {
+                case HOME -> { if (e != null) send(level.getServer(), c.id(), e); }
+                case GOING_HOME -> {
+                    if (e == null) continue;
+                    if (e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
+                        level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
+                        send(level.getServer(), c.id(), e); // gone in for the night
+                        continue;
+                    }
+                    e.restrictTo(door, 1);
+                    if (e.getNavigation().isDone()) e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0.8);
+                }
+                case OUT -> {
+                    boolean street = door != null && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
+                    BlockPos target = street ? door : new BlockPos(c.x(), c.y() + 1, c.z());
+                    int roam = street ? dev.primordia.core.civ.rival.CityRoutine.STREET_ROAM : dev.primordia.core.civ.rival.CityRoutine.SQUARE_ROAM;
+                    if (e == null) {
+                        BlockPos at;
+                        if (door != null && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, i)) {
+                            at = door;
+                            level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
+                        } else at = target.offset(rng.nextInt(2 * roam + 1) - roam, 0, rng.nextInt(2 * roam + 1) - roam);
+                        at = new BlockPos(at.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), at.getZ());
+                        e = spawn(level, c, CITIZEN, at);
+                        if (e == null) break;
+                        e.getPersistentData().putInt(TAG_INDEX, i);
+                    }
+                    e.restrictTo(target, roam);
+                    if (e.position().distanceTo(Vec3.atBottomCenterOf(target)) > roam + 2 && e.getNavigation().isDone())
+                        e.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.8);
+                }
+            }
+        }
+    }
+
+    /** Runs the townsfolk's routine once, as if a player stood near (tests). */
+    public static void forTestsTownsfolk(ServerLevel level, RivalCity c) {
+        townsfolk(level, c, shown.computeIfAbsent(c.id(), k -> new ArrayList<>()));
+    }
+
+    /** Takes one shown citizen out of the world: gone indoors, or no longer wanted. */
+    static void send(MinecraftServer server, UUID city, CreatureEntity e) {
+        List<UUID> list = shown.get(city);
+        if (list != null) list.remove(e.getUUID());
+        ours.remove(e.getUUID());
+        e.discard();
     }
 
     /** By day, a citizen at work in each ward building with a trade; at night they have gone home. */

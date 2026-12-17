@@ -643,6 +643,39 @@ public final class CivTests {
                     // Each perimeter cell is seen twice at the corners only; holes allowed: 4 hatch cells on a shop.
                     check("closed walls: " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
                 }
+        {
+            var R = dev.primordia.core.civ.rival.CityRoutine.class;
+            check("townsfolk shown: half the citizens, 4 to 20", dev.primordia.core.civ.rival.CityRoutine.shown(3) == 4
+                    && dev.primordia.core.civ.rival.CityRoutine.shown(20) == 10 && dev.primordia.core.civ.rival.CityRoutine.shown(400) == 20);
+            boolean day = true;
+            for (int i = 0; i < 20; i++) {
+                day &= dev.primordia.core.civ.rival.CityRoutine.phase(6000, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
+                day &= dev.primordia.core.civ.rival.CityRoutine.phase(18000, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME;
+                day &= dev.primordia.core.civ.rival.CityRoutine.phase(12200, i) != dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
+                        || dev.primordia.core.civ.rival.CityRoutine.phase(11000, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
+            }
+            check("townsfolk: out at noon, home at midnight", day);
+            int staggered = 0;
+            for (int i = 0; i < 20; i++) if (dev.primordia.core.civ.rival.CityRoutine.phase(400, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) staggered++;
+            check("townsfolk leave home a few at a time", staggered > 0 && staggered < 20);
+            for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                for (var size : dev.primordia.core.civ.CitySize.values()) {
+                    var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
+                    var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                    boolean ok = !doors.isEmpty();
+                    StringBuilder bad = new StringBuilder();
+                    for (int[] d : doors) {
+                        String feet = plan.get(d[0], 1, d[1]), ground = plan.get(d[0], 0, d[1]);
+                        boolean door = false;
+                        for (int[] o : new int[][] {{0, 1}, {0, -1}, {1, 0}, {-1, 0}}) {
+                            String b = plan.get(d[0] + o[0], 1, d[1] + o[1]);
+                            if (b != null && b.contains("_door[")) door = true;
+                        }
+                        if ((feet != null && !feet.equals("air")) || !door) { ok = false; bad.append(" ").append(d[0]).append(",").append(d[1]).append("=").append(feet).append("/").append(ground); }
+                    }
+                    check("every house door opens onto clear ground: " + look + " " + size + bad, ok);
+                }
+        }
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE
