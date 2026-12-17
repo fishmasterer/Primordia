@@ -52,6 +52,7 @@ public final class Diplomacy {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Diplomacy::commands);
+        TownTrade.register();
     }
 
     static Side side(UUID town) {
@@ -284,6 +285,7 @@ public final class Diplomacy {
             return;
         }
         meet(p.server, t.get().id(), other.id());
+        if (TownTrade.handOver(p, other)) return; // a crate in hand on an open route: a delivery
         p.sendSystemMessage(row(p.server, t.get(), other, t.get().leader().equals(p.getUUID())));
     }
 
@@ -291,8 +293,11 @@ public final class Diplomacy {
         Relation r = relation(server, me.id(), o.id());
         String label = TownDiplomacy.label(r.stance(), denounced(server, me.id(), o.id()), denounced(server, o.id(), me.id()));
         MutableComponent line = Notify.text(Notify.Tone.HINT, "civ.diplomacy.row", o.name(), o.level(), label, r.meter(), mode(server, o.id()).displayName);
-        if (!leads) return line;
         String id = o.id().toString();
+        line.append(" ").append(Notify.text(Notify.Tone.NOTE, "civ.town_trade.their_wants", TownTrade.wantsLine(server, o.id())));
+        if (r.stance() != Stance.WAR && !TownTrade.isOpen(server, me.id(), o.id()))
+            line.append(" ").append(button("ui.open_trade", "/town trade " + id, "ui.open_trade_hover"));
+        if (!leads) return line;
         if (r.stance() == Stance.ALLIED) line.append(" ").append(button("ui.end_alliance", "/town unally " + id, "ui.end_alliance_hover"));
         else {
             boolean offered = Data.get(server).offers.getOrDefault(o.id(), Set.of()).contains(me.id());

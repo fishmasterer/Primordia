@@ -167,6 +167,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_trade} (TownTrade): routes between player towns, day counters, set wants. */
+    public static final Migrations<CompoundTag> TOWN_TRADE = Versioned.nbt("town_trade")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())

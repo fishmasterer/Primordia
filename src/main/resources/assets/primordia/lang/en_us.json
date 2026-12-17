@@ -1933,5 +1933,21 @@
  "subtitles.primordia.vehicle.sail": "Hull cuts through water",
  "subtitles.primordia.vehicle.shot_lands": "Shot lands",
  "subtitles.primordia.vehicle.wreck": "Vehicle breaks apart",
- "subtitles.primordia.war.horn": "War horn sounds"
+ "subtitles.primordia.war.horn": "War horn sounds",
+  "primordia.msg.civ.town_trade.hold_a_good": "Hold a stack of the good you want in your main hand.",
+  "primordia.msg.civ.town_trade.wants_now": "%s's Market now wants %s.",
+  "primordia.msg.civ.town_trade.same_town": "That is your own town.",
+  "primordia.msg.civ.town_trade.not_met": "Meet %s first.",
+  "primordia.msg.civ.town_trade.at_war": "You are at war with %s. War closes trade.",
+  "primordia.msg.civ.town_trade.already_open": "Your route to %s is already open.",
+  "primordia.msg.civ.town_trade.opened": "A trade route to %s is open. They want %s. Bring crates of %s to their Town Hall, or let your Market's crews carry them at dawn.",
+  "primordia.msg.civ.town_trade.opened_to_us": "%s opened a trade route to your town. Their crates will arrive in your Market.",
+  "primordia.msg.civ.town_trade.crate_in": "A crate from %s arrived in your Market: %s %s.",
+  "primordia.msg.civ.town_trade.crate_size": "A crate is %s of one good.",
+  "primordia.msg.civ.town_trade.not_taken": "%s can't take that crate today: its Market is full, or today's crates are used up.",
+  "primordia.msg.civ.town_trade.took_crate": "%s took your crate. Your town earns %s wealth%s.",
+  "primordia.msg.civ.town_trade.wanted": ", more for a good they wanted",
+  "primordia.msg.civ.town_trade.their_wants": "Wants %s.",
+  "primordia.msg.ui.open_trade": "[Open trade route]",
+  "primordia.msg.ui.open_trade_hover": "Crates you bring pay your town wealth, and fill their Market. War closes it."
 }

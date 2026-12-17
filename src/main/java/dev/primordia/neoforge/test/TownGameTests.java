@@ -1805,4 +1805,59 @@ public final class TownGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 100)
+    public static void aRouteBetweenTwoTeamsTownsPaysBothEnds(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
+        towns.put(b);
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(a.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(a.hall().x(), a.hall().y(), a.hall().z()), plot, a.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        try {
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.GLASS, 64));
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.setWant(p, 1)
+                    && dev.primordia.neoforge.civ.TownTrade.wants(server, a.id()).get(0).equals("minecraft:glass"), "Oakmere's Market wants glass");
+
+            helper.assertFalse(dev.primordia.neoforge.civ.TownTrade.open(q, a.id()), "Meet first");
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.open(q, a.id()), "Rivalton opens a route to Oakmere");
+
+            long wealthB = towns.ledger(b.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+            long wealthA = towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+            q.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.GLASS, 40));
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.handOver(q, a) && q.getMainHandItem().getCount() == 24, "A crate handed over");
+            int glass = 0;
+            for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.GLASS)) glass += chest.getItem(i).getCount();
+            helper.assertTrue(glass == dev.primordia.core.civ.PlayerTrade.CRATE, "It lands in Oakmere's Market");
+            helper.assertTrue(towns.ledger(b.id()).amount(dev.primordia.core.sim.Resource.WEALTH) - wealthB == dev.primordia.core.civ.PlayerTrade.senderPay(true)
+                    && towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH) - wealthA == dev.primordia.core.civ.PlayerTrade.RECEIVER_PAY,
+                    "Both towns are paid, the sender more for a want");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).meter() == dev.primordia.core.civ.PlayerTrade.METER,
+                    "The towns warm to each other");
+
+            var d2 = dev.primordia.neoforge.civ.TownTrade.deliver(server, b, a, "minecraft:cobblestone");
+            helper.assertTrue(d2.isPresent() && !d2.get().wanted(), "Any good goes in person");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.deliver(server, b, a, "minecraft:glass").isEmpty(),
+                    "A small town takes in " + dev.primordia.core.civ.PlayerTrade.MIN_RECEIVED + " crates a day");
+        } finally {
+            helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
+            dev.primordia.neoforge.civ.TownTrade.Data.get(server).forget(a.id());
+            dev.primordia.neoforge.civ.TownTrade.Data.get(server).forget(b.id());
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(a.id()));
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(b.id()));
+            towns.remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
 }
