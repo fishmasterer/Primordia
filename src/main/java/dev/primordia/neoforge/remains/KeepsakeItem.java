@@ -72,6 +72,15 @@ public class KeepsakeItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         Data d = data(stack);
         if (d == null || d.species().isEmpty()) return InteractionResultHolder.pass(stack);
+        if (d.family() == RemainsRules.Family.HORN) {
+            // A Horn Keepsake carries its species' call (step 3): blow it and that species is easier to impress.
+            if (player instanceof ServerPlayer sp) {
+                KeepsakeGrants.record(sp, d, null);
+                blow(sp, d);
+            }
+            player.getCooldowns().addCooldown(this, dev.primordia.core.remains.KeepsakeUses.CALL_COOLDOWN);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         if (player instanceof ServerPlayer sp) {
             if (KeepsakeGrants.record(sp, d, null))
                 sp.displayClientMessage(Notify.text("remains.keepsake.recorded", Keepsakes.title(Progression.prettyPart(d.part()), d.speciesName())), true);
@@ -80,13 +89,38 @@ public class KeepsakeItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Players who blew a species' call, and until which game tick that species is receptive to them. */
+    private static final java.util.Map<java.util.UUID, java.util.Map<String, Long>> CALLED = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static void blow(ServerPlayer p, Data d) {
+        var level = p.serverLevel();
+        var near = level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
+                p.getBoundingBox().inflate(dev.primordia.core.remains.KeepsakeUses.CALL_RANGE),
+                c -> c.isAlive() && d.species().equals(dev.primordia.neoforge.social.Social.species(c)));
+        var design = dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).find(d.species()).map(dev.primordia.core.species.Species::body)
+                .or(() -> near.stream().findFirst().flatMap(dev.primordia.neoforge.entity.CreatureEntity::genome));
+        if (design.isPresent()) dev.primordia.neoforge.voice.Voices.sayAs(p, design.get(), dev.primordia.core.voice.Voice.Utterance.CALL);
+        else level.playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), net.minecraft.sounds.SoundSource.PLAYERS, 2.0f, 1.0f);
+        CALLED.computeIfAbsent(p.getUUID(), k -> new java.util.concurrent.ConcurrentHashMap<>())
+                .put(d.species(), level.getGameTime() + dev.primordia.core.remains.KeepsakeUses.CALL_TICKS);
+        for (var c : near) if (!c.isTame()) c.getLookControl().setLookAt(p);
+        p.displayClientMessage(Notify.text("remains.keepsake.call", d.speciesName(), near.size()), true);
+    }
+
+    /** Rapport an Impress starts with for a species this player called with its own horn in the last minute. */
+    public static int callRapport(ServerPlayer p, String species) {
+        var mine = CALLED.get(p.getUUID());
+        Long until = mine == null ? null : mine.get(species);
+        return until != null && until >= p.serverLevel().getGameTime() ? dev.primordia.core.remains.KeepsakeUses.CALL_RAPPORT : 0;
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         Data d = data(stack);
         if (d == null) return;
         lines.add(Notify.text("remains.keepsake.stamp", d.parsedStamp().title, d.day() + 1).withStyle(ChatFormatting.GOLD));
         lines.add(Notify.text("remains.keepsake.family", d.family().title).withStyle(ChatFormatting.GRAY));
-        lines.add(Notify.text("remains.keepsake.use").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text(d.family() == RemainsRules.Family.HORN ? "remains.keepsake.use_horn" : "remains.keepsake.use").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     @Override

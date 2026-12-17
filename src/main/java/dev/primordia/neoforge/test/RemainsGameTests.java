@@ -78,4 +78,32 @@ public final class RemainsGameTests {
         helper.assertTrue(stack.getHoverName().getString().contains(" of a "), "A Keepsake is named for its creature: " + stack.getHoverName().getString());
         helper.succeed();
     }
+
+    /** Step 3: a Keepsake tips the gear its family fits at a smithing table, and a rack holds three. */
+    @GameTest(template = "floor", batch = "remains")
+    public static void keepsakesTipGearAndHangOnRacks(GameTestHelper helper) {
+        var fang = dev.primordia.neoforge.remains.KeepsakeItem.of(new dev.primordia.neoforge.remains.KeepsakeItem.Data("primordia:mouth_fangs", "sp", "Thornback", 1, "taken"));
+        var sword = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD);
+        var input = new net.minecraft.world.item.crafting.SmithingRecipeInput(fang, sword, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STRING));
+        var recipe = helper.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING, input, helper.getLevel());
+        helper.assertTrue(recipe.isPresent(), "The smithing table takes a Keepsake, a sword and string");
+        var out = recipe.get().value().assemble(input, helper.getLevel().registryAccess());
+        var tip = dev.primordia.neoforge.remains.KeepsakeTips.tip(out);
+        helper.assertTrue(tip != null && tip.is(dev.primordia.core.remains.RemainsRules.Family.FANG), "The sword is tipped with the fang");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeTips.tipped(fang, out).isEmpty(), "A tipped sword can't be tipped again");
+        helper.assertTrue(dev.primordia.neoforge.remains.KeepsakeTips.tipped(fang, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE)).isEmpty(),
+                "A fang doesn't fit a pickaxe");
+        var noString = new net.minecraft.world.item.crafting.SmithingRecipeInput(fang, sword, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND));
+        helper.assertTrue(helper.getLevel().getRecipeManager().getRecipeFor(net.minecraft.world.item.crafting.RecipeType.SMITHING, noString, helper.getLevel())
+                .filter(h -> h.value() instanceof dev.primordia.neoforge.remains.KeepsakeTips.Recipe).isEmpty(), "It needs string to tie it on");
+
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, dev.primordia.neoforge.remains.Remains.TROPHY_RACK.get());
+        var rack = (dev.primordia.neoforge.remains.TrophyRackBlockEntity) helper.getBlockEntity(at);
+        for (int i = 0; i < 3; i++) helper.assertTrue(rack.hang(fang.copy()), "Room for three");
+        helper.assertTrue(!rack.hang(fang.copy()), "No room for a fourth");
+        helper.assertTrue(rack.families().size() == 1, "Three fangs are one bonus");
+        helper.assertTrue(!rack.takeLast().isEmpty() && rack.hung().size() == 2, "Taking one back frees a hook");
+        helper.succeed();
+    }
 }
