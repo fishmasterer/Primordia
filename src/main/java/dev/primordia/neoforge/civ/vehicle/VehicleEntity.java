@@ -151,7 +151,7 @@ public class VehicleEntity extends LivingEntity {
             if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
         }
         if (town != null) VehicleSavedData.get(sl.getServer()).addVehicle(town, getUUID(), to.name());
-        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.3f);
+        sl.playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_BUILT.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.3f);
         sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1, getZ(), 12, 1, 0.5, 1, 0);
     }
 
@@ -442,7 +442,7 @@ public class VehicleEntity extends LivingEntity {
             if (level().getGameTime() >= refitDone) finishRefit();
             else if (tickCount % 40 == 0) {
                 ServerLevel sl = (ServerLevel) level();
-                sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.4f, 1f);
+                sl.playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_REFIT.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.4f, 1f);
                 sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, getX(), getY() + 1, getZ(), 6, 0.8, 0.4, 0.8, 0.05);
             }
             return;
