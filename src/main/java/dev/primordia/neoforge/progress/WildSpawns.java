@@ -41,6 +41,17 @@ public final class WildSpawns {
         return designFor(level, biomeId, biome, Math.floorMod(seed, SPECIES_PER_BIOME));
     }
 
+    /** A herd member for one of the biome's species slots (0 to 3), or a player's design living wild if allowed. */
+    public static Genome designForSlot(ServerLevel level, BlockPos pos, long seed, int slot, boolean playerDesigns) {
+        if (playerDesigns) {
+            var player = playerDesign(level, pos, seed);
+            if (player.isPresent()) return player.get();
+        }
+        var biome = level.getBiome(pos);
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        return designFor(level, biomeId, biome, Math.floorMod(slot, SPECIES_PER_BIOME));
+    }
+
     /**
      * Whether a herd is a player's design ({@link PlayerDesigns}). Only on the server thread: chunk generation
      * spawns run on worker threads, where the species registry isn't safe to read, so those herds stay native.

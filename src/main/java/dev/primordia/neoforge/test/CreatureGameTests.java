@@ -675,15 +675,23 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    /** Wild creatures come from Primordia's own spawner now: none in vanilla's lists, and cows and sheep are untouched. */
     @GameTest(template = "floor")
-    public static void wildCreaturesSpawnInOverworldBiomes(GameTestHelper helper) {
+    public static void wildCreaturesLeftVanillaSpawning(GameTestHelper helper) {
+        helper.assertTrue(Primordia.CREATURE.get().getCategory() == net.minecraft.world.entity.MobCategory.MISC,
+                "Creatures must not share the passive-animal cap");
         var biomes = helper.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
-        for (var key : List.of(net.minecraft.world.level.biome.Biomes.PLAINS, net.minecraft.world.level.biome.Biomes.BADLANDS,
-                net.minecraft.world.level.biome.Biomes.FOREST)) {
-            var mobs = biomes.getHolderOrThrow(key).value().getMobSettings().getMobs(net.minecraft.world.entity.MobCategory.CREATURE);
-            helper.assertTrue(mobs.unwrap().stream().anyMatch(d -> d.type == Primordia.CREATURE.get()),
-                    "No wild creature spawns in " + key.location());
+        for (var key : List.of(net.minecraft.world.level.biome.Biomes.PLAINS, net.minecraft.world.level.biome.Biomes.FOREST,
+                net.minecraft.world.level.biome.Biomes.NETHER_WASTES)) {
+            var settings = biomes.getHolderOrThrow(key).value().getMobSettings();
+            for (var cat : net.minecraft.world.entity.MobCategory.values())
+                helper.assertFalse(settings.getMobs(cat).unwrap().stream().anyMatch(d -> d.type == Primordia.CREATURE.get()),
+                        "Vanilla still spawns creatures in " + key.location());
         }
+        var plains = biomes.getHolderOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getMobSettings()
+                .getMobs(net.minecraft.world.entity.MobCategory.CREATURE).unwrap();
+        helper.assertTrue(plains.stream().anyMatch(d -> d.type == net.minecraft.world.entity.EntityType.COW)
+                && plains.stream().anyMatch(d -> d.type == net.minecraft.world.entity.EntityType.SHEEP), "Cows and sheep still spawn in plains");
         helper.succeed();
     }
 

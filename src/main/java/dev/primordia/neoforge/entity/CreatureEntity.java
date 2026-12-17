@@ -359,6 +359,19 @@ public class CreatureEntity extends TamableAnimal {
     /** The wild herd nest this creature was raised at (null if none): it stays near it and defends it. */
     @Nullable private BlockPos homeNest;
 
+    /** Set on wild creatures the spawner made: they are removed when nobody is around (see WildSpawner). */
+    @Nullable private dev.primordia.neoforge.wild.spawn.WildMark wildMark;
+
+    @Nullable public dev.primordia.neoforge.wild.spawn.WildMark wildMark() { return wildMark; }
+
+    public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) { wildMark = mark; }
+
+    /** Someone fed, groomed or impressed this wild creature: keep it a few days even if it was spawned to rotate. */
+    public void remember() {
+        if (wildMark != null && !level().isClientSide)
+            wildMark.rememberedUntil = level().getGameTime() + dev.primordia.core.wild.spawn.SpawnerRules.REMEMBER_TICKS;
+    }
+
     @Nullable public BlockPos homeNest() { return homeNest; }
 
     /** Makes this wild creature a member of the herd at {@code nest}: it wanders no further than the home radius. */
@@ -654,6 +667,8 @@ public class CreatureEntity extends TamableAnimal {
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
+        tag.putInt("WildSpawnVersion", 1); // saves from before the spawner lack this (see readAdditionalSaveData)
+        if (wildMark != null) tag.put("WildSpawn", wildMark.save());
         if (!impressedBy.isEmpty()) {
             net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
             for (java.util.UUID u : impressedBy) list.add(net.minecraft.nbt.NbtUtils.createUUID(u));
@@ -693,6 +708,9 @@ public class CreatureEntity extends TamableAnimal {
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        if (tag.contains("WildSpawn")) wildMark = dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn"));
+        else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
+            wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -771,6 +789,7 @@ public class CreatureEntity extends TamableAnimal {
             if (isTame() || groupOwner != null) unstick.tick(this); // tribe members and pets climb out of pits
             if (canBeImpressed()) {
                 impress.tick(this);
+                if (impress.active() && tickCount % 20 == 0) remember();
                 if (tickCount % 20 == 0 && !isApex() && !isGiant()) dev.primordia.neoforge.wild.FirstNeighbours.idleChat(this);
             }
             if (isApex() && !isTame() && isAlive()) {
@@ -1355,11 +1374,29 @@ public class CreatureEntity extends TamableAnimal {
     /** Use {@link dev.primordia.neoforge.ownership.Ownership#assign} so the roster stays up to date. */
     public void setGroupOwner(@Nullable dev.primordia.core.ownership.Owner owner) {
         this.groupOwner = owner != null && owner.isGroup() ? owner : null;
+        if (groupOwner != null) wildMark = null; // a tribe member is no longer rotating wildlife, even if it turns wild again
+    }
+
+    /** Taming clears the spawned mark, so a creature that later turns wild again is never rotated out. */
+    @Override
+    public void setTame(boolean tame, boolean applyTamingSideEffects) {
+        super.setTame(tame, applyTamingSideEffects);
+        if (tame) wildMark = null;
     }
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
     protected boolean canBeImpressed() {
         return !isGiant(); // a giant has no interest in your songs
+    }
+
+    /** Spawner-made wild creatures follow the spawner's despawn rules; everything else keeps the vanilla ones. */
+    @Override
+    public void checkDespawn() {
+        if (wildMark != null && level() instanceof net.minecraft.server.level.ServerLevel sl) {
+            if (dev.primordia.neoforge.wild.spawn.WildSpawner.shouldDespawn(this, sl)) discard();
+            return;
+        }
+        super.checkDespawn();
     }
 
     /** Owned creatures never despawn, whoever is online. */
@@ -1757,6 +1794,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {
                 if (player.isShiftKeyDown()) Bonds.openPouch(this, sp);
@@ -1880,7 +1918,9 @@ public class CreatureEntity extends TamableAnimal {
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
-            setGenome(WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
+            setGenome(herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
+                    herd.seed, herd.slot, herd.playerDesigns)
+                    : WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
                 makeAlpha(WildSpawns.nativeParts(level.getBiome(blockPosition())));
@@ -1892,12 +1932,30 @@ public class CreatureEntity extends TamableAnimal {
     /** Shared by a spawn group: its species seed and how many have spawned. */
     static final class Herd extends net.minecraft.world.entity.AgeableMob.AgeableMobGroupData {
         final long seed;
+        /** The biome species to use (0 to 3), or -1 to pick one from the seed. */
+        final int slot;
+        /** Whether this herd may be a player's design living wild. */
+        final boolean playerDesigns;
+        /** Where the herd started: every member takes its species from this spot's biome, even across a border. */
+        @Nullable final BlockPos origin;
         int members;
 
         Herd(long seed) {
+            this(seed, -1, true, null);
+        }
+
+        Herd(long seed, int slot, boolean playerDesigns, @Nullable BlockPos origin) {
             super(false); // no babies
             this.seed = seed;
+            this.slot = slot;
+            this.playerDesigns = playerDesigns;
+            this.origin = origin;
         }
+    }
+
+    /** Spawn group data for a herd the wild spawner places: one species slot of the origin's biome, shared by every member. */
+    public static SpawnGroupData herd(long seed, int slot, boolean playerDesigns, BlockPos origin) {
+        return new Herd(seed, slot, playerDesigns, origin.immutable());
     }
 
     /**
