@@ -43,6 +43,9 @@ public final class CivTests {
         charterRules();
         spireRules();
         skyfallRules();
+        whistleRules();
+        jobBoardRules();
+        robberyRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -123,6 +126,15 @@ public final class CivTests {
         check("short of materials, it doesn't", !dev.primordia.core.civ.TownLevel.canRing(0, poor)
                 && dev.primordia.core.civ.TownLevel.needs(0, poor).stream().filter(n -> !n.met()).count() == 1);
         check("no wealth line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
+        check("from level 2 the bell also spends cheer", dev.primordia.core.civ.TownLevel.costOf(1).get().cheer() == 0
+                && dev.primordia.core.civ.TownLevel.costOf(2).get().cheer() > 0
+                && !dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 0))
+                && dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 999))
+                && dev.primordia.core.civ.TownLevel.needs(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 3)).stream()
+                        .anyMatch(n -> !n.met() && n.label().contains("cheer (3)")));
+        check("cheer: a finished building, more with good links; stars for a festival",
+                dev.primordia.core.civ.CheerRules.building(0) == 3 && dev.primordia.core.civ.CheerRules.building(2) == 4
+                        && dev.primordia.core.civ.CheerRules.festival(3) == 6 && dev.primordia.core.civ.CheerRules.festival(0) == 0);
         check("the top level can't ring", !dev.primordia.core.civ.TownLevel.canRing(5, enough) && dev.primordia.core.civ.TownLevel.needs(5, enough).isEmpty());
         check("item names read well", dev.primordia.core.civ.TownLevel.itemName("#minecraft:logs").equals("logs")
                 && dev.primordia.core.civ.TownLevel.itemName("minecraft:copper_ingot").equals("copper ingots")
@@ -721,6 +733,61 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void robberyRules() {
+        check("a poor road is robbed more", dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.TRAIL)
+                > dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD)
+                && dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD)
+                > dev.primordia.core.civ.rival.RobberyRules.chance(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL));
+        check("rail is rarely robbed", dev.primordia.core.civ.rival.RobberyRules.robs(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, 0.05)
+                && !dev.primordia.core.civ.rival.RobberyRules.robs(dev.primordia.core.civ.rival.TradeRoute.Grade.RAIL, 0.2));
+        check("3 or 4 robbers", dev.primordia.core.civ.rival.RobberyRules.raiders(0.9) == 3 && dev.primordia.core.civ.rival.RobberyRules.raiders(0.1) == 4);
+        var a = dev.primordia.core.civ.rival.RobberyRules.along(0, 0, 100, 0, 40, -30);
+        check("a post is placed along the route and off its line", Math.abs(a.t() - 40) < 1e-9 && Math.abs(a.off() - 30) < 1e-9);
+        java.util.List<dev.primordia.core.civ.rival.RobberyRules.Along> none = java.util.List.of();
+        check("a city within the home stretch is never robbed", dev.primordia.core.civ.rival.RobberyRules.gap(120, none).isEmpty());
+        var gap = dev.primordia.core.civ.rival.RobberyRules.gap(300, none);
+        check("the ambush is in the middle of the open stretch", gap.isPresent() && Math.abs(gap.getAsDouble() - 214) < 1e-9);
+        check("one Waystation at 250 guards a 300-block road",
+                dev.primordia.core.civ.rival.RobberyRules.gap(300, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 10))).isEmpty());
+        check("too far off the line, it guards nothing",
+                dev.primordia.core.civ.rival.RobberyRules.gap(300, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 70))).isPresent());
+        var mid = dev.primordia.core.civ.rival.RobberyRules.gap(700, java.util.List.of(new dev.primordia.core.civ.rival.RobberyRules.Along(250, 0),
+                new dev.primordia.core.civ.rival.RobberyRules.Along(640, 0)));
+        check("a hole between posts is where they wait", mid.isPresent() && Math.abs(mid.getAsDouble() - 445) < 1e-9);
+        check("three posts guard 700 blocks", dev.primordia.core.civ.rival.RobberyRules.gap(700, java.util.List.of(
+                new dev.primordia.core.civ.rival.RobberyRules.Along(250, 0), new dev.primordia.core.civ.rival.RobberyRules.Along(500, 0),
+                new dev.primordia.core.civ.rival.RobberyRules.Along(640, 0))).isEmpty());
+        check("red after three", !dev.primordia.core.civ.rival.RobberyRules.red(2) && dev.primordia.core.civ.rival.RobberyRules.red(3));
+    }
+
+    static void jobBoardRules() {
+        check("no board, the Totem's numbers stand", dev.primordia.core.civ.JobBoardRules.targets(0, java.util.List.of(), 3).isEmpty());
+        var t = dev.primordia.core.civ.JobBoardRules.targets(4, java.util.List.of(dev.primordia.core.civ.JobBoardRules.Tool.HOE,
+                dev.primordia.core.civ.JobBoardRules.Tool.HOE, dev.primordia.core.civ.JobBoardRules.Tool.AXE), 2).orElseThrow();
+        check("each hung tool is one job, each guard post one guard, an empty board none",
+                t.get("gatherer") == 2 && t.get("builder") == 1 && t.get("hunter") == 0 && t.get("trader") == 0 && t.get("guard") == 2);
+        check("pickaxe and axe both make builders, emerald a trader",
+                dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.PICKAXE).equals("builder")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.EMERALD).equals("trader")
+                        && dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SWORD).equals("hunter"));
+    }
+
+    static void whistleRules() {
+        check("orders that take guards away reach only the war party",
+                dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.FOLLOW, 10, false) == 6
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.CHARGE, 10, true) == 7
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.HOLD, 10, false) == 10
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.POSTS, 3, false) == 3);
+        check("an order lapses after 10 minutes or when its giver goes",
+                dev.primordia.core.civ.war.WhistleRules.stands(0, 100, true) && !dev.primordia.core.civ.war.WhistleRules.stands(0, 12000, true)
+                        && !dev.primordia.core.civ.war.WhistleRules.stands(0, 100, false));
+        check("the radial: up is the first order, clockwise after, nothing in the middle",
+                dev.primordia.core.civ.war.WhistleRules.wedge(0, -50, 5, 10) == 0 && dev.primordia.core.civ.war.WhistleRules.wedge(50, -10, 5, 10) == 1
+                        && dev.primordia.core.civ.war.WhistleRules.wedge(-50, -10, 5, 10) == 4 && dev.primordia.core.civ.war.WhistleRules.wedge(3, 3, 5, 10) == -1);
+        check("five orders, Back to posts last", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 5
+                && dev.primordia.core.civ.war.WhistleRules.Order.byIndex(4) == dev.primordia.core.civ.war.WhistleRules.Order.POSTS);
     }
 
     static void skyfallRules() {

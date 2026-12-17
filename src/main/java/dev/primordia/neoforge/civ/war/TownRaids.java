@@ -186,7 +186,7 @@ public final class TownRaids {
         return Optional.ofNullable(active.get(town));
     }
 
-    static boolean enabled(MinecraftServer server) {
+    public static boolean enabled(MinecraftServer server) {
         return PrimordiaConfig.get(PrimordiaConfig.RAIDS) && PrimordiaConfig.get(PrimordiaConfig.RIVALS) && PrimordiaConfig.hostileAllowed(server);
     }
 
@@ -252,7 +252,7 @@ public final class TownRaids {
     }
 
     /** The city that likes the town least, if it dislikes it at all. Held cities and treaty-level friends never raid. */
-    static Optional<RivalCity> raider(MinecraftServer server, Town t) {
+    public static Optional<RivalCity> raider(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         List<TownRaidRules.Candidate<RivalCity>> list = new ArrayList<>();
         for (UUID id : data.atlas(t.id())) {
@@ -369,7 +369,7 @@ public final class TownRaids {
     }
 
     /** Who a raider may fight: a member player (never a Spawnling), a member's companion, or one of the town's posted guards. */
-    static boolean foe(MinecraftServer server, Town t, LivingEntity e) {
+    public static boolean foe(MinecraftServer server, Town t, LivingEntity e) {
         if (!e.isAlive()) return false;
         List<UUID> members = RivalCities.members(server, t);
         if (e instanceof ServerPlayer p) return members.contains(p.getUUID()) && !p.isCreative() && !p.isSpectator() && !Stages.isSpawnling(p);
@@ -455,6 +455,11 @@ public final class TownRaids {
         switch (outcome) {
             case DEFENDED -> {
                 RivalCities.defeated(server, r.city, killed, WorldClock.day(server) + 1);
+                // Cheer for each member who stood in the defence (cheer-design.md).
+                ServerLevel home = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                        ResourceLocation.parse(t.hall().dim())));
+                if (home != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()),
+                        dev.primordia.core.civ.CheerRules.RAID, TownRaidRules.PRESENT);
                 Sieges.tell(server, t, Component.literal(t.name() + " beat off the raid from " + r.name + ".").withStyle(ChatFormatting.GREEN));
             }
             case HELD_AWAY -> Sieges.tell(server, t, Component.literal("While you were away, " + t.name() + "'s guards beat off a raid from "

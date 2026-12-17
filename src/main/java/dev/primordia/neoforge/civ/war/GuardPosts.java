@@ -363,6 +363,8 @@ public final class GuardPosts {
 
     /** The leash now: 12 at peace, 24 on alarm; a Warden holds its doorway (2). */
     public static double leash(CreatureEntity c) {
+        Optional<Integer> ordered = WhistleOrders.leash(c);
+        if (ordered.isPresent()) return ordered.get();
         Optional<UUID> town = townOfPost(c);
         if (town.isEmpty()) return dev.primordia.core.work.JobRules.GUARD_RADIUS;
         if (kitOf(c).orElse(null) == GuardRules.Kit.WARDEN) return 3;
@@ -398,7 +400,7 @@ public final class GuardPosts {
     /** Whether a guard may fight this: raiders, hostile mobs (not creepers), never a protected player. */
     static boolean foe(CreatureEntity c, LivingEntity e) {
         if (!e.isAlive() || e == c) return false;
-        if (RivalRaids.isRaider(e) || TownRaids.isRaider(e)) return true;
+        if (RivalRaids.isRaider(e) || TownRaids.isRaider(e) || dev.primordia.neoforge.civ.rival.Robbery.isRobber(e)) return true;
         return e instanceof Enemy && !(e instanceof Creeper);
     }
 
@@ -407,8 +409,9 @@ public final class GuardPosts {
      * guards on one foe (5.2). Today's foes are raiders and hostile mobs, all "fighting".
      */
     public static Optional<LivingEntity> pick(CreatureEntity c) {
-        if (c.work.post().isEmpty()) return Optional.empty();
-        BlockPos post = c.work.post().get();
+        Optional<BlockPos> anchor = WhistleOrders.anchor(c);
+        if (anchor.isEmpty()) return Optional.empty();
+        BlockPos post = anchor.get();
         double leash = leash(c);
         AABB box = new AABB(post).inflate(leash);
         List<LivingEntity> near = c.level().getEntitiesOfClass(LivingEntity.class, box, e -> foe(c, e));
@@ -482,7 +485,7 @@ public final class GuardPosts {
                 return;
             }
             LivingEntity t = c.getTarget();
-            BlockPos post = c.work.post().orElse(c.blockPosition());
+            BlockPos post = WhistleOrders.anchor(c).orElse(c.blockPosition());
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
             GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);

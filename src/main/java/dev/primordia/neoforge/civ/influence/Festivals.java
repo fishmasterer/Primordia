@@ -400,6 +400,11 @@ public final class Festivals {
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         boolean call = host != null && Social.power(host, Display.CALL) > 0;
         int stars = s.stars();
+        // Cheer for every member at the stage (cheer-design.md): stars earn it, being there collects it.
+        ServerLevel cheerLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse(s.dim)));
+        if (cheerLevel != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(cheerLevel, t, s.stage,
+                dev.primordia.core.civ.CheerRules.festival(stars), dev.primordia.core.civ.CheerRules.REACH);
         int full = InfluenceRules.value(s.kind, stars, new InfluenceRules.Extras(s.music, s.fireworks, s.banners), s.foods, call);
         LoyaltySource source = s.kind == InfluenceRules.Kind.SONG ? LoyaltySource.SONG : LoyaltySource.FEAST;
         RivalCityData data = RivalCityData.get(server);

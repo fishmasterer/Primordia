@@ -161,6 +161,12 @@ public final class TribeRoles {
     public static boolean setTarget(ServerPlayer p, UUID tribe, String role, int n) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
+        // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
+        if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.literal("Your town's job boards set its jobs: hang tools on them.")
+                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
+            return false;
+        }
         TribeWorkData data = TribeWorkData.get(p.server);
         data.put(data.of(t.get()).withTarget(role, RoleAssignment.clampTarget(n, Tribes.maxMembers(p.server, tribe))));
         return true;

@@ -177,6 +177,8 @@ public final class TradeRoutes {
         if (d.isEmpty()) return;
         held.shrink(TradeRoute.CRATE);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRADE_DEAL.get(), SoundSource.NEUTRAL, 1, 1);
+        // Carried in person: cheer (cheer-design.md). Market crews' crates earn none.
+        dev.primordia.neoforge.civ.Cheer.drop(p.serverLevel(), p.blockPosition(), p, dev.primordia.core.civ.CheerRules.DELIVERY);
         tell(p, c, t.get(), d.get());
     }
 
@@ -198,10 +200,11 @@ public final class TradeRoutes {
         TradeDeals.dayPass(server, town);
         RivalCityData data = RivalCityData.get(server);
         List<Container> stores = marketStores(server, town);
+        Robbery.dawn(server, town, stores); // a hostile rival may stop one caravan (trade-risk-design.md)
         if (stores.isEmpty()) return 0;
         int made = 0;
         for (UUID cityId : data.atlas(town.id())) {
-            if (!isOpen(server, cityId, town.id())) continue;
+            if (!isOpen(server, cityId, town.id()) || Robbery.holds(server, town.id(), cityId)) continue;
             Optional<RivalCity> c = data.get(cityId);
             if (c.isEmpty()) continue;
             while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id())) > 0) {

@@ -415,7 +415,7 @@ public final class Towns {
         int items = dev.primordia.core.civ.TownLevel.next(town.level())
                 .map(c -> countItem(p, c.item())).orElse(0);
         return new dev.primordia.core.civ.TownLevel.Have(items, ledger.amount(dev.primordia.core.sim.Resource.MATERIALS),
-                ledger.amount(dev.primordia.core.sim.Resource.WEALTH));
+                ledger.amount(dev.primordia.core.sim.Resource.WEALTH), Cheer.banked(p.server, town.id()));
     }
 
     /** Whether a stack is the bell's item: an item id, or {@code #namespace:tag} for any item in that tag. */
@@ -456,7 +456,8 @@ public final class Towns {
         if (extra > 0) parts.add("+" + extra + " citizens");
         if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) parts.add("food store x2");
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
-        if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " cheer");
+        if (cheer != 0) parts.add((cheer > 0 ? "+" : "") + cheer + " mood");
+        parts.add(Cheer.banked(server, town.id()) + " cheer banked");
         parts.add("Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()));
         parts.add(postLine);
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
@@ -466,6 +467,7 @@ public final class Towns {
         if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
+        dev.primordia.neoforge.civ.rival.Robbery.line(server, town).ifPresent(parts::add);
         return String.join(" · ", parts);
     }
 
@@ -501,6 +503,7 @@ public final class Towns {
         TownSavedData data = TownSavedData.get(p.server);
         data.putLedger(town.id(), data.ledger(town.id()).spend(java.util.Map.of(
                 dev.primordia.core.sim.Resource.MATERIALS, (long) c.materials(), dev.primordia.core.sim.Resource.WEALTH, (long) c.wealth())));
+        Cheer.spend(p.server, town.id(), c.cheer());
         var before = size(p.server, town);
         Town raised = town.withLevel(c.level());
         data.put(raised);

@@ -150,7 +150,7 @@ public final class HutStakePreview {
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), district, 0xFFD8D0B8);
         for (var link : dev.primordia.core.civ.TownEffects.links(placed, plot.get(), kind, plan.rings())) {
             y -= 0.3;
-            label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), (link.cheer() > 0 ? "+" : "") + link.cheer() + " cheer: " + link.text(),
+            label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), (link.cheer() > 0 ? "+" : "") + link.cheer() + " mood: " + link.text(),
                     link.cheer() > 0 ? 0xFF8CE08C : 0xFFFF8060);
         }
     }

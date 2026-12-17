@@ -262,10 +262,15 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
         dev.primordia.neoforge.civ.war.TownRaids.register();
+        dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);
         dev.primordia.neoforge.civ.Spire.register(modBus);
         dev.primordia.neoforge.civ.Skyfall.register(modBus);
+        dev.primordia.neoforge.civ.JobBoards.register(modBus);
+        dev.primordia.neoforge.civ.Cheer.register(modBus);
+        dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
+        dev.primordia.neoforge.civ.rival.Robbery.register();
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);
@@ -387,6 +392,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TownBlueprintPickPayload.TYPE, dev.primordia.neoforge.network.TownBlueprintPickPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.WhistleOrderPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,

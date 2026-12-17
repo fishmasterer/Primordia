@@ -102,6 +102,10 @@ public final class TownGameTests {
         signals.remove(t.id());
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
+        dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -489,6 +493,82 @@ public final class TownGameTests {
         helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_robbery", timeoutTicks = 200)
+    public static void robbersHoldACaravanAndWaystationsGuardTheRoad(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var ring = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID cityId = ring.get(0), robberId = ring.get(1);
+        BlockPos h = helper.absolutePos(HALL);
+        // The route runs 600 blocks south to a Builder city; the robbers' city stands to the west and hates the town.
+        var city = data.get(cityId).orElseThrow();
+        city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
+        data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX(), h.getY(), h.getZ() + 600));
+        data.put(data.get(robberId).orElseThrow().at(h.getX() - 400, h.getY(), h.getZ()));
+        city = data.get(cityId).orElseThrow();
+        var robber = data.get(robberId).orElseThrow();
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, robberId, town.id(), -200, "a test grudge");
+
+        // A Market with a crate in its chest: at dawn the robbers stop the caravan and take the crate.
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 0, 0);
+        towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, plot, UUID.randomUUID(), true));
+        BlockPos origin = dev.primordia.neoforge.civ.TownBuildings.origin(new BlockPos(town.hall().x(), town.hall().y(), town.hall().z()), plot, town.hall().y());
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.CHEST.defaultBlockState());
+        var chest = (net.minecraft.world.level.block.entity.ChestBlockEntity) helper.getLevel().getBlockEntity(origin.above());
+        chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 32));
+        dev.primordia.neoforge.civ.rival.Robbery.forTestsForce = true;
+        try {
+            int made = dev.primordia.neoforge.civ.rival.TradeRoutes.crews(server, town);
+            var held = dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id());
+            helper.assertTrue(held.isPresent() && held.get().city().equals(cityId) && held.get().robber().equals(robberId), "The least-liked city robs the route: " + held);
+            helper.assertTrue(made == 0 && chest.getItem(0).getCount() == 16, "The caravan is held with its crate, and carries nothing else: " + made);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.line(server, town).orElse("").contains("hold a crate"), "The ledger names the ambush");
+
+            // Ride out to it: the robbers spring, and beating them sends the crate on.
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsMark(server, town, city, robber, "minecraft:sand", p.blockPosition());
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, town);
+            var robbers = dev.primordia.neoforge.civ.rival.Robbery.forTestsRobbers(town.id());
+            helper.assertTrue(robbers.size() >= 3, "3 or 4 robbers: " + robbers.size());
+            helper.assertTrue(robbers.stream().allMatch(dev.primordia.neoforge.civ.rival.Robbery::isRobber), "Tagged as robbers");
+            int before = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+            for (var r : java.util.List.copyOf(robbers)) r.kill();
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsStep(server, town);
+            int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).loyalty();
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "Settled");
+            helper.assertTrue(after > before && dev.primordia.neoforge.civ.rival.TradeRoutes.doneToday(server, cityId, town.id()) == 1, "The crate got through: " + before + " -> " + after);
+
+            // Waystations every 200 blocks along the road guard it: no more robbery, and each costs 20 materials.
+            double length = dev.primordia.neoforge.civ.travel.Waystations.length(town, city);
+            for (double at = 250; dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isPresent() && at < length + 200; at += 200) {
+                towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 20));
+                long m = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+                helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, dev.primordia.neoforge.civ.travel.Waystations.point(town, city, at)), "Placed");
+                helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == m - 20, "Paid for");
+            }
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.Waystations.gap(server, town, city).isEmpty(), "Guarded end to end");
+            towns.tickOnlineDay(town.id());
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsDawn(server, town, dev.primordia.neoforge.civ.rival.TradeRoutes.marketStores(server, town));
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.Robbery.Data.get(server).of(town.id()).isEmpty(), "A guarded road isn't robbed");
+
+            // With no materials, a Waystation won't stand.
+            towns.putLedger(town.id(), towns.ledger(town.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.MATERIALS,
+                    towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS))));
+            helper.assertTrue(!dev.primordia.neoforge.civ.travel.Waystations.forTestsPlaced(p, p.blockPosition().above(3)), "Too poor to build one");
+        } finally {
+            dev.primordia.neoforge.civ.rival.Robbery.forTestsForce = false;
+        }
+        helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -1335,6 +1415,119 @@ public final class TownGameTests {
         level.setBlockAndUpdate(core, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         for (int cx = (x - 8) >> 4; cx <= (x + 8) >> 4; cx++)
             for (int cz = (z - 8) >> 4; cz <= (z + 8) >> 4; cz++) level.setChunkForced(cx, cz, false);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_whistle", timeoutTicks = 100)
+    public static void theWhistleOrdersYourGuards(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var W = dev.primordia.core.civ.war.WhistleRules.Order.FOLLOW;
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+
+        // Eight guards of the tribe, near the player.
+        Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        java.util.List<dev.primordia.core.tribe.TribeMember> members = new java.util.ArrayList<>(now.members());
+        java.util.List<dev.primordia.neoforge.entity.CreatureEntity> guards = new java.util.ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 4, 1, 3 + i / 4));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+            guards.add(c);
+            members.add(new dev.primordia.core.tribe.TribeMember(c.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GUARD, members.size() + 1));
+        }
+        now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
+        TribeSavedData.get(server).put(now);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        var post = guards.get(0).work.post().orElseThrow();
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 0, "No whistle in hand, no order");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, W) == 6, "Follow takes the war party of 6");
+        long following = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).count();
+        helper.assertTrue(following == 6, "Six follow: " + following);
+        var f = guards.stream().filter(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent()).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(f).orElseThrow().equals(p.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(f) == 12, "A follower is anchored on you, 12 blocks out");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.HOLD) == 8, "Hold reaches all 8");
+        var g = guards.get(7);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.anchor(g).orElseThrow().equals(g.blockPosition())
+                && dev.primordia.neoforge.civ.war.GuardPosts.leash(g) == 4, "A holder stands where it is");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.war.WhistleOrders.give(p, dev.primordia.core.civ.war.WhistleRules.Order.POSTS) == 8, "Back to posts");
+        helper.assertTrue(guards.stream().noneMatch(c -> dev.primordia.neoforge.civ.war.WhistleOrders.of(c).isPresent())
+                && dev.primordia.neoforge.civ.war.WhistleOrders.anchor(guards.get(0)).orElseThrow().equals(post), "Each back on its post");
+
+        dev.primordia.neoforge.civ.war.WhistleOrders.forTestsClear();
+        guards.forEach(net.minecraft.world.entity.Entity::discard);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_jobs", timeoutTicks = 100)
+    public static void jobBoardsSetTheTownsJobs(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var work = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(4, 1, 0));
+        helper.setBlock(new BlockPos(4, 1, 0), dev.primordia.neoforge.civ.JobBoards.JOB_BOARD.get().defaultBlockState());
+
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "No board, the Totem sets jobs");
+        dev.primordia.neoforge.civ.JobBoards.forTestsPlaced(p, at);
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "A board on town land governs");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.TribeRoles.setTarget(p, town.id(), dev.primordia.core.sim.Roles.GATHERER, 5),
+                "The Totem's numbers are set by the boards now");
+
+        var hoe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HOE);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hoe);
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, p.getMainHandItem()), "The hoe hangs");
+        var tribeNow = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 1
+                && work.of(tribeNow).target(dev.primordia.core.sim.Roles.BUILDER) == 0, "One gatherer, from the hoe: " + work.of(tribeNow).targets());
+        helper.assertTrue(p.getMainHandItem().isEmpty(), "The hoe is on the board");
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD)),
+                "One tool to a board");
+
+        dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at);
+        helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.DIAMOND_HOE)), "The same diamond hoe comes back");
+        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 0, "No gatherer now");
+
+        helper.setBlock(new BlockPos(4, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "Breaking the board forgets it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_cheer", timeoutTicks = 100)
+    public static void cheerIsPickedUpInPersonAndBanked(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        dev.primordia.neoforge.civ.Cheer.drop(level, at, p, 3);
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3),
+                e -> e.getItem().is(dev.primordia.neoforge.civ.Cheer.CHEER.get()));
+        helper.assertTrue(drops.size() == 3 && drops.stream().allMatch(e -> p.getUUID().equals(e.getTarget())), "Three drops, for that player only");
+
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        dev.primordia.neoforge.civ.Cheer.forTestsPickup(stranger, drops.get(0));
+        helper.assertTrue(!drops.get(0).isRemoved() && dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 0, "Not someone else's");
+        for (var e : drops) dev.primordia.neoforge.civ.Cheer.forTestsPickup(p, e);
+        helper.assertTrue(dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 3, "Banked with the town");
+        helper.assertTrue(drops.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)
+                && p.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Cheer.CHEER.get())), "Never in the inventory");
         cleanUp(helper, tribe);
         helper.succeed();
     }
