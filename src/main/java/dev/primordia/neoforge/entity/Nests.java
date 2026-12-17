@@ -32,6 +32,27 @@ public final class Nests {
         return level.getBlockEntity(pos.pos()) instanceof NestBlockEntity nest && nest.isOwner(p) ? nest : null;
     }
 
+    /** Makes the Nest at {@code pos} (in the player's level) where they respawn. */
+    public static void respawnAt(ServerPlayer p, net.minecraft.core.BlockPos pos) {
+        p.setRespawnPosition(p.serverLevel().dimension(), pos.above(), p.getYRot(), true, false);
+    }
+
+    /**
+     * A Nest was broken. If its owner respawned there, they now respawn at their home Nest, or else their nearest other
+     * Nest, so breaking one of two Nests never leaves them coming back to an empty spot (or world spawn).
+     */
+    public static void nestBroken(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos pos, @Nullable java.util.UUID owner) {
+        if (owner == null || !(level.getServer().getPlayerList().getPlayer(owner) instanceof ServerPlayer p)) return;
+        GlobalPos broken = GlobalPos.of(level.dimension(), pos);
+        List<GlobalPos> home = p.getData(Primordia.HOME);
+        boolean homeBroken = home.isEmpty() || home.get(0).equals(broken);
+        GlobalPos next = homeBroken ? dev.primordia.neoforge.nest.NestLedger.nearest(p).orElse(null) : home.get(0);
+        if (homeBroken) p.setData(Primordia.HOME, next == null ? List.<GlobalPos>of() : List.of(next));
+        boolean respawnedHere = p.getRespawnPosition() != null && p.getRespawnDimension().equals(level.dimension())
+                && p.getRespawnPosition().equals(pos.above());
+        if (respawnedHere && next != null) p.setRespawnPosition(next.dimension(), next.pos().above(), p.getYRot(), true, false);
+    }
+
     /** True if the player's home Nest has room for one more waiting creature. */
     public static boolean hasRoom(ServerPlayer p) {
         NestBlockEntity nest = home(p);

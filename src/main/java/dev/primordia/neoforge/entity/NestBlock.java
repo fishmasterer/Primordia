@@ -94,7 +94,10 @@ public class NestBlock extends BaseEntityBlock {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof NestBlockEntity nest) {
             nest.dropHerd();
             nest.dropFood(); // the store spills as bread (0.16.4), like a chest's contents when broken
-            if (level instanceof ServerLevel sl) dev.primordia.neoforge.nest.NestLedger.forget(sl, pos);
+            if (level instanceof ServerLevel sl) {
+                dev.primordia.neoforge.nest.NestLedger.forget(sl, pos);
+                Nests.nestBroken(sl, pos, nest.owner());
+            }
         }
         super.onRemove(state, level, pos, newState, moved);
     }
@@ -105,9 +108,12 @@ public class NestBlock extends BaseEntityBlock {
         if (placer instanceof ServerPlayer sp && level.getBlockEntity(pos) instanceof NestBlockEntity nest) claim(sp, nest);
     }
 
+    /** Your newest Nest is your home and where you respawn, so placing a second one moves both there. */
     private static void claim(ServerPlayer sp, NestBlockEntity nest) {
         nest.claim(sp);
         Nests.setHome(sp, nest);
+        // A Spawnling comes back in its pool; its respawn is set when it hatches.
+        if (!dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) Nests.respawnAt(sp, nest.getBlockPos());
     }
 
     /** Right-click with food: store it, so the Nest can feed you and heal your pack nearby. */

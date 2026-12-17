@@ -123,6 +123,11 @@ public class CreatureEntity extends TamableAnimal {
     };
     private int downedTicks;
     private int befriendTries;
+    /** Game time before which this wild creature is still busy with the last meal it was offered (not saved). */
+    private long befriendReadyAt;
+
+    /** Done with the last meal it was offered: ready to be fed again (tests). */
+    public void finishMeal() { befriendReadyAt = 0; }
     private final dev.primordia.neoforge.social.ImpressEncounter impress = new dev.primordia.neoforge.social.ImpressEncounter();
     private final java.util.Map<java.util.UUID, Long> lastHitBy = new java.util.HashMap<>();
     /** The wish bubble's icon and the rapport bar (-1 = no encounter), synced for the renderer. */
@@ -2004,11 +2009,21 @@ public class CreatureEntity extends TamableAnimal {
             player.displayClientMessage(Notify.text("entity.creature_entity.pack_full_creatures_have", max), true);
             return;
         }
+        long now = level().getGameTime();
+        if (now < befriendReadyAt) { // still eating the last one: spamming food does nothing
+            player.displayClientMessage(Notify.text("entity.creature_entity.still_eating", getName().getString()), true);
+            return;
+        }
+        befriendReadyAt = now + CompanionRules.BEFRIEND_FEED_COOLDOWN;
+        String favourite = dev.primordia.neoforge.social.ImpressEncounter.taste(this).food();
+        boolean loved = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(favourite);
+        FoodProperties food = stack.get(DataComponents.FOOD);
+        int nutrition = food == null ? 1 : food.nutrition();
         stack.consume(1, player);
         dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.EAT);
         playEat();
-        boolean loves = d != Diet.OMNIVORE; // a specialist loves the one food it eats
-        if (getRandom().nextDouble() < CompanionRules.befriendChance(loves, befriendTries)) {
+        boolean specialist = d != Diet.OMNIVORE; // a specialist loves the one kind of food it eats
+        if (getRandom().nextDouble() < CompanionRules.befriendChance(loved, specialist, nutrition, befriendTries)) {
             tame(player);
             setOrder(Order.FOLLOW);
             setTarget(null);
@@ -2022,6 +2037,12 @@ public class CreatureEntity extends TamableAnimal {
         } else {
             befriendTries++;
             level().broadcastEntityEvent(this, (byte) 6); // smoke
+            if (!loved) { // a hint: what it really wants
+                var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(favourite));
+                if (item != net.minecraft.world.item.Items.AIR)
+                    player.displayClientMessage(Notify.text("entity.creature_entity.wants_favourite", getName().getString(),
+                            new ItemStack(item).getHoverName().getString()), true);
+            }
         }
     }
 

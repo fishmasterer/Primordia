@@ -585,6 +585,14 @@ public final class TribeGoals {
         }
     }
 
+    /** Under Defend, a member farther than this from the Totem is called straight home. */
+    static final double HOME_CATCH_UP = 32;
+
+    /** Brings a member farther than {@link #HOME_CATCH_UP} from the Totem straight home; returns whether it moved. */
+    public static boolean callHome(CreatureEntity c, BlockPos totem) {
+        return dist(c, totem) > HOME_CATCH_UP && c.teleportNear(totem.above(), 2);
+    }
+
     /** Defend: hold the Totem when there is nothing to fight. */
     static final class DefendGoal extends Goal {
         private final CreatureEntity c;
@@ -619,7 +627,9 @@ public final class TribeGoals {
 
         @Override
         public void tick() {
-            walkTo(c, totem, 1.25);
+            // Members far out (left behind on a rally, or a long way off with the party) come home at once: a path
+            // that long is past what the navigator plans, so they used to stand where they were.
+            if (!callHome(c, totem)) walkTo(c, totem, 1.25);
         }
 
         @Override

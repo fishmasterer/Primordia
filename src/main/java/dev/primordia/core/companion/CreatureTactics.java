@@ -37,6 +37,8 @@ public final class CreatureTactics {
     public static final double FOLLOW_GLIDE_DROP = 4, FOLLOW_GLIDE_MIN = 6;
     /** Stealthy creatures stay faded until this close to their target. */
     public static final double STALK_REVEAL = 5;
+    /** The longest a creature stays faded in one stalk (15 s): one that can't close in shows itself. */
+    public static final int STALK_MAX_TICKS = 300;
     /** The first strike this soon after leaving stealth is an ambush. */
     public static final int AMBUSH_WINDOW_TICKS = 60;
 
@@ -81,9 +83,18 @@ public final class CreatureTactics {
         return abilities.contains(Abilities.GLIDE) && onGround && dropAhead && drop >= FOLLOW_GLIDE_DROP && horizontal >= FOLLOW_GLIDE_MIN;
     }
 
-    /** Whether a stealthy creature stays faded while closing in. */
-    public static boolean stalks(Set<String> abilities, boolean hasTarget, double distance, boolean recentlyHurt) {
-        return abilities.contains(Abilities.STEALTH) && hasTarget && distance > STALK_REVEAL && !recentlyHurt;
+    /**
+     * Whether a stealthy creature stays faded while closing in. Stealth is an opener: once it has shown itself to
+     * this target (came close, took a hit, or stalked for {@link #STALK_MAX_TICKS}) it stays in view until the fight
+     * ends, so a wounded creature backing off, fleeing, or one that can't reach you never vanishes mid-fight.
+     *
+     * @param revealed     it has already come out of hiding against this target
+     * @param stalkedTicks how long the current stalk has lasted (0 if not stalking yet)
+     */
+    public static boolean stalks(Set<String> abilities, boolean hasTarget, double distance, boolean recentlyHurt,
+                                 boolean revealed, long stalkedTicks) {
+        return abilities.contains(Abilities.STEALTH) && hasTarget && !revealed && distance > STALK_REVEAL && !recentlyHurt
+                && stalkedTicks < STALK_MAX_TICKS;
     }
 
     /** A move's recharge, ticks: the player's ability cooldown (possibly retuned by a datapack), or the take-off's. */

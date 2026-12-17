@@ -675,12 +675,20 @@ public final class CreatureGameTests {
             wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
                     net.minecraft.world.entity.MobSpawnType.NATURAL, null);
         }
-        // The chance rises with each failed try and is certain by the 8th.
-        for (int i = 0; i < 10 && !wild.isTame(); i++) {
+        // Offering food again while it's still eating does nothing and keeps the food.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE, 2));
+        wild.mobInteract(player, InteractionHand.MAIN_HAND);
+        if (!wild.isTame()) {
+            wild.mobInteract(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "Spamming food while it eats shouldn't use it up");
+        }
+        // The chance rises with each failed meal and is certain by the 13th, even for a snack it doesn't love.
+        for (int i = 0; i < 14 && !wild.isTame(); i++) {
+            wild.finishMeal();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE));
             wild.mobInteract(player, InteractionHand.MAIN_HAND);
         }
-        helper.assertTrue(wild.isOwnedBy(player), "Feeding should befriend within 10 tries");
+        helper.assertTrue(wild.isOwnedBy(player), "Patient feeding should befriend within 14 meals");
         for (var part : wild.genome().get().parts())
             helper.assertTrue(Evolution.get(player).unlockedParts().contains(part.partId()), "Befriending should teach " + part.partId());
         helper.succeed();
@@ -1910,6 +1918,25 @@ public final class CreatureGameTests {
         // step 4). Against a player it still vanishes.
         helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
                 "Not stalking in view"));
+    }
+
+    @GameTest(template = "floor", batch = "moves", timeoutTicks = 100)
+    public static void stalkerStaysSeenOnceRevealed(GameTestHelper helper) {
+        CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
+        // No goals, so its target can't be dropped or swapped; its moves (stealth included) still tick.
+        c.setNoAi(true);
+        var prey = (net.minecraft.world.entity.LivingEntity) c.getTarget();
+        // Hit from afar: it shows itself, and stays shown when the hurt wears off (it used to fade again after 2 s,
+        // so a hurt alpha backing off or fleeing vanished mid-fight).
+        helper.runAtTickTime(10, () -> {
+            helper.assertTrue(c.isShiftKeyDown(), "Not stalking before the hit");
+            c.hurt(helper.getLevel().damageSources().mobAttack(prey), 1);
+        });
+        helper.runAtTickTime(80, () -> {
+            helper.assertTrue(c.getTarget() == prey, "Lost its target");
+            helper.assertTrue(!c.isShiftKeyDown(), "Faded again mid-fight");
+            helper.succeed();
+        });
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal

@@ -541,9 +541,12 @@ public final class CoreTests {
         check("glides down to its owner", dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 6, true));
         check("walks to an owner on its level", !dev.primordia.core.companion.CreatureTactics.glideToOwner(flyer, true, 10, 0, true));
         java.util.Set<String> sneak = java.util.Set.of(dev.primordia.core.companion.Abilities.STEALTH);
-        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false));
-        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false));
-        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true));
+        check("stalks from afar", dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, 0));
+        check("revealed up close", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 3, false, false, 0));
+        check("revealed when hurt", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, true, false, 0));
+        check("stays seen once revealed, even backing off", !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, true, 0));
+        check("a stalk that can't close in ends",
+                !dev.primordia.core.companion.CreatureTactics.stalks(sneak, true, 10, false, false, dev.primordia.core.companion.CreatureTactics.STALK_MAX_TICKS));
         check("wild spit has a tell", dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, false));
         check("pack spit has none", !dev.primordia.core.companion.CreatureTactics.needsTell(dev.primordia.core.companion.CreatureTactics.Move.SPIT, true));
         check("spit recharge matches the player's", dev.primordia.core.companion.CreatureTactics.cooldown(dev.primordia.core.companion.CreatureTactics.Move.SPIT) == 80);
@@ -1918,6 +1921,10 @@ public final class CoreTests {
         for (long seed = 0; seed < 2000; seed++) if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 1.0, world, lookup).isPresent()) maxed++;
         check("built-in wild species always remain (" + maxed + " of 2000 at the cap)", maxed < 1650);
         check("no eligible designs, no player herds", dev.primordia.core.wild.PlayerDesigns.pick(3, 0.75, List.of(swimmer, wildOne), lookup).isEmpty());
+        int own = 0;
+        for (long seed = 0; seed < 2000; seed++)
+            if (dev.primordia.core.wild.PlayerDesigns.pick(seed, 0.75, world, java.util.Set.of(bob), lookup).isPresent()) own++;
+        check("a player nearby never meets their own species wild (" + own + " of 2000)", own == 0);
     }
 
     static void companionRules() {
@@ -1932,7 +1939,14 @@ public final class CoreTests {
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
-        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
+        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 12) == 1.0);
+        var CR = dev.primordia.core.companion.CompanionRules.class;
+        check("its favourite food works far better than any other", dev.primordia.core.companion.CompanionRules.befriendChance(true, false, 6, 0)
+                > 2 * dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 6, 0) && CR != null);
+        check("a filling meal counts more than a snack", dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 8, 0)
+                > dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 2, 0));
+        check("one snack rarely wins a creature over", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 0) < 0.06);
+        check("patient feeding still works in the end", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 12) == 1.0);
     }
 
     // ---- playing as your creature ------------------------------------------------------------------------
