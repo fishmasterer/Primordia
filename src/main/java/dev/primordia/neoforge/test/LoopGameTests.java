@@ -324,6 +324,26 @@ public final class LoopGameTests {
         helper.succeed();
     }
 
+    /** "Evolve at Nest: N ready" counts parts found since you last evolved, so saving at the Nest clears it. */
+    @GameTest(template = "floor", batch = "loop")
+    public static void evolveHintClearsAfterEvolving(GameTestHelper helper) {
+        BlockPos at = new BlockPos(2, 1, 2);
+        helper.setBlock(at, Primordia.NEST.get());
+        ServerPlayer p = creature(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 2.5)));
+        var d = dev.primordia.neoforge.data.Evolution.get(p).unlock("primordia:tail_blade").unlock("primordia:body_plates");
+        dev.primordia.neoforge.data.Evolution.set(p, d.withDna(d.dna() + 500));
+        helper.assertTrue(LoopGoals.goals(p).stream().anyMatch(g -> g.text().startsWith("Evolve at Nest")), "New parts: " + LoopGoals.goals(p));
+        Genome body = dev.primordia.neoforge.form.Forms.genome(p).orElseThrow();
+        var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, body);
+        helper.assertTrue(r.ok(), "Saved at the Nest: " + r.message());
+        helper.assertFalse(LoopGoals.goals(p).stream().anyMatch(g -> g.text().startsWith("Evolve at Nest")), "Cleared after evolving: " + LoopGoals.goals(p));
+        var d2 = dev.primordia.neoforge.data.Evolution.get(p).unlock("primordia:snout_barb");
+        dev.primordia.neoforge.data.Evolution.set(p, d2);
+        helper.assertTrue(LoopGoals.goals(p).stream().anyMatch(g -> g.text().equals("Evolve at Nest: 1 ready")), "A newly found part: " + LoopGoals.goals(p));
+        helper.succeed();
+    }
+
     /** Doing today's instincts pays DNA each, and all three give a Genetic Sample. */
     @GameTest(template = "floor", batch = "loop")
     public static void instinctsPayAndCompleteTheDay(GameTestHelper helper) {
