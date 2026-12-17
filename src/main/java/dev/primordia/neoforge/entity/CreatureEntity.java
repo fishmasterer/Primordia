@@ -154,6 +154,9 @@ public class CreatureEntity extends TamableAnimal {
     /** Gliding on purpose (taken off from a ledge): the renderer holds the wings out. */
     private static final EntityDataAccessor<Boolean> GLIDING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Colour variation within the species (see {@link dev.primordia.core.genome.ColourMorph}); -1 for none. */
+    private static final EntityDataAccessor<Integer> COLOUR_VARIANT =
+            SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** Entity events for one-off animations: a meal, and a short celebration. */
     public static final byte EVENT_EAT = 60, EVENT_CELEBRATE = 61;
     private static final EntityDataAccessor<Integer> RANK =
@@ -196,6 +199,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(WAITING_FOR, "");
         builder.define(ACTIVITY, (byte) 0);
         builder.define(GLIDING, false);
+        builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
     }
 
@@ -784,6 +788,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!tribeTool().isEmpty()) tag.putString("TribeTool", tribeTool());
         if (isTame()) Bonds.save(this, tag, registryAccess());
         if (homeNest != null) tag.putLong("HerdNest", homeNest.asLong());
+        tag.putInt("ColourVariant", colourVariant());
         tag.putInt("WildSpawnVersion", 1); // saves from before the spawner lack this (see readAdditionalSaveData)
         if (wildMark != null) tag.put("WildSpawn", wildMark.save());
         if (!impressedBy.isEmpty()) {
@@ -829,6 +834,10 @@ public class CreatureEntity extends TamableAnimal {
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
+        if (tag.contains("ColourVariant")) setColourVariant(tag.getInt("ColourVariant"));
+        else if (!isTame()) // wild creatures from before colour variation: a herd morph from the herd (or nest) and a shade of its own
+            setColourVariant(dev.primordia.core.genome.ColourMorph.roll(tag.contains("WildSpawn") ? tag.getCompound("WildSpawn").getLong("Herd")
+                    : tag.contains("HerdNest") ? tag.getLong("HerdNest") : getUUID().getMostSignificantBits(), getUUID().getLeastSignificantBits()));
         if (tag.contains("WildSpawn")) {
             setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
             if (wildMark.context == dev.primordia.core.wild.spawn.Niche.Context.AIR) setNoGravity(false); // saved mid-flight
@@ -1382,6 +1391,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Leaps and glides toward {@code to} (a wild glider's bout; see GliderGoal). */
     public void glideTo(net.minecraft.world.phys.Vec3 to) { moves.takeOff(to); }
+
+    /** This animal's colour variation within its species, or -1 for the species' own colours. */
+    public int colourVariant() { return entityData.get(COLOUR_VARIANT); }
+
+    public void setColourVariant(int v) { entityData.set(COLOUR_VARIANT, v); }
 
     public boolean isGliding() { return entityData.get(GLIDING); }
 
@@ -2118,6 +2132,7 @@ public class CreatureEntity extends TamableAnimal {
         super.finalizeSpawn(level, difficulty, reason, herd);
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
+        if (!isTame() && colourVariant() < 0) setColourVariant(dev.primordia.core.genome.ColourMorph.roll(herd.seed, getRandom().nextLong()));
         if (genome == null && !isTame()) {
             setGenome(herd.genome != null ? herd.genome : herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
                     herd.seed, herd.slot, herd.playerDesigns)

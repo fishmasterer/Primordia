@@ -1,0 +1,95 @@
+{
+  "biomes": [
+    "#minecraft:is_savanna",
+    "minecraft:plains",
+    "minecraft:sunflower_plains",
+    "minecraft:meadow"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "burrowing_diggers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "crepuscular",
+      "body": {
+        "plans": [
+          "skitter",
+          "crawler"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "tall_striders",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "carrion_pickers",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "runner",
+          "critter"
+        ],
+        "diet": [
+          "carnivore"
+        ]
+      }
+    }
+  ]
+}

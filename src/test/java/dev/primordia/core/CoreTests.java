@@ -1939,6 +1939,22 @@ public final class CoreTests {
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
+        {
+            var CM = dev.primordia.core.genome.ColourMorph.class;
+            java.util.Set<Integer> morphs = new java.util.HashSet<>();
+            int dark = 0;
+            for (long h = 0; h < 4000; h++) {
+                int m = dev.primordia.core.genome.ColourMorph.morph(dev.primordia.core.genome.ColourMorph.roll(h, 1));
+                morphs.add(m);
+                if (m == 5) dark++;
+            }
+            check("herds come in every colour morph", morphs.size() == 6 && CM != null);
+            check("the dark morph is rare (" + dark + " of 4000)", dark > 40 && dark < 200);
+            int a = dev.primordia.core.genome.ColourMorph.roll(42, 1), b = dev.primordia.core.genome.ColourMorph.roll(42, 2);
+            check("one herd shares a morph, each animal its own shade", dev.primordia.core.genome.ColourMorph.morph(a) == dev.primordia.core.genome.ColourMorph.morph(b) && a != b);
+            check("no variant draws the species' own colours", dev.primordia.core.genome.ColourMorph.tint(-1) == 0xFFFFFFFF
+                    && dev.primordia.core.genome.ColourMorph.apply(0xFF336699, 0xFFFFFFFF) == 0xFF336699);
+        }
         check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 12) == 1.0);
         var CR = dev.primordia.core.companion.CompanionRules.class;
         check("its favourite food works far better than any other", dev.primordia.core.companion.CompanionRules.befriendChance(true, false, 6, 0)

@@ -1,0 +1,35 @@
+{
+  "biomes": [
+    "minecraft:warped_forest"
+  ],
+  "ground": [
+    "#minecraft:base_stone_nether",
+    "#minecraft:nylium",
+    "minecraft:soul_soil",
+    "minecraft:soul_sand",
+    "minecraft:gravel"
+  ],
+  "merge": true,
+  "niches": [
+    {
+      "id": "warped_skitters",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "rhythm": "restless",
+      "body": {
+        "plans": [
+          "skitter",
+          "crawler"
+        ],
+        "diet": [
+          "omnivore"
+        ]
+      }
+    }
+  ]
+}
