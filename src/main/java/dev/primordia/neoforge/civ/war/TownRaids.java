@@ -223,6 +223,7 @@ public final class TownRaids {
             data.setDirty();
             long days = p.next - online;
             Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_they_will", city.get().name(), t.name(), (days <= 1 ? "tomorrow" : "in " + days + " days")).withStyle(ChatFormatting.RED));
+            dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
             return;
         }
         if (online < p.next || !night || p.lastRaidDay == online) return;
@@ -299,6 +300,7 @@ public final class TownRaids {
         active.put(t.id(), r);
         level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
         Sieges.tell(server, t, Notify.text("civ.town_raids.raiders_from_come_for", count, c.name()).withStyle(ChatFormatting.RED));
+        dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
         return Optional.of(r);
     }
 
@@ -462,6 +464,14 @@ public final class TownRaids {
                 if (home != null) dev.primordia.neoforge.civ.Cheer.dropForMembers(home, t, new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()),
                         dev.primordia.core.civ.CheerRules.RAID, TownRaidRules.PRESENT);
                 Sieges.tell(server, t, Notify.text("civ.town_raids.beat_off_raid_from", t.name(), r.name).withStyle(ChatFormatting.GREEN));
+                // Players from other towns who stood in the defence: their towns and yours grow closer (rival-multiplayer step 2).
+                java.util.Set<UUID> helpers = new java.util.LinkedHashSet<>();
+                BlockPos hallPos = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+                for (ServerPlayer pl : server.getPlayerList().getPlayers())
+                    if (pl.level().dimension().location().toString().equals(t.hall().dim())
+                            && pl.blockPosition().distSqr(hallPos) <= (double) TownRaidRules.PRESENT * TownRaidRules.PRESENT)
+                        RivalCities.townOf(server, pl.getUUID()).filter(o -> !o.id().equals(t.id())).ifPresent(o -> helpers.add(o.id()));
+                for (UUID o : helpers) dev.primordia.neoforge.civ.Diplomacy.change(server, t.id(), o, dev.primordia.core.civ.TownDiplomacy.RAID_HELP);
             }
             case HELD_AWAY -> Sieges.tell(server, t, Notify.text("civ.town_raids.while_were_away_guards", t.name(), r.name).withStyle(ChatFormatting.GREEN));
             case GAVE_UP -> Sieges.tell(server, t, Notify.text("civ.town_raids.dawn_raiders_give_up", r.name).withStyle(ChatFormatting.YELLOW));

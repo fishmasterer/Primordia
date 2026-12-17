@@ -22,6 +22,7 @@ public final class CivTests {
     public static void main(String[] args) {
         townChestGoods();
         townRoles();
+        townDiplomacy();
         townGoalTracker();
         townLevelsAndTheBell();
         citySizes();
@@ -55,6 +56,33 @@ public final class CivTests {
         livingCities();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void townDiplomacy() {
+        var P = dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL;
+        var O = dev.primordia.core.civ.TownDiplomacy.Mode.OPEN;
+        var N = dev.primordia.core.faction.Stance.NEUTRAL;
+        var A = dev.primordia.core.faction.Stance.ALLIED;
+        var W = dev.primordia.core.faction.Stance.WAR;
+        check("diplomacy: switch to Open", dev.primordia.core.civ.TownDiplomacy.modeRefusal(P, java.util.Optional.empty(), O, false, N).isEmpty());
+        check("diplomacy: no switch while rivals or at war", dev.primordia.core.civ.TownDiplomacy.modeRefusal(P, java.util.Optional.empty(), O, true, N).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.modeRefusal(O, java.util.Optional.empty(), P, false, W).isPresent());
+        check("diplomacy: no switch to what you are", dev.primordia.core.civ.TownDiplomacy.modeRefusal(P, java.util.Optional.empty(), P, false, N).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.modeRefusal(P, java.util.Optional.of(O), O, false, N).isPresent());
+        check("diplomacy: cancel a pending switch by asking for the current mode", dev.primordia.core.civ.TownDiplomacy.modeRefusal(P, java.util.Optional.of(O), P, false, N).isEmpty());
+        check("diplomacy: a switch takes 3 online days", dev.primordia.core.civ.TownDiplomacy.modeTakesEffect(10) == 13);
+        check("diplomacy: denounce a met neutral town", dev.primordia.core.civ.TownDiplomacy.denounceRefusal(true, false, N, false).isEmpty());
+        check("diplomacy: not unmet, twice, an ally or in truce", dev.primordia.core.civ.TownDiplomacy.denounceRefusal(false, false, N, false).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.denounceRefusal(true, true, N, false).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.denounceRefusal(true, false, A, false).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.denounceRefusal(true, false, N, true).isPresent());
+        check("diplomacy: alliance at meter 70", dev.primordia.core.civ.TownDiplomacy.allianceRefusal(true, N, 70, false).isEmpty()
+                && dev.primordia.core.civ.TownDiplomacy.allianceRefusal(true, N, 69, false).isPresent()
+                && dev.primordia.core.civ.TownDiplomacy.allianceRefusal(true, N, 90, true).isPresent());
+        check("diplomacy: a day as rivals before war", !dev.primordia.core.civ.TownDiplomacy.rivalLongEnough(5, 5) && dev.primordia.core.civ.TownDiplomacy.rivalLongEnough(5, 6));
+        check("diplomacy: labels", dev.primordia.core.civ.TownDiplomacy.label(N, true, true).equals("Rivals")
+                && dev.primordia.core.civ.TownDiplomacy.label(N, false, true).equals("Calls you rival")
+                && dev.primordia.core.civ.TownDiplomacy.label(A, false, false).equals("Alliance"));
     }
 
     static void townRoles() {

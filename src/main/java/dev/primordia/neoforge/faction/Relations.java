@@ -56,6 +56,12 @@ public final class Relations {
         return ledger(server).get(a, b);
     }
 
+    /** Marks two sides as having met. */
+    public static void meet(MinecraftServer server, Side a, Side b) {
+        RelationsData d = data(server);
+        if (d.ledger.meet(a, b)) d.setDirty();
+    }
+
     public static RelationLedger.Change change(MinecraftServer server, Side a, Side b, int delta) {
         RelationsData d = data(server);
         RelationLedger.Change c = d.ledger.change(a, b, delta, now(server));
