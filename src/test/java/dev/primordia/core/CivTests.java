@@ -46,6 +46,7 @@ public final class CivTests {
         whistleRules();
         jobBoardRules();
         robberyRules();
+        caravanRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -733,6 +734,16 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void caravanRules() {
+        check("no hold, no caravan", dev.primordia.core.civ.vehicle.CaravanRules.extra(0, true) == 0);
+        check("no cargo crate, no caravan", dev.primordia.core.civ.vehicle.CaravanRules.extra(8, false) == 0);
+        check("a wagon with a crate adds two", dev.primordia.core.civ.vehicle.CaravanRules.extra(32, true) == 2);
+        var cart = dev.primordia.core.civ.vehicle.VehicleRules.stats(dev.primordia.core.civ.vehicle.VehicleDesign.of("Cart",
+                dev.primordia.core.civ.vehicle.VehiclePart.CART, java.util.List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS,
+                        dev.primordia.core.civ.vehicle.VehiclePart.CARGO_CRATE), dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT));
+        check("the stock cart is a small hauler", dev.primordia.core.civ.vehicle.CaravanRules.extra(cart.cargo(), true) == 1);
     }
 
     static void robberyRules() {
