@@ -32,7 +32,10 @@ public final class Journals {
     }
 
     public static void met(ServerPlayer p, String species, String name) {
+        boolean fresh = !get(p).species().containsKey(species);
         update(p, j -> j.meet(species, name, day(p)));
+        // Meeting someone new after "meet new species" is the thing that prompt asks for.
+        if (fresh) dev.primordia.neoforge.progress.Prompts.doneIfShown(p, dev.primordia.core.journal.InstinctPrompts.Prompt.FRESH_SPECIES);
     }
 
     public static void befriended(ServerPlayer p, String species, String name) {
@@ -178,6 +181,8 @@ public final class Journals {
         }
         Journal j = get(p);
         EvolutionData d = Evolution.get(p);
+        // Field notes met (onboarding step 5) are written, and count as done.
+        for (String mark : j.learned()) if (mark.startsWith("page:")) done.add(mark.substring(5));
         if (dev.primordia.neoforge.form.Forms.isEvolved(p)) done.add("nest");
         if (dev.primordia.core.stage.Stage.TIDE_POOL.equals(stage) && dev.primordia.neoforge.tidepool.TidePool.data(p).step() > 0) done.add("tidepool_grow");
         if (dev.primordia.neoforge.form.Forms.get(p).genome().map(g -> g.generation() > 1).orElse(false)) done.add("editor");

@@ -37,7 +37,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.DyeColor;
@@ -302,8 +301,8 @@ public final class Spire {
         BlockPos top = stone.above(SpireRules.TIERS[SpireRules.TIERS.length - 1] + 5);
         level.sendParticles(ParticleTypes.TOTEM_OF_UNDYING, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 80, 1.5, 2, 1.5, 0.4);
         level.sendParticles(ParticleTypes.END_ROD, top.getX() + 0.5, top.getY(), top.getZ() + 0.5, 40, 0.3, 4, 0.3, 0.05);
-        level.playSound(null, stone, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2f, 0.7f);
-        level.playSound(null, stone, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1f, 1f);
+        level.playSound(null, stone, dev.primordia.neoforge.sound.PrimordiaSounds.SPIRE_BELL.get(), SoundSource.BLOCKS, 2f, 0.7f);
+        level.playSound(null, stone, dev.primordia.neoforge.sound.PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1f, 1f);
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
             if (m == null) continue;

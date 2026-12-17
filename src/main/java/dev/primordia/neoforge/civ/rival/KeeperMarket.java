@@ -11,7 +11,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -77,7 +76,7 @@ public final class KeeperMarket {
         CityStanding s = data.standing(c.id(), t.id(), online);
         int sold = s.progress(ROUTE, DAY) == online ? s.progress(ROUTE, SOLD) : 0;
         data.put(s.withProgress(ROUTE, DAY, (int) online).withProgress(ROUTE, SOLD, sold + 1));
-        p.level().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.6f, 1.2f);
+        p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
         p.sendSystemMessage(Component.literal("Bought " + MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality())
                 + " for " + price.getAsInt() + " emeralds (" + left(server, c, t) + " left today).").withStyle(ChatFormatting.YELLOW));
         return true;

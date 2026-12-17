@@ -89,7 +89,7 @@ public class HatchChoiceScreen extends Screen {
             String title = Tidepool.tr(sea ? "hatch.sea" : "hatch.land");
             var heading = Tidepool.title(title);
             g.drawString(font, heading, r.cx() - font.width(heading) / 2, r.y() + 42, enabled ? 0xFF6A2410 : T.cardMuted(), false);
-            String line = sea && !enabled ? Tidepool.tr(msg.seaReason()) : Tidepool.tr(sea ? "hatch.sea.line" : "hatch.land.line");
+            String line = sea && !enabled ? reason(msg.seaReason()) : Tidepool.tr(sea ? "hatch.sea.line" : "hatch.land.line");
             int y = r.y() + 56;
             for (var part : font.split(Component.literal(line), r.w() - 10)) {
                 g.drawString(font, part, r.cx() - font.width(part) / 2, y, T.cardMuted(), false);
@@ -100,5 +100,11 @@ public class HatchChoiceScreen extends Screen {
         }
         Tidepool.centred(g, font, Tidepool.tr("hatch.foot"), f.cx(), f.bottom() - 18, T.text(), false);
         if (tip != null) T.tooltip(g, font, tip, tipX, tipY, width, height);
+    }
+
+    /** The server's reason, a lang key with any arguments after "|" ("hatch.sea.water_at|34|north-east"). */
+    static String reason(String coded) {
+        String[] parts = coded.split("\\|");
+        return Tidepool.tr(parts[0], (Object[]) java.util.Arrays.copyOfRange(parts, 1, parts.length));
     }
 }

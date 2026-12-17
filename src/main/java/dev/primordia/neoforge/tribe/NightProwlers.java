@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -138,7 +137,7 @@ public final class NightProwlers {
             track(c, t);
             made++;
         }
-        if (made > 0) level.playSound(null, at, SoundEvents.WOLF_HOWL, SoundSource.HOSTILE, 2.0f, 0.8f);
+        if (made > 0) level.playSound(null, at, dev.primordia.neoforge.sound.PrimordiaSounds.PROWLER_HOWL.get(), SoundSource.HOSTILE, 2.0f, 0.8f);
         return made;
     }
 
@@ -177,7 +176,7 @@ public final class NightProwlers {
             if (c.distanceToSqr(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5) <= NightRules.STEAL_REACH * NightRules.STEAL_REACH) {
                 int taken = Tribes.takeFood(server, t.get().id(), NightRules.STEAL_FOOD);
                 level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
-                level.playSound(null, totem, SoundEvents.FOX_EAT, SoundSource.HOSTILE, 1.0f, 0.8f);
+                level.playSound(null, totem, dev.primordia.neoforge.sound.PrimordiaSounds.PROWLER_RAID.get(), SoundSource.HOSTILE, 1.0f, 0.8f);
                 c.discard();
                 it.remove();
                 ServerPlayer chief = server.getPlayerList().getPlayer(t.get().chief());

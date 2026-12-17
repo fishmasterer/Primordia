@@ -80,7 +80,8 @@ public final class Progression {
             // Shares stay within a size class: a chief's income doesn't feed a Spawnling, nor the other way round.
             boolean small = dev.primordia.neoforge.stage.Stages.isSpawnling(player);
             List<ServerPlayer> team = dev.primordia.neoforge.team.Teams.onlineTeammates(player).stream()
-                    .filter(o -> dev.primordia.neoforge.stage.Stages.isSpawnling(o) == small).toList();
+                    // ...and a teammate who hasn't hatched gets no share, by the same rule as above.
+                    .filter(o -> dev.primordia.neoforge.form.Forms.isEvolved(o) && dev.primordia.neoforge.stage.Stages.isSpawnling(o) == small).toList();
             if (!team.isEmpty()) {
                 int share = amount / (team.size() + 1);
                 int mine = amount - share * team.size(); // the earner keeps the remainder
@@ -198,8 +199,10 @@ public final class Progression {
             boolean counts = dev.primordia.neoforge.form.Forms.isEvolved(player) || hasCreatureNearby(player);
             if (victim instanceof CreatureEntity wild && !wild.isTame()) {
                 // Wild creatures always count (they also change your standing with their species).
-                int dna = DnaRewards.kill(maxHealth, hostile, counts, recordKill(player, victim));
+                int recent = recordKill(player, victim);
+                int dna = DnaRewards.kill(maxHealth, hostile, counts, recent);
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(dev.primordia.neoforge.social.Social.killed(player, wild, dna), DailyInstincts.night(player)), "hunt");
+                if (recent >= DnaRewards.KILL_FREE_REPEATS) Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.FRESH_SPECIES);
                 hunted(player);
             } else if (counts) {
                 giveDna(player, dev.primordia.core.progress.Instincts.atNight(DnaRewards.kill(maxHealth, hostile, dev.primordia.neoforge.form.Forms.isEvolved(player), recordKill(player, victim)),

@@ -251,8 +251,8 @@ public final class Sieges {
         long catapultUntil;
         boolean spawned, gatesShut, rallied, yielded;
         int garrison, bellTicks, sallyTicks;
-        boolean secondBell;
-        long payoff;
+        boolean secondBell, reliefDone;
+        long payoff, reliefAt;
         UUID chief;
         final ServerBossEvent bar;
 
@@ -371,7 +371,8 @@ public final class Sieges {
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
         tell(server, t, Component.literal(t.name() + " has declared a siege on " + c.name() + ". It opens at dusk and ends at dawn. "
-                + "Break a gate, hold the square, then beat the chief at the bell.").withStyle(ChatFormatting.GOLD));
+                + "Break a gate, hold the square, then beat the chief at the bell." + Relief.warning(Relief.senders(server, c, t.id())))
+                .withStyle(ChatFormatting.GOLD));
         return true;
     }
 
@@ -461,6 +462,7 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
+        if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         if (catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
         if (CityGuards.atBanner(level, n, s.banner)) {

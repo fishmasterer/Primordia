@@ -1746,6 +1746,50 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- calling lost companions back (Cobblemon audit) -------------------------------------------------
+
+    @GameTest(template = "floor", batch = "recall")
+    public static void whistleCallsAFarCompanionBack(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.clock.WorldClock.cooldowns().clearKind("companion_recall");
+        CreatureEntity far = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        far.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        far.tame(p);
+        CreatureEntity stays = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        stays.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        stays.tame(p);
+        stays.setOrder(dev.primordia.core.companion.Order.STAY);
+        double away = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE + 16;
+        far.teleportTo(p.getX() + away, p.getY(), p.getZ());
+        stays.teleportTo(p.getX() - away, p.getY(), p.getZ());
+        int n = dev.primordia.neoforge.entity.CompanionRecall.recall(p);
+        helper.assertTrue(n == 1, "Only the travelling companion should be called: " + n);
+        helper.assertTrue(far.distanceTo(p) < 6, "The far companion didn't come back: " + far.distanceTo(p));
+        helper.assertTrue(stays.distanceTo(p) > away - 1, "A staying companion was moved");
+        helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.recall(p) < 0, "The long whistle should rest between uses");
+        far.discard();
+        stays.discard();
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "recall")
+    public static void savedCompanionsTravelOnlyWhenFollowing(GameTestHelper helper) {
+        var follow = new net.minecraft.nbt.CompoundTag();
+        follow.putString("Order", "follow");
+        var hunt = new net.minecraft.nbt.CompoundTag();
+        hunt.putString("Order", "hunt");
+        var stay = new net.minecraft.nbt.CompoundTag();
+        stay.putString("Order", "stay");
+        var working = new net.minecraft.nbt.CompoundTag();
+        working.putString("Order", "follow");
+        working.putString("Job", "builder");
+        helper.assertTrue(dev.primordia.neoforge.entity.CompanionRecall.travels(follow) && dev.primordia.neoforge.entity.CompanionRecall.travels(hunt),
+                "Following and hunting companions are called back");
+        helper.assertTrue(!dev.primordia.neoforge.entity.CompanionRecall.travels(stay) && !dev.primordia.neoforge.entity.CompanionRecall.travels(working),
+                "Staying and working companions keep their place");
+        helper.succeed();
+    }
+
     // ---- creatures use their parts' moves (CreatureTactics) --------------------------------------------
 
     /** A wild creature with {@code part}, standing at (3.5, y, 0.5), AI on, hunting a pig at z. */
@@ -1793,7 +1837,10 @@ public final class CreatureGameTests {
     @GameTest(template = "floor", batch = "moves", timeoutTicks = 60)
     public static void stealthyHunterFadesWhileStalking(GameTestHelper helper) {
         CreatureEntity c = hunterWith(helper, "primordia:leg_padded", 0.5, 90, true, 12);
-        helper.succeedWhen(() -> helper.assertTrue(c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY), "Not faded"));
+        // Stalking a pig: it creeps in crouched and stays in view, so a watching player sees the stalk (onboarding
+        // step 4). Against a player it still vanishes.
+        helper.succeedWhen(() -> helper.assertTrue(c.isShiftKeyDown() && !c.hasEffect(net.minecraft.world.effect.MobEffects.INVISIBILITY),
+                "Not stalking in view"));
     }
 
     // Its own batch (other move tests' blocks next door could hide the drop) and its target kept set (a target goal
@@ -1834,6 +1881,35 @@ public final class CreatureGameTests {
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
         dev.primordia.neoforge.social.Social.setStance(p, true);
         return p;
+    }
+
+    /** Onboarding step 2: an empty-handed right-click on a calm wild creature turns on stance and opens the Impress. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void rightClickGreets(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Starts in combat stance");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var result = wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(result.consumesAction(), "The click is used: " + result);
+        helper.assertTrue(dev.primordia.neoforge.social.Social.inStance(p), "Greeting turns on social stance");
+        helper.assertTrue(wild.impress().isWith(p) && wild.impress().wish().isPresent(), "Greeting opens the Impress");
+        helper.assertTrue(wild.getLastHurtByMob() == null, "Greeting does no harm");
+        helper.succeed();
+    }
+
+    /** A creature already set on you is not greeted, and stance stays as it was. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void angryCreatureIsNotGreeted(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        wild.setTarget(p);
+        wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertFalse(wild.impress().active(), "No encounter with an angry creature");
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Stance unchanged");
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)

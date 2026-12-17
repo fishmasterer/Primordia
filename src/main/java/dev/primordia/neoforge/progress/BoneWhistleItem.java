@@ -56,7 +56,9 @@ public class BoneWhistleItem extends Item {
                             // Creatures living at your Nest are only called back one at a time, by clicking them.
                             && c.order().inPack());
             if (mine.isEmpty()) {
-                sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
+                // None in earshot: the whistle carries to every companion that travels with you, wherever it is.
+                if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
+                    sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
             } else {
                 // Everyone switches to the order after the nearest creature's, so a mixed group gets in step.
                 CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
@@ -198,6 +200,7 @@ public class BoneWhistleItem extends Item {
         lines.add(Component.literal("Point at a creature: your pack attacks it").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Point at the ground: your pack holds there").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Point at the sky: your pack comes back, or switches order").withStyle(ChatFormatting.GRAY));
+        lines.add(Component.literal("None in earshot: calls lost companions back from anywhere").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Follow → Stay → Hunt (one creature: → Live at your Nest)").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
         lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));

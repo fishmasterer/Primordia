@@ -219,7 +219,7 @@ public class JournalScreen extends Screen {
             page = to;
             pageScroll = 0;
             Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
-                    net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1f));
+                    dev.primordia.neoforge.sound.PrimordiaSounds.PAGE_TURN.get(), 1f));
         }
     }
 
@@ -689,7 +689,8 @@ public class JournalScreen extends Screen {
 
     /** A lesson of your stage's chapter that you haven't done or opened yet. */
     private boolean isNewLesson(String id) {
-        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id);
+        return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
+                && JournalGuide.open(id, snap.lessonsDone());
     }
 
     /** A chapter heading with its state, or a lesson with its mark: a tick, the gem of your goal, or a new-dot. */
@@ -709,6 +710,11 @@ public class JournalScreen extends Screen {
         }
         String id = it.page();
         x += 9;
+        if (!JournalGuide.open(id, snap.lessonsDone())) {
+            // A field note not met yet: a greyed "?" line, so the player knows more exists (onboarding step 5).
+            g.drawString(font, "?", x, y + 2, T.muted(), false);
+            return;
+        }
         boolean done = snap.lessonsDone().contains(id);
         boolean goal = id.equals(snap.goal().lesson());
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.guide." + id + ".title"), listW() - 22), x, y + 2, done ? T.muted() : rowText(sel), false);
@@ -740,6 +746,12 @@ public class JournalScreen extends Screen {
             return;
         }
         JournalGuide.Page p = JournalGuide.page(it.page());
+        if (!JournalGuide.open(p.id(), snap.lessonsDone())) {
+            pager(g, pageX() + pageW());
+            int top = pageTitle(g, "?", "");
+            drawWrapped(g, Tidepool.tr("journal.guide.unmet"), pageX(), top, pageW(), T.muted());
+            return;
+        }
         var scene = dev.primordia.core.journal.JournalScenes.forPage(p.id());
         String lesson = Tidepool.tr("journal.guide.lesson", JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals(it.chapter()))
                 .findFirst().map(c -> c.pages().indexOf(p.id()) + 1).orElse(1), JournalGuide.CHAPTERS.stream()

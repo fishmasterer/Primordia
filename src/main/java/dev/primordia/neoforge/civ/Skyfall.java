@@ -28,7 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
@@ -210,7 +209,7 @@ public final class Skyfall {
         double a = r.nextDouble() * Math.PI * 2;
         Vec3 from = new Vec3(site.getX() + Math.cos(a) * 120, Math.min(level.getMaxBuildHeight(), site.getY() + 160), site.getZ() + Math.sin(a) * 120);
         falling.add(new Fall(town, level, site, from, new int[]{SkyfallRules.FALL_TICKS}));
-        level.playSound(null, site, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, SoundSource.AMBIENT, 6f, 0.5f);
+        level.playSound(null, site, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_STREAK.get(), SoundSource.AMBIENT, 6f, 0.5f);
     }
 
     static void tickFalls(MinecraftServer server) {
@@ -301,8 +300,8 @@ public final class Skyfall {
 
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, core.getX() + 0.5, core.getY() + 1, core.getZ() + 0.5, 1, 0, 0, 0, 0);
         level.sendParticles(ParticleTypes.END_ROD, core.getX() + 0.5, core.getY() + 1, core.getZ() + 0.5, 80, 2, 1, 2, 0.15);
-        level.playSound(null, core, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.AMBIENT, 4f, 0.6f);
-        level.playSound(null, core, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 2f, 0.8f);
+        level.playSound(null, core, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_IMPACT.get(), SoundSource.AMBIENT, 4f, 0.6f);
+        level.playSound(null, core, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_GLOW.get(), SoundSource.BLOCKS, 2f, 0.8f);
         Vec3 c = Vec3.atCenterOf(core);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(core).inflate(SkyfallRules.SHOCK)))
             if (!(e instanceof Player)) e.knockback(1.0, c.x - e.getX(), c.z - e.getZ());
@@ -351,7 +350,7 @@ public final class Skyfall {
         ItemStack core = new ItemStack(STAR_CORE_ITEM.get());
         core.set(BOUND.get(), new Bound(t.get().id(), t.get().name()));
         if (!p.getInventory().add(core)) p.drop(core, false);
-        p.level().playSound(null, pos, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1.5f, 1f);
+        p.level().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.SKYFALL_SHARD.get(), SoundSource.BLOCKS, 1.5f, 1f);
         p.sendSystemMessage(Component.literal("You take the Star Core. The Launch Pad it powers comes with Voyage.").withStyle(ChatFormatting.GOLD));
         Transitions.award(p, TAKEN);
     }
