@@ -213,6 +213,42 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_PAINT = register("editor.paint");
     /** Page turns. */
     public static final DeferredHolder<SoundEvent, SoundEvent> PAGE_TURN = register("ui.page_turn");
+    /** Spawnling darts aside. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> FIN_DODGE = register("tidepool.dodge");
+    /** Remains eaten. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REMAINS_EAT = register("remains.eat");
+    /** Remains picked over. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> REMAINS_PICK = register("remains.pick");
+    /** Night prowlers howl. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROWLER_HOWL = register("prowler.howl");
+    /** Prowler raids the stores. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PROWLER_RAID = register("prowler.raid");
+    /** Supplies taken. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> PARTY_SUPPLY = register("party.supply");
+    /** Cheer gathered. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CHEER = register("town.cheer");
+    /** Job posted. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> JOB_POSTED = register("town.job_posted");
+    /** Job taken down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> JOB_TAKEN_DOWN = register("town.job_removed");
+    /** Spire bell tolls. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPIRE_BELL = register("spire.bell");
+    /** Waystation lantern lit. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> WAYSTATION_LIT = register("travel.waystation");
+    /** Something streaks across the sky. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYFALL_STREAK = register("skyfall.streak");
+    /** Skyfall crashes down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYFALL_IMPACT = register("skyfall.impact");
+    /** Fallen stone hums. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYFALL_GLOW = register("skyfall.glow");
+    /** Sky shard rings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SKYFALL_SHARD = register("skyfall.shard");
+    /** City agrees. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CITY_AGREES = register("city.agree");
+    /** Crew takes orders. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CREW_ORDER = register("vehicle.crew_order");
+    /** Creature blinks away. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLINK = register("nether.blink");
 
     static {
         // Creature voices: one event per vanilla sound the voice code plays, with a creature subtitle.

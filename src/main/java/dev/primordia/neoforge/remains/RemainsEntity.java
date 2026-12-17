@@ -22,7 +22,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -208,7 +207,7 @@ public class RemainsEntity extends Entity {
         if (!p.getFoodData().needsFood()) return InteractionResult.CONSUME;
         p.getFoodData().eat(RemainsRules.BITE_FOOD, RemainsRules.BITE_SATURATION);
         entityData.set(BITES, bitesLeft() - 1);
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.8f, 0.9f + random.nextFloat() * 0.2f);
+        level().playSound(null, getX(), getY(), getZ(), dev.primordia.neoforge.sound.PrimordiaSounds.REMAINS_EAT.get(), SoundSource.PLAYERS, 0.8f, 0.9f + random.nextFloat() * 0.2f);
         afterUse();
         return InteractionResult.CONSUME;
     }
@@ -237,7 +236,7 @@ public class RemainsEntity extends Entity {
                 spawnAtLocation(GeneticSampleItem.of(partId), 0.3f);
             p.displayClientMessage(Component.translatable("primordia.remains.took", Progression.prettyPart(partId)).withStyle(ChatFormatting.GOLD), true);
         }
-        level().playSound(null, getX(), getY(), getZ(), SoundEvents.ARMADILLO_BRUSH, SoundSource.PLAYERS, 0.8f, 0.8f + random.nextFloat() * 0.2f);
+        level().playSound(null, getX(), getY(), getZ(), dev.primordia.neoforge.sound.PrimordiaSounds.REMAINS_PICK.get(), SoundSource.PLAYERS, 0.8f, 0.8f + random.nextFloat() * 0.2f);
         afterUse();
         return InteractionResult.CONSUME;
     }

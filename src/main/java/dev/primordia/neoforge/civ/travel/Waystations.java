@@ -19,7 +19,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -180,7 +179,7 @@ public final class Waystations {
         Data d = Data.get(p.server);
         d.posts.put(at(p.level(), pos), t.get().id());
         d.setDirty();
-        p.serverLevel().playSound(null, pos, SoundEvents.LANTERN_PLACE, SoundSource.BLOCKS, 1, 1);
+        p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 1);
         p.sendSystemMessage(Component.literal("Waystation raised for " + RobberyRules.WAYSTATION_COST + " materials. It guards your trade routes for "
                 + RobberyRules.REACH + " blocks either way, on any route that passes within " + RobberyRules.LANE + " blocks.").withStyle(ChatFormatting.GOLD));
         describe(p, pos);

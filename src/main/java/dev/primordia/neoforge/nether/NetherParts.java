@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.DamageTypeTags;
@@ -483,7 +482,7 @@ public final class NetherParts {
         p.teleportTo(to.x, to.y - 0.1, to.z);
         p.resetFallDistance();
         p.causeFoodExhaustion(NetherRules.BLINK_EXHAUSTION);
-        level.playSound(null, to.x, to.y, to.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.7f, 1.4f);
+        level.playSound(null, to.x, to.y, to.z, dev.primordia.neoforge.sound.PrimordiaSounds.BLINK.get(), SoundSource.PLAYERS, 0.7f, 1.4f);
         level.sendParticles(ParticleTypes.REVERSE_PORTAL, to.x, to.y + p.getBbHeight() / 2, to.z, 20, 0.3, 0.5, 0.3, 0.05);
         if (gland >= 2) phasing.put(p.getUUID(), level.getGameTime() + NetherRules.BLINK_PHASE_TICKS);
         if (gland >= 3) {
