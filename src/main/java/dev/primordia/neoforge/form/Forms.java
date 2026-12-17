@@ -429,6 +429,7 @@ public final class Forms {
             boolean maw = has(p, Abilities.FUNGIVORE);
             int extra = dev.primordia.core.wild.NetherRules.extraNutrition(maw);
             if (extra > 0) p.getFoodData().eat(extra, dev.primordia.core.wild.NetherRules.MAW_SATURATION);
+            if (maw) dev.primordia.neoforge.nether.NetherParts.ateNetherPlant(p, e.getItem());
             if (!dev.primordia.core.wild.NetherRules.paysDna(maw)) return;
             nutrition = dev.primordia.core.wild.NetherRules.MAW_NUTRITION;
         }

@@ -108,4 +108,17 @@ public final class NetherGameTests {
         helper.assertTrue(old.nether().equals(dev.primordia.neoforge.stage.CreatureProgress.Goals.NetherLair.NONE), "old saves have no Nether lair");
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "nether")
+    public static void netherPartEffectsFollowTheirTier(GameTestHelper helper) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(2, 2, 2));
+        Genome g = Presets.ALL.get("starter").apply(java.util.UUID.randomUUID());
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:cinder_hide_3").orElseThrow()));
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 3, "a tier III hide is tier 3");
+        c.setGenome(GenomeEdits.addPart(g, PartDataLoader.INSTANCE.get("primordia:cinder_hide").orElseThrow()));
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 1, "a tier I hide is tier 1");
+        c.setGenome(g);
+        helper.assertTrue(dev.primordia.neoforge.nether.NetherParts.tier(c, Abilities.HEATPROOF) == 0, "no hide, no tier");
+        helper.succeed();
+    }
 }
