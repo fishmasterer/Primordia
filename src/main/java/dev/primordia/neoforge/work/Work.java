@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -100,11 +102,8 @@ public final class Work {
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int builders = level.getEntitiesOfClass(CreatureEntity.class, new AABB(origin).inflate(dev.primordia.core.work.JobRules.ORDER_SEARCH),
                 c -> c.work.job() == Job.BUILDER && WorkGoals.mayServe(c, o)).size();
-        sp.sendSystemMessage(Component.literal(bp.name() + " planned" + (free ? " (free in creative)" : "")
-                + ". Put " + BuildingPlansItem.total(bp.cost()) + " blocks in a chest or barrel next to it.").withStyle(ChatFormatting.GOLD));
-        if (builders == 0) sp.sendSystemMessage(Component.literal(
-                "None of your creatures nearby is a builder: sneak + right-click one with the Bone Whistle to give it a job.")
-                .withStyle(ChatFormatting.GRAY));
+        Notify.chat(sp, Notify.Tone.NEWS, "work.work.planned_put_blocks_in", bp.name(), (free ? " (free in creative)" : ""), BuildingPlansItem.total(bp.cost()));
+        if (builders == 0) Notify.chat(sp, Notify.Tone.NOTE, "work.work.none_creatures_nearby_builder");
         return Optional.of(o);
     }
 
@@ -151,7 +150,7 @@ public final class Work {
         Optional<CreatureEntity> nearest = p.serverLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(p.blockPosition()).inflate(16),
                 cr -> Ownership.canCommand(p, cr)).stream().min(Comparator.comparingDouble(cr -> cr.distanceToSqr(p)));
         if (nearest.isEmpty()) {
-            c.getSource().sendFailure(Component.literal("No creature of yours within 16 blocks"));
+            c.getSource().sendFailure(Notify.text("work.work.no_creature_yours_within"));
             return 0;
         }
         setJob(nearest.get(), job);
@@ -162,8 +161,7 @@ public final class Work {
     private static int listBlueprints(CommandContext<CommandSourceStack> c) {
         for (var e : Blueprints.REGISTRY.all().entrySet()) {
             Blueprint bp = e.getValue();
-            c.getSource().sendSuccess(() -> Component.literal(e.getKey() + ": " + bp.name() + ", " + bp.sizeX() + "×" + bp.sizeY() + "×"
-                    + bp.sizeZ() + ", " + BuildingPlansItem.total(bp.cost()) + " blocks"), false);
+            c.getSource().sendSuccess(() -> Notify.text("work.work.blocks", e.getKey(), bp.name(), bp.sizeX(), bp.sizeY(), bp.sizeZ(), BuildingPlansItem.total(bp.cost())), false);
         }
         return Blueprints.REGISTRY.all().size();
     }
@@ -173,7 +171,7 @@ public final class Work {
         if (!id.contains(":")) id = Primordia.MODID + ":" + id;
         String key = id;
         Optional<Blueprint> bp = Blueprints.get(key);
-        if (bp.isEmpty()) c.getSource().sendFailure(Component.literal("No blueprint " + key));
+        if (bp.isEmpty()) c.getSource().sendFailure(Notify.text("work.work.no_blueprint", key));
         return bp.map(b -> Map.entry(key, b));
     }
 
@@ -184,7 +182,7 @@ public final class Work {
         if (bp.isEmpty()) return 0;
         BlockPos origin = p.blockPosition().relative(p.getDirection(), bp.get().getValue().sizeZ() / 2 + 2);
         int n = Building.placeAll(p.serverLevel(), bp.get().getValue(), origin, turnsToFace(p.getDirection().getOpposite()));
-        c.getSource().sendSuccess(() -> Component.literal("Placed " + bp.get().getValue().name() + " (" + n + " blocks)"), true);
+        c.getSource().sendSuccess(() -> Notify.text("work.work.placed_blocks", bp.get().getValue().name(), n), true);
         return n;
     }
 

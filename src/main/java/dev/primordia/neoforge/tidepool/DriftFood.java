@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Diet;
@@ -104,7 +106,7 @@ public final class DriftFood {
         p.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.BUBBLE,
                 p.getX(), p.getY() + p.getBbHeight() * 0.6, p.getZ(), 3, 0.1, 0.05, 0.1, 0.01);
         if (toldFilter.add(p.getUUID()))
-            p.displayClientMessage(Component.literal("Holding still, your filter mouth strains plankton from the water.").withStyle(ChatFormatting.AQUA), true);
+            Notify.bar(p, Notify.Tone.NEWS, "tidepool.drift_food.holding_still_filter_mouth");
     }
 
     /** Forgets a player's filter state when they leave (called on logout). */
@@ -265,12 +267,10 @@ public final class DriftFood {
         Forms.sync(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.6f);
         if (step >= TidePoolRules.STEPS) {
-            p.sendSystemMessage(Component.literal("You're full grown! Swim to a beach and crawl ashore to become a creature.")
-                    .withStyle(ChatFormatting.AQUA));
+            Notify.chat(p, Notify.Tone.NEWS, "tidepool.drift_food.re_full_grown_swim");
         } else {
             String parts = String.join(", ", SwimParts.newAt(step).stream().map(Progression::prettyPart).toList());
-            p.sendSystemMessage(Component.literal("You grew! Growth " + step + "/" + TidePoolRules.STEPS
-                    + (parts.isEmpty() ? "." : ". New swim parts: " + parts + ".")).withStyle(ChatFormatting.AQUA));
+            Notify.chat(p, Notify.Tone.NEWS, "tidepool.drift_food.grew_growth", step, TidePoolRules.STEPS, (parts.isEmpty() ? "." : ". New swim parts: " + parts + "."));
             // Say how to use them now, while it matters: the mate call is the only way into the Swim Editor.
             if (!parts.isEmpty() && !Mates.met(p) && !Mates.waiting(p))
                 p.sendSystemMessage(Component.literal(Evolution.get(p).dna() >= TidePoolRules.MATE_CALL_DNA
@@ -280,7 +280,7 @@ public final class DriftFood {
         }
         // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.
         for (MicroSwimmers.Kind k : MicroSwimmers.newAt(step))
-            p.sendSystemMessage(Component.literal("New in the water: " + k.name + ". " + hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
+            p.sendSystemMessage(Notify.text("tidepool.drift_food.new_in_water", k.name, hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
     }
 
     /** One line on what a newly met kind does. */

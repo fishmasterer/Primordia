@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.Town;
@@ -118,9 +120,7 @@ public final class TradeRoutes {
         put(server, cityId, town.id(), TradeRoute.OPEN, 1);
         put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        p.sendSystemMessage(Component.literal("A trade route to " + c.get().name() + " is open" + (free ? ", free for a Mercantile town" : "")
-                + ". Bring crates of " + TradeRoute.CRATE + " of one item; what it wants counts double. A trail takes 1 a day: ride a road (2) or a rail (3) here to raise it.")
-                .withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.trade_routes.trade_route_open_bring", c.get().name(), (free ? ", free for a Mercantile town" : ""), TradeRoute.CRATE);
         return true;
     }
 
@@ -170,12 +170,11 @@ public final class TradeRoutes {
         if (t.isEmpty()) return;
         String item = BuiltInRegistries.ITEM.getKey(held.getItem()).toString();
         if (held.getCount() < TradeRoute.CRATE) {
-            p.sendSystemMessage(Component.literal("A delivery is a crate of " + TradeRoute.CRATE + " of one item.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.trade_routes.delivery_crate_one_item", TradeRoute.CRATE);
             return;
         }
         if (TradeRoute.left(grade(p.server, c.id(), t.get()), doneToday(p.server, c.id(), t.get().id())) <= 0) {
-            p.sendSystemMessage(Component.literal("Your " + grade(p.server, c.id(), t.get()).displayName.toLowerCase()
-                    + " to " + c.name() + " has carried all it can today. A better road carries more.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.trade_routes.has_carried_all_can", grade(p.server, c.id(), t.get()).displayName.toLowerCase(), c.name());
             return;
         }
         Optional<Delivered> d = deliver(p.server, c.id(), t.get(), item);
@@ -191,8 +190,7 @@ public final class TradeRoutes {
         String why = d.worth().wanted() ? "it wanted that" : "not a want";
         if (d.worth().full()) why += ", but it has plenty now";
         int loyalty = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id())).loyalty();
-        p.sendSystemMessage(Component.literal(c.name() + " took the crate (" + why + "): loyalty +" + d.loyaltyGained() + ", now " + loyalty
-                + ". " + TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())) + ".").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, d.loyaltyGained(), loyalty, TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------
@@ -328,13 +326,10 @@ public final class TradeRoutes {
         if (g.get().ordinal() > now) {
             put(p.server, cityId, town.id(), TradeRoute.GRADE, g.get().ordinal());
             TradeDeals.graded(p.server, cityId, town, g.get().ordinal());
-            p.sendSystemMessage(Component.literal("Your route to " + name + " is a " + g.get().displayName.toLowerCase() + " now: "
-                    + g.get().perDay + " deliveries a day.").withStyle(ChatFormatting.GOLD));
+            Notify.toast(p, "civ.toast.route_grew", Notify.text("civ.trade_routes.route_now_deliveries_day", name, g.get().displayName.toLowerCase(), g.get().perDay));
         } else if (g.get().ordinal() < TradeRoute.Grade.RAIL.ordinal() && now <= g.get().ordinal()) {
             int pct = (int) Math.round(100.0 * (g.get() == TradeRoute.Grade.ROAD ? r.rail() : r.road() + r.rail()) / r.samples());
-            p.displayClientMessage(Component.literal("That ride to " + name + " was " + pct + "% on "
-                    + (g.get() == TradeRoute.Grade.ROAD ? "rails" : "road") + "; " + Math.round(TradeRoute.ON_GRADE * 100)
-                    + "% raises the route.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.trade_routes.that_ride_was_on", name, pct, (g.get() == TradeRoute.Grade.ROAD ? "rails" : "road"), Math.round(TradeRoute.ON_GRADE * 100));
         }
     }
 

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.wild;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.wild.HerdNestRules;
@@ -203,7 +205,7 @@ public class HerdNestBlockEntity extends BlockEntity {
         setChanged();
         HerdNests.markMaps(p, this);
         Welcome w = HerdNests.welcome(p, species);
-        p.sendSystemMessage(Component.literal("You found a " + speciesName() + " herd's nest. ").withStyle(ChatFormatting.GOLD)
+        p.sendSystemMessage(Notify.text("wild.herd_nest_block_entity.found_herd_nest", speciesName()).withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(HerdNestRules.describe(w)).withStyle(ChatFormatting.GRAY)));
     }
 
@@ -219,7 +221,7 @@ public class HerdNestBlockEntity extends BlockEntity {
             }
         }
         if (any && WorldClock.tryCooldown(level.getServer(), "herd_warn", p.getUUID(), 200)) {
-            p.displayClientMessage(Component.literal("The " + speciesName() + " herd defends its nest!").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "wild.herd_nest_block_entity.herd_defends_nest", speciesName());
         }
     }
 

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.team;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.team.TeamRoster;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -114,7 +116,7 @@ public final class Teams {
     /** A Kinship Charm used by {@code from} on {@code to}. Returns the outcome after telling both players. */
     public static TeamRoster.Result useCharm(ServerPlayer from, ServerPlayer to) {
         if (scoreboardMode()) {
-            from.displayClientMessage(Component.literal("Teams on this server follow the scoreboard. Ask an admin.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(from, Notify.Tone.NOTE, "team.teams.teams_on_this_server");
             return TeamRoster.Result.BOTH_IN_TEAMS;
         }
         remember(from);
@@ -125,9 +127,8 @@ public final class Teams {
         String fromName = from.getName().getString(), toName = to.getName().getString();
         switch (result) {
             case INVITED -> {
-                from.displayClientMessage(Component.literal("You offered " + toName + " a place in your team.").withStyle(ChatFormatting.AQUA), true);
-                to.sendSystemMessage(Component.literal(fromName + " wants you in their team. Use a Kinship Charm on them within "
-                        + TeamRoster.INVITE_TICKS / 20 + " seconds to accept.").withStyle(ChatFormatting.AQUA));
+                Notify.bar(from, Notify.Tone.NEWS, "team.teams.offered_place_in_team", toName);
+                Notify.chat(to, Notify.Tone.NEWS, "team.teams.wants_in_their_team", fromName, TeamRoster.INVITE_TICKS / 20);
             }
             case JOINED -> {
                 d.setDirty();
@@ -137,15 +138,15 @@ public final class Teams {
                 });
                 String newcomer = fromHadTeam ? toName : fromName;
                 for (ServerPlayer o : onlineTeammates(from)) {
-                    if (o != to) o.sendSystemMessage(Component.literal(newcomer + " joined your team.").withStyle(ChatFormatting.GREEN));
+                    if (o != to) Notify.chat(o, Notify.Tone.NEWS, "team.teams.joined_team", newcomer);
                 }
-                from.sendSystemMessage(Component.literal("You and " + toName + " are now a team.").withStyle(ChatFormatting.GREEN));
-                to.sendSystemMessage(Component.literal("You and " + fromName + " are now a team.").withStyle(ChatFormatting.GREEN));
+                Notify.chat(from, Notify.Tone.NEWS, "team.teams.are_now_team", toName);
+                Notify.chat(to, Notify.Tone.NEWS, "team.teams.are_now_team", fromName);
                 broadcast(from.server, from.getUUID());
             }
-            case ALREADY_TEAMMATES -> from.displayClientMessage(Component.literal(toName + " is already on your team."), true);
-            case BOTH_IN_TEAMS -> from.displayClientMessage(Component.literal("You're both on other teams. One of you has to leave first (team screen)."), true);
-            case TEAM_FULL -> from.displayClientMessage(Component.literal("That team is full (" + maxSize() + " players)."), true);
+            case ALREADY_TEAMMATES -> from.displayClientMessage(Notify.text("team.teams.already_on_team", toName), true);
+            case BOTH_IN_TEAMS -> from.displayClientMessage(Notify.text("team.teams.re_both_on_other"), true);
+            case TEAM_FULL -> from.displayClientMessage(Notify.text("team.teams.that_team_full_players", maxSize()), true);
             case SELF -> { }
         }
         return result;
@@ -164,11 +165,11 @@ public final class Teams {
         });
         if (rest.isEmpty()) { sendInfo(p); return; }
         d.setDirty();
-        p.sendSystemMessage(Component.literal("You left your team.").withStyle(ChatFormatting.GRAY));
+        Notify.chat(p, Notify.Tone.NOTE, "team.teams.left_team");
         for (UUID id : rest) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(id);
             if (o == null) continue;
-            o.sendSystemMessage(Component.literal(p.getName().getString() + " left your team.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(o, Notify.Tone.NOTE, "team.teams.left_team_2", p.getName().getString());
             sendInfo(o);
         }
         sendInfo(p);

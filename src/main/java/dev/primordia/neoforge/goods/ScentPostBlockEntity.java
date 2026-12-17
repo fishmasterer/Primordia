@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.team.Teams;
 import net.minecraft.ChatFormatting;
@@ -79,10 +81,9 @@ public class ScentPostBlockEntity extends BlockEntity {
             if (last != null && now - last < WARN_EVERY) continue;
             lastWarned.put(p.getUUID(), now);
             warned++;
-            p.displayClientMessage(Component.literal("You smell " + keepers.name() + "'s territory.").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(p, Notify.Tone.NEWS, "goods.scent_post_block_entity.smell_territory", keepers.name());
             ServerPlayer owner = level.getServer().getPlayerList().getPlayer(keeper);
-            if (owner != null) owner.displayClientMessage(Component.literal(p.getScoreboardName() + " entered your territory.")
-                    .withStyle(ChatFormatting.GOLD), true);
+            if (owner != null) Notify.bar(owner, Notify.Tone.NEWS, "goods.scent_post_block_entity.entered_territory", p.getScoreboardName());
         }
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, area,
                 c -> c.isAlive() && c.isTame() && !c.isDowned() && c.getHealth() < c.getMaxHealth())) {

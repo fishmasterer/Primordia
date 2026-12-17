@@ -94,6 +94,10 @@ sentence. Pick the channel by the kind of news:
 | Title | Stage changes only | "Tribe" |
 | Chat | Other players, and anything you may want to scroll back to | A raid warning, a trade offer |
 
+Colour comes from the message's `Notify.Tone`, never from a chat colour: **NOTE** (grey) for detail and refusals,
+**HINT** (yellow) for what to do next, **NEWS** (gold) for things that matter, **DANGER** (red) for raids, sieges and
+loss. Message keys live under `primordia.msg.<package>.<file>.<words>`.
+
 Style: one short sentence, present tense, second person, no exclamation marks except for danger. Numbers as digits.
 Name keys with `[key:<id>]` so the player's own binding shows.
 

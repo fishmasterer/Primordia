@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
@@ -40,9 +42,7 @@ public final class Nests {
     public static boolean sendHome(ServerPlayer p, CreatureEntity c) {
         NestBlockEntity nest = home(p);
         if (nest == null || !nest.store(c)) return false;
-        p.sendSystemMessage(Component.literal(c.getName().getString() + " doesn't fit in your pack, so it heads to your Nest ("
-                + nest.herdSize() + "/" + nest.herdCapacity() + " waiting). Sneak and right-click the Nest to call it out.")
-                .withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "entity.nests.doesn_t_fit_in", c.getName().getString(), nest.herdSize(), nest.herdCapacity());
         return true;
     }
 }

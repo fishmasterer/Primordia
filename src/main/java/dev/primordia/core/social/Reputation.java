@@ -8,11 +8,31 @@ public final class Reputation {
     public static final int KILL = -15, KILL_ALPHA = -30, HIT = -3, BEFRIEND = 20, GIFT = 3, DEFEND = 10;
 
     public enum Band {
-        HOSTILE("Hostile"), WARY("Wary"), NEUTRAL("Neutral"), FRIENDLY("Friendly"), ALLIED("Allied");
+        HOSTILE("Hostile", 0xFFC8463C), WARY("Wary", 0xFFD98C3A), NEUTRAL("Neutral", 0xFF9FA4A8),
+        FRIENDLY("Friendly", 0xFF8CC56A), ALLIED("Allied", 0xFF4FB07A);
 
         public final String displayName;
+        /**
+         * The band's colour, cold to warm. Every -100..100 meter (species standing, rival tribe and rival city
+         * relation) is drawn with these five bands and colours (cohesion design, proposal B; docs/glossary.md).
+         */
+        public final int colour;
 
-        Band(String displayName) { this.displayName = displayName; }
+        Band(String displayName, int colour) {
+            this.displayName = displayName;
+            this.colour = colour;
+        }
+
+        /** Where the band starts on the -100..100 meter. */
+        public int floor() {
+            return switch (this) {
+                case HOSTILE -> MIN;
+                case WARY -> -49;
+                case NEUTRAL -> -9;
+                case FRIENDLY -> 30;
+                case ALLIED -> 70;
+            };
+        }
 
         /** Rapport an Impress encounter starts at. */
         public int startingRapport() {

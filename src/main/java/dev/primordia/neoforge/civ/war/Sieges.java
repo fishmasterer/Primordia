@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
@@ -348,8 +350,7 @@ public final class Sieges {
         Optional<Town> town = RivalCities.townOf(server, p.getUUID());
         Optional<RivalCity> city = cityNear(server, dim, pos);
         if (city.isEmpty()) {
-            p.sendSystemMessage(Component.literal("No rival city is near. Plant a War Banner within " + SiegeRules.BANNER_RANGE
-                    + " blocks of a city's gate.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.sieges.no_rival_city_near", SiegeRules.BANNER_RANGE);
             return false;
         }
         RivalCity c = city.get();
@@ -370,8 +371,7 @@ public final class Sieges {
             if (!other2.equals(c.id())) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_OTHERS, "besieged a neighbour");
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
-        tell(server, t, Component.literal(t.name() + " has declared a siege on " + c.name() + ". It opens at dusk and ends at dawn. "
-                + "Break a gate, hold the square, then beat the chief at the bell." + Relief.warning(Relief.senders(server, c, t.id())))
+        tell(server, t, Notify.text("civ.sieges.has_declared_siege_on", t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
                 .withStyle(ChatFormatting.GOLD));
         return true;
     }
@@ -383,7 +383,7 @@ public final class Sieges {
             if (!s.dim.equals(dim) || !s.banner.equals(pos)) continue;
             TownSavedData.get(server).get(s.town).ifPresent(t -> {
                 String name = RivalCityData.get(server).get(s.city).map(RivalCity::name).orElse("the city");
-                tell(server, t, Component.literal("Your War Banner before " + name + " is down. The siege is over.").withStyle(ChatFormatting.RED));
+                tell(server, t, Notify.text("civ.sieges.war_banner_before_down", name).withStyle(ChatFormatting.RED));
             });
             after(server, s);
             end(server, s);
@@ -426,13 +426,12 @@ public final class Sieges {
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
-        tell(server, t, Component.literal("Dusk: the siege of " + c.name() + " opens. Its bell rings and its gates close.").withStyle(ChatFormatting.GOLD));
+        tell(server, t, Notify.text("civ.sieges.dusk_siege_opens_bell", c.name()).withStyle(ChatFormatting.GOLD));
     }
 
     static void dawn(MinecraftServer server, Siege s, RivalCity c, Town t) {
         double kept = SiegeRules.kept(s.meter, true);
-        tell(server, t, Component.literal("Dawn: the siege of " + c.name() + " failed tonight. Your banner still stands, so "
-                + Math.round(kept * 100) + "% of the meter is kept for the next dusk. Break the banner to call it off.").withStyle(ChatFormatting.YELLOW));
+        tell(server, t, Notify.text("civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
         s.meter = kept;
         s.phase = SiegeRules.Phase.DECLARED;
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
@@ -468,7 +467,7 @@ public final class Sieges {
         if (CityGuards.atBanner(level, n, s.banner)) {
             n.sallyTicks += SECOND;
             if (n.sallyTicks >= SiegeRules.SALLY_TICKS && level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) {
-                tell(server, t, Component.literal(c.name() + "'s sally has knocked down your War Banner.").withStyle(ChatFormatting.RED));
+                tell(server, t, Notify.text("civ.sieges.sally_has_knocked_down", c.name()).withStyle(ChatFormatting.RED));
                 level.removeBlock(s.banner, false); // the banner's removal ends the siege
                 return;
             }
@@ -492,7 +491,7 @@ public final class Sieges {
                 s.open[i] = true;
                 setGate(level, c, g, gate, false);
                 level.playSound(null, BlockPos.containing(g.face(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.6f);
-                tell(server, t, Component.literal("The " + gate.name().toLowerCase() + " gate of " + c.name() + " is open!").withStyle(ChatFormatting.GOLD));
+                tell(server, t, Notify.text("civ.sieges.gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
             }
         }
         Data.get(server).setDirty();
@@ -511,18 +510,18 @@ public final class Sieges {
                     n.secondBell = true;
                     int up = CityGuards.secondBell(level, n);
                     level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.6f);
-                    tell(server, t, Component.literal(c.name() + " rings its second bell: " + up + " downed guards rise again.").withStyle(ChatFormatting.RED));
+                    tell(server, t, Notify.text("civ.sieges.rings_second_bell_downed", c.name(), up).withStyle(ChatFormatting.RED));
                 }
                 switch (SiegeRules.beat(before, s.meter)) {
                     case RALLY -> {
                         if (!n.rallied) {
                             n.rallied = true;
                             CityGuards.rally(server, level, s, c, g, n);
-                            tell(server, t, Component.literal(c.name() + " rallies: its guards and a militia charge the square!").withStyle(ChatFormatting.RED));
+                            tell(server, t, Notify.text("civ.sieges.rallies_guards_militia_charge", c.name()).withStyle(ChatFormatting.RED));
                             long pay = SiegeRules.payoff(c.amount(Resource.WEALTH));
                             if (c.trait() == RivalTrait.MERCHANT && pay > 0) {
                                 n.payoff = pay;
-                                tell(server, t, Component.literal(c.name() + " offers you " + pay + " wealth to leave. Sneak-use your War Banner to take it and end the siege.")
+                                tell(server, t, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), pay)
                                         .withStyle(ChatFormatting.YELLOW));
                             }
                         }
@@ -530,8 +529,7 @@ public final class Sieges {
                     case CAPTAIN -> {
                         s.phase = SiegeRules.Phase.CAPTAIN;
                         CityGuards.captain(server, level, s, c, g, n);
-                        tell(server, t, Component.literal("The square is yours. The chief of " + c.name()
-                                + " steps out by the bell with two honour guards. Beat the chief, then hold the bell rope.").withStyle(ChatFormatting.GOLD));
+                        tell(server, t, Notify.text("civ.sieges.square_yours_chief_steps", c.name()).withStyle(ChatFormatting.GOLD));
                     }
                     default -> {}
                 }
@@ -539,8 +537,7 @@ public final class Sieges {
             case CAPTAIN -> {
                 if (n.yielded) {
                     s.phase = SiegeRules.Phase.BELL;
-                    tell(server, t, Component.literal("The chief of " + c.name() + " yields. Hold the bell rope for "
-                            + SiegeRules.BELL_HOLD / SECOND + " seconds.").withStyle(ChatFormatting.GOLD));
+                    tell(server, t, Notify.text("civ.sieges.chief_yields_hold_bell", c.name(), SiegeRules.BELL_HOLD / SECOND).withStyle(ChatFormatting.GOLD));
                 }
             }
             case BELL -> {
@@ -640,7 +637,7 @@ public final class Sieges {
                 yield b.toString();
             }
         };
-        n.bar.setName(Component.literal("Siege of " + c.name() + ": " + what));
+        n.bar.setName(Notify.text("civ.sieges.siege", c.name(), what));
         n.bar.setProgress((float) Math.max(0, Math.min(1, s.phase == SiegeRules.Phase.OPEN ? s.meter : 1)));
         AABB area = g.area().inflate(32);
         for (ServerPlayer p : List.copyOf(n.bar.getPlayers())) if (p.isRemoved() || p.level() != level || !area.contains(p.position())) n.bar.removePlayer(p);
@@ -669,9 +666,7 @@ public final class Sieges {
         long online = towns.onlineDays(t.id());
         if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
         RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
-        tell(server, t, Component.literal(c.name() + " falls to " + t.name() + "."
-                + (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join.")
-                + (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
         BlockPos banner = s.banner;
@@ -805,7 +800,7 @@ public final class Sieges {
             TownSavedData towns = TownSavedData.get(p.server);
             towns.putLedger(s.town, towns.ledger(s.town).receive(Resource.WEALTH, take));
             String name = RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("The city");
-            tell(p.server, t.get(), Component.literal(name + " pays " + take + " wealth, and " + t.get().name() + " leaves. The siege is over.")
+            tell(p.server, t.get(), Notify.text("civ.sieges.pays_wealth_leaves_siege", name, take, t.get().name())
                     .withStyle(ChatFormatting.GOLD));
             after(p.server, s);
             end(p.server, s);
@@ -822,7 +817,7 @@ public final class Sieges {
                 p.displayClientMessage(Component.literal(line(p.server, s)).withStyle(ChatFormatting.GOLD), true);
                 return;
             }
-        p.displayClientMessage(Component.literal("This banner declares nothing.").withStyle(ChatFormatting.GRAY), true);
+        Notify.bar(p, Notify.Tone.NOTE, "civ.sieges.this_banner_declares_nothing");
     }
 
     static void tell(MinecraftServer server, Town t, Component msg) {

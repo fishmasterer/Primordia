@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.vehicle.CaravanRules;
@@ -52,9 +54,7 @@ public final class Caravans {
         if (route(v).filter(city::equals).isPresent()) return false;
         v.getPersistentData().putUUID(ROUTE, city);
         int extra = extra(v);
-        p.sendSystemMessage(Component.literal("Your " + v.design().name() + " knows the road to " + cityName + " now. Park it at your Market "
-                + "with crates in its hold and its crew runs it each dawn: " + extra + " more crate" + (extra == 1 ? "" : "s")
-                + " a day on that route.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.caravans.knows_road_now_park", v.design().name(), cityName, extra, (extra == 1 ? "" : "s"));
         return true;
     }
 

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.journal.InstinctPrompts;
 import dev.primordia.core.journal.InstinctPrompts.Prompt;
 import dev.primordia.neoforge.Primordia;
@@ -153,7 +155,7 @@ public final class Prompts {
         if (Journals.get(p).hasLearned(mark)) return;
         Journals.update(p, j -> j.learn(mark));
         String title = dev.primordia.core.journal.JournalGuide.page(page).title();
-        p.displayClientMessage(Component.literal("Field note: " + title + " (").append(Component.keybind("key.primordia.journal")).append(")")
+        p.displayClientMessage(Notify.text("progress.prompts.field_note", title).append(Component.keybind("key.primordia.journal")).append(")")
                 .withStyle(net.minecraft.ChatFormatting.GOLD), true);
         p.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.INSTINCT_CHIME.get(), net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 0.8f);
     }

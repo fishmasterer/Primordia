@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.api.event.RaidEvent;
@@ -163,8 +165,8 @@ public final class Raids {
         Raid r = new Raid(owner.getUUID(), level.dimension(), nest.getBlockPos(), species, name, genome,
                 RaidRules.raiders(Evolution.get(owner).level()), WorldClock.now(owner.server) + warningTicks);
         active.put(owner.getUUID(), r);
-        owner.sendSystemMessage(Component.literal(name + " raiders are coming for the food at your home Nest " + dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ()) + "! ").withStyle(ChatFormatting.RED)
-                .append(Component.literal("Drive them off, or impress their leader, within " + warningTicks / 20 + " s.")
+        owner.sendSystemMessage(Notify.text("nest.raids.raiders_are_coming_for", name, dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ())).withStyle(ChatFormatting.RED)
+                .append(Notify.text("nest.raids.drive_them_off_or", warningTicks / 20)
                         .withStyle(ChatFormatting.GRAY)));
         owner.serverLevel().playSound(null, owner.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.3f);
         return r;
@@ -205,7 +207,7 @@ public final class Raids {
         // The leader fell (plan C2): the rest break and run, and the Nest is safe.
         if (r.routedAt < 0 && leader != null && !leader.isAlive()) {
             r.routedAt = now;
-            owner.sendSystemMessage(Component.literal("The " + r.name + " raid leader is down, and the rest run!").withStyle(ChatFormatting.GREEN));
+            Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.raid_leader_down_rest", r.name);
         }
         if (r.routedAt >= 0) {
             if (now - r.routedAt >= RaidRoles.ROUT_TICKS) { end(server, r, Outcome.DEFENDED, nest); return; }
@@ -308,7 +310,7 @@ public final class Raids {
             c.addTag(RAIDER_TAG);
             c.setPersistenceRequired();
             if (i == 0) {
-                c.setCustomName(Component.literal(r.name + " raid leader").withStyle(ChatFormatting.GOLD));
+                c.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(r.name) + " raid leader").withStyle(ChatFormatting.GOLD));
                 c.addEffect(new MobEffectInstance(MobEffects.GLOWING, RaidRules.GIVE_UP_TICKS + 200, 0, false, false));
             }
             r.raiders.add(c);
@@ -326,7 +328,7 @@ public final class Raids {
         switch (outcome) {
             case DEFENDED -> {
                 if (owner != null) {
-                    owner.sendSystemMessage(Component.literal("Your Nest is safe: the " + r.name + " raiders are beaten.").withStyle(ChatFormatting.GREEN));
+                    Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.nest_safe_raiders_are", r.name);
                     Progression.giveDna(owner, RaidRules.DEFENDED_DNA, "defended the Nest");
                 }
             }
@@ -337,8 +339,7 @@ public final class Raids {
                     if (!c.isTame()) c.getNavigation().stop();
                 }
                 if (owner != null) {
-                    owner.sendSystemMessage(Component.literal("You impressed the raid leader, and the " + r.name + " call off the raid.")
-                            .withStyle(ChatFormatting.GREEN));
+                    Notify.chat(owner, Notify.Tone.NEWS, "nest.raids.impressed_raid_leader_call", r.name);
                     Progression.giveDna(owner, RaidRules.CALMED_DNA, "calmed a raid");
                 }
                 return;
@@ -350,12 +351,10 @@ public final class Raids {
                         : "The " + r.name + " raiders reached your Nest, found no food and left.").withStyle(ChatFormatting.RED));
             }
             case GAVE_UP -> {
-                if (owner != null) owner.sendSystemMessage(Component.literal("The " + r.name + " raiders give up and slip away.")
-                        .withStyle(ChatFormatting.GRAY));
+                if (owner != null) Notify.chat(owner, Notify.Tone.NOTE, "nest.raids.raiders_give_up_slip", r.name);
             }
             case CALLED_OFF -> {
-                if (owner != null && r.spawned()) owner.sendSystemMessage(Component.literal("With you away from your Nest, the "
-                        + r.name + " raiders lose interest.").withStyle(ChatFormatting.GRAY));
+                if (owner != null && r.spawned()) Notify.chat(owner, Notify.Tone.NOTE, "nest.raids.with_away_from_nest", r.name);
             }
         }
         // Everyone still raiding leaves: they melt back into the wild.

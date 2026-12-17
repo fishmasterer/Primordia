@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.travel;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -180,8 +182,7 @@ public final class Waystations {
         d.posts.put(at(p.level(), pos), t.get().id());
         d.setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 1);
-        p.sendSystemMessage(Component.literal("Waystation raised for " + RobberyRules.WAYSTATION_COST + " materials. It guards your trade routes for "
-                + RobberyRules.REACH + " blocks either way, on any route that passes within " + RobberyRules.LANE + " blocks.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.waystations.waystation_raised_for_materials", RobberyRules.WAYSTATION_COST, RobberyRules.REACH, RobberyRules.LANE);
         describe(p, pos);
         return true;
     }
@@ -198,7 +199,7 @@ public final class Waystations {
         UUID town = Data.get(server).posts.get(at(p.level(), pos));
         Optional<Town> t = town == null ? Optional.empty() : TownSavedData.get(server).get(town);
         if (t.isEmpty()) {
-            p.sendSystemMessage(Component.literal("This Waystation belongs to no town.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.waystations.this_waystation_belongs_no");
             return;
         }
         List<String> lines = new ArrayList<>();

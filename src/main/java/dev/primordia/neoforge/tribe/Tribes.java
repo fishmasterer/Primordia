@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.claim.ChunkRef;
@@ -218,7 +220,7 @@ public final class Tribes {
         EvolutionData evo = Evolution.get(p);
         if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) {
             // Minecraft's villages only grow in the Overworld; rival camps need its surface and sky too (0.16.4).
-            p.sendSystemMessage(Component.literal("A tribe can only be founded in the Overworld.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "tribe.tribes.tribe_can_only_be");
             return Optional.empty();
         }
         Optional<Founding.Refusal> r = foundingRefusal(p, totem);
@@ -253,8 +255,7 @@ public final class Tribes {
         for (ChunkRef c : TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()))
             if (Claims.claim(p.server, c, land, 0, p.getUUID()) == dev.primordia.core.claim.ClaimMap.Result.CLAIMED) claimed++;
         int shared = TribeRules.claimChunks(dim, pos.getX(), pos.getZ(), tribe.claimRadius()).size() - claimed;
-        if (shared > 0) p.sendSystemMessage(Component.literal(shared + " chunks around the Totem stay yours or your team's; the tribe shares them.")
-                .withStyle(ChatFormatting.GRAY)); // a teammate's chunk stays theirs: claims may overlap
+        if (shared > 0) Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.chunks_around_totem_stay", shared); // a teammate's chunk stays theirs: claims may overlap
 
         tribe = joinCompanions(p, level, pos, tribe, nest);
         TribeSavedData.get(p.server).put(tribe);
@@ -264,17 +265,13 @@ public final class Tribes {
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
         level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
-        p.sendSystemMessage(Component.literal("You founded the " + tribeName + ". Your first kin will hatch at the Totem soon.")
-                .withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribes.founded_first_kin_will", tribeName);
         if (tribe.population() > 0)
-            p.sendSystemMessage(Component.literal(tribe.population() + " of your creatures joined the tribe.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.creatures_joined_tribe", tribe.population());
         String start = HutKind.startingRole(tribe.copy().diet());
-        p.sendSystemMessage(Component.literal("Your kind starts with " + startingToolName(start) + ": your " + start
-                + "s work better from day one. Huts stock the other tools.").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.literal("Your kin choose their own jobs: gatherers bring food, builders raise huts, hunters hunt, "
-                + "guards defend. Change the mix on the Totem's Roles tab.").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.literal("First: keep food in the Totem, then plan a hut on its Huts tab. Huts are paid in food; your builders gather the rest. "
-                + "The goal tracker shows the next step.").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
+        Notify.chat(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        Notify.chat(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
     }
 
@@ -349,9 +346,7 @@ public final class Tribes {
             if (!told.getBoolean(t.id() + "/size")) {
                 told.putBoolean(t.id() + "/size", true);
                 chief.getPersistentData().put(TOWN_TOLD, told);
-                chief.sendSystemMessage(Component.literal("Your tribe has reached " + TribeRules.TOWN_MEMBERS + " members. Win "
-                        + (board.needed() - board.won()) + " more rival tribe" + (board.needed() - board.won() == 1 ? "" : "s")
-                        + " to be ready to found a town.").withStyle(ChatFormatting.GOLD));
+                Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribes.tribe_has_reached_members", TribeRules.TOWN_MEMBERS, (board.needed() - board.won()), (board.needed() - board.won() == 1 ? "" : "s"));
             }
             return;
         }
@@ -364,7 +359,7 @@ public final class Tribes {
         if (dev.primordia.core.stage.Stage.TRIBE.equals(dev.primordia.neoforge.stage.Stages.current(chief)))
             completed = dev.primordia.neoforge.stage.Stages.completeCurrent(chief).finished();
         if (!completed)
-            chief.sendSystemMessage(Component.literal("Ready to found a town.").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            chief.sendSystemMessage(Notify.text("tribe.tribes.ready_found_town").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
     }
 
     /** Whether this chief's tribe has met the town gate: every rival won and 14 members reached at least once. */
@@ -385,8 +380,7 @@ public final class Tribes {
             kin.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin grow up in a minute and get to work
             data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-            if (chief != null) chief.sendSystemMessage(Component.literal("A kin hatched at the Totem. It grows up in a minute, then takes a job.")
-                    .withStyle(ChatFormatting.GRAY));
+            if (chief != null) Notify.chat(chief, Notify.Tone.NOTE, "tribe.tribes.kin_hatched_at_totem");
         }
     }
 
@@ -463,11 +457,9 @@ public final class Tribes {
             if (d.left().isPresent()) {
                 ServerLevel level = levelOf(server, t);
                 if (level != null && level.getEntity(d.left().get()) instanceof CreatureEntity c) turnWild(c);
-                if (chief != null) chief.sendSystemMessage(Component.literal("Hungry for too long, one of your kin left the " + t.name() + ".")
-                        .withStyle(ChatFormatting.RED));
+                if (chief != null) Notify.chat(chief, Notify.Tone.DANGER, "tribe.tribes.hungry_for_too_long", t.name());
             } else if (chief != null && d.tribe().starving()) {
-                chief.sendSystemMessage(Component.literal("The " + t.name() + " went hungry tonight. Bring food to the Totem.")
-                        .withStyle(ChatFormatting.YELLOW));
+                Notify.chat(chief, Notify.Tone.HINT, "tribe.tribes.went_hungry_tonight_bring", t.name());
             }
         }
     }
@@ -499,8 +491,7 @@ public final class Tribes {
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-        if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + " has disbanded. Its Totem stands as a ruin; "
-                + "found a new tribe there or anywhere for " + TribeRules.FOUNDING_DNA + " DNA.").withStyle(ChatFormatting.GOLD));
+        if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
     }
 
     // ---- food -------------------------------------------------------------------------------------------------
@@ -657,7 +648,7 @@ public final class Tribes {
                     camps.get(i).camp().x(), camps.get(i).camp().y(), camps.get(i).camp().z()) : "";
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
-                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : ""));
+                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter()));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.nest.MigrationRules;
 import dev.primordia.neoforge.Primordia;
@@ -88,7 +90,7 @@ public final class Migrations {
         if (dim == null) return;
         ItemStack scent = scentFor(ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, dim), new BlockPos(np.siteX(), p.getBlockY(), np.siteZ()));
         if (!p.getInventory().add(scent)) return;
-        p.displayClientMessage(Component.literal("You catch the Migration Scent again.").withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "nest.migrations.catch_migration_scent_again");
     }
 
     /** A scent from before 0.23.0 is a renamed compass: swap it for the pouch, keeping the site it leads to. */
@@ -121,10 +123,8 @@ public final class Migrations {
         removeScent(p);
         ItemStack scent = scentFor(world.dimension(), site);
         if (!p.getInventory().add(scent)) p.drop(scent, false);
-        p.sendSystemMessage(Component.literal("You catch a Migration Scent. ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("Follow it about " + (int) Math.sqrt(origin.distSqr(site)) + " blocks and place a new Nest there within 3 days"
-                        + (required > 0 ? ", with at least " + required + " of your pack," : "") + " for DNA and more herd room. "
-                        + "Your old Nest stays where it is.").withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Notify.text("nest.migrations.catch_migration_scent").withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("nest.migrations.follow_about_blocks_place", (int) Math.sqrt(origin.distSqr(site)), (required > 0 ? ", with at least " + required + " of your pack," : "")).withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         return site;
     }
@@ -157,11 +157,11 @@ public final class Migrations {
         ItemStack s = new ItemStack(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get());
         s.set(DataComponents.LODESTONE_TRACKER, new LodestoneTracker(Optional.of(GlobalPos.of(dim, site)), false));
         s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, false); // a plain pouch, not a glowing one
-        s.set(DataComponents.CUSTOM_NAME, Component.literal("Migration Scent").withStyle(ChatFormatting.GOLD));
+        s.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Migration Scent").withStyle(ChatFormatting.GOLD));
         s.set(DataComponents.LORE, new ItemLore(List.of(
-                Component.literal("Leads to a site for a new Nest.").withStyle(ChatFormatting.GRAY),
-                Component.literal("Place a Nest there within 3 days.").withStyle(ChatFormatting.GRAY),
-                Component.literal("Comes back to you if lost.").withStyle(ChatFormatting.DARK_GRAY))));
+                Notify.text("nest.migrations.leads_site_for_new").withStyle(ChatFormatting.GRAY),
+                Notify.text("nest.migrations.place_nest_there_within").withStyle(ChatFormatting.GRAY),
+                Notify.text("nest.migrations.comes_back_if_lost").withStyle(ChatFormatting.DARK_GRAY))));
         CompoundTag tag = new CompoundTag();
         tag.putBoolean(SCENT_TAG, true);
         s.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
@@ -181,7 +181,7 @@ public final class Migrations {
     private static void fade(ServerPlayer p) {
         NestFeatures.set(p, NestFeatures.get(p).endMigration());
         removeScent(p);
-        p.sendSystemMessage(Component.literal("The Migration Scent has faded. Your Nest stays where it is.").withStyle(ChatFormatting.GRAY));
+        Notify.chat(p, Notify.Tone.NOTE, "nest.migrations.migration_scent_has_faded");
     }
 
     /**
@@ -202,8 +202,7 @@ public final class Migrations {
         }
         int pack = packNear(p, level, pos);
         if (pack < np.requiredPack()) {
-            p.sendSystemMessage(Component.literal("This is the place, but your pack isn't here yet: bring at least "
-                    + np.requiredPack() + " (" + pack + " nearby), then place a Nest again.").withStyle(ChatFormatting.YELLOW));
+            Notify.chat(p, Notify.Tone.HINT, "nest.migrations.this_place_but_pack", np.requiredPack(), pack);
             return false;
         }
         if (!nest.isOwner(p)) nest.claim(p);
@@ -213,9 +212,8 @@ public final class Migrations {
         NestFeatures.set(p, np.endMigration());
         removeScent(p);
         Progression.giveDna(p, MigrationRules.rewardDna(np.scentLevel()), "migration");
-        p.sendSystemMessage(Component.literal("Migration complete! ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("This Nest is your new home and respawn point, and has room for "
-                        + nest.herdCapacity() + " waiting creatures. Your old Nest still works.").withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Notify.text("nest.migrations.migration_complete").withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("nest.migrations.this_nest_new_home", nest.herdCapacity()).withStyle(ChatFormatting.GRAY)));
         level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.MigrationCompleted(p, pos, np.scentLevel()));
         return true;

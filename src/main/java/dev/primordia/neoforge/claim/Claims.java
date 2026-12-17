@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.claim;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.ClaimEvent;
 import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.ClaimAction;
@@ -271,7 +273,7 @@ public final class Claims {
     private static boolean denied(ServerPlayer p, ResourceKey<Level> dim, BlockPos pos, ClaimAction action) {
         if (may(p, dim, pos, action)) return false;
         String who = ownerAt(p.server, dim, pos).map(o -> describe(p.server, o)).orElse("someone");
-        p.displayClientMessage(Component.literal("This land belongs to " + who + ".").withStyle(ChatFormatting.RED), true);
+        Notify.bar(p, Notify.Tone.DANGER, "claim.claims.this_land_belongs", who);
         return true;
     }
 

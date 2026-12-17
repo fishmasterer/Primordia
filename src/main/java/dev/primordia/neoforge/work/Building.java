@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.ownership.OwnershipRules;
@@ -401,13 +403,13 @@ public final class Building {
         if (last != null && now - last < 1200) return;
         LAST_NAG.put(o.id(), now);
         Component item = Component.translatable(item(o.waitingFor()).getDescriptionId());
-        tell(level.getServer(), o, Component.literal("The " + name + " at " + o.x() + ", " + o.y() + ", " + o.z() + " needs ")
+        tell(level.getServer(), o, Notify.text("work.building.at_needs", name, o.x(), o.y(), o.z())
                 .append(item).append(" in a chest or barrel nearby").withStyle(ChatFormatting.YELLOW));
     }
 
     public static void finished(ServerLevel level, WorkOrder o, String name) {
         LAST_NAG.remove(o.id());
-        tell(level.getServer(), o, Component.literal("The " + name + " at " + o.x() + ", " + o.y() + ", " + o.z() + " is finished")
+        tell(level.getServer(), o, Notify.text("work.building.at_finished", name, o.x(), o.y(), o.z())
                 .withStyle(ChatFormatting.GREEN));
         level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), PrimordiaSounds.BUILDER_WORK.get(),
                 SoundSource.NEUTRAL, 1, 1);

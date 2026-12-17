@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -231,7 +233,7 @@ public final class RivalActs {
         Optional<Town> holder = holder(server, victim.id());
         if (holder.isPresent() && (RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))
                 || Governors.defends(server, victim.id(), holder.get()))) {
-            tell(server, holder.get(), Component.literal("Your guards and governor in " + victim.name() + " beat off a raid from " + raider.name() + ".")
+            tell(server, holder.get(), Notify.text("civ.rival_acts.guards_governor_in_beat", victim.name(), raider.name())
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
@@ -246,12 +248,11 @@ public final class RivalActs {
         String loot = taken.isEmpty() ? "" : ", carrying off " + String.join(", ", taken);
         if (holder.isPresent()) {
             RivalCities.addLoyalty(server, victim.id(), holder.get().id(), RivalActRules.RAIDED_HELD, LoyaltySource.PUSHBACK, false);
-            tell(server, holder.get(), Component.literal(raider.name() + " raided your city " + victim.name() + loot + ". It loses "
-                    + -RivalActRules.RAIDED_HELD + " loyalty: man " + RivalActRules.GUARDS_TO_BEAT_OFF + " guard posts there to keep raiders out.")
+            tell(server, holder.get(), Notify.text("civ.rival_acts.raided_city_loses_loyalty", raider.name(), victim.name(), loot, -RivalActRules.RAIDED_HELD, RivalActRules.GUARDS_TO_BEAT_OFF)
                     .withStyle(ChatFormatting.RED));
         } else {
             for (Town t : townsKnowing(server, victim.id()))
-                tell(server, t, Component.literal(raider.name() + " raided " + victim.name() + loot + ". Its guards are down until tomorrow.")
+                tell(server, t, Notify.text("civ.rival_acts.raided_guards_are_down", raider.name(), victim.name(), loot)
                         .withStyle(ChatFormatting.GRAY));
         }
     }
@@ -274,8 +275,7 @@ public final class RivalActs {
             data.partner.put(c.id(), partner.get().id());
             data.setDirty();
             for (Town t : townsKnowing(server, partner.get().id()))
-                tell(server, t, Component.literal(c.name() + "'s caravans now trade with " + partner.get().name()
-                        + ". They fill one of its wants each day, and a want only counts double for the first crate of it that day.")
+                tell(server, t, Notify.text("civ.rival_acts.caravans_now_trade_with", c.name(), partner.get().name())
                         .withStyle(ChatFormatting.YELLOW));
         }
         RivalCity p = partner.get();
@@ -296,8 +296,7 @@ public final class RivalActs {
             int pull = RivalActRules.festivalPull(distance(c, o), covered);
             if (pull == 0) continue;
             RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK, false);
-            tell(server, h.get(), Component.literal(c.name() + " held a festival. " + o.name() + " loses " + -pull
-                    + " loyalty; a Temple of yours in reach of it would stop that.").withStyle(ChatFormatting.YELLOW));
+            tell(server, h.get(), Notify.text("civ.rival_acts.held_festival_loses_loyalty", c.name(), o.name(), -pull).withStyle(ChatFormatting.YELLOW));
         }
         return true; // it holds its festival whether or not anyone is pulled
     }
@@ -320,8 +319,7 @@ public final class RivalActs {
         data.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS);
         data.setDirty();
         for (Town t : courting(server, target.get().id()))
-            tell(server, t, Component.literal(c.name() + " means to absorb " + target.get().name() + " in " + RivalActRules.ABSORB_DAYS
-                    + " days. Win it first, by its loyalty or a siege, or it will answer to " + c.name() + ".").withStyle(ChatFormatting.GOLD));
+            tell(server, t, Notify.text("civ.rival_acts.means_absorb_in_days", c.name(), target.get().name(), RivalActRules.ABSORB_DAYS, c.name()).withStyle(ChatFormatting.GOLD));
         return true;
     }
 
@@ -341,8 +339,7 @@ public final class RivalActs {
         data.partner.values().removeIf(targetId::equals);
         for (Town t : courting) {
             RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
-            tell(server, t, Component.literal(target.get().name() + " now answers to " + c.name() + ". Win " + c.name()
-                    + " and it comes too, or besiege " + target.get().name() + " to free it.").withStyle(ChatFormatting.RED));
+            tell(server, t, Notify.text("civ.rival_acts.now_answers_win_comes", target.get().name(), c.name(), c.name(), target.get().name()).withStyle(ChatFormatting.RED));
         }
     }
 

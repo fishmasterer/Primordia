@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.neoforge.Primordia;
@@ -37,9 +39,8 @@ public final class Onboarding {
         if (Forms.isEvolved(p)) return;
         p.server.getRecipeManager().byKey(NEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
         if (!Journals.giveBookOnce(p)) return;
-        p.sendSystemMessage(Component.literal("You are not yet a creature. ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), place it by water and right-click it to hatch. "
-                        + "The journal in your bag explains the rest.").withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Notify.text("progress.onboarding.are_not_yet_creature").withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("progress.onboarding.craft_nest_from_2").withStyle(ChatFormatting.GRAY)));
         p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 

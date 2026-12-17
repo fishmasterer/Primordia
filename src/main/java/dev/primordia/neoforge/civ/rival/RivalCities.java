@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.CityEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.Town;
@@ -217,8 +219,7 @@ public final class RivalCities {
             if (other.id().equals(town.get().id()) || !other.hall().dim().equals(dim)) continue;
             double ox = p.getX() - other.hall().x(), oz = p.getZ() - other.hall().z();
             if (ox * ox + oz * oz <= (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE && data.meetTown(town.get().id(), other.id()))
-                p.sendSystemMessage(Component.literal("You have come upon " + other.name() + ", another team's town. It is on your Atlas now.")
-                        .withStyle(ChatFormatting.GOLD));
+                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_come_upon_another", other.name());
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         for (UUID id : data.atlas(town.get().id())) {
@@ -231,8 +232,7 @@ public final class RivalCities {
             data.put(s.metNow().visited(online));
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
-                p.sendSystemMessage(Component.literal("You have met " + c.get().name() + ", a " + c.get().trait().displayName
-                        + " " + c.get().size().displayName.toLowerCase() + ". " + c.get().trait().description).withStyle(ChatFormatting.GOLD));
+                Notify.chat(p, Notify.Tone.NEWS, "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }
         }
@@ -465,7 +465,7 @@ public final class RivalCities {
     static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(Component.literal(c.name() + " has joined " + t.name() + ", " + kind.how + ".").withStyle(ChatFormatting.GOLD));
+            if (p != null) Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
         }
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
@@ -474,7 +474,7 @@ public final class RivalCities {
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
-            if (p != null) p.sendSystemMessage(Component.literal(c.name() + " no longer answers to " + t.name() + ": " + why + ".").withStyle(ChatFormatting.RED));
+            if (p != null) Notify.chat(p, Notify.Tone.DANGER, "civ.rival_cities.no_longer_answers", c.name(), t.name(), why);
         }
         RivalCityData data = RivalCityData.get(server);
         // The seat passes to the holder with the highest loyalty.

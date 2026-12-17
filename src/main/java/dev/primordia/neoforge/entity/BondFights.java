@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.companion.BondPerks;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
@@ -61,8 +63,7 @@ public final class BondFights {
         guard.ifPresent(c -> {
             tag.putLong(STOOD_OVER_DAY, today);
             c.hold(p.blockPosition());
-            p.sendSystemMessage(Component.literal(c.getName().getString() + " stands over you. It gets you up in "
-                    + BondPerks.STAND_OVER_REVIVE_TICKS / 20 + " seconds if it's still standing.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "entity.bond_fights.stands_over_gets_up", c.getName().getString(), BondPerks.STAND_OVER_REVIVE_TICKS / 20);
         });
         return guard;
     }

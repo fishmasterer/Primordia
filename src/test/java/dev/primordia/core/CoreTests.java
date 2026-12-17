@@ -120,6 +120,7 @@ public final class CoreTests {
         everyUiKeyIsInTheLangFile();
         langUsesTheGlossary();
         pathsAreOneColourEach();
+        oneRelationshipBar();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
         playerDesignsLiveWild();
@@ -1556,6 +1557,8 @@ public final class CoreTests {
         java.util.Set<String> keys = new java.util.TreeSet<>();
         var tr = java.util.regex.Pattern.compile("Tidepool\\.tr\\(\"([a-z0-9_.]+)\"");
         var translatable = java.util.regex.Pattern.compile("Component\\.translatable\\(\"(primordia\\.[a-z0-9_.]+)\"");
+        // Messages through util.Notify: the first string literal in the call is the key under primordia.msg.
+        var notify = java.util.regex.Pattern.compile("Notify\\.(?:text|chat|bar|toast|chatAll)\\([^\";]*?\"([a-z0-9_.]+)\"");
         try (var files = java.nio.file.Files.walk(java.nio.file.Path.of("src/main/java"))) {
             for (var f : files.filter(x -> x.toString().endsWith(".java")).toList()) {
                 String src = java.nio.file.Files.readString(f);
@@ -1563,6 +1566,8 @@ public final class CoreTests {
                 while (m.find()) if (!m.group(1).endsWith(".")) keys.add("primordia.ui." + m.group(1));
                 m = translatable.matcher(src);
                 while (m.find()) if (!m.group(1).endsWith(".")) keys.add(m.group(1));
+                m = notify.matcher(src);
+                while (m.find()) if (!m.group(1).endsWith(".")) keys.add("primordia.msg." + m.group(1));
             }
         } catch (java.io.IOException e) {
             check("sources readable", false);
@@ -1632,6 +1637,18 @@ public final class CoreTests {
                 && dev.primordia.core.lineage.Path.ofName("Welcoming") == dev.primordia.core.lineage.Path.PEACEFUL);
         check("Landborn sits outside the three paths", dev.primordia.core.lineage.Path.of(dev.primordia.core.lineage.LineageRules.Mark.LANDBORN)
                 == dev.primordia.core.lineage.Path.NONE);
+    }
+
+    /** Cohesion step 5: one bar, five bands, for standing and relation alike. */
+    static void oneRelationshipBar() {
+        var B = dev.primordia.core.social.Reputation.Band.values();
+        boolean floors = true;
+        for (var b : B) floors &= dev.primordia.core.social.Reputation.band(b.floor()) == b
+                && (b.ordinal() == 0 || dev.primordia.core.social.Reputation.band(b.floor() - 1) == B[b.ordinal() - 1]);
+        check("each band's floor is where band() starts it", floors);
+        check("bands run cold to warm in five colours", B.length == 5 && java.util.Arrays.stream(B).map(b -> b.colour).distinct().count() == 5);
+        check("a declared alliance is not named like the Allied band", !dev.primordia.core.faction.Stance.ALLIED.displayName.equals(
+                dev.primordia.core.social.Reputation.Band.ALLIED.displayName));
     }
 
     static int jsonInt(String json, String key) {

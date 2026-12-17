@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.progress.StageGoals.Style;
@@ -87,7 +89,7 @@ public final class Goals {
         if (dev.primordia.neoforge.nether.NetherApex.is(apex)) { dev.primordia.neoforge.nether.NetherApex.dealt(player, apex, how); return; }
         EvolutionData d = Evolution.get(player);
         if (d.goals().apexDealt()) {
-            player.displayClientMessage(Component.literal("You have already dealt with the apex."), true);
+            player.displayClientMessage(Notify.text("progress.goals.have_already_dealt_with"), true);
             return;
         }
         Evolution.set(player, d.withGoals(d.goals().withApexDealt()));
@@ -95,7 +97,7 @@ public final class Goals {
         List<String> parts = apex.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
         for (String id : missingParts(player, parts, StageGoals.APEX_SAMPLES, apex.getRandom())) apex.spawnAtLocation(GeneticSampleItem.of(id));
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
-        player.sendSystemMessage(Component.literal("You " + how + " the apex!").withStyle(ChatFormatting.GOLD));
+        Notify.chat(player, Notify.Tone.NEWS, "progress.goals.apex", how);
         checkComplete(player);
     }
 
@@ -119,8 +121,7 @@ public final class Goals {
         for (int i = 0; i < WildSpawns.SPECIES_PER_BIOME; i++) species.add(WildSpawns.designFor(level, biomeId, biome, i).id().toString());
         species.add(dev.primordia.neoforge.social.Social.species(apex));
         for (String s : species) dev.primordia.neoforge.faction.Relations.changeStanding(player, s, StageGoals.APEX_CALM_STANDING);
-        player.sendSystemMessage(Component.literal("Word spreads: every creature of these lands now trusts you more, and the apex will guard you here.")
-                .withStyle(ChatFormatting.GREEN));
+        Notify.chat(player, Notify.Tone.NEWS, "progress.goals.word_spreads_every_creature");
     }
 
     /** Calming the apex needs Allied standing with a species of its biome. */
@@ -154,7 +155,7 @@ public final class Goals {
         ServerLevel level = player.serverLevel();
         var found = level.findClosestBiome3d(b -> ApexDesigns.Lair.of(b) != null, player.blockPosition(), 6400, 32, 64);
         if (found == null) {
-            player.displayClientMessage(Component.literal("The fossil shows a lair map, but no apex lands are near enough."), true);
+            player.displayClientMessage(Notify.text("progress.goals.fossil_shows_lair_map"), true);
             return false;
         }
         ApexDesigns.Lair kind = ApexDesigns.Lair.of(found.getSecond());
@@ -164,9 +165,9 @@ public final class Goals {
         ItemStack map = net.minecraft.world.item.MapItem.create(level, lair.getX(), lair.getZ(), (byte) 2, true, true);
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, lair, "+",
                 dev.primordia.neoforge.MapMarkers.TUSKED_SKULL);
-        map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Apex Lair Map"));
+        map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("progress.goals.apex_lair_map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        player.sendSystemMessage(Component.literal("Inside the fossil: a map to an apex lair in " + kind.where + ".").withStyle(ChatFormatting.GOLD));
+        Notify.chat(player, Notify.Tone.NEWS, "progress.goals.inside_fossil_map_apex", kind.where);
         return true;
     }
 
@@ -191,7 +192,7 @@ public final class Goals {
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
-        player.sendSystemMessage(Component.literal("Something huge stirs in the lair...").withStyle(ChatFormatting.RED));
+        Notify.chat(player, Notify.Tone.DANGER, "progress.goals.something_huge_stirs_in");
     }
 
     /** A ring of bones and the biome's own stone around a cleared floor. Only replaces air and plants. */
@@ -243,8 +244,8 @@ public final class Goals {
         if (!d.goals().style().isEmpty()) return;
         Style s = StageGoals.style(d.socialActs(), d.predatorActs());
         Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
-        player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" (" + s.effect + "). Press ").append(Keys.style())
+        player.sendSystemMessage(Notify.text("progress.goals.play_style_new_ability", s.displayName, s.ability).withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("progress.goals.press", s.effect).append(Keys.style())
                         .append(" to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
         Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.STYLE, s.ability);
         Prompts.meet(player, "style");
@@ -262,8 +263,7 @@ public final class Goals {
         Style now = StageGoals.style(d.socialActs(), d.predatorActs());
         if (now.name().equals(d.goals().style())) return;
         Evolution.set(player, d.withGoals(d.goals().withStyle(now.name())));
-        player.displayClientMessage(Component.literal("Your lean has shifted: play style " + now.displayName + ", ability " + now.ability + ".")
-                .withStyle(ChatFormatting.GOLD), false);
+        Notify.chat(player, Notify.Tone.NEWS, "progress.goals.lean_has_shifted_play", now.displayName, now.ability);
     }
 
     /** The creature stage ends once its goal is met; the stage framework records it and announces it once. */
@@ -281,12 +281,12 @@ public final class Goals {
     public static boolean useStyleAbility(ServerPlayer p) {
         Style s = style(p);
         if (s == Style.NONE) {
-            p.displayClientMessage(Component.literal("Your play-style ability arrives at level " + dev.primordia.core.progress.DnaRewards.MAX_LEVEL + "."), true);
+            p.displayClientMessage(Notify.text("progress.goals.play_style_ability_arrives", dev.primordia.core.progress.DnaRewards.MAX_LEVEL), true);
             return false;
         }
         long left = dev.primordia.neoforge.clock.WorldClock.cooldownLeft(p.server, STYLE_COOLDOWN, p.getUUID());
         if (left > 0) {
-            p.displayClientMessage(Component.literal(s.ability + " is ready in " + left / 20 + "s."), true);
+            p.displayClientMessage(Notify.text("progress.goals.ready_in", s.ability, left / 20), true);
             return false;
         }
         dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, STYLE_COOLDOWN, p.getUUID(), StageGoals.ABILITY_COOLDOWN_TICKS);
