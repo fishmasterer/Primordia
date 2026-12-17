@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Journals;
@@ -8,7 +9,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -40,7 +40,7 @@ public final class Onboarding {
         p.sendSystemMessage(Component.literal("You are not yet a creature. ").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal("Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), place it and right-click it to hatch. "
                         + "The journal in your bag explains the rest.").withStyle(ChatFormatting.GRAY)));
-        p.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.0f, 1.0f);
+        p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
     /** The goal line before hatching. */

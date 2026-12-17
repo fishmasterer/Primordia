@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -9,7 +10,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -142,7 +142,7 @@ public final class ActiveAbilities {
         p.hurtMarked = true;
         p.resetFallDistance();
         lunging.put(p.getUUID(), now + CombatRules.LUNGE_WINDOW_TICKS);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.GOAT_LONG_JUMP, SoundSource.PLAYERS, 0.9f, 1.1f);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.LEAP.get(), SoundSource.PLAYERS, 0.9f, 1.1f);
         // Bite at once if something is already in reach.
         lungeTick(p, now);
     }
@@ -198,7 +198,7 @@ public final class ActiveAbilities {
         float yaw = p.getYRot() * Mth.DEG_TO_RAD;
         target.knockback(kb, Mth.sin(yaw), -Mth.cos(yaw));
         ServerLevel level = p.serverLevel();
-        level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 1.0f, 0.9f);
+        level.playSound(null, target.getX(), target.getY(), target.getZ(), PrimordiaSounds.HIT_HEAVY.get(), SoundSource.PLAYERS, 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.BITE);
         level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 14, 0.3, 0.3, 0.3, 0.3);
         Net.send(p, CombatFeedbackPayload.shake(CombatRules.lungeShake(p.getScale())));
@@ -253,7 +253,7 @@ public final class ActiveAbilities {
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, CombatRules.DASH_SPEED_TICKS, 1, false, false, true));
         dodging.put(p.getUUID(), now + CombatRules.DASH_DODGE_TICKS);
         ServerLevel level = p.serverLevel();
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.7f, 1.6f);
+        level.playSound(null, p.getX(), p.getY(), p.getZ(), PrimordiaSounds.HIT_SWIPE.get(), SoundSource.PLAYERS, 0.7f, 1.6f);
         level.sendParticles(ParticleTypes.CLOUD, p.getX(), p.getY() + 0.1, p.getZ(), 8, 0.25, 0.05, 0.25, 0.02);
     }
 
@@ -262,7 +262,7 @@ public final class ActiveAbilities {
     private static void spit(ServerPlayer p) {
         float damage = (float) (CombatRules.spitDamage(p.getAttributeValue(Attributes.ATTACK_DAMAGE)) * power(p, ActiveAbility.SPIT.effect));
         SpitGlob.launch(p, damage, CombatRules.spitSpeed(p.getScale()));
-        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), SoundEvents.LLAMA_SPIT, SoundSource.PLAYERS, 1.0f,
+        p.level().playSound(null, p.getX(), p.getEyeY(), p.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.PLAYERS, 1.0f,
                 (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale())));
     }
 

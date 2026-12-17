@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.stage;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.Tribe;
@@ -21,7 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.ItemStack;
@@ -88,7 +88,7 @@ public final class Transitions {
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.3, p.getZ(), 60, 1.2, 0.3, 1.2, 0.2);
         level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.8, 0.4, 0.8, 0.05);
-        level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.8f, 1.2f);
+        level.playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_EMERGE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(WATCH_RANGE), c -> !c.isTame()))
             c.getLookControl().setLookAt(p, 30, 30);
         award(p, ASHORE);
@@ -115,7 +115,7 @@ public final class Transitions {
         BlockPos totem = new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 30, 0.25, 0.4, 0.25, 0.02);
         level.sendParticles(ParticleTypes.LAVA, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
-        level.playSound(null, totem, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.8f, 0.8f);
+        level.playSound(null, totem, PrimordiaSounds.STAGE_TOTEM.get(), SoundSource.BLOCKS, 0.8f, 0.8f);
         rings.add(new Ring(level, totem, t.claimRadius(), 0));
         p.server.getPlayerList().broadcastSystemMessage(Component.literal(p.getName().getString() + " founded " + t.name() + ".")
                 .withStyle(ChatFormatting.GOLD), false);

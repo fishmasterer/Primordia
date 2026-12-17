@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.SocialRules;
 import dev.primordia.core.social.Taste;
@@ -10,7 +11,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -175,7 +175,7 @@ public final class ImpressEncounter {
             rapport += SocialRules.match(SocialRules.quality(power, taste.power()), taste.likes(d), c.rank().impressGain);
             misses = 0;
             answered = true;
-            level.playSound(null, c.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
+            level.playSound(null, c.blockPosition(), PrimordiaSounds.IMPRESSED.get(), c.getSoundSource(), 0.6f, 1.0f + rapport / 200f);
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.HAPPY);
             level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 2, 0.2, 0.1, 0.2, 0);
             if (rapport >= SocialRules.RAPPORT_GOAL) { succeed(c, starter(p)); return; }

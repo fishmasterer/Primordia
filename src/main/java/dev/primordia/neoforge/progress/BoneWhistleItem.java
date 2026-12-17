@@ -1,11 +1,11 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -74,7 +74,7 @@ public class BoneWhistleItem extends Item {
                 boolean now = dev.primordia.neoforge.tribe.TribeGoals.toggleFollow(sp, c);
                 sp.displayClientMessage(Component.literal(c.getName().getString() + (now ? ": follows you" : ": back to work"))
                         .withStyle(ChatFormatting.GOLD), true);
-                sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS,
+                sp.serverLevel().playSound(null, sp.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS,
                         0.8f, now ? 1.2f : 0.8f);
                 return InteractionResult.CONSUME;
             }
@@ -86,7 +86,7 @@ public class BoneWhistleItem extends Item {
             dev.primordia.neoforge.work.Work.setJob(c, job);
             sp.displayClientMessage(Component.literal(c.getName().getString() + ": ")
                     .append(dev.primordia.neoforge.work.Work.describe(job)).withStyle(ChatFormatting.GOLD), true);
-            sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.PLAYERS,
+            sp.serverLevel().playSound(null, sp.blockPosition(), PrimordiaSounds.TRIBE_CHIME.get(), SoundSource.PLAYERS,
                     0.8f, 0.8f + job.ordinal() * 0.2f);
         } else if (player instanceof ServerPlayer sp) {
             whistleAt(sp, c);
@@ -129,7 +129,7 @@ public class BoneWhistleItem extends Item {
             case NEST -> "live at your Nest and guard it";
         };
         sp.displayClientMessage(Component.literal(who + ": " + what + note).withStyle(ChatFormatting.GOLD), true);
-        sp.serverLevel().playSound(null, sp.blockPosition(), SoundEvents.NOTE_BLOCK_FLUTE.value(), SoundSource.PLAYERS,
+        sp.serverLevel().playSound(null, sp.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS,
                 0.8f, switch (o) {
                     case FOLLOW -> 1.0f;
                     case STAY -> 0.7f;

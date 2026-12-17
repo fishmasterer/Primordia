@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.nest;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.species.SpeciesRegistry;
 import dev.primordia.api.event.RaidEvent;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -24,7 +25,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -162,7 +162,7 @@ public final class Raids {
         owner.sendSystemMessage(Component.literal(name + " raiders are coming for the food at your home Nest " + dev.primordia.neoforge.util.Where.describe(owner, level.dimension().location().toString(), nest.getBlockPos().getX(), nest.getBlockPos().getY(), nest.getBlockPos().getZ()) + "! ").withStyle(ChatFormatting.RED)
                 .append(Component.literal("Drive them off, or impress their leader, within " + warningTicks / 20 + " s.")
                         .withStyle(ChatFormatting.GRAY)));
-        owner.serverLevel().playSound(null, owner.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.8f, 1.3f);
+        owner.serverLevel().playSound(null, owner.blockPosition(), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 0.8f, 1.3f);
         return r;
     }
 

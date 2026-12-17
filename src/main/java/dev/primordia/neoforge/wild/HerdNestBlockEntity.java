@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.wild;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.wild.HerdNestRules;
 import dev.primordia.core.wild.HerdNestRules.Welcome;
@@ -112,7 +113,7 @@ public class HerdNestBlockEntity extends BlockEntity {
             if (c != null) {
                 eggs.remove(0);
                 showEggs();
-                level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.TURTLE_EGG_HATCH, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.0f);
+                level.playSound(null, worldPosition, PrimordiaSounds.EGG_HATCH.get(), net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 1.0f);
                 members = new java.util.ArrayList<>(members);
                 members.add(c);
             }
@@ -167,7 +168,7 @@ public class HerdNestBlockEntity extends BlockEntity {
     public void raidedBy(ServerLevel level, CreatureEntity raider, List<CreatureEntity> members) {
         if (!takeEgg()) return;
         raider.heal(HerdNestRules.EGG_FOOD);
-        level.playSound(null, worldPosition, net.minecraft.sounds.SoundEvents.TURTLE_EGG_BREAK, net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.9f);
+        level.playSound(null, worldPosition, PrimordiaSounds.EGG_BREAK.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0f, 0.9f);
         for (CreatureEntity c : members) if (c != raider) c.setTarget(raider);
     }
 

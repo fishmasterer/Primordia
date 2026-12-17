@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Bond;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.HolderLookup;
@@ -11,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.Containers;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
@@ -37,13 +37,13 @@ public final class Bonds {
             long secs = (c.bond.groomWait(now) + 19) / 20;
             p.displayClientMessage(Component.literal(c.getName().getString() + " was groomed recently (again in "
                     + (secs >= 60 ? (secs + 59) / 60 + " min" : secs + " s") + ")."), true);
-            c.playSound(SoundEvents.WOLF_SHAKE, 0.4f, 1.3f);
+            c.playSound(PrimordiaSounds.BOND_SHAKE.get(), 0.4f, 1.3f);
             return;
         }
         Bond.Want want = c.bond.want();
         int gained = c.bond.groom(now);
         c.level().broadcastEntityEvent(c, (byte) 7); // hearts
-        c.playSound(SoundEvents.CAT_PURREOW, 0.8f, 0.8f + c.getRandom().nextFloat() * 0.3f);
+        c.playSound(PrimordiaSounds.BOND_PURR.get(), 0.8f, 0.8f + c.getRandom().nextFloat() * 0.3f);
         if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight() * 0.7, c.getZ(), 6, 0.4, 0.3, 0.4, 0);
         after(c, p, gained, "Groomed " + c.getName().getString(), want == Bond.Want.GROOM && c.bond.want() == null);
     }
@@ -63,7 +63,7 @@ public final class Bonds {
     public static void openPouch(CreatureEntity c, ServerPlayer p) {
         p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x2, id, inv, c.pouch, 2),
                 Component.literal(c.getName().getString() + "'s pouch")));
-        c.playSound(SoundEvents.BUNDLE_DROP_CONTENTS, 0.6f, 1.0f);
+        c.playSound(PrimordiaSounds.GOODS_DROP.get(), 0.6f, 1.0f);
     }
 
     public static void dropPouch(CreatureEntity c) {
@@ -72,7 +72,7 @@ public final class Bonds {
 
     /** It took a lethal hit and held on at 1 HP for you. */
     static void heldOn(CreatureEntity c) {
-        c.playSound(SoundEvents.PLAYER_LEVELUP, 0.6f, 1.4f);
+        c.playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.6f, 1.4f);
         if (c.level() instanceof ServerLevel sl) sl.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 4, 0.3, 0.2, 0.3, 0);
         if (c.getOwner() instanceof ServerPlayer o) o.displayClientMessage(Component.literal(c.getName().getString()
                 + " toughed it out so you wouldn't worry!").withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -105,7 +105,7 @@ public final class Bonds {
         if (started != null && owner != null) {
             owner.sendSystemMessage(Component.literal(c.getName().getString() + " " + started.describe(itemName(c.bond.favourite()))
                     + ". Answer within " + Bond.WANT_WINDOW_TICKS / 1200 + " minutes for a bigger bond.").withStyle(ChatFormatting.LIGHT_PURPLE));
-            c.playSound(SoundEvents.FOX_SNIFF, 1.0f, 1.2f);
+            c.playSound(PrimordiaSounds.SCENT.get(), 1.0f, 1.2f);
         }
         if (c.bond.want() != null && c.tickCount % 60 < ticks && c.level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.NOTE, c.getX(), c.getY() + c.getBbHeight() + 0.4, c.getZ(), 1, 0, 0, 0, 0.5);
@@ -118,7 +118,7 @@ public final class Bonds {
         Bond.Tier before = Bond.Tier.of(c.bond.value() - gained);
         String tail = gained > 0 ? " (+" + gained + " bond, " + c.bond.value() + "/" + Bond.MAX + ")" : "";
         p.displayClientMessage(Component.literal(what + tail + (answered ? ". Request answered!" : ".")), true);
-        if (answered) c.playSound(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.6f);
+        if (answered) c.playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.5f, 1.6f);
         changed(c, p, before);
     }
 
@@ -128,7 +128,7 @@ public final class Bonds {
         if (now == before || p == null) return;
         p.sendSystemMessage(Component.literal(c.getName().getString() + " is now " + now.title() + " (bond " + c.bond.value()
                 + "). " + perk(now)).withStyle(ChatFormatting.GOLD));
-        c.playSound(SoundEvents.PLAYER_LEVELUP, 0.8f, 1.0f);
+        c.playSound(PrimordiaSounds.MILESTONE.get(), 0.8f, 1.0f);
     }
 
     /** What a tier newly gives, for the tier-up message. */

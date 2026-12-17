@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.stage;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageFlow;
@@ -13,7 +14,6 @@ import dev.primordia.neoforge.species.SpeciesRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -114,7 +114,7 @@ public final class Stages {
             String next = Stage.byId(stage).flatMap(Stage::nextStage).map(s -> s.title().toLowerCase(java.util.Locale.ROOT)).orElse("");
             String tail = r.advanced() ? " Welcome to the " + next + " stage." : next.isEmpty() ? "" : " You are ready to found a " + next + ".";
             p.sendSystemMessage(Component.literal(title + " stage complete." + tail).withStyle(ChatFormatting.GREEN));
-            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 1.0f, 1.2f);
+            p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 1.0f, 1.2f);
             net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.primordia.api.event.PlayerProgressEvent.StageCompleted(p, stage, r.current()));
         }
         return r;

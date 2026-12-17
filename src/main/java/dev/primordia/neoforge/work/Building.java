@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.ownership.OwnershipRules;
 import dev.primordia.core.work.Blueprint;
@@ -408,7 +409,7 @@ public final class Building {
         LAST_NAG.remove(o.id());
         tell(level.getServer(), o, Component.literal("The " + name + " at " + o.x() + ", " + o.y() + ", " + o.z() + " is finished")
                 .withStyle(ChatFormatting.GREEN));
-        level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), net.minecraft.sounds.SoundEvents.VILLAGER_WORK_MASON,
+        level.playSound(null, new BlockPos(o.x(), o.y(), o.z()), PrimordiaSounds.BUILDER_WORK.get(),
                 SoundSource.NEUTRAL, 1, 1);
     }
 }

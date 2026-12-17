@@ -191,6 +191,8 @@ public class JournalScreen extends Screen {
     }
 
     private void select(Tab t, int row) {
+        if (t != tab && minecraft != null) minecraft.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                dev.primordia.neoforge.sound.PrimordiaSounds.PAGE_TURN.get(), 1f, 0.6f));
         lastRow[tab.ordinal()] = selected;
         tab = t;
         lastTab = t;

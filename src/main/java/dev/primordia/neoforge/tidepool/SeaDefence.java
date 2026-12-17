@@ -1,11 +1,11 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.tidepool.SwimDefence;
 import dev.primordia.neoforge.form.Forms;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -36,7 +36,7 @@ public final class SeaDefence {
         biter.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.THORNS), thorns);
         if (biter instanceof MicroSwimmer m) m.wary();
         else if (biter instanceof Mob mob) mob.setTarget(null);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.THORNS_HIT, SoundSource.PLAYERS, 0.4f, 1.8f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.PLAYERS, 0.4f, 1.8f);
     }
 
     /** Quills poison hunters that stay close: called each second for each Spawnling. */
