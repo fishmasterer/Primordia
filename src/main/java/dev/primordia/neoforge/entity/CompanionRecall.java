@@ -1,0 +1,131 @@
+package dev.primordia.neoforge.entity;
+
+import dev.primordia.core.companion.Order;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.ChunkPos;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Calling lost companions back from anywhere (the Cobblemon audit: a companion left behind in a far chunk, another
+ * dimension or a pit was gone for good). Whistling at the sky with none of your pack in earshot calls every
+ * companion that travels with you (following or hunting, no job) to your side, wherever it is. Its chunk is held
+ * loaded until it arrives. Ones told to stay, living at your Nest or working keep their place.
+ */
+public final class CompanionRecall {
+    private CompanionRecall() {}
+
+    /** How long a recall waits for a far companion's chunk to load, ticks. */
+    public static final int WAIT_TICKS = 100;
+    /** Whistling for lost companions works at most this often, ticks (30 s). */
+    public static final int COOLDOWN_TICKS = 600;
+
+    private record Pending(UUID owner, UUID entity, String name, ServerLevel level, ChunkPos chunk, long until) {}
+
+    private static final List<Pending> pending = new ArrayList<>();
+
+    public static void register() {
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> tick(e.getServer()));
+    }
+
+    /**
+     * Calls back every travelling companion of {@code p} that is out of earshot. Returns how many were called
+     * (0: none lost, or the whistle is resting).
+     */
+    public static int recall(ServerPlayer p) {
+        if (!dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, "companion_recall", p.getUUID(), COOLDOWN_TICKS)) {
+            p.displayClientMessage(Component.literal("Your whistle needs a moment before it carries that far again").withStyle(ChatFormatting.GRAY), true);
+            return -1;
+        }
+        double near = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE;
+        int n = 0;
+        var seen = new java.util.HashSet<UUID>();
+        // Loaded but far (or in another dimension): straight to you.
+        for (ServerLevel level : p.server.getAllLevels()) {
+            for (CreatureEntity c : level.getEntities(net.minecraft.world.level.entity.EntityTypeTest.forClass(CreatureEntity.class),
+                    c -> c.isAlive() && c.isOwnedBy(p) && c.travelsWithOwner())) {
+                seen.add(c.getUUID());
+                if (c.level() == p.level() && c.distanceTo(p) <= near) continue;
+                bring(c, p);
+                n++;
+            }
+        }
+        // Unloaded: hold its chunk loaded, and bring it when it appears.
+        var roster = dev.primordia.neoforge.ownership.OwnershipData.get(p.server).roster();
+        long now = p.server.overworld().getGameTime();
+        for (var e : roster.byOwner(dev.primordia.core.ownership.Owner.player(p.getUUID()))) {
+            if (seen.contains(e.entity()) || !travels(e.data())) continue;
+            ServerLevel level = levelOf(p.server, e.dimension());
+            if (level == null) continue;
+            ChunkPos chunk = new ChunkPos(net.minecraft.core.BlockPos.containing(e.x(), e.y(), e.z()));
+            level.setChunkForced(chunk.x, chunk.z, true);
+            pending.add(new Pending(p.getUUID(), e.entity(), e.name(), level, chunk, now + WAIT_TICKS));
+            n++;
+        }
+        if (n > 0) {
+            p.displayClientMessage(Component.literal("You whistle for your lost companions (" + n + ")").withStyle(ChatFormatting.GOLD), true);
+            p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
+        }
+        return n;
+    }
+
+    /** A saved companion that goes with its owner: following or hunting, no job, not a group's. */
+    public static boolean travels(net.minecraft.nbt.CompoundTag tag) {
+        if (tag == null) return false;
+        if (dev.primordia.core.ownership.Owner.parse(tag.getString("PrimordiaOwner")).filter(dev.primordia.core.ownership.Owner::isGroup).isPresent()) return false;
+        Order o = Order.parse(tag.getString("Order"));
+        dev.primordia.core.work.Job job = dev.primordia.core.work.Job.parse(tag.getString("Job"));
+        return o.inPack() && o != Order.STAY && job == dev.primordia.core.work.Job.NONE;
+    }
+
+    private static ServerLevel levelOf(MinecraftServer server, String dimension) {
+        for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(dimension)) return l;
+        return null;
+    }
+
+    /** Next to its owner, downed or not (a downed one still needs feeding to get up). */
+    private static void bring(CreatureEntity c, ServerPlayer p) {
+        c.setTarget(null);
+        c.hold(null);
+        c.getNavigation().stop();
+        c.fallDistance = 0;
+        var at = Unstick.landing(p.serverLevel(), c, p.blockPosition(), 1);
+        double x = at == null ? p.getX() : at.getX() + 0.5, y = at == null ? p.getY() : at.getY(), z = at == null ? p.getZ() : at.getZ() + 0.5;
+        c.teleportTo(p.serverLevel(), x, y, z, java.util.Set.of(), c.getYRot(), c.getXRot());
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (pending.isEmpty()) return;
+        long now = server.overworld().getGameTime();
+        for (Iterator<Pending> it = pending.iterator(); it.hasNext(); ) {
+            Pending w = it.next();
+            ServerPlayer p = server.getPlayerList().getPlayer(w.owner());
+            var found = w.level().getEntity(w.entity());
+            boolean done = p == null || found != null || now >= w.until();
+            if (p != null && found instanceof CreatureEntity c && c.isAlive()) bring(c, p);
+            else if (p != null && found == null && now >= w.until())
+                p.displayClientMessage(Component.literal(w.name() + " couldn't hear you").withStyle(ChatFormatting.GRAY), false);
+            if (!done) continue;
+            it.remove();
+            if (pending.stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))
+                w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
+        }
+    }
+
+    /** Cleared between game tests. */
+    public static void reset() {
+        for (Pending w : pending) w.level().setChunkForced(w.chunk().x, w.chunk().z, false);
+        pending.clear();
+    }
+}
