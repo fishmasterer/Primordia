@@ -32,6 +32,8 @@ public class TownHallScreen extends Screen {
     /** Showing the ledger of held cities instead of the town (research 13.1). */
     private boolean ledger;
     private static final int ROW_H = 20, ROWS = 7;
+    /** The bottom row's button widths and the gap between them; the name box takes the rest (at least 84 wide). */
+    static final int CITIES_W = 64, CITIZENS_W = 56, TOWNS_W = 44, BLUEPRINT_W = 58, RENAME_W = 50, GAP = 4;
 
     public TownHallScreen(OpenTownHallPayload hall) {
         super(Component.literal("Town Hall"));
@@ -75,15 +77,22 @@ public class TownHallScreen extends Screen {
             found.active = hall.refusal().isEmpty();
             return;
         }
-        if (!hall.held().isEmpty())
+        // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
+        // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
+        int bx = f.x() + 12, by = f.bottom() - 30;
+        if (!hall.held().isEmpty()) {
             addRenderableWidget(TidepoolButton.of(ledger ? Tidepool.tr("town.ledger_back") : Tidepool.tr("town.ledger", hall.held().size()),
-                    b -> { ledger = !ledger; rebuildWidgets(); }, f.x() + 12, f.bottom() - 30, 80).theme(T));
-        if (!ledger)
+                    b -> { ledger = !ledger; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
+            bx += CITIES_W + GAP;
+        }
+        if (!ledger) {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.citizens_list"), b -> { send(TownHallActionPayload.CITIZENS, ""); onClose(); },
-                    f.x() + 12 + (hall.held().isEmpty() ? 0 : 86), f.bottom() - 30, 70).theme(T));
-        if (!ledger)
+                    bx, by, CITIZENS_W).theme(T));
+            bx += CITIZENS_W + GAP;
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.towns"), b -> { send(TownHallActionPayload.TOWNS, ""); onClose(); },
-                    f.x() + 12 + (hall.held().isEmpty() ? 0 : 86) + 76, f.bottom() - 30, 60).theme(T));
+                    bx, by, TOWNS_W).theme(T));
+            bx += TOWNS_W + GAP;
+        }
         if (ledger) {
             int w = f.w() - 24, top = f.y() + 24;
             for (int i = 0; i < Math.min(ROWS, hall.held().size()); i++) {
@@ -101,12 +110,14 @@ public class TownHallScreen extends Screen {
             ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
-                f.right() - 12 - 60 - 4 - 150 - 4 - 70, f.bottom() - 30, 70).theme(T));
-        name = addRenderableWidget(new EditBox(font, f.right() - 12 - 150 - 4 - 60, f.bottom() - 28, 150, 16, Component.literal(Tidepool.tr("town.name"))));
+                bx, by, BLUEPRINT_W).theme(T));
+        bx += BLUEPRINT_W + GAP;
+        int renameX = f.right() - 12 - RENAME_W;
+        name = addRenderableWidget(new EditBox(font, bx, f.bottom() - 28, renameX - GAP - bx, 16, Component.literal(Tidepool.tr("town.name"))));
         name.setMaxLength(TownRules.MAX_NAME);
         name.setValue(typed);
         addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.rename"), b -> send(TownHallActionPayload.RENAME, name.getValue()),
-                f.right() - 12 - 60, f.bottom() - 30, 60).theme(T));
+                renameX, by, RENAME_W).theme(T));
     }
 
     @Override
