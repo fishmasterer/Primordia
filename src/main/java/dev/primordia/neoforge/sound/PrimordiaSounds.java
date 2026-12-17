@@ -161,6 +161,10 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> FESTIVAL_CHIME = register("festival.chime");
     /** Festival music plays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> FESTIVAL_BASS = register("festival.bass");
+    /** Signal post rings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SIGNAL_RING = register("signal.ring");
+    /** Signal posts link. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SIGNAL_LINK = register("signal.link");
     /** Alarm bell rings. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SIEGE_ALARM = register("siege.alarm");
     /** Gate grinds open. */

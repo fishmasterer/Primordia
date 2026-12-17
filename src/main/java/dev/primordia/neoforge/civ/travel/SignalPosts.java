@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.travel;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.SignalRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
@@ -27,7 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -259,7 +259,7 @@ public final class SignalPosts {
         }
         chosen.put(p.getUUID(), current.get().land());
         channels.put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
-        p.serverLevel().playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.4f);
+        p.serverLevel().playSound(null, pos, PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
         p.displayClientMessage(Component.literal("Ringing for " + name(p.server, current.get()) + ": stand still for 5 seconds.")
                 .withStyle(ChatFormatting.AQUA), true);
     }
@@ -294,7 +294,7 @@ public final class SignalPosts {
         }
         BlockPos at = to.pos().above();
         p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), p.getXRot());
-        level.playSound(null, at, SoundEvents.BELL_RESONATE, SoundSource.BLOCKS, 1f, 1.2f);
+        level.playSound(null, at, PrimordiaSounds.SIGNAL_LINK.get(), SoundSource.BLOCKS, 1f, 1.2f);
         p.displayClientMessage(Component.literal("You arrive at " + name(server, to) + ".").withStyle(ChatFormatting.GOLD), true);
         return true;
     }

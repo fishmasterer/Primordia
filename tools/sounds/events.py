@@ -102,6 +102,9 @@ EVENTS = {
     "FESTIVAL_CHIME": ("festival.chime", "Festival music plays", [("block.note_block.chime", 1, 1, 1)], {"subtitle_key": "festival.music"}),
     "FESTIVAL_BASS": ("festival.bass", "Festival music plays", [("block.note_block.bass", 1, 1, 1)], {"subtitle_key": "festival.music"}),
 
+    "SIGNAL_RING": ("signal.ring", "Signal post rings", [("block.bell.use", 1, 1, 1)], {}),
+    "SIGNAL_LINK": ("signal.link", "Signal posts link", [("block.bell.resonate", 1, 1, 1)], {}),
+
     # ---- sieges and guards ----------------------------------------------------------------------------
     "SIEGE_ALARM": ("siege.alarm", "Alarm bell rings", [("block.bell.use", 1, 1, 1)], {}),
     "SIEGE_GATE": ("siege.gate", "Gate grinds open", [("block.iron_door.open", 1, 1, 1)], {}),
@@ -229,6 +232,8 @@ SITES = [
     ("civ/vehicle/Vehicles.java", 392, "CROSSBOW_SHOOT", "LAUNCHER_FIRE"),
     ("civ/vehicle/Vehicles.java", 401, "GENERIC_EXPLODE", "LAUNCHER_HIT"),
     ("civ/ClaimPosts.java", 135, "VILLAGER_WORK_CARTOGRAPHER", "PLANS_DRAWN"),
+    ("civ/travel/SignalPosts.java", 262, "BELL_BLOCK", "SIGNAL_RING"),
+    ("civ/travel/SignalPosts.java", 297, "BELL_RESONATE", "SIGNAL_LINK"),
     ("civ/war/GuardPosts.java", 240, "ARMOR_EQUIP_GENERIC", "GUARD_POST"),
     ("civ/war/GuardPosts.java", 516, "SKELETON_SHOOT", "GUARD_SHOOT"),
     ("civ/rival/Atlas.java", 152, "VILLAGER_WORK_CARTOGRAPHER", "PLANS_DRAWN"),

@@ -2507,6 +2507,66 @@
       }
     ]
   },
+  "signal.ring": {
+    "subtitle": "subtitles.primordia.signal.ring",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 12.0,
+        "pitch": 0.93,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 12.0,
+        "pitch": 0.95,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use01",
+        "volume": 12.0,
+        "pitch": 0.97,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 12.0,
+        "pitch": 0.93,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 12.0,
+        "pitch": 0.95,
+        "weight": 2
+      },
+      {
+        "name": "minecraft:block/bell/bell_use02",
+        "volume": 12.0,
+        "pitch": 0.97,
+        "weight": 2
+      }
+    ]
+  },
+  "signal.link": {
+    "subtitle": "subtitles.primordia.signal.link",
+    "sounds": [
+      {
+        "name": "minecraft:block/bell/resonate",
+        "weight": 4
+      },
+      {
+        "name": "minecraft:block/bell/resonate",
+        "pitch": 0.85,
+        "weight": 4
+      },
+      {
+        "name": "minecraft:block/bell/resonate",
+        "pitch": 0.9,
+        "weight": 4
+      }
+    ]
+  },
   "siege.alarm": {
     "subtitle": "subtitles.primordia.siege.alarm",
     "sounds": [
