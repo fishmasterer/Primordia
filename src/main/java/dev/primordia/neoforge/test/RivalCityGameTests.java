@@ -116,6 +116,36 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** A portcullis drops from the passage floor to its lintel, never into the gatehouse room above, and lifts again. */
+    @GameTest(template = "floor", batch = "rival_city_lay")
+    public static void portcullisFillsThePassageNotTheRoom(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos centre = helper.absolutePos(new BlockPos(1, 1, 1)).offset(5200, 0, 0);
+        level.getChunk(centre.getX() >> 4, centre.getZ() >> 4);
+        var gate = dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH;
+        int cy = centre.getY(), z = centre.getZ() + 3;
+        for (int x = -3; x <= 3; x++)
+            for (int y = 0; y <= 10; y++) {
+                BlockPos at = new BlockPos(centre.getX() + x, cy + y, z);
+                boolean solid = y == 0 || y == 6 || y == 10 || Math.abs(x) == 3;
+                level.setBlockAndUpdate(at, solid ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
+            }
+        dev.primordia.neoforge.civ.war.Sieges.forTestsPortcullis(level, centre, gate, true, 3);
+        var portcullis = dev.primordia.neoforge.civ.war.Sieges.CITY_GATE.get();
+        boolean down = true, roomClear = true;
+        for (int x = -2; x <= 2; x++) {
+            for (int y = 1; y <= 5; y++) down &= level.getBlockState(new BlockPos(centre.getX() + x, cy + y, z)).is(portcullis);
+            for (int y = 7; y <= 9; y++) roomClear &= level.getBlockState(new BlockPos(centre.getX() + x, cy + y, z)).isAir();
+        }
+        helper.assertTrue(down, "The portcullis fills the 5 x 5 passage");
+        helper.assertTrue(roomClear, "The room over the passage stays clear");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsPortcullis(level, centre, gate, false, 3);
+        boolean up = true;
+        for (int x = -2; x <= 2; x++) for (int y = 1; y <= 5; y++) up &= level.getBlockState(new BlockPos(centre.getX() + x, cy + y, z)).isAir();
+        helper.assertTrue(up, "Lifted, the passage is open");
+        helper.succeed();
+    }
+
     /** Levelling takes a tall trunk out whole instead of cutting it and leaving the top floating. */
     @GameTest(template = "floor", batch = "rival_city_lay")
     public static void levellingTakesTreesOutWhole(GameTestHelper helper) {
