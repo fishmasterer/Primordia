@@ -117,6 +117,7 @@ public final class Building {
      */
     public static boolean settled(ServerLevel level, WorkOrder o, Blueprint.Placement p) {
         BlockPos pos = posOf(o, p);
+        if (!level.isInWorldBounds(pos)) return true; // above the build limit: nothing can ever go there
         if (!level.isLoaded(pos)) return false;
         return inPlace(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir()) || !tribeMayClear(level, o, pos, p.block());
     }
@@ -143,7 +144,7 @@ public final class Building {
                                   Entity builder) {
         BlockPos pos = posOf(o, p);
         if (blocked(level, pos, p.block()) || !claimAllows(level, o, pos, p.isAir()) || !tribeMayClear(level, o, pos, p.block())) {
-            o.stepDone(index);
+            o.stepSkipped(index);
             return StepResult.SKIPPED;
         }
         if (p.isAir()) {
@@ -153,7 +154,7 @@ public final class Building {
         }
         Optional<BlockState> want = stateOf(p.block());
         if (want.isEmpty()) {
-            o.stepDone(index);
+            o.stepSkipped(index);
             return StepResult.SKIPPED;
         }
         Item cost = costOf(want.get());
@@ -194,7 +195,8 @@ public final class Building {
     }
 
     private static void clear(ServerLevel level, BlockPos pos, Entity builder) {
-        if (level.getBlockState(pos).getFluidState().isSource() && level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
+        // Any water or lava, flowing too: destroying a flowing fluid block just puts the same fluid back.
+        if (level.getBlockState(pos).getBlock() instanceof net.minecraft.world.level.block.LiquidBlock) {
             level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         } else {
             level.destroyBlock(pos, true, builder);

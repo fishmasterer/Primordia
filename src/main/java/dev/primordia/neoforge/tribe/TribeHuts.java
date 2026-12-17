@@ -528,7 +528,9 @@ public final class TribeHuts {
         List<BlockPos> out = new java.util.ArrayList<>();
         dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).ifPresent(bp -> {
             for (var p : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
-                if (!p.isAir()) out.add(dev.primordia.neoforge.work.Building.posOf(o, p));
+                // A block no longer in the game (datapack or mod removed) can never be put back: not counted.
+                if (!p.isAir() && dev.primordia.neoforge.work.Building.stateOf(p.block()).isPresent())
+                    out.add(dev.primordia.neoforge.work.Building.posOf(o, p));
         });
         return out;
     }
