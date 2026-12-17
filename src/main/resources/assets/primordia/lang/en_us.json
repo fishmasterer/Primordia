@@ -114,6 +114,8 @@
  "item.primordia.species_card": "Species Card",
  "item.primordia.species_card.blank": "Blank Species Card",
  "key.primordia.stance": "Social stance (displays)",
+ "key.primordia.orders": "Whistle orders (hold, with the Bone Whistle)",
+ "primordia.ui.whistle.hint": "Point at an order and let go. Orders reach your guards within 48 blocks.",
  "key.primordia.display4": "Ability 4 (Spit) / Display 4 (Glow)",
  "key.primordia.journal": "Journal",
  "key.primordia.style_ability": "Play-style ability",

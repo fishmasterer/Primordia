@@ -43,6 +43,7 @@ public final class CivTests {
         charterRules();
         spireRules();
         skyfallRules();
+        whistleRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -721,6 +722,22 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void whistleRules() {
+        check("orders that take guards away reach only the war party",
+                dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.FOLLOW, 10, false) == 6
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.CHARGE, 10, true) == 7
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.HOLD, 10, false) == 10
+                        && dev.primordia.core.civ.war.WhistleRules.reaches(dev.primordia.core.civ.war.WhistleRules.Order.POSTS, 3, false) == 3);
+        check("an order lapses after 10 minutes or when its giver goes",
+                dev.primordia.core.civ.war.WhistleRules.stands(0, 100, true) && !dev.primordia.core.civ.war.WhistleRules.stands(0, 12000, true)
+                        && !dev.primordia.core.civ.war.WhistleRules.stands(0, 100, false));
+        check("the radial: up is the first order, clockwise after, nothing in the middle",
+                dev.primordia.core.civ.war.WhistleRules.wedge(0, -50, 5, 10) == 0 && dev.primordia.core.civ.war.WhistleRules.wedge(50, -10, 5, 10) == 1
+                        && dev.primordia.core.civ.war.WhistleRules.wedge(-50, -10, 5, 10) == 4 && dev.primordia.core.civ.war.WhistleRules.wedge(3, 3, 5, 10) == -1);
+        check("five orders, Back to posts last", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 5
+                && dev.primordia.core.civ.war.WhistleRules.Order.byIndex(4) == dev.primordia.core.civ.war.WhistleRules.Order.POSTS);
     }
 
     static void skyfallRules() {
