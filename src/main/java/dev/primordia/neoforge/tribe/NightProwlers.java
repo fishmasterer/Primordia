@@ -94,7 +94,7 @@ public final class NightProwlers {
                         .withStyle(ChatFormatting.GRAY));
                 continue;
             }
-            int n = NightRules.prowlers(t.population(), fires, roll);
+            int n = dev.primordia.core.tribe.RitualRules.warded(NightRules.prowlers(t.population(), fires, roll), DuskRitual.heldToday(server, t.id()));
             if (n == 0) continue;
             int spawned = spawn(level, t, n, rng);
             if (spawned == 0) continue;

@@ -136,15 +136,18 @@ public final class FoundingSteps {
                         .map(h -> new FoundingGoals.Site(dev.primordia.core.tribe.HutKind.parse(h.hut()).map(dev.primordia.core.tribe.HutKind::title).orElse("hut"),
                                 h.placed(), h.total(), h.waitingFor()))
                         .orElse(null))));
+        // At dusk: the ritual, first thing while the gathering lasts.
+        String ritual = dev.primordia.core.tribe.RitualRules.goal(dev.primordia.neoforge.tribe.DuskRitual.heldToday(p.server, t.id()),
+                dev.primordia.core.tribe.TribeLifeRules.phase(p.level().getDayTime()) == dev.primordia.core.tribe.TribeLifeRules.Phase.GATHER);
+        if (ritual != null) goals.add(0, new CreatureGoals.Goal(ritual, 0, 0));
         // Nights are dangerous: ask for campfires by the Totem, after any hunger warning.
         int fires = dev.primordia.neoforge.tribe.NightProwlers.firesAt(p.server, t);
         String fireGoal = dev.primordia.core.tribe.NightRules.fireGoal(t.population(), fires);
         if (fireGoal != null) {
             goals.add(Math.min(1, goals.size()), new CreatureGoals.Goal(fireGoal, fires,
                     dev.primordia.core.tribe.NightRules.firesWanted(t.population())));
-            if (goals.size() > CreatureGoals.SHOWN) goals = goals.subList(0, CreatureGoals.SHOWN);
         }
-        return goals;
+        return goals.size() > CreatureGoals.SHOWN ? List.copyOf(goals.subList(0, CreatureGoals.SHOWN)) : goals;
     }
 
     static int count(ServerPlayer p, Predicate<ItemStack> what) {

@@ -113,6 +113,27 @@ public final class TribeWorkGameTests {
         helper.succeed();
     }
 
+    /** The dusk ritual feeds the tribe's feast and quickens its members, once a day. */
+    @GameTest(template = "floor", batch = "tribe_nights")
+    public static void duskRitualFeastsAndBlesses(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), Diet.OMNIVORE, 2, kin);
+        Tribes.storeFood(server, t.id(), 50);
+        Tribe fed = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        dev.primordia.neoforge.tribe.DuskRitual.reset();
+        helper.assertTrue(dev.primordia.neoforge.tribe.DuskRitual.hold(server, helper.getLevel(), fed, null), "held");
+        int after = TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        helper.assertTrue(fed.food() - after == dev.primordia.core.tribe.RitualRules.feast(2), "the feast is eaten: " + (fed.food() - after));
+        helper.assertTrue(kin.get(0).hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED), "members are quick");
+        helper.assertTrue(dev.primordia.neoforge.tribe.DuskRitual.heldToday(server, t.id()), "held today");
+        helper.assertFalse(dev.primordia.neoforge.tribe.DuskRitual.hold(server, helper.getLevel(), TribeSavedData.get(server).get(t.id()).orElseThrow(), null),
+                "not twice a day");
+        dev.primordia.neoforge.tribe.DuskRitual.reset();
+        cleanUp(helper, TribeSavedData.get(server).get(t.id()).orElseThrow());
+        helper.succeed();
+    }
+
     private static void cleanUp(GameTestHelper helper, Tribe t) {
         TribeSavedData.get(helper.getLevel().getServer()).remove(t.id());
     }

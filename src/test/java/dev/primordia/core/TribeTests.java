@@ -35,6 +35,7 @@ public final class TribeTests {
         combat();
         party();
         nights();
+        ritual();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -280,6 +281,16 @@ public final class TribeTests {
         check("never more than the cap", dev.primordia.core.tribe.NightRules.prowlers(40, 0, 0) == dev.primordia.core.tribe.NightRules.MAX_PROWLERS);
         check("tracker asks for fires until there are enough", dev.primordia.core.tribe.NightRules.fireGoal(6, 0).startsWith("Light 2 campfires")
                 && dev.primordia.core.tribe.NightRules.fireGoal(6, 2) == null && dev.primordia.core.tribe.NightRules.fireGoal(2, 0) == null);
+    }
+
+    static void ritual() {
+        check("a feast is two food a member", dev.primordia.core.tribe.RitualRules.feast(6) == 12);
+        check("once a day, with food", dev.primordia.core.tribe.RitualRules.canHold(5, 4, 12, 6) && !dev.primordia.core.tribe.RitualRules.canHold(5, 5, 99, 6)
+                && !dev.primordia.core.tribe.RitualRules.canHold(5, 4, 11, 6));
+        check("the ritual keeps a prowler off", dev.primordia.core.tribe.RitualRules.warded(3, true) == 2
+                && dev.primordia.core.tribe.RitualRules.warded(3, false) == 3 && dev.primordia.core.tribe.RitualRules.warded(0, true) == 0);
+        check("the tracker asks only during the gathering", dev.primordia.core.tribe.RitualRules.goal(false, true) != null
+                && dev.primordia.core.tribe.RitualRules.goal(true, true) == null && dev.primordia.core.tribe.RitualRules.goal(false, false) == null);
     }
 
     static void combat() {
