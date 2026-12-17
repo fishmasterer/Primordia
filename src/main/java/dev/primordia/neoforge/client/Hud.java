@@ -370,11 +370,15 @@ public final class Hud {
             if (form == null) return;
             var powers = SocialRules.powers(form.genome, PartDataLoader.INSTANCE);
             KeyMapping[] keys = PlayerFormClient.ABILITY;
+            Display wished = wishedDisplay(mc).orElse(null);
             for (Display d : Display.values()) {
                 int power = powers.get(d);
                 long left = Math.max(0, SocialRules.DISPLAY_COOLDOWN_TICKS - (now - PlayerFormClient.lastDisplay[d.ordinal()]));
+                // The wish names its key (onboarding step 2): the slot it asks for pulses while it waits.
+                if (d == wished) pulse(g, x, y, now);
                 Tidepool.slot(g, font, x, y, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), key(keys[d.ordinal()]),
                         left / (double) SocialRules.DISPLAY_COOLDOWN_TICKS, power > 0, tint);
+                if (KeyLearning.showing(4 + d.ordinal(), now)) slotName(g, font, d.displayName, x, y);
                 if (power > 0) {
                     for (int p = 0; p < SocialRules.MAX_POWER; p++) {
                         int px = x + 2 + p * 6;
@@ -396,6 +400,7 @@ public final class Hud {
             int left = usable ? a.cooldownLeft(PlayerFormClient.lastUsed[i], now) : 0;
             Tidepool.slot(g, font, x, y, StatusScreen.ABILITY_GLYPH[i], key(PlayerFormClient.ABILITY[i]),
                     left / (double) Math.max(1, a.cooldownTicks), usable, tint);
+            if (KeyLearning.showing(i, now)) slotName(g, font, a.displayName, x, y);
             if (left > 0) {
                 String s = String.valueOf((left + 19) / 20);
                 g.pose().pushPose();
@@ -408,6 +413,35 @@ public final class Hud {
         if (ClientState.style() != StageGoals.Style.NONE) {
             Tidepool.slot(g, font, x, y, "ability_style", key(PlayerFormClient.STYLE_ABILITY), 0, true, Tidepool.SAND);
         }
+    }
+
+    /** The display the creature you are impressing wishes for, if its wish is a display (not food). */
+    static java.util.Optional<Display> wishedDisplay(Minecraft mc) {
+        HudStatePayload hud = ClientState.hud;
+        if (hud.impressId() < 0 || mc.level == null) return java.util.Optional.empty();
+        if (!(mc.level.getEntity(hud.impressId()) instanceof CreatureEntity c)) return java.util.Optional.empty();
+        return dev.primordia.neoforge.social.ImpressEncounter.displayOf(c.wishIcon());
+    }
+
+    /** A soft beating ring round a 22x22 slot. */
+    private static void pulse(GuiGraphics g, int x, int y, long now) {
+        float beat = 0.5f + 0.5f * (float) Math.sin(now * 0.4);
+        int a = (int) (90 + 140 * beat);
+        int colour = (a << 24) | (Tidepool.SOCIAL & 0xFFFFFF);
+        g.fill(x - 3, y - 3, x + 25, y - 1, colour);
+        g.fill(x - 3, y + 23, x + 25, y + 25, colour);
+        g.fill(x - 3, y - 1, x - 1, y + 23, colour);
+        g.fill(x + 23, y - 1, x + 25, y + 23, colour);
+    }
+
+    /** A slot's name over it, for its first presses. */
+    private static void slotName(GuiGraphics g, Font font, String name, int x, int y) {
+        int cx = x + 11, w = font.width(name);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(cx - w / 2 - 2, y - 15, cx + w / 2 + 2, y - 5, 0xB0070D10);
+        g.drawString(font, name, cx - w / 2, y - 14, Tidepool.TEXT, true);
+        g.pose().popPose();
     }
 
     private static void drawKey(GuiGraphics g, Font font, String k, int right, int y, int colour) {
@@ -453,6 +487,8 @@ public final class Hud {
         var wish = c.wishIcon();
         if (!wish.isEmpty()) g.renderItem(wish, x + 18, y + 6);
         Tidepool.medallionRim(g, x + 14, y + 2, false);
+        dev.primordia.neoforge.social.ImpressEncounter.displayOf(wish).ifPresent(d ->
+                drawKey(g, font, key(PlayerFormClient.ABILITY[d.ordinal()]), x + 38, y + 18, Tidepool.TEXT));
     }
 
     private static String key(KeyMapping k) {

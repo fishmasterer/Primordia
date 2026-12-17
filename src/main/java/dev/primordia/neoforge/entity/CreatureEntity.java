@@ -1595,6 +1595,12 @@ public class CreatureEntity extends TamableAnimal {
             }
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
+        if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && !isTame() && !isDowned() && genome != null
+                && !dev.primordia.neoforge.stage.Stages.isSpawnling(player)) {
+            // Right-click greets (onboarding step 2): stance and the Impress open together.
+            if (!level().isClientSide && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Social.greet(sp, this);
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         FoodProperties food = stack.get(DataComponents.FOOD);
         if (food == null || genome == null) return super.mobInteract(player, hand);
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return InteractionResult.PASS; // far too small to feed or befriend it

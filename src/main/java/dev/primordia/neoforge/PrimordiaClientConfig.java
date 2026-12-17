@@ -10,6 +10,7 @@ public final class PrimordiaClientConfig {
     public static final ModConfigSpec.BooleanValue SHOW_ARMOUR;
     public static final ModConfigSpec.BooleanValue FIRST_PERSON_LIMB;
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
+    public static final ModConfigSpec.ConfigValue<String> KEY_NAMES_SHOWN;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -17,6 +18,8 @@ public final class PrimordiaClientConfig {
         FIRST_PERSON_LIMB = b.comment("Show your forelimb or jaw in first person instead of an empty view.").define("firstPersonLimb", true);
         SCREEN_SHAKE = b.comment("Shake the camera a little when your lunge lands or a roar goes off. Also scaled by vanilla's Damage Tilt setting.")
                 .define("screenShake", true);
+        KEY_NAMES_SHOWN = b.comment("How many times each ability and display slot has shown its name on a key press (it stops at 3). Clear it to see the names again.")
+                .define("keyNamesShown", "");
         SPEC = b.build();
     }
 }

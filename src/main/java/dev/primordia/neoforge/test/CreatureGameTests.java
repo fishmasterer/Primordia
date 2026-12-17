@@ -1573,6 +1573,35 @@ public final class CreatureGameTests {
         return p;
     }
 
+    /** Onboarding step 2: an empty-handed right-click on a calm wild creature turns on stance and opens the Impress. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void rightClickGreets(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Starts in combat stance");
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        var result = wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertTrue(result.consumesAction(), "The click is used: " + result);
+        helper.assertTrue(dev.primordia.neoforge.social.Social.inStance(p), "Greeting turns on social stance");
+        helper.assertTrue(wild.impress().isWith(p) && wild.impress().wish().isPresent(), "Greeting opens the Impress");
+        helper.assertFalse(wild.getHealth() < wild.getMaxHealth(), "Greeting does no harm");
+        helper.succeed();
+    }
+
+    /** A creature already set on you is not greeted, and stance stays as it was. */
+    @GameTest(template = "floor", batch = "social0")
+    public static void angryCreatureIsNotGreeted(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        CreatureEntity wild = wildNear(helper);
+        wild.setTarget(p);
+        wild.mobInteract(p, net.minecraft.world.InteractionHand.MAIN_HAND);
+        helper.assertFalse(wild.impress().active(), "No encounter with an angry creature");
+        helper.assertFalse(dev.primordia.neoforge.social.Social.inStance(p), "Stance unchanged");
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "social0", timeoutTicks = 1200)
     public static void impressingWithRightDisplaysBefriends(GameTestHelper helper) {
         ServerPlayer p = socialPlayer(helper);

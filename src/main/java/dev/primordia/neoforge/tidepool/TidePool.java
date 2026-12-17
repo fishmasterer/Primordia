@@ -184,8 +184,40 @@ public final class TidePool {
     /** Why a sea start isn't possible at this Nest, as a lang key under {@code primordia.ui.}; empty if it is. */
     public static String seaBlocked(ServerLevel level, BlockPos nest) {
         if (!enabled()) return "hatch.sea.soon";
-        if (findPool(level, nest).isEmpty()) return "hatch.sea.no_water";
+        if (findPool(level, nest).isEmpty()) {
+            // Onboarding: say where the nearest water is, so the player can pick the Nest up and move it there.
+            return nearestWater(level, nest, WATER_HINT_RANGE)
+                    .map(w -> "hatch.sea.water_at|" + Math.round(Math.sqrt(w.distSqr(nest))) + "|"
+                            + dev.primordia.core.journal.JournalPages.GoalPlace.heading(w.getX() - nest.getX(), w.getZ() - nest.getZ()))
+                    .orElse("hatch.sea.no_water");
+        }
         return "";
+    }
+
+    /** How far the Sea card looks for water to point at, when there is none by the Nest. */
+    static final int WATER_HINT_RANGE = 64;
+
+    /**
+     * The nearest open water surface (a source with enough water around it) within {@code r} blocks of {@code from},
+     * by the surface heightmap: one lookup per column, so it is cheap enough for a click.
+     */
+    public static Optional<BlockPos> nearestWater(ServerLevel level, BlockPos from, int r) {
+        BlockPos best = null;
+        long bestDist = Long.MAX_VALUE;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+            long d = (long) dx * dx + (long) dz * dz;
+            if (d >= bestDist || d > (long) r * r) continue;
+            int x = from.getX() + dx, z = from.getZ() + dz;
+            if (!level.hasChunk(x >> 4, z >> 4)) continue;
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+            m.set(x, y, z);
+            if (!isWater(level, m) || !level.getFluidState(m).isSource()) continue;
+            if (waterAround(level, m.below()) < TidePoolRules.SEA_START_MIN_WATER) continue;
+            best = m.immutable();
+            bestDist = d;
+        }
+        return Optional.ofNullable(best);
     }
 
     /** Hatches the player as a Spawnling in the water by the Nest at {@code nest}. False if there is no water. */

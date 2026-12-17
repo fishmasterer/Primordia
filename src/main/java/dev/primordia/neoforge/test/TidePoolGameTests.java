@@ -90,6 +90,18 @@ public final class TidePoolGameTests {
         helper.succeed();
     }
 
+    /** Onboarding step 2: with no water by the Nest, the Sea card says how far away the nearest pool is, and which way. */
+    @GameTest(template = "floor", batch = "tide_pool_hint")
+    public static void seaCardPointsToWater(GameTestHelper helper) {
+        pool(helper);
+        BlockPos nest = new BlockPos(25, 1 + TidePoolRules.SEA_START_RANGE, 3);
+        String reason = TidePool.seaBlocked(helper.getLevel(), helper.absolutePos(nest));
+        helper.assertTrue(reason.startsWith("hatch.sea.water_at|"), "Points to water: " + reason);
+        String[] parts = reason.split("\\|");
+        helper.assertTrue(parts.length == 3 && Integer.parseInt(parts[1]) <= 26, "Distance to the pool: " + reason);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tide_pool")
     public static void spawnlingsSkipLandSystems(GameTestHelper helper) {
         pool(helper);

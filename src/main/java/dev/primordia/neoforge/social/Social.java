@@ -53,8 +53,28 @@ public final class Social {
             on = false;
         }
         if (on) stance.add(p.getUUID()); else stance.remove(p.getUUID());
+        // The server can change the stance too (a greeting, or a refusal above), so the HUD medallion follows it.
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.StanceSyncPayload(on));
         p.displayClientMessage(Component.literal(on ? "Social stance: show off with your display keys" : "Social stance off")
                 .withStyle(on ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GRAY), true);
+    }
+
+    /**
+     * Right-click with an empty hand on a calm wild creature (onboarding step 2): switches to social stance and
+     * opens the Impress, so the Spore habit of walking up and clicking does what the player meant. The stance key
+     * stays the shortcut, and the HUD medallion flipping shows it. False if nothing was opened.
+     */
+    public static boolean greet(ServerPlayer p, CreatureEntity c) {
+        if (c.isTame() || c.isDowned() || p.isSpectator() || Forms.isDowned(p)) return false;
+        if (c.getTarget() == p) {
+            p.displayClientMessage(Component.literal(c.getName().getString() + " is in no mood to be greeted."), true);
+            return false;
+        }
+        if (!inStance(p)) {
+            setStance(p, true);
+            if (!inStance(p)) return false; // refused, with its reason (a Spawnling, or not hatched)
+        }
+        return c.impress().greet(c, p) != ImpressEncounter.Opening.REFUSED;
     }
 
     public static int power(Player p, Display d) {

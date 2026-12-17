@@ -189,6 +189,7 @@ public final class PlayerFormClient {
                     while (ABILITY[i].consumeClick()) {
                         long now = mc.level.getGameTime();
                         if (now - lastDisplay[i] >= dev.primordia.core.social.SocialRules.DISPLAY_COOLDOWN_TICKS) lastDisplay[i] = now;
+                        KeyLearning.pressed(4 + i, now);
                         PacketDistributor.sendToServer(new dev.primordia.neoforge.network.UseDisplayPayload(i));
                     }
                 }
@@ -201,6 +202,7 @@ public final class PlayerFormClient {
                     if (ability == null) continue; // a datapack moved this key's ability off it
                     long now = mc.level.getGameTime();
                     if (ability.availableWith(selfAbilities()) && ability.cooldownLeft(lastUsed[i], now) == 0) lastUsed[i] = now;
+                    if (ability.availableWith(selfAbilities())) KeyLearning.pressed(i, now);
                     PacketDistributor.sendToServer(new UseAbilityPayload(i));
                 }
             }

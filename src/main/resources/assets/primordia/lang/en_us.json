@@ -735,6 +735,7 @@
  "primordia.ui.hatch.sea.tip": "The Tide Pool: eat drifting food, dodge giant fish, evolve your fins, then crawl ashore with a body of your own.",
  "primordia.ui.hatch.sea.soon": "The Tide Pool isn't open yet",
  "primordia.ui.hatch.sea.no_water": "Needs a pool of water within 12 blocks",
+ "primordia.ui.hatch.sea.water_at": "Needs water within 12 blocks. Water lies %s blocks %s: break the Nest and place it there.",
  "primordia.ui.hatch.land": "Begin on Land",
  "primordia.ui.hatch.land.line": "Hatch as a starter creature, ready to explore",
  "primordia.ui.hatch.land.tip": "Skip the sea and start the creature stage straight away with 100 DNA.",
