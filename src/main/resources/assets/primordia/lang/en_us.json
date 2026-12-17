@@ -152,6 +152,7 @@
  "primordia.ui.team.help": "Craft a Kinship Charm (bone, string,\ngold nugget) and use it on a player.\nThey use theirs on you to accept.\n\nTeammates can revive you, use your\nNest, and your packs defend each other.",
  "primordia.ui.level_short": "Lv %s",
  "primordia.ui.team.count": "%s of %s members",
+ "primordia.ui.menu.stage": "%s stage",
  "primordia.ui.title.tagline": "From tide pool to the stars",
  "primordia.ui.title.version": "Primordia %s",
  "primordia.ui.nest.evolve": "Evolve",

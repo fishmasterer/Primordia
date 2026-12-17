@@ -149,6 +149,16 @@ and `_plate`.
 - Beside the hunger bar: diet icon (survival only).
 - Top centre during an Impress, under any boss bars: the rapport banner with the wish, the rapport gauge and misses.
 
+## Vanilla menus (and other mods' menus)
+
+`client/MenuSkin.java` carries the title screen's look into every other menu without replacing any screen. Vanilla
+widget sprites are redrawn under `assets/minecraft/textures/gui` (buttons, sliders, text fields, tabs, scroll bars,
+list rules), and the mixins in `dev.primordia.neoforge.mixin` give default-coloured labels maroon or ink lettering
+and each screen's main action ("Done", "Back to Game", "Play Selected World") a gold face. Each kind of screen has
+its own backdrop and header: settings get the tribe camp and a centred gold tab, lists (worlds, servers, packs,
+languages) get the planet, a panel on the left and a teal tab, and in-game menus get the dimmed game, a compact panel
+and the Star Core crest. Art comes from `tools/art/make_title_screen.py`; `-Pshots=menus` screenshots them.
+
 ## Animated bars
 
 Every HUD bar that shows a changing value draws through `HudAnim` (client) and `core.anim.Eased`, so they all move the

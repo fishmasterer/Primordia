@@ -1,4 +1,4 @@
-"""Primordia's title screen art: the Star Core logo, the panning "long climb" scene (tide pool, creatures, tribe,
+"""Primordia's title screen and menu art: the Star Core logo, the panning "long climb" scene (tide pool, creatures, tribe,
 city, stars), the emblem used as the mod icon, and the title skin's button sprites.
 
 Usage: python3 tools/art/make_title_screen.py   (from the repository root)
@@ -320,6 +320,38 @@ def scene_stages():
     return a
 
 
+def scene_planet():
+    W = 320  # its own 16:9 canvas
+    a = blank(W, HH)
+    for y in range(HH):
+        a[y, :] = bands([NIGHT, H('#101428'), H('#181c38')], 6, y / HH)
+    # nebula, dithered
+    for y in range(HH):
+        for x in range(W):
+            v = math.sin(x / 31 + y / 47) + math.sin(x / 13 - y / 29 + 2) + math.sin((x + y) / 61)
+            if v > 1.5 and (x + y) % 2 == 0:
+                a[y, x] = H('#1c4a5a')
+            elif v > 2.1:
+                a[y, x] = H('#236a72')
+            elif v < -1.9 and (x + y) % 2 == 0:
+                a[y, x] = H('#3a2450')
+    stars(a, 520, 0, W, HH)
+    planet(a, 218, 118, 74, seed=11)
+    # moon
+    for yy in range(-6, 7):
+        for xx in range(-6, 7):
+            if math.hypot(xx, yy) <= 6:
+                put(a, 112 + xx, 40 + yy, STONE_L if xx + yy < 2 else STONE_D)
+    put(a, 110, 38, STONE); put(a, 114, 42, STONE)
+    # orbit arc
+    for t in range(150, 330):
+        ex = 218 + round(104 * math.cos(math.radians(t))); ey = 118 + round(40 * math.sin(math.radians(t)) + 0.18 * (ex - 218))
+        if t % 3:
+            put(a, ex, ey, TEAL_L if math.hypot(ex - 218, ey - 118) > 75 else TEAL)
+    rocket(a, 300, 46)
+    return a
+
+
 def emblem():
     """square mark for the mods list: star core in an orbit of five stage dots"""
     a = blank(32, 32)
@@ -334,6 +366,83 @@ def emblem():
         px, py = 16 + round(12 * math.cos(t)), 16 + round(12 * math.sin(t))
         rect(a, px - 1, py - 1, px + 2, py + 2, c)
     return outline(a, shadow=False)
+
+
+def menu_widgets():
+    """Vanilla widget sprites in the title look, so every menu (other mods' too) matches the title screen.
+    These replace minecraft:widget/* by sitting in the minecraft namespace; a resource pack can still override them."""
+    from make_ui_ornate import hexc, mix
+    from make_ui_themes import flat_button, build
+    W_OUT = os.path.join(ROOT, "assets", "minecraft", "textures", "gui")
+    P_OUT = os.path.join(TEX, "sprites", "widget")
+
+    def put_sprite(img, folder, name, border):
+        os.makedirs(folder, exist_ok=True)
+        img.save(os.path.join(folder, name + ".png"))
+        b = border if isinstance(border, int) else {"left": border[0], "top": border[1], "right": border[2], "bottom": border[3]}
+        with open(os.path.join(folder, name + ".png.mcmeta"), "w") as f:
+            json.dump({"gui": {"scaling": {"type": "nine_slice", "width": img.width, "height": img.height, "border": b}}}, f)
+            f.write("\n")
+
+    def box(w, h, face, shade, rim, ring=None, lit=None):
+        """1px rim, optional 1px inner ring, a 1px shade along the bottom, a 1px light along the top."""
+        def border(x, y, d, cx, cy, w, h):
+            if d == 0:
+                return rim
+            if d == 1 and ring:
+                return ring
+            inner = 2 if ring else 1
+            if y == h - 1 - inner:
+                return shade
+            if lit and y == inner:
+                return lit
+            return None
+        return build(w, h, 0, border, lambda x, y: face)
+
+    ink, cream, cream_hi, tan = hexc("2A1A0E"), hexc("F1E6C8"), hexc("FBF3DC"), hexc("C9A36A")
+    gold, gold_d, gold_hi = hexc("E8B84A"), hexc("A87818"), hexc("F4D47A")
+    off, off_d = hexc("B8AE96"), hexc("968C74")
+    teal, teal_d, teal_l = hexc("38B0A0"), hexc("1F7A70"), hexc("7EF0E0")
+    wood, night = hexc("8A5A30"), hexc("1E140A")
+    wd = os.path.join(W_OUT, "sprites", "widget")
+    put_sprite(box(24, 20, cream, tan, ink, lit=hexc("FFF8E6")), wd, "button", 3)
+    put_sprite(box(24, 20, cream_hi, tan, ink, ring=gold), wd, "button_highlighted", 3)
+    put_sprite(box(24, 20, off, off_d, ink), wd, "button_disabled", 3)
+    put_sprite(box(24, 20, gold, gold_d, ink, lit=gold_hi), P_OUT, "button_primary", 3)
+    put_sprite(box(24, 20, gold_hi, gold_d, ink, ring=hexc("FFF3C4")), P_OUT, "button_primary_highlighted", 3)
+    # slider: a cream track (the gold fill left of the knob is drawn in code) and a teal knob
+    put_sprite(box(24, 20, cream, tan, ink), wd, "slider", 2)
+    put_sprite(box(24, 20, cream_hi, tan, ink, ring=gold), wd, "slider_highlighted", 2)
+    put_sprite(box(8, 20, teal, teal_d, ink, lit=teal_l), wd, "slider_handle", (2, 2, 2, 3))
+    put_sprite(box(8, 20, teal_l, teal, ink, ring=hexc("FFF3C4")), wd, "slider_handle_highlighted", (2, 2, 2, 3))
+    # text field: ink well, wood outline (gold when focused)
+    put_sprite(box(16, 16, night, night, wood, ring=ink), wd, "text_field", 2)
+    put_sprite(box(16, 16, night, night, gold, ring=ink), wd, "text_field_highlighted", 2)
+    # tabs: tan, gold when selected; open at the bottom
+    def tab(face, shade, rim, ring=None):
+        def border(x, y, d, cx, cy, w, h):
+            if y == h - 1:
+                return None
+            if x == 0 or x == w - 1 or y == 0:
+                return rim
+            if ring and (x == 1 or x == w - 2 or y == 1):
+                return ring
+            return None
+        return build(24, 24, 0, border, lambda x, y: face)
+    put_sprite(tab(tan, tan, ink), wd, "tab", (2, 2, 2, 0))
+    put_sprite(tab(hexc("D8B880"), tan, ink, ring=gold), wd, "tab_highlighted", (2, 2, 2, 0))
+    put_sprite(tab(gold, gold_d, ink), wd, "tab_selected", (2, 2, 2, 0))
+    put_sprite(tab(gold_hi, gold_d, ink, ring=hexc("FFF3C4")), wd, "tab_selected_highlighted", (2, 2, 2, 0))
+    # scroll bar: tan thumb in an ink track
+    put_sprite(box(6, 32, tan, hexc("A88250"), ink), wd, "scroller", 1)
+    put_sprite(box(6, 32, night, night, ink), wd, "scroller_background", 1)
+    # list separators: a wood line over a dark one (header), the reverse (footer); see-through list wells
+    for pre in ("", "inworld_"):
+        a = Image.new("RGBA", (32, 2)); a.paste(wood, (0, 0, 32, 1)); a.paste(ink, (0, 1, 32, 2))
+        a.save(os.path.join(W_OUT, pre + "header_separator.png"))
+        a = Image.new("RGBA", (32, 2)); a.paste(ink, (0, 0, 32, 1)); a.paste(wood, (0, 1, 32, 2))
+        a.save(os.path.join(W_OUT, pre + "footer_separator.png"))
+        Image.new("RGBA", (16, 16), (20, 12, 6, 70)).save(os.path.join(W_OUT, pre + "menu_list_background.png"))
 
 
 def title_buttons():
@@ -356,6 +465,11 @@ def title_buttons():
 if __name__ == "__main__":
     save(logo_a(), os.path.join(TEX, "title", "logo.png"))
     save(scene_stages(), os.path.join(TEX, "title", "scene.png"))
+    wide = scene_stages()
+    save(wide[62:152, 150:310], os.path.join(TEX, "title", "camp.png"))  # settings screens: the tribe camp, close up
+    save(scene_planet(), os.path.join(TEX, "title", "planet.png"))  # list screens
+    save(emblem(), os.path.join(TEX, "title", "crest.png"))  # in-game menus
     save(emblem(), os.path.join(ROOT, "primordia_logo.png"), 8)  # the mods list icon
+    menu_widgets()
     title_buttons()
     print("title screen art written")
