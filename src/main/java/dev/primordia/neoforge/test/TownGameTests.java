@@ -1918,12 +1918,18 @@ public final class TownGameTests {
         try {
             dev.primordia.neoforge.tribe.TribeRivalry.visit(p, other.id());
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.met(server, tribe.id(), other.id()), "The chiefs' tribes met at the Totem");
+            var row = dev.primordia.neoforge.tribe.Tribes.tabs(p, tribes.get(tribe.id()).orElseThrow()).rivals().stream()
+                    .filter(r -> r.name().equals("Reed Tribe")).findFirst();
+            helper.assertTrue(row.isPresent(), "The met tribe shows on the Totem's Rivals tab");
+            helper.assertTrue(row.get().bonds().startsWith("Friends at") && row.get().meter() < 70, "Its card shows the way to friendship: " + row.get().bonds());
             helper.assertFalse(dev.primordia.neoforge.tribe.TribeRivalry.friend(p, other.id()), "Friendship needs the meter at 70");
             dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(tribe.id()), dev.primordia.core.faction.Side.tribe(other.id()), 75);
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.friend(p, other.id()) && dev.primordia.neoforge.tribe.TribeRivalry.friend(q, tribe.id()),
                     "Offered and accepted");
             helper.assertTrue(dev.primordia.neoforge.faction.Relations.allied(server, dev.primordia.core.faction.Side.tribe(tribe.id()),
                     dev.primordia.core.faction.Side.tribe(other.id())), "Friends");
+            helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.tabs(p, tribes.get(tribe.id()).orElseThrow()).rivals().stream()
+                    .anyMatch(r -> r.name().equals("Reed Tribe") && r.bonds().equals("Friends") && r.meter() >= 70), "The card shows them as friends");
 
             p.moveTo(other.totem().x() + 2.5, other.totem().y(), other.totem().z() + 0.5);
             helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.challenge(p, other.id()), "A challenge at their Totem");
