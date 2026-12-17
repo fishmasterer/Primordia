@@ -123,13 +123,33 @@ public final class RivalRules {
         double angle = base + index * (Math.PI * 2 / Math.max(3, c.count())) + (rng.nextDouble() - 0.5) * 0.6;
         int span = Math.max(0, c.maxDistance() - c.minDistance());
         int d = c.minDistance() + (span == 0 ? 0 : rng.nextInt(span + 1));
-        return new Spot(totemX + (int) Math.round(Math.cos(angle) * d), totemZ + (int) Math.round(Math.sin(angle) * d));
+        return ringPoint(c, totemX, totemZ, angle, d);
+    }
+
+    /**
+     * The block nearest the point {@code d} out from the Totem at {@code angle} that still lies inside the ring. Rounding x
+     * and z on their own can pull a spot at the minimum distance up to 0.7 blocks inside it, so the four whole-block
+     * corners round the exact point are tried, nearest first, and the first one inside the ring wins.
+     */
+    public static Spot ringPoint(RivalsConfig c, int totemX, int totemZ, double angle, double d) {
+        double ex = Math.cos(angle) * d, ez = Math.sin(angle) * d;
+        Spot best = new Spot(totemX + (int) Math.round(ex), totemZ + (int) Math.round(ez));
+        double bestGap = Double.MAX_VALUE;
+        for (double ox : new double[]{Math.floor(ex), Math.ceil(ex)})
+            for (double oz : new double[]{Math.floor(ez), Math.ceil(ez)}) {
+                double r = Math.hypot(ox, oz), gap = Math.hypot(ox - ex, oz - ez);
+                if (r >= c.minDistance() && r <= c.maxDistance() && gap < bestGap) {
+                    bestGap = gap;
+                    best = new Spot(totemX + (int) ox, totemZ + (int) oz);
+                }
+            }
+        return best;
     }
 
     /** Whether a spot is a fair distance from the Totem (horizontal). */
     public static boolean inRing(RivalsConfig c, int totemX, int totemZ, int x, int z) {
         double d = Math.hypot(x - totemX, z - totemZ);
-        return d >= c.minDistance() - 0.5 && d <= c.maxDistance() + 0.5;
+        return d >= c.minDistance() && d <= c.maxDistance();
     }
 
     /** A raid party: 4 to 6, never more than the rival has. */
