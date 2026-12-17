@@ -51,4 +51,9 @@ to another loader only needs a new `neoforge`-style layer.
 Commands are for testing and server admins only (op level 2); no feature needs one. Under `/primordia`:
 `dna add <n>`, `unlock all|<part>`, `sample <part>`, `spawn starter|biped|hexapod|crawler`, `edit`, `hatch`,
 `devolve`, `parts`, plus stage helpers such as `ready_tribe`, `tribe`, `settlement`, `claims` and `clock`.
+`/primordia help` lists them all in game, each clickable. Playtesting tools: `debug` (a live overlay of hidden
+state: your stage, tribe and town stock, rival meters, and the AI goal and target of whatever you look at),
+`inspect`, `report` (a state dump file for bug reports), `stock <resource> <n>`, `finish` (complete buildings under
+way), `days <n>`, `summon alpha|apex|giant|rival_tribe|rival_city|visitor`, `relation <value> <rival>` and
+`loyalty <value> <city>`.
 `./gradlew runClient -PquickPlay=<save>` opens a single-player save straight away.
