@@ -176,8 +176,13 @@ public final class Towns {
             return;
         }
         Optional<Town> town = TownSavedData.get(p.server).get(hall.town().get());
-        if (town.isEmpty() || !friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()))) {
+        if (town.isEmpty()) {
             Notify.chat(p, Notify.Tone.NOTE, "civ.towns.this_town_hall_belongs");
+            return;
+        }
+        if (!friendly(p.server, p.getUUID(), new Claimant(Claimant.SETTLEMENT, town.get().id()))
+                || !dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, town.get()).contains(p.getUUID())) {
+            Diplomacy.visit(p, town.get()); // another team's Hall: meet the town and see where you stand
             return;
         }
         openScreen(p, hall);
@@ -400,6 +405,7 @@ public final class Towns {
                 if (hall.town().isPresent() && Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isPresent()) ring(p, hall);
             }
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
+            case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             default -> {}
         }
     }

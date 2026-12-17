@@ -107,6 +107,13 @@ public class GiftBundleItem extends BundleItem {
             var a = Tribes.ledBy(from);
             var b = Tribes.ledBy(to);
             if (a.isPresent() && b.isPresent()) Relations.gift(from.server, Side.tribe(a.get().id()), Side.tribe(b.get().id()), worth);
+            // Between two players' towns too (rival-multiplayer step 2).
+            var ta = dev.primordia.neoforge.civ.rival.RivalCities.townOf(from.server, from.getUUID());
+            var tb = dev.primordia.neoforge.civ.rival.RivalCities.townOf(from.server, to.getUUID());
+            if (ta.isPresent() && tb.isPresent() && !ta.get().id().equals(tb.get().id())) {
+                dev.primordia.neoforge.civ.Diplomacy.meet(from.server, ta.get().id(), tb.get().id());
+                Relations.gift(from.server, Side.town(ta.get().id()), Side.town(tb.get().id()), worth);
+            }
         }
         from.level().playSound(null, to.blockPosition(), PrimordiaSounds.GOODS_DROP.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         if (from.level() instanceof ServerLevel sl)

@@ -162,6 +162,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_diplomacy} (Diplomacy): rivals, alliance offers, Peaceful or Open, truces. */
+    public static final Migrations<CompoundTag> TOWN_DIPLOMACY = Versioned.nbt("town_diplomacy")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())
