@@ -30,12 +30,15 @@ public final class Stages {
         Transitions.register();
         Lineage.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) {
-                recordSpecies(p);
-                catchUp(p);
-                checkCreatureGoal(p); // records a completion earned before 0.12.0 (announced once)
-            }
+            if (e.getEntity() instanceof ServerPlayer p) loggedIn(p);
         });
+    }
+
+    /** The stage work done when a player logs in: record their species, catch up on shipped stages, check the goal. */
+    public static void loggedIn(ServerPlayer p) {
+        recordSpecies(p);
+        catchUp(p);
+        checkCreatureGoal(p); // records a completion earned before 0.12.0 (announced once)
     }
 
     public static String current(ServerPlayer p) {
@@ -119,6 +122,9 @@ public final class Stages {
 
     /** Moves the player on past stages they finished before the next one existed. */
     static void catchUp(ServerPlayer p) {
+        // A new generation is back in the Tide Pool it finished long ago; it leaves by crawling ashore, not on login.
+        // Catching up here would make it a creature in a hatchling's body.
+        if (dev.primordia.neoforge.tidepool.TidePool.data(p).newGeneration()) return;
         apply(p, StageFlow.catchUp(current(p), progress(p).completed()));
     }
 

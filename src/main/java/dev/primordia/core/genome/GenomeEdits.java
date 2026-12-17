@@ -163,6 +163,21 @@ public final class GenomeEdits {
 
     /** Most a vertebra can bend the spine, in degrees (the rig turns the spine by a quarter of this). */
     public static final double MAX_PITCH = 120;
+
+    /** Longest creature name the editor takes; the server holds saves to it too. */
+    public static final int MAX_NAME = 24;
+
+    /**
+     * A name typed in the editor, as the server keeps it: printable characters only (no colour codes), trimmed, at
+     * most {@link #MAX_NAME}. A name that comes out blank keeps {@code fallback}.
+     */
+    public static String cleanName(String typed, String fallback) {
+        StringBuilder b = new StringBuilder();
+        if (typed != null) for (char c : typed.toCharArray()) if (c >= 32 && c != 127 && c != '\u00a7') b.append(c);
+        String s = b.toString().trim();
+        if (s.length() > MAX_NAME) s = s.substring(0, MAX_NAME).trim();
+        return s.isEmpty() ? (fallback == null ? "" : fallback) : s;
+    }
     /** Closest two vertebrae may sit, as a fraction of the spine. */
     public static final double MIN_GAP = 0.06;
     public static final int MAX_VERTEBRAE = 8;
@@ -243,9 +258,7 @@ public final class GenomeEdits {
     }
 
     public static Genome withName(Genome g, String name) {
-        String n = name == null ? "" : name.strip();
-        if (n.isEmpty()) n = g.name();
-        if (n.length() > 24) n = n.substring(0, 24);
+        String n = cleanName(name, g.name());
         return new Genome(g.format(), g.id(), n, g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 

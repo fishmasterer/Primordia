@@ -104,7 +104,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         if (paid.isEmpty()) return new Validated(new Result(false, "Not enough DNA: this body costs " + cost + ".", 0), null);
         Evolution.set(player, paid.get());
         Genome base = before != null ? before : proposed;
-        Genome result = new Genome(base.format(), base.id(), proposed.name(), base.author(),
+        Genome result = new Genome(base.format(), base.id(), dev.primordia.core.genome.GenomeEdits.cleanName(proposed.name(), before != null ? before.name() : "Creature"), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
                 proposed.paint(), base.generation() + 1, Math.max(0, base.dnaSpent() + cost), proposed.build());
         if (cost > 0) dev.primordia.neoforge.progress.DailyInstincts.record(player, dev.primordia.core.progress.Instincts.Kind.EVOLVE);
@@ -129,7 +129,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Evolution.set(player, paid.get());
         // Identity fields come from the server's copy; only the body, paint and name come from the client.
         Genome base = before != null ? before : proposed;
-        creature.setGenome(new Genome(base.format(), base.id(), proposed.name(), base.author(),
+        creature.setGenome(new Genome(base.format(), base.id(), dev.primordia.core.genome.GenomeEdits.cleanName(proposed.name(), before != null ? before.name() : "Creature"), base.author(),
                 proposed.segments(), proposed.spineLength(), proposed.parts(),
                 proposed.paint(), base.generation() + 1, Math.max(0, base.dnaSpent() + cost), proposed.build()));
         return new Result(true, cost > 0 ? "Evolved! Spent " + cost + " DNA." : cost < 0 ? "Creature updated. " + -cost + " DNA refunded." : "Creature updated.", cost);
