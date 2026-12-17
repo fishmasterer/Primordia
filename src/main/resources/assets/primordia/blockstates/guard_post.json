@@ -1,8 +1,22 @@
 {
   "variants": {
-    "hung=none": { "model": "primordia:block/guard_post" },
-    "hung=shield": { "model": "primordia:block/guard_post_shield" },
-    "hung=bow": { "model": "primordia:block/guard_post_bow" },
-    "hung=crossbow": { "model": "primordia:block/guard_post_bow" }
+    "hung=none": {
+      "model": "primordia:block/guard_post"
+    },
+    "hung=shield": {
+      "model": "primordia:block/guard_post_shield"
+    },
+    "hung=bow": {
+      "model": "primordia:block/guard_post_bow"
+    },
+    "hung=crossbow": {
+      "model": "primordia:block/guard_post_bow"
+    },
+    "hung=tribe_shield": {
+      "model": "primordia:block/guard_post_shield"
+    },
+    "hung=tribe_bow": {
+      "model": "primordia:block/guard_post_bow"
+    }
   }
 }

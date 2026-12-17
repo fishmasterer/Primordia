@@ -294,6 +294,7 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.TribePaint.register(modBus);
         dev.primordia.neoforge.nest.NestFeatures.register(modBus, container);
         dev.primordia.neoforge.wild.HerdNests.register(modBus);
+        MapMarkers.register(modBus);
         dev.primordia.neoforge.goods.Goods.register(modBus);
 
         modBus.addListener(Primordia::attributes);
