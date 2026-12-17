@@ -493,6 +493,37 @@ public final class TidePoolGameTests {
     }
 
     @GameTest(template = "floor", batch = "tide_pool")
+    public static void aMateIsNeverAcrossLand(GameTestHelper helper) {
+        pool(helper);
+        // A wall of sand across the pool at x = 3: the far side is water, but not swimmable from here.
+        for (int y = 1; y <= 2; y++) for (int z = 1; z <= 5; z++) helper.setBlock(new BlockPos(3, y, z), Blocks.SAND);
+        var level = helper.getLevel();
+        helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.swimmable(level, helper.absoluteVec(new Vec3(1.5, 1.5, 2.5)), helper.absoluteVec(new Vec3(4.5, 1.5, 2.5))),
+                "Not across a sandbar");
+        helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.swimmable(level, helper.absoluteVec(new Vec3(1.5, 1.5, 1.5)), helper.absoluteVec(new Vec3(2.5, 1.5, 5.5))),
+                "Open water is swimmable");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
+    public static void aWaitingMateSwimsToYou(GameTestHelper helper) {
+        pool(helper);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(1.5, 1.5, 1.5)));
+        var mate = dev.primordia.neoforge.tidepool.MicroSwimmer.createMate(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 1.5, 5.5)), Forms.genome(p).orElseThrow(), p);
+        helper.getLevel().addFreshEntity(mate);
+        dev.primordia.neoforge.tidepool.Mates.waitFor(p, mate);
+        double start = mate.distanceTo(p);
+        mate.tickCount = dev.primordia.core.tidepool.TidePoolRules.MATE_PATIENCE; // as if it had waited
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(mate.distanceTo(p) < start - 0.5, "Swam closer: " + start + " -> " + mate.distanceTo(p)
+                    + " owner=" + (helper.getLevel().getPlayerByUUID(p.getUUID()) != null) + " water=" + mate.isInWater() + " ticks=" + mate.tickCount);
+            dev.primordia.neoforge.tidepool.Mates.forget(p);
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "tide_pool")
     public static void callingAMateLetsYouEvolveOnce(GameTestHelper helper) {
         pool(helper);
         ServerPlayer p = spawnling(helper);
@@ -509,6 +540,7 @@ public final class TidePoolGameTests {
         helper.runAfterDelay(15, () -> {
             dev.primordia.neoforge.tidepool.Mates.checkMeet(p); // mock players aren't ticked
             helper.assertTrue(dev.primordia.neoforge.tidepool.Mates.met(p), "Swimming to the mate meets it");
+            helper.assertTrue(p.getPersistentData().getBoolean("primordia_mate_met"), "A met mate is saved with the player");
             helper.assertFalse(mate.get().isAlive(), "The mate is gone once met");
             var body = Forms.genome(p).orElseThrow();
             var bigger = body.withParts(body.parts().stream().map(x -> x.partId().equals("primordia:fin_tail")
@@ -516,6 +548,7 @@ public final class TidePoolGameTests {
             var r = dev.primordia.neoforge.network.SaveGenomePayload.applySelfEdit(p, bigger);
             helper.assertTrue(r.ok(), "One save after meeting: " + r.message());
             helper.assertFalse(dev.primordia.neoforge.tidepool.Mates.met(p), "The mate is used up by the save");
+            helper.assertFalse(p.getPersistentData().getBoolean("primordia_mate_met"), "...and cleared from the save");
             helper.succeed();
         });
     }

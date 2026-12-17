@@ -26,7 +26,8 @@ public enum Hide {
         boolean fins = false;
         for (PartPlacement p : g.parts()) {
             String id = p.partId();
-            if (id.endsWith(":body_shell") || id.endsWith(":torso_shell") || id.endsWith(":body_plates") || id.endsWith(":torso_segments")) {
+            if (id.endsWith(":body_shell") || id.endsWith(":torso_shell") || id.endsWith(":body_plates") || id.endsWith(":torso_segments")
+                    || id.contains(":cinder_hide")) {
                 return PLATES;
             }
             if (id.endsWith(":body_fur") || id.endsWith(":torso_ruff")) return FUR;

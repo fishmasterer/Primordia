@@ -74,4 +74,18 @@ public record BodyPlan(String name, double[] radii, double[] pitches, double min
         Collections.shuffle(plans, new Random(new SplittableRandom(worldSeed ^ biomeId.hashCode()).nextLong()));
         return plans.get(Math.floorMod(index, plans.size()));
     }
+
+    /**
+     * As {@link #forSpecies(long, String, int)}, but a Nether climate keeps to its own few plans (crimson species
+     * are heavy and low, warped ones tall and thin), shuffled per world so the order of species still varies.
+     */
+    public static int forSpecies(long worldSeed, String biomeId, int index, Climate climate) {
+        if (!climate.isNether()) return forSpecies(worldSeed, biomeId, index);
+        List<Integer> plans = new ArrayList<>();
+        for (String name : climate.plans()) {
+            for (int i = 0; i < ALL.size(); i++) if (ALL.get(i).name().equals(name)) plans.add(i);
+        }
+        Collections.shuffle(plans, new Random(new SplittableRandom(worldSeed ^ biomeId.hashCode()).nextLong()));
+        return plans.get(Math.floorMod(index, plans.size()));
+    }
 }
