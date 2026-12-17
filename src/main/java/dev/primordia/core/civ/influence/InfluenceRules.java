@@ -39,7 +39,7 @@ public final class InfluenceRules {
             if (districts > 0) out.add("  +" + districts * RENOWN_DISTRICT + " " + districts + (districts == 1 ? " district" : " districts"));
             if (buildings > 0) out.add("  +" + buildings * RENOWN_BUILDING + " " + buildings + " finished buildings");
             if (level > 0) out.add("  +" + level * RENOWN_LEVEL + " town level " + level);
-            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " cheer " + cheer);
+            if (cheer != 0) out.add("  " + (cheer > 0 ? "+" : "") + cheer * RENOWN_CHEER + " mood " + cheer);
             if (kindred > 0) out.add("  +" + kindred + " your Kindred cities");
             return out;
         }

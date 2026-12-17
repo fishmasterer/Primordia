@@ -800,6 +800,8 @@
   "block.primordia.signal_post": "Signal Post",
   "block.primordia.spire_stone": "Spire Stone",
   "block.primordia.job_board": "Job Board",
+  "item.primordia.cheer": "Cheer",
+  "item.primordia.cheer.tip": "Your citizens' thanks. Walk over it to bank it with your town; the Town Hall's bell spends it.",
   "block.primordia.job_board.tip": "On your town's land: hang a hoe (gatherer), sword (hunter), pickaxe or axe (builder) or emerald (trader). Each tool is one citizen's job.",
   "block.primordia.star_core": "Star Core",
   "item.primordia.star_core": "Star Core",

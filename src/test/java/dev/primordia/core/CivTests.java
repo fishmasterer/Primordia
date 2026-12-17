@@ -125,6 +125,15 @@ public final class CivTests {
         check("short of materials, it doesn't", !dev.primordia.core.civ.TownLevel.canRing(0, poor)
                 && dev.primordia.core.civ.TownLevel.needs(0, poor).stream().filter(n -> !n.met()).count() == 1);
         check("no wealth line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
+        check("from level 2 the bell also spends cheer", dev.primordia.core.civ.TownLevel.costOf(1).get().cheer() == 0
+                && dev.primordia.core.civ.TownLevel.costOf(2).get().cheer() > 0
+                && !dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 0))
+                && dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 999))
+                && dev.primordia.core.civ.TownLevel.needs(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 3)).stream()
+                        .anyMatch(n -> !n.met() && n.label().contains("cheer (3)")));
+        check("cheer: a finished building, more with good links; stars for a festival",
+                dev.primordia.core.civ.CheerRules.building(0) == 3 && dev.primordia.core.civ.CheerRules.building(2) == 4
+                        && dev.primordia.core.civ.CheerRules.festival(3) == 6 && dev.primordia.core.civ.CheerRules.festival(0) == 0);
         check("the top level can't ring", !dev.primordia.core.civ.TownLevel.canRing(5, enough) && dev.primordia.core.civ.TownLevel.needs(5, enough).isEmpty());
         check("item names read well", dev.primordia.core.civ.TownLevel.itemName("#minecraft:logs").equals("logs")
                 && dev.primordia.core.civ.TownLevel.itemName("minecraft:copper_ingot").equals("copper ingots")

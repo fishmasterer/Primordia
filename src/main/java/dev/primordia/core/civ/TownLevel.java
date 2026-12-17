@@ -10,8 +10,8 @@ import java.util.Optional;
  * vanilla material in the Town Chest (for example 16 copper ingots)"). A town starts at level 0 when founded.
  *
  * <p>The tier material is carried to the bell in person (section 13.3: ringing the bell to level up needs you
- * there), and the stockpile pays the rest. Cheer joins the cost when buildings, which make it, arrive. All amounts are
- * invented starting values for the CivEconomySim, not playtested.
+ * there), the stockpile pays the rest, and from level 2 the town's cheer, which its citizens drop when you help them
+ * in person (cheer-design.md). All amounts are invented starting values for the CivEconomySim, not playtested.
  */
 public final class TownLevel {
     private TownLevel() {}
@@ -25,14 +25,14 @@ public final class TownLevel {
      * @param itemCount how many of it
      * @param materials and {@code wealth} from the town's stockpile
      */
-    public record Cost(int level, String tier, String item, int itemCount, int materials, int wealth) {}
+    public record Cost(int level, String tier, String item, int itemCount, int materials, int wealth, int cheer) {}
 
     private static final List<Cost> COSTS = List.of(
-            new Cost(1, "wood", "#minecraft:logs", 16, 20, 0),
-            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 5),
-            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 10),
-            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 20),
-            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 30));
+            new Cost(1, "wood", "#minecraft:logs", 16, 20, 0, 0),
+            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 5, 10),
+            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 10, 25),
+            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 20, 45),
+            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 30, 70));
 
     /** The cost of reaching {@code level}, or empty past {@link #MAX}. */
     public static Optional<Cost> costOf(int level) {
@@ -45,7 +45,11 @@ public final class TownLevel {
     }
 
     /** What the ringer and the town have now, for one ring. */
-    public record Have(int items, long materials, long wealth) {}
+    public record Have(int items, long materials, long wealth, long cheer) {
+        public Have(int items, long materials, long wealth) {
+            this(items, materials, wealth, 0);
+        }
+    }
 
     /** One line of the bell's cost and whether it is met. */
     public record Need(String label, boolean met) {}
@@ -61,6 +65,8 @@ public final class TownLevel {
         out.add(new Need(cost.materials() + " materials (" + Math.min(have.materials(), cost.materials()) + ")", have.materials() >= cost.materials()));
         if (cost.wealth() > 0)
             out.add(new Need(cost.wealth() + " wealth (" + Math.min(have.wealth(), cost.wealth()) + ")", have.wealth() >= cost.wealth()));
+        if (cost.cheer() > 0)
+            out.add(new Need(cost.cheer() + " cheer (" + Math.min(have.cheer(), cost.cheer()) + ")", have.cheer() >= cost.cheer()));
         return out;
     }
 

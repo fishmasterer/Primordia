@@ -103,6 +103,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1424,6 +1425,31 @@ public final class TownGameTests {
 
         helper.setBlock(new BlockPos(4, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "Breaking the board forgets it");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_cheer", timeoutTicks = 100)
+    public static void cheerIsPickedUpInPersonAndBanked(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        dev.primordia.neoforge.civ.Cheer.drop(level, at, p, 3);
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at).inflate(3),
+                e -> e.getItem().is(dev.primordia.neoforge.civ.Cheer.CHEER.get()));
+        helper.assertTrue(drops.size() == 3 && drops.stream().allMatch(e -> p.getUUID().equals(e.getTarget())), "Three drops, for that player only");
+
+        ServerPlayer stranger = helper.makeMockServerPlayerInLevel();
+        dev.primordia.neoforge.civ.Cheer.forTestsPickup(stranger, drops.get(0));
+        helper.assertTrue(!drops.get(0).isRemoved() && dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 0, "Not someone else's");
+        for (var e : drops) dev.primordia.neoforge.civ.Cheer.forTestsPickup(p, e);
+        helper.assertTrue(dev.primordia.neoforge.civ.Cheer.banked(server, town.id()) == 3, "Banked with the town");
+        helper.assertTrue(drops.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)
+                && p.getInventory().items.stream().noneMatch(s -> s.is(dev.primordia.neoforge.civ.Cheer.CHEER.get())), "Never in the inventory");
         cleanUp(helper, tribe);
         helper.succeed();
     }
