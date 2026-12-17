@@ -896,6 +896,7 @@
   "primordia.msg.remains.keepsake.recorded": "Added to your journal: %s",
   "primordia.msg.remains.keepsake.already": "Your journal already has this piece",
   "primordia.msg.remains.keepsake.stamp": "%s on day %s",
+  "primordia.msg.remains.keepsake.stamp_only": "%s",
   "primordia.msg.remains.keepsake.family": "%s",
   "primordia.msg.remains.keepsake.use": "Use: add it to your journal",
   "primordia.msg.remains.keepsake.uses": "Also good for:",

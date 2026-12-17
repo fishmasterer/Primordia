@@ -35,8 +35,11 @@ public final class KeepsakeGrants {
 
     /** As {@link #give(ServerPlayer, Genome, String, Keepsakes.Stamp)}, from a creature of this rank. */
     public static ItemStack give(ServerPlayer p, Genome g, String partId, Keepsakes.Stamp stamp, dev.primordia.core.remains.RemainsRules.Rank rank) {
+        // No day on the item (-1), so pieces of the same kind stack; the journal keeps the day it was first held.
         var data = new KeepsakeItem.Data(PartTiers.baseOf(partId), g.id().toString(), g.name(),
-                dev.primordia.neoforge.clock.WorldClock.day(p.server), stamp.id(), rank.name().toLowerCase(java.util.Locale.ROOT));
+                -1, stamp.id(), rank.name().toLowerCase(java.util.Locale.ROOT));
+        boolean held = pieces(p, data.species()).containsKey(data.part());
+        if (!Keepsakes.givesItem(held, rank)) return ItemStack.EMPTY;
         ItemStack stack = KeepsakeItem.of(data);
         record(p, data, g);
         p.displayClientMessage(Notify.text("remains.keepsake.got",
