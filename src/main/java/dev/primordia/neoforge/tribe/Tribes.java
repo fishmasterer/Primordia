@@ -162,6 +162,7 @@ public final class Tribes {
     static Component refusal(Founding.Refusal r) {
         String text = switch (r) {
             case GATE -> "Finish the creature stage first: reach level 5 and deal with your region's apex.";
+            case NETHER -> "A Totem can't stand in the Nether. Visit, hunt and trade here, and found your tribe at home.";
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";

@@ -72,6 +72,12 @@ public final class WhistleOrders {
         return Optional.ofNullable(commands.get(c.getUUID())).map(cmd -> cmd.order().leash);
     }
 
+    /** Whether the player has a town with a guard in whistle reach (for the orders prompt). */
+    public static boolean hasGuardsNear(ServerPlayer p) {
+        Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
+        return t.isPresent() && !guardsNear(p, t.get()).isEmpty();
+    }
+
     /** The town's guards within reach of a player, nearest first. */
     static List<CreatureEntity> guardsNear(ServerPlayer p, Town t) {
         var tribe = TribeSavedData.get(p.server).get(t.id());
@@ -125,6 +131,8 @@ public final class WhistleOrders {
         p.displayClientMessage(Component.literal(who + ": " + what + capped).withStyle(ChatFormatting.GOLD), true);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1f,
                 switch (order) { case MOVE -> 1.0f; case FOLLOW -> 1.2f; case CHARGE -> 1.5f; case HOLD -> 0.7f; case POSTS -> 0.55f; });
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ORDERS);
+        dev.primordia.neoforge.progress.Prompts.meet(p, "orders");
         return n;
     }
 

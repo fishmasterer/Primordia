@@ -38,7 +38,7 @@ public final class Onboarding {
         p.server.getRecipeManager().byKey(NEST_RECIPE).ifPresent(r -> p.awardRecipes(List.of(r)));
         if (!Journals.giveBookOnce(p)) return;
         p.sendSystemMessage(Component.literal("You are not yet a creature. ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal("Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), place it and right-click it to hatch. "
+                .append(Component.literal("Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), place it by water and right-click it to hatch. "
                         + "The journal in your bag explains the rest.").withStyle(ChatFormatting.GRAY)));
         p.playNotifySound(PrimordiaSounds.INSTINCT_CHIME.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
@@ -46,7 +46,7 @@ public final class Onboarding {
     /** The goal line before hatching. */
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
         boolean hasNest = FoundingSteps.count(p, s -> s.is(Primordia.NEST_ITEM.get())) > 0;
-        return List.of(hasNest ? new CreatureGoals.Goal("Place your Nest and right-click it to hatch", 0, 0)
+        return List.of(hasNest ? new CreatureGoals.Goal("Place your Nest by water and right-click it to hatch", 0, 0)
                 : new CreatureGoals.Goal("Craft a Nest: 2 sticks and 2 seeds", 0, 0));
     }
 }

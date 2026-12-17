@@ -7,6 +7,8 @@ import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.RivalRules.Trial;
 import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.CampPlan;
+import dev.primordia.core.tribe.NetherCampRules;
 import dev.primordia.core.tribe.RivalTribe.Route;
 import dev.primordia.core.tribe.RivalView;
 import dev.primordia.core.tribe.RivalsConfig;
@@ -38,8 +40,73 @@ public final class RivalTests {
         safety();
         raidsAndTrialRules();
         feudsAndAlliances();
+        netherCamps();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Nether integration, step 3: Nether rival camps. */
+    static void netherCamps() {
+        // The five hut kits: picked by biome, nothing that burns, no soul sand, the soul camp's fire is a soul fire.
+        boolean kits = true, safe = true, soulFire = false, hasTotem = true;
+        String bad = "";
+        for (String b : java.util.List.of("nether_wastes", "crimson_forest", "warped_forest", "soul_sand_valley", "basalt_deltas")) {
+            CampPlan.Biome kit = CampPlan.biome("minecraft:" + b);
+            kits &= CampPlan.netherKit(kit) != null && kit.name().equals(b);
+            for (CampPlan.Mood m : CampPlan.Mood.values())
+                for (int seed = 0; seed < 3; seed++) {
+                    var plan = CampPlan.camp(kit, CampPlan.colour(seed), seed, m);
+                    hasTotem &= plan.containsValue(CampPlan.TOTEM_LOWER);
+                    for (String block : plan.values())
+                        if (CampPlan.burnsOrOverworld(block)) { safe = false; bad = b + " " + m + ": " + block; }
+                    if (kit == CampPlan.SOUL) soulFire |= plan.containsValue("minecraft:soul_campfire[lit=true]");
+                }
+        }
+        check("each Nether biome has its own hut kit", kits && CampPlan.netherKit(CampPlan.PLAINS) == null);
+        check("Nether camps have nothing that burns, no beds and no soul sand" + (bad.isEmpty() ? "" : " (" + bad + ")"), safe);
+        check("the soul sand camp burns a soul fire", soulFire);
+        check("every Nether camp has its Totem", hasTotem);
+        boolean overworldBurns = false;
+        for (String block : CampPlan.camp(CampPlan.PLAINS, "red", 1, CampPlan.Mood.PROUD).values()) overworldBurns |= CampPlan.burnsOrOverworld(block);
+        check("the check would catch an Overworld camp", overworldBurns);
+        // Warped huts are tall and narrow: the warped camp stands taller than the wastes camp.
+        int warpedTop = CampPlan.camp(CampPlan.WARPED, "red", 1, CampPlan.Mood.PLAIN).keySet().stream().mapToInt(CampPlan.Pos::y).max().orElse(0);
+        int wastesTop = CampPlan.camp(CampPlan.NETHER_WASTES, "red", 1, CampPlan.Mood.PLAIN).keySet().stream().mapToInt(CampPlan.Pos::y).max().orElse(0);
+        check("warped huts stand taller (" + warpedTop + " over " + wastesTop + ")", warpedTop > wastesTop);
+        check("tall huts fit the cleared head room", warpedTop <= NetherCampRules.CLEAR_ABOVE);
+
+        // Placement: the 8 to 1 rule, and spots near the spot under the Totem.
+        check("the spot under a Totem is an eighth", NetherCampRules.below(800) == 100 && NetherCampRules.below(-801) == -101);
+        java.util.Random rng = new java.util.Random(5);
+        boolean near = true;
+        for (int i = 0; i < 50; i++) {
+            var s = NetherCampRules.spot(i % 2, 100, -40, rng);
+            double d = Math.hypot(s.x() - 100, s.z() + 40);
+            near &= d >= NetherCampRules.MIN_DISTANCE - 1 && d <= NetherCampRules.MAX_DISTANCE + 1;
+        }
+        check("first spots are 24 to 56 blocks from the spot under the Totem", near);
+        check("the search goes out to 112 blocks", NetherCampRules.candidates(0, 0).size() == 56);
+        check("one Nether rival at first", NetherCampRules.due(0, 0) == 1 && NetherCampRules.due(1, 0) == 1);
+        check("a second once the first is won, never a third", NetherCampRules.due(1, 1) == 2 && NetherCampRules.due(2, 2) == 2);
+
+        // Asks: Overworld goods, never stone or bones; Overworld rivals never ask for water.
+        RivalTribe nether = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Cinder Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE,
+                0, new Tribe.Totem(NetherCampRules.NETHER, 10, RivalTribe.UNPLACED, 10), 6);
+        boolean wants = true, water = false, overWater = false;
+        for (long day = 0; day < 20; day++) {
+            var ask = nether.askToday(day);
+            wants &= ask != RivalRules.Ask.STONE && ask != RivalRules.Ask.BONES;
+            water |= ask == RivalRules.Ask.WATER;
+            for (Diet d : Diet.values()) overWater |= rival(d).askToday(day) == RivalRules.Ask.WATER;
+        }
+        check("a Nether rival is in the Nether", nether.nether() && !rival(Diet.HERBIVORE).nether());
+        check("Nether rivals ask for Overworld goods", wants && water);
+        check("Overworld rivals never ask for water", !overWater);
+        check("barter prices", NetherCampRules.price(RivalRules.Ask.WOOD, false) == 8 && NetherCampRules.price(RivalRules.Ask.CROPS, true) == 1
+                && NetherCampRules.price(RivalRules.Ask.WATER, false) == 1 && NetherCampRules.price(RivalRules.Ask.MEAT, false) == 0);
+        java.util.Set<String> goods = new java.util.HashSet<>();
+        for (int n = 0; n < NetherCampRules.TRADES_PER_DAY; n++) goods.add(NetherCampRules.goodOn(3, 2, n).item());
+        check("a day's trades offer every Nether good", goods.size() == NetherCampRules.GOODS.size());
     }
 
     /** A seed whose hidden trait leaves gifts alone, so goodwill numbers below are the plain ones. */
