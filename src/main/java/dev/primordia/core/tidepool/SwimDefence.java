@@ -29,6 +29,19 @@ public final class SwimDefence {
     /** In cover, a hunter only notices you this close, in blocks. */
     public static final double COVER_SIGHT = 1.5;
 
+    /**
+     * The Gulper's weak point, like the weak points of Spore's epic cells: a Gulper that bites a Spawnling armed with
+     * back spikes or quills chokes on them. For {@link #CHOKE_TICKS} it can't move or bite and takes
+     * {@link #CHOKE_DAMAGE} times the damage, a short window to strike back or get away.
+     */
+    public static final int CHOKE_TICKS = 60;
+    public static final float CHOKE_DAMAGE = 2f;
+
+    /** Whether a biter of this kind chokes on this body. */
+    public static boolean chokes(MicroSwimmers.Kind biter, Genome g) {
+        return biter == MicroSwimmers.Kind.GULPER && (count(g, "spikes_back") > 0 || count(g, "detail_quills") > 0);
+    }
+
     static int count(Genome g, String part) {
         int n = 0;
         for (PartPlacement p : g.parts()) if (p.partId().equals("primordia:" + part)) n++;

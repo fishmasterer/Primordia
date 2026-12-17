@@ -85,10 +85,19 @@ public final class MicroSwimmers {
 
         /** Whether it chases or strikes a Spawnling at this growth step. */
         public boolean chases(int spawnlingStep) {
+            return chases(spawnlingStep, spawnlingStep);
+        }
+
+        /**
+         * Whether it chases or strikes a Spawnling at this growth step that looks {@code apparentStep} big
+         * ({@link SwimParts#apparentStep}): its real size decides whether it is in this kind's water at all, how big it
+         * looks decides whether a hunter dares.
+         */
+        public boolean chases(int spawnlingStep, int apparentStep) {
             // Never a Spawnling too small for its own step: a grown friend's predators don't wreck a hatchling.
             if (spawnlingStep < fromStep) return false;
             return switch (role) {
-                case HUNTER, AMBUSH -> spawnlingStep < fearsStep;
+                case HUNTER, AMBUSH -> apparentStep < fearsStep;
                 case APEX -> true;
                 default -> false;
             };

@@ -145,6 +145,71 @@ public final class SeaLifeGameTests {
         done(helper, p);
     }
 
+    /** Swaps the mock Spawnling's body for its own plus these parts. */
+    private static void wear(ServerPlayer p, String... ids) {
+        var body = dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow();
+        var parts = new java.util.ArrayList<>(body.parts());
+        for (String id : ids) {
+            if (id.startsWith("primordia:mouth_")) parts.removeIf(x -> x.partId().startsWith("primordia:mouth_"));
+            parts.add(new dev.primordia.core.genome.PartPlacement(id, 0.5, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        }
+        p.setData(Primordia.FORM, dev.primordia.neoforge.form.Forms.get(p).withBody(java.util.Optional.of(body.withParts(parts))));
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void theGulperChokesOnSpines(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        grow(p, 4);
+        wear(p, "primordia:spikes_back");
+        MicroSwimmer gulper = micro(helper, Kind.GULPER, new Vec3(3.5, 1.5, 3.5));
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, gulper);
+        helper.assertTrue(gulper.isChoking() && gulper.getTarget() == null, "Choking and let go");
+        gulper.invulnerableTime = 0;
+        float before = gulper.getHealth();
+        gulper.hurt(helper.getLevel().damageSources().magic(), 2);
+        helper.assertTrue(Math.abs(before - gulper.getHealth() - 4) < 0.01f, "Double damage while choking: " + (before - gulper.getHealth()));
+        helper.assertFalse(gulper.doHurtTarget(p), "Can't bite while choking");
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
+        dev.primordia.neoforge.tidepool.SeaDefence.prick(p, needle);
+        helper.assertFalse(needle.isChoking(), "Only the Gulper chokes");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aDorsalFinLooksAStepBigger(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        grow(p, 3);
+        helper.assertTrue(TidePool.seenStep(p) == 3 && Kind.HUNTER.chases(3, TidePool.seenStep(p)), "Plain step 3 is still hunted");
+        wear(p, "primordia:fin_dorsal");
+        helper.assertTrue(TidePool.seenStep(p) == 4, "Seen as step 4: " + TidePool.seenStep(p));
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.5, 2.5));
+        helper.assertFalse(needle.doHurtTarget(p), "A Needlemaw won't bite a finned step 3");
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aFilterMouthHeldStillFeeds(GameTestHelper helper) {
+        pool(helper, 9);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(5.5, 1.5, 5.5)));
+        wear(p, "primordia:mouth_filter");
+        int g0 = TidePool.data(p).growth();
+        dev.primordia.neoforge.tidepool.DriftFood.filter(p); // first look: where it is
+        for (int i = 0; i < dev.primordia.core.tidepool.SwimParts.FILTER_PER_PLANT; i++) dev.primordia.neoforge.tidepool.DriftFood.filter(p);
+        var d = TidePool.data(p);
+        helper.assertTrue(d.growth() - g0 == dev.primordia.core.tidepool.SwimParts.FILTER_PER_PLANT, "Filtered growth: " + (d.growth() - g0));
+        helper.assertTrue(d.food().plant() == 1, "One plant logged: " + d.food());
+        // Moving on, it stops.
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)));
+        dev.primordia.neoforge.tidepool.DriftFood.filter(p);
+        helper.assertTrue(TidePool.data(p).growth() == d.growth(), "No filtering on the move");
+        dev.primordia.neoforge.tidepool.DriftFood.forget(p.getUUID());
+        drain(helper, 9);
+        done(helper, p);
+    }
+
     @GameTest(template = "floor", batch = "sea_life")
     public static void backSpikesPrickABiter(GameTestHelper helper) {
         pool(helper, 5);
