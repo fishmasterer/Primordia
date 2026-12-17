@@ -819,7 +819,7 @@
   "primordia.ui.town.not_yet": "Not yet",
   "primordia.ui.town.found": "Found the town",
   "primordia.ui.town.rename": "Rename",
-  "primordia.ui.town.citizens": "Citizens",
+  "primordia.ui.town.citizens_list": "Citizens",
   "primordia.ui.town.towns": "Towns",
   "primordia.ui.town.ledger": "Cities (%s)",
   "primordia.ui.town.ledger_back": "Town",
