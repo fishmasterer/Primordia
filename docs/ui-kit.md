@@ -86,6 +86,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `HALL` | Town Hall | dressed sandstone, brass trim, navy civic plate |
 | `DRAFT` | vehicle workshop (blueprint card) | blueprint paper, white drafting rules |
 | `ATLAS` | Atlas | map vellum, contour lines, scale-bar border |
+| `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
 
 HUD plates follow the stage (`Tidepool.hudPanel(g, skin, ...)`): `pool` in the tide pool, the stone `hud_panel` for
 the creature stage, `camp` (laced hide) for a tribe and `town` (timber and iron) once it is a town.

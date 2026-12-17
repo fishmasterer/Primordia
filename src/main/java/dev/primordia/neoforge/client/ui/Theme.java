@@ -53,6 +53,9 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     /** Vehicle workshop: blueprint paper with white drafting rules. */
     public static final Theme DRAFT = new Theme("draft", 0xFFEAF3FC, 0xFF9CC0E4, 0xFFF2C14E, 0xFF7FE3D4,
             0xFF0E2A4C, 0xFF173E6C, 0xFF16365E, 0xFFEAF3FC, 0xFF9CC0E4, 0xFF8FB4DC);
+    /** Title screen: cream cards with a dark brown rim and maroon lettering, a gold face for Singleplayer. */
+    public static final Theme TITLE = new Theme("title", 0xFFF4EAD0, 0xFFC9B892, 0xFFE0B030, 0xFF7FE3D4,
+            0xFF2A1A0E, 0xFF3A2A1A, 0xFF6E1F24, 0xFF6E1F24, 0xFF8A7A62, 0xFFC9A36A);
     /** Atlas: map vellum with contour lines and a scale-bar border. */
     public static final Theme ATLAS = new Theme("atlas", 0xFF3A2A18, 0xFF7A6448, 0xFF2F6E8A, 0xFF1F8A7C,
             0xFF3A2A18, 0xFFD8C8A2, 0xFFF3E6C6, 0xFF3A2A18, 0xFF7A6448, 0xFFA8916A);
