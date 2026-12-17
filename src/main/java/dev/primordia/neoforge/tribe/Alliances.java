@@ -64,7 +64,7 @@ import java.util.UUID;
  * Rival feuds and living alliances (docs/rival-relations.md, release 1). Feuds: each pair of a tribe's rivals has a
  * meter in the relations ledger, and deliberate acts towards one rival ripple to the rivals it feuds with or is
  * friends with. Alliances: a rival won by Trade or Trials stays an ally that sends fighters when the tribe is
- * raided, sends a war party at the Call Horn, calls for help at dawn, and can be armed with weapons. The rules are in
+ * raided, sends a war party when you call your team at its Totem, calls for help at dawn, and can be armed with weapons. The rules are in
  * {@link RivalBonds}; this class is the Minecraft side.
  */
 public final class Alliances {
