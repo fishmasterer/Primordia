@@ -2,5 +2,44 @@
   "biomes": [
     "#minecraft:is_ocean"
   ],
-  "niches": []
+  "niches": [
+    {
+      "id": "slow_school",
+      "context": "water",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        3,
+        5
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
+    },
+    {
+      "id": "deep_hunter",
+      "context": "water",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "max_y": 40,
+        "min_depth": 8
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
+    }
+  ]
 }

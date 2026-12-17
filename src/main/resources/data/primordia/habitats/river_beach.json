@@ -60,7 +60,8 @@
           "strider",
           "longneck",
           "hopper"
-        ]
+        ],
+        "move": "amphibious"
       }
     },
     {
@@ -107,6 +108,23 @@
         "diet": [
           "herbivore"
         ]
+      }
+    },
+    {
+      "id": "river_school",
+      "context": "water",
+      "bucket": "common",
+      "weight": 2,
+      "herd": [
+        4,
+        6
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
       }
     }
   ]

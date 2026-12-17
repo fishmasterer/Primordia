@@ -120,6 +120,33 @@
           "tank"
         ]
       }
+    },
+    {
+      "id": "ice_edge_waders",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "day"
+      ],
+      "where": {
+        "sky": true,
+        "near_fluid": "water"
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck",
+          "hopper",
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
     }
   ]
 }

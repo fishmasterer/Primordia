@@ -42,11 +42,16 @@ public final class HerdRhythmGoal extends Goal {
         setFlags(EnumSet.of(Flag.MOVE));
     }
 
-    /** Wild creatures living free: not owned, kept at a Nest, a giant or apex, in a fight, downed or being impressed. */
+    /** Wild creatures that live by a rhythm or the water rather than strolling: not owned, kept, a giant or the apex. */
+    public static boolean livesFree(CreatureEntity c) {
+        return !c.isTame() && c.groupOwner().isEmpty() && c.keptAt() == null && !c.isGiant() && !c.isApex();
+    }
+
+    /** Land wildlife living free right now: not in a fight, downed or being impressed (schools have WaterLifeGoal). */
     public static boolean applies(CreatureEntity c) {
-        return c.isAlive() && !c.isTame() && c.groupOwner().isEmpty() && c.keptAt() == null && !c.isGiant() && !c.isApex()
+        return c.isAlive() && livesFree(c) && !c.isAquatic()
                 && !c.isDowned() && c.getTarget() == null && !c.impress().active() && !c.isPassenger() && !c.isLeashed()
-                && !c.isNoAi() && !c.isInWaterOrBubble();
+                && !c.isNoAi() && (c.isAmphibious() || !c.isInWaterOrBubble());
     }
 
     /** The herd's rhythm: its niche's, or a default by dimension for wildlife without one. */

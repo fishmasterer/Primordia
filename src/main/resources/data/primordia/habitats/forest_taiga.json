@@ -120,6 +120,35 @@
           "herbivore"
         ]
       }
+    },
+    {
+      "id": "pond_waders",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true,
+        "near_fluid": "water"
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck",
+          "hopper",
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
     }
   ]
 }

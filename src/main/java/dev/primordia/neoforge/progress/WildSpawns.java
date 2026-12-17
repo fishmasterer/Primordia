@@ -97,7 +97,15 @@ public final class WildSpawns {
         int plan = allowed.isEmpty()
                 ? dev.primordia.core.wild.BodyPlan.forSpecies(level.getSeed(), biomeId, SPECIES_PER_BIOME + Math.floorMod(niche.id().hashCode(), 8), climate)
                 : allowed.get(Math.floorMod(seed, allowed.size()));
-        return WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        Genome g = WildDesigns.generate(new Random(seed), plan, climate, common, nativeParts(biome), PartDataLoader.INSTANCE);
+        boolean water = niche.context() == dev.primordia.core.wild.spawn.Niche.Context.WATER
+                || niche.context() == dev.primordia.core.wild.spawn.Niche.Context.SURFACE;
+        if (water && !dev.primordia.core.part.StatCalculator.profile(g, PartDataLoader.INSTANCE).abilities()
+                .contains(dev.primordia.core.companion.Abilities.SWIM)) { // a school always has a swim part
+            var fin = PartDataLoader.INSTANCE.get("primordia:fin_tail");
+            if (fin.isPresent()) g = dev.primordia.core.genome.GenomeEdits.addPart(g, fin.get());
+        }
+        return g;
     }
 
     /** A biome's climate: a Nether biome's own, or from NeoForge's common hot and cold overworld tags (see {@link dev.primordia.core.wild.Climate}). */
