@@ -1647,9 +1647,11 @@ public final class CoreTests {
         var creature = dev.primordia.core.companion.OrderWheel.forStage("creature");
         var tribe = dev.primordia.core.companion.OrderWheel.forStage("tribe");
         var civ = dev.primordia.core.companion.OrderWheel.forStage("civilization");
-        check("wheel: a creature orders its pack", creature.size() == 4 && creature.stream().allMatch(e -> e.group == dev.primordia.core.companion.OrderWheel.Group.PACK));
-        check("wheel: a tribe adds Work, Rally and Defend", tribe.size() == 7 && tribe.containsAll(creature));
-        check("wheel: a town orders its guards and can call the pack back", civ.size() == 6
+        check("wheel: a creature orders its pack and calls its team", creature.size() == 5
+                && creature.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
+                && creature.stream().allMatch(e -> e.group == dev.primordia.core.companion.OrderWheel.Group.PACK || e.group == dev.primordia.core.companion.OrderWheel.Group.TEAM));
+        check("wheel: a tribe adds Work, Rally and Defend", tribe.size() == 8 && tribe.containsAll(creature));
+        check("wheel: a town orders its guards and can call the pack and team", civ.size() == 7 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_BACK)
                 && !civ.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK));
         check("wheel: the tide pool still has a wheel", !dev.primordia.core.companion.OrderWheel.forStage("tide_pool").isEmpty());

@@ -20,6 +20,7 @@ public class SpeciesBannerBlockEntity extends BlockEntity {
     private final Keepers keepers = new Keepers();
     private String species = "";
     private int base = DEFAULT_BASE, accent = DEFAULT_ACCENT;
+    private final java.util.Map<java.util.UUID, Long> lastWarned = new java.util.HashMap<>();
 
     public SpeciesBannerBlockEntity(BlockPos pos, BlockState state) {
         super(Goods.SPECIES_BANNER_ENTITY.get(), pos, state);
@@ -42,6 +43,29 @@ public class SpeciesBannerBlockEntity extends BlockEntity {
                 .map(dev.primordia.core.species.Species::name).orElse("");
         setChanged();
         if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    /** The banner keeps the ground as a Scent Post did (cohesion step 8: one marker per stage, each replacing the last). */
+    public static void serverTick(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, BlockState state, SpeciesBannerBlockEntity be) {
+        if ((level.getGameTime() + pos.asLong()) % ScentPostBlockEntity.CHECK_EVERY == 0 && level instanceof net.minecraft.server.level.ServerLevel sl)
+            ScentPostBlockEntity.guard(sl, pos, be.keepers, be.lastWarned);
+    }
+
+    /**
+     * Raising a banner takes over the keeper's Scent Posts within {@link ScentPostBlockEntity#RADIUS}: each drops back
+     * as an item. Returns how many it replaced.
+     */
+    public int replacePosts(net.minecraft.server.level.ServerLevel level) {
+        java.util.UUID keeper = keepers.owner();
+        if (keeper == null) return 0;
+        int r = (int) ScentPostBlockEntity.RADIUS, n = 0;
+        for (net.minecraft.core.BlockPos at : net.minecraft.core.BlockPos.betweenClosed(worldPosition.offset(-r, -8, -r), worldPosition.offset(r, 8, r))) {
+            if (level.getBlockEntity(at) instanceof ScentPostBlockEntity post && keeper.equals(post.keepers().owner())) {
+                level.destroyBlock(at.immutable(), true);
+                n++;
+            }
+        }
+        return n;
     }
 
     public String describe() {

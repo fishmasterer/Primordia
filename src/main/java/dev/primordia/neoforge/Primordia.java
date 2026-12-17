@@ -426,6 +426,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.RerollInstinctPayload.TYPE, dev.primordia.neoforge.network.RerollInstinctPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.RerollInstinctPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PlansPickPayload.TYPE, dev.primordia.neoforge.network.PlansPickPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PlansPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownBlueprintPickPayload.TYPE, dev.primordia.neoforge.network.TownBlueprintPickPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownBlueprintPickPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.WhistleOrderPayload.TYPE, dev.primordia.neoforge.network.WhistleOrderPayload.STREAM_CODEC,

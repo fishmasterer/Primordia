@@ -28,8 +28,8 @@ import java.util.List;
 /**
  * Daily Instincts on the server (0.14.0): today's three tasks, their progress and rewards. Kept in the player's
  * persisted data, so they survive relogs and deaths; a new world day brings three new ones. Rules live in
- * {@link Instincts}. Since 0.18 they pay real DNA, one can be rerolled a day ({@code /instinct reroll <n>}, or the
- * chat button), and they keep running in the Tribe stage with tribe tasks.
+ * {@link Instincts}. Since 0.18 they pay real DNA, one can be rerolled a day (the swap link on the journal's You page, the
+ * chat button or {@code /instinct reroll <n>}), and they keep running in the Tribe stage with tribe tasks.
  */
 public final class DailyInstincts {
     private DailyInstincts() {}

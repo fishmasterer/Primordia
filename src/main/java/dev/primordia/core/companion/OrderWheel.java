@@ -13,10 +13,12 @@ import java.util.Locale;
 public final class OrderWheel {
     private OrderWheel() {}
 
-    public enum Group { PACK, TRIBE, GUARDS }
+    public enum Group { PACK, TEAM, TRIBE, GUARDS }
 
     public enum Entry {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
+        /** The old Call Horn: teammates hear where you are, you glow, and your side's pack comes running. */
+        CALL_TEAM(Group.TEAM),
         WORK(Group.TRIBE), RALLY(Group.TRIBE), DEFEND(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS);
 
@@ -39,9 +41,11 @@ public final class OrderWheel {
         if (Stage.CIVILIZATION.equals(stage)) {
             for (Entry e : Entry.values()) if (e.group == Group.GUARDS) out.add(e);
             out.add(Entry.CALL_BACK);
+            out.add(Entry.CALL_TEAM);
             return out;
         }
         for (Entry e : Entry.values()) if (e.group == Group.PACK) out.add(e);
+        out.add(Entry.CALL_TEAM);
         if (Stage.TRIBE.equals(stage)) for (Entry e : Entry.values()) if (e.group == Group.TRIBE) out.add(e);
         return out;
     }

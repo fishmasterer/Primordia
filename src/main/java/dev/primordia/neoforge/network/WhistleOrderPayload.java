@@ -44,6 +44,7 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
             case STAY -> BoneWhistleItem.orderPack(p, Order.STAY);
             case HUNT -> BoneWhistleItem.orderPack(p, Order.HUNT);
             case CALL_BACK -> BoneWhistleItem.callBack(p);
+            case CALL_TEAM -> BoneWhistleItem.callTeam(p);
             case WORK, RALLY, DEFEND -> {
                 if (!TribeRoles.giveOrder(p, TribeOrder.valueOf(e.name())))
                     Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");

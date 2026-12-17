@@ -111,7 +111,6 @@ public final class Goods {
             else if (e.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) e.accept(FEAST_CAKE_ITEM.get());
             else if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(GIFT_BUNDLE.get());
-                e.accept(CALL_HORN.get());
                 e.accept(HIDE_DRUM.get());
             }
         });

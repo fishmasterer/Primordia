@@ -72,6 +72,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Citizen | A creature living in your town | villager, townsfolk |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Team | Players joined with a Kinship Charm | party, clan, guild |
+| Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
+| Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
+| Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |
 | Totem | Your tribe's centre block | |
 | Town Hall, the Hall | Your town's centre block | |
 | Village, town, city | The three sizes of a town | settlement |

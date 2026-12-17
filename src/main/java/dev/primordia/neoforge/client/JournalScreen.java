@@ -2204,12 +2204,20 @@ public class JournalScreen extends Screen {
             if (!today.isEmpty() && y + 22 <= bottom) {
                 int done = (int) today.stream().filter(i -> i.have() >= i.need()).count();
                 y = section(g, x, w, Tidepool.tr("journal.today"), Tidepool.tr("journal.today.done", done, today.size()), y);
-                for (var inst : today) {
+                for (int i = 0; i < today.size(); i++) {
+                    var inst = today.get(i);
                     if (y + 10 > bottom) break;
                     boolean ok = inst.have() >= inst.need();
                     if (ok) tick(g, x, y, GOOD_INK);
                     else Tidepool.gem(g, "sand", x + 1, y + 1);
-                    g.drawString(font, Tidepool.fit(font, inst.text(), w - 40), x + 11, y, ok ? T.muted() : T.text(), false);
+                    String swap = Tidepool.tr("journal.today.swap");
+                    int room = ok ? 40 : 40 + font.width(swap) + 6;
+                    g.drawString(font, Tidepool.fit(font, inst.text(), w - room), x + 11, y, ok ? T.muted() : T.text(), false);
+                    if (!ok) { // the daily swap (was /instinct reroll); the server says if today's is used
+                        final int index = i;
+                        link(g, swap, x + w - 34, y, true,
+                                () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.RerollInstinctPayload(index)));
+                    }
                     if (inst.need() > 0) Tidepool.right(g, font, Math.min(inst.have(), inst.need()) + "/" + inst.need(), x + w, y, ok ? GOOD_INK : T.muted(), false);
                     y += 11;
                 }

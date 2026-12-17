@@ -79,6 +79,27 @@ public class BoneWhistleItem extends Item {
         announce(sp, mine.size() == 1 ? nearest.getName().getString() : mine.size() + " creatures", next, "");
     }
 
+    /** When each player may next call their team (the Call Horn's 30 second wait, kept off the whistle's own cooldown). */
+    private static final java.util.Map<java.util.UUID, Long> nextTeamCall = new java.util.HashMap<>();
+
+    /**
+     * The order wheel's Call your team (the Call Horn, merged into the whistle in cohesion step 8): teammates hear
+     * where you are, you glow, your side's pack comes running, and at an allied rival's Totem it asks for a war party.
+     * Returns false while the call is resting.
+     */
+    public static boolean callTeam(ServerPlayer sp) {
+        long now = sp.serverLevel().getGameTime();
+        Long next = nextTeamCall.get(sp.getUUID());
+        if (next != null && now < next) {
+            Notify.bar(sp, Notify.Tone.NOTE, "progress.bone_whistle_item.call_team_resting", (int) Math.ceil((next - now) / 20.0));
+            return false;
+        }
+        nextTeamCall.put(sp.getUUID(), now + dev.primordia.neoforge.goods.CallHornItem.COOLDOWN);
+        dev.primordia.neoforge.goods.CallHornItem.call(sp);
+        dev.primordia.neoforge.tribe.Alliances.horn(sp);
+        return true;
+    }
+
     /** Calls the party and the pack back behind you, or every travelling companion if no command stands. */
     public static void callBack(ServerPlayer sp) {
         if (dev.primordia.neoforge.tribe.Party.recall(sp) | PackCommands.recall(sp)) return;
