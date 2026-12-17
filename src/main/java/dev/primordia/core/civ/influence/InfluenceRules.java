@@ -144,7 +144,8 @@ public final class InfluenceRules {
     /** The kinds a first release holds (Fable: Feast and Song first; Games and Fair later). */
     public enum Kind {
         FEAST("Feast", "Food variety is worth double. No performance."),
-        SONG("Song", "The crowd asks for displays and you answer them.");
+        SONG("Song", "The crowd asks for displays and you answer them."),
+        GAMES("Games", "Spar three of their champions in the ring. Nobody is hurt: the loser yields.");
 
         public final String displayName, description;
 
@@ -236,6 +237,39 @@ public final class InfluenceRules {
             else out.add(all[r.nextInt(all.length)]);
         }
         return out;
+    }
+
+    // ---- the Games (sparring, after Mount & Blade's arena and Crusader Kings' tournaments) ---------------------
+
+    /** Three bouts, each up to a minute, a short pause between, after a lead-in. */
+    public static final int BOUTS = 3, BOUT_TICKS = 60 * 20, BOUT_PAUSE = 60;
+    /** A fighter yields at this share of their health, before any real harm. */
+    public static final double YIELD = 0.3;
+
+    /** A champion's body, scaled by the bout: the first is a warm-up, the last the city's best. */
+    public record Champion(String title, double health, double damage) {}
+
+    public static Champion champion(int bout) {
+        return switch (Math.max(0, Math.min(BOUTS - 1, bout))) {
+            case 0 -> new Champion("sparring partner", 0.8, 0.6);
+            case 1 -> new Champion("veteran", 1.1, 0.8);
+            default -> new Champion("champion", 1.5, 1.0);
+        };
+    }
+
+    /** Whether a blow of {@code amount} brings a fighter at {@code health} of {@code max} to the yield line. */
+    public static boolean yields(double health, double amount, double max) {
+        return health - amount <= max * YIELD;
+    }
+
+    /** A bout that runs out of time goes on points: the fighter with more of their health left wins, the champion on a tie. */
+    public static boolean hostWinsOnPoints(double hostHealth, double hostMax, double champHealth, double champMax) {
+        return hostHealth / Math.max(1e-9, hostMax) > champHealth / Math.max(1e-9, champMax);
+    }
+
+    /** The Games' stars are the bouts won. */
+    public static int gamesStars(int wins) {
+        return Math.max(0, Math.min(BOUTS, wins));
     }
 
     // ---- the Grand Festival (3.5) ------------------------------------------------------------------------------
