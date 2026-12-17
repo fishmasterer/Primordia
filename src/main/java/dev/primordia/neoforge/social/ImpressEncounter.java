@@ -188,6 +188,7 @@ public final class ImpressEncounter {
         player = p.getUUID();
         rapport = Social.band(p, c).startingRapport();
         dev.primordia.neoforge.data.Journals.met(p, Social.species(c), c.getName().getString());
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.GREET);
         misses = 0;
         foodGifts = 0;
         foodGiven = false;

@@ -46,6 +46,8 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
             else if (player.level().getEntity(msg.entityId()) instanceof CreatureEntity creature) r = applyEdit(player, creature, msg.genome());
             else return;
             player.displayClientMessage(Component.literal(r.message()), true);
+            if (r.ok() && msg.entityId() == player.getId() && !dev.primordia.neoforge.stage.Stages.isSpawnling(player))
+                dev.primordia.neoforge.progress.Prompts.done(player, dev.primordia.core.journal.InstinctPrompts.Prompt.NEST);
         });
     }
 

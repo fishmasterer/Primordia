@@ -918,8 +918,10 @@ public class CreatureEntity extends TamableAnimal {
         playSound(PrimordiaSounds.STAGGER.get(), 1.4f, 0.8f);
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(0.3), getZ(), 2, getBbWidth() * 0.3, 0.1, getBbWidth() * 0.3, 0);
-            for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24))
+            for (ServerPlayer p : sl.getPlayers(p -> p.distanceToSqr(this) < 24 * 24)) {
                 dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(0.35));
+                dev.primordia.neoforge.progress.Prompts.show(p, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
+            }
         }
     }
 
@@ -1361,6 +1363,9 @@ public class CreatureEntity extends TamableAnimal {
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Where the hit came from: armoured sides take less, the soft side more, and a spent or stunned creature
         // is open, guards off. Each has its own sound so you learn a body by fighting it.
+        if (!level().isClientSide && source.getEntity() instanceof ServerPlayer striker
+                && combat.phase() == dev.primordia.core.companion.MoveRules.Phase.STUNNED)
+            dev.primordia.neoforge.progress.Prompts.done(striker, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
         boolean hurt = super.hurt(source, amount);

@@ -116,7 +116,7 @@ public final class DriftFood {
 
     // ---- shedding ------------------------------------------------------------------------------------------
 
-    static boolean isFoodPlant(BlockState s) {
+    public static boolean isFoodPlant(BlockState s) {
         return s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.SEAGRASS) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.SEA_PICKLE);
     }
 

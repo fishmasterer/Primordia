@@ -32,7 +32,10 @@ public final class Journals {
     }
 
     public static void met(ServerPlayer p, String species, String name) {
+        boolean fresh = !get(p).species().containsKey(species);
         update(p, j -> j.meet(species, name, day(p)));
+        // Meeting someone new after "meet new species" is the thing that prompt asks for.
+        if (fresh) dev.primordia.neoforge.progress.Prompts.doneIfShown(p, dev.primordia.core.journal.InstinctPrompts.Prompt.FRESH_SPECIES);
     }
 
     public static void befriended(ServerPlayer p, String species, String name) {

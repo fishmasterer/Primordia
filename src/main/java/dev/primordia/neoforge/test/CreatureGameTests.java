@@ -1585,7 +1585,7 @@ public final class CreatureGameTests {
         helper.assertTrue(result.consumesAction(), "The click is used: " + result);
         helper.assertTrue(dev.primordia.neoforge.social.Social.inStance(p), "Greeting turns on social stance");
         helper.assertTrue(wild.impress().isWith(p) && wild.impress().wish().isPresent(), "Greeting opens the Impress");
-        helper.assertFalse(wild.getHealth() < wild.getMaxHealth(), "Greeting does no harm");
+        helper.assertTrue(wild.getLastHurtByMob() == null, "Greeting does no harm");
         helper.succeed();
     }
 

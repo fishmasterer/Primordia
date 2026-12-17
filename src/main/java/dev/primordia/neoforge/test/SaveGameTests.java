@@ -115,6 +115,14 @@ public final class SaveGameTests {
         CompoundTag legacyJournal = ((CompoundTag) jt).copy();
         legacyJournal.remove(Versioned.FIELD);
         helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, legacyJournal).getOrThrow().equals(j), "0.11 journal loads");
+        // v1 (before onboarding marks): no learned list; it loads with none, and marks round-trip.
+        CompoundTag v1Journal = ((CompoundTag) jt).copy();
+        v1Journal.putInt(Versioned.FIELD, 1);
+        v1Journal.remove("learned");
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, v1Journal).getOrThrow().learned().isEmpty(), "v1 journal loads with no marks");
+        Journal marked = j.learn("prompt:greet");
+        helper.assertTrue(JournalCodecs.JOURNAL.parse(NbtOps.INSTANCE, JournalCodecs.JOURNAL.encodeStart(NbtOps.INSTANCE, marked).getOrThrow())
+                .getOrThrow().hasLearned("prompt:greet"), "Marks round-trip");
 
         NestProgress np = NestProgress.NEW.raided(4);
         Tag nt = NestProgress.CODEC.encodeStart(NbtOps.INSTANCE, np).getOrThrow();

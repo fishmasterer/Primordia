@@ -196,6 +196,8 @@ public final class TidePool {
 
     /** How far the Sea card looks for water to point at, when there is none by the Nest. */
     static final int WATER_HINT_RANGE = 64;
+    /** How far below a column's top block the water may lie (under leaves, an overhang or a lily pad). */
+    static final int WATER_HINT_DEPTH = 6;
 
     /**
      * The nearest open water surface (a source with enough water around it) within {@code r} blocks of {@code from},
@@ -210,12 +212,17 @@ public final class TidePool {
             if (d >= bestDist || d > (long) r * r) continue;
             int x = from.getX() + dx, z = from.getZ() + dz;
             if (!level.hasChunk(x >> 4, z >> 4)) continue;
-            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
-            m.set(x, y, z);
-            if (!isWater(level, m) || !level.getFluidState(m).isSource()) continue;
-            if (waterAround(level, m.below()) < TidePoolRules.SEA_START_MIN_WATER) continue;
-            best = m.immutable();
-            bestDist = d;
+            // From the top block down a few, past leaves, lily pads or an overhang, to the first open water.
+            int top = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+            for (int y = top; y > top - WATER_HINT_DEPTH; y--) {
+                m.set(x, y, z);
+                if (!isWater(level, m)) continue;
+                if (level.getFluidState(m).isSource() && waterAround(level, m.below()) >= TidePoolRules.SEA_START_MIN_WATER) {
+                    best = m.immutable();
+                    bestDist = d;
+                }
+                break;
+            }
         }
         return Optional.ofNullable(best);
     }
@@ -415,6 +422,7 @@ public final class TidePool {
             // Full grown: crawling ashore ends the stage for good, so it takes a deliberate choice (holding sneak on
             // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
             if (canCrawlOutHere(p)) {
+                dev.primordia.neoforge.progress.Prompts.ashore(p, true);
                 if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold ").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
                 int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
                 set(p, d.withAshore(t));
@@ -423,8 +431,14 @@ public final class TidePool {
                     crawlAshore(p);
                     return;
                 }
-            } else if (d.ashore() != 0) set(p, d.withAshore(0));
-        } else if (d.ashore() != 0) set(p, data(p).withAshore(0));
+            } else {
+                dev.primordia.neoforge.progress.Prompts.ashore(p, false);
+                if (d.ashore() != 0) set(p, d.withAshore(0));
+            }
+        } else {
+            dev.primordia.neoforge.progress.Prompts.ashore(p, false);
+            if (d.ashore() != 0) set(p, data(p).withAshore(0));
+        }
         if (p.tickCount % 5 == 0) {
             // Fins push hard in water and flop on land.
             if (p.isInWater()) {
@@ -616,6 +630,7 @@ public final class TidePool {
      * it earns the crawl-out DNA; the Tide Pool is recorded as finished and the creature stage begins.
      */
     public static boolean crawlAshore(ServerPlayer p) {
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ASHORE);
         if (!isSpawnling(p) || !TidePoolRules.fullSize(data(p).growth())) return false;
         if (data(p).newGeneration()) return grownUp(p);
         PlayerForm form = Forms.get(p);

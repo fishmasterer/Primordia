@@ -146,6 +146,7 @@ final class CreatureMoves {
             e.hurtMarked = true;
             if (e instanceof net.minecraft.world.entity.monster.Creeper cr) cr.setSwellDir(-1);
             if (e instanceof ServerPlayer p) {
+                if (c.staggers()) dev.primordia.neoforge.progress.Prompts.hitByBigMove(p, "roar");
                 double shake = CombatRules.roarShake(scale, d, radius);
                 if (shake > 0) dev.primordia.neoforge.network.Net.send(p, dev.primordia.neoforge.network.CombatFeedbackPayload.shake(shake));
             }
@@ -175,7 +176,12 @@ final class CreatureMoves {
         if (t == null) { endLunge(); return; }
         double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 0.8;
         if (c.distanceTo(t) > reach) {
-            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) endLunge(); // landed short
+            if (c.onGround() && now > lungeUntil - CombatRules.LUNGE_WINDOW_TICKS + 3) {
+                // Landed short. A big creature's told lunge that misses a player: they stepped aside.
+                if (lungeRecovers && c.staggers() && t instanceof net.minecraft.server.level.ServerPlayer sp)
+                    dev.primordia.neoforge.progress.Prompts.dodgedBigMove(sp);
+                endLunge();
+            }
             return;
         }
         endLunge();
@@ -185,6 +191,7 @@ final class CreatureMoves {
         c.setLastHurtMob(t);
         Vec3 dir = t.position().subtract(c.position()).multiply(1, 0, 1).normalize();
         t.knockback(CombatRules.LUNGE_KNOCKBACK, -dir.x, -dir.z);
+        if (c.staggers() && t instanceof net.minecraft.server.level.ServerPlayer sp) dev.primordia.neoforge.progress.Prompts.hitByBigMove(sp, "lunge");
         c.playSound(PrimordiaSounds.HIT_HEAVY.get(), 1.0f, 0.9f);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.BITE);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.CRIT, t.getX(), t.getY(0.6), t.getZ(), 14, 0.3, 0.3, 0.3, 0.3);

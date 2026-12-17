@@ -39,8 +39,35 @@ public final class JournalTests {
         ledgerShowsWhatDnaBuys();
         everyStageHasARoad();
         guideChaptersCoverEveryLesson();
+        instinctPromptsAreShortAndRetire();
         System.out.println("Journal tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Onboarding step 3: every prompt is a key and at most eight words, shows one at a time and retires for good. */
+    static void instinctPromptsAreShortAndRetire() {
+        var ip = dev.primordia.core.journal.InstinctPrompts.class;
+        for (var p : dev.primordia.core.journal.InstinctPrompts.Prompt.values()) {
+            check("prompt " + p.id + " is short", dev.primordia.core.journal.InstinctPrompts.words(p.text) <= dev.primordia.core.journal.InstinctPrompts.MAX_WORDS);
+            if (p.text != null) for (String k : dev.primordia.core.journal.JournalGuide.keysIn(p.text))
+                check("prompt " + p.id + " key " + k + " is known", dev.primordia.core.journal.JournalGuide.KEYS.contains(k));
+            check("prompt " + p.id + " mark", p.mark().equals("prompt:" + p.id));
+        }
+        long never = Long.MIN_VALUE / 2;
+        check("a fresh prompt may show", dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 0, never));
+        check("a retired prompt never shows", !dev.primordia.core.journal.InstinctPrompts.mayShow(true, 100, 0, never));
+        check("one at a time", !dev.primordia.core.journal.InstinctPrompts.mayShow(false, 100, 150, never));
+        check("no repeat within a minute", !dev.primordia.core.journal.InstinctPrompts.mayShow(false, 1000, 0, 500)
+                && dev.primordia.core.journal.InstinctPrompts.mayShow(false, 500 + dev.primordia.core.journal.InstinctPrompts.REPEAT_TICKS, 0, 500));
+        check("greet waits 3 seconds", !dev.primordia.core.journal.InstinctPrompts.greetStuck(2, false, false)
+                && dev.primordia.core.journal.InstinctPrompts.greetStuck(3, false, false));
+        check("no greet prompt in social stance or once a friend is made", !dev.primordia.core.journal.InstinctPrompts.greetStuck(9, true, false)
+                && !dev.primordia.core.journal.InstinctPrompts.greetStuck(9, false, true));
+        check("ashore prompt only when not sneaking", dev.primordia.core.journal.InstinctPrompts.ashoreStuck(true, 40, false)
+                && !dev.primordia.core.journal.InstinctPrompts.ashoreStuck(true, 40, true) && !dev.primordia.core.journal.InstinctPrompts.ashoreStuck(false, 99, false));
+        Journal j = Journal.EMPTY.learn("prompt:greet");
+        check("marks are kept", j.hasLearned("prompt:greet") && j.meet("a", "A", 1).giveBook().hasLearned("prompt:greet") && j.learn("prompt:greet") == j);
+        check("studying keeps seen species", Journal.EMPTY.see("b").meet("a", "A", 1).study("a", dev.primordia.core.progress.StudyLadder.Rung.values()[0]).hasSeen("b"));
     }
 
     static void dnaSourcesAreClassified() {

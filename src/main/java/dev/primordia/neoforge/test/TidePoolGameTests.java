@@ -96,7 +96,10 @@ public final class TidePoolGameTests {
         pool(helper);
         BlockPos nest = new BlockPos(25, 1 + TidePoolRules.SEA_START_RANGE, 3);
         String reason = TidePool.seaBlocked(helper.getLevel(), helper.absolutePos(nest));
-        helper.assertTrue(reason.startsWith("hatch.sea.water_at|"), "Points to water: " + reason);
+        BlockPos mid = helper.absolutePos(new BlockPos(3, 2, 3));
+        helper.assertTrue(reason.startsWith("hatch.sea.water_at|"), "Points to water: " + reason + "; surface at the pool "
+                + helper.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, mid.getX(), mid.getZ())
+                + ", pool top " + mid.getY() + ", found " + TidePool.nearestWater(helper.getLevel(), helper.absolutePos(nest), 64));
         String[] parts = reason.split("\\|");
         helper.assertTrue(parts.length == 3 && Integer.parseInt(parts[1]) <= 26, "Distance to the pool: " + reason);
         helper.succeed();

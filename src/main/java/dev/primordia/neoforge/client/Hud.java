@@ -80,6 +80,7 @@ public final class Hud {
             TidePoolHud.render(g, font);
             dna(g, font, mc, w, h);
             diet(g, mc, w, h);
+            prompt(g, font, mc, w, h);
             return;
         }
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
@@ -90,6 +91,47 @@ public final class Hud {
         diet(g, mc, w, h);
         rapport(g, font, mc, w);
         goals(g, font, w, h);
+        prompt(g, font, mc, w, h);
+    }
+
+    // ---- instinct prompt (onboarding step 3) ----------------------------------------------------------------
+
+    private static String promptId = "";
+    private static net.minecraft.network.chat.Component promptText = net.minecraft.network.chat.Component.empty();
+    private static long promptShown = -1;
+
+    /** A prompt from the server, or (empty text) the prompt {@code id} coming down because it was done. */
+    static void prompt(String id, net.minecraft.network.chat.Component text) {
+        Minecraft mc = Minecraft.getInstance();
+        if (text.getString().isEmpty()) {
+            if (id.equals(promptId)) promptShown = -1;
+            return;
+        }
+        boolean on;
+        try { on = dev.primordia.neoforge.PrimordiaClientConfig.INSTINCT_PROMPTS.get(); } catch (RuntimeException e) { on = true; }
+        if (!on || mc.level == null) return;
+        promptId = id;
+        promptText = text;
+        promptShown = mc.level.getGameTime();
+        if (mc.player != null) mc.player.playNotifySound(dev.primordia.neoforge.sound.PrimordiaSounds.INSTINCT_CHIME.get(),
+                net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.2f);
+    }
+
+    /** The one fixed spot above the hotbar, over the action-bar line, fading in and out. */
+    private static void prompt(GuiGraphics g, Font font, Minecraft mc, int w, int h) {
+        if (promptShown < 0 || mc.level == null) return;
+        long age = mc.level.getGameTime() - promptShown;
+        int life = dev.primordia.core.journal.InstinctPrompts.SHOW_TICKS;
+        if (age < 0 || age >= life) { promptShown = -1; return; }
+        float alpha = Math.min(1f, Math.min(age, life - age) / 8f);
+        if (alpha <= 0.05f) return;
+        int tw = font.width(promptText), y = h - 86;
+        int a = (int) (alpha * 200) << 24;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(w / 2 - tw / 2 - 6, y - 3, w / 2 + tw / 2 + 6, y + 11, a | 0x070D10);
+        g.drawString(font, promptText, w / 2 - tw / 2, y, ((int) (alpha * 255) << 24) | (Tidepool.GILT & 0xFFFFFF), true);
+        g.pose().popPose();
     }
 
     /** Before hatching (0.17.2): only the goal line, so a new player knows to craft and place a Nest. */
