@@ -492,6 +492,57 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor")
+    public static void downedAlliesAreMarkedForOwnerAndTeammatesOnly(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        ServerPlayer mate = playerNear(helper);
+        ServerPlayer stranger = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "Nothing marked while no one is down");
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        formTeam(owner, mate);
+        try {
+            var marks = dev.primordia.neoforge.hud.DownedAllies.build(owner).markers();
+            helper.assertTrue(marks.size() == 1 && marks.get(0).entityId() == c.getId() && !marks.get(0).player(), "The owner sees their downed companion: " + marks);
+            helper.assertTrue(marks.get(0).seconds() > 0 && Math.abs(marks.get(0).x() - c.getX()) <= 0.25, "The marker carries the timer and where it lies: " + marks.get(0));
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(mate).markers().size() == 1, "A teammate sees it too");
+            helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(stranger).markers().isEmpty(), "A stranger doesn't");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(owner);
+        }
+        owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        c.mobInteract(owner, InteractionHand.MAIN_HAND);
+        helper.assertTrue(dev.primordia.neoforge.hud.DownedAllies.build(owner).markers().isEmpty(), "The marker goes once it is back up");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", timeoutTicks = 200)
+    public static void downedCompanionWaitsWithOwnerAndGetsUpAloneWhenSafe(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        c.hurt(helper.getLevel().damageSources().generic(), 1000);
+        helper.assertTrue(c.isDowned(), "Setup: the companion should be downed");
+        int start = c.downedTicksForTest();
+        helper.assertTrue(start >= 60 * 20 || dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.DOWNED_SECONDS) != 60,
+                "The default revive window is 60 seconds, got " + start / 20);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(c.downedTicksForTest() == start, "The clock waits while its owner stands close");
+            owner.teleportTo(owner.getX() + 40, owner.getY(), owner.getZ()); // walk away: nothing holds the clock now
+            // Tests run side by side, so a neighbour's hostile mob or player can wander within range. Run the clock out
+            // only while the area is clear (a threat at zero would rightly kill it), and keep it topped up otherwise.
+            helper.succeedWhen(() -> {
+                helper.assertTrue(c.isAlive(), "With nothing hunting it, it gets up on its own when the clock runs out");
+                if (c.isDowned()) {
+                    boolean clear = !dev.primordia.neoforge.form.Forms.threatened(c) && !dev.primordia.neoforge.form.Forms.allyHolding(c);
+                    c.setDownedTicksForTest(clear ? 1 : 60);
+                    helper.fail("Waiting for the clock to run out with the area clear");
+                }
+                helper.assertTrue(Math.abs(c.getHealth() - c.getMaxHealth() * 0.25) < 0.01, "Weaker than a revive: " + c.getHealth());
+            });
+        });
+    }
+
     /** Forms a Primordia team the way players do: each uses a Kinship Charm on the other. */
     private static void formTeam(ServerPlayer a, ServerPlayer b) {
         ItemStack charm = new ItemStack(Primordia.KINSHIP_CHARM.get());
