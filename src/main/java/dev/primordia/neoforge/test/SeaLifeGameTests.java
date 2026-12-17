@@ -118,6 +118,7 @@ public final class SeaLifeGameTests {
     public static void shellmitesLeaveLotsOfMeat(GameTestHelper helper) {
         pool(helper, 5);
         ServerPlayer p = spawnling(helper);
+        wear(p, "primordia:mouth_fangs"); // fangs crack the shell, so the bite lands in full
         MicroSwimmer mite = micro(helper, Kind.SHELLMITE, new Vec3(3.5, 1.5, 3.5));
         mite.setHealth(0.5f);
         mite.hurt(p.damageSources().playerAttack(p), 1);
@@ -207,6 +208,24 @@ public final class SeaLifeGameTests {
         helper.assertTrue(TidePool.data(p).growth() == d.growth(), "No filtering on the move");
         dev.primordia.neoforge.tidepool.DriftFood.forget(p.getUUID());
         drain(helper, 9);
+        done(helper, p);
+    }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void aBittenGlimmerfryDartsAway(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)));
+        MicroSwimmer fry = micro(helper, Kind.GRAZER, new Vec3(3.5, 1.5, 2.5));
+        fry.setNoAi(true);
+        fry.hurt(helper.getLevel().damageSources().thorns(p), 0.5f);
+        // The dart replaces the hit's knockback with its own speed, straight away from the biter.
+        helper.assertTrue(fry.isAlive() && fry.getDeltaMovement().x > 0 && Math.abs(fry.getDeltaMovement().length() - dev.primordia.core.tidepool.SwimHunting.DART) < 0.01,
+                "Darts away from the biter: " + fry.getDeltaMovement());
+        MicroSwimmer shell = micro(helper, Kind.SHELLMITE, new Vec3(1.5, 1.5, 1.5));
+        shell.setNoAi(true);
+        shell.hurt(helper.getLevel().damageSources().thorns(p), 0.5f);
+        helper.assertTrue(Math.abs(shell.getDeltaMovement().length() - dev.primordia.core.tidepool.SwimHunting.DART) > 0.02, "A Shellmite only takes the knockback: " + shell.getDeltaMovement());
         done(helper, p);
     }
 

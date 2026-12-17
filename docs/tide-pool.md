@@ -85,6 +85,11 @@ Code: `core/tidepool/SwimParts`, `SwimDefence`; `neoforge/tidepool/SeaDefence`, 
 bites a Spawnling with back spikes or quills chokes. For 3 seconds it hangs still coughing bubbles, can't bite, and
 takes double damage, a window to bite back or swim off. Only the Gulper chokes.
 
+**Hunting** (`core/tidepool/SwimHunting`). The meat-eater's route has its own rules, so hunting is more than
+swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5 times as hard (the jet fin pays off
+here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
+matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
+
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
 Plankton specks drift around your eyes, and motes glow in dark water.

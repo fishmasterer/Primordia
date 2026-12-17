@@ -86,6 +86,7 @@ public final class TidePoolTests {
         filterFeedingIsSlowAndExposed();
         theGulperChokesOnSpines();
         crawlOutSaysWhatCarriedOver();
+        huntingIsAGameOfItsOwn();
         System.out.println("Tide pool tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -543,6 +544,22 @@ public final class TidePoolTests {
         check("mouth swapped for a meat eater", "primordia:mouth_fangs".equals(SwimToLand.carried(finned, meat).mouthAfter()));
         var bare = SwimToLand.carried(body("fin_tail"), SwimToLand.convert(body("fin_tail"), new FoodLog(10, 10), PARTS));
         check("no fins, no mouth: grew legs and a mouth", bare.finLegs() == 0 && bare.mouthBefore() == null && "primordia:mouth_basic".equals(bare.mouthAfter()));
+    }
+
+    /** Hunting: strikes, shells and fleeing prey (SwimHunting). */
+    static void huntingIsAGameOfItsOwn() {
+        var H = dev.primordia.core.tidepool.SwimHunting.class;
+        var shell = dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE;
+        var fry = dev.primordia.core.tidepool.MicroSwimmers.Kind.GRAZER;
+        Genome plain = body("fin_tail", "mouth_basic");
+        check("a plain bite is unchanged", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, fry, plain) == 2f);
+        check("a strike lands half again", dev.primordia.core.tidepool.SwimHunting.bite(2f, true, fry, plain) == 3f);
+        check("a shell halves a plain bite", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, shell, plain) == 1f);
+        check("fangs crack shells", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, shell, body("fin_tail", "mouth_fangs")) == 2f);
+        check("a barb cracks shells", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, shell, body("fin_tail", "mouth_basic", "snout_barb")) == 2f);
+        check("a strike on a shell still counts", dev.primordia.core.tidepool.SwimHunting.bite(2f, true, shell, plain) == 1.5f);
+        check("a fish or no body is just a bite", dev.primordia.core.tidepool.SwimHunting.bite(2f, false, null, null) == 2f);
+        check("only Glimmerfry dart", dev.primordia.core.tidepool.SwimHunting.darts(fry) && !dev.primordia.core.tidepool.SwimHunting.darts(shell) && H != null);
     }
 
     static void check(String name, boolean ok) {
