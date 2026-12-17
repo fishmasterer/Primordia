@@ -248,7 +248,7 @@ public final class Towns {
         int players = TownChests.players(server, town);
         for (dev.primordia.core.sim.Resource r : List.of(dev.primordia.core.sim.Resource.MATERIALS, dev.primordia.core.sim.Resource.WEALTH))
             out.add(new OpenTownHallPayload.Good(r.id(), ledger.amount(r), ledger.takenToday(r, today),
-                    dev.primordia.core.civ.TownGoods.dailyCap(r, citizens, players)));
+                    dev.primordia.core.civ.TownGoods.dailyCap(r, TownChests.capCitizens(server, town), players)));
         return out;
     }
 
@@ -260,7 +260,7 @@ public final class Towns {
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
         var steps = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
                 citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
-                dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town)),
+                dev.primordia.core.civ.TownGoods.dailyCap(mats, TownChests.capCitizens(server, town), TownChests.players(server, town)),
                 TownSavedData.get(server).get(town).map(Town::level).orElse(0)));
         // Once the first steps are done, the stage's goal: every Atlas city's banner on the Unity Spire.
         Optional<Town> t = TownSavedData.get(server).get(town);
@@ -523,6 +523,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
         Charters.giveOwed(p, raised);
+        dev.primordia.neoforge.progress.BodyGrowthEvents.townRaised(p.server, raised); // each town level grows your body (0.26)
         openScreen(p, hall);
         return true;
     }

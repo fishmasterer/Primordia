@@ -281,7 +281,9 @@ public final class WildDesigns {
     /** True if the design passes every validator rule except unlocks and DNA, which don't apply to wild life. */
     public static boolean valid(Genome g, PartLookup lookup) {
         List<String> ids = g.parts().stream().map(PartPlacement::partId).distinct().toList();
-        var ctx = new GenomeValidator.PlayerContext(java.util.Set.copyOf(ids), Integer.MAX_VALUE);
+        // Wild bodies stay inside the Creature stage's cap: only players grow past it (BodyGrowth).
+        var ctx = new GenomeValidator.PlayerContext(java.util.Set.copyOf(ids), Integer.MAX_VALUE,
+                dev.primordia.core.progress.CreatureGoals.complexityCap(dev.primordia.core.progress.DnaRewards.MAX_LEVEL));
         return GenomeValidator.validate(null, g, lookup, ctx).isEmpty()
                 && StatCalculator.profile(g, lookup).canMove();
     }

@@ -25,9 +25,11 @@ import java.util.Set;
  * @param stages        finished stages and each stage's own progress
  * @param legacyReputation species reputation from a save older than the relations ledger, waiting to be moved
  *                      into it ({@code Relations.adoptLegacy}); empty otherwise
+ * @param growth        the Tribe and Civilization wins that grew the body, as {@link dev.primordia.core.progress.BodyGrowth}
+ *                      keys (each counts once)
  */
 public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visitedBiomes, int lifetimeDna, StageProgress stages,
-                            Map<String, Integer> legacyReputation) {
+                            Map<String, Integer> legacyReputation, Set<String> growth) {
     private static final Set<String> FALLBACK_STARTER_PARTS =
             Set.of("primordia:leg_stout", "primordia:mouth_basic", "primordia:eyes_basic");
     public static final int STARTER_DNA = 100;
@@ -44,7 +46,8 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
             STRING_SET.optionalFieldOf("biomes", Set.of()).forGetter(EvolutionData::visitedBiomes),
             Codec.INT.optionalFieldOf("lifetime_dna", 0).forGetter(EvolutionData::lifetimeDna),
             StageProgress.CODEC.optionalFieldOf("stages", StageProgress.NEW).forGetter(EvolutionData::stages),
-            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("legacy_reputation", Map.of()).forGetter(EvolutionData::legacyReputation)
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("legacy_reputation", Map.of()).forGetter(EvolutionData::legacyReputation),
+            STRING_SET.optionalFieldOf("growth", Set.of()).forGetter(EvolutionData::growth)
     ).apply(i, EvolutionData::new));
 
     public static final Codec<EvolutionData> CODEC = Versioned.codec(CURRENT_CODEC, SaveFormats.EVOLUTION);
@@ -53,6 +56,12 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
         unlockedParts = Set.copyOf(unlockedParts);
         visitedBiomes = Set.copyOf(visitedBiomes);
         legacyReputation = Map.copyOf(legacyReputation);
+        growth = growth == null ? Set.of() : Set.copyOf(growth);
+    }
+
+    public EvolutionData(int dna, Set<String> unlockedParts, Set<String> visitedBiomes, int lifetimeDna, StageProgress stages,
+                         Map<String, Integer> legacyReputation) {
+        this(dna, unlockedParts, visitedBiomes, lifetimeDna, stages, legacyReputation, Set.of());
     }
 
     public EvolutionData(int dna, Set<String> unlockedParts, Set<String> visitedBiomes, int lifetimeDna, StageProgress stages) {
@@ -65,6 +74,19 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
 
     public EvolutionData(int dna, Set<String> unlockedParts) {
         this(dna, unlockedParts, Set.of());
+    }
+
+    /** The complexity cap: the Creature stage's levels and growth steps, raised by the Tribe and Civilization wins. */
+    public int complexityCap() {
+        return dev.primordia.core.progress.CreatureGoals.complexityCapFor(lifetimeDna, growth);
+    }
+
+    /** With one more growth key; the same data if it was already there. */
+    public EvolutionData grow(String key) {
+        if (growth.contains(key)) return this;
+        Set<String> g = new HashSet<>(growth);
+        g.add(key);
+        return new EvolutionData(dna, unlockedParts, visitedBiomes, lifetimeDna, stages, legacyReputation, g);
     }
 
     public int level() {
@@ -90,11 +112,11 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
     }
 
     public EvolutionData withStages(StageProgress s) {
-        return new EvolutionData(dna, unlockedParts, visitedBiomes, lifetimeDna, s, legacyReputation);
+        return new EvolutionData(dna, unlockedParts, visitedBiomes, lifetimeDna, s, legacyReputation, growth);
     }
 
     public EvolutionData withoutLegacyReputation() {
-        return new EvolutionData(dna, unlockedParts, visitedBiomes, lifetimeDna, stages, Map.of());
+        return new EvolutionData(dna, unlockedParts, visitedBiomes, lifetimeDna, stages, Map.of(), growth);
     }
 
     /** A new player's data: starter DNA and every part whose unlock type is "starter". */
@@ -107,12 +129,12 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
     }
 
     public EvolutionData withDna(int newDna) {
-        return new EvolutionData(Math.max(0, newDna), unlockedParts, visitedBiomes, lifetimeDna, stages, legacyReputation);
+        return new EvolutionData(Math.max(0, newDna), unlockedParts, visitedBiomes, lifetimeDna, stages, legacyReputation, growth);
     }
 
     /** Earning DNA also raises lifetime DNA; spending (a negative amount) doesn't lower it. */
     public EvolutionData addDna(int amount) {
-        return new EvolutionData(DnaBalance.add(dna, amount), unlockedParts, visitedBiomes, DnaBalance.lifetimeAfter(lifetimeDna, amount), stages, legacyReputation);
+        return new EvolutionData(DnaBalance.add(dna, amount), unlockedParts, visitedBiomes, DnaBalance.lifetimeAfter(lifetimeDna, amount), stages, legacyReputation, growth);
     }
 
     /**
@@ -127,12 +149,12 @@ public record EvolutionData(int dna, Set<String> unlockedParts, Set<String> visi
     public EvolutionData unlock(String partId) {
         Set<String> s = new HashSet<>(unlockedParts);
         s.add(partId);
-        return new EvolutionData(dna, s, visitedBiomes, lifetimeDna, stages, legacyReputation);
+        return new EvolutionData(dna, s, visitedBiomes, lifetimeDna, stages, legacyReputation, growth);
     }
 
     public EvolutionData visit(String biomeId) {
         Set<String> s = new HashSet<>(visitedBiomes);
         s.add(biomeId);
-        return new EvolutionData(dna, unlockedParts, s, lifetimeDna, stages, legacyReputation);
+        return new EvolutionData(dna, unlockedParts, s, lifetimeDna, stages, legacyReputation, growth);
     }
 }

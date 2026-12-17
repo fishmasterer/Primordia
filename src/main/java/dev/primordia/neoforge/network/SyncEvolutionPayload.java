@@ -10,8 +10,12 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
 
-/** Server → client: the player's DNA balance and unlocked parts, for the editor. */
-public record SyncEvolutionPayload(int dna, List<String> unlocked, int lifetimeDna, String style, List<Integer> stage) implements CustomPacketPayload {
+/**
+ * Server → client: the player's DNA balance and unlocked parts, for the editor, and the complexity cap (which Tribe
+ * and Civilization wins raise past what lifetime DNA alone gives, {@link dev.primordia.core.progress.BodyGrowth}).
+ */
+public record SyncEvolutionPayload(int dna, List<String> unlocked, int lifetimeDna, String style, List<Integer> stage,
+                                   int complexityCap) implements CustomPacketPayload {
     public static final Type<SyncEvolutionPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "sync_evolution"));
 
@@ -21,11 +25,12 @@ public record SyncEvolutionPayload(int dna, List<String> unlocked, int lifetimeD
             ByteBufCodecs.VAR_INT, SyncEvolutionPayload::lifetimeDna,
             ByteBufCodecs.STRING_UTF8, SyncEvolutionPayload::style,
             ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), SyncEvolutionPayload::stage,
+            ByteBufCodecs.VAR_INT, SyncEvolutionPayload::complexityCap,
             SyncEvolutionPayload::new);
 
     public static SyncEvolutionPayload of(EvolutionData d) {
         return new SyncEvolutionPayload(d.dna(), List.copyOf(d.unlockedParts()), d.lifetimeDna(), d.goals().style(),
-                List.of(d.socialActs(), d.predatorActs(), d.goals().apexDealt() ? 1 : 0));
+                List.of(d.socialActs(), d.predatorActs(), d.goals().apexDealt() ? 1 : 0), d.complexityCap());
     }
 
     @Override
