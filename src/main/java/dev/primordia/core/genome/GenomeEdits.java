@@ -258,9 +258,7 @@ public final class GenomeEdits {
     }
 
     public static Genome withName(Genome g, String name) {
-        String n = name == null ? "" : name.strip();
-        if (n.isEmpty()) n = g.name();
-        if (n.length() > 24) n = n.substring(0, 24);
+        String n = cleanName(name, g.name());
         return new Genome(g.format(), g.id(), n, g.author(), g.segments(), g.spineLength(), g.parts(), g.paint(), g.generation(), g.dnaSpent(), g.build());
     }
 
