@@ -266,7 +266,7 @@ public final class Tribes {
                 + "s work better from day one. Huts stock the other tools.").withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal("Your kin choose their own jobs: gatherers bring food, builders raise huts, hunters hunt, "
                 + "guards defend. Change the mix on the Totem's Roles tab.").withStyle(ChatFormatting.GRAY));
-        p.sendSystemMessage(Component.literal("First: keep food in the Totem, then plan a hut on its Huts tab and put wood in its stores. "
+        p.sendSystemMessage(Component.literal("First: keep food in the Totem, then plan a hut on its Huts tab. Huts are paid in food; your builders gather the rest. "
                 + "The goal tracker shows the next step.").withStyle(ChatFormatting.YELLOW));
         return Optional.of(tribe);
     }
