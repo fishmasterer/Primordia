@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.tribe.RivalTribe.Route;
 import dev.primordia.core.tribe.RivalView;
 import dev.primordia.core.tribe.Tribe;
@@ -72,8 +74,7 @@ public final class TribeCards extends SavedData {
             ServerLevel level = Tribes.levelOf(server, t);
             if (level != null) Tribes.members(level, t, CreatureEntity::celebrate); // every rival won: the tribe cheers
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
-            if (chief != null) chief.sendSystemMessage(Component.literal("Your tribe is " + c.displayName + ". New ability at the Totem: "
-                    + c.ability + ". " + c.effect).withStyle(ChatFormatting.GOLD));
+            if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribe_cards.tribe_new_ability_at", c.displayName, c.ability, c.effect);
         });
         return card;
     }
@@ -91,7 +92,7 @@ public final class TribeCards extends SavedData {
             });
             case INDUSTRIOUS -> {
                 if (Tribes.storeFood(p.server, t.id(), TribeCard.FEAST_FOOD) <= 0) {
-                    p.sendSystemMessage(Component.literal("The Totem's food store is full.").withStyle(ChatFormatting.GRAY));
+                    Notify.chat(p, Notify.Tone.NOTE, "tribe.tribe_cards.totem_food_store_full");
                     return false;
                 }
                 forMembers(level, t, totem, CreatureEntity::playEat); // the feast
@@ -106,7 +107,7 @@ public final class TribeCards extends SavedData {
         }
         if (card != TribeCard.INDUSTRIOUS) forMembers(level, t, totem, CreatureEntity::celebrate);
         get(p.server).put(p.getUUID(), h.used(day));
-        p.sendSystemMessage(Component.literal(card.ability + "! " + card.effect).withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribe_cards.msg", card.ability, card.effect);
         return true;
     }
 

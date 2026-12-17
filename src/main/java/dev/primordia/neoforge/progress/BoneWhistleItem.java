@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -58,7 +60,7 @@ public class BoneWhistleItem extends Item {
             if (mine.isEmpty()) {
                 // None in earshot: the whistle carries to every companion that travels with you, wherever it is.
                 if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
-                    sp.displayClientMessage(Component.literal("None of your creatures can hear you"), true);
+                    sp.displayClientMessage(Notify.text("progress.bone_whistle_item.none_creatures_can_hear"), true);
             } else {
                 // Everyone switches to the order after the nearest creature's, so a mixed group gets in step.
                 CreatureEntity nearest = mine.stream().min((a, b) -> Double.compare(a.distanceToSqr(sp), b.distanceToSqr(sp))).get();
@@ -141,7 +143,7 @@ public class BoneWhistleItem extends Item {
             // Sneak: give it the next job (none, builder, gatherer, guard), working around where it stands.
             dev.primordia.core.work.Job job = c.work.job().next();
             dev.primordia.neoforge.work.Work.setJob(c, job);
-            sp.displayClientMessage(Component.literal(c.getName().getString() + ": ")
+            sp.displayClientMessage(Notify.text("progress.bone_whistle_item.msg", c.getName().getString())
                     .append(dev.primordia.neoforge.work.Work.describe(job)).withStyle(ChatFormatting.GOLD), true);
             sp.serverLevel().playSound(null, sp.blockPosition(), PrimordiaSounds.TRIBE_CHIME.get(), SoundSource.PLAYERS,
                     0.8f, 0.8f + job.ordinal() * 0.2f);
@@ -158,8 +160,7 @@ public class BoneWhistleItem extends Item {
             // Back into the pack, if there's a slot for it.
             int max = CreatureEntity.packLimit(sp);
             if (CreatureEntity.packSize(sp) >= max) {
-                sp.displayClientMessage(Component.literal("Your pack is full (" + max + "), so " + name + " stays at the Nest.")
-                        .withStyle(ChatFormatting.GRAY), true);
+                Notify.bar(sp, Notify.Tone.NOTE, "progress.bone_whistle_item.pack_full_so_stays", max, name);
                 return;
             }
             c.setOrder(Order.FOLLOW);
@@ -185,7 +186,7 @@ public class BoneWhistleItem extends Item {
             case HUNT -> "hunt hostile mobs";
             case NEST -> "live at your Nest and guard it";
         };
-        sp.displayClientMessage(Component.literal(who + ": " + what + note).withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(sp, Notify.Tone.NEWS, "progress.bone_whistle_item.msg_2", who, what, note);
         sp.serverLevel().playSound(null, sp.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS,
                 0.8f, switch (o) {
                     case FOLLOW -> 1.0f;
@@ -197,15 +198,15 @@ public class BoneWhistleItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Point at a creature: your pack attacks it").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Point at the ground: your pack holds there").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Point at the sky: your pack comes back, or switches order").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("None in earshot: calls lost companions back from anywhere").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Follow → Stay → Hunt (one creature: → Live at your Nest)").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.literal("Sneak + right-click a creature: give it a job").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Sneak + right-click the air: your tribe's order").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Work → Rally → Defend (Rally: the whole tribe follows you)").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.literal("Right-click a tribe member: it follows you (again: back to work)").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Builder → Gatherer → Guard → none").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.point_at_creature_pack").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.point_at_ground_pack").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.point_at_sky_pack").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.none_in_earshot_calls").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.follow_stay_hunt_one").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_creature").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.sneak_right_click_air").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.work_rally_defend_rally").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.right_click_tribe_member").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.bone_whistle_item.builder_gatherer_guard_none").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

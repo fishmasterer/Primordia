@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.HutKind;
@@ -89,8 +91,7 @@ public final class NightProwlers {
             Random rng = new Random(t.id().getLeastSignificantBits() ^ level.getGameTime());
             int roll = rng.nextInt(100), fires = fires(level, Tribes.totemPos(t));
             if (NightRules.firesHeld(t.population(), fires, roll)) {
-                chief.sendSystemMessage(Component.literal("Eyes shine past the firelight, but the fires keep the prowlers off tonight.")
-                        .withStyle(ChatFormatting.GRAY));
+                Notify.chat(chief, Notify.Tone.NOTE, "tribe.night_prowlers.eyes_shine_past_firelight");
                 continue;
             }
             int n = dev.primordia.core.tribe.RitualRules.warded(NightRules.prowlers(t.population(), fires, roll), DuskRitual.heldToday(server, t.id()));
@@ -98,9 +99,7 @@ public final class NightProwlers {
             int spawned = spawn(level, t, n, rng);
             if (spawned == 0) continue;
             boolean watched = TribeRoles.work(server, t).built(HutKind.WATCH_POST) > 0;
-            chief.sendSystemMessage(Component.literal((spawned == 1 ? "A prowler is" : spawned + " prowlers are")
-                    + " coming for the Totem's food" + (watched ? " from the " + lastFrom + ", the Watch Post calls" : "")
-                    + ". Light campfires by the Totem to keep them off.").withStyle(ChatFormatting.RED));
+            Notify.chat(chief, Notify.Tone.DANGER, "tribe.night_prowlers.coming_for_totem_food", (spawned == 1 ? "A prowler is" : spawned + " prowlers are"), (watched ? " from the " + lastFrom + ", the Watch Post calls" : ""));
         }
     }
 
@@ -181,8 +180,7 @@ public final class NightProwlers {
                 it.remove();
                 ServerPlayer chief = server.getPlayerList().getPlayer(t.get().chief());
                 if (chief != null && taken > 0)
-                    chief.sendSystemMessage(Component.literal("A prowler reached the Totem and ran off with " + taken + " food.")
-                            .withStyle(ChatFormatting.RED));
+                    Notify.chat(chief, Notify.Tone.DANGER, "tribe.night_prowlers.prowler_reached_totem_ran", taken);
             }
         }
     }

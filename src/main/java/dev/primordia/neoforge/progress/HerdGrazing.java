@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Grazing;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -81,8 +83,7 @@ public final class HerdGrazing {
         CreatureEntity lead = herd.get(0);
         String name = lead.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(lead.getName().getString());
         if (!Grazing.accepted(st.seconds)) {
-            p.displayClientMessage(Component.literal("Grazing with the " + name + " herd... " + (100 * st.seconds / Grazing.SECONDS) + "%")
-                    .withStyle(ChatFormatting.GREEN), true);
+            Notify.bar(p, Notify.Tone.NEWS, "progress.herd_grazing.grazing_with_herd", name, (100 * st.seconds / Grazing.SECONDS));
             for (CreatureEntity c : herd) if (p.getRandom().nextInt(3) == 0)
                 p.serverLevel().sendParticles(ParticleTypes.HAPPY_VILLAGER, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 2, 0.3, 0.2, 0.3, 0);
             return;
@@ -92,7 +93,7 @@ public final class HerdGrazing {
         for (CreatureEntity c : herd)
             p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.HERD_CALL.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
-        p.sendSystemMessage(Component.literal("The " + name + " herd takes you in.").withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "progress.herd_grazing.herd_takes_in", name);
         Social.grazed(p, lead);
     }
 

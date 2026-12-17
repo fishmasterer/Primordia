@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.companion.Order;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -82,9 +84,7 @@ public final class NestKeeping {
         if (!ours) {
             c.setOrder(Order.STAY);
             if (c.getOwner() instanceof ServerPlayer owner) {
-                owner.sendSystemMessage(Component.literal(c.getName().getString()
-                        + "'s Nest is gone, so it waits where it is. Use the Bone Whistle on it to bring it back.")
-                        .withStyle(ChatFormatting.GRAY));
+                Notify.chat(owner, Notify.Tone.NOTE, "entity.nest_keeping.nest_gone_so_waits", c.getName().getString());
             }
             return;
         }

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -163,7 +165,7 @@ public final class TribeRoles {
         if (t.isEmpty() || !RoleSkills.ROLES.contains(role) || !mayCommand(p, t.get())) return false;
         // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
         if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
-            p.displayClientMessage(net.minecraft.network.chat.Component.literal("Your town's job boards set its jobs: hang tools on them.")
+            p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")
                     .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
             return false;
         }
@@ -201,7 +203,7 @@ public final class TribeRoles {
         if (t.isEmpty()) return false;
         TribeOrder next = work(p.server, t.get()).order().next();
         setOrder(p.server, t.get(), next);
-        p.displayClientMessage(Component.literal(t.get().name() + ": " + next.title() + " (" + next.hint() + ")")
+        p.displayClientMessage(Notify.text("tribe.tribe_roles.msg", t.get().name(), next.title(), next.hint())
                 .withStyle(next == TribeOrder.DEFEND ? ChatFormatting.RED : ChatFormatting.GOLD), true);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS,
                 0.9f, 0.8f + next.ordinal() * 0.2f);
@@ -266,8 +268,7 @@ public final class TribeRoles {
         if (chief == null) return;
         String name = c.hasCustomName() ? c.getCustomName().getString() : "A member";
         String title = role.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + role.substring(1);
-        chief.sendSystemMessage(net.minecraft.network.chat.Component.literal(name + " is now a " + title + ": it "
-                + Roles.describe(role) + ".").withStyle(net.minecraft.ChatFormatting.GRAY));
+        chief.sendSystemMessage(Notify.text("tribe.tribe_roles.now", name, title, Roles.describe(role)).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /**

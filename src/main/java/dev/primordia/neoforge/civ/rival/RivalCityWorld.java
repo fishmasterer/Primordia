@@ -506,7 +506,7 @@ public final class RivalCityWorld {
             BlockPos at = new BlockPos(c.x() + job.get().dx(), c.y() + job.get().y(), c.z() + job.get().dz());
             CreatureEntity e = spawn(level, c, role, at);
             if (e == null) continue;
-            e.setCustomName(Notify.text("civ.rival_city_world.x_of_y", job.get().name(), c.name()).withStyle(ChatFormatting.GRAY));
+            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
             e.restrictTo(at, 3);
         }
     }
@@ -568,8 +568,8 @@ public final class RivalCityWorld {
         e.getPersistentData().putUUID(TAG_CITY, c.id());
         e.getPersistentData().putString(TAG_ROLE, role);
         switch (role) {
-            case CHIEF -> e.setCustomName(Notify.text("civ.rival_city_world.chief", c.name()).withStyle(ChatFormatting.GOLD));
-            case KEEPER -> e.setCustomName(Notify.text("civ.rival_city_world.market_keeper", c.name()).withStyle(ChatFormatting.YELLOW));
+            case CHIEF -> e.setCustomName(net.minecraft.network.chat.Component.literal("Chief of " + c.name()).withStyle(ChatFormatting.GOLD));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);

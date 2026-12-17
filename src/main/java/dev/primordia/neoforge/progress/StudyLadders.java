@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.journal.SpeciesRecord;
 import dev.primordia.core.progress.StudyLadder;
@@ -45,12 +47,11 @@ public final class StudyLadders {
         String reason = rung == Rung.MEET ? "new species: " + shown : "studied the " + shown;
         if (pay > 0) Progression.giveDna(p, pay, reason);
         if (rung != Rung.MEET) {
-            p.displayClientMessage(Component.literal("Study: " + rung.verb + " the " + shown + " (" + count + "/" + StudyLadder.RUNGS + ")")
-                    .withStyle(ChatFormatting.AQUA), false);
+            Notify.chat(p, Notify.Tone.NEWS, "progress.study_ladders.study", rung.verb, shown, count, StudyLadder.RUNGS);
         }
         if (count == StudyLadder.RUNGS) {
-            p.sendSystemMessage(Component.literal("You know the " + shown + " inside out! ").withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal("Study ladder complete.").withStyle(ChatFormatting.GRAY)));
+            p.sendSystemMessage(Notify.text("progress.study_ladders.know_inside_out", shown).withStyle(ChatFormatting.GOLD)
+                    .append(Notify.text("progress.study_ladders.study_ladder_complete").withStyle(ChatFormatting.GRAY)));
             p.playNotifySound(PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.6f, 1.3f);
         }
     }

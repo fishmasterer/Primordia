@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.nether;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.wild.NetherRules;
 import dev.primordia.neoforge.Primordia;
@@ -46,7 +48,7 @@ public final class NetherApex {
         if (lair.has() || lair.dealt() || d.level() < StageGoals.LAIR_MAP_LEVEL || level.dimension() != Level.NETHER) return;
         var found = level.findClosestBiome3d(b -> b.is(Biomes.SOUL_SAND_VALLEY), player.blockPosition(), 2400, 32, 16);
         if (found == null) {
-            player.displayClientMessage(Component.literal("The fossil shows a lair map, but no soul sand valley is near enough."), true);
+            player.displayClientMessage(Notify.text("nether.nether_apex.fossil_shows_lair_map"), true);
             return;
         }
         BlockPos at = found.getFirst();
@@ -54,10 +56,9 @@ public final class NetherApex {
         ItemStack map = net.minecraft.world.item.MapItem.create(level, at.getX(), at.getZ(), (byte) 2, true, true);
         net.minecraft.world.level.saveddata.maps.MapItemSavedData.addTargetDecoration(map, at, "+",
                 net.minecraft.world.level.saveddata.maps.MapDecorationTypes.RED_X);
-        map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Component.literal("Soul Lair Map"));
+        map.set(net.minecraft.core.component.DataComponents.ITEM_NAME, Notify.text("nether.nether_apex.soul_lair_map"));
         if (!player.getInventory().add(map)) player.drop(map, false);
-        player.sendSystemMessage(Component.literal("Inside the fossil: a map to a lair in a soul sand valley, where something sings.")
-                .withStyle(ChatFormatting.GOLD));
+        Notify.chat(player, Notify.Tone.NEWS, "nether.nether_apex.inside_fossil_map_lair");
     }
 
     /** Close to your Nether lair with its apex still to deal with: find a cavern floor, build the ribcage, wake it. */
@@ -81,7 +82,7 @@ public final class NetherApex {
         apex.moveTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         apex.setRank(StageGoals.Rank.APEX);
         level.addFreshEntity(apex);
-        player.sendSystemMessage(Component.literal("A howl rolls across the valley. Something stirs inside the great ribs...").withStyle(ChatFormatting.RED));
+        Notify.chat(player, Notify.Tone.DANGER, "nether.nether_apex.howl_rolls_across_valley");
     }
 
     /**
@@ -171,13 +172,13 @@ public final class NetherApex {
         var d = Evolution.get(player);
         var lair = d.goals().nether();
         if (lair.dealt()) {
-            player.displayClientMessage(Component.literal("You have already dealt with the Nether apex."), true);
+            player.displayClientMessage(Notify.text("nether.nether_apex.have_already_dealt_with"), true);
             return;
         }
         Evolution.set(player, d.withGoals(d.goals().withNether(lair.withDealt())));
         Progression.giveDna(player, NetherRules.APEX_DNA, how + " " + apex.getName().getString());
         apex.spawnAtLocation(GeneticSampleItem.of(SOUL_HOWL)); // already owned, it refines to the next tier
         player.serverLevel().playSound(null, apex.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        player.sendSystemMessage(Component.literal("You " + how + " the Nether apex! It leaves its howl behind.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(player, Notify.Tone.NEWS, "nether.nether_apex.nether_apex_leaves_howl", how);
     }
 }

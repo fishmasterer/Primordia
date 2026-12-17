@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.client.editor.EditorScreen;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;

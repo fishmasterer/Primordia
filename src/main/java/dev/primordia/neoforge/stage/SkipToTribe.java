@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.stage;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.progress.DnaRewards;
 import dev.primordia.core.tidepool.TidePoolRules;
 import dev.primordia.core.tribe.TribeRules;
@@ -28,9 +30,7 @@ public final class SkipToTribe {
         p.getInventory().placeItemBackInInventory(new ItemStack(Primordia.TOTEM_ITEM.get()));
         boolean nest = NestBlock.nestNear(p.level(), p.blockPosition());
         if (!nest) p.getInventory().placeItemBackInInventory(new ItemStack(Primordia.NEST_ITEM.get()));
-        p.sendSystemMessage(Component.literal("Skipped to the Tribe stage: creature stage complete, " + Evolution.get(p).dna() + " DNA. "
-                + (nest ? "Place the Totem near your Nest" : "Place the Nest, then the Totem near it") + " to found your tribe.")
-                .withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "stage.skip_to_tribe.skipped_tribe_stage_creature", Evolution.get(p).dna(), (nest ? "Place the Totem near your Nest" : "Place the Nest, then the Totem near it"));
         return 1;
     }
 
@@ -42,7 +42,7 @@ public final class SkipToTribe {
             TidePool.crawlAshore(p);
         }
         if (Stages.leadsTribe(p)) {
-            p.sendSystemMessage(Component.literal("You already lead a tribe."));
+            p.sendSystemMessage(Notify.text("stage.skip_to_tribe.already_lead_tribe"));
             return 0;
         }
         EvolutionData d = Evolution.get(p);

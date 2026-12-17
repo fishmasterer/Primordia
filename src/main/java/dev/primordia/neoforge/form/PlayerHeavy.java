@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.companion.HeavyMoves;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
@@ -60,13 +62,13 @@ public final class PlayerHeavy {
         if (windups.containsKey(id) || charging.containsKey(id)) return false;
         Kind k = moveFor(p);
         if (k == null) {
-            p.displayClientMessage(Component.literal("Your body has no heavy move. Tusks, claws, stout legs, a tail weapon or horns give one."), true);
+            p.displayClientMessage(Notify.text("form.player_heavy.body_has_no_heavy"), true);
             return false;
         }
         long now = p.level().getGameTime();
         long left = lastUsed.getOrDefault(id, -100000L) + HeavyMoves.COOLDOWN_TICKS - now;
         if (left > 0) {
-            p.displayClientMessage(Component.literal("Heavy move ready in " + (left + 19) / 20 + " s").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "form.player_heavy.heavy_move_ready_in", (left + 19) / 20);
             return false;
         }
         lastUsed.put(id, now);

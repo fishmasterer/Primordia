@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;

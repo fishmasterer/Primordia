@@ -301,7 +301,7 @@ public final class Robbery {
             e.setGroupOwner(Owner.settlement(a.robber()));
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
-            e.setCustomName(Notify.text("civ.robbery.robber", a.robberName()).withStyle(ChatFormatting.RED));
+            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(a.robberName()) + " robber").withStyle(ChatFormatting.RED));
             ours.add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);

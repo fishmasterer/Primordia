@@ -176,7 +176,7 @@ final class CityGuards {
         if (e == null) return null;
         e.clearRestriction();
         String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
-        e.setCustomName(Notify.text("civ.city_guards.pair", c.name(), what).withStyle(ChatFormatting.RED));
+        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " " + what).withStyle(ChatFormatting.RED));
         GuardPosts.kit(e, kit);
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
@@ -224,7 +224,7 @@ final class CityGuards {
             CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, at);
             if (e == null) continue;
             body.ifPresent(e::setGenome);
-            e.setCustomName(Notify.text("civ.city_guards.relief", ally.name()).withStyle(ChatFormatting.RED));
+            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " relief").withStyle(ChatFormatting.RED));
             Duty d = duties.get(e.getUUID());
             if (d != null) d.charge = true;
             came++;

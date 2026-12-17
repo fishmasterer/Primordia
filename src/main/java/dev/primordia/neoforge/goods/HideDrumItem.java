@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -69,7 +71,7 @@ public class HideDrumItem extends Item {
     /** True (and spends the day's performance) if this rival hasn't heard the player's drum today. */
     public static boolean perform(ServerPlayer p, java.util.UUID rival) {
         if (!WorldClock.tryCooldown(p.server, "hide_drum_" + rival, p.getUUID(), RIVAL_EVERY)) {
-            p.displayClientMessage(Component.literal("They heard your drum today. Come back tomorrow."), true);
+            p.displayClientMessage(Notify.text("goods.hide_drum_item.they_heard_drum_today"), true);
             return false;
         }
         sound(p);
@@ -78,7 +80,7 @@ public class HideDrumItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Play it while impressing a wild creature: a strong Dance.").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Play it at a rival Totem once a day to win them over.").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.hide_drum_item.play_while_impressing_wild").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.hide_drum_item.play_at_rival_totem").withStyle(ChatFormatting.GRAY));
     }
 }

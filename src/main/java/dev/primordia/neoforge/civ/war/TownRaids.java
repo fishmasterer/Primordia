@@ -328,8 +328,8 @@ public final class TownRaids {
             e.setPersistenceRequired();
             e.getPersistentData().putBoolean(TAG, true);
             e.getPersistentData().putUUID(TAG_CITY, c.id());
-            if (i == 0) e.setCustomName(Notify.text("civ.town_raids.raid_leader", c.name()).withStyle(ChatFormatting.GOLD));
-            else e.setCustomName(Notify.text("civ.town_raids.raider", c.name()).withStyle(ChatFormatting.RED));
+            if (i == 0) e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raid leader").withStyle(ChatFormatting.GOLD));
+            else e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " raider").withStyle(ChatFormatting.RED));
             ours.add(e.getUUID());
             if (!level.addFreshEntity(e)) { ours.remove(e.getUUID()); continue; }
             e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);

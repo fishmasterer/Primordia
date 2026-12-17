@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.nether;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.CompanionRules;
@@ -321,10 +323,10 @@ public final class NetherParts {
         if (maw >= 3) for (CreatureEntity c : NetherLife.packNear(p)) if (c.distanceTo(p) <= NetherRules.MUSK_SHARE_RANGE) wearers.add(c);
         if (food.is(Items.WARPED_FUNGUS)) {
             for (LivingEntity w : wearers) w.getPersistentData().putLong(WARP_MUSK, until);
-            p.displayClientMessage(Component.literal("Warp Musk: hoglins will keep away for " + NetherRules.muskSeconds(maw) + " s."), true);
+            p.displayClientMessage(Notify.text("nether.nether_parts.warp_musk_hoglins_will", NetherRules.muskSeconds(maw)), true);
         } else if (food.is(Items.CRIMSON_FUNGUS) && NetherRules.crimsonMusk(maw)) {
             for (LivingEntity w : wearers) w.getPersistentData().putLong(CRIMSON_MUSK, until);
-            p.displayClientMessage(Component.literal("Crimson Musk: hoglins and crimson natives stay calm for " + NetherRules.muskSeconds(maw) + " s."), true);
+            p.displayClientMessage(Notify.text("nether.nether_parts.crimson_musk_hoglins_crimson", NetherRules.muskSeconds(maw)), true);
         } else if (food.is(Items.NETHER_WART) && maw >= 3) {
             p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, NetherRules.WART_REGEN_SECONDS * 20, 0));
         }
@@ -451,7 +453,7 @@ public final class NetherParts {
      */
     public static void blink(ServerPlayer p) {
         if (wet(p)) {
-            p.displayClientMessage(Component.literal("Too wet to blink."), true);
+            p.displayClientMessage(Notify.text("nether.nether_parts.too_wet_blink"), true);
             return;
         }
         int gland = Math.max(1, tier(p, Abilities.BLINK));
@@ -474,7 +476,7 @@ public final class NetherParts {
             }
         }
         if (d < 1 || !level.noCollision(p, p.getBoundingBox().move(to.subtract(p.position())))) {
-            p.displayClientMessage(Component.literal("No room to blink there."), true);
+            p.displayClientMessage(Notify.text("nether.nether_parts.no_room_blink_there"), true);
             return;
         }
         Vec3 left = p.position();

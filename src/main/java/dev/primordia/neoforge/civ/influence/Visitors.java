@@ -198,7 +198,7 @@ public final class Visitors {
         e.setGenome(body.get());
         e.setGroupOwner(Owner.settlement(city.id())); // nobody commands a visitor
         e.getPersistentData().putUUID(TAG, city.id());
-        e.setCustomName(Notify.text("civ.visitors.visitor_from", city.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
+        e.setCustomName(net.minecraft.network.chat.Component.literal("Visitor from " + city.name()).withStyle(ChatFormatting.LIGHT_PURPLE));
         e.restrictTo(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), IN_TOWN);
         walking.put(e.getUUID(), new Walk(t.id(), city.id(), now + InfluenceRules.VISIT_TICKS));
         if (!level.addFreshEntity(e)) {

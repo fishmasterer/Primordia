@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.ChatFormatting;
@@ -45,7 +47,7 @@ public final class CompanionRecall {
      */
     public static int recall(ServerPlayer p) {
         if (!dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, "companion_recall", p.getUUID(), COOLDOWN_TICKS)) {
-            p.displayClientMessage(Component.literal("Your whistle needs a moment before it carries that far again").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "entity.companion_recall.whistle_needs_moment_before");
             return -1;
         }
         double near = dev.primordia.neoforge.progress.BoneWhistleItem.RANGE;
@@ -74,7 +76,7 @@ public final class CompanionRecall {
             n++;
         }
         if (n > 0) {
-            p.displayClientMessage(Component.literal("You whistle for your lost companions (" + n + ")").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(p, Notify.Tone.NEWS, "entity.companion_recall.whistle_for_lost_companions", n);
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
         }
         return n;
@@ -115,7 +117,7 @@ public final class CompanionRecall {
             boolean done = p == null || found != null || now >= w.until();
             if (p != null && found instanceof CreatureEntity c && c.isAlive()) bring(c, p);
             else if (p != null && found == null && now >= w.until())
-                p.displayClientMessage(Component.literal(w.name() + " couldn't hear you").withStyle(ChatFormatting.GRAY), false);
+                Notify.chat(p, Notify.Tone.NOTE, "entity.companion_recall.couldn_t_hear", w.name());
             if (!done) continue;
             it.remove();
             if (pending.stream().noneMatch(o -> o.level() == w.level() && o.chunk().equals(w.chunk())))

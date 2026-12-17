@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -83,7 +85,7 @@ public class GiftBundleItem extends BundleItem {
         if (player instanceof ServerPlayer from) {
             ItemStack held = from.getItemInHand(hand); // the real stack, not a creative-mode copy
             if (isEmpty(held)) {
-                from.displayClientMessage(Component.literal("The bundle is empty. Click items onto it in your inventory first."), true);
+                from.displayClientMessage(Notify.text("goods.gift_bundle_item.bundle_empty_click_items"), true);
             } else if (target instanceof ServerPlayer to) {
                 give(from, to, held);
             } else if (target instanceof CreatureEntity c) {
@@ -109,25 +111,25 @@ public class GiftBundleItem extends BundleItem {
         from.level().playSound(null, to.blockPosition(), PrimordiaSounds.GOODS_DROP.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         if (from.level() instanceof ServerLevel sl)
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, to.getX(), to.getY() + 1.8, to.getZ(), 6, 0.3, 0.3, 0.3, 0);
-        from.displayClientMessage(Component.literal("You gave " + to.getScoreboardName() + " a gift."), true);
-        to.sendSystemMessage(Component.literal(from.getScoreboardName() + " gave you a gift. Use it to open it.").withStyle(ChatFormatting.GREEN));
+        from.displayClientMessage(Notify.text("goods.gift_bundle_item.gave_gift", to.getScoreboardName()), true);
+        Notify.chat(to, Notify.Tone.NEWS, "goods.gift_bundle_item.gave_gift_use_open", from.getScoreboardName());
     }
 
     /** A wild creature's herd eats the bundle's food: a gift to its species. */
     private static void feedHerd(ServerPlayer from, CreatureEntity c, ItemStack held) {
         if (c.isTame()) {
-            from.displayClientMessage(Component.literal("Give gifts to wild creatures, players or rival tribes."), true);
+            from.displayClientMessage(Notify.text("goods.gift_bundle_item.give_gifts_wild_creatures"), true);
             return;
         }
         String species = dev.primordia.neoforge.social.Social.species(c);
         int food = takeFood(held, 64);
         if (food == 0 || species.isEmpty()) {
-            from.displayClientMessage(Component.literal(c.getName().getString() + " only wants food."), true);
+            from.displayClientMessage(Notify.text("goods.gift_bundle_item.only_wants_food", c.getName().getString()), true);
             return;
         }
         Relations.gift(from.server, Relations.of(from), Side.species(species), food);
         c.level().broadcastEntityEvent(c, (byte) 7); // hearts
-        from.displayClientMessage(Component.literal("The " + c.getName().getString() + " herd shares your gift."), true);
+        from.displayClientMessage(Notify.text("goods.gift_bundle_item.herd_shares_gift", c.getName().getString()), true);
     }
 
     @Override
@@ -142,7 +144,7 @@ public class GiftBundleItem extends BundleItem {
             stack.remove(Goods.GIFT_FROM.get());
             level.playSound(null, player.blockPosition(), PrimordiaSounds.GOODS_DROP.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
             if (from != null && !from.id().equals(player.getUUID()))
-                player.displayClientMessage(Component.literal("You opened " + from.name() + "'s gift."), true);
+                player.displayClientMessage(Notify.text("goods.gift_bundle_item.opened_gift", from.name()), true);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
@@ -150,10 +152,10 @@ public class GiftBundleItem extends BundleItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
         Goods.GiftFrom from = stack.get(Goods.GIFT_FROM.get());
-        if (from != null) lines.add(Component.literal("A gift from " + from.name()).withStyle(ChatFormatting.GREEN));
+        if (from != null) lines.add(Notify.text("goods.gift_bundle_item.gift_from", from.name()).withStyle(ChatFormatting.GREEN));
         super.appendHoverText(stack, context, lines, flag);
-        lines.add(Component.literal("Click items onto it to wrap them.").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Use on a player, a wild creature or a rival Totem to give it.").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Use in the air to open it.").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.gift_bundle_item.click_items_onto_wrap").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.gift_bundle_item.use_on_player_wild").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.gift_bundle_item.use_in_air_open").withStyle(ChatFormatting.GRAY));
     }
 }

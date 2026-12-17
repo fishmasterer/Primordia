@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.tidepool.SwimDefence;
 import dev.primordia.neoforge.form.Forms;
@@ -43,7 +45,7 @@ public final class SeaDefence {
         if (g.isEmpty() || !dev.primordia.core.tidepool.SwimParts.dodges(g.get(), p.getRandom().nextDouble())) return false;
         p.serverLevel().sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + p.getBbHeight() / 2, p.getZ(), 6, 0.15, 0.1, 0.15, 0.05);
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.FIN_DODGE.get(), SoundSource.PLAYERS, 0.5f, 1.8f);
-        p.displayClientMessage(net.minecraft.network.chat.Component.literal("Dodged!").withStyle(net.minecraft.ChatFormatting.AQUA), true);
+        p.displayClientMessage(Notify.text("tidepool.sea_defence.dodged").withStyle(net.minecraft.ChatFormatting.AQUA), true);
         return true;
     }
 
@@ -58,7 +60,7 @@ public final class SeaDefence {
         if (body.isEmpty()) return;
         if (biter instanceof MicroSwimmer gulper && !gulper.isChoking() && SwimDefence.chokes(gulper.kind(), body.get())) {
             gulper.choke();
-            p.displayClientMessage(net.minecraft.network.chat.Component.literal("The Gulper chokes on your spines! Bite it now, or swim.")
+            p.displayClientMessage(Notify.text("tidepool.sea_defence.gulper_chokes_on_spines")
                     .withStyle(net.minecraft.ChatFormatting.GOLD), true);
             p.serverLevel().playSound(null, gulper.blockPosition(), PrimordiaSounds.SPINES.get(), SoundSource.HOSTILE, 0.8f, 0.6f);
         }

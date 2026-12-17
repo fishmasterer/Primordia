@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.stage;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.lineage.LineageRules.Mark;
@@ -69,8 +71,8 @@ public final class Lineage {
         StageProgress before = d.stages(), after = before.withLineage(e);
         if (after == before) return;
         Evolution.set(p, d.withStages(after));
-        p.sendSystemMessage(Component.literal("Lineage mark: " + mark.displayName + ". ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(mark.effect + " in the next stage.").withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Notify.text("stage.lineage.lineage_mark", mark.displayName).withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("stage.lineage.in_next_stage", mark.effect).withStyle(ChatFormatting.GRAY)));
     }
 
     // ---- reading ---------------------------------------------------------------------------------------------
