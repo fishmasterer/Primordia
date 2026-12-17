@@ -56,6 +56,7 @@ public final class NestGameTests {
         return c;
     }
 
+    @SuppressWarnings("unchecked")
     @GameTest(template = "floor", batch = "nest")
     public static void levelTwoGivesAMigrationScent(GameTestHelper helper) {
         ServerPlayer p = creature(helper, 0);
@@ -82,6 +83,21 @@ public final class NestGameTests {
         helper.assertTrue(!back.isEmpty() && !back.hasFoil(), "A lost scent comes back, without a glint");
         helper.assertTrue(back.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getX() == np.siteX(), "Still leads to the same site");
         helper.assertTrue(NestFeatures.get(p).issuedAt() == np.issuedAt(), "Restoring doesn't restart the migration");
+        // 0.23.0: the scent is its own pouch, and an old compass scent is swapped for one leading to the same site.
+        helper.assertTrue(back.is(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get()), "The scent is the Migration Scent pouch");
+        p.getInventory().clearContent();
+        var old = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COMPASS);
+        back.getComponents().forEach(c -> old.set((net.minecraft.core.component.DataComponentType<Object>) c.type(), c.value()));
+        p.getInventory().add(old);
+        Migrations.check(p);
+        int pouches = 0, compasses = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+            var s = p.getInventory().getItem(i);
+            if (s.is(dev.primordia.neoforge.Primordia.MIGRATION_SCENT.get()) && Migrations.isScent(s)
+                    && s.get(net.minecraft.core.component.DataComponents.LODESTONE_TRACKER).target().get().pos().getZ() == np.siteZ()) pouches++;
+            if (s.is(net.minecraft.world.item.Items.COMPASS)) compasses++;
+        }
+        helper.assertTrue(pouches == 1 && compasses == 0, "An old compass scent is swapped for the pouch: " + pouches + ", " + compasses);
         // Saves and loads.
         var tag = NestProgress.CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, np).getOrThrow();
         helper.assertTrue(NestProgress.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow().equals(np), "Progress round-trips");
