@@ -103,6 +103,40 @@ public final class KeepsakeUses {
         return out;
     }
 
+    // ---- towns (step 4) -----------------------------------------------------------------------------------
+
+    /** A rack on town land drops this much Cheer per hung Keepsake, once a day, for members near it. */
+    public static final int RACK_CHEER = 1;
+    /** How near the rack a member must be for its Cheer. */
+    public static final int RACK_CHEER_REACH = 16;
+
+    /** What a Keepsake is worth, before any city's taste: rarer creatures give rarer pieces. */
+    public static int baseWorth(RemainsRules.Rank rank) {
+        return switch (rank) {
+            case ORDINARY -> 1;
+            case ALPHA -> 2;
+            case GIANT, APEX -> 3;
+        };
+    }
+
+    /** How a city your town holds came to you: Coin (a partner), Lantern (kindred) or Blade (occupied); NONE otherwise. */
+    public enum CityMark { NONE, COIN, LANTERN, BLADE }
+
+    /**
+     * Emeralds a city's market keeper pays for a Keepsake. Coin cities take anything at a fair rate (double). Blade
+     * cities pay triple for Taken fangs, claws and horns; Lantern cities triple for Given feathers, fins and glands.
+     * Anyone else pays the base worth.
+     */
+    public static int cityPrice(CityMark mark, Family f, Keepsakes.Stamp stamp, RemainsRules.Rank rank) {
+        int base = baseWorth(rank);
+        return switch (mark) {
+            case COIN -> base * 2;
+            case BLADE -> stamp == Keepsakes.Stamp.TAKEN && (f == Family.FANG || f == Family.CLAW || f == Family.HORN) ? base * 3 : base;
+            case LANTERN -> stamp == Keepsakes.Stamp.GIVEN && (f == Family.FEATHER || f == Family.GLAND) ? base * 3 : base;
+            case NONE -> base;
+        };
+    }
+
     /** Families from several racks of one tribe, each once, in a stable order. */
     public static List<Family> tribeFamilies(Collection<Set<Family>> racks) {
         Set<Family> out = new LinkedHashSet<>();

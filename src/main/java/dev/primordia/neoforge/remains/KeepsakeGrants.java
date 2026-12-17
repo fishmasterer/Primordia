@@ -30,8 +30,13 @@ public final class KeepsakeGrants {
 
     /** Gives {@code p} a Keepsake of {@code partId} from a body of design {@code g}, into the inventory or at their feet. */
     public static ItemStack give(ServerPlayer p, Genome g, String partId, Keepsakes.Stamp stamp) {
+        return give(p, g, partId, stamp, dev.primordia.core.remains.RemainsRules.Rank.ORDINARY);
+    }
+
+    /** As {@link #give(ServerPlayer, Genome, String, Keepsakes.Stamp)}, from a creature of this rank. */
+    public static ItemStack give(ServerPlayer p, Genome g, String partId, Keepsakes.Stamp stamp, dev.primordia.core.remains.RemainsRules.Rank rank) {
         var data = new KeepsakeItem.Data(PartTiers.baseOf(partId), g.id().toString(), g.name(),
-                dev.primordia.neoforge.clock.WorldClock.day(p.server), stamp.id());
+                dev.primordia.neoforge.clock.WorldClock.day(p.server), stamp.id(), rank.name().toLowerCase(java.util.Locale.ROOT));
         ItemStack stack = KeepsakeItem.of(data);
         record(p, data, g);
         p.displayClientMessage(Notify.text("remains.keepsake.got",

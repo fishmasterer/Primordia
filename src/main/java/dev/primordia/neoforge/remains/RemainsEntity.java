@@ -240,7 +240,7 @@ public class RemainsEntity extends Entity {
             p.displayClientMessage(Component.translatable("primordia.remains.took", Progression.prettyPart(partId)).withStyle(ChatFormatting.GOLD), true);
         }
         var stamp = dev.primordia.core.remains.Keepsakes.fromTake(isMaker, rank, clean, partBurned);
-        if (stamp.isPresent() && genome != null) KeepsakeGrants.give(p, genome, partId, stamp.get());
+        if (stamp.isPresent() && genome != null) KeepsakeGrants.give(p, genome, partId, stamp.get(), rank);
         level().playSound(null, getX(), getY(), getZ(), dev.primordia.neoforge.sound.PrimordiaSounds.REMAINS_PICK.get(), SoundSource.PLAYERS, 0.8f, 0.8f + random.nextFloat() * 0.2f);
         afterUse();
         return InteractionResult.CONSUME;

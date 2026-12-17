@@ -912,6 +912,7 @@
   "primordia.msg.remains.tip.tipped": "Tipped: %s",
   "primordia.msg.remains.keepsake.use_horn": "Use: blow its species' call (easier to impress for a minute)",
   "primordia.msg.remains.keepsake.call": "You blow the %s call. %s of them hear it.",
+  "primordia.msg.remains.keeper.bought": "%s's keeper buys the %s for %s emeralds.",
   "primordia.remains.took": "Took the %s",
   "primordia.remains.burned": "The %s burned away",
   "primordia.remains.nothing_left": "Nothing left to take",

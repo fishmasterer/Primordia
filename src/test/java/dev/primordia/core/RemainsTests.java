@@ -114,6 +114,7 @@ final class RemainsTests {
 
         keepsakes();
         uses();
+        towns();
     }
 
     static void keepsakes() {
@@ -184,5 +185,25 @@ final class RemainsTests {
         check("rack: only three Keepsakes count", dev.primordia.core.remains.KeepsakeUses.rackFamilies(List.of(Family.FANG, Family.CLAW, Family.HORN, Family.PLATE)).size() == 3);
         check("rack: two racks share their families once", dev.primordia.core.remains.KeepsakeUses.tribeFamilies(List.of(
                 java.util.Set.of(Family.FANG, Family.HIDE), java.util.Set.of(Family.HIDE, Family.GLAND))).equals(List.of(Family.FANG, Family.HIDE, Family.GLAND)));
+    }
+
+    static void towns() {
+        check("town: rarer creatures' pieces are worth more", dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ORDINARY)
+                < dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ALPHA)
+                && dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.ALPHA) < dev.primordia.core.remains.KeepsakeUses.baseWorth(Rank.APEX));
+        var TAKEN = dev.primordia.core.remains.Keepsakes.Stamp.TAKEN;
+        var GIVEN = dev.primordia.core.remains.Keepsakes.Stamp.GIVEN;
+        check("town: a Blade city pays extra for a Taken fang", dev.primordia.core.remains.KeepsakeUses.cityPrice(
+                dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FANG, TAKEN, Rank.ORDINARY) == 3);
+        check("town: a Blade city pays base for a Given fang or a Taken feather",
+                dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FANG, GIVEN, Rank.ORDINARY) == 1
+                && dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.BLADE, Family.FEATHER, TAKEN, Rank.ORDINARY) == 1);
+        check("town: a Lantern city wants Given feathers and glands", dev.primordia.core.remains.KeepsakeUses.cityPrice(
+                dev.primordia.core.remains.KeepsakeUses.CityMark.LANTERN, Family.GLAND, GIVEN, Rank.ALPHA) == 6
+                && dev.primordia.core.remains.KeepsakeUses.cityPrice(dev.primordia.core.remains.KeepsakeUses.CityMark.LANTERN, Family.GLAND, TAKEN, Rank.ALPHA) == 2);
+        check("town: a Coin city pays fairly for anything", dev.primordia.core.remains.KeepsakeUses.cityPrice(
+                dev.primordia.core.remains.KeepsakeUses.CityMark.COIN, Family.HIDE, dev.primordia.core.remains.Keepsakes.Stamp.FOUND, Rank.ORDINARY) == 2);
+        check("town: a city you don't hold pays base", dev.primordia.core.remains.KeepsakeUses.cityPrice(
+                dev.primordia.core.remains.KeepsakeUses.CityMark.NONE, Family.FANG, TAKEN, Rank.GIANT) == 3);
     }
 }
