@@ -82,3 +82,12 @@ a sleeping herd stays up as a sentry. Sleepers notice a walking player within 8 
 while the sentry notices anyone within 16. Its call wakes the herd for two calm minutes. Rain sends foragers under
 trees, and thunder wakes sleepers. Fights, fleeing, Impress and nest defence always come first. Owned creatures
 keep their orders.
+
+## Swimmers
+
+A niche with `"context": "water"` or `"surface"`, or `"body": {"move": "amphibious"}`, moves on land and in water
+in one, like an axolotl. Its creatures use amphibious pathfinding and swim freely without sinking. Water niches
+get a species built on the `swimmer` plan with at least one swim part. Schools stay in the water and swim loosely
+after their leader. Surface schools keep to the top two blocks, others swim below the surface and settle near
+the bottom at night. A school member washed ashore walks back in. Amphibious land niches (waders) follow the
+daily rhythm and cross rivers instead of walking around them.

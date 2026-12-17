@@ -4,5 +4,57 @@
     "minecraft:lukewarm_ocean",
     "minecraft:deep_lukewarm_ocean"
   ],
-  "niches": []
+  "niches": [
+    {
+      "id": "reef_school",
+      "context": "water",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        5,
+        8
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
+    },
+    {
+      "id": "reef_hunter",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
+    },
+    {
+      "id": "reef_skimmers",
+      "context": "surface",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        3,
+        5
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
+      }
+    }
+  ]
 }

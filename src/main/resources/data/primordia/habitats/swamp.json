@@ -27,7 +27,8 @@
         "plans": [
           "crawler",
           "skitter"
-        ]
+        ],
+        "move": "amphibious"
       }
     },
     {
@@ -54,7 +55,8 @@
           "strider",
           "longneck",
           "hopper"
-        ]
+        ],
+        "move": "amphibious"
       }
     },
     {
@@ -114,6 +116,23 @@
         "diet": [
           "herbivore"
         ]
+      }
+    },
+    {
+      "id": "swamp_school",
+      "context": "water",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        3,
+        5
+      ],
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "swimmer"
+        ],
+        "move": "amphibious"
       }
     }
   ]

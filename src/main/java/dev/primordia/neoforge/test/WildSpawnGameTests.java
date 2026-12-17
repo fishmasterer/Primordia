@@ -261,4 +261,82 @@ public final class WildSpawnGameTests {
                 "Should be by the water, at " + herd.get(0).blockPosition() + ", goal " + HerdRhythmGoal.of(herd.get(0)).map(HerdRhythmGoal::describe).orElse("none")
                 + ", running " + herd.get(0).goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList()));
     }
+
+    // ---- step 5: swimmers -----------------------------------------------------------------------------------
+
+    static Niche waterNiche(int herd) {
+        return new Niche("test_school", -1, Niche.Context.WATER, Niche.Bucket.COMMON, 1, herd, herd, java.util.Set.of(), java.util.Set.of(),
+                Niche.Where.ANY, Niche.Rhythm.DIURNAL, new Niche.Body(List.of(), List.of("swimmer"), List.of(), "amphibious", 0));
+    }
+
+    /** A glass-walled pool on the floor: x and z 1 to 4, two deep. */
+    static void pool(GameTestHelper helper) {
+        for (int y = 2; y <= 3; y++)
+            for (int x = 0; x <= 5; x++)
+                for (int z = 0; z <= 5; z++)
+                    helper.setBlock(new BlockPos(x, y, z), x == 0 || x == 5 || z == 0 || z == 5
+                            ? net.minecraft.world.level.block.Blocks.GLASS : net.minecraft.world.level.block.Blocks.WATER);
+    }
+
+    static List<CreatureEntity> schoolIn(GameTestHelper helper, int size, long seed) {
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        var point = SpawnProbe.points(helper.getLevel(), at.getX(), at.getZ(), at.getY() - 2, at.getY() + 3).stream()
+                .filter(p -> p.context() == Niche.Context.WATER).findFirst().orElseThrow();
+        return WildSpawner.spawnHerd(helper.getLevel(), new SpawnRules.Pick(waterNiche(size), point, size),
+                new BlockPos(at.getX(), point.y(), at.getZ()), seed);
+    }
+
+    /** A school is a swimmer with a swim part, moves amphibiously, and stays in its water. */
+    @GameTest(template = "floor", timeoutTicks = 300)
+    public static void schoolStaysInWater(GameTestHelper helper) {
+        pool(helper);
+        var school = schoolIn(helper, 3, 9191);
+        helper.assertTrue(school.size() == 3, "School size " + school.size());
+        for (var c : school) {
+            helper.assertTrue(c.isAquatic() && c.isAmphibious(), "A school member is aquatic and amphibious");
+            helper.assertTrue(c.has(dev.primordia.core.companion.Abilities.SWIM), "A school member can swim");
+            helper.assertTrue(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation,
+                    "Amphibious pathfinding");
+        }
+        helper.runAfterDelay(240, () -> {
+            for (var c : school) helper.assertTrue(c.isAlive() && c.isInWater(), "Still in the water after 240 ticks: " + c.blockPosition());
+            helper.succeed();
+        });
+    }
+
+    /** A swimmer washed onto the bank goes back in. */
+    @GameTest(template = "floor", timeoutTicks = 300)
+    public static void beachedSwimmerReturns(GameTestHelper helper) {
+        for (int y = 2; y <= 3; y++) // a pool on one side, open floor on the other
+            for (int x = 0; x <= 3; x++)
+                for (int z = 0; z <= 6; z++)
+                    helper.setBlock(new BlockPos(x, y, z), x == 0 || z == 0 || z == 6 || (x == 3 && y == 3)
+                            ? net.minecraft.world.level.block.Blocks.GLASS : x == 3 ? net.minecraft.world.level.block.Blocks.AIR
+                            : net.minecraft.world.level.block.Blocks.WATER);
+        var school = schoolIn(helper, 1, 9292);
+        CreatureEntity c = school.get(0);
+        c.moveTo(helper.absoluteVec(new Vec3(5.5, 2, 3.5)));
+        helper.succeedWhen(() -> helper.assertTrue(c.isInWater(), "Back in the water, at " + c.blockPosition()));
+    }
+
+    /** A wader crosses a river two blocks wide without getting stuck. */
+    @GameTest(template = "floor", timeoutTicks = 300)
+    public static void waderCrossesARiver(GameTestHelper helper) {
+        for (int z = 1; z <= 5; z++) {
+            helper.setBlock(new BlockPos(3, 1, z), net.minecraft.world.level.block.Blocks.WATER);
+            helper.setBlock(new BlockPos(4, 1, z), net.minecraft.world.level.block.Blocks.WATER);
+        }
+        CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1, 2, 3));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+        WildMark mark = new WildMark(9393, "test_wader", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL);
+        mark.amphibious = true;
+        c.setWildMark(mark);
+        helper.assertTrue(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation, "Waders path through water");
+        BlockPos goal = helper.absolutePos(new BlockPos(6, 2, 3));
+        helper.onEachTick(() -> {
+            if (c.getNavigation().isDone()) c.getNavigation().moveTo(goal.getX() + 0.5, goal.getY(), goal.getZ() + 0.5, 1.0);
+        });
+        helper.succeedWhen(() -> helper.assertTrue(c.getX() > helper.absoluteVec(new Vec3(5.2, 0, 0)).x,
+                "Across the river, at " + c.blockPosition()));
+    }
 }

@@ -364,7 +364,45 @@ public class CreatureEntity extends TamableAnimal {
 
     @Nullable public dev.primordia.neoforge.wild.spawn.WildMark wildMark() { return wildMark; }
 
-    public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) { wildMark = mark; }
+    public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) {
+        wildMark = mark;
+        applyMoveMode();
+    }
+
+    /** Wild waders and swimmers move on land and in water in one, the way an axolotl or frog does. */
+    public boolean isAmphibious() { return wildMark != null && wildMark.amphibious; }
+
+    /** A wild school: lives in the water full time and swims back if beached. */
+    public boolean isAquatic() { return wildMark != null && wildMark.aquatic() && !isTame() && groupOwner == null; }
+
+    /**
+     * Swaps pathfinding to match the movement mode, as a drowned does: amphibious creatures path through water and
+     * swim with smooth turns; everything else keeps ground pathfinding.
+     */
+    private void applyMoveMode() {
+        boolean amph = isAmphibious();
+        if (amph && !(navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation)) {
+            navigation = new net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation(this, level());
+            moveControl = new net.minecraft.world.entity.ai.control.SmoothSwimmingMoveControl(this, 85, 10, 0.1f, 0.5f, false);
+            setPathfindingMalus(PathType.WATER, 0.0f);
+        } else if (!amph && navigation instanceof net.minecraft.world.entity.ai.navigation.AmphibiousPathNavigation) {
+            navigation = createNavigation(level());
+            moveControl = new net.minecraft.world.entity.ai.control.MoveControl(this);
+            setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
+        }
+    }
+
+    /** In water an amphibious body swims freely (no sinking), as an axolotl does. */
+    @Override
+    public void travel(net.minecraft.world.phys.Vec3 input) {
+        if (isAmphibious() && isControlledByLocalInstance() && isInWater()) {
+            moveRelative(getSpeed(), input);
+            move(net.minecraft.world.entity.MoverType.SELF, getDeltaMovement());
+            setDeltaMovement(getDeltaMovement().scale(0.9));
+        } else {
+            super.travel(input);
+        }
+    }
 
     /** The goal selector, for tests and commands that look up a goal. */
     public net.minecraft.world.entity.ai.goal.GoalSelector goals() { return goalSelector; }
@@ -462,7 +500,11 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected void registerGoals() {
-        goalSelector.addGoal(1, new FloatGoal(this));
+        goalSelector.addGoal(1, new FloatGoal(this) {
+            @Override
+            public boolean canUse() { return !isAquatic() && super.canUse(); } // schools swim at any depth
+        });
+        goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.WaterLifeGoal(this));
         // Vanilla sits a tame mob whose owner is missing. A group's creature (a tribe member) has no player owner, so
         // it sits only when told to.
         goalSelector.addGoal(2, new SitWhenOrderedToGoal(this) {
@@ -501,7 +543,7 @@ public class CreatureEntity extends TamableAnimal {
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
             @Override
             public boolean canUse() {
-                return !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.applies(CreatureEntity.this) && super.canUse();
+                return !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.livesFree(CreatureEntity.this) && super.canUse();
             }
         });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
@@ -600,7 +642,7 @@ public class CreatureEntity extends TamableAnimal {
     private void applyStats(CreatureProfile p) {
         abilities = Set.copyOf(p.abilities());
         if (genome != null) fight = dev.primordia.core.companion.MoveRules.Body.of(genome, PartDataLoader.INSTANCE);
-        setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) ? 0.0f : 8.0f);
+        setPathfindingMalus(PathType.WATER, has(Abilities.SWIM) || isAmphibious() ? 0.0f : 8.0f);
         // A native walks through fire as if it weren't there; anything else keeps the vanilla dread of it.
         setPathfindingMalus(PathType.DANGER_FIRE, heatproof ? 0.0f : 8.0f);
         setPathfindingMalus(PathType.DAMAGE_FIRE, heatproof ? 0.0f : 16.0f);
@@ -735,7 +777,7 @@ public class CreatureEntity extends TamableAnimal {
         for (net.minecraft.nbt.Tag t : tag.getList("ImpressedBy", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) impressedBy.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
-        if (tag.contains("WildSpawn")) wildMark = dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn"));
+        if (tag.contains("WildSpawn")) setWildMark(dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn")));
         else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
             wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }

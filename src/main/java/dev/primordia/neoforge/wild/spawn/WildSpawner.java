@@ -145,7 +145,9 @@ public final class WildSpawner {
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) break;
             c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0);
-            c.setWildMark(new WildMark(herdId, niche.id(), niche.context(), level.getGameTime(), niche.rhythm()));
+            WildMark mark = new WildMark(herdId, niche.id(), niche.context(), level.getGameTime(), niche.rhythm());
+            mark.amphibious = WildMark.amphibious(niche);
+            c.setWildMark(mark);
             herd = c.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, herd);
             // Bodies are sized by their design, so check the space once it is known: no spawning inside a wall.
             if (!level.noBlockCollision(c, c.getBoundingBox().deflate(0.05))) {
