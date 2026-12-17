@@ -27,6 +27,13 @@ public final class JournalGuide {
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
     public static final List<Page> PAGES = List.of(
+            new Page("tidepool_grow", "Eat and grow", List.of(
+                    "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
+                    "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts in the Swim Editor at your Nest.",
+                    "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore.")),
+            new Page("tidepool_ashore", "Crawl ashore", List.of(
+                    "At full size, swim to the shore and climb out onto dry ground. Stay there a moment and you crawl ashore as a creature, with legs and the mouth your meals chose.",
+                    "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.")),
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
@@ -107,7 +114,31 @@ public final class JournalGuide {
                     "Win each city your own way. Trade: run routes and fill its contracts until you can buy it out (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Kindred). Force: lay siege (Occupied).",
                     "A city whose neighbours are all yours may join you too. Each city's card on the Atlas shows what it likes and how far along you are.")),
             new Page("journal", "This journal", List.of(
-                    "Press [key:journal] or use this book to open it. You: your creature and what to do next. Pack: your companions. Species: every creature you have met or seen. How-to: these lessons. Parts and Lineage: your finds and your past.")));
+                    "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));
+
+    /**
+     * The Guide's chapters (journal redesign), one per stage and one for the book itself: the chapter id (a stage id,
+     * or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
+     * next one is folded and marked "later".
+     */
+    public record Chapter(String id, List<String> pages) {
+        public Chapter {
+            pages = List.copyOf(pages);
+        }
+    }
+
+    public static final List<Chapter> CHAPTERS = List.of(
+            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_ashore")),
+            new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "team", "growing", "apex")),
+            new Chapter("tribe", List.of("tribe", "kin", "huts", "rivals")),
+            new Chapter("civilization", List.of("town", "goods", "building", "cities")),
+            new Chapter("journal", List.of("journal")));
+
+    /** The chapter a page is in ("creature" for "nest"), or "journal" for a page in none. */
+    public static String chapterOf(String pageId) {
+        for (Chapter c : CHAPTERS) if (c.pages().contains(pageId)) return c.id();
+        return "journal";
+    }
 
     public static Page page(String id) {
         for (Page p : PAGES) if (p.id().equals(id)) return p;
