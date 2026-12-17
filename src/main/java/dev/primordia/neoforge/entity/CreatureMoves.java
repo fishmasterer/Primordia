@@ -242,7 +242,7 @@ final class CreatureMoves {
         return false;
     }
 
-    private void takeOff(Vec3 to) {
+    void takeOff(Vec3 to) {
         Vec3 dir = to.subtract(c.position()).multiply(1, 0, 1);
         if (dir.lengthSqr() < 1e-4) return;
         dir = dir.normalize();
