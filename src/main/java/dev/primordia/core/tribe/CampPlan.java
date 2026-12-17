@@ -99,11 +99,54 @@ public final class CampPlan {
 
     public static final List<Biome> ALL = List.of(PLAINS, TAIGA, DESERT, SAVANNA, SNOW, SWAMP, JUNGLE);
 
+    // The five Nether kits (Nether integration design, "The five hut kits"): the same layout, only the materials
+    // change, and nothing in them burns. Mats and the colour go on terracotta, never wool or carpet.
+    public static final Biome NETHER_WASTES = new Biome("nether_wastes", "brown", "barrel[facing=up]", "cauldron",
+            mix("netherrack", 4, "bone_block", 1), "brown_mushroom_block", "cone", 0, "nether_brick_fence",
+            mix("netherrack", 5, "gravel", 2, "soul_soil", 1),
+            new String[]{"nether_brick_fence", "bone_block", "brown_mushroom_block", "nether_brick_fence"}, "bone_block", "gravel", "blackstone");
+    public static final Biome CRIMSON = new Biome("crimson_forest", "red", "barrel[facing=up]", "cauldron",
+            mix("crimson_stem", 3, "stripped_crimson_stem", 2), "nether_wart_block", "cone", 0, "crimson_fence",
+            mix("crimson_nylium", 5, "netherrack", 2),
+            new String[]{"crimson_fence", "nether_wart_block", "crimson_roots", "crimson_fence"}, "crimson_stem", "netherrack", "blackstone");
+    public static final Biome WARPED = new Biome("warped_forest", "cyan", "barrel[facing=up]", "cauldron",
+            mix("warped_stem", 3, "stripped_warped_stem", 2), "warped_wart_block", "cone", 0, "warped_fence",
+            mix("warped_nylium", 7, "netherrack", 1),
+            new String[]{"warped_fence", "warped_wart_block", "warped_roots", "warped_fence"}, "warped_stem", "netherrack", "blackstone");
+    public static final Biome SOUL = new Biome("soul_sand_valley", "white", "barrel[facing=up]", "cauldron",
+            mix("bone_block", 2, "soul_soil", 3), "bone_block", "ribs", 0, "bone_block",
+            mix("soul_soil", 1),
+            new String[]{"bone_block", "soul_soil", "bone_block", "soul_soil"}, "bone_block", "soul_soil", "blackstone");
+    public static final Biome BASALT = new Biome("basalt_deltas", "black", "barrel[facing=up]", "cauldron",
+            mix("basalt[axis=y]", 2, "blackstone", 3), "blackstone_slab[type=bottom]", "flat", 0, "blackstone_wall",
+            mix("blackstone", 4, "gravel", 2),
+            new String[]{"basalt[axis=y]", "blackstone_wall", "blackstone_wall", "basalt[axis=y]"}, "polished_basalt[axis=y]", "gravel", "blackstone");
+
+    /**
+     * What a Nether kit puts where an Overworld camp has something that burns or needs grass: hay bales, flowers and
+     * their soil, the camp's lights, and its fire.
+     */
+    public record NetherKit(Biome kit, String bale, String plant, String soil, String light, String fire) {}
+
+    public static final List<NetherKit> NETHER = List.of(
+            new NetherKit(NETHER_WASTES, "bone_block", "crimson_roots", "soul_soil", null, "campfire[lit=true]"),
+            new NetherKit(CRIMSON, "nether_wart_block", "crimson_roots", "crimson_nylium", "shroomlight", "campfire[lit=true]"),
+            new NetherKit(WARPED, "warped_wart_block", "warped_roots", "warped_nylium", "shroomlight", "campfire[lit=true]"),
+            new NetherKit(SOUL, "bone_block", "warped_roots", "soul_soil", "soul_torch", "soul_campfire[lit=true]"),
+            new NetherKit(BASALT, "polished_blackstone", "polished_basalt[axis=y]", null, null, "campfire[lit=true]"));
+
+    /** The Nether kit for {@code b}, or null for an Overworld kit. */
+    public static NetherKit netherKit(Biome b) {
+        for (NetherKit k : NETHER) if (k.kit() == b) return k;
+        return null;
+    }
+
     /** The kit for a biome id ("minecraft:snowy_taiga"); anything unknown builds like the plains. */
     public static Biome biome(String biomeId) {
         String b = biomeId == null ? "" : biomeId.toLowerCase(Locale.ROOT);
         int colon = b.indexOf(':');
         if (colon >= 0) b = b.substring(colon + 1);
+        for (NetherKit k : NETHER) if (b.equals(k.kit().name())) return k.kit();
         if (b.contains("snow") || b.contains("frozen") || b.contains("ice") || b.contains("jagged") || b.contains("peaks")
                 || b.contains("grove") && !b.contains("mangrove")) return SNOW;
         if (b.contains("swamp") || b.contains("mangrove")) return SWAMP;
@@ -174,7 +217,7 @@ public final class CampPlan {
 
     static Piece hut(Biome b, int r, String hi, boolean chief, int seed) {
         Piece p = new Piece(2 * r + 1, 2 * r + 1);
-        int s = b.stilts(), h = chief ? 3 : 2;
+        int s = b.stilts(), h = (chief ? 3 : 2) * (b == WARPED ? 2 : 1); // warped: twice the height
         for (int x = -r - 1; x <= r + 1; x++)
             for (int z = -r - 1; z <= r + 1; z++) {
                 if (!inDisc(x, z, r)) continue;
@@ -232,6 +275,16 @@ public final class CampPlan {
                     }
                 if (chief) p.set(r, top + 2, r, hi + "_wool");
             }
+            case "ribs" -> { // open bone arches over the hut, like a ribcage
+                for (int z = -r; z <= r; z += 2)
+                    for (int x = -r; x <= r; x++) {
+                        if (!inDisc(x, z, r)) continue;
+                        p.set(x + r, top + r - Math.abs(x), z + r, b.roof());
+                        for (int y = top; y < top + r - Math.abs(x); y++) if (Math.abs(x) == r || !inDisc(x + 1, z, r) || !inDisc(x - 1, z, r)) p.set(x + r, y, z + r, b.roof());
+                    }
+                for (int z = -r; z <= r; z++) p.set(r, top + r, z + r, b.roof()); // the spine
+                if (chief) p.set(r, top + r + 1, r, hi + "_wool");
+            }
             default -> {
                 for (int x = -r - 1; x <= r + 1; x++)
                     for (int z = -r - 1; z <= r + 1; z++) {
@@ -288,7 +341,16 @@ public final class CampPlan {
             }
         p.set(0, 1, 0, "campfire[lit=true]");
         for (int[] s : new int[][]{{-4, 1}, {4, -1}, {3, 3}}) p.set(s[0], 1, s[1], b.wood());
-        // the Totem behind the fire: banded in the colour, a bone cap
+        // huts in a ring, each turned to the fire
+        int[][] spots = {{0, -8, 3, 1}, {-8, -3, 2, 0}, {8, -4, 2, 0}, {-7, 5, 2, 0}, {7, 5, 2, 0}};
+        for (int i = 0; i < spots.length; i++) {
+            boolean chief = spots[i][3] == 1;
+            int r = b == WARPED ? Math.max(1, spots[i][2] - 1) : spots[i][2]; // warped huts: tall and narrow
+            int x = spots[i][0] + (int) (h(i, seed, 1, 0) * 2), z = spots[i][1] + (int) (h(i, seed, 2, 0) * 2) - (chief ? 1 : 0);
+            int k = Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z < 0 ? 0 : 2);
+            p.put(hut(b, r, hi, chief, i), x - r, 0, z - r, k);
+        }
+        // the Totem behind the fire, after the huts so the chief's door banners never stand on it: banded in the colour, a bone cap
         p.set(0, 1, -4, hi + "_terracotta");
         p.set(0, 2, -4, TOTEM_LOWER);
         p.set(0, 3, -4, TOTEM_UPPER);
@@ -296,15 +358,6 @@ public final class CampPlan {
         p.set(0, 5, -4, "bone_block");
         p.set(-1, 3, -4, hi + "_wool");
         p.set(1, 3, -4, hi + "_wool");
-        // huts in a ring, each turned to the fire
-        int[][] spots = {{0, -8, 3, 1}, {-8, -3, 2, 0}, {8, -4, 2, 0}, {-7, 5, 2, 0}, {7, 5, 2, 0}};
-        for (int i = 0; i < spots.length; i++) {
-            boolean chief = spots[i][3] == 1;
-            int r = spots[i][2];
-            int x = spots[i][0] + (int) (h(i, seed, 1, 0) * 2), z = spots[i][1] + (int) (h(i, seed, 2, 0) * 2) - (chief ? 1 : 0);
-            int k = Math.abs(x) > Math.abs(z) ? (x > 0 ? 1 : 3) : (z < 0 ? 0 : 2);
-            p.put(hut(b, r, hi, chief, i), x - r, 0, z - r, k);
-        }
         // the work of living: a drying rack, stores, a food pile
         for (int x = 3; x <= 5; x++) {
             p.set(x, 1, 9, b.fence());
@@ -360,9 +413,59 @@ public final class CampPlan {
             }
             default -> { }
         }
+        NetherKit nk = netherKit(b);
+        if (nk != null) netherSafe(p, nk, hi);
         Map<Pos, String> out = new HashMap<>();
         for (var e : p.b.entrySet()) out.put(e.getKey(), e.getValue().contains(":") ? e.getValue() : "minecraft:" + e.getValue());
         return out;
+    }
+
+    /** Blocks no Nether camp has: anything that burns, needs grass, or slows (soul sand). */
+    public static boolean burnsOrOverworld(String block) {
+        String b = block.substring(block.indexOf(':') + 1);
+        return b.contains("wool") || b.contains("carpet") || b.contains("hay_block") || b.contains("planks") || b.contains("leaves")
+                || b.contains("composter") || b.endsWith("_bed") || b.startsWith("oak_") || b.startsWith("spruce_")
+                || b.startsWith("acacia_") || b.startsWith("mangrove_") || b.startsWith("bamboo") || b.startsWith("jungle_")
+                || b.equals("dead_bush") || b.equals("poppy") || b.equals("dandelion") || b.equals("cornflower")
+                || b.equals("oxeye_daisy") || b.startsWith("sweet_berry") || b.startsWith("soul_sand") || b.startsWith("grass_block")
+                || b.equals("dirt") || b.startsWith("cobblestone") || b.startsWith("mossy_cobblestone");
+    }
+
+    /**
+     * Makes a camp Nether-safe (design, "Three rules apply to every Nether kit"): wool becomes the colour's
+     * terracotta, carpets become terracotta mats set into the floor, hay becomes the kit's bale, flowers its roots on
+     * their soil, the fire ring blackstone, and the kit's own fire and lights go in.
+     */
+    static void netherSafe(Piece p, NetherKit k, String hi) {
+        Map<Pos, String> changes = new LinkedHashMap<>();
+        for (var e : p.b.entrySet()) {
+            Pos at = e.getKey();
+            String s = e.getValue();
+            if (s.endsWith("_wool")) changes.put(at, s.substring(0, s.length() - "_wool".length()) + "_terracotta");
+            else if (s.endsWith("_carpet")) {
+                String mat = s.substring(0, s.length() - "_carpet".length()) + "_terracotta";
+                if (at.y() == 1) { // a sleeping mat: set into the floor, so nobody trips on it
+                    changes.put(at, "air");
+                    changes.put(new Pos(at.x(), 0, at.z()), mat);
+                } else changes.put(at, mat);
+            } else if (s.equals("hay_block")) changes.put(at, k.bale());
+            else if (s.equals("composter")) changes.put(at, "cauldron");
+            else if (s.equals("poppy") || s.equals("dandelion") || s.equals("cornflower") || s.equals("oxeye_daisy")
+                    || s.equals("dead_bush") || s.startsWith("sweet_berry")) {
+                changes.put(at, k.plant());
+                if (k.soil() != null) changes.put(new Pos(at.x(), at.y() - 1, at.z()), k.soil());
+            } else if (s.startsWith("cobblestone_slab")) changes.put(at, "blackstone_slab[type=bottom]");
+            else if (s.startsWith("mossy_cobblestone_slab")) changes.put(at, "polished_blackstone_brick_slab[type=bottom]");
+            else if (s.startsWith("campfire")) changes.put(at, k.fire());
+        }
+        // Roots need their soil under them: any root the kit's thorn fence planted gets it too.
+        for (var e : p.b.entrySet())
+            if (e.getValue().endsWith("_roots") && k.soil() != null && e.getKey().y() == 1)
+                changes.putIfAbsent(new Pos(e.getKey().x(), 0, e.getKey().z()), e.getValue().startsWith("crimson") ? "crimson_nylium"
+                        : e.getValue().startsWith("warped") ? "warped_nylium" : k.soil());
+        for (var e : changes.entrySet()) p.set(e.getKey().x(), e.getKey().y(), e.getKey().z(), e.getValue());
+        if (k.light() != null) for (int[] l : new int[][]{{5, 2}, {-5, -2}, {-2, 7}, {2, -6}})
+            if (p.get(l[0], 1, l[1]) == null) p.set(l[0], 1, l[1], k.light());
     }
 
     /** Turns a camp plan {@code k} quarter turns round its fire (south to west, like the pieces). */

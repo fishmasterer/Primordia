@@ -87,13 +87,16 @@ public final class NetherLife {
     /** Pack members to bring along, by player, between leaving one level and arriving in the next. */
     private static final Map<UUID, List<UUID>> travelling = new HashMap<>();
 
-    /** Without this a pack is stranded, as vanilla pets are. Members within 16 blocks go with you. */
+    /** Without this a pack is stranded, as vanilla pets are. Members and party within 16 blocks go with you. */
     private static void leaving(EntityTravelToDimensionEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !(p.level() instanceof ServerLevel from)) return;
         boolean nether = from.dimension() == Level.NETHER || e.getDimension() == Level.NETHER;
         if (!nether) return;
         List<UUID> pack = new ArrayList<>();
         for (CreatureEntity c : packNear(p)) pack.add(c.getUUID());
+        // A tribe's hunting party follows the same way (Nether design, "Your own tribe").
+        for (CreatureEntity c : dev.primordia.neoforge.tribe.Party.of(p))
+            if (c.distanceTo(p) <= NetherRules.PACK_PORTAL_RANGE && !pack.contains(c.getUUID())) pack.add(c.getUUID());
         if (pack.isEmpty()) travelling.remove(p.getUUID());
         else travelling.put(p.getUUID(), pack);
     }

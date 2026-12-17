@@ -90,6 +90,8 @@ public final class TribeTests {
         check("needs the creature stage done", Founding.placeRefusal(site(false, false, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.GATE)));
         check("one tribe per player", Founding.placeRefusal(site(true, true, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.HAS_TRIBE)));
         check("needs a Nest near", Founding.placeRefusal(site(true, false, false, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.NO_NEST)));
+        check("no Totem in the Nether", Founding.placeRefusal(site(true, false, true, none, Set.of(), Set.of()), "minecraft:the_nether", 8, 8)
+                .equals(Optional.of(Refusal.NETHER)));
         Claimant stranger = Claimant.player(UUID.randomUUID()), mate = Claimant.player(UUID.randomUUID());
         Map<ChunkRef, Claimant> edge = Map.of(new ChunkRef(DIM, 2, 2), stranger);
         check("overlap is checked at the grown 5x5 size",

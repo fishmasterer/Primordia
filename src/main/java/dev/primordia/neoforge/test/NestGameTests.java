@@ -142,6 +142,26 @@ public final class NestGameTests {
         return r;
     }
 
+    @GameTest(template = "floor", batch = "nest", timeoutTicks = 200)
+    public static void raidersRunWhenTheirLeaderFalls(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));
+        NestBlockEntity nest = nest(helper, p);
+        Raids.Raid r = raid(helper, p, nest);
+        helper.assertTrue(r.raiders.size() >= 2, "Need a leader and a follower: " + r.raiders.size());
+        CreatureEntity follower = r.raiders.get(1);
+        follower.moveTo(r.leader().position());
+        float hp = follower.getHealth();
+        follower.hurt(helper.getLevel().damageSources().generic(), 5);
+        helper.assertTrue(Math.abs(hp - follower.getHealth() - 5 * dev.primordia.core.nest.RaidRoles.AURA_DAMAGE_TAKEN) < 0.01,
+                "A raider by its leader should take 20% less: lost " + (hp - follower.getHealth()));
+        r.leader().kill();
+        helper.onEachTick(() -> Raids.tickAll(p.server));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(r.outcome == Raids.Outcome.DEFENDED, "Outcome " + r.outcome);
+            helper.assertTrue(r.raiders.stream().allMatch(c -> c.isRemoved() || !c.isAlive()), "The rest should be gone");
+        });
+    }
+
     @GameTest(template = "floor", batch = "nest")
     public static void raidersReachingTheNestTakeAStack(GameTestHelper helper) {
         ServerPlayer p = creature(helper, dev.primordia.core.progress.DnaRewards.nextLevelDna(1));

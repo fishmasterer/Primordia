@@ -1529,6 +1529,9 @@ public class CreatureEntity extends TamableAnimal {
             dev.primordia.neoforge.progress.Prompts.done(striker, dev.primordia.core.journal.InstinctPrompts.Prompt.STAGGER);
         var hit = level().isClientSide ? null : HitSides.of(this, source);
         if (hit != null) amount *= (float) hit.multiplier;
+        // A raider close to its living leader shrugs off part of each hit (plan C2): take the leader down first.
+        if (!level().isClientSide && dev.primordia.neoforge.nest.Raids.leaderNear(this))
+            amount = (float) dev.primordia.core.nest.RaidRoles.damageTaken(amount, true);
         if (!level().isClientSide) lastHitKind = hit;
         boolean hurt = super.hurt(source, amount);
         if (hurt) HitSides.feedback(this, hit, source);

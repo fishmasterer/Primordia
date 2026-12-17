@@ -1679,6 +1679,73 @@ public final class CreatureGameTests {
         helper.succeed();
     }
 
+    // ---- your heavy move (combat-allies-reputation plan, release 3) -------------------------------------
+
+    /** An evolved player with {@code part} added to the starter body, at (3.5, 1, 3.5) facing south (+z). */
+    private static ServerPlayer heavyPlayer(GameTestHelper helper, String part, double seg) {
+        ServerPlayer p = playerNear(helper);
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement(part, seg, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, false));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(g.withParts(parts)));
+        dev.primordia.neoforge.form.PlayerHeavy.resetForTest(p);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(3.5, 1, 3.5));
+        p.moveTo(at.x, at.y, at.z, 0, 0);
+        return p;
+    }
+
+    private static net.minecraft.world.entity.animal.Pig pigAt(GameTestHelper helper, double x, double z) {
+        var pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(0, 1, 0));
+        pig.setNoAi(true);
+        var at = helper.absoluteVec(new net.minecraft.world.phys.Vec3(x, 1, z));
+        pig.moveTo(at.x, at.y, at.z, 0, 0);
+        return pig;
+    }
+
+    @GameTest(template = "floor", batch = "heavy")
+    public static void heavyGoreSweepHitsInFrontNotBehind(GameTestHelper helper) {
+        ServerPlayer p = heavyPlayer(helper, "primordia:mouth_tusks", 1.0);
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.moveFor(p) == dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP,
+                "Tusks don't give the gore sweep: " + dev.primordia.neoforge.form.PlayerHeavy.moveFor(p));
+        var front = pigAt(helper, 3.5, 5.0);
+        var back = pigAt(helper, 3.5, 2.0);
+        float f = front.getHealth(), b = back.getHealth();
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.use(p), "Heavy didn't start");
+        dev.primordia.neoforge.form.PlayerHeavy.tick(p, now + 1);
+        helper.assertTrue(front.getHealth() == f, "Struck before the wind-up ended");
+        p.setYRot(180); // turning after the press doesn't move the strike: the aim is locked
+        dev.primordia.neoforge.form.PlayerHeavy.tick(p, now + dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS);
+        helper.assertTrue(front.getHealth() < f, "The gore sweep missed what was in front");
+        helper.assertTrue(back.getHealth() == b, "The gore sweep hit behind");
+        helper.assertFalse(dev.primordia.neoforge.form.PlayerHeavy.use(p), "Heavy is ready again at once");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "heavy")
+    public static void heavyTailSlamHitsBehind(GameTestHelper helper) {
+        ServerPlayer p = heavyPlayer(helper, "primordia:detail_tail_club", 0.0);
+        var back = zombieAt(helper, 3.5, 2.2);
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.moveFor(p) == dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM,
+                "A tail club with a foe behind should slam: " + dev.primordia.neoforge.form.PlayerHeavy.moveFor(p));
+        float b = back.getHealth();
+        long now = helper.getLevel().getGameTime();
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.use(p), "Heavy didn't start");
+        dev.primordia.neoforge.form.PlayerHeavy.tick(p, now + dev.primordia.core.companion.HeavyMoves.WINDUP_TICKS);
+        helper.assertTrue(back.getHealth() < b, "The tail slam missed what was behind");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "heavy")
+    public static void aPlainBodyHasNoHeavy(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("crawler").apply(p.getUUID())));
+        dev.primordia.neoforge.form.PlayerHeavy.resetForTest(p);
+        helper.assertTrue(dev.primordia.neoforge.form.PlayerHeavy.moveFor(p) == null && !dev.primordia.neoforge.form.PlayerHeavy.use(p),
+                "A body with no heavy part made a heavy move");
+        helper.succeed();
+    }
+
     // ---- creatures use their parts' moves (CreatureTactics) --------------------------------------------
 
     /** A wild creature with {@code part}, standing at (3.5, y, 0.5), AI on, hunting a pig at z. */
