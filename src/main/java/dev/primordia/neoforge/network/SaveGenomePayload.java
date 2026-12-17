@@ -70,6 +70,8 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
         Validated v = validateAndCharge(player, before, proposed);
         if (!v.result().ok()) return v.result();
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
+        EvolutionData after = Evolution.get(player); // you've now seen every part you have: the Nest hint clears
+        Evolution.set(player, after.withGoals(after.goals().withSeenParts(after.unlockedParts())));
         dev.primordia.neoforge.tribe.Tribes.refreshCopy(player); // kin hatched from now on wear the new body
         return v.result();
     }

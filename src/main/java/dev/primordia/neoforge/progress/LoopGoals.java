@@ -80,9 +80,12 @@ public final class LoopGoals {
         return CreatureGoals.goals(snapshot(p));
     }
 
-    /** Unlocked parts not on the player's body that their DNA could pay for now. */
+    /**
+     * Parts found since the player last evolved at the Nest, not on their body, that their DNA could pay for now.
+     * Parts already seen in the editor at a save don't count, so the hint clears once you evolve.
+     */
     static int affordableParts(ServerPlayer p, EvolutionData d) {
-        Set<String> worn = new HashSet<>();
+        Set<String> worn = new HashSet<>(d.goals().seenParts());
         p.getData(Primordia.FORM).genome().ifPresent(g -> g.parts().forEach(pl -> worn.add(pl.partId())));
         int n = 0;
         for (String id : d.unlockedParts()) {
