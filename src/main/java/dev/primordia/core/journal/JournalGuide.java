@@ -22,17 +22,18 @@ public final class JournalGuide {
     }
 
     /** Key tokens the pages may use; each matches a Primordia key mapping. */
-    public static final Set<String> KEYS = Set.of("status", "journal", "team", "stance", "ability1", "ability2", "ability3", "ability4", "display4");
+    public static final Set<String> KEYS = Set.of("status", "journal", "team", "stance", "ability1", "ability2", "ability3", "ability4", "display4",
+            "sneak", "style", "orders");
 
     private static final Pattern TOKEN = Pattern.compile("\\[key:([a-z0-9]+)]");
 
     public static final List<Page> PAGES = List.of(
             new Page("tidepool_grow", "Eat and grow", List.of(
                     "In the Tide Pool you start as a tiny Spawnling. Eat kelp, seagrass and sea pickles for plants, or catch fish and micro-swimmers for meat.",
-                    "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts in the Swim Editor at your Nest.",
+                    "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate, swim to it, then press [key:status] for the Swim Editor.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore.")),
             new Page("tidepool_ashore", "Crawl ashore", List.of(
-                    "At full size, swim to the shore and climb out onto dry ground. Stay there a moment and you crawl ashore as a creature, with legs and the mouth your meals chose.",
+                    "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.")),
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
@@ -52,7 +53,8 @@ public final class JournalGuide {
                     "Parts give you passive abilities: glide (sneak to drop), swim, bite, sprint and intimidate.",
                     "With a bite part, [key:ability1] lunges at your target. With intimidate, [key:ability2] roars to scare enemies away. With sprint, [key:ability3] dashes.",
                     "With a spitter mouth, [key:ability4] spits venom at things out of reach: it poisons, slows and knocks flyers out of the air.",
-                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.")),
+                    "Each active ability has a short cooldown. Press [key:status] to see your stats and abilities.",
+                    "Late in the Creature stage, how you play (friendly acts or hunts) gives you one more ability on [key:style]. The Status screen shows which way you lean.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
                     "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
@@ -97,7 +99,8 @@ public final class JournalGuide {
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
                     "Place it on your tribe's land and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
-                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
+                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.",
+                    "With a Bone Whistle in hand, hold [key:orders] to give your town's guards orders.")),
             new Page("goods", "Materials and wealth", List.of(
                     "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",

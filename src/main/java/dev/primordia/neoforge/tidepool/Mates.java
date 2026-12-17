@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.Paint;
@@ -64,7 +65,7 @@ public final class Mates {
     public static boolean call(ServerPlayer p) {
         if (!TidePool.isSpawnling(p)) return false;
         if (met(p)) {
-            p.displayClientMessage(Component.literal("You've found your mate. Press B to evolve."), true);
+            p.displayClientMessage(Component.literal("You've found your mate. Press ").append(Keys.status()).append(" to evolve."), true);
             return false;
         }
         if (waiting(p)) {

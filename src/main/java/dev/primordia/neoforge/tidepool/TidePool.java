@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.stage.Stage;
@@ -208,7 +209,8 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (V) and swim to it. Stay in the water: you dry out on land.")
+        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (")
+                .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
     }
@@ -381,7 +383,7 @@ public final class TidePool {
             // Full grown: crawling ashore ends the stage for good, so it takes a deliberate choice (holding sneak on
             // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
             if (canCrawlOutHere(p)) {
-                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold sneak on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
+                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold ").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
                 int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
                 set(p, d.withAshore(t));
                 if (p.isShiftKeyDown() && t == 2) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
@@ -477,8 +479,8 @@ public final class TidePool {
     public static boolean openSwimEditorByKey(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
         if (!Mates.met(p)) {
-            p.displayClientMessage(Component.literal(Mates.waiting(p) ? "Your mate is waiting for you. Follow the glow."
-                    : "Find a mate to evolve: press V to call one, then swim to it."), true);
+            p.displayClientMessage(Mates.waiting(p) ? Component.literal("Your mate is waiting for you. Follow the glow.")
+                    : Component.literal("Find a mate to evolve: press ").append(Keys.stance()).append(" to call one, then swim to it."), true);
             return false;
         }
         return openSwimEditor(p);

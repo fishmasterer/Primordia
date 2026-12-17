@@ -236,7 +236,8 @@ public final class Goals {
         Style s = StageGoals.style(d.socialActs(), d.predatorActs());
         Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
         player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" (" + s.effect + "). Press R to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(" (" + s.effect + "). Press ").append(Keys.style())
+                        .append(" to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 

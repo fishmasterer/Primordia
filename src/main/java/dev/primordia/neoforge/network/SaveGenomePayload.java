@@ -81,7 +81,7 @@ public record SaveGenomePayload(int entityId, Genome genome) implements CustomPa
             return new Result(false, "Your body needs a mouth.", 0);
         // As in the cell stage: a new body takes a mate. Call one (V) and swim to it, then save.
         if (!dev.primordia.neoforge.tidepool.Mates.maySave(player))
-            return new Result(false, "Find a mate to evolve: press V to call one, then swim to it.", 0);
+            return new Result(false, "Find a mate to evolve: call one, then swim to it.", 0);
         Validated v = validateAndCharge(player, before, proposed);
         if (!v.result().ok()) return v.result();
         dev.primordia.neoforge.form.Forms.set(player, java.util.Optional.of(v.genome()));
