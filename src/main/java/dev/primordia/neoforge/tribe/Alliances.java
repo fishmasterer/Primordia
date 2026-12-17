@@ -303,7 +303,7 @@ public final class Alliances {
     static CreatureEntity spawnFighter(ServerLevel level, RivalTribe ally, int x, int z, String tag) {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(ally.species()).map(s -> s.body());
         if (body.isEmpty() || !level.isLoaded(new BlockPos(x, 0, z))) return null;
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        int y = Rivals.standY(level, x, z, ally.camp().y());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.moveTo(x + 0.5, y, z + 0.5, level.getRandom().nextFloat() * 360, 0);
@@ -465,11 +465,11 @@ public final class Alliances {
             List<RivalTribe> rivals = Rivals.of(server, t.id());
             boolean anyOpen = rivals.stream().anyMatch(r -> data.get(r.id()).callOpen());
             for (RivalTribe ally : rivals) {
-                if (!isAlly(server, ally) || !ally.placed() || ally.members() <= 0) continue;
+                if (!isAlly(server, ally) || !ally.placed() || ally.members() <= 0 || ally.nether()) continue; // no calls through portals
                 AllianceSavedData.Ally a = data.get(ally.id());
                 if (!RivalBonds.callEligible(true, anyOpen, a.lastCallDay(), today, home, raidOn)) continue;
                 if (!RivalBonds.callRolls(chief.getRandom().nextDouble())) continue;
-                Optional<RivalTribe> by = rivals.stream().filter(b -> !b.id().equals(ally.id()) && !b.won() && b.placed() && b.members() > 0
+                Optional<RivalTribe> by = rivals.stream().filter(b -> !b.id().equals(ally.id()) && !b.won() && b.placed() && b.members() > 0 && !b.nether()
                         && bond(server, ally, b) == Bond.FEUD).findFirst();
                 data.put(ally.id(), a.called(today, by.map(RivalTribe::id)));
                 chief.sendSystemMessage(Component.literal("The " + ally.name() + " are under attack by "
@@ -559,7 +559,7 @@ public final class Alliances {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8, dist = 24 + rng.nextDouble() * 8;
             int x = ally.camp().x() + (int) Math.round(Math.cos(angle) * dist), z = ally.camp().z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            int y = Rivals.standY(level, x, z, ally.camp().y());
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);

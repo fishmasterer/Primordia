@@ -244,7 +244,10 @@ public final class Goals {
         Style s = StageGoals.style(d.socialActs(), d.predatorActs());
         Evolution.set(player, d.withGoals(d.goals().withStyle(s.name())));
         player.sendSystemMessage(Component.literal("Your play style: " + s.displayName + ". New ability: " + s.ability).withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(" (" + s.effect + "). Press R to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
+                .append(Component.literal(" (" + s.effect + "). Press ").append(Keys.style())
+                        .append(" to use it. It follows your lean until the stage ends.").withStyle(ChatFormatting.GRAY)));
+        Prompts.show(player, dev.primordia.core.journal.InstinctPrompts.Prompt.STYLE, s.ability);
+        Prompts.meet(player, "style");
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
     }
 
@@ -287,6 +290,7 @@ public final class Goals {
             return false;
         }
         dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, STYLE_COOLDOWN, p.getUUID(), StageGoals.ABILITY_COOLDOWN_TICKS);
+        Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.STYLE);
         ServerLevel level = p.serverLevel();
         AABB area = p.getBoundingBox().inflate(StageGoals.ABILITY_RADIUS);
         switch (s) {

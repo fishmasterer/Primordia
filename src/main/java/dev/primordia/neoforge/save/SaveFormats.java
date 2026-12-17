@@ -34,9 +34,14 @@ public final class SaveFormats {
             .step(1, SaveFormats::reputationToLedger)
             .build();
 
-    /** Player attachment {@code primordia:journal}. */
+    /**
+     * Player attachment {@code primordia:journal}.
+     * v2 (onboarding): {@code learned}, the instinct prompts a player has outgrown and the field notes they have met.
+     * Older journals start with none, so every prompt and page is still ahead of them.
+     */
     public static final Migrations<Dynamic<?>> JOURNAL = Versioned.dynamic("journal")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::journalLearned)
             .build();
 
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
@@ -200,6 +205,15 @@ public final class SaveFormats {
     static final String[] CREATURE_FIELDS = {"reputation", "social_acts", "predator_acts", "goals"};
 
     /** 0.11.x kept creature progress at the top level of the evolution data. */
+    static Dynamic<?> journalLearned(Dynamic<?> in) {
+        return addEmptyList(in, "learned");
+    }
+
+    private static <T> Dynamic<T> addEmptyList(Dynamic<T> in, String field) {
+        if (in.get(field).result().isPresent()) return in;
+        return in.set(field, in.createList(java.util.stream.Stream.empty()));
+    }
+
     static Dynamic<?> creatureFieldsIntoStage(Dynamic<?> in) {
         return moveInto(in);
     }
