@@ -394,6 +394,43 @@ public final class CivTests {
                 dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 29, 0).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT
                         && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.MARKET, plot, 2, none, 99, 9).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT);
         check("finishing keeps the plot and order", taken.get(0).finished().done() && taken.get(0).finished().plot().equals(plot.get()));
+        // Ward-sized buildings (city-design step 5): a Workshop in a free ward fills all four of its plots.
+        var wardPlot = dev.primordia.core.civ.CityPlan.plotAt(30, 30, 4).orElseThrow();
+        var ward = wardPlot.ward().orElseThrow();
+        check("a ward is four plots, its anchor nearest the Hall", ward.size() == 4 && ward.get(0).ex() == 2 && ward.get(0).ez() == 2
+                && ward.contains(wardPlot) && dev.primordia.core.civ.CityPlan.plotAt(14, 6, 4).orElseThrow().ward().isEmpty());
+        var shop = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, ward.get(0), java.util.UUID.randomUUID(), false, true);
+        check("a ward building stands on all four plots and keeps that when finished", shop.plots().size() == 4 && shop.finished().ward());
+        check("no house on a ward building's plot",
+                dev.primordia.core.civ.TownBuilding.refusal(house, java.util.Optional.of(ward.get(3)), 4, java.util.List.of(shop), 99, 99).orElseThrow()
+                        == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN);
+        var oneHouse = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, ward.get(2), java.util.UUID.randomUUID(), false);
+        check("no ward building where a house already stands in the ward",
+                dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.WORKSHOP, java.util.Optional.of(ward.get(0)), true, 4,
+                        java.util.List.of(oneHouse), 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN
+                        && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.WORKSHOP, java.util.Optional.of(ward.get(0)), false, 4,
+                        java.util.List.of(oneHouse), 99, 99).isEmpty());
+        check("only the big buildings fill a ward", dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.TEMPLE)
+                && !dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.HOUSE)
+                && !dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.SPIRE));
+        var forms = dev.primordia.core.civ.TownForms.all();
+        boolean sized = true;
+        for (var e : forms.entrySet()) {
+            var bp = e.getValue();
+            int n = e.getKey().contains("_ward_") ? 14 : 7;
+            sized &= bp.sizeX() == n && bp.sizeZ() == n && bp.sizeY() >= 6 && !bp.cost().isEmpty();
+        }
+        check("every form is a blueprint 7 or 14 wide, in all six woods", forms.size() == 6 * 6 && sized);
+        var wb = dev.primordia.core.civ.TownForms.blueprint(dev.primordia.core.civ.TownBuilding.WORKSHOP, "spruce", true);
+        int doorAir = 0, frontSolid = 0;
+        for (var c : wb.cells()) if (c.y() >= 1 && c.y() <= 4) {
+            if (c.z() <= -6 && c.isAir()) doorAir++;
+            if (c.z() >= 5 && !c.isAir()) frontSolid++;
+        }
+        System.out.println("  workshop front air " + doorAir + ", back solid " + frontSolid);
+        check("the Workshop opens on the blueprint's front (north) side", doorAir >= 16);
+        check("a town in spruce builds in spruce", wb.cost().keySet().stream().anyMatch(id -> id.startsWith("minecraft:spruce")));
+        check("an unknown wood falls back to oak", dev.primordia.core.civ.TownForms.wood("cherry").equals("oak"));
     }
 
     static void townEffects() {

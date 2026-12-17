@@ -194,7 +194,7 @@ public final class Festivals {
         ServerLevel level = Visitors.level(server, t).orElse(null);
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
         for (TownBuilding.Placed b : Influence.landmarks(server, t)) {
-            BlockPos o = TownBuildings.origin(hall, b.plot(), t.hall().y());
+            BlockPos o = TownBuildings.origin(hall, b, t.hall().y());
             BlockPos found = null;
             if (level != null && level.isLoaded(o))
                 for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, -2, -2), o.offset(2, 4, 2)))

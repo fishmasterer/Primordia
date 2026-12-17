@@ -149,6 +149,7 @@ public final class TownSavedData extends SavedData {
                 c.putInt("Ez", b.plot().ez());
                 c.putUUID("Order", b.order());
                 c.putBoolean("Done", b.done());
+                if (b.ward()) c.putBoolean("Ward", true);
                 built.add(c);
             }
         });
@@ -193,7 +194,7 @@ public final class TownSavedData extends SavedData {
             try { q = dev.primordia.core.civ.CityPlan.Quarter.valueOf(c.getString("Quarter")); } catch (IllegalArgumentException e) { continue; }
             if (kind.isEmpty() || !c.hasUUID("Town") || !c.hasUUID("Order")) continue;
             d.buildings.computeIfAbsent(c.getUUID("Town"), k -> new java.util.ArrayList<>()).add(new dev.primordia.core.civ.TownBuilding.Placed(kind.get(),
-                    new dev.primordia.core.civ.CityPlan.Plot(q, c.getInt("Ex"), c.getInt("Ez")), c.getUUID("Order"), c.getBoolean("Done")));
+                    new dev.primordia.core.civ.CityPlan.Plot(q, c.getInt("Ex"), c.getInt("Ez")), c.getUUID("Order"), c.getBoolean("Done"), c.getBoolean("Ward")));
         }
         for (Tag t : tag.getList("Posts", Tag.TAG_COMPOUND)) {
             CompoundTag c = (CompoundTag) t;
