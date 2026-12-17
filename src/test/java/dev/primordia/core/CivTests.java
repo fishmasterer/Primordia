@@ -42,6 +42,7 @@ public final class CivTests {
         signalRules();
         charterRules();
         spireRules();
+        skyfallRules();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -720,6 +721,21 @@ public final class CivTests {
                 && dev.primordia.core.civ.SignalRules.next(java.util.List.<String>of(), "a").isEmpty());
         check("a hit or a step away breaks the signal", dev.primordia.core.civ.SignalRules.broken(true, 0)
                 && dev.primordia.core.civ.SignalRules.broken(false, 2) && !dev.primordia.core.civ.SignalRules.broken(false, 1));
+    }
+
+    static void skyfallRules() {
+        check("night runs from dusk to dawn", !dev.primordia.core.civ.SkyfallRules.night(6000) && dev.primordia.core.civ.SkyfallRules.night(13000)
+                && dev.primordia.core.civ.SkyfallRules.night(24000 * 5 + 18000) && !dev.primordia.core.civ.SkyfallRules.night(23000));
+        check("the star falls at night, with a member near, after the wait",
+                dev.primordia.core.civ.SkyfallRules.falls(true, true, 500, 400) && !dev.primordia.core.civ.SkyfallRules.falls(false, true, 500, 400)
+                        && !dev.primordia.core.civ.SkyfallRules.falls(true, false, 500, 400) && !dev.primordia.core.civ.SkyfallRules.falls(true, true, 300, 400));
+        check("the crater is a bowl: deepest in the middle, 0 at the rim, nothing past it",
+                dev.primordia.core.civ.SkyfallRules.depth(0, 0) == dev.primordia.core.civ.SkyfallRules.DEPTH
+                        && dev.primordia.core.civ.SkyfallRules.depth(dev.primordia.core.civ.SkyfallRules.RADIUS, 0) == 0
+                        && dev.primordia.core.civ.SkyfallRules.depth(5, 5) == -1
+                        && dev.primordia.core.civ.SkyfallRules.depth(3, 0) <= dev.primordia.core.civ.SkyfallRules.depth(1, 0));
+        check("it lands out of the city but within sight", dev.primordia.core.civ.SkyfallRules.MIN > dev.primordia.core.civ.SkyfallRules.FALLBACK_MAX
+                && dev.primordia.core.civ.SkyfallRules.MAX < dev.primordia.core.civ.SkyfallRules.NEAR);
     }
 
     static void spireRules() {
