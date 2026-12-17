@@ -71,7 +71,7 @@ public final class BondFights {
     /** While it stands over you: it stays by you and draws whatever was after you. Returns false once it can't. */
     public static boolean guarding(ServerPlayer p, CreatureEntity c) {
         if (!c.isAlive() || c.isDowned() || c.distanceTo(p) > BondPerks.STAND_OVER_RANGE) return false;
-        if (c.tickCount % 10 == 0) {
+        if (dev.primordia.neoforge.util.Ticks.every(c, 10)) {
             for (Mob m : p.level().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(12), m -> m.getTarget() == p && c.canAttack(m))) {
                 AllyMoves.taunt(m, c, 40);
                 if (c.getTarget() == null) c.setTarget(m);

@@ -316,14 +316,34 @@ public final class Tidepool {
     public static void gauge(GuiGraphics g, int x, int y, int w, double frac, int colour, int ticks) {
         g.blitSprite(sprite("gauge"), x, y, w, GAUGE_H);
         int inner = w - 8, x0 = x + 4;
-        int fw = (int) Math.round(inner * Mth.clamp(frac, 0, 1));
-        if (fw > 0) {
-            g.fill(x0, y + 1, x0 + fw, y + 2, mix(colour, 0xFFFFFFFF, 0.5));
-            g.fill(x0, y + 2, x0 + fw, y + 4, colour);
-            g.fill(x0, y + 4, x0 + fw, y + 5, mix(colour, 0xFF000000, 0.18));
-            g.fill(x0, y + 5, x0 + fw, y + 6, mix(colour, 0xFF000000, 0.4));
-            g.fill(x0 + fw - 1, y + 1, x0 + fw, y + 6, mix(colour, 0xFFFFFFFF, 0.7));
-        }
+        gaugeFill(g, x0, y, (int) Math.round(inner * Mth.clamp(frac, 0, 1)), colour);
+        gaugeTicks(g, x0, y, inner, ticks);
+    }
+
+    /**
+     * The gauge drawn from an animated value (see {@link HudAnim}): it eases to new values, trails what was just
+     * gained or lost, and glows on a milestone.
+     */
+    public static void gauge(GuiGraphics g, int x, int y, int w, dev.primordia.core.anim.Eased e, int colour, int ticks) {
+        g.blitSprite(sprite("gauge"), x, y, w, GAUGE_H);
+        int inner = w - 8, x0 = x + 4;
+        int shown = HudAnim.px(inner, e.shown()), trail = HudAnim.px(inner, e.trail());
+        if (trail > shown) g.fill(x0 + shown, y + 1, x0 + trail, y + 6, HudAnim.trailColour(e, colour));
+        gaugeFill(g, x0, y, shown, colour);
+        gaugeTicks(g, x0, y, inner, ticks);
+        HudAnim.glowOver(g, x0, y + 1, Math.max(shown, 1), 5, e);
+    }
+
+    private static void gaugeFill(GuiGraphics g, int x0, int y, int fw, int colour) {
+        if (fw <= 0) return;
+        g.fill(x0, y + 1, x0 + fw, y + 2, mix(colour, 0xFFFFFFFF, 0.5));
+        g.fill(x0, y + 2, x0 + fw, y + 4, colour);
+        g.fill(x0, y + 4, x0 + fw, y + 5, mix(colour, 0xFF000000, 0.18));
+        g.fill(x0, y + 5, x0 + fw, y + 6, mix(colour, 0xFF000000, 0.4));
+        g.fill(x0 + fw - 1, y + 1, x0 + fw, y + 6, mix(colour, 0xFFFFFFFF, 0.7));
+    }
+
+    private static void gaugeTicks(GuiGraphics g, int x0, int y, int inner, int ticks) {
         for (int i = 1; i < ticks; i++) {
             int tx = x0 + inner * i / ticks;
             g.fill(tx, y + 1, tx + 1, y + 6, 0x50000000);

@@ -77,7 +77,7 @@ public class HutStakeItem extends Item {
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
-        if (selected && holder instanceof ServerPlayer sp && sp.tickCount % 40 == 0) {
+        if (selected && holder instanceof ServerPlayer sp && dev.primordia.neoforge.util.Ticks.every(sp, 40)) {
             String hut = kindOf(stack).map(HutKind::title).orElse("hut");
             Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.hut_stake_sneak_use", hut);
         }

@@ -105,17 +105,17 @@ public final class Progression {
         int stepsAfter = dev.primordia.core.progress.DnaRewards.growthSteps(Evolution.get(player).lifetimeDna());
         for (int step = stepsBefore + 1; step <= stepsAfter && after < dev.primordia.core.progress.DnaRewards.MAX_LEVEL; step++) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.stepPerks(step);
-            player.sendSystemMessage(Notify.text("progress.progression.growth_step", step, dev.primordia.core.progress.DnaRewards.GROWTH_STEPS)
-                    .withStyle(ChatFormatting.GOLD)
-                    .append(Notify.text("progress.progression.new", String.join(", ", perks)).withStyle(ChatFormatting.GRAY)));
+            Notify.Toast.of("growth").title("progress.progression.growth_step", step, dev.primordia.core.progress.DnaRewards.GROWTH_STEPS)
+                    .detail(perks.isEmpty() ? Component.empty() : Notify.text("progress.progression.new", String.join(", ", perks)))
+                    .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1.3f);
             Goals.onGrowthStep(player, step);
         }
         if (after > before) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.perks(after);
-            player.sendSystemMessage(Notify.text("progress.progression.evolution_level", after).withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal(perks.isEmpty() ? "" : "New: " + String.join(", ", perks) + ".")
-                            .withStyle(ChatFormatting.GRAY)));
+            Notify.Toast.of("evolution_level").title("progress.progression.evolution_level", after)
+                    .detail(perks.isEmpty() ? Component.empty() : Notify.text("progress.progression.new", String.join(", ", perks)))
+                    .send(player);
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
         }
@@ -138,9 +138,12 @@ public final class Progression {
         boolean refined = !found.equals(partId);
         Evolution.set(player, d.unlock(found));
         dev.primordia.neoforge.data.Journals.foundPart(player, found, refined ? dev.primordia.core.journal.PartFind.REFINED : how);
-        player.sendSystemMessage(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked",
-                        Component.literal(prettyPart(found)).withStyle(ChatFormatting.YELLOW)).withStyle(ChatFormatting.GREEN)
-                .append(Component.translatable("primordia.part.unlocked.where").withStyle(ChatFormatting.GRAY)));
+        // One toast group for every part found, so an egg that unlocks six parts shows one toast counting them.
+        Notify.Toast.of("parts_found").title("progress.toast.parts_found")
+                .detail(Component.translatable(refined ? "primordia.part.refined" : "primordia.part.unlocked", prettyPart(found))
+                        .append(Component.translatable("primordia.part.unlocked.where")))
+                .icon(dev.primordia.neoforge.Primordia.GENETIC_SAMPLE.get())
+                .send(player);
         player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
         return true;
     }
