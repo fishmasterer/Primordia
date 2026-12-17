@@ -1051,6 +1051,44 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
+    /**
+     * Your town's wall goes up level with the Hall's ground: a dip is filled, grass is cleared, a player's block is
+     * left standing and a hill is gone round.
+     */
+    @GameTest(template = "floor", batch = "town_wall", timeoutTicks = 100)
+    public static void townWallFillsDipsAndSparesYourBlocks(GameTestHelper helper) {
+        var level = helper.getLevel();
+        int g = 2; // the Hall's ground layer, relative
+        java.util.function.Function<Integer, dev.primordia.core.civ.TownWall.Column> column = x -> new dev.primordia.core.civ.TownWall.Column(0, 0, List.of(
+                new dev.primordia.core.civ.TownWall.Spot(0, 1, 0, "oak_log[axis=y]"),
+                new dev.primordia.core.civ.TownWall.Spot(0, 2, 0, "oak_log[axis=y]"),
+                new dev.primordia.core.civ.TownWall.Spot(0, 3, 0, "oak_fence")));
+        BlockPos dip = new BlockPos(1, g, 1), mine = new BlockPos(3, g, 1), hill = new BlockPos(5, g, 1);
+        for (BlockPos c : List.of(dip, mine, hill)) for (int y = 1 - g; y <= 8; y++) helper.setBlock(c.above(y), Blocks.AIR);
+        for (BlockPos c : List.of(dip, mine, hill)) helper.setBlock(c.below(g), Blocks.STONE);
+        // The dip: ground two below the Hall's. Mine: level grass, a player's planks where the wall's foot goes.
+        helper.setBlock(mine.below(1), Blocks.GRASS_BLOCK);
+        helper.setBlock(mine, Blocks.GRASS_BLOCK);
+        helper.setBlock(mine.above(1), Blocks.OAK_PLANKS);
+        helper.setBlock(mine.above(2), Blocks.SHORT_GRASS);
+        for (int y = 1 - g; y <= 5; y++) helper.setBlock(hill.above(y), Blocks.STONE);
+
+        var cols = column.apply(0);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layColumn(level, helper.absolutePos(dip), cols, java.util.Map.of()), "The dip's column changed");
+        helper.assertBlockPresent(Blocks.DIRT, dip.below(1));
+        helper.assertBlockPresent(Blocks.DIRT, dip);
+        helper.assertBlockPresent(Blocks.OAK_LOG, dip.above(1));
+        helper.assertBlockPresent(Blocks.OAK_FENCE, dip.above(3));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWallLayer.layColumn(level, helper.absolutePos(mine), cols, java.util.Map.of()), "Your column changed around your block");
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, mine.above(1));
+        helper.assertBlockPresent(Blocks.OAK_LOG, mine.above(2));
+        helper.assertBlockPresent(Blocks.OAK_FENCE, mine.above(3));
+        helper.assertFalse(dev.primordia.neoforge.civ.TownWallLayer.layColumn(level, helper.absolutePos(hill), cols, java.util.Map.of()), "A hill is gone round");
+        helper.assertBlockPresent(Blocks.AIR, hill.above(6));
+        helper.assertFalse(dev.primordia.neoforge.civ.TownWallLayer.layColumn(level, helper.absolutePos(dip), cols, java.util.Map.of()), "A finished column is left alone");
+        helper.succeed();
+    }
+
     static dev.primordia.core.civ.rival.RivalCity withTrait(dev.primordia.core.civ.rival.RivalCity c, dev.primordia.core.civ.rival.RivalTrait trait) {
         return new dev.primordia.core.civ.rival.RivalCity(c.id(), c.name(), c.species(), c.colour(), trait, c.dim(), c.x(), c.y(), c.z(),
                 c.ringLevel(), c.level(), c.citizens(), c.buildings(), c.stock(), 0, 0, 0, -1, c.wants(), c.speciality(), c.wantsDay(), c.lastDay(), c.met());

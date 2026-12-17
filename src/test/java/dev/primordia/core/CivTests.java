@@ -1115,9 +1115,56 @@ public final class CivTests {
                 check(look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
             }
         cityWalls();
+        townWall();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** Your town's wall (city-design spec step 5, part 3): the rival's edge in the timber look, gates first, clear of every plot. */
+    static void townWall() {
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        var V = dev.primordia.core.civ.CitySize.VILLAGE;
+        var C = dev.primordia.core.civ.CitySize.CITY;
+        var k = dev.primordia.core.civ.TownWall.kit("spruce");
+        var town = dev.primordia.core.civ.TownWall.plan(k, T);
+        var city = dev.primordia.core.civ.TownWall.plan(k, C);
+        check("A town's wall is a spruce palisade at ring 39", town.get(10, 1, 39) != null && town.get(10, 1, 39).startsWith("spruce_log"));
+        check("A city's wall is stone", city.get(10, 1, 38) != null && !city.get(10, 1, 38).contains("spruce"));
+        check("An unknown wood falls back to the timber look's own", dev.primordia.core.civ.TownWall.kit("crimson").wood().equals(dev.primordia.core.civ.TownWall.kit(null).wood()));
+        boolean clear = true;
+        for (var size : dev.primordia.core.civ.CitySize.values()) {
+            int edge = dev.primordia.core.civ.CityPlan.edge(size.rings);
+            var p = dev.primordia.core.civ.TownWall.plan(k, size);
+            boolean[] ok = {true};
+            p.forEach((x, y, z, b) -> {
+                if (Math.max(Math.abs(x), Math.abs(z)) <= edge && !"air".equals(b)
+                        && dev.primordia.core.civ.CityPlan.plotAt(x, z, size.rings).isPresent()) ok[0] = false;
+            });
+            clear &= ok[0];
+        }
+        check("No wall block stands on a plot at any size", clear);
+        var cols = dev.primordia.core.civ.TownWall.columns(town);
+        var first = cols.get(0);
+        check("The gates go up first, the corners last", Math.min(Math.abs(first.x()), Math.abs(first.z())) == 0
+                && Math.min(Math.abs(cols.get(cols.size() - 1).x()), Math.abs(cols.get(cols.size() - 1).z())) >= 35);
+        boolean sorted = true;
+        for (var c : cols) for (int i = 1; i < c.spots().size(); i++) sorted &= c.spots().get(i).y() >= c.spots().get(i - 1).y();
+        check("Each column goes up bottom first", sorted);
+        var gone = dev.primordia.core.civ.TownWall.outgrown(k, T);
+        check("A town takes down the village's fence", gone.stream().anyMatch(s -> Math.max(Math.abs(s.x()), Math.abs(s.z())) == 21 && s.y() == 1)
+                && gone.stream().noneMatch(s -> town.get(s.x(), s.y(), s.z()) != null));
+        check("A village has nothing to take down", dev.primordia.core.civ.TownWall.outgrown(k, V).isEmpty());
+        var before = dev.primordia.core.civ.TownWall.earlier(k, C);
+        String palisade = dev.primordia.core.work.Blueprint.blockId(town.get(10, 1, 39));
+        check("A city's stone may go up over the palisade, never over a player's block",
+                dev.primordia.core.civ.TownWall.mayReplace(palisade, false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))
+                        && !dev.primordia.core.civ.TownWall.mayReplace("minecraft:oak_planks", false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))
+                        && dev.primordia.core.civ.TownWall.mayReplace("minecraft:grass_block", false, null)
+                        && dev.primordia.core.civ.TownWall.mayReplace("minecraft:short_grass", true, null));
+        check("A low rise and a dip are built on; a hill and a pit are gone round",
+                dev.primordia.core.civ.TownWall.buildsOn(3) && dev.primordia.core.civ.TownWall.buildsOn(-8)
+                        && !dev.primordia.core.civ.TownWall.buildsOn(4) && !dev.primordia.core.civ.TownWall.buildsOn(-9));
     }
 
     /** Walls and gatehouses (city-design spec section 9): the siege's hooks stand where the siege looks for them. */
