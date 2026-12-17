@@ -1756,4 +1756,53 @@ public final class TownGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest(template = "floor", batch = "town_diplomacy", timeoutTicks = 100)
+    public static void twoTeamsTownsMeetNameRivalsAndAlly(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        TownSavedData.get(server).put(b);
+        try {
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "Unmet towns can't be named rivals");
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL,
+                    "New towns are Peaceful");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()) && dev.primordia.neoforge.civ.Diplomacy.denounced(server, a.id(), b.id()),
+                    "Met: named rival");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.setMode(q, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN),
+                    "A town named rival can't switch to dodge");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.ally(q, a.id()), "No alliance with a rival");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.withdraw(p, b.id()), "Rivalry withdrawn");
+
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.ally(p, b.id()), "An alliance needs meter 70");
+            dev.primordia.neoforge.civ.Diplomacy.change(server, a.id(), b.id(), 75);
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.ally(p, b.id()), "An offer");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).stance() != dev.primordia.core.faction.Stance.ALLIED,
+                    "Not allied until both agree");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.ally(q, a.id()), "The other leader accepts");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).stance() == dev.primordia.core.faction.Stance.ALLIED
+                    && dev.primordia.neoforge.civ.Diplomacy.allies(server, a.id()).stream().anyMatch(t -> t.id().equals(b.id())), "Allied");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "An ally can't be named rival");
+
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Open asked");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL, "Not yet");
+            for (int i = 0; i < dev.primordia.core.civ.TownDiplomacy.MODE_DELAY_DAYS; i++) TownSavedData.get(server).tickOnlineDay(a.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.OPEN,
+                    "Open after 3 online days");
+        } finally {
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(a.id());
+            dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(b.id());
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(a.id()));
+            dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(b.id()));
+            TownSavedData.get(server).remove(b.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
 }

@@ -45,6 +45,7 @@ public final class Roles {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Roles::commands);
+        Diplomacy.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> seen(e.getEntity()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> seen(e.getEntity()));
     }

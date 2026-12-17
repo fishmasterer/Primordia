@@ -441,6 +441,7 @@ public final class Festivals {
         ServerPlayer host = server.getPlayerList().getPlayer(s.host);
         boolean call = host != null && Social.power(host, Display.CALL) > 0;
         int stars = s.stars();
+        guests(server, t, s);
         // Cheer for every member at the stage (cheer-design.md): stars earn it, being there collects it.
         ServerLevel cheerLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                 net.minecraft.resources.ResourceLocation.parse(s.dim)));
@@ -500,6 +501,21 @@ public final class Festivals {
         if (s.kind == InfluenceRules.Kind.FEAST && host != null) {
             ServerLevel level = host.serverLevel();
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.stage.getX() + 0.5, s.stage.getY() + 1, s.stage.getZ() + 0.5, 20, 3, 1, 3, 0);
+        }
+    }
+
+    /** Players from other towns at the stage: each of their towns warms to yours (rival-multiplayer step 2). */
+    static void guests(MinecraftServer server, Town t, Session s) {
+        Set<UUID> towns = new LinkedHashSet<>();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (!p.level().dimension().location().toString().equals(s.dim) || p.blockPosition().distSqr(s.stage) > (double) (STAGE_RANGE * 2) * (STAGE_RANGE * 2))
+                continue;
+            RivalCities.townOf(server, p.getUUID()).filter(o -> !o.id().equals(t.id())).ifPresent(o -> towns.add(o.id()));
+        }
+        for (UUID o : towns) {
+            dev.primordia.neoforge.civ.Diplomacy.change(server, t.id(), o, dev.primordia.core.civ.TownDiplomacy.FESTIVAL_GUEST);
+            TownSavedData.get(server).get(o).ifPresent(ot -> Notify.chatAll(server, RivalCities.members(server, ot), Notify.Tone.NEWS,
+                    "civ.diplomacy.festival_guests", t.name(), dev.primordia.core.civ.TownDiplomacy.FESTIVAL_GUEST));
         }
     }
 
