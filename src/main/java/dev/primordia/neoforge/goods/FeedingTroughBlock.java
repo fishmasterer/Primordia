@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.Containers;
@@ -54,7 +56,7 @@ public class FeedingTroughBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof FeedingTroughBlockEntity be)) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (be.keepers().mayUse(player)) player.openMenu(be);
-        else player.displayClientMessage(net.minecraft.network.chat.Component.literal("This is " + be.keepers().name() + "'s trough."), true);
+        else player.displayClientMessage(Notify.text("goods.feeding_trough_block.this_trough", be.keepers().name()), true);
         return InteractionResult.CONSUME;
     }
 

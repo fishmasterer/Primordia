@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.breeding.Inheritance;
@@ -31,15 +33,13 @@ public final class Breeding {
     public static boolean court(CreatureEntity c, ServerPlayer owner, ItemStack food) {
         if (!owner.isShiftKeyDown() || c.isBaby() || c.isDowned()) return false;
         if (c.getAge() > 0) {
-            owner.displayClientMessage(Component.literal(c.getName().getString() + " needs to rest before laying again ("
-                    + (c.getAge() / 20 + 1) + "s)."), true);
+            owner.displayClientMessage(Notify.text("breeding.breeding.needs_rest_before_laying", c.getName().getString(), (c.getAge() / 20 + 1)), true);
             return true;
         }
         if (!c.canFallInLove()) return true; // already courting
         food.consume(1, owner);
         c.setInLove(owner);
-        owner.displayClientMessage(Component.literal(c.getName().getString()
-                + " is ready to mate. Crouch-feed another of its species nearby."), true);
+        owner.displayClientMessage(Notify.text("breeding.breeding.ready_mate_crouch_feed", c.getName().getString()), true);
         return true;
     }
 
@@ -70,7 +70,7 @@ public final class Breeding {
         if (cause != null) {
             cause.awardStat(net.minecraft.stats.Stats.ANIMALS_BRED);
             String what = clutch == 1 ? "an egg" : clutch == 2 ? "twin eggs" : "three eggs";
-            cause.sendSystemMessage(Component.literal(parents + " laid " + what + "!").withStyle(ChatFormatting.GREEN));
+            Notify.chat(cause, Notify.Tone.NEWS, "breeding.breeding.laid", parents, what);
         }
         a.setAge(BreedingRules.PARENT_COOLDOWN_TICKS);
         b.setAge(BreedingRules.PARENT_COOLDOWN_TICKS);

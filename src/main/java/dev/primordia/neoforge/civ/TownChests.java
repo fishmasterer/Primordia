@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.claim.Claimant;
@@ -102,6 +104,6 @@ public final class TownChests {
     }
 
     static void refuse(ServerPlayer p) {
-        p.sendSystemMessage(Component.literal("This Town Chest belongs to another town.").withStyle(ChatFormatting.GRAY));
+        Notify.chat(p, Notify.Tone.NOTE, "civ.town_chests.this_town_chest_belongs");
     }
 }

@@ -44,7 +44,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
      * {@code where} is its camp in words from where you stand ("(120, 64, -40), 85 blocks north-east").
      */
     public record Rival(String name, int colour, String mood, String route, int progress, int target, boolean won,
-                        int members, String trait, String hidden, String where, String bonds) {}
+                        int members, String trait, String hidden, String where, String bonds, int meter) {}
 
     public static final StreamCodec<FriendlyByteBuf, TotemTabsPayload> STREAM_CODEC = StreamCodec.of(TotemTabsPayload::write, TotemTabsPayload::read);
 
@@ -68,7 +68,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         b.writeUtf(m.building);
         list(b, m.rivals, r -> {
             b.writeUtf(r.name); b.writeInt(r.colour); b.writeUtf(r.mood); b.writeUtf(r.route); b.writeVarInt(r.progress);
-            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden); b.writeUtf(r.where); b.writeUtf(r.bonds);
+            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden); b.writeUtf(r.where); b.writeUtf(r.bonds); b.writeInt(r.meter);
         });
         b.writeVarInt(m.won);
         b.writeVarInt(m.total);
@@ -86,7 +86,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
                         list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));
         String building = b.readUtf();
         List<Rival> rivals = list(b, x -> new Rival(b.readUtf(), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(),
-                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf()));
+                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readInt()));
         int won = b.readVarInt(), total = b.readVarInt(), kinTier = b.readVarInt();
         return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, b.readVarInt() - 1);
     }

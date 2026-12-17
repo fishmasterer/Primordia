@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.social.Display;
 import dev.primordia.core.social.SocialRules;
@@ -192,8 +194,7 @@ public final class ImpressEncounter {
         misses = 0;
         foodGifts = 0;
         foodGiven = false;
-        p.displayClientMessage(net.minecraft.network.chat.Component.literal(
-                "Copy its display, offer its favourite food, or crouch calmly to win it over."), true);
+        p.displayClientMessage(Notify.text("social.impress_encounter.copy_display_offer_favourite"), true);
         c.setTarget(null);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.CURIOUS);
         nextWish(c, now);
@@ -259,7 +260,7 @@ public final class ImpressEncounter {
         if (rapport >= 0 && misses < SocialRules.MAX_MISSES) return false;
         snubbedUntil.put(p.getUUID(), now + SocialRules.SNUB_TICKS);
         if (player != null) snubbedUntil.put(player, now + SocialRules.SNUB_TICKS); // a teammate's slip bores it of the starter too
-        p.displayClientMessage(net.minecraft.network.chat.Component.literal(c.getName().getString() + " wasn't impressed and walks away."), true);
+        p.displayClientMessage(Notify.text("social.impress_encounter.wasn_t_impressed_walks", c.getName().getString()), true);
         ((ServerLevel) c.level()).sendParticles(ParticleTypes.SMOKE, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 6, 0.2, 0.2, 0.2, 0.01);
         end(c);
         return true;

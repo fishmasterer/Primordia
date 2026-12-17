@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -174,7 +176,7 @@ final class CityGuards {
         if (e == null) return null;
         e.clearRestriction();
         String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
-        e.setCustomName(Component.literal(c.name() + " " + what).withStyle(ChatFormatting.RED));
+        e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " " + what).withStyle(ChatFormatting.RED));
         GuardPosts.kit(e, kit);
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
@@ -222,7 +224,7 @@ final class CityGuards {
             CreatureEntity e = post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.BRAWLER, gate, GuardRules.Line.SQUARE, at);
             if (e == null) continue;
             body.ifPresent(e::setGenome);
-            e.setCustomName(Component.literal(ally.name() + " relief").withStyle(ChatFormatting.RED));
+            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(ally.name()) + " relief").withStyle(ChatFormatting.RED));
             Duty d = duties.get(e.getUUID());
             if (d != null) d.charge = true;
             came++;

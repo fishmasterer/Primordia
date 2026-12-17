@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
@@ -66,20 +68,20 @@ public final class Mates {
         if (!TidePool.isSpawnling(p)) return false;
         dev.primordia.neoforge.progress.Prompts.meet(p, "tidepool_dangers");
         if (met(p)) {
-            p.displayClientMessage(Component.literal("You've found your mate. Press ").append(Keys.status()).append(" to evolve."), true);
+            p.displayClientMessage(Notify.text("tidepool.mates.ve_found_mate_press").append(Keys.status()).append(" to evolve."), true);
             return false;
         }
         if (waiting(p)) {
-            p.displayClientMessage(Component.literal("Your mate is waiting for you. Follow the glow."), true);
+            p.displayClientMessage(Notify.text("tidepool.mates.mate_waiting_for_follow"), true);
             return false;
         }
         int dna = Evolution.get(p).dna();
         if (!TidePoolRules.canCallMate(dna, false, false)) {
-            p.displayClientMessage(Component.literal("You need " + TidePoolRules.MATE_CALL_DNA + " DNA to call a mate (you have " + dna + ")."), true);
+            p.displayClientMessage(Notify.text("tidepool.mates.need_dna_call_mate", TidePoolRules.MATE_CALL_DNA, dna), true);
             return false;
         }
         if (!TidePool.inWater(p)) {
-            p.displayClientMessage(Component.literal("Call from the water."), true);
+            p.displayClientMessage(Notify.text("tidepool.mates.call_from_water"), true);
             return false;
         }
         ServerLevel level = p.serverLevel();
@@ -90,7 +92,7 @@ public final class Mates {
         level.addFreshEntity(mate);
         waiting.put(p.getUUID(), mate.getUUID());
         dev.primordia.neoforge.voice.Voices.say(p, dev.primordia.core.voice.Voice.Utterance.CALL);
-        p.displayClientMessage(Component.literal("A mate answers your call! Swim to it.").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        Notify.bar(p, Notify.Tone.NEWS, "tidepool.mates.mate_answers_call_swim");
         return true;
     }
 
@@ -175,7 +177,7 @@ public final class Mates {
                 p.getX(), p.getY() + 0.15, p.getZ(), 16, 0.15, 0.15, 0.15, 0.05);
         level.sendParticles(ParticleTypes.BUBBLE, p.getX(), p.getY() + 0.1, p.getZ(), 12, 0.2, 0.2, 0.2, 0.05);
         level.playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.4f);
-        p.displayClientMessage(Component.literal("You hatched from an egg as your new design!").withStyle(ChatFormatting.AQUA), true);
+        Notify.bar(p, Notify.Tone.NEWS, "tidepool.mates.hatched_from_egg_as");
     }
 
     /** A Spawnling that leaves the stage, logs out or dies drops its mate. */

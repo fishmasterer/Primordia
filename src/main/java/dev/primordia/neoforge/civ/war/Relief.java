@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -76,8 +78,7 @@ public final class Relief {
         for (Sender r : senders(server, c, t.id())) {
             SiegeRules.Gate gate = SiegeRules.gateToward(r.city().x() - c.x(), r.city().z() - c.z());
             int came = CityGuards.relief(level, c, r.city(), g, n, gate, r.count());
-            if (came > 0) Sieges.tell(server, t, Component.literal(came + " relief from " + r.city().name() + " reach the "
-                    + gate.name().toLowerCase() + " gate of " + c.name() + "!").withStyle(ChatFormatting.RED));
+            if (came > 0) Sieges.tell(server, t, Notify.text("civ.relief.relief_from_reach_gate", came, r.city().name(), gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.RED));
         }
     }
 }

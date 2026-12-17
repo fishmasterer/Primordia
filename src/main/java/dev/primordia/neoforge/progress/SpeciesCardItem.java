@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.NestBlock;
@@ -44,18 +46,18 @@ public class SpeciesCardItem extends Item {
         if (recorded == null) {
             var mine = Forms.genome(sp);
             if (mine.isEmpty()) {
-                sp.displayClientMessage(Component.literal("Hatch at a Nest first, then record your body."), true);
+                sp.displayClientMessage(Notify.text("progress.species_card_item.hatch_at_nest_first"), true);
                 return InteractionResultHolder.fail(stack);
             }
             ItemStack written = of(mine.get(), sp.getName().getString());
             stack.shrink(1);
             if (stack.isEmpty()) return InteractionResultHolder.success(written);
             if (!sp.getInventory().add(written)) sp.drop(written, false);
-            sp.displayClientMessage(Component.literal("Recorded " + mine.get().name() + " on a Species Card."), true);
+            sp.displayClientMessage(Notify.text("progress.species_card_item.recorded_on_species_card", mine.get().name()), true);
             return InteractionResultHolder.success(stack);
         }
         if (!dev.primordia.neoforge.stage.Stages.allows(sp, dev.primordia.core.stage.StageRules.Feature.LAND_EDITOR) || !NestBlock.nestNear(sp.level(), sp.blockPosition())) {
-            sp.displayClientMessage(Component.literal("Use this card at your Nest to evolve into this design."), true);
+            sp.displayClientMessage(Notify.text("progress.species_card_item.use_this_card_at"), true);
             return InteractionResultHolder.fail(stack);
         }
         Net.send(sp, new OpenEditorPayload(sp.getId(), java.util.Optional.of(recorded)));
@@ -78,12 +80,12 @@ public class SpeciesCardItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         Genome g = stack.get(Primordia.CARD_GENOME.get());
         if (g == null) {
-            lines.add(Component.literal("Right-click to record your body").withStyle(ChatFormatting.GRAY));
+            lines.add(Notify.text("progress.species_card_item.right_click_record_body").withStyle(ChatFormatting.GRAY));
             return;
         }
         String by = stack.get(Primordia.CARD_DESIGNER.get());
-        lines.add(Component.literal("Designed by " + (by == null ? "?" : by) + ", generation " + g.generation()).withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal(g.parts().size() + " parts").withStyle(ChatFormatting.DARK_GRAY));
-        lines.add(Component.literal("Right-click at your Nest to load this design").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.species_card_item.designed_by_generation", (by == null ? "?" : by), g.generation()).withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.species_card_item.parts", g.parts().size()).withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("progress.species_card_item.right_click_at_nest").withStyle(ChatFormatting.GRAY));
     }
 }

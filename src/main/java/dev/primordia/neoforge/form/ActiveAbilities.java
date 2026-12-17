@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.ActiveAbility;
 import dev.primordia.core.companion.CombatRules;
@@ -80,8 +82,7 @@ public final class ActiveAbilities {
         var ability = ActiveAbility.slot(slot).orElse(null);
         if (ability == null || !dev.primordia.neoforge.stage.Stages.allows(p, dev.primordia.core.stage.StageRules.Feature.ACTIVE_ABILITIES) || Forms.isDowned(p) || p.isSpectator()) return false;
         if (!ability.availableWith(Forms.abilities(p))) {
-            p.displayClientMessage(Component.literal(ability.displayName + " needs a part with "
-                    + ability.requires.substring(ability.requires.indexOf(':') + 1) + "."), true);
+            p.displayClientMessage(Notify.text("form.active_abilities.needs_part_with", ability.displayName, ability.requires.substring(ability.requires.indexOf(':') + 1)), true);
             return false;
         }
         long now = p.level().getGameTime();

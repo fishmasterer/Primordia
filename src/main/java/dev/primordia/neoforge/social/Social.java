@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.social;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.clock.WorldClock;
 
 import dev.primordia.core.social.Display;
@@ -70,7 +72,7 @@ public final class Social {
     public static boolean greet(ServerPlayer p, CreatureEntity c) {
         if (c.isTame() || c.isDowned() || p.isSpectator() || Forms.isDowned(p)) return false;
         if (c.getTarget() == p) {
-            p.displayClientMessage(Component.literal(c.getName().getString() + " is in no mood to be greeted."), true);
+            p.displayClientMessage(Notify.text("social.social.in_no_mood_be", c.getName().getString()), true);
             return false;
         }
         if (!inStance(p)) {
@@ -90,7 +92,7 @@ public final class Social {
         if (!inStance(p) || Forms.isDowned(p)) return false;
         int power = power(p, d);
         if (power <= 0) {
-            p.displayClientMessage(Component.literal("Your body can't " + d.displayName.toLowerCase() + " yet. Add parts for it at your Nest."), true);
+            p.displayClientMessage(Notify.text("social.social.body_can_t_yet", d.displayName.toLowerCase()), true);
             return false;
         }
         if (!WorldClock.tryCooldown(p.server, "display_" + d.name().toLowerCase(java.util.Locale.ROOT), p.getUUID(),
@@ -161,7 +163,7 @@ public final class Social {
                 c.helpFight(p, Reputation.CALL_HELP_TICKS);
             }
             String name = list.get(0).genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse("Your allies");
-            p.displayClientMessage(Component.literal("The " + name + " answer your call").withStyle(ChatFormatting.GREEN), true);
+            Notify.bar(p, Notify.Tone.NEWS, "social.social.answer_call", name);
         });
     }
 
@@ -185,7 +187,7 @@ public final class Social {
         if (after != before) {
             // The species' name, not this creature's: a named one ("Brakin raid leader") read as "Brakin raid leaders".
             String name = c.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(c.getType().getDescription().getString());
-            p.displayClientMessage(Component.literal("The " + name + " now see you as " + after.displayName.toLowerCase())
+            p.displayClientMessage(Notify.text("social.social.now_see_as", name, after.displayName.toLowerCase())
                     .withStyle(after.ordinal() > before.ordinal() ? ChatFormatting.GREEN : ChatFormatting.RED), false);
         }
     }
@@ -211,7 +213,7 @@ public final class Social {
         count[4]++;
         changeReputation(p, w, Reputation.DEFEND);
         String name = w.genome().map(g -> g.name()).filter(n -> !n.isBlank()).orElse(w.getName().getString());
-        p.displayClientMessage(Component.literal("The " + name + " saw you defend one of their own").withStyle(ChatFormatting.GREEN), true);
+        Notify.bar(p, Notify.Tone.NEWS, "social.social.saw_defend_one_their", name);
     }
 
     // ---- forgiveness (plan R2) ---------------------------------------------------------------------------

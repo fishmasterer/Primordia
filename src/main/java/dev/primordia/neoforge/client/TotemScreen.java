@@ -455,12 +455,14 @@ public class TotemScreen extends Screen {
             T.card(g, x, y, w, 52);
             g.fill(x + 6, y + 6, x + 12, y + 12, 0xFF000000 | r.colour());
             g.drawString(font, Tidepool.fit(font, r.name(), 150), x + 16, y + 5, T.cardText(), false);
-            int mood = switch (r.mood()) { case "friendly" -> Tidepool.GOOD; case "hostile" -> Tidepool.BAD; default -> Tidepool.SAND; };
-            T.chip(g, font, x + w - 70, y + 3, Tidepool.tr(r.won() ? "tribe.rival_won" : "tribe.mood." + r.mood()), r.won() ? Tidepool.DNA : mood);
+            // The same five bands and bar as species standing (docs/glossary.md, "Relationship meters").
+            var band = dev.primordia.core.social.Reputation.band(r.meter());
+            T.chip(g, font, x + w - 70, y + 3, r.won() ? Tidepool.tr("tribe.rival_won") : Tidepool.bandName(r.meter()), r.won() ? Tidepool.DNA : band.colour);
+            if (!r.won()) Tidepool.relationBar(g, x + w - 70, y + 16, 64, r.meter());
             String trait = r.trait() + (r.hidden().isEmpty() ? "" : ", " + r.hidden());
             // Its feuds, friendships and alliance after the traits (docs/rival-relations.md).
             String line = Tidepool.tr("tribe.rival_line", r.members(), trait) + (r.bonds().isEmpty() ? "" : ". " + r.bonds());
-            g.drawString(font, Tidepool.fit(font, line, w - 12), x + 6, y + 16, T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, line, w - (r.won() ? 12 : 84)), x + 6, y + 16, T.cardMuted(), false);
             // Where its camp is from here: coordinates, distance and direction.
             if (!r.where().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_where", r.where()), w - 12), x + 6, y + 27, T.cardText(), false);
             if (!r.route().isEmpty() && r.target() > 0) {

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.form.Forms;
@@ -116,17 +118,17 @@ public class NestBlock extends BaseEntityBlock {
         if (food == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer sp) || !(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return ItemInteractionResult.SUCCESS;
         if (!nest.mayUse(sp)) {
-            sp.displayClientMessage(Component.literal("This is " + nest.ownerName() + "'s Nest.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(sp, Notify.Tone.DANGER, "entity.nest_block.this_nest", nest.ownerName());
             return ItemInteractionResult.CONSUME;
         }
         if (nest.addFood(food.nutrition()) == 0) {
-            sp.displayClientMessage(Component.literal("The Nest's food store is full."), true);
+            sp.displayClientMessage(Notify.text("entity.nest_block.nest_food_store_full"), true);
             return ItemInteractionResult.CONSUME;
         }
         stack.consume(1, sp);
         dev.primordia.neoforge.progress.DailyInstincts.record(sp, dev.primordia.core.progress.Instincts.Kind.FEED_NEST);
         level.playSound(null, pos, PrimordiaSounds.EAT.get(), SoundSource.BLOCKS, 0.6f, 1.2f);
-        sp.displayClientMessage(Component.literal("Nest food: " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY), true);
+        sp.displayClientMessage(Notify.text("entity.nest_block.nest_food", nest.food(), NestBlockEntity.FOOD_CAPACITY), true);
         return ItemInteractionResult.CONSUME;
     }
 
@@ -135,24 +137,21 @@ public class NestBlock extends BaseEntityBlock {
         if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof NestBlockEntity nest)) return InteractionResult.PASS;
         if (!nest.mayUse(sp)) {
-            sp.displayClientMessage(Component.literal("This is " + nest.ownerName() + "'s Nest.").withStyle(ChatFormatting.RED), true);
+            Notify.bar(sp, Notify.Tone.DANGER, "entity.nest_block.this_nest", nest.ownerName());
             return InteractionResult.CONSUME;
         }
         if (nest.owner() == null) claim(sp, nest);
         if (dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) {
-            sp.displayClientMessage(Component.literal("You're too small to use the Nest. Grow to full size and crawl ashore first."), true);
+            sp.displayClientMessage(Notify.text("entity.nest_block.re_too_small_use"), true);
             return InteractionResult.CONSUME;
         }
         // Sneak: see the Nest and call a waiting creature out if your pack has room.
         if (sp.isShiftKeyDown()) {
             if (nest.herdSize() > 0 && CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp)) {
                 CreatureEntity c = nest.release(sp);
-                if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
+                if (c != null) sp.displayClientMessage(Notify.text("entity.nest_block.leaves_nest_joins_pack", c.getName().getString()), true);
             } else {
-                sp.displayClientMessage(Component.literal(nest.ownerName() + "'s Nest: food " + nest.food() + "/" + NestBlockEntity.FOOD_CAPACITY
-                        + ", waiting " + nest.herdSize() + "/" + nest.herdCapacity()
-                        + ", living here " + nest.residentCount() + "/" + nest.residentCapacity()
-                        + (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
+                sp.displayClientMessage(Notify.text("entity.nest_block.nest_food_waiting_living", nest.ownerName(), nest.food(), NestBlockEntity.FOOD_CAPACITY, nest.herdSize(), nest.herdCapacity(), nest.residentCount(), nest.residentCapacity(), (nest.herdSize() > 0 ? " (your pack is full)" : "")), true);
             }
             return InteractionResult.CONSUME;
         }
@@ -186,7 +185,7 @@ public class NestBlock extends BaseEntityBlock {
             case dev.primordia.neoforge.network.NestActionPayload.CALL_OUT -> {
                 if (nest.herdSize() > 0 && CreatureEntity.packSize(sp) < CreatureEntity.packLimit(sp)) {
                     CreatureEntity c = nest.release(sp);
-                    if (c != null) sp.displayClientMessage(Component.literal(c.getName().getString() + " leaves the Nest and joins your pack."), true);
+                    if (c != null) sp.displayClientMessage(Notify.text("entity.nest_block.leaves_nest_joins_pack", c.getName().getString()), true);
                 }
                 openScreen(sp, nest);
             }
@@ -255,15 +254,13 @@ public class NestBlock extends BaseEntityBlock {
         sp.setRespawnPosition(sp.serverLevel().dimension(), pos.above(), sp.getYRot(), true, false);
         hatch(sp);
         sp.serverLevel().playSound(null, pos, PrimordiaSounds.EGG_HATCH.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
-        sp.sendSystemMessage(Component.literal("You hatched as a creature! Right-click your Nest again to evolve your body.")
-                .withStyle(ChatFormatting.GREEN));
+        Notify.chat(sp, Notify.Tone.NEWS, "entity.nest_block.hatched_as_creature_right");
         giveJournal(sp);
     }
 
     private static void giveJournal(ServerPlayer sp) {
         if (dev.primordia.neoforge.data.Journals.giveBookOnce(sp)) {
-            sp.sendSystemMessage(Component.literal("You found a journal. Use it to learn how to live as a creature.")
-                    .withStyle(ChatFormatting.GRAY));
+            Notify.chat(sp, Notify.Tone.NOTE, "entity.nest_block.found_journal_use_learn");
         }
     }
 

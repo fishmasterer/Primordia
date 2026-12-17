@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.MarketRules;
@@ -55,7 +57,7 @@ public final class KeeperMarket {
         MinecraftServer server = p.server;
         OptionalInt price = price(server, c, t);
         if (price.isEmpty()) {
-            p.sendSystemMessage(Component.literal(c.name() + " won't trade with " + t.name() + ".").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.keeper_market.won_t_trade_with", c.name(), t.name());
             return false;
         }
         if (left(server, c, t) == 0) {
@@ -63,7 +65,7 @@ public final class KeeperMarket {
             return false;
         }
         if (!emeralds.is(Items.EMERALD) || emeralds.getCount() < price.getAsInt()) {
-            p.sendSystemMessage(Component.literal("A lot costs " + price.getAsInt() + " emeralds.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.keeper_market.lot_costs_emeralds", price.getAsInt());
             return false;
         }
         Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.speciality()));
@@ -77,8 +79,7 @@ public final class KeeperMarket {
         int sold = s.progress(ROUTE, DAY) == online ? s.progress(ROUTE, SOLD) : 0;
         data.put(s.withProgress(ROUTE, DAY, (int) online).withProgress(ROUTE, SOLD, sold + 1));
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
-        p.sendSystemMessage(Component.literal("Bought " + MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality())
-                + " for " + price.getAsInt() + " emeralds (" + left(server, c, t) + " left today).").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.keeper_market.bought_for_emeralds_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), price.getAsInt(), left(server, c, t));
         return true;
     }
 }

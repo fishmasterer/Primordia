@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.PartyRules;
 import dev.primordia.core.tribe.PartyRules.Kind;
@@ -88,7 +90,7 @@ public final class Party {
             n++;
         }
         if (n == 0) {
-            p.displayClientMessage(Component.literal("Your party won't turn on a friend").withStyle(ChatFormatting.RED), true);
+            Notify.bar(p, Notify.Tone.DANGER, "tribe.party.party_won_t_turn");
             return true;
         }
         COMMANDS.remove(p.getUUID());
@@ -115,7 +117,7 @@ public final class Party {
     /** Whistle in the air with a command standing: the party falls back in behind you. */
     public static boolean recall(ServerPlayer p) {
         if (COMMANDS.remove(p.getUUID()) == null) return false;
-        p.displayClientMessage(Component.literal("Your party falls in behind you").withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.party.party_falls_in_behind");
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 0.8f, 0.9f);
         return true;
     }
@@ -171,8 +173,7 @@ public final class Party {
         double skill = Math.max(TribeRoles.skill(hunter, Roles.HUNTER), 1.0);
         int food = TribeWorkRules.yield(meat, skill, t.copy().diet() == dev.primordia.core.progress.Diet.OMNIVORE);
         int kept = Tribes.storeFood(hunter.getServer(), t.id(), food);
-        TribeGoals.leader(hunter, t).ifPresent(p -> p.displayClientMessage(
-                Component.literal("+" + kept + " food to the Totem").withStyle(ChatFormatting.GREEN), true));
+        TribeGoals.leader(hunter, t).ifPresent(p -> Notify.bar(p, Notify.Tone.NEWS, "tribe.party.food_totem", kept));
         return true;
     }
 
@@ -334,8 +335,10 @@ public final class Party {
             boolean empty = true;
             for (int i = 0; i < store.getContainerSize(); i++) if (Tribes.foodValue(store.getItem(i)) > 0) empty = false;
             ServerPlayer p = TribeGoals.leader(c, t.get()).orElse(null);
-            if (p != null) p.displayClientMessage(Component.literal(kept > 0 ? c.getName().getString() + " carried off " + kept + " food"
-                    : "No food in that store").withStyle(kept > 0 ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+            if (p != null) {
+                if (kept > 0) Notify.bar(p, Notify.Tone.NEWS, "tribe.party.carried_off", c.getName().getString(), kept);
+                else Notify.bar(p, Notify.Tone.NOTE, "tribe.party.no_food_in_store");
+            }
             if (empty) end(c, cmd, "Their store is empty");
         }
     }

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Bluff;
@@ -115,7 +117,7 @@ public final class RivalTrials {
         long day = Rivals.trialPeriod(server), now = server.overworld().getGameTime();
         Trial today = r.trialToday(day);
         if (running.containsKey(r.id())) {
-            p.displayClientMessage(Component.literal("The trial is under way."), true);
+            p.displayClientMessage(Notify.text("tribe.rival_trials.trial_under_way"), true);
             return true;
         }
         if (!r.trialOpen(day, now)) return false;
@@ -123,8 +125,7 @@ public final class RivalTrials {
             if (!held.is(favouriteFood(r))) return false;
             held.shrink(1);
             Rivals.trialPassed(server, r.id());
-            p.sendSystemMessage(Component.literal("The chief of the " + r.name() + " takes the " + favouriteFood(r).getDescription().getString()
-                    + " and nods. " + passedLine(server, r.id())).withStyle(ChatFormatting.GREEN));
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_takes_nods", r.name(), favouriteFood(r).getDescription().getString(), passedLine(server, r.id()));
             return true;
         }
         if (!held.isEmpty() || p.isShiftKeyDown()) return false;
@@ -133,16 +134,14 @@ public final class RivalTrials {
         if (today == Trial.DEFEAT_ALPHA) {
             CreatureEntity alpha = spawnAlpha(level, r);
             if (alpha == null) {
-                p.displayClientMessage(Component.literal("No alpha prowls near the camp today."), true);
+                p.displayClientMessage(Notify.text("tribe.rival_trials.no_alpha_prowls_near"), true);
                 return true;
             }
             run.alpha = alpha.getUUID();
             alpha.setTarget(p);
-            p.sendSystemMessage(Component.literal("An alpha threatens the " + r.name() + "' camp. Defeat it within "
-                    + RivalRules.ALPHA_TICKS / 1200 + " minutes.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.alpha_threatens_camp_defeat", r.name(), RivalRules.ALPHA_TICKS / 1200);
         } else {
-            p.sendSystemMessage(Component.literal("The chief of the " + r.name() + " charges! Stand your ground for "
-                    + RivalRules.BLUFF_SECONDS + " s and don't strike.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.rival_trials.chief_charges_stand_ground", r.name(), RivalRules.BLUFF_SECONDS);
         }
         running.put(r.id(), run);
         return true;

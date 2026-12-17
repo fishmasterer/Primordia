@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -504,7 +506,7 @@ public final class RivalCityWorld {
             BlockPos at = new BlockPos(c.x() + job.get().dx(), c.y() + job.get().y(), c.z() + job.get().dz());
             CreatureEntity e = spawn(level, c, role, at);
             if (e == null) continue;
-            e.setCustomName(Component.literal(job.get().name() + " of " + c.name()).withStyle(ChatFormatting.GRAY));
+            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(job.get().name()) + " of " + c.name()).withStyle(ChatFormatting.GRAY));
             e.restrictTo(at, 3);
         }
     }
@@ -566,8 +568,8 @@ public final class RivalCityWorld {
         e.getPersistentData().putUUID(TAG_CITY, c.id());
         e.getPersistentData().putString(TAG_ROLE, role);
         switch (role) {
-            case CHIEF -> e.setCustomName(Component.literal("Chief of " + c.name()).withStyle(ChatFormatting.GOLD));
-            case KEEPER -> e.setCustomName(Component.literal(c.name() + " market keeper").withStyle(ChatFormatting.YELLOW));
+            case CHIEF -> e.setCustomName(net.minecraft.network.chat.Component.literal("Chief of " + c.name()).withStyle(ChatFormatting.GOLD));
+            case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
         e.restrictTo(role.equals(KEEPER) ? at : new BlockPos(c.x(), c.y(), c.z()), role.equals(KEEPER) ? 2 : CityPlan.PLAZA + 2);
@@ -618,19 +620,17 @@ public final class RivalCityWorld {
         if (found.isEmpty()) return;
         RivalCities.meet(p);
         RivalCity c = RivalCityData.get(p.server).get(found.get().id()).orElse(found.get());
-        p.sendSystemMessage(Component.literal(c.name() + ", a " + c.trait().displayName + " " + c.size().displayName.toLowerCase()
-                + " of " + c.citizens() + " (level " + c.level() + ")").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.rival_city_world.level", c.name(), c.trait().displayName, c.size().displayName.toLowerCase(), c.citizens(), c.level());
         p.sendSystemMessage(Component.literal(c.trait().description).withStyle(ChatFormatting.GRAY));
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) {
-            p.sendSystemMessage(Component.literal("It deals with towns. Found one to win it over.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "civ.rival_city_world.deals_with_towns_found");
             return;
         }
         long online = TownSavedData.get(p.server).onlineDays(town.get().id());
         CityStanding s = RivalCityData.get(p.server).standing(c.id(), town.get().id(), online);
         String held = s.held().map(h -> ", it answers to you (" + h.kind().name().toLowerCase() + ")").orElse("");
-        p.sendSystemMessage(Component.literal("Relation " + RivalCities.relation(p.server, c, town.get()) + ", loyalty "
-                + s.loyalty() + "/" + RivalCityRules.JOIN + held + ".").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.rival_city_world.relation_loyalty", RivalCities.relation(p.server, c, town.get()), s.loyalty(), RivalCityRules.JOIN, held);
         if (s.holds()) Governors.hallUsed(p, c, town.get(), s, online);
         if (s.holds()) CityRequests.line(p.server, c, town.get()).ifPresent(l -> p.sendSystemMessage(Component.literal(l).withStyle(ChatFormatting.GOLD)));
     }
@@ -662,8 +662,7 @@ public final class RivalCityWorld {
         }
         List<String> wants = new ArrayList<>();
         for (String w : c.wants()) wants.add(itemName(w));
-        p.sendSystemMessage(Component.literal(c.name() + " wants " + String.join(", ", wants) + ". It sells "
-                + itemName(c.speciality()) + ".").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.rival_city_world.wants_sells", c.name(), String.join(", ", wants), itemName(c.speciality()));
         if (town.isEmpty()) return;
         p.sendSystemMessage(Component.literal(KeeperMarket.offer(p.server, c, town.get())).withStyle(ChatFormatting.GRAY));
         p.sendSystemMessage(Component.literal(open

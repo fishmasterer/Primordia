@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.DnaRewards;
@@ -103,22 +105,22 @@ public final class Progression {
         int stepsAfter = dev.primordia.core.progress.DnaRewards.growthSteps(Evolution.get(player).lifetimeDna());
         for (int step = stepsBefore + 1; step <= stepsAfter && after < dev.primordia.core.progress.DnaRewards.MAX_LEVEL; step++) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.stepPerks(step);
-            player.sendSystemMessage(Component.literal("Growth step " + step + " of " + dev.primordia.core.progress.DnaRewards.GROWTH_STEPS + "! ")
+            player.sendSystemMessage(Notify.text("progress.progression.growth_step", step, dev.primordia.core.progress.DnaRewards.GROWTH_STEPS)
                     .withStyle(ChatFormatting.GOLD)
-                    .append(Component.literal("New: " + String.join(", ", perks) + ".").withStyle(ChatFormatting.GRAY)));
+                    .append(Notify.text("progress.progression.new", String.join(", ", perks)).withStyle(ChatFormatting.GRAY)));
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.8f, 1.3f);
             Goals.onGrowthStep(player, step);
         }
         if (after > before) {
             List<String> perks = dev.primordia.core.progress.CreatureGoals.perks(after);
-            player.sendSystemMessage(Component.literal("Evolution level " + after + "! ").withStyle(ChatFormatting.GOLD)
+            player.sendSystemMessage(Notify.text("progress.progression.evolution_level", after).withStyle(ChatFormatting.GOLD)
                     .append(Component.literal(perks.isEmpty() ? "" : "New: " + String.join(", ", perks) + ".")
                             .withStyle(ChatFormatting.GRAY)));
             player.serverLevel().playSound(null, player.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
             Goals.onLevelUp(player, after);
         }
-        player.displayClientMessage(Component.literal("+" + amount + " DNA ").withStyle(ChatFormatting.AQUA)
-                .append(Component.literal("(" + reason + ")").withStyle(ChatFormatting.GRAY)), true);
+        player.displayClientMessage(Notify.text("progress.progression.dna", amount).withStyle(ChatFormatting.AQUA)
+                .append(Notify.text("progress.progression.msg", reason).withStyle(ChatFormatting.GRAY)), true);
     }
 
     /** Unlocks a part with a chat message and sound. Returns false if the player already had it. */

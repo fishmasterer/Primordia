@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.faction.Relations;
@@ -68,11 +70,10 @@ public class BarterStumpBlockEntity extends BaseContainerBlockEntity implements 
     /** Tells a visitor what's for sale. */
     public void describe(ServerPlayer p) {
         if (lot().isEmpty() || price().isEmpty()) {
-            p.displayClientMessage(Component.literal(ownerName + "'s Barter Stump has nothing for sale."), true);
+            p.displayClientMessage(Notify.text("goods.barter_stump_block_entity.barter_stump_has_nothing", ownerName), true);
             return;
         }
-        p.displayClientMessage(Component.literal(ownerName + " sells " + words(lot()) + " for " + words(price())
-                + ". Hold the price and use the stump to trade."), true);
+        p.displayClientMessage(Notify.text("goods.barter_stump_block_entity.sells_for_hold_price", ownerName, words(lot()), words(price())), true);
     }
 
     private static String words(ItemStack s) {
@@ -86,13 +87,12 @@ public class BarterStumpBlockEntity extends BaseContainerBlockEntity implements 
         Sale s = trade(buyer, held);
         switch (s) {
             case NOTHING_FOR_SALE, WRONG_ITEM -> describe(buyer);
-            case NOT_ENOUGH -> buyer.displayClientMessage(Component.literal("You need " + words(price()) + "."), true);
-            case FULL -> buyer.displayClientMessage(Component.literal("The stump is full. " + ownerName + " must collect their takings first."), true);
+            case NOT_ENOUGH -> buyer.displayClientMessage(Notify.text("goods.barter_stump_block_entity.need", words(price())), true);
+            case FULL -> buyer.displayClientMessage(Notify.text("goods.barter_stump_block_entity.stump_full_must_collect", ownerName), true);
             case DONE -> {
-                buyer.displayClientMessage(Component.literal("You bought " + words(lastSold) + " from " + ownerName + "."), true);
+                buyer.displayClientMessage(Notify.text("goods.barter_stump_block_entity.bought_from", words(lastSold), ownerName), true);
                 ServerPlayer seller = owner == null ? null : buyer.server.getPlayerList().getPlayer(owner);
-                if (seller != null) seller.sendSystemMessage(Component.literal(buyer.getScoreboardName() + " bought " + words(lastSold)
-                        + " at your Barter Stump.").withStyle(ChatFormatting.GREEN));
+                if (seller != null) Notify.chat(seller, Notify.Tone.NEWS, "goods.barter_stump_block_entity.bought_at_barter_stump", buyer.getScoreboardName(), words(lastSold));
             }
         }
         return s;

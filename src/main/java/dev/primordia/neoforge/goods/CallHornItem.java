@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -52,12 +54,11 @@ public class CallHornItem extends Item {
         for (ServerPlayer mate : Teams.onlineTeammates(p)) {
             if (mate == p) continue;
             if (mate.level() != level) {
-                mate.sendSystemMessage(Component.literal(p.getScoreboardName() + " blew a Call Horn in another world.").withStyle(ChatFormatting.GOLD));
+                Notify.chat(mate, Notify.Tone.NEWS, "goods.call_horn_item.blew_call_horn_in", p.getScoreboardName());
                 continue;
             }
             Vec3 to = p.position().subtract(mate.position());
-            mate.sendSystemMessage(Component.literal(p.getScoreboardName() + " calls you: " + (int) to.horizontalDistance()
-                    + " blocks " + compass(to) + ".").withStyle(ChatFormatting.GOLD));
+            Notify.chat(mate, Notify.Tone.NEWS, "goods.call_horn_item.calls_blocks", p.getScoreboardName(), (int) to.horizontalDistance(), compass(to));
             Vec3 heard = mate.position().add(to.normalize().scale(Math.min(8, to.length())));
             mate.playNotifySound(PrimordiaSounds.CALL_HORN.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             mate.serverLevel().sendParticles(mate, net.minecraft.core.particles.ParticleTypes.NOTE, true,
@@ -83,6 +84,6 @@ public class CallHornItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Calls your teammates and your side's pack to you.").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("goods.call_horn_item.calls_teammates_side_pack").withStyle(ChatFormatting.GRAY));
     }
 }
