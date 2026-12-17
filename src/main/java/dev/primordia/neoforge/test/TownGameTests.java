@@ -1806,6 +1806,61 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "tribe_rivalry", timeoutTicks = 100)
+    public static void twoPlayerTribesMeetBefriendAndChallenge(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        var server = p.server;
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        ServerPlayer q = helper.makeMockServerPlayerInLevel();
+        Tribe other = Tribe.found(UUID.randomUUID(), q.getUUID(), "Reed Tribe",
+                new Tribe.Totem(tribe.totem().dim(), tribe.totem().x() + 6, tribe.totem().y(), tribe.totem().z()),
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 100, 0, 0);
+        tribes.put(other);
+        try {
+            dev.primordia.neoforge.tribe.TribeRivalry.visit(p, other.id());
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.met(server, tribe.id(), other.id()), "The chiefs' tribes met at the Totem");
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeRivalry.friend(p, other.id()), "Friendship needs the meter at 70");
+            dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(tribe.id()), dev.primordia.core.faction.Side.tribe(other.id()), 75);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.friend(p, other.id()) && dev.primordia.neoforge.tribe.TribeRivalry.friend(q, tribe.id()),
+                    "Offered and accepted");
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.allied(server, dev.primordia.core.faction.Side.tribe(tribe.id()),
+                    dev.primordia.core.faction.Side.tribe(other.id())), "Friends");
+
+            p.moveTo(other.totem().x() + 2.5, other.totem().y(), other.totem().z() + 0.5);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.challenge(p, other.id()), "A challenge at their Totem");
+            helper.assertFalse(dev.primordia.neoforge.tribe.TribeRivalry.blow(p, q, 1000), "No blows before it is accepted");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.accept(q), "Accepted");
+            int food = tribes.get(other.id()).orElseThrow().food();
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.blow(p, q, 5) && q.getHealth() == q.getMaxHealth(), "A blow, nobody hurt");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.blow(p, q, 1000), "Worn out");
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRivalry.challenge(other.id()).isEmpty()
+                    && tribes.get(other.id()).orElseThrow().food() == food - food / 10, "The loser gives a tenth of its food (" + tribes.get(other.id()).orElseThrow().food() + ")");
+
+            // Both found towns (a town keeps its tribe's id): friendship carries over as an alliance.
+            Town ta = new Town(tribe.id(), p.getUUID(), "Oakmere", new Town.Hall(tribe.totem().dim(), tribe.totem().x(), tribe.totem().y(), tribe.totem().z()),
+                    dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+            Town tb = new Town(other.id(), q.getUUID(), "Reedton", new Town.Hall(tribe.totem().dim(), tribe.totem().x() + 400, tribe.totem().y(), tribe.totem().z()),
+                    dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+            TownSavedData.get(server).put(tb);
+            TownSavedData.get(server).put(ta);
+            dev.primordia.neoforge.tribe.TribeRivalry.carryOver(server, ta);
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.allied(server, dev.primordia.core.faction.Side.town(ta.id()), dev.primordia.core.faction.Side.town(tb.id()))
+                    && dev.primordia.neoforge.civ.Diplomacy.met(server, ta.id(), tb.id()), "The towns start as allies");
+        } finally {
+            dev.primordia.neoforge.tribe.TribeRivalry.forTestsClear();
+            for (UUID id : List.of(tribe.id(), other.id())) {
+                dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.tribe(id));
+                dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(id));
+                dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(id);
+                TownSavedData.get(server).remove(id);
+            }
+            tribes.remove(other.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_war", timeoutTicks = 100)
     public static void openRivalTownsCanGoToWarOnlyWithTheSwitchOn(GameTestHelper helper) {
         ServerPlayer p = helper.makeMockServerPlayerInLevel();

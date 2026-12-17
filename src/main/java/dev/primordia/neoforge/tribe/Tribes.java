@@ -68,6 +68,7 @@ public final class Tribes {
         WorldClock.every(HATCH_CHECK, Tribes::hatchDue);
         WorldClock.every(HATCH_CHECK, Tribes::milestones);
         TribeHud.register();
+        TribeRivalry.register();
         NightProwlers.register();
         DuskRitual.register();
         TribeView.register();

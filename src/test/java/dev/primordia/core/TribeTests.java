@@ -25,6 +25,7 @@ public final class TribeTests {
 
     public static void main(String[] args) {
         populationAndFood();
+        playerTribeRivalry();
         claimSize();
         founding();
         freeKinThenPaid();
@@ -43,6 +44,19 @@ public final class TribeTests {
     static Tribe fresh(int food) {
         return Tribe.found(UUID.randomUUID(), UUID.randomUUID(), "Mossback Tribe", new Tribe.Totem(DIM, 8, 64, 8),
                 new ChiefCopy(null, Diet.OMNIVORE, Set.of(), Style.KINDRED), food, 0, 0);
+    }
+
+    static void playerTribeRivalry() {
+        check("rivalry: the loser gives a tenth of its food", dev.primordia.core.tribe.TribeRivalryRules.foodGiven(95) == 9
+                && dev.primordia.core.tribe.TribeRivalryRules.foodGiven(0) == 0);
+        check("rivalry: friends at 70, once met", dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 70).isEmpty()
+                && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 69).isPresent()
+                && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(false, false, 90).isPresent()
+                && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, true, 90).isPresent());
+        check("rivalry: challenge at their Totem, one at a time", dev.primordia.core.tribe.TribeRivalryRules.challengeRefusal(true, 32, false).isEmpty()
+                && dev.primordia.core.tribe.TribeRivalryRules.challengeRefusal(true, 33, false).isPresent()
+                && dev.primordia.core.tribe.TribeRivalryRules.challengeRefusal(true, 5, true).isPresent()
+                && dev.primordia.core.tribe.TribeRivalryRules.challengeRefusal(false, 5, false).isPresent());
     }
 
     static void populationAndFood() {
