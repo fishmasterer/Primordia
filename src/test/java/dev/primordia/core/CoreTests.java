@@ -1936,7 +1936,14 @@ public final class CoreTests {
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
-        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);
+        check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 12) == 1.0);
+        var CR = dev.primordia.core.companion.CompanionRules.class;
+        check("its favourite food works far better than any other", dev.primordia.core.companion.CompanionRules.befriendChance(true, false, 6, 0)
+                > 2 * dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 6, 0) && CR != null);
+        check("a filling meal counts more than a snack", dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 8, 0)
+                > dev.primordia.core.companion.CompanionRules.befriendChance(false, true, 2, 0));
+        check("one snack rarely wins a creature over", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 0) < 0.06);
+        check("patient feeding still works in the end", dev.primordia.core.companion.CompanionRules.befriendChance(false, false, 1, 12) == 1.0);
     }
 
     // ---- playing as your creature ------------------------------------------------------------------------

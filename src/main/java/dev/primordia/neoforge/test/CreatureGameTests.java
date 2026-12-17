@@ -629,12 +629,20 @@ public final class CreatureGameTests {
             wild.finalizeSpawn(helper.getLevel(), helper.getLevel().getCurrentDifficultyAt(wild.blockPosition()),
                     net.minecraft.world.entity.MobSpawnType.NATURAL, null);
         }
-        // The chance rises with each failed try and is certain by the 8th.
-        for (int i = 0; i < 10 && !wild.isTame(); i++) {
+        // Offering food again while it's still eating does nothing and keeps the food.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE, 2));
+        wild.mobInteract(player, InteractionHand.MAIN_HAND);
+        if (!wild.isTame()) {
+            wild.mobInteract(player, InteractionHand.MAIN_HAND);
+            helper.assertTrue(player.getMainHandItem().getCount() == 1, "Spamming food while it eats shouldn't use it up");
+        }
+        // The chance rises with each failed meal and is certain by the 13th, even for a snack it doesn't love.
+        for (int i = 0; i < 14 && !wild.isTame(); i++) {
+            wild.finishMeal();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(meat ? Items.COOKED_BEEF : Items.APPLE));
             wild.mobInteract(player, InteractionHand.MAIN_HAND);
         }
-        helper.assertTrue(wild.isOwnedBy(player), "Feeding should befriend within 10 tries");
+        helper.assertTrue(wild.isOwnedBy(player), "Patient feeding should befriend within 14 meals");
         for (var part : wild.genome().get().parts())
             helper.assertTrue(Evolution.get(player).unlockedParts().contains(part.partId()), "Befriending should teach " + part.partId());
         helper.succeed();
