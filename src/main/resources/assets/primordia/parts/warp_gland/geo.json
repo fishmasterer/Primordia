@@ -3,9 +3,9 @@
  "minecraft:geometry": [
   {
    "description": {
-    "identifier": "geometry.primordia.detail_crest",
-    "texture_width": 32,
-    "texture_height": 32,
+    "identifier": "geometry.primordia.warp_gland",
+    "texture_width": 64,
+    "texture_height": 16,
     "visible_bounds_width": 2,
     "visible_bounds_height": 2,
     "visible_bounds_offset": [
@@ -25,12 +25,12 @@
      "cubes": [
       {
        "origin": [
-        -1.0,
+        -2.5,
         -0.5,
-        -5.0
+        -5
        ],
        "size": [
-        2,
+        5,
         1,
         10
        ],
@@ -42,61 +42,131 @@
      ]
     },
     {
-     "name": "blade0_0",
+     "name": "sac0",
      "parent": "socket",
      "pivot": [
       0,
-      0,
-      -4
-     ],
-     "rotation": [
-      28,
       0,
       0
      ],
      "cubes": [
       {
        "origin": [
-        -0.5,
-        0.0,
-        -5.5
+        -2,
+        0.5,
+        -2
        ],
        "size": [
-        1,
+        4,
         3,
+        4
+       ],
+       "uv": [
+        30,
+        0
+       ]
+      },
+      {
+       "origin": [
+        -1.5,
+        3.5,
+        -1.5
+       ],
+       "size": [
+        3,
+        1,
         3
        ],
        "uv": [
-        8,
+        0,
         11
        ]
       }
      ]
     },
     {
-     "name": "blade0_1",
-     "parent": "blade0_0",
+     "name": "sac1",
+     "parent": "socket",
      "pivot": [
       0,
-      2.5,
-      -4
+      0,
+      -3.5
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1.5,
+        0.5,
+        -5.0
+       ],
+       "size": [
+        3,
+        2,
+        3
+       ],
+       "uv": [
+        46,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "vine0_0",
+     "parent": "sac0",
+     "pivot": [
+      0,
+      4.5,
+      0.5
      ],
      "rotation": [
-      22,
+      -18,
       0,
-      0
+      10
      ],
      "cubes": [
       {
        "origin": [
         -0.5,
-        2.5,
-        -5.0
+        4.5,
+        0.0
        ],
        "size": [
         1,
         3,
-        2
+        1
+       ],
+       "uv": [
+        12,
+        11
+       ]
+      }
+     ]
+    },
+    {
+     "name": "vine0_1",
+     "parent": "vine0_0",
+     "pivot": [
+      0,
+      7.0,
+      0.5
+     ],
+     "rotation": [
+      34,
+      0,
+      10
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -0.5,
+        7.0,
+        0.0
+       ],
+       "size": [
+        1,
+        3,
+        1
        ],
        "uv": [
         16,
@@ -106,15 +176,15 @@
      ]
     },
     {
-     "name": "blade1_0",
-     "parent": "socket",
+     "name": "vine0_2",
+     "parent": "vine0_1",
      "pivot": [
       0,
-      0,
-      -1.5
+      9.5,
+      0.5
      ],
      "rotation": [
-      28,
+      44,
       0,
       0
      ],
@@ -122,177 +192,17 @@
       {
        "origin": [
         -0.5,
-        0.0,
-        -3.0
-       ],
-       "size": [
-        1,
-        5,
-        3
-       ],
-       "uv": [
-        24,
-        0
-       ]
-      }
-     ]
-    },
-    {
-     "name": "blade1_1",
-     "parent": "blade1_0",
-     "pivot": [
-      0,
-      4.5,
-      -1.5
-     ],
-     "rotation": [
-      22,
-      0,
-      0
-     ],
-     "cubes": [
-      {
-       "origin": [
-        -0.5,
-        4.5,
-        -2.5
-       ],
-       "size": [
-        1,
-        3,
-        2
-       ],
-       "uv": [
-        22,
-        11
-       ]
-      }
-     ]
-    },
-    {
-     "name": "blade2_0",
-     "parent": "socket",
-     "pivot": [
-      0,
-      0,
-      1
-     ],
-     "rotation": [
-      28,
-      0,
-      0
-     ],
-     "cubes": [
-      {
-       "origin": [
-        -0.5,
-        0.0,
-        -0.5
-       ],
-       "size": [
-        1,
-        4,
-        3
-       ],
-       "uv": [
-        0,
-        11
-       ]
-      }
-     ]
-    },
-    {
-     "name": "blade2_1",
-     "parent": "blade2_0",
-     "pivot": [
-      0,
-      3.5,
-      1
-     ],
-     "rotation": [
-      22,
-      0,
-      0
-     ],
-     "cubes": [
-      {
-       "origin": [
-        -0.5,
-        3.5,
+        9.5,
         0.0
        ],
        "size": [
         1,
-        3,
-        2
-       ],
-       "uv": [
-        0,
-        18
-       ]
-      }
-     ]
-    },
-    {
-     "name": "blade3_0",
-     "parent": "socket",
-     "pivot": [
-      0,
-      0,
-      3.5
-     ],
-     "rotation": [
-      28,
-      0,
-      0
-     ],
-     "cubes": [
-      {
-       "origin": [
-        -0.5,
-        0.0,
-        2.0
-       ],
-       "size": [
-        1,
         2,
-        3
+        1
        ],
        "uv": [
-        6,
-        18
-       ]
-      }
-     ]
-    },
-    {
-     "name": "blade3_1",
-     "parent": "blade3_0",
-     "pivot": [
-      0,
-      1.5,
-      3.5
-     ],
-     "rotation": [
-      22,
-      0,
-      0
-     ],
-     "cubes": [
-      {
-       "origin": [
-        -0.5,
-        1.5,
-        2.5
-       ],
-       "size": [
-        1,
-        3,
-        2
-       ],
-       "uv": [
-        14,
-        18
+        20,
+        11
        ]
       }
      ]
