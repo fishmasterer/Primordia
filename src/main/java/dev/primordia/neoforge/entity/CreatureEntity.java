@@ -366,6 +366,24 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setWildMark(@Nullable dev.primordia.neoforge.wild.spawn.WildMark mark) { wildMark = mark; }
 
+    /** The goal selector, for tests and commands that look up a goal. */
+    public net.minecraft.world.entity.ai.goal.GoalSelector goals() { return goalSelector; }
+
+    /** Game time until which this wild creature stays awake after an alarm (not saved). */
+    private long awakeUntil;
+
+    public long awakeUntil() { return awakeUntil; }
+
+    public void setAwakeUntil(long t) {
+        awakeUntil = Math.max(awakeUntil, t);
+        if (activity() == dev.primordia.core.anim.Activity.REST && !isTame()) setActivity(dev.primordia.core.anim.Activity.NONE);
+    }
+
+    /** A wild creature lying asleep in its herd's rest (see HerdRhythmGoal). */
+    public boolean isAsleep() {
+        return !isTame() && groupOwner == null && activity() == dev.primordia.core.anim.Activity.REST;
+    }
+
     /** Someone fed, groomed or impressed this wild creature: keep it a few days even if it was spawned to rotate. */
     public void remember() {
         if (wildMark != null && !level().isClientSide)
@@ -407,6 +425,7 @@ public class CreatureEntity extends TamableAnimal {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || impress.isWith(p)) return false;
         if (defendsHomeAgainst(p)) return false; // no running from an intruder at the nest
         if (dev.primordia.neoforge.progress.HerdGrazing.blendsIn(p, this)) return false; // a herbivore grazing with the herd
+        if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         float flee = dominatedBy(p) ? dev.primordia.core.progress.CreatureGoals.DOMINATED_FLEE
                 : isWildHerbivore() ? dev.primordia.neoforge.social.Social.band(p, this).fleeDistance() : 0;
         return flee > 0 && distanceTo(p) < flee;
@@ -422,6 +441,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean attacksOnSight(LivingEntity e) {
         if (!(e instanceof ServerPlayer p) || p.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
         if (!isApex() && dominatedBy(p)) return false;
+        if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
         var band = dev.primordia.neoforge.social.Social.band(p, this);
         double range = band.attackRange();
@@ -476,7 +496,14 @@ public class CreatureEntity extends TamableAnimal {
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
-        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        // Wild herds live a day (forage, drink, gather, sleep) instead of wandering at random; owned creatures stroll.
+        goalSelector.addGoal(7, new dev.primordia.neoforge.wild.spawn.HerdRhythmGoal(this));
+        goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !dev.primordia.neoforge.wild.spawn.HerdRhythmGoal.applies(CreatureEntity.this) && super.canUse();
+            }
+        });
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0f));
         goalSelector.addGoal(9, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new OwnerHurtByTargetGoal(this));

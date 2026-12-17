@@ -14,8 +14,15 @@ public final class WildMark {
     public final Niche.Context context;
     public final long spawnedAt;
     public long rememberedUntil;
+    /** How the herd spends its day (from its niche). */
+    public Niche.Rhythm rhythm = Niche.Rhythm.DIURNAL;
     /** Ticks in a row with no player within the far range (not saved: a reload starts the count again). */
     public int farTicks;
+
+    public WildMark(long herd, String niche, Niche.Context context, long spawnedAt, Niche.Rhythm rhythm) {
+        this(herd, niche, context, spawnedAt);
+        this.rhythm = rhythm;
+    }
 
     public WildMark(long herd, String niche, Niche.Context context, long spawnedAt) {
         this.herd = herd;
@@ -31,6 +38,7 @@ public final class WildMark {
         t.putString("Context", context.id());
         t.putLong("SpawnedAt", spawnedAt);
         if (rememberedUntil > 0) t.putLong("RememberedUntil", rememberedUntil);
+        t.putString("Rhythm", rhythm.id());
         return t;
     }
 
@@ -39,6 +47,7 @@ public final class WildMark {
         for (Niche.Context c : Niche.Context.values()) if (c.id().equals(t.getString("Context"))) ctx = c;
         WildMark m = new WildMark(t.getLong("Herd"), t.getString("Niche"), ctx, t.getLong("SpawnedAt"));
         m.rememberedUntil = t.getLong("RememberedUntil");
+        for (Niche.Rhythm r : Niche.Rhythm.values()) if (r.id().equals(t.getString("Rhythm"))) m.rhythm = r;
         return m;
     }
 }

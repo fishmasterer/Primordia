@@ -10,6 +10,8 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.wild.spawn.SpawnProbe;
 import dev.primordia.neoforge.wild.spawn.WildMark;
 import dev.primordia.neoforge.wild.spawn.WildSpawner;
+import dev.primordia.neoforge.wild.spawn.HerdRhythmGoal;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -183,5 +185,80 @@ public final class WildSpawnGameTests {
             c.discard();
         }
         helper.succeed();
+    }
+
+    /** A live (AI on) diurnal herd of {@code n}, marked so it has a herd id. */
+    static List<CreatureEntity> liveHerd(GameTestHelper helper, int n, long id, long dayTime) {
+        HerdRhythmGoal.TEST_DAY_TIME.put(id, dayTime);
+        List<CreatureEntity> out = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            CreatureEntity c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(1 + i, 2, 1));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(java.util.UUID.randomUUID()));
+            c.setWildMark(new WildMark(id, "test", Niche.Context.LAND, helper.getLevel().getGameTime(), Niche.Rhythm.DIURNAL));
+            c.setHealth(c.getMaxHealth());
+            out.add(c);
+        }
+        return out;
+    }
+
+    /** At midnight a diurnal herd lies down, one sentry stays up; a walking player close by wakes them all. */
+    @GameTest(template = "floor", batch = "rhythm_night", timeoutTicks = 200)
+    public static void herdSleepsWithASentry(GameTestHelper helper) {
+        var herd = liveHerd(helper, 3, 4242, 18000);
+        helper.succeedWhen(() -> {
+            long resting = herd.stream().filter(c -> c.activity() == dev.primordia.core.anim.Activity.REST).count();
+            helper.assertTrue(resting == 2, "Two sleep and one keeps watch, resting " + resting);
+            helper.assertTrue(herd.stream().allMatch(CreatureEntity::isAsleep) == false, "The sentry is awake");
+        });
+    }
+
+    /** A fight overrides the rhythm: a sleeper given a target gets up. */
+    @GameTest(template = "floor", batch = "rhythm_night", timeoutTicks = 200)
+    public static void fightOverridesSleep(GameTestHelper helper) {
+        var herd = liveHerd(helper, 2, 4343, 18000);
+        var prey = helper.spawn(net.minecraft.world.entity.EntityType.CHICKEN, new BlockPos(5, 2, 5));
+        boolean[] slept = new boolean[1];
+        helper.onEachTick(() -> {
+            if (!slept[0] && herd.stream().anyMatch(CreatureEntity::isAsleep)) {
+                slept[0] = true;
+                herd.forEach(c -> c.setTarget(prey));
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(slept[0], "The herd should fall asleep first");
+            helper.assertTrue(herd.stream().noneMatch(CreatureEntity::isAsleep), "A creature in a fight is awake");
+        });
+    }
+
+    /** A croucher slips past a sleeper; a walker close by wakes the whole herd, which stays up while alert. */
+    @GameTest(template = "floor", batch = "rhythm_night", timeoutTicks = 200)
+    public static void walkerWakesSleepers(GameTestHelper helper) {
+        var herd = liveHerd(helper, 2, 4444, 18000);
+        boolean[] done = new boolean[1];
+        helper.onEachTick(() -> {
+            if (done[0]) return;
+            var sleeper = herd.stream().filter(CreatureEntity::isAsleep).findFirst();
+            if (sleeper.isEmpty()) return;
+            done[0] = true;
+            var goal = HerdRhythmGoal.of(sleeper.get()).orElseThrow();
+            helper.assertFalse(goal.disturb(3, true), "A crouching player slips past a sleeper");
+            helper.assertTrue(goal.disturb(3, false), "A walker this close is noticed");
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(done[0], "The herd should fall asleep first");
+            helper.assertTrue(herd.stream().allMatch(c -> c.awakeUntil() > helper.getLevel().getGameTime()), "Everyone is awake");
+            helper.assertTrue(herd.stream().noneMatch(CreatureEntity::isAsleep), "Nobody lies back down while alert");
+        });
+    }
+
+    /** Around noon a herd walks to water to drink. */
+    @GameTest(template = "floor", batch = "rhythm_noon", timeoutTicks = 400)
+    public static void herdWalksToWaterAtNoon(GameTestHelper helper) {
+        helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.WATER);
+        var herd = liveHerd(helper, 1, 4545, 6000);
+        BlockPos water = helper.absolutePos(new BlockPos(5, 1, 5));
+        helper.succeedWhen(() -> helper.assertTrue(herd.get(0).distanceToSqr(Vec3.atCenterOf(water)) < 3 * 3,
+                "Should be by the water, at " + herd.get(0).blockPosition() + ", goal " + HerdRhythmGoal.of(herd.get(0)).map(HerdRhythmGoal::describe).orElse("none")
+                + ", running " + herd.get(0).goals().getAvailableGoals().stream().filter(w -> w.isRunning()).map(w -> w.getGoal().getClass().getSimpleName()).toList()));
     }
 }

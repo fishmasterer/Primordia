@@ -33,6 +33,7 @@ public final class SpawnTests {
         picks();
         spawner();
         nativeSlots();
+        rhythm();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -267,5 +268,41 @@ public final class SpawnTests {
                 niche("w", Context.WATER, Bucket.COMMON, 1)), List.of("#minecraft:dirt"));
         var gn = grounded.groundedNiches();
         check("habitat ground fills land niches only", gn.get(0).where().on().equals(List.of("#minecraft:dirt")) && gn.get(1).where().on().isEmpty());
+    }
+
+    static void rhythm() {
+        var H = dev.primordia.core.wild.spawn.HerdRhythm.class;
+        java.util.function.BiFunction<Niche.Rhythm, Long, dev.primordia.core.wild.spawn.HerdRhythm.Phase> at =
+                (r, t) -> dev.primordia.core.wild.spawn.HerdRhythm.phase(r, t, 0, 0);
+        var P = dev.primordia.core.wild.spawn.HerdRhythm.Phase.class;
+        check("diurnal forages in the morning", at.apply(Niche.Rhythm.DIURNAL, 2000L).name().equals("FORAGE"));
+        check("diurnal drinks at noon", at.apply(Niche.Rhythm.DIURNAL, 6000L).name().equals("DRINK"));
+        check("diurnal forages in the afternoon", at.apply(Niche.Rhythm.DIURNAL, 9000L).name().equals("FORAGE"));
+        check("diurnal gathers at dusk", at.apply(Niche.Rhythm.DIURNAL, 12800L).name().equals("GATHER"));
+        check("diurnal sleeps at midnight", at.apply(Niche.Rhythm.DIURNAL, 18000L).name().equals("SLEEP"));
+        check("nocturnal sleeps by day", at.apply(Niche.Rhythm.NOCTURNAL, 6000L).name().equals("SLEEP"));
+        check("nocturnal forages at night", at.apply(Niche.Rhythm.NOCTURNAL, 18000L).name().equals("FORAGE"));
+        check("nocturnal heads for cover at dawn", at.apply(Niche.Rhythm.NOCTURNAL, 23500L).name().equals("GATHER"));
+        check("crepuscular forages at dawn", at.apply(Niche.Rhythm.CREPUSCULAR, 500L).name().equals("FORAGE"));
+        check("crepuscular rests at midday", at.apply(Niche.Rhythm.CREPUSCULAR, 7000L).name().equals("SLEEP"));
+        check("crepuscular forages at dusk", at.apply(Niche.Rhythm.CREPUSCULAR, 12500L).name().equals("FORAGE"));
+        check("crepuscular rests at midnight", at.apply(Niche.Rhythm.CREPUSCULAR, 18000L).name().equals("SLEEP"));
+        int forage = 0, total = 0;
+        for (long g = 0; g < 20 * 60 * 40; g += 20, total++)
+            if (dev.primordia.core.wild.spawn.HerdRhythm.phase(Niche.Rhythm.RESTLESS, 0, g, 7).name().equals("FORAGE")) forage++;
+        double share = forage / (double) total;
+        check("restless herds rest a short while every few minutes (" + share + ")", share > 0.75 && share < 0.88);
+        Set<Integer> offsets = new java.util.HashSet<>();
+        boolean bounded = true;
+        for (long id = 1; id < 50; id++) {
+            int o = dev.primordia.core.wild.spawn.HerdRhythm.offset(id * 7919);
+            offsets.add(o);
+            bounded &= o >= 0 && o <= dev.primordia.core.wild.spawn.HerdRhythm.MAX_OFFSET;
+        }
+        check("herd clocks are offset up to 30 seconds", bounded && offsets.size() > 30);
+        check("a crouching player slips past sleepers", !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, true, 3));
+        check("sleepers notice a walker close by", dev.primordia.core.wild.spawn.HerdRhythm.notices(false, false, 6));
+        check("sleepers miss a walker at 12", !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, false, 12));
+        check("the sentry sees a croucher at 12", dev.primordia.core.wild.spawn.HerdRhythm.notices(true, true, 12));
     }
 }
