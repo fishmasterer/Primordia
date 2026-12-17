@@ -280,3 +280,12 @@ tasks.register('closeSheet', JavaExec) {
     mainClass = 'dev.primordia.core.CloseSheet'
     args = [project.findProperty('out') ?: "${buildDir}/close.png"]
 }
+
+// ./gradlew flightPreview -Pout=/tmp/flight   (frames of flight and detail-part motion: flap, glide, bank, land, bristle, walk)
+tasks.register('flightPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders winged flight and detail-part motion to PNG frames (software rasteriser, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FlightPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/flight"]
+}

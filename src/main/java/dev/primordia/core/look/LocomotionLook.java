@@ -86,7 +86,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.FIN)) {
@@ -137,6 +137,15 @@ final class LocomotionLook {
      * back), beating in the air with the hand a beat behind the arm, and held level with a slow rock in a glide.
      */
     static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side) {
+        return wingPose(span, t, moving, air, glide, cycle, side, 0, 0);
+    }
+
+    /**
+     * As above, with landing: coming down the strokes deepen and slow into a backpedal, and on touchdown the
+     * wings flare up and out, then fold.
+     */
+    static Map<String, Vec3> wingPose(double span, double t, double moving, double air, double glide, double cycle, int side,
+                                      double touchdown, double descend) {
         boolean stub = span < STUB_SPAN;
         double spread = smooth(Math.min(1, air * 1.5));
         double beat = spread * (1 - glide), hold = spread * glide;
@@ -145,14 +154,20 @@ final class LocomotionLook {
         // A slow breath and a rustle with each step while folded.
         double rustle = 2 * Math.sin(2 * Math.PI * 0.25 * t + side) + 3 * moving * Math.sin(2 * Math.PI * 2 * cycle);
         armFold = armFold.add(new Vec3(0, 0, rustle));
-        double w = 2 * Math.PI * (stub ? 7 : 3);
-        double ph = w * t;
-        Vec3 armBeat = new Vec3(0, -6 + 8 * Math.cos(ph), (stub ? 5 : 10) + (stub ? 35 : 42) * Math.sin(ph));
+        double ph = stub ? 2 * Math.PI * 7 * t : CreatureRig.flapAngle(t);
+        // Coming down, the strokes sweep forward (a backpedal that brakes).
+        Vec3 armBeat = new Vec3(0, -6 + 8 * Math.cos(ph) + 18 * descend, (stub ? 5 : 10) + (stub ? 35 : 42) * Math.sin(ph));
         Vec3 handBeat = new Vec3(0, 0, (stub ? 10 : 28) * Math.sin(ph - 0.9));
         Vec3 armGlide = new Vec3(0, -10, 6 + 3 * Math.sin(2 * Math.PI * 0.6 * t + side * Math.PI));
         Vec3 handGlide = new Vec3(0, 0, -4 + 2 * Math.sin(2 * Math.PI * 0.6 * t - 0.6 + side * Math.PI));
         Vec3 arm = armFold.scale(1 - spread).add(armBeat.scale(beat)).add(armGlide.scale(hold));
         Vec3 hand = handFold.scale(1 - spread).add(handBeat.scale(beat)).add(handGlide.scale(hold));
+        double flare = CreatureRig.touchdownFlare(touchdown) * (1 - spread);
+        if (flare > 0) {
+            // Touchdown: the wings open up and back over the body, then settle into the fold.
+            arm = arm.add(new Vec3(-60, 60, 55).scale(flare));
+            hand = hand.add(new Vec3(0, 0, 20).scale(flare));
+        }
         Map<String, Vec3> pose = new HashMap<>();
         pose.put("wing_arm", arm);
         pose.put("wing_hand", hand);
