@@ -1,0 +1,41 @@
+# Habitat files
+
+Wild creatures come from **habitat files** in `data/<namespace>/habitats/*.json`. They load with the other
+content (parts, slots, abilities), so `/reload`, validation and `/primordia content` work the same way.
+Check what can spawn where you stand with `/primordia spawns here`.
+
+A habitat lists the biomes it covers and the **niches** that live there. With the biome and world seed, a niche
+fixes which generated species fills it.
+
+```json
+{
+  "biomes": ["#minecraft:is_forest"],
+  "density": 1.0,
+  "niches": [
+    { "id": "night_stalker", "context": "land", "bucket": "uncommon", "weight": 3, "herd": [1, 2],
+      "time": ["dusk", "night"], "where": { "sky": true, "max_light": 7 }, "rhythm": "nocturnal",
+      "body": { "diet": ["carnivore"] } }
+  ]
+}
+```
+
+| Field | Values | Notes |
+| --- | --- | --- |
+| `biomes` | ids or `#tags` | Required |
+| `density` | default 1.0 | Scales the local herd cap |
+| `merge` | default false | Add niches to the biome's habitat instead of replacing it |
+| `fallback` | default false | Dimension-wide default, used only when nothing else matches |
+| niche `id` | text | Same id in a merge file replaces the niche |
+| niche `slot` | 0 to 3 | Keeps one of the biome's four original species |
+| niche `context` | `land`, `water`, `surface`, `air` | Where the spawn point is looked for |
+| niche `bucket` | `common`, `uncommon`, `rare`, `very_rare` | Rolled first (75, 20, 4.5, 0.5 percent), falling to more common buckets when empty |
+| niche `weight` | default 1 | Choice inside the bucket |
+| niche `herd` | `[min, max]` | Default `[2, 4]` |
+| niche `time` | `dawn`, `day`, `dusk`, `night` | Left out means any time. Never fits in the Nether |
+| niche `weather` | `clear`, `rain`, `thunder` | `rain` also fits a thunderstorm |
+| niche `where` | `sky`, `min_y`, `max_y`, `min_light`, `max_light`, `on`, `near_blocks`, `near_fluid`, `min_depth`, `perch` | Blocks are ids or `#tags`; fluids are `water` or `lava` |
+| niche `rhythm` | `diurnal`, `nocturnal`, `crepuscular`, `restless` | How the herd spends its day |
+| niche `body` | `diet`, `plans`, `abilities`, `move`, `scale` | Limits on the generated body |
+
+Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Every matching
+`"merge": true` file adds its niches on top. A file with no niches keeps a biome empty on purpose.

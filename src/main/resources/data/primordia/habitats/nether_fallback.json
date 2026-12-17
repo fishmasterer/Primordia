@@ -1,0 +1,92 @@
+{
+  "biomes": [
+    "#minecraft:is_nether"
+  ],
+  "fallback": true,
+  "niches": [
+    {
+      "id": "slot_0",
+      "slot": 0,
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "on": [
+          "#minecraft:base_stone_nether",
+          "#minecraft:nylium",
+          "minecraft:soul_soil",
+          "minecraft:soul_sand",
+          "minecraft:gravel"
+        ]
+      },
+      "rhythm": "restless"
+    },
+    {
+      "id": "slot_1",
+      "slot": 1,
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "on": [
+          "#minecraft:base_stone_nether",
+          "#minecraft:nylium",
+          "minecraft:soul_soil",
+          "minecraft:soul_sand",
+          "minecraft:gravel"
+        ]
+      },
+      "rhythm": "restless"
+    },
+    {
+      "id": "slot_2",
+      "slot": 2,
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "on": [
+          "#minecraft:base_stone_nether",
+          "#minecraft:nylium",
+          "minecraft:soul_soil",
+          "minecraft:soul_sand",
+          "minecraft:gravel"
+        ]
+      },
+      "rhythm": "restless"
+    },
+    {
+      "id": "slot_3",
+      "slot": 3,
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "where": {
+        "on": [
+          "#minecraft:base_stone_nether",
+          "#minecraft:nylium",
+          "minecraft:soul_soil",
+          "minecraft:soul_sand",
+          "minecraft:gravel"
+        ]
+      },
+      "rhythm": "restless"
+    }
+  ]
+}
