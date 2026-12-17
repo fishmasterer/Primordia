@@ -223,6 +223,7 @@ public final class PlayerFormClient {
             if (mc.options.hideGui || mc.player == null) return;
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
+            RecapCard.render(e.getGuiGraphics(), mc);
         }
     }
 
