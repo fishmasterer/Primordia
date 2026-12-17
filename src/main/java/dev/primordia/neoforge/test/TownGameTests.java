@@ -95,6 +95,9 @@ public final class TownGameTests {
         rivals.forgetTown(t.id());
         dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
+        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
+        signals.remove(t.id());
+        for (UUID city : rivals.atlas(t.id())) signals.remove(city);
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -974,6 +977,198 @@ public final class TownGameTests {
         int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
         helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A strong city announces it will absorb a weaker one; on the day it does, the town courting it can't win it alone, and winning the absorber brings it along. */
+    @GameTest(template = "floor", batch = "rival_absorb", timeoutTicks = 200)
+    public static void citiesAbsorbWeakerCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var acts = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos h = helper.absolutePos(HALL);
+        // Every other ring city is moved far off, so only these two are neighbours.
+        for (int i = 2; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 20000 + i * 1000, h.getY(), h.getZ()));
+        var big = withTrait(data.get(atlas.get(0)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        big = big.grown(big.level(), 80, big.buildings(), big.stock()).at(h.getX() + 300, h.getY(), h.getZ());
+        var small = withTrait(data.get(atlas.get(1)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER);
+        small = small.grown(small.level(), 4, java.util.List.of(), small.stock()).at(h.getX() + 400, h.getY(), h.getZ());
+        data.put(big);
+        data.put(small);
+        dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, small.id(), town.id(), 30, "test");
+        int relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town);
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today), "The strong city announces it");
+        helper.assertTrue(acts.pending(big.id()).filter(small.id()::equals).isPresent(), "It targets the weak neighbour");
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today + 1);
+        helper.assertTrue(acts.absorbedBy(small.id()).isEmpty(), "Not before the day");
+        dev.primordia.neoforge.civ.rival.RivalActs.act(server, big, today + 2);
+        helper.assertTrue(acts.absorbedBy(small.id()).filter(big.id()::equals).isPresent(), "Absorbed on the day");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town) == relation - 10,
+                "The courting town takes it badly: " + relation + " -> " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, big, town));
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalCities.join(server, small.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
+                "It can't join the town on its own");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, small, today + 5), "An absorbed city doesn't act");
+
+        // Winning the absorber brings it along.
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, big.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 100),
+                "The absorber joins");
+        helper.assertTrue(data.existing(small.id(), town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false),
+                "and its absorbed city with it");
+        helper.assertTrue(acts.absorbedBy(small.id()).isEmpty(), "which answers to the town now");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Won cities get a governor: it keeps loyalty, works to its focus, and an Occupied city waits out its unrest first. */
+    @GameTest(template = "floor", batch = "governors", timeoutTicks = 200)
+    public static void governorsRunWonCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        var M = dev.primordia.core.sim.Resource.MATERIALS;
+        var W = dev.primordia.core.sim.Resource.WEALTH;
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID joined = atlas.get(0), occupied = atlas.get(1);
+        for (UUID id : atlas) data.standing(id, town.id(), 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, joined, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, occupied, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        java.util.function.Function<UUID, Integer> loyalty = id -> data.existing(id, town.id()).orElseThrow().loyalty();
+
+        // Day 1: the joined city's governor keeps +5 (Grow: its materials stay to build); the occupied city is in unrest.
+        long cityM = data.get(joined).orElseThrow().amount(M);
+        long townM = towns.ledger(town.id()).amount(M), townW = towns.ledger(town.id()).amount(W);
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        helper.assertTrue(loyalty.apply(joined) == 65, "A governor keeps +5: " + loyalty.apply(joined));
+        helper.assertTrue(loyalty.apply(occupied) == 46, "No governor in unrest: " + loyalty.apply(occupied));
+        helper.assertTrue(data.get(joined).orElseThrow().amount(M) > cityM, "Grow: the city raises materials for itself");
+        helper.assertTrue(towns.ledger(town.id()).amount(M) > townM, "and the town still gets its tribute");
+        helper.assertTrue(towns.ledger(town.id()).amount(W) > townW, "The wealth still comes home");
+
+        // Sneak-use at the Hall: Grow -> Defend -> Trade.
+        var jc = data.get(joined).orElseThrow();
+        p.setShiftKeyDown(true);
+        dev.primordia.neoforge.civ.rival.Governors.forTestsHallUsed(p, jc, town, towns.onlineDays(town.id()));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.defends(server, joined, town), "Defend focus");
+        dev.primordia.neoforge.civ.rival.Governors.forTestsHallUsed(p, jc, town, towns.onlineDays(town.id()));
+        p.setShiftKeyDown(false);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(joined, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE, "Trade focus");
+
+        // Day 2 is still unrest (-4); on day 3 the occupied city gets its governor (-4 + 5).
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        helper.assertTrue(loyalty.apply(occupied) == 43, "Unrest for 2 days, then on day 3 its governor steadies it: " + loyalty.apply(occupied));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** The Town Hall ledger lists the cities the town holds, and sets a governor's focus from home. */
+    @GameTest(template = "floor", batch = "ledger", timeoutTicks = 200)
+    public static void theHallLedgerListsHeldCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town town = Towns.found(p, hallBe, "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        UUID a = atlas.get(0), b = atlas.get(1);
+        data.standing(a, town.id(), 0);
+        data.standing(b, town.id(), 0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, a, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, b, town.id(), dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        var ledger = dev.primordia.neoforge.civ.rival.Governors.ledger(server, town);
+        helper.assertTrue(ledger.size() == 2, "Both held cities listed: " + ledger.size());
+        var ja = ledger.stream().filter(h -> h.id().equals(a.toString())).findFirst().orElseThrow();
+        var ob = ledger.stream().filter(h -> h.id().equals(b.toString())).findFirst().orElseThrow();
+        helper.assertTrue(ja.focus().equals("Grow") && ja.loyalty() == 60 && ja.note().isEmpty(), "The joined city: Grow, loyalty 60");
+        helper.assertTrue(ob.focus().isEmpty() && ob.note().startsWith("Unrest"), "The occupied city: no governor yet, in unrest: " + ob.note());
+        // Through the network codec and back.
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        var msg = new dev.primordia.neoforge.network.OpenTownHallPayload(hallBe.getBlockPos(), true, "Oakmere", "", "", "", 1, 0, 0, 0,
+                List.of(), 0, List.of(), 0, "", "", List.of(), "", ledger);
+        dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.encode(buf, msg);
+        helper.assertTrue(dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC.decode(buf).equals(msg), "The ledger survives the network");
+        // Setting the focus from the Hall.
+        p.moveTo(helper.absoluteVec(new Vec3(3, 1, 3)));
+        Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.FOCUS, a.toString());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(a, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.DEFEND, "Focus set from home");
+        Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.FOCUS, b.toString());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.focus(data.existing(b, town.id()).orElseThrow())
+                == dev.primordia.core.civ.rival.GovernorRules.Focus.GROW, "No focus to set without a governor");
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Signal Posts: one at home and one in a held city link once a Road route runs between them, and carry you across. */
+    @GameTest(template = "floor", batch = "signal_posts", timeoutTicks = 200)
+    public static void signalPostsLinkYourCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID city = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        data.standing(city, town.id(), 0);
+        // The city's land: one chunk claimed for it beside the test floor.
+        BlockPos home = helper.absolutePos(new BlockPos(5, 1, 1));
+        BlockPos away = home.offset(160, 0, 0);
+        var dim = level.dimension();
+        Claims.claim(server, Claims.chunk(dim, away), dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(city), 0, null);
+        level.setBlockAndUpdate(away.below(), Blocks.STONE.defaultBlockState());
+
+        // Home: placed on the town's land.
+        level.setBlockAndUpdate(home, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, home), "A post at home");
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, home.above()), "Only one at home");
+        // Not on a city you don't hold.
+        level.setBlockAndUpdate(away, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, away), "Not in a city you don't hold");
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, city, town.id(), dev.primordia.core.civ.rival.HeldKind.JOINED, 60);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, away), "Then in the city you hold");
+
+        // Unlinked until a Road route runs.
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).size() == 1, "Not linked yet");
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, city, town.id(), "trade", dev.primordia.core.civ.rival.TradeRoute.GRADE, 1);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.network(server, town).size() == 2, "Linked by a Road");
+
+        // Pick, ring, and a hit breaks it.
+        p.moveTo(home.getX() + 0.5, home.getY() + 1, home.getZ() + 1.5);
+        p.setShiftKeyDown(true);
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, home);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "Ringing");
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsHurt(p.getUUID());
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsTick(server);
+        helper.assertTrue(!dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "A hit breaks it");
+        // Ring again and arrive.
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, home);
+        dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+        p.setShiftKeyDown(false);
+        helper.assertTrue(p.blockPosition().equals(away.above()), "Arrived at the city's post: " + p.blockPosition() + " vs " + away.above());
+
+        level.removeBlock(away, false);
+        level.removeBlock(home, false);
+        helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).of(city).isEmpty(), "Breaking a post forgets it");
+        Claims.releaseAll(server, dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(city));
         cleanUp(helper, tribe);
         helper.succeed();
     }

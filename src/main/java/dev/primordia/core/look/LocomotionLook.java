@@ -5,6 +5,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
@@ -77,7 +78,7 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
-                pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), true));
+                pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * PartTiers.lookScale(p.partId(), false), CreatureLook.stretch(p.shape(), def.slot(), true));
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.WING)) {
                 double span = span(art);
@@ -85,7 +86,7 @@ final class LocomotionLook {
                 for (int k = 0; k < sides; k++) {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            wingPose(span, t, moving, air, glide, cycle, k), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.FIN)) {
@@ -106,7 +107,7 @@ final class LocomotionLook {
                         pose.put("fin", new Vec3(amp * Math.sin(w * t + k * Math.PI * swim), 0, 6 * Math.sin(w * t - 0.8)));
                     }
                     pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
-                            pose, size(p.scale()), CreatureLook.stretch(p.shape(), def.slot(), false));
+                            pose, size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
                 }
                 drawn.add(i);
             }

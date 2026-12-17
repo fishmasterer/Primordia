@@ -27,17 +27,48 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
 
     /** This part's sheet in a creature's colours: each grey becomes a step on its channel's ramp. */
     public Img colour(int[][] ramps) {
+        return colour(ramps, "solid", 0);
+    }
+
+    /**
+     * This part's sheet in a creature's colours, with the creature's marking carried over the part's hide: base
+     * pixels take the body's stripes, spots or mottling, so legs come out ringed and tails spotted. Mouths and eyes
+     * keep their own art. Greys between the five levels become half steps.
+     */
+    public Img colour(int[][] ramps, String pattern, long seed) {
+        boolean carry = !partId.contains("mouth") && !partId.contains("eyes");
         Img out = new Img(texture.w(), texture.h());
         for (int y = 0; y < texture.h(); y++) {
             for (int x = 0; x < texture.w(); x++) {
                 int t = texture.get(x, y);
                 if (Img.alpha(t) < 128) continue;
                 int ch = channel(x, y);
-                int rgb = ch < 0 || ch == 3 ? t & 0xFFFFFF : ramps[ch][Ramp.step((t >> 16) & 255)];
+                if (ch == 0 && carry) ch = carried(pattern, seed, x, y);
+                int rgb = ch < 0 || ch == 3 ? t & 0xFFFFFF : Ramp.tone(ramps[ch], Ramp.toneOf((t >> 16) & 255));
                 out.set(x, y, 0xFF000000 | rgb);
             }
         }
         return out;
+    }
+
+    /** The channel a base pixel takes under the creature's marking, in sheet space: 0 base, 1 accent, 2 detail. */
+    static int carried(String pattern, long seed, int x, int y) {
+        switch (pattern == null ? "solid" : pattern) {
+            case "stripes" -> {
+                if (Math.floorMod(y + (int) (seed & 3), 6) < 2 && Quirks.hash(seed, 51, x / 5, y / 6) > 0.2) return 2;
+            }
+            case "spots" -> {
+                int cx = Math.floorDiv(x, 5), cy = Math.floorDiv(y, 5);
+                double h = Quirks.hash(seed, 52, cx, cy);
+                int ox = (int) (h * 3), oy = (int) (h * 31 % 3), dx = Math.floorMod(x, 5) - ox, dy = Math.floorMod(y, 5) - oy;
+                if (h > 0.35 && dx == 0 && dy == 0) return 2; // single dots: a 2x2 block on a small part reads as an eye
+            }
+            case "mottled" -> {
+                if (Quirks.hash(seed, 53, x / 2, y / 2) > 0.7) return 1;
+            }
+            default -> { }
+        }
+        return 0;
     }
 
     /** The glow layer in the detail colour at full value, premultiplied by its alpha (for additive drawing). */

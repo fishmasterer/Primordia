@@ -15,8 +15,9 @@ public enum Climate {
     public static final double FUR_CHANCE = 0.75;
 
     /**
-     * The coat colours for this climate. Cold: the same hues, washed out and lighter, like a winter pelt. Hot: hues
-     * pulled into sand, ochre and rust, a little lighter. Temperate: unchanged. Deterministic, so a species keeps
+     * The coat colours for this climate, on top of the natural hide palette. Cold: the same hues, greyer and
+     * lighter, like a winter pelt. Hot: hues pulled into sand, ochre and rust, a little lighter. A signal-coloured
+     * detail keeps its colour. Temperate: unchanged. Deterministic, so a species keeps
      * its coat.
      */
     public Paint coat(Paint p) {
@@ -28,9 +29,10 @@ public enum Climate {
         float[] hsb = rgbToHsb(rgb);
         float h = hsb[0], s = hsb[1], b = hsb[2];
         if (this == COLD) {
-            s *= 0.45f;
-            if (!detail) b = b + (1 - b) * 0.45f;
+            s *= detail ? 1f : 0.7f;
+            if (!detail) b = b + (1 - b) * 0.25f;
         } else {
+            if (detail && s > 0.45f) return rgb; // a signal colour stays loud
             h = 0.03f + h * 0.10f; // red-orange to yellow-ochre
             s = Math.min(1f, s * 0.9f + 0.1f);
             if (!detail) b = b + (1 - b) * 0.15f;

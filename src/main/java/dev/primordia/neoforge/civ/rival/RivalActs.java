@@ -43,6 +43,32 @@ public final class RivalActs {
         static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Long> lastAct = new HashMap<>();
         final Map<UUID, UUID> partner = new HashMap<>();
+        /** absorbed city → the city it answers to; absorber → {target, due day} while announced. */
+        final Map<UUID, UUID> absorbedBy = new HashMap<>();
+        final Map<UUID, UUID> pendingTarget = new HashMap<>();
+        final Map<UUID, Long> pendingDue = new HashMap<>();
+
+        public Optional<UUID> absorbedBy(UUID city) {
+            return Optional.ofNullable(absorbedBy.get(city));
+        }
+
+        public List<UUID> absorbedInto(UUID absorber) {
+            List<UUID> out = new ArrayList<>();
+            absorbedBy.forEach((k, v) -> { if (v.equals(absorber)) out.add(k); });
+            return out;
+        }
+
+        public Optional<UUID> pending(UUID absorber) {
+            return Optional.ofNullable(pendingTarget.get(absorber));
+        }
+
+        boolean targeted(UUID city) {
+            return pendingTarget.containsValue(city);
+        }
+
+        public void free(UUID city) {
+            if (absorbedBy.remove(city) != null) setDirty();
+        }
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_rival_acts");
@@ -65,6 +91,11 @@ public final class RivalActs {
             lastAct.remove(city);
             partner.remove(city);
             partner.values().removeIf(city::equals);
+            absorbedBy.remove(city);
+            absorbedBy.values().removeIf(city::equals);
+            pendingTarget.remove(city);
+            pendingDue.remove(city);
+            pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
             setDirty();
         }
 
@@ -76,6 +107,12 @@ public final class RivalActs {
             partner.forEach((k, v) -> p.putUUID(k.toString(), v));
             tag.put("LastAct", a);
             tag.put("Partner", p);
+            CompoundTag ab = new CompoundTag();
+            absorbedBy.forEach((k, v) -> ab.putUUID(k.toString(), v));
+            tag.put("AbsorbedBy", ab);
+            CompoundTag pe = new CompoundTag();
+            pendingTarget.forEach((k, v) -> { CompoundTag e = new CompoundTag(); e.putUUID("Target", v); e.putLong("Due", pendingDue.getOrDefault(k, 0L)); pe.put(k.toString(), e); });
+            tag.put("Pending", pe);
             return tag;
         }
 
@@ -84,6 +121,13 @@ public final class RivalActs {
             CompoundTag a = tag.getCompound("LastAct"), p = tag.getCompound("Partner");
             for (String k : a.getAllKeys()) d.lastAct.put(UUID.fromString(k), a.getLong(k));
             for (String k : p.getAllKeys()) d.partner.put(UUID.fromString(k), p.getUUID(k));
+            CompoundTag ab = tag.getCompound("AbsorbedBy"), pe = tag.getCompound("Pending");
+            for (String k : ab.getAllKeys()) d.absorbedBy.put(UUID.fromString(k), ab.getUUID(k));
+            for (String k : pe.getAllKeys()) {
+                CompoundTag e = pe.getCompound(k);
+                d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
+                d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
+            }
             return d;
         }
     }
@@ -96,8 +140,9 @@ public final class RivalActs {
 
     /** One city's outward act, if it is due. Returns whether it acted. */
     public static boolean act(MinecraftServer server, RivalCity c, long today) {
-        if (!c.placed() || holder(server, c.id()).isPresent() || Sieges.on(server, c.id()).isPresent()) return false;
         Data data = Data.get(server);
+        if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
+        if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
         if (c.trait() == RivalTrait.MERCHANT) trade(server, c); // a route runs every day
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
         boolean acted = switch (c.trait()) {
@@ -106,6 +151,8 @@ public final class RivalActs {
             case MERCHANT -> data.partner(c.id()).isPresent();
             default -> false;
         };
+        // Otherwise a strong city looks to absorb a weak neighbour (Hermits keep to themselves).
+        if (!acted && c.trait() != RivalTrait.HERMIT) acted = announceAbsorb(server, c, today);
         if (acted) data.acted(c.id(), today);
         return acted;
     }
@@ -117,6 +164,17 @@ public final class RivalActs {
         for (CityStanding s : RivalCityData.get(server).standingsOf(city))
             if (s.holds()) return TownSavedData.get(server).get(s.town());
         return Optional.empty();
+    }
+
+    /** Neither held by a town nor absorbed by another city. */
+    public static boolean free(MinecraftServer server, UUID city) {
+        return holder(server, city).isEmpty() && Data.get(server).absorbedBy(city).isEmpty();
+    }
+
+    /** The city answers to another city that this town doesn't hold: it can't join the town on its own. */
+    public static boolean absorbedAway(MinecraftServer server, UUID city, UUID town) {
+        Optional<UUID> by = Data.get(server).absorbedBy(city);
+        return by.isPresent() && holder(server, by.get()).map(t -> !t.id().equals(town)).orElse(true);
     }
 
     static double distance(RivalCity a, RivalCity b) {
@@ -164,8 +222,9 @@ public final class RivalActs {
     /** A Martial city's raid on another city: beaten off by a holder's guards, otherwise a fifth of its stock goes. */
     public static void raidCity(MinecraftServer server, RivalCity raider, RivalCity victim) {
         Optional<Town> holder = holder(server, victim.id());
-        if (holder.isPresent() && RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))) {
-            tell(server, holder.get(), Component.literal("Your guards in " + victim.name() + " beat off a raid from " + raider.name() + ".")
+        if (holder.isPresent() && (RivalActRules.beatenOff(GuardPosts.manned(server, holder.get(), RivalCityWorld.claimant(victim.id())))
+                || Governors.defends(server, victim.id(), holder.get()))) {
+            tell(server, holder.get(), Component.literal("Your guards and governor in " + victim.name() + " beat off a raid from " + raider.name() + ".")
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
@@ -197,12 +256,12 @@ public final class RivalActs {
         Data data = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
         Optional<RivalCity> partner = data.partner(c.id()).flatMap(cities::get)
-                .filter(p -> p.placed() && holder(server, p.id()).isEmpty());
+                .filter(p -> p.placed() && free(server, p.id()));
         if (partner.isEmpty()) {
             List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
             for (RivalCity o : cities.all())
                 if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()))
-                    near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, holder(server, o.id()).isPresent(), distance(c, o)));
+                    near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), distance(c, o)));
             partner = RivalActRules.merchantPartner(near);
             if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }
             data.partner.put(c.id(), partner.get().id());
@@ -234,6 +293,67 @@ public final class RivalActs {
                     + " loyalty; a Temple of yours in reach of it would stop that.").withStyle(ChatFormatting.YELLOW));
         }
         return true; // it holds its festival whether or not anyone is pulled
+    }
+
+    // ---- absorbing ---------------------------------------------------------------------------------------------------
+
+    /** Announces absorbing the nearest free neighbour at half its strength or less; due in {@link RivalActRules#ABSORB_DAYS} days. */
+    static boolean announceAbsorb(MinecraftServer server, RivalCity c, long today) {
+        Data data = Data.get(server);
+        List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
+        for (RivalCity o : RivalCityData.get(server).all()) {
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id())) continue;
+            boolean takeable = free(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
+                    && RivalActRules.canAbsorb(c.strength(), o.strength(), distance(c, o));
+            near.add(new RivalActRules.Partner<>(o, false, !takeable, distance(c, o)));
+        }
+        Optional<RivalCity> target = RivalActRules.absorbTarget(near);
+        if (target.isEmpty()) return false;
+        data.pendingTarget.put(c.id(), target.get().id());
+        data.pendingDue.put(c.id(), today + RivalActRules.ABSORB_DAYS);
+        data.setDirty();
+        for (Town t : courting(server, target.get().id()))
+            tell(server, t, Component.literal(c.name() + " means to absorb " + target.get().name() + " in " + RivalActRules.ABSORB_DAYS
+                    + " days. Win it first, by its loyalty or a siege, or it will answer to " + c.name() + ".").withStyle(ChatFormatting.GOLD));
+        return true;
+    }
+
+    /** On the due day the target becomes the absorber's, if it is still free and still that much weaker. */
+    static void absorbDue(MinecraftServer server, RivalCity c, long today) {
+        Data data = Data.get(server);
+        UUID targetId = data.pendingTarget.get(c.id());
+        if (today < data.pendingDue.getOrDefault(c.id(), 0L)) return;
+        data.pendingTarget.remove(c.id());
+        data.pendingDue.remove(c.id());
+        data.setDirty();
+        Optional<RivalCity> target = RivalCityData.get(server).get(targetId);
+        if (target.isEmpty() || !free(server, targetId) || Sieges.on(server, targetId).isPresent()
+                || !RivalActRules.canAbsorb(c.strength(), target.get().strength(), distance(c, target.get()))) return;
+        List<Town> courting = courting(server, targetId);
+        data.absorbedBy.put(targetId, c.id());
+        data.partner.values().removeIf(targetId::equals);
+        for (Town t : courting) {
+            RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
+            tell(server, t, Component.literal(target.get().name() + " now answers to " + c.name() + ". Win " + c.name()
+                    + " and it comes too, or besiege " + target.get().name() + " to free it.").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /** Towns courting a city: loyalty at {@link RivalActRules#COURTING} or more. */
+    static List<Town> courting(MinecraftServer server, UUID city) {
+        List<Town> out = new ArrayList<>();
+        for (CityStanding s : RivalCityData.get(server).standingsOf(city))
+            if (s.loyalty() >= RivalActRules.COURTING) TownSavedData.get(server).get(s.town()).ifPresent(out::add);
+        return out;
+    }
+
+    /** A town has won a city: the cities it absorbed come with it. */
+    static void joinedWith(MinecraftServer server, UUID city, UUID town, dev.primordia.core.civ.rival.HeldKind kind) {
+        Data data = Data.get(server);
+        for (UUID v : data.absorbedInto(city)) {
+            data.free(v);
+            RivalCities.join(server, v, town, kind, dev.primordia.core.civ.rival.RivalCityRules.FORCE_JOIN);
+        }
     }
 
     // ---- telling ----------------------------------------------------------------------------------------------------
