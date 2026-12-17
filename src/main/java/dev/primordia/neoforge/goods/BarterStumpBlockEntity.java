@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -14,7 +15,6 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -114,7 +114,7 @@ public class BarterStumpBlockEntity extends BaseContainerBlockEntity implements 
         if (!buyer.getInventory().add(bought)) buyer.drop(bought, false);
         restock();
         setChanged();
-        level.playSound(null, worldPosition, SoundEvents.VILLAGER_TRADE, SoundSource.BLOCKS, 0.7f, 1.1f);
+        level.playSound(null, worldPosition, PrimordiaSounds.TRADE_DEAL.get(), SoundSource.BLOCKS, 0.7f, 1.1f);
         if (owner != null && !owner.equals(buyer.getUUID())) {
             Relations.change(buyer.server, Side.player(buyer.getUUID()), Side.player(owner), TRADE_METER);
             var a = Tribes.ledBy(buyer);

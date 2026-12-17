@@ -104,7 +104,7 @@ public final class RivalCityWorld {
             return RivalCities.townOf(server, player)
                     .flatMap(t -> RivalCityData.get(server).existing(owner.id(), t.id()))
                     .flatMap(CityStanding::held)
-                    .filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED)
+                    .filter(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED || h.kind() == dev.primordia.core.civ.rival.HeldKind.CHARTERED)
                     .map(h -> dev.primordia.core.claim.Relation.MEMBER).orElse(null);
         },
                 (server, id) -> RivalCityData.get(server).get(id).map(RivalCity::name).orElse("a rival city"));
@@ -332,14 +332,14 @@ public final class RivalCityWorld {
     }
 
     /** Whether every chunk under a square of half-width {@code half} is loaded. */
-    static boolean loaded(ServerLevel level, int cx, int cz, int half) {
+    public static boolean loaded(ServerLevel level, int cx, int cz, int half) {
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++)
                 if (!level.hasChunk(x, z)) return false;
         return true;
     }
 
-    static List<ChunkRef> chunks(String dim, int cx, int cz, int half) {
+    public static List<ChunkRef> chunks(String dim, int cx, int cz, int half) {
         List<ChunkRef> out = new ArrayList<>();
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++) out.add(new ChunkRef(dim, x, z));

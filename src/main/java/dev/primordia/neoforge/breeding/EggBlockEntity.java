@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.companion.Order;
 import dev.primordia.core.genome.PartPlacement;
@@ -19,7 +20,6 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.player.Player;
@@ -88,7 +88,7 @@ public class EggBlockEntity extends BlockEntity {
         int crack = Math.min(2, egg.progress * 3 / BreedingRules.INCUBATION_TICKS);
         if (crack != state.getValue(EggBlock.HATCH)) {
             level.setBlock(pos, state.setValue(EggBlock.HATCH, crack), 2);
-            level.playSound(null, pos, SoundEvents.SNIFFER_EGG_CRACK, SoundSource.BLOCKS, 0.7f, 0.9f + level.random.nextFloat() * 0.2f);
+            level.playSound(null, pos, PrimordiaSounds.EGG_CRACK.get(), SoundSource.BLOCKS, 0.7f, 0.9f + level.random.nextFloat() * 0.2f);
         }
         if (egg.progress >= BreedingRules.INCUBATION_TICKS) egg.hatch(server, pos);
     }
@@ -111,7 +111,7 @@ public class EggBlockEntity extends BlockEntity {
         EggData d = data;
         data = null; // the block's drops are empty from here on
         level.removeBlock(pos, false);
-        level.playSound(null, pos, SoundEvents.SNIFFER_EGG_HATCH, SoundSource.BLOCKS, 1.0f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.EGG_HATCH_BIG.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
         level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.4, pos.getZ() + 0.5, 8, 0.3, 0.3, 0.3, 0);
 
         CreatureEntity c = Primordia.CREATURE.get().create(level);

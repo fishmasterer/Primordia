@@ -223,6 +223,7 @@ public final class Primordia {
         ATTACHMENTS.register(modBus);
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
+        dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.CLIENT, PrimordiaClientConfig.SPEC);
@@ -262,6 +263,8 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.Sieges.register(modBus);
         dev.primordia.neoforge.civ.war.TownRaids.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
+        dev.primordia.neoforge.civ.Charters.register(modBus);
+        dev.primordia.neoforge.civ.Spire.register(modBus);
         dev.primordia.neoforge.ownership.OwnershipCommands.register();
         dev.primordia.neoforge.sim.GroupSim.register();
         dev.primordia.neoforge.work.Work.register(modBus);

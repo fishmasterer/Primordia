@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownFounding;
@@ -37,7 +38,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -207,6 +207,7 @@ public final class Towns {
                     c.citizens(), c.huts(), c.claimFrom(), c.claimTo(), checklist(p, hall, tribe), 0, List.of(), 0, "", "", List.of(), "", List.of());
         } else {
             Town town = TownSavedData.get(p.server).get(hall.town().get()).orElseThrow();
+            if (town.leader().equals(p.getUUID())) Charters.giveOwed(p, town); // towns already past level 3
             int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).map(Tribe::population).orElse(0);
             List<OpenTownHallPayload.Check> bell = new ArrayList<>();
             for (var n : dev.primordia.core.civ.TownLevel.needs(town.level(), have(p, town))) bell.add(new OpenTownHallPayload.Check(n.label(), n.met()));
@@ -250,10 +251,14 @@ public final class Towns {
         int citizens = tribe.map(Tribe::population).orElse(0);
         var ledger = TownSavedData.get(server).ledger(town);
         var mats = dev.primordia.core.sim.Resource.MATERIALS;
-        return dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
+        var steps = dev.primordia.core.civ.TownSteps.goals(new dev.primordia.core.civ.TownSteps.State(tribe.map(Tribe::starving).orElse(false),
                 citizens, ledger.amount(mats), ledger.takenToday(mats, WorldClock.day(server)),
                 dev.primordia.core.civ.TownGoods.dailyCap(mats, citizens, TownChests.players(server, town)),
                 TownSavedData.get(server).get(town).map(Town::level).orElse(0)));
+        // Once the first steps are done, the stage's goal: every Atlas city's banner on the Unity Spire.
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        if (!steps.isEmpty() || t.isEmpty() || Spire.raised(server, town)) return steps;
+        return List.of(Spire.goal(server, t.get()));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -314,7 +319,7 @@ public final class Towns {
         unlockRecipe(p);
 
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.celebrate();
-        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 1.5f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
         p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 70, 20));
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(townName).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal("Welcome to the civilization stage")));
@@ -456,7 +461,8 @@ public final class Towns {
         parts.add(postLine);
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = 0;
-        for (UUID id : rivals.atlas(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        parts.add(Spire.line(server, town));
         if (held > 0) parts.add("Holds " + held + " cit" + (held == 1 ? "y" : "ies") + ", each with a governor (set its focus at its Hall)");
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);
         if (!raid.endsWith("none announced")) parts.add(raid);
@@ -500,8 +506,8 @@ public final class Towns {
         data.put(raised);
         var after = size(p.server, raised);
         BlockPos pos = hall.getBlockPos();
-        level.playSound(null, pos, SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 2.0f, 1.0f);
-        level.playSound(null, pos, SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1.0f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 2.0f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1.0f, 1.0f);
         dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
             for (TribeMember m : t.members()) if (level.getEntity(m.id()) instanceof CreatureEntity ce) ce.celebrate();
         });
@@ -509,6 +515,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(town.name() + " reached level " + c.level()).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
+        Charters.giveOwed(p, raised);
         openScreen(p, hall);
         return true;
     }

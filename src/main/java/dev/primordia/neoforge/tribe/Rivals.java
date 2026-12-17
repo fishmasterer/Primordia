@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -32,7 +33,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.food.FoodProperties;
@@ -540,7 +540,7 @@ public final class Rivals {
             held.shrink(1);
             deliver(p.server, r.id());
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
-            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
             if (!now.won()) p.displayClientMessage(Component.literal("The " + r.name() + " takes today's trade ("
                     + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back in 5 min."), true);
@@ -569,7 +569,7 @@ public final class Rivals {
                 apply(p.server, cur, o, "");
                 cur = o.rival();
             }
-            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift bundle (" + n + " food)."), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
@@ -578,7 +578,7 @@ public final class Rivals {
         if (food != null) {
             held.shrink(1);
             apply(p.server, r, r.gift(), "");
-            level.playSound(null, pos, SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 1.2f);
+            level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift."), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;

@@ -1,12 +1,12 @@
 package dev.primordia.neoforge.entity;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -136,10 +136,10 @@ final class PartMoves {
 
     private void playStrikeSound(Kind k) {
         switch (k) {
-            case CRUNCH -> c.playSound(SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, 0.8f, 1.3f);
-            case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(SoundEvents.PLAYER_ATTACK_SWEEP, 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
-            case TAIL_SLAM -> c.playSound(SoundEvents.PLAYER_ATTACK_KNOCKBACK, 1.2f, 0.6f);
-            case STOMP -> c.playSound(SoundEvents.GENERIC_EXPLODE.value(), 0.5f, 1.6f);
+            case CRUNCH -> c.playSound(PrimordiaSounds.CRUNCH.get(), 0.8f, 1.3f);
+            case GORE_SWEEP, DOUBLE_SWIPE -> c.playSound(PrimordiaSounds.HIT_SWIPE.get(), 1.0f, k == Kind.GORE_SWEEP ? 0.6f : 1.1f);
+            case TAIL_SLAM -> c.playSound(PrimordiaSounds.TAIL_SLAM.get(), 1.2f, 0.6f);
+            case STOMP -> c.playSound(PrimordiaSounds.STOMP.get(), 0.5f, 1.6f);
             default -> {}
         }
         if (c.level() instanceof ServerLevel sl && (k == Kind.GORE_SWEEP || k == Kind.DOUBLE_SWIPE || k == Kind.TAIL_SLAM)) {

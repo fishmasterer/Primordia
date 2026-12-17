@@ -91,13 +91,16 @@ public final class TownGameTests {
         TownSavedData.get(server).remove(t.id());
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         // Test towns' rings go too, so no test city is ever laid over the test grid.
-        for (UUID city : rivals.atlas(t.id())) dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city);
+        // Charter cities too, and both before the town: forgetting the town drops its lists.
+        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
+        List<UUID> cities = new java.util.ArrayList<>(rivals.atlas(t.id()));
+        cities.addAll(rivals.charters(t.id()));
+        for (UUID city : cities) { signals.remove(city); dev.primordia.neoforge.civ.rival.RivalCityWorld.forget(server, city); }
         rivals.forgetTown(t.id());
         dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.war.TownRaids.forTestsForget(server, t.id());
-        var signals = dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server);
         signals.remove(t.id());
-        for (UUID city : rivals.atlas(t.id())) signals.remove(city);
+        dev.primordia.neoforge.civ.Spire.Data.get(server).forget(t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -1169,6 +1172,128 @@ public final class TownGameTests {
         level.removeBlock(home, false);
         helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).of(city).isEmpty(), "Breaking a post forgets it");
         Claims.releaseAll(server, dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(city));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A level 3 town is granted a Charter; on a far Claim Post it founds a city of its own, held as Chartered and kept off the Atlas. */
+    @GameTest(template = "floor", batch = "charters", timeoutTicks = 300)
+    public static void chartersFoundYourOwnCities(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        int ring = atlas.size();
+        BlockPos h = helper.absolutePos(HALL);
+        // Every ring city far off, so the site is clear.
+        for (int i = 0; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 30000 + i * 1000, h.getY(), h.getZ()));
+
+        helper.assertTrue(dev.primordia.neoforge.civ.Charters.giveOwed(p, town) == 0, "None at level 0");
+        town = town.withLevel(3);
+        towns.put(town);
+        helper.assertTrue(dev.primordia.neoforge.civ.Charters.giveOwed(p, town) == 1, "One at level 3");
+        helper.assertTrue(dev.primordia.neoforge.civ.Charters.giveOwed(p, town) == 0, "Only once");
+
+        // A Claim Post 300 blocks out, its ground loaded.
+        BlockPos post = new BlockPos(h.getX() + 300, h.getY(), h.getZ());
+        int max = dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 2;
+        for (int cx = (post.getX() - max) >> 4; cx <= (post.getX() + max) >> 4; cx++)
+            for (int cz = (post.getZ() - max) >> 4; cz <= (post.getZ() + max) >> 4; cz++) { level.setChunkForced(cx, cz, true); level.getChunk(cx, cz); }
+        BlockPos near = new BlockPos(h.getX() + 100, h.getY(), h.getZ());
+        for (BlockPos at : List.of(post, near)) {
+            level.setBlockAndUpdate(at, dev.primordia.neoforge.civ.ClaimPosts.CLAIM_POST.get().defaultBlockState());
+            towns.putPost(town.id(), new dev.primordia.core.civ.ClaimNodes.Post(UUID.randomUUID(), level.dimension().location().toString(),
+                    at.getX(), at.getY(), at.getZ(), dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, false));
+        }
+        helper.assertTrue(dev.primordia.neoforge.civ.Charters.found(p, level, near).isEmpty(), "Not near the Hall");
+        var city = dev.primordia.neoforge.civ.Charters.found(p, level, post).orElseThrow();
+        UUID id = city.id();
+        helper.assertTrue(city.placed(), "Laid at once: " + city.y());
+        helper.assertTrue(level.getBlockState(new BlockPos(post.getX(), city.y() + 1, post.getZ())).is(dev.primordia.neoforge.civ.rival.RivalCityWorld.RIVAL_HALL.get()),
+                "Its Hall stands on the post's place");
+        var s = data.existing(id, town.id()).orElseThrow();
+        helper.assertTrue(s.held().map(x -> x.kind() == dev.primordia.core.civ.rival.HeldKind.CHARTERED).orElse(false) && s.loyalty() == 100, "Held as Chartered");
+        helper.assertTrue(!data.atlas(town.id()).contains(id) && data.atlas(town.id()).size() == ring && data.charters(town.id()).contains(id),
+                "Kept off the Atlas");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.ledger(server, town).stream().anyMatch(x -> x.id().equals(id.toString())),
+                "In the Hall's ledger");
+        helper.assertTrue(towns.posts(town.id()).stream().noneMatch(x -> x.x() == post.getX() && x.z() == post.getZ()), "The Claim Post made way");
+        helper.assertTrue(dev.primordia.neoforge.claim.Claims.relation(server, p.getUUID(), dev.primordia.neoforge.civ.rival.RivalCityWorld.claimant(id))
+                == dev.primordia.core.claim.Relation.MEMBER, "Its land is yours to work");
+        dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        helper.assertTrue(!data.atlas(town.id()).contains(id), "A new ring never takes it in");
+        for (int cx = (post.getX() - max) >> 4; cx <= (post.getX() + max) >> 4; cx++)
+            for (int cz = (post.getZ() - max) >> 4; cz <= (post.getZ() + max) >> 4; cz++) level.setChunkForced(cx, cz, false);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_spire", timeoutTicks = 100)
+    public static void theSpireHangsBannersAndTheLeaderRaisesTheLast(GameTestHelper helper) {
+        ServerPlayer p = helper.makeMockServerPlayerInLevel();
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos h = helper.absolutePos(HALL);
+        for (int i = 0; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 30000 + i * 1000, h.getY(), h.getZ()));
+
+        var bp = dev.primordia.neoforge.work.Blueprints.get(dev.primordia.core.civ.TownBuilding.SPIRE.blueprint()).orElseThrow();
+        helper.assertTrue(bp.cells().stream().anyMatch(c -> c.block().equals("primordia:spire_stone")), "The Spire's blueprint holds the stone");
+        BlockPos stone = helper.absolutePos(new BlockPos(0, 1, 0));
+        level.setBlockAndUpdate(stone, dev.primordia.neoforge.civ.Spire.SPIRE_STONE.get().defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.Data.get(server).stone(town.id()).map(s -> s.pos().equals(stone)).orElse(false),
+                "The stone knows its town");
+        var count = dev.primordia.neoforge.civ.Spire.count(server, town);
+        helper.assertTrue(count.atlas() == atlas.size() && count.banners() == 0, "Nothing yet: " + count.line());
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.goal(server, town).text().startsWith("Unite your Atlas"), "The goal is to unite the Atlas");
+
+        // All but one city joins, by trade, influence and force.
+        var kinds = List.of(dev.primordia.core.civ.rival.HeldKind.PARTNER, dev.primordia.core.civ.rival.HeldKind.KINDRED,
+                dev.primordia.core.civ.rival.HeldKind.OCCUPIED);
+        for (int i = 0; i < atlas.size() - 1; i++)
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, atlas.get(i), town.id(), kinds.get(i % 3), 100), "Joins " + i);
+        dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
+        helper.assertTrue(!dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "Not raised on an unbuilt Spire");
+
+        TownSavedData.get(server).addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.SPIRE,
+                new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 2, 2), UUID.randomUUID(), true));
+        dev.primordia.neoforge.civ.Spire.sync(level, town, stone);
+        var hooks = dev.primordia.core.civ.SpireRules.hooks();
+        BlockPos first = stone.offset(hooks.get(0).dx(), hooks.get(0).dy(), hooks.get(0).dz());
+        helper.assertTrue(level.getBlockEntity(first) instanceof net.minecraft.world.level.block.entity.BannerBlockEntity b
+                        && b.getPatterns().layers().stream().anyMatch(l -> l.pattern().is(net.minecraft.world.level.block.entity.BannerPatterns.CIRCLE_MIDDLE)),
+                "A won-by-trade city's banner carries a coin");
+        BlockPos last = stone.offset(hooks.get(atlas.size() - 1).dx(), hooks.get(atlas.size() - 1).dy(), hooks.get(atlas.size() - 1).dz());
+        helper.assertTrue(level.getBlockState(last).isAir(), "The city still out has an empty hook");
+        dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
+        helper.assertTrue(!dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "Not raised with a city out");
+
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, atlas.get(atlas.size() - 1), town.id(),
+                dev.primordia.core.civ.rival.HeldKind.JOINED, 100), "The last joins");
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.count(server, town).full(), "Full");
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.goal(server, town).text().startsWith("Raise the last banner"), "The goal says to raise it");
+        dev.primordia.neoforge.civ.Spire.forTestsUse(p, stone);
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "The leader raised the last banner");
+        helper.assertTrue(level.getBlockState(last).getBlock() instanceof net.minecraft.world.level.block.WallBannerBlock, "Its banner hangs");
+        helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The advancement");
+
+        // A city leaving later takes its banner down but never undoes the ending.
+        data.forgetCity(atlas.get(0));
+        dev.primordia.neoforge.civ.Spire.sync(level, town, stone);
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "It latches");
+
+        for (var hk : hooks) level.setBlockAndUpdate(stone.offset(hk.dx(), hk.dy(), hk.dz()), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(stone, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.Data.get(server).stone(town.id()).isEmpty(), "Breaking the stone forgets it");
         cleanUp(helper, tribe);
         helper.succeed();
     }

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.progress.Grazing;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -9,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 
@@ -91,7 +91,7 @@ public final class HerdGrazing {
         takenIn.computeIfAbsent(p.getUUID(), k -> new ConcurrentHashMap<>()).put(species, day);
         for (CreatureEntity c : herd)
             p.serverLevel().sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight(), c.getZ(), 3, 0.3, 0.2, 0.3, 0);
-        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.GOAT_AMBIENT, SoundSource.PLAYERS, 0.8f, 1.2f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.HERD_CALL.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
         p.sendSystemMessage(Component.literal("The " + name + " herd takes you in.").withStyle(ChatFormatting.GREEN));
         Social.grazed(p, lead);
     }

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.entity.Bonds;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.team.Teams;
@@ -7,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
@@ -59,7 +59,7 @@ public class FeastCakeBlock extends CakeBlock {
         player.awardStat(Stats.EAT_CAKE_SLICE);
         player.getFoodData().eat(NUTRITION, 0.4f);
         player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, REGEN_TICKS, 0));
-        level.playSound(null, pos, SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 0.8f, 1.0f);
+        level.playSound(null, pos, PrimordiaSounds.EAT.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
         int bites = state.getValue(BITES);
         level.gameEvent(player, GameEvent.EAT, pos);
         if (bites < MAX_BITES) level.setBlock(pos, state.setValue(BITES, bites + 1), 3);

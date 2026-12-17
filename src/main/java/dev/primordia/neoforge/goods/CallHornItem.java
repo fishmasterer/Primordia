@@ -1,12 +1,12 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Order;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.team.Teams;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -47,7 +47,7 @@ public class CallHornItem extends Item {
     /** Blows the horn. Returns how many creatures answered. */
     public static int call(ServerPlayer p) {
         Level level = p.level();
-        level.playSound(null, p.blockPosition(), SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 6.0f, 0.8f);
+        level.playSound(null, p.blockPosition(), PrimordiaSounds.CALL_HORN.get(), SoundSource.PLAYERS, 6.0f, 0.8f);
         p.addEffect(new MobEffectInstance(MobEffects.GLOWING, GLOW_TICKS, 0, false, false));
         for (ServerPlayer mate : Teams.onlineTeammates(p)) {
             if (mate == p) continue;
@@ -59,7 +59,7 @@ public class CallHornItem extends Item {
             mate.sendSystemMessage(Component.literal(p.getScoreboardName() + " calls you: " + (int) to.horizontalDistance()
                     + " blocks " + compass(to) + ".").withStyle(ChatFormatting.GOLD));
             Vec3 heard = mate.position().add(to.normalize().scale(Math.min(8, to.length())));
-            mate.playNotifySound(SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(0).value(), SoundSource.PLAYERS, 1.0f, 0.8f);
+            mate.playNotifySound(PrimordiaSounds.CALL_HORN.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
             mate.serverLevel().sendParticles(mate, net.minecraft.core.particles.ParticleTypes.NOTE, true,
                     heard.x, mate.getEyeY(), heard.z, 3, 0.2, 0.2, 0.2, 0);
         }

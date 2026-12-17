@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -36,7 +37,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
@@ -318,7 +318,7 @@ public final class Sieges {
         RivalCity best = null;
         double bestD = Double.MAX_VALUE;
         for (RivalCity c : RivalCityData.get(server).all()) {
-            if (!c.placed() || !c.dim().equals(dim)) continue;
+            if (!c.placed() || !c.dim().equals(dim) || RivalCityData.get(server).isCharter(c.id())) continue; // a town's own Charter city is never besieged
             double d = gateDistance(server, c, pos);
             if (d < bestD) { bestD = d; best = c; }
         }
@@ -422,7 +422,7 @@ public final class Sieges {
         Geo g = Geo.of(server, c);
         if (!g.walled()) java.util.Arrays.fill(s.open, true); // a village has no wall: the siege starts at the square
         Data.get(server).setDirty();
-        if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.8f);
+        if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         tell(server, t, Component.literal("Dusk: the siege of " + c.name() + " opens. Its bell rings and its gates close.").withStyle(ChatFormatting.GOLD));
     }
 
@@ -487,7 +487,7 @@ public final class Sieges {
             if (s.gates[i] >= 1 || n.winch[i] >= SiegeRules.WINCH) {
                 s.open[i] = true;
                 setGate(level, c, g, gate, false);
-                level.playSound(null, BlockPos.containing(g.face(gate, 0)), SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 3, 0.6f);
+                level.playSound(null, BlockPos.containing(g.face(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.6f);
                 tell(server, t, Component.literal("The " + gate.name().toLowerCase() + " gate of " + c.name() + " is open!").withStyle(ChatFormatting.GOLD));
             }
         }
@@ -506,7 +506,7 @@ public final class Sieges {
                 if (c.trait() == RivalTrait.DEVOUT && !n.secondBell && SiegeRules.secondBell(before, s.meter)) {
                     n.secondBell = true;
                     int up = CityGuards.secondBell(level, n);
-                    level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 0.6f);
+                    level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.6f);
                     tell(server, t, Component.literal(c.name() + " rings its second bell: " + up + " downed guards rise again.").withStyle(ChatFormatting.RED));
                 }
                 switch (SiegeRules.beat(before, s.meter)) {
@@ -647,7 +647,7 @@ public final class Sieges {
 
     /** The bell rope held: the city joins as Occupied, and the town takes a fifth of its stockpile (4.6). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g) {
-        level.playSound(null, g.bell(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3, 1.2f);
+        level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
         TownSavedData towns = TownSavedData.get(server);
         StringBuilder loot = new StringBuilder();
         boolean hermit = c.trait() == RivalTrait.HERMIT;

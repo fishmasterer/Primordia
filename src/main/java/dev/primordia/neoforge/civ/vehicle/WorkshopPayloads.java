@@ -18,27 +18,35 @@ public final class WorkshopPayloads {
 
     /**
      * Server → client: open the Workshop screen at {@code pos}, starting from {@code design}, with the town's
-     * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left.
+     * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left. {@code refit} is
+     * the design of the town vehicle parked nearest the Workshop that could be refitted, or empty.
      */
-    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status)
+    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit)
             implements CustomPacketPayload {
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
-        public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Open::pos,
-                ByteBufCodecs.stringUtf8(256), Open::design,
-                ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(64)), Open::book,
-                ByteBufCodecs.stringUtf8(256), Open::building,
-                ByteBufCodecs.VAR_INT, Open::ticksLeft,
-                ByteBufCodecs.stringUtf8(256), Open::status,
-                Open::new);
+        private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(256);
+        private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(64));
+        public static final StreamCodec<ByteBuf, Open> STREAM_CODEC = StreamCodec.of((buf, m) -> {
+            BlockPos.STREAM_CODEC.encode(buf, m.pos());
+            LINE.encode(buf, m.design());
+            LINES.encode(buf, m.book());
+            LINE.encode(buf, m.building());
+            ByteBufCodecs.VAR_INT.encode(buf, m.ticksLeft());
+            LINE.encode(buf, m.status());
+            LINE.encode(buf, m.refit());
+        }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINES.decode(buf), LINE.decode(buf),
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
-    /** Client → server: build this design, or only save it to the book. The server checks everything again. */
+    /**
+     * Client → server: build this design, only save it to the book, or refit the vehicle parked by the Workshop to it.
+     * The server checks everything again.
+     */
     public record Action(BlockPos pos, int action, String design) implements CustomPacketPayload {
-        public static final int BUILD = 0, SAVE = 1;
+        public static final int BUILD = 0, SAVE = 1, REFIT = 2;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_workshop_action"));
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,

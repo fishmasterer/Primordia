@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.AtlasView;
@@ -17,7 +18,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -149,7 +149,7 @@ public final class Atlas {
             return kind;
         }
         RivalCityData.get(p.server).addNode(t.get().id(), new RivalCityData.Node(level.dimension().location().toString(), at.getX(), at.getZ(), kind.get().id));
-        level.playSound(null, at, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, at, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         p.sendSystemMessage(Component.literal(kind.get().displayName + " found and marked on your town's Atlas. A Claim Post here would bring in "
                 + ClaimNodes.dailyYield(kind.get(), Math.hypot(at.getX() - t.get().hall().x(), at.getZ() - t.get().hall().z()))
                 + " " + kind.get().good.name().toLowerCase() + " a day.").withStyle(ChatFormatting.GOLD));

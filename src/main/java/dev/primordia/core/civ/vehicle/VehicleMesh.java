@@ -325,9 +325,12 @@ public final class VehicleMesh {
             barX(0, boom, mz + 0.1, span * 0.95, 0.04, Role.DARK_WOOD, 0);
             // The sail, filled with wind: three panels bellying forward.
             double h = (yard - boom) / 3;
+            // The wind works the cloth: each panel breathes in and out a little, a ripple running down the sail.
             double[] belly = {0.12, 0.22, 0.14};
+            for (int k = 0; k < 3; k++) belly[k] += Math.sin(t * 0.16 - k * 0.9) * (moving ? 0.05 : 0.025);
             for (int k = 0; k < 3; k++)
-                box(0, boom + h * (k + 0.5), mz + 0.1 + belly[k], span * (0.97 - 0.02 * k), h / 2 + 0.01, 0.015, Role.CLOTH);
+                box(0, boom + h * (k + 0.5), mz + 0.1 + belly[k], span * (0.97 - 0.02 * k), h / 2 + 0.01, 0.015, Role.CLOTH,
+                        Math.sin(t * 0.16 - k * 0.9 + 0.8) * 0.04, 0);
             if (d.looks().crest()) {
                 double cy = boom + h * 1.5;
                 box(0, cy, mz + 0.1 + belly[1] + 0.02, 0.34, 0.38, 0.004, Role.CREST);
@@ -466,8 +469,9 @@ public final class VehicleMesh {
                 box(cx, cy, 0, half, 0.035, hl + 0.12, roof, 0, a);
             }
             box(0, ridge + 0.03, 0, 0.06, 0.05, hl + 0.16, Role.DARK_WOOD);
-            // The log, slung on ropes, banded and iron-headed.
+            // The log, slung on ropes, banded and iron-headed. Each strike draws it back and drives it forward.
             double swing = moving ? Math.sin(t * 0.2) * 0.06 : 0;
+            if (arm > 0) swing = arm < 0.7 ? -0.4 * arm / 0.7 : -0.4 + 0.65 * (arm - 0.7) / 0.3;
             double ly = deck + 0.62, back = -hl + 0.2, front = hl + 0.85;
             double lz = (back + front) / 2 + swing;
             barZ(0, ly, lz, (front - back) / 2, 0.15, Role.DARK_WOOD);
@@ -772,7 +776,8 @@ public final class VehicleMesh {
 
     /**
      * The boxes for a design. {@code t} is the animation clock in ticks (legs step, oars and wheels turn while
-     * {@code moving}); {@code arm} is the catapult arm's swing, 0 cocked to 1 thrown.
+     * {@code moving}); {@code arm} is the catapult arm's swing, 0 cocked to 1 thrown, or the ram's strike, 0 at rest
+     * through drawn back to driven home at 1.
      */
     public static List<Piece> pieces(VehicleDesign d, double t, boolean moving, double arm) {
         return new Build(d, t, moving, arm).build();

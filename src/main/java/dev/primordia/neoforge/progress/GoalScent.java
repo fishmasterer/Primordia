@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.journal.SpeciesRecord;
 import dev.primordia.core.progress.CreatureGoals;
 import dev.primordia.core.progress.CreatureGoals.Where;
@@ -118,7 +119,7 @@ public final class GoalScent {
             return;
         }
         p.getCooldowns().addCooldown(Primordia.GOAL_SCENT.get(), COOLDOWN);
-        p.serverLevel().playSound(null, p.blockPosition(), net.minecraft.sounds.SoundEvents.FOX_SNIFF, net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SCENT.get(), net.minecraft.sounds.SoundSource.PLAYERS, 1.0f, 1.0f);
         Target t = target(p);
         if (t == null) {
             p.displayClientMessage(Component.literal("You sniff, but nothing stands out.").withStyle(ChatFormatting.GRAY), true);

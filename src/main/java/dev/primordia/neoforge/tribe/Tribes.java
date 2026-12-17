@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
@@ -36,7 +37,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -255,7 +255,7 @@ public final class Tribes {
         Stages.enter(p, Stage.TRIBE);
         members(level, tribe, CreatureEntity::celebrate); // the pack cheers its new Totem
 
-        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 1.0f, 0.7f);
+        level.playSound(null, pos, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.BLOCKS, 1.0f, 0.7f);
         p.sendSystemMessage(Component.literal("You founded the " + tribeName + ". Your first kin will hatch at the Totem soon.")
                 .withStyle(ChatFormatting.GOLD));
         if (tribe.population() > 0)
@@ -428,7 +428,7 @@ public final class Tribes {
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
-        level.playSound(null, at, SoundEvents.TURTLE_EGG_HATCH, SoundSource.NEUTRAL, 1.0f, 1.0f);
+        level.playSound(null, at, PrimordiaSounds.EGG_HATCH.get(), SoundSource.NEUTRAL, 1.0f, 1.0f);
         c.celebrate();
         return c;
     }

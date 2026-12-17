@@ -59,6 +59,8 @@ public class VehicleEntity extends LivingEntity {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
+    /** Entity event: the ram struck a gate. */
+    static final byte EVENT_RAM = 62;
 
     private VehicleDesign design = VehicleDesign.starter(VehicleLooks.DEFAULT);
     private VehicleRules.Stats stats = VehicleRules.stats(design);
@@ -70,6 +72,11 @@ public class VehicleEntity extends LivingEntity {
     private int reload;
     /** Client: ticks since the catapult last threw, for the arm. */
     public int sinceThrow = 100;
+    /** Client: ticks since the ram last struck, for the log's swing. */
+    public int sinceRam = 100;
+    /** Server: the design a refit turns it into, and the game time it's done. */
+    @Nullable private VehicleDesign refitTo;
+    private long refitDone;
 
     public VehicleEntity(EntityType<? extends VehicleEntity> type, Level level) {
         super(type, level);
@@ -105,6 +112,44 @@ public class VehicleEntity extends LivingEntity {
 
     public int holdSlots() {
         return VehicleRules.holdSlots(stats.cargo());
+    }
+
+    // ---- refits ------------------------------------------------------------------------------------------------
+
+    /** Whether it is parked at a Workshop being refitted (it can't be boarded or opened until done). */
+    public boolean refitting() {
+        return refitTo != null;
+    }
+
+    @Nullable
+    public VehicleDesign refitTo() {
+        return refitTo;
+    }
+
+    public long refitTicksLeft() {
+        return refitTo == null ? 0 : Math.max(0, refitDone - level().getGameTime());
+    }
+
+    /** Starts a refit (server): paid for already, done at {@code done}. */
+    public void startRefit(VehicleDesign to, long done) {
+        refitTo = to;
+        refitDone = done;
+        ejectPassengers();
+    }
+
+    /** Finishes a refit now: the new design, a full hull, and anything the smaller hold can't keep set down beside it. */
+    public void finishRefit() {
+        if (refitTo == null || !(level() instanceof ServerLevel sl)) return;
+        VehicleDesign to = refitTo;
+        refitTo = null;
+        setDesign(to, town, true);
+        for (int i = holdSlots(); i < hold.getContainerSize(); i++) {
+            ItemStack s = hold.removeItemNoUpdate(i);
+            if (!s.isEmpty()) spawnAtLocation(s, 0.5f);
+        }
+        if (town != null) VehicleSavedData.get(sl.getServer()).addVehicle(town, getUUID(), to.name());
+        sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.3f);
+        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1, getZ(), 12, 1, 0.5, 1, 0);
     }
 
     /** Sets the design (server), with full hull when {@code fresh}. */
@@ -160,6 +205,10 @@ public class VehicleEntity extends LivingEntity {
         CompoundTag h = new CompoundTag();
         ContainerHelper.saveAllItems(h, items, registryAccess());
         tag.put("Hold", h);
+        if (refitTo != null) {
+            tag.putString("RefitTo", refitTo.encode());
+            tag.putLong("RefitDone", refitDone);
+        }
     }
 
     @Override
@@ -174,6 +223,8 @@ public class VehicleEntity extends LivingEntity {
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
         ContainerHelper.loadAllItems(tag.getCompound("Hold"), items, registryAccess());
         for (int i = 0; i < items.size(); i++) hold.setItem(i, items.get(i));
+        refitTo = tag.contains("RefitTo") ? VehicleDesign.decode(tag.getString("RefitTo")).orElse(null) : null;
+        refitDone = tag.getLong("RefitDone");
     }
 
     // ---- riding -----------------------------------------------------------------------------------------------
@@ -185,6 +236,11 @@ public class VehicleEntity extends LivingEntity {
         ServerPlayer sp = (ServerPlayer) player;
         if (!Vehicles.mayUse(sp, this)) {
             sp.displayClientMessage(Component.literal("This vehicle belongs to another town.").withStyle(ChatFormatting.RED), true);
+            return InteractionResult.CONSUME;
+        }
+        if (refitting()) {
+            sp.displayClientMessage(Component.literal("Being refitted into \"" + refitTo.name() + "\": "
+                    + Math.max(1, (refitTicksLeft() + 1199) / 1200) + " min left."), true);
             return InteractionResult.CONSUME;
         }
         if (player.isSecondaryUseActive()) {
@@ -333,6 +389,16 @@ public class VehicleEntity extends LivingEntity {
         if (tickCount % 5 == 0) ground = sampleGround();
         if (level().isClientSide) {
             sinceThrow++;
+            sinceRam++;
+            return;
+        }
+        if (refitTo != null) {
+            if (level().getGameTime() >= refitDone) finishRefit();
+            else if (tickCount % 40 == 0) {
+                ServerLevel sl = (ServerLevel) level();
+                sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.4f, 1f);
+                sl.sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT, getX(), getY() + 1, getZ(), 6, 0.8, 0.4, 0.8, 0.05);
+            }
             return;
         }
         if (reload > 0) reload--;
@@ -346,6 +412,7 @@ public class VehicleEntity extends LivingEntity {
     @Override
     public void handleEntityEvent(byte id) {
         if (id == EVENT_THROW) sinceThrow = 0;
+        else if (id == EVENT_RAM) sinceRam = 0;
         else super.handleEntityEvent(id);
     }
 

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.VehicleEvent;
 import dev.primordia.api.event.WorldClockEvent;
 import dev.primordia.core.civ.CitySize;
@@ -32,7 +33,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
@@ -115,7 +115,16 @@ public final class Vehicles {
         });
         modBus.addListener(Vehicles::payloads);
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> unpaid.clear());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
+            unpaid.clear();
+            for (Flight f : flights) f.stone().discard();
+            flights.clear();
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> tickFlights());
+        // A stone left over from a crash or a reload has no flight to finish: clear it.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
+            if (!e.getLevel().isClientSide() && e.loadedFromDisk() && e.getEntity().getTags().contains("primordia_catapult_stone")) e.setCanceled(true);
+        });
         // Riders sit behind the plating too.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity().getVehicle() instanceof VehicleEntity v && !(e.getSource().getEntity() != null && v.hasPassenger(e.getSource().getEntity())))
@@ -184,7 +193,34 @@ public final class Vehicles {
             left = (int) Math.min(Integer.MAX_VALUE, be.remaining(p.level().getGameTime()));
         }
         String status = unpaidToday(p.server, town) ? "Vehicle upkeep was short today: no new builds until it is paid." : "";
-        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status);
+        String refit = refitCandidate((ServerLevel) p.level(), pos, town).map(v -> v.design().encode()).orElse("");
+        return new WorkshopPayloads.Open(pos, start.encode(), book, building, left, status, refit);
+    }
+
+    /** The town's vehicle parked nearest the Workshop, within refit range, with no one aboard and not already in a refit. */
+    static Optional<VehicleEntity> refitCandidate(ServerLevel level, BlockPos workshop, UUID town) {
+        AABB box = new AABB(workshop).inflate(VehicleRules.REFIT_RANGE);
+        return level.getEntitiesOfClass(VehicleEntity.class, box, v -> v.isAlive() && town.equals(v.town()) && !v.isVehicle() && !v.refitting())
+                .stream().min(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(workshop.getCenter())));
+    }
+
+    /** Refits the parked vehicle to a new design: pays the new parts, then it's off the road for half a build. */
+    public static Optional<String> startRefit(ServerPlayer p, BlockPos workshop, UUID town, VehicleDesign to) {
+        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Put wealth in the Town Chest; refits resume tomorrow.");
+        Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town);
+        if (found.isEmpty()) return Optional.of("Park a vehicle of your town within " + VehicleRules.REFIT_RANGE + " blocks of the Workshop, empty, to refit it.");
+        VehicleEntity v = found.get();
+        List<String> problems = VehicleRules.refitProblems(v.design(), to);
+        if (!problems.isEmpty()) return Optional.of(problems.get(0));
+        Map<String, Integer> cost = VehicleRules.refitCost(v.design(), to);
+        if (!p.getAbilities().instabuild) {
+            for (var e : cost.entrySet())
+                if (count(p, e.getKey()) < e.getValue())
+                    return Optional.of("Not enough " + itemWords(e.getKey()) + ": " + count(p, e.getKey()) + " of " + e.getValue() + ".");
+            for (var e : cost.entrySet()) take(p, e.getKey(), e.getValue());
+        }
+        v.startRefit(to, p.level().getGameTime() + VehicleRules.refitTicks(to));
+        return Optional.empty();
     }
 
     /** The species' colours as a vehicle's starting paint. */
@@ -221,6 +257,19 @@ public final class Vehicles {
             p.displayClientMessage(Component.literal("Saved \"" + d.get().name() + "\" to your town's blueprint book."), true);
             return;
         }
+        if (action == WorkshopPayloads.Action.REFIT) {
+            Optional<String> why = startRefit(p, pos, town, d.get());
+            if (why.isPresent()) {
+                p.displayClientMessage(Component.literal(why.get()).withStyle(ChatFormatting.RED), false);
+                return;
+            }
+            data.saveDesign(town, d.get());
+            int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
+            p.displayClientMessage(Component.literal("Refitting into \"" + d.get().name() + "\": ready in " + minutes + " minutes.")
+                    .withStyle(ChatFormatting.GREEN), false);
+            p.level().playSound(null, pos, net.minecraft.sounds.SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+            return;
+        }
         if (action != WorkshopPayloads.Action.BUILD) return;
         Optional<String> why = startBuild(p, be, town, d.get());
         if (why.isPresent()) {
@@ -231,7 +280,7 @@ public final class Vehicles {
         int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
         p.displayClientMessage(Component.literal("Building \"" + d.get().name() + "\": ready in " + minutes + " minutes, in front of the Workshop.")
                 .withStyle(ChatFormatting.GREEN), false);
-        p.level().playSound(null, pos, SoundEvents.SMITHING_TABLE_USE, SoundSource.BLOCKS, 1f, 1f);
+        p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
     /** Takes the materials and starts the build, or says why not. */
@@ -296,7 +345,7 @@ public final class Vehicles {
         VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
         if (v == null) return;
         if (town != null) VehicleSavedData.get(level.getServer()).addVehicle(town, v.getUUID(), d.name());
-        level.playSound(null, workshop, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1.2f);
+        level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
         if (p != null) p.displayClientMessage(Component.literal("\"" + d.name() + "\" is ready at the Workshop.").withStyle(ChatFormatting.GREEN), false);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
@@ -332,7 +381,7 @@ public final class Vehicles {
             ItemStack s = v.hold().removeItemNoUpdate(i);
             if (!s.isEmpty()) v.spawnAtLocation(s);
         }
-        level.playSound(null, v.blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.9f);
+        level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_WRECK.get(), SoundSource.NEUTRAL, 1f, 0.9f);
         level.sendParticles(ParticleTypes.CLOUD, v.getX(), v.getY() + 0.5, v.getZ(), 20, 0.8, 0.4, 0.8, 0.02);
         NeoForge.EVENT_BUS.post(new VehicleEvent.Wrecked(v, v.town()));
     }
@@ -376,7 +425,8 @@ public final class Vehicles {
             if (gate == null) continue;
             RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
             BlockPos at = new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
-            level.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.NEUTRAL, 1f, 0.8f);
+            level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
+            level.broadcastEntityEvent(v, VehicleEntity.EVENT_RAM);
             level.sendParticles(ParticleTypes.CRIT, at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, 8, 0.4, 0.5, 0.4, 0.1);
             NeoForge.EVENT_BUS.post(new VehicleEvent.RamAtGate(v, v.town(), c.id(), at, wall.name(),
                     SiegeHooks.gateFillPerSecond(wall, true)));
@@ -394,20 +444,85 @@ public final class Vehicles {
             int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             BlockPos at = new BlockPos(px, top, pz);
             level.broadcastEntityEvent(v, VehicleEntity.EVENT_THROW);
-            level.playSound(null, v.blockPosition(), SoundEvents.CROSSBOW_SHOOT, SoundSource.NEUTRAL, 1.2f, 0.5f);
-            // The stone's arc, then a puff on the post. No block is changed.
-            for (int i = 1; i <= 8; i++) {
-                double t = i / 8.0;
-                double x = v.getX() + (px + 0.5 - v.getX()) * t, z = v.getZ() + (pz + 0.5 - v.getZ()) * t;
-                double y = v.getY() + 1.5 + (top - v.getY() - 1.5) * t + 4 * t * (1 - t) * 3;
-                level.sendParticles(ParticleTypes.SMOKE, x, y, z, 1, 0, 0, 0, 0);
-            }
-            level.sendParticles(ParticleTypes.EXPLOSION, px + 0.5, top + 0.5, pz + 0.5, 1, 0, 0, 0, 0);
-            level.playSound(null, at, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.6f, 1.4f);
+            level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.2f, 0.5f);
+            // A stone you can watch fly, then a puff on the post. No block is changed.
+            launchStone(level, new net.minecraft.world.phys.Vec3(v.getX(), v.getY() + 2.2, v.getZ()),
+                    new net.minecraft.world.phys.Vec3(px + 0.5, top + 0.5, pz + 0.5));
             NeoForge.EVENT_BUS.post(new VehicleEvent.CatapultHit(v, v.town(), c.id(), at, SiegeHooks.CATAPULT_SUPPRESS_TICKS));
             return true;
         }
         return false;
+    }
+
+    // ---- the catapult's stone -----------------------------------------------------------------------------------
+
+    /** A stone in the air: a small cobblestone block display moved along its arc each tick, gone when it lands. */
+    record Flight(net.minecraft.world.entity.Display.BlockDisplay stone, net.minecraft.world.phys.Vec3 from,
+                  net.minecraft.world.phys.Vec3 to, int ticks, int[] age) {}
+
+    static final List<Flight> flights = new ArrayList<>();
+    /** Ticks a stone is in the air. */
+    public static final int STONE_FLIGHT_TICKS = 16;
+
+    /** Throws a stone from {@code from} to {@code to}; it lands with a puff and a thud. */
+    static void launchStone(ServerLevel level, net.minecraft.world.phys.Vec3 from, net.minecraft.world.phys.Vec3 to) {
+        var stone = EntityType.BLOCK_DISPLAY.create(level);
+        if (stone == null) return;
+        net.minecraft.nbt.CompoundTag tag = stone.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+        tag.put("block_state", net.minecraft.nbt.NbtUtils.writeBlockState(net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()));
+        tag.putInt("teleport_duration", 1);
+        net.minecraft.nbt.CompoundTag tr = new net.minecraft.nbt.CompoundTag();
+        tr.put("translation", floats(-0.2f, -0.2f, -0.2f));
+        tr.put("scale", floats(0.4f, 0.4f, 0.4f));
+        tr.put("left_rotation", floats(0, 0, 0, 1));
+        tr.put("right_rotation", floats(0, 0, 0, 1));
+        tag.put("transformation", tr);
+        tag.putFloat("shadow_radius", 0.2f);
+        stone.load(tag);
+        stone.moveTo(from.x, from.y, from.z);
+        stone.addTag("primordia_catapult_stone");
+        level.addFreshEntity(stone);
+        flights.add(new Flight(stone, from, to, STONE_FLIGHT_TICKS, new int[]{0}));
+    }
+
+    /** The catapult stones in the air now. */
+    public static List<net.minecraft.world.entity.Display.BlockDisplay> stonesInFlight() {
+        List<net.minecraft.world.entity.Display.BlockDisplay> out = new ArrayList<>();
+        for (Flight f : flights) out.add(f.stone());
+        return out;
+    }
+
+    static net.minecraft.nbt.ListTag floats(float... fs) {
+        net.minecraft.nbt.ListTag l = new net.minecraft.nbt.ListTag();
+        for (float f : fs) l.add(net.minecraft.nbt.FloatTag.valueOf(f));
+        return l;
+    }
+
+    /** Moves every stone along its arc, three blocks high at the top, and lands the ones that are done. */
+    static void tickFlights() {
+        if (flights.isEmpty()) return;
+        var it = flights.iterator();
+        while (it.hasNext()) {
+            Flight f = it.next();
+            int age = ++f.age()[0];
+            var stone = f.stone();
+            if (stone.isRemoved()) {
+                it.remove();
+                continue;
+            }
+            double t = Math.min(1.0, (double) age / f.ticks());
+            var p = f.from().lerp(f.to(), t).add(0, 4 * t * (1 - t) * 3, 0);
+            stone.teleportTo(p.x, p.y, p.z);
+            if (t >= 1.0) {
+                ServerLevel level = (ServerLevel) stone.level();
+                level.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+                level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK,
+                        net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState()), p.x, p.y, p.z, 16, 0.3, 0.3, 0.3, 0.1);
+                level.playSound(null, BlockPos.containing(p), PrimordiaSounds.LAUNCHER_HIT.get(), SoundSource.NEUTRAL, 0.6f, 1.4f);
+                stone.discard();
+                it.remove();
+            }
+        }
     }
 
     // ---- each day: upkeep and the Banner mast -----------------------------------------------------------------

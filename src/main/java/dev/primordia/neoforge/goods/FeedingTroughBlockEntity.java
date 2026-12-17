@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.goods;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.team.Teams;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,6 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
@@ -70,7 +70,7 @@ public class FeedingTroughBlockEntity extends BaseContainerBlockEntity implement
             ate++;
         }
         if (ate > 0) {
-            level.playSound(null, worldPosition, SoundEvents.GENERIC_EAT, SoundSource.BLOCKS, 0.6f, 0.9f);
+            level.playSound(null, worldPosition, PrimordiaSounds.EAT.get(), SoundSource.BLOCKS, 0.6f, 0.9f);
             setChanged();
         }
         return ate;

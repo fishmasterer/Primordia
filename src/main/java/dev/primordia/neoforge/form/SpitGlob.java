@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.CombatRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -7,7 +8,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -117,7 +117,7 @@ public class SpitGlob extends LlamaSpit {
 
     private void splash(ServerLevel level) {
         level.sendParticles(ParticleTypes.SPIT, getX(), getY(), getZ(), 6, 0.1, 0.1, 0.1, 0.05);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.SLIME_SQUISH_SMALL, SoundSource.PLAYERS, 0.6f, 1.4f);
+        level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.SPIT_HIT.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
     }
 
     @Override

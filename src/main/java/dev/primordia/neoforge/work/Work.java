@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import dev.primordia.core.ownership.Owner;
@@ -21,7 +22,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.IEventBus;
@@ -97,7 +97,7 @@ public final class Work {
         }
         data.setDirty();
         BuildingPlansItem.outline(level, bp, origin, turns);
-        level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         int builders = level.getEntitiesOfClass(CreatureEntity.class, new AABB(origin).inflate(dev.primordia.core.work.JobRules.ORDER_SEARCH),
                 c -> c.work.job() == Job.BUILDER && WorkGoals.mayServe(c, o)).size();
         sp.sendSystemMessage(Component.literal(bp.name() + " planned" + (free ? " (free in creative)" : "")

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -25,7 +26,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
@@ -152,6 +152,7 @@ public final class TownBuildings {
             case NO_PLOT -> "Aim at a plot: a 5x5 square between the streets.";
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
+            case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
                     + " in the stockpile.";
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
@@ -196,7 +197,7 @@ public final class TownBuildings {
         WorkData.get(p.server).setDirty();
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false));
-        level.playSound(null, origin, SoundEvents.VILLAGER_WORK_CARTOGRAPHER, SoundSource.PLAYERS, 1, 1);
+        level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         p.sendSystemMessage(Component.literal(kind.displayName + " planned. Your builders raise it from the stockpile's materials.")
                 .withStyle(ChatFormatting.GOLD));
         return Optional.of(o);
