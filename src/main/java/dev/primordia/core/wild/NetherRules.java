@@ -64,4 +64,35 @@ public final class NetherRules {
         double d = Math.min(BLINK_RANGE, clear - 0.5);
         return d < 1 ? 0 : d;
     }
+
+    // ---- step 2: the Nether apex, Soul Howl, the chest samples ----------------------------------------------
+
+    /** DNA for dealing with the Nether apex the first time. It is optional, so less than the stage apex's 300. */
+    public static final int APEX_DNA = 200;
+    /** Radius of the ribcage lair's floor. */
+    public static final int LAIR_RADIUS = 7;
+    /** Air the lair needs above its floor. */
+    public static final int LAIR_HEADROOM = 8;
+    /** How far from the map's mark the lair may move to find a level cavern floor. */
+    public static final int LAIR_SEARCH = 16;
+    /** Soul Howl: how long the roar's soul-sand slow lasts, and how strong (Slowness III). */
+    public static final int SOUL_HOWL_TICKS = 120, SOUL_HOWL_AMPLIFIER = 2;
+    /** Slag Plates: knockback resistance on top of the body's own. */
+    public static final double SLAG_KNOCKBACK_RESISTANCE = 0.4;
+    /** Thermal Sails: the lift a heat source gives a glide, and how far below it reaches. */
+    public static final double THERMAL_LIFT = 0.12;
+    public static final int THERMAL_REACH = 10;
+
+    /**
+     * The ribcage's ribs: for a rib at {@code along} (-r to r along the spine) and a point {@code across} from the
+     * middle, the height of the arch there, or -1 if the rib doesn't reach. Ribs are half-ellipses, tallest in the
+     * middle of the spine.
+     */
+    public static int ribHeight(int along, int across, int radius) {
+        double span = radius - 1;
+        double tall = (LAIR_HEADROOM - 2) * Math.sqrt(Math.max(0, 1 - (along * along) / (double) (radius * radius)));
+        double t = Math.abs(across) / span;
+        if (t > 1 || tall < 2) return -1;
+        return (int) Math.round(tall * Math.sqrt(1 - t * t));
+    }
 }
