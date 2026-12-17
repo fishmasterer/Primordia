@@ -104,6 +104,7 @@ public final class CoreTests {
         moveRules();
         partMovesAndSides();
         stagger();
+        signatureMoves();
         meshIsWellFormed();
         meshFollowsPoseAndSymmetry();
         editsWork();
@@ -710,6 +711,44 @@ public final class CoreTests {
         var g = genome(List.of(place("t:tusks", 1.0, 0, 1.0, false), place("t:plates", 0.5, 0, 1.0, false)));
         var fb = dev.primordia.core.companion.MoveRules.Body.of(g, lookup);
         check("a body's moves and sides come from its parts", fb.has(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP) && fb.sides().front() && !fb.sides().rear());
+    }
+
+    // ---- allies in the fight: signature moves and attack slots ------------------------------------------
+
+    static void signatureMoves() {
+        java.util.function.BiFunction<List<dev.primordia.core.companion.MoveRules.Kind>, java.util.Set<String>, dev.primordia.core.companion.SignatureMoves.Signature> sig =
+                (moves, abilities) -> dev.primordia.core.companion.SignatureMoves.of(new dev.primordia.core.companion.MoveRules.Body(moves,
+                        dev.primordia.core.companion.MoveRules.Sides.PLAIN, abilities));
+        check("pincers pin", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.PIN, dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP), java.util.Set.of())
+                == dev.primordia.core.companion.SignatureMoves.Signature.PIN);
+        check("tusks gore", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.GORE_SWEEP, dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM), java.util.Set.of())
+                == dev.primordia.core.companion.SignatureMoves.Signature.GORE_SWEEP);
+        check("horns charge", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.CHARGE), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.CHARGE);
+        check("a tail weapon slams", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.TAIL_SLAM), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.TAIL_SLAM);
+        var shellBody = new dev.primordia.core.companion.MoveRules.Body(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP),
+                dev.primordia.core.companion.MoveRules.Sides.of(java.util.Set.of(dev.primordia.core.companion.MoveRules.Guard.REAR)), java.util.Set.of(dev.primordia.core.companion.Abilities.BITE));
+        check("a shell stands guard, ahead of a bite", dev.primordia.core.companion.SignatureMoves.of(shellBody) == dev.primordia.core.companion.SignatureMoves.Signature.STAND_GUARD);
+        check("a spit gland spits", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.SPIT_GLAND, dev.primordia.core.companion.Abilities.BITE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.SPIT);
+        check("intimidate roars", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.INTIMIDATE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.ROAR);
+        check("fangs maul", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.SNAP), java.util.Set.of(dev.primordia.core.companion.Abilities.BITE))
+                == dev.primordia.core.companion.SignatureMoves.Signature.MAUL);
+        check("claws maul", sig.apply(List.of(dev.primordia.core.companion.MoveRules.Kind.DOUBLE_SWIPE), java.util.Set.of()) == dev.primordia.core.companion.SignatureMoves.Signature.MAUL);
+        check("a plain body nips", dev.primordia.core.companion.SignatureMoves.of(dev.primordia.core.companion.MoveRules.Body.PLAIN) == dev.primordia.core.companion.SignatureMoves.Signature.NIP);
+        check("every signature move has a light or heavier tell", java.util.Arrays.stream(dev.primordia.core.companion.SignatureMoves.Signature.values())
+                .allMatch(s -> s.kind.weight.tell >= dev.primordia.core.companion.MoveRules.Weight.LIGHT.tell));
+        check("a charge needs a run-up", !dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 2, 0.5, 0.5)
+                && dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.CHARGE, 6, 0.5, 0.5));
+        check("a nip is made from bite range", dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.NIP, 1.8, 0.5, 0.5)
+                && !dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.NIP, 5, 0.5, 0.5));
+        check("big bodies reach from further off", dev.primordia.core.companion.SignatureMoves.inRange(dev.primordia.core.companion.SignatureMoves.Signature.MAUL, 3.5, 1.5, 0.5));
+        check("signature moves recharge in 10 s", dev.primordia.core.companion.SignatureMoves.COOLDOWN_TICKS == 200);
+        check("two attackers at a time", dev.primordia.core.companion.SignatureMoves.slotFree(0) && dev.primordia.core.companion.SignatureMoves.slotFree(1)
+                && !dev.primordia.core.companion.SignatureMoves.slotFree(2) && !dev.primordia.core.companion.SignatureMoves.slotFree(5));
+        check("ally-only moves never join a wild creature's melee choice", !dev.primordia.core.companion.MoveRules.MELEE_PART_MOVES.contains(dev.primordia.core.companion.MoveRules.Kind.PIN)
+                && dev.primordia.core.companion.MoveRules.chooseMelee(List.of(dev.primordia.core.companion.MoveRules.Kind.PIN), dev.primordia.core.companion.MoveRules.Zone.FRONT,
+                dev.primordia.core.companion.MoveRules.Kind.SNAP, k -> true) == dev.primordia.core.companion.MoveRules.Kind.SNAP);
     }
 
     // ---- deeper combat, step 3: stagger -------------------------------------------------------------------
@@ -1545,9 +1584,6 @@ public final class CoreTests {
                 && dev.primordia.core.companion.Order.NEST.groupNext() == dev.primordia.core.companion.Order.FOLLOW
                 && !dev.primordia.core.companion.Order.NEST.inPack() && dev.primordia.core.companion.Order.STAY.inPack());
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
-        check("no allies, no pack bonus", dev.primordia.core.companion.CompanionRules.packMultiplier(0) == 1.0);
-        check("one ally adds 20%", Math.abs(dev.primordia.core.companion.CompanionRules.packMultiplier(1) - 1.2) < 1e-9);
-        check("pack bonus is capped", dev.primordia.core.companion.CompanionRules.packMultiplier(10) == dev.primordia.core.companion.CompanionRules.PACK_BONUS_CAP);
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
         check("befriending always works eventually", dev.primordia.core.companion.CompanionRules.befriendChance(false, 7) == 1.0);

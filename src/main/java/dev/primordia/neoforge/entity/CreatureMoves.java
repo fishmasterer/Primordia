@@ -58,6 +58,7 @@ final class CreatureMoves {
         }
         Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now));
         if (m == Move.NONE) return;
+        if (CreatureTactics.needsTell(m, c.isTame()) && !c.combat().slotFree(t)) return; // two already on it: wait
         lastUsed.put(CreatureTactics.cooldownGroup(m), now);
         if (CreatureTactics.needsTell(m, c.isTame())) {
             // Tell first, then the move; a lunge reports its own end when it lands, the rest are over at once.
@@ -118,7 +119,7 @@ final class CreatureMoves {
 
     // ---- Spit ----------------------------------------------------------------------------------------------
 
-    private void spit(LivingEntity t) {
+    void spit(LivingEntity t) {
         float damage = (float) CombatRules.spitDamage(c.getAttributeValue(Attributes.ATTACK_DAMAGE));
         SpitGlob.launchAt(c, t, damage, CombatRules.spitSpeed(c.getScale()));
         c.level().playSound(null, c.getX(), c.getEyeY(), c.getZ(), PrimordiaSounds.SPIT.get(), SoundSource.HOSTILE, 1.0f,
@@ -127,7 +128,7 @@ final class CreatureMoves {
 
     // ---- Roar ----------------------------------------------------------------------------------------------
 
-    private void roar() {
+    void roar() {
         ServerLevel level = (ServerLevel) c.level();
         double scale = c.getScale() * c.getAgeScale(), radius = CombatRules.roarRadius(scale);
         dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.ROAR);
