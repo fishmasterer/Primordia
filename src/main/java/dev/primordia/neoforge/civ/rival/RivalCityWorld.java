@@ -97,6 +97,7 @@ public final class RivalCityWorld {
     /** city id → entity uuids shown now. */
     private static final Map<UUID, List<UUID>> shown = new HashMap<>();
     private static final Set<UUID> ours = new HashSet<>();
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     /** city id → game time it may next look for a better site. */
     private static final Map<UUID, Long> resiteAfter = new HashMap<>();
     /** Failed tries to lay each unplaced city, and where each was first meant to stand (resites stay near it). */
@@ -177,6 +178,7 @@ public final class RivalCityWorld {
                 RivalCityLayout.Site site = lay(level, c, tried);
                 if (site == null || site == RivalCityLayout.Site.GOOD) { if (site != null) tries.remove(c.id()); continue; }
                 if (RivalCityLayout.accepts(site, tried)) { tries.remove(c.id()); continue; } // laid on steep ground at last
+                LOG.info("Rival city {} at {}, {}: try {} found the site {}", c.name(), c.x(), c.z(), tried + 1, site);
                 tries.put(c.id(), tried + 1);
                 resiteAfter.put(c.id(), now + RESITE_WAIT);
                 if (RivalCityLayout.movesOn(site, tried)) resite(server, level, c, tried + 1);
@@ -233,7 +235,16 @@ public final class RivalCityWorld {
         RivalCityLayout.Site site = RivalCityLayout.judge(samples);
         if (!RivalCityLayout.accepts(site, tried)) return site;
         int y = RivalCityLayout.plazaY(samples);
-        if (built(level, c.x(), c.z(), max, y) || madeBlocks(level, c.x(), c.z(), max, y) >= MADE_LIMIT) return RivalCityLayout.Site.BUILT;
+        var by = builtBy(level, c.x(), c.z(), max, y);
+        if (by != null) {
+            LOG.info("Rival city {} not laid at {}, {}: {} at {}", c.name(), c.x(), c.z(),
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(by.getType()), by.getBlockPos().toShortString());
+            return RivalCityLayout.Site.BUILT;
+        }
+        if (madeBlocks(level, c.x(), c.z(), max, y) >= MADE_LIMIT) {
+            LOG.info("Rival city {} not laid at {}, {}: built blocks on its ground", c.name(), c.x(), c.z());
+            return RivalCityLayout.Site.BUILT;
+        }
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
@@ -415,14 +426,20 @@ public final class RivalCityWorld {
      * loot chests nobody has opened.
      */
     static boolean built(ServerLevel level, int cx, int cz, int half, int y) {
+        return builtBy(level, cx, cz, half, y) != null;
+    }
+
+    /** The first built block entity on the footprint, or null: what turned a site away, for the log. */
+    @Nullable
+    static net.minecraft.world.level.block.entity.BlockEntity builtBy(ServerLevel level, int cx, int cz, int half, int y) {
         for (int x = (cx - half) >> 4; x <= (cx + half) >> 4; x++)
             for (int z = (cz - half) >> 4; z <= (cz + half) >> 4; z++)
                 for (var e : level.getChunk(x, z).getBlockEntities().entrySet()) {
                     BlockPos p = e.getKey();
                     if (Math.abs(p.getX() - cx) > half || Math.abs(p.getZ() - cz) > half || Math.abs(p.getY() - y) > BUILT_DEPTH) continue;
-                    if (!natural(e.getValue())) return true;
+                    if (!natural(e.getValue())) return e.getValue();
                 }
-        return false;
+        return null;
     }
 
     /** Block entities only searched this far above or below the plaza. */
@@ -462,10 +479,14 @@ public final class RivalCityWorld {
                 || s.is(net.minecraft.tags.BlockTags.DOORS) || s.is(net.minecraft.tags.BlockTags.RAILS)
                 || s.is(net.minecraft.tags.BlockTags.WOOL) || s.is(Blocks.FARMLAND) || s.is(Blocks.DIRT_PATH)
                 || s.is(Blocks.COBBLESTONE) || s.is(Blocks.STONE_BRICKS) || s.is(Blocks.BRICKS)
-                || s.is(Blocks.GLASS) || s.is(Blocks.GLASS_PANE) || s.is(Blocks.HAY_BLOCK) || s.is(Blocks.CRAFTING_TABLE);
+                || s.is(Blocks.GLASS) || s.is(Blocks.GLASS_PANE) || s.is(Blocks.CRAFTING_TABLE);
+        // Not hay: the world's herd nests are rimmed with it, and that alone kept cities from ever being laid.
     }
 
     static boolean natural(net.minecraft.world.level.block.entity.BlockEntity e) {
+        // The world's own herd nests (one chunk in twenty) and wild eggs: counting them turned nearly every site away.
+        if (e instanceof dev.primordia.neoforge.wild.HerdNestBlockEntity) return true;
+        if (e instanceof dev.primordia.neoforge.breeding.EggBlockEntity egg && egg.keeper() == null) return true;
         return e instanceof net.minecraft.world.level.block.entity.BeehiveBlockEntity
                 || e instanceof net.minecraft.world.level.block.entity.SpawnerBlockEntity
                 || e instanceof net.minecraft.world.level.block.entity.TrialSpawnerBlockEntity

@@ -20,6 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -242,6 +243,27 @@ public final class RivalCityGameTests {
         }
         var wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
         helper.assertFalse(dev.primordia.neoforge.civ.CityFolk.is(wild), "a wild creature is nobody's");
+        helper.succeed();
+    }
+
+    /** 0.24.4 playtest: no city was ever laid. The world's herd nests (and their hay rims) counted as someone's build. */
+    @GameTest(template = "floor", batch = "rival_city_nests")
+    public static void aWildHerdNestDoesntTurnACityAway(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCity c = city(helper, 11000);
+        int edge = RivalCityLayout.maxFootprint() - 6;
+        BlockPos nest = new BlockPos(c.x() + edge, top(level, c.x() + edge, c.z()) + 1, c.z());
+        level.setBlockAndUpdate(nest, dev.primordia.neoforge.wild.HerdNests.HERD_NEST.get().defaultBlockState());
+        List<BlockPos> rim = new ArrayList<>();
+        for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+            if (Math.abs(dx) == 2 || Math.abs(dz) == 2) rim.add(nest.offset(dx, 0, dz));
+        for (BlockPos r : rim) level.setBlockAndUpdate(r, Blocks.HAY_BLOCK.defaultBlockState());
+        helper.assertTrue(level.getBlockEntity(nest) != null, "the herd nest has its block entity");
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "a herd nest in the woods is no one's build");
+        for (BlockPos r : rim) level.setBlockAndUpdate(r, Blocks.AIR.defaultBlockState());
+        level.setBlockAndUpdate(nest, Blocks.AIR.defaultBlockState());
+        RivalCityWorld.forget(server, c.id());
         helper.succeed();
     }
 }
