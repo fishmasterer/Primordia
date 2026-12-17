@@ -1,0 +1,125 @@
+{
+  "biomes": [
+    "minecraft:snowy_plains",
+    "minecraft:ice_spikes",
+    "minecraft:snowy_taiga",
+    "minecraft:snowy_slopes",
+    "minecraft:grove",
+    "minecraft:frozen_peaks",
+    "minecraft:jagged_peaks",
+    "minecraft:stony_peaks"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "niches": [
+    {
+      "id": "furred_grazers",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        3,
+        5
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "grazer",
+          "longneck",
+          "tank",
+          "strider",
+          "brute"
+        ],
+        "diet": [
+          "herbivore"
+        ]
+      }
+    },
+    {
+      "id": "snow_critters",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "skitter",
+          "runner"
+        ]
+      }
+    },
+    {
+      "id": "lone_stalker",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "time": [
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "plans": [
+          "stalker",
+          "crawler"
+        ],
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "brute",
+      "context": "land",
+      "bucket": "rare",
+      "weight": 1,
+      "herd": [
+        1,
+        1
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "brute",
+          "tank"
+        ]
+      }
+    }
+  ]
+}

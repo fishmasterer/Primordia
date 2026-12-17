@@ -1,0 +1,113 @@
+{
+  "biomes": [
+    "#minecraft:is_river",
+    "#minecraft:is_beach"
+  ],
+  "ground": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:sand",
+    "#minecraft:terracotta",
+    "#minecraft:base_stone_overworld"
+  ],
+  "niches": [
+    {
+      "id": "shore_critters",
+      "context": "land",
+      "bucket": "common",
+      "weight": 3,
+      "herd": [
+        2,
+        4
+      ],
+      "time": [
+        "dawn",
+        "day",
+        "dusk"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "critter",
+          "hopper",
+          "skitter",
+          "runner"
+        ]
+      }
+    },
+    {
+      "id": "shore_waders",
+      "context": "land",
+      "bucket": "common",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "dawn",
+        "day"
+      ],
+      "where": {
+        "sky": true,
+        "near_fluid": "water"
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "plans": [
+          "strider",
+          "longneck",
+          "hopper"
+        ]
+      }
+    },
+    {
+      "id": "shore_scavengers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        1,
+        2
+      ],
+      "time": [
+        "dusk",
+        "night"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "nocturnal",
+      "body": {
+        "diet": [
+          "carnivore",
+          "omnivore"
+        ]
+      }
+    },
+    {
+      "id": "shore_grazers",
+      "context": "land",
+      "bucket": "uncommon",
+      "weight": 1,
+      "herd": [
+        2,
+        3
+      ],
+      "time": [
+        "day"
+      ],
+      "where": {
+        "sky": true
+      },
+      "rhythm": "diurnal",
+      "body": {
+        "diet": [
+          "herbivore"
+        ]
+      }
+    }
+  ]
+}

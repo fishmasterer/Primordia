@@ -225,11 +225,16 @@ public final class Journals {
             var holder = biomes.getHolder(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, loc));
             if (holder.isEmpty() || !holder.get().is(net.minecraft.tags.BiomeTags.IS_OVERWORLD)) continue;
             String pretty = loc.getPath().replace('_', ' ');
+            var niches = dev.primordia.neoforge.wild.spawn.NicheSpecies.resolve(overworld, holder.get()).niches();
             for (int i = 0; i < dev.primordia.neoforge.progress.WildSpawns.SPECIES_PER_BIOME; i++) {
                 int index = i;
                 var g = NATIVES.computeIfAbsent(overworld.getSeed() + "/" + biomeId + "/" + i,
                         k -> dev.primordia.neoforge.progress.WildSpawns.designFor(overworld, biomeId, holder.get(), index));
-                natives.add(new JournalPages.CatalogueEntry(g.id().toString(), g.name(), pretty, JournalPages.Known.UNKNOWN, java.util.Optional.of(g)));
+                String habit = niches.stream().filter(n -> n.slot() == index).findFirst()
+                        .map(n -> JournalPages.habit(n.bucket().id(), n.times().stream().sorted().map(t -> t.id()).toList(), n.herdMin(), n.herdMax()))
+                        .orElse("");
+                natives.add(new JournalPages.CatalogueEntry(g.id().toString(), g.name(), pretty, JournalPages.Known.UNKNOWN,
+                        java.util.Optional.of(g), habit));
             }
         }
         // Met or seen species that aren't native to a visited biome: wild player designs, or seen across a border.

@@ -340,11 +340,42 @@ public final class JournalPages {
      * @param biome the biome's readable name ("dark forest"), or empty when not from a visited biome
      */
     public record CatalogueEntry(String id, String name, String biome, Known known,
-                                 java.util.Optional<dev.primordia.core.genome.Genome> body) {
+                                 java.util.Optional<dev.primordia.core.genome.Genome> body, String habit) {
         public CatalogueEntry {
             if (name == null) name = "";
             if (biome == null) biome = "";
             if (body == null) body = java.util.Optional.empty();
+            if (habit == null) habit = "";
+        }
+
+        public CatalogueEntry(String id, String name, String biome, Known known, java.util.Optional<dev.primordia.core.genome.Genome> body) {
+            this(id, name, biome, known, body, "");
+        }
+
+        /** This entry with when and how often it is met, as {@link #habit(String, java.util.List, int, int)} encodes it. */
+        public CatalogueEntry withHabit(String h) {
+            return new CatalogueEntry(id, name, biome, known, body, h);
+        }
+    }
+
+    /**
+     * A species' habits from its niche, packed for the journal: rarity bucket, the times it appears (empty for any
+     * time) and its herd size, as {@code "uncommon;dusk,night;2;3"}. The client turns it into words.
+     */
+    public static String habit(String bucket, java.util.List<String> times, int herdMin, int herdMax) {
+        return bucket + ";" + String.join(",", times) + ";" + herdMin + ";" + herdMax;
+    }
+
+    /** Unpacks {@link #habit}: bucket, times, herd min, herd max; empty if there is none. */
+    public static java.util.Optional<Object[]> parseHabit(String h) {
+        if (h == null || h.isEmpty()) return java.util.Optional.empty();
+        String[] p = h.split(";", -1);
+        if (p.length != 4) return java.util.Optional.empty();
+        try {
+            return java.util.Optional.of(new Object[]{p[0], p[1].isEmpty() ? java.util.List.<String>of() : java.util.List.of(p[1].split(",")),
+                    Integer.parseInt(p[2]), Integer.parseInt(p[3])});
+        } catch (NumberFormatException e) {
+            return java.util.Optional.empty();
         }
     }
 
@@ -362,8 +393,8 @@ public final class JournalPages {
             Known k = journal.hasMet(e.id()) ? Known.MET : journal.hasSeen(e.id()) ? Known.SEEN : Known.UNKNOWN;
             String name = k == Known.MET && journal.species().get(e.id()) != null && !journal.species().get(e.id()).name().isEmpty()
                     ? journal.species().get(e.id()).name() : e.name();
-            out.add(k == Known.UNKNOWN ? new CatalogueEntry(e.id(), "", e.biome(), k, java.util.Optional.empty())
-                    : new CatalogueEntry(e.id(), name, e.biome(), k, e.body()));
+            out.add(k == Known.UNKNOWN ? new CatalogueEntry(e.id(), "", e.biome(), k, java.util.Optional.empty(), "")
+                    : new CatalogueEntry(e.id(), name, e.biome(), k, e.body(), e.habit()));
         }
         out.sort(Comparator.comparing((CatalogueEntry e) -> -e.known().ordinal()).thenComparing(CatalogueEntry::biome)
                 .thenComparing(CatalogueEntry::name));

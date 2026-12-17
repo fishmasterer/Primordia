@@ -96,6 +96,8 @@ public final class HabitatCodecs {
             Codec.DOUBLE.optionalFieldOf("density", 1.0).forGetter(Habitat::density),
             Codec.BOOL.optionalFieldOf("merge", false).forGetter(Habitat::merge),
             Codec.BOOL.optionalFieldOf("fallback", false).forGetter(Habitat::fallback),
-            NICHE.listOf().optionalFieldOf("niches", List.of()).forGetter(Habitat::niches)
+            NICHE.listOf().optionalFieldOf("niches", List.of()).forGetter(Habitat::niches),
+            listOrOne(Codec.STRING).optionalFieldOf("ground", List.of()).forGetter(Habitat::ground),
+            Codec.BOOL.optionalFieldOf("closed", false).forGetter(Habitat::closed)
     ).apply(i, Habitat::new));
 }

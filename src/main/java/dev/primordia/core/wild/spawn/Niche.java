@@ -20,6 +20,19 @@ public record Niche(String id, int slot, Context context, Bucket bucket, int wei
         weather = Set.copyOf(weather);
     }
 
+    /** This niche spawning on the given ground blocks. */
+    public Niche withGround(List<String> on) {
+        Where w = where;
+        return new Niche(id, slot, context, bucket, weight, herdMin, herdMax, times, weather,
+                new Where(w.sky(), w.minY(), w.maxY(), w.minLight(), w.maxLight(), on, w.nearBlocks(), w.nearFluid(), w.minDepth(), w.perch()),
+                rhythm, body);
+    }
+
+    /** This niche filled by one of the biome's original species. */
+    public Niche withSlot(int s) {
+        return new Niche(id, s, context, bucket, weight, herdMin, herdMax, times, weather, where, rhythm, body);
+    }
+
     /** Where a spawn point is looked for. */
     public enum Context {
         LAND, WATER, SURFACE, AIR;

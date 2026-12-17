@@ -15,6 +15,7 @@ import java.util.function.Predicate;
  *       either beats a fallback. Ties go to the first file by id.</li>
  *   <li>Every matching {@code "merge": true} file adds its niches on top (a niche with the same id replaces the
  *       base's), so an add-on can put one new creature into every forest.</li>
+ *   <li>A {@code "closed": true} base habitat takes no merged niches.</li>
  *   <li>A biome with no match at all has no niches. Primordia's two fallbacks cover both dimensions, so a biome is
  *       empty only when a file says so.</li>
  * </ul>
@@ -32,8 +33,17 @@ public final class Habitats {
     }
 
     /** What lives in one biome. {@code sources} are the ids of the files used, base first. */
-    public record Resolved(double density, List<Niche> niches, List<String> sources) {
-        public static final Resolved EMPTY = new Resolved(1.0, List.of(), List.of());
+    public record Resolved(double density, List<Niche> niches, List<String> sources, java.util.Set<String> baseIds) {
+        public static final Resolved EMPTY = new Resolved(1.0, List.of(), List.of(), java.util.Set.of());
+
+        public Resolved(double density, List<Niche> niches, List<String> sources) {
+            this(density, niches, sources, java.util.Set.of());
+        }
+
+        /** The same habitat with its niches replaced (after native species are matched to them). */
+        public Resolved withNiches(List<Niche> n) {
+            return new Resolved(density, List.copyOf(n), sources, baseIds);
+        }
     }
 
     /** Resolves a biome against every habitat (iterated in a stable order). */
@@ -61,16 +71,24 @@ public final class Habitats {
         Map<String, Niche> niches = new LinkedHashMap<>();
         List<String> sources = new ArrayList<>();
         double density = 1.0;
+        java.util.Set<String> baseIds = new java.util.HashSet<>();
         if (base != null) {
-            base.niches().forEach(n -> niches.put(n.id(), n));
+            base.groundedNiches().forEach(n -> {
+                niches.put(n.id(), n);
+                baseIds.add(n.id());
+            });
             sources.add(baseId);
             density = base.density();
         }
+        if (base != null && base.closed()) merges.clear();
         for (var e : merges) {
-            e.getValue().niches().forEach(n -> niches.put(n.id(), n));
+            e.getValue().groundedNiches().forEach(n -> {
+                niches.put(n.id(), n);
+                baseIds.remove(n.id());
+            });
             sources.add(e.getKey());
         }
-        return new Resolved(density, List.copyOf(niches.values()), List.copyOf(sources));
+        return new Resolved(density, List.copyOf(niches.values()), List.copyOf(sources), java.util.Set.copyOf(baseIds));
     }
 
     /** Checks one habitat file; reports each problem. */

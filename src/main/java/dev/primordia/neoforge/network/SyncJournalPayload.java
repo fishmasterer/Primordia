@@ -87,6 +87,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             b.writeUtf(e.biome());
             b.writeEnum(e.known());
             body.encode(b, e.body());
+            b.writeUtf(e.habit());
         });
         buf.writeCollection(s.companions(), (b, c) -> {
             for (String t : new String[]{c.id(), c.name()}) b.writeUtf(t);
@@ -165,7 +166,7 @@ public record SyncJournalPayload(JournalPages.Snapshot snapshot) implements Cust
             return new JournalPages.NestRow(dim, x, y, z, home, food, foodCap, waiting, waitCap, b.readList(bb -> bb.readUtf()), resCap);
         });
         var catalogue = buf.readList(b -> new JournalPages.CatalogueEntry(b.readUtf(), b.readUtf(), b.readUtf(),
-                b.readEnum(JournalPages.Known.class), body.decode(b)));
+                b.readEnum(JournalPages.Known.class), body.decode(b), b.readUtf()));
         var companions = buf.readList(b -> new JournalPages.CompanionRow(b.readUtf(), b.readUtf(), body.decode(b), b.readUtf(), b.readUtf(),
                 b.readFloat(), b.readFloat(), b.readBoolean(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                 b.readInt(), b.readInt(), b.readInt(), b.readBoolean()));

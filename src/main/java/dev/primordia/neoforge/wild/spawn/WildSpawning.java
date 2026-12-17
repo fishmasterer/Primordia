@@ -41,8 +41,7 @@ public final class WildSpawning {
 
     /** What lives in the biome at a position. */
     public static Habitats.Resolved habitat(ServerLevel level, net.minecraft.core.BlockPos pos) {
-        var biome = level.getBiome(pos);
-        return Habitats.resolve(SpawnProbe.biomeId(biome), SpawnProbe.biomeTags(biome));
+        return NicheSpecies.resolve(level, level.getBiome(pos));
     }
 
     private static void commands(RegisterCommandsEvent e) {
@@ -81,9 +80,10 @@ public final class WildSpawning {
         }
         for (var ch : checks) {
             Niche n = ch.niche();
-            String species = n.slot() >= 0 ? " " + WildSpawns.designFor(level, biomeId, biome, n.slot()).name() : "";
+            String species = " " + (n.slot() >= 0 ? WildSpawns.designFor(level, biomeId, biome, n.slot())
+                    : WildSpawns.designForNiche(level, biomeId, biome, n)).name();
             String head = n.id() + species + " (" + n.context().id() + ", " + n.bucket().id() + ", herd "
-                    + n.herdMin() + "-" + n.herdMax() + "): ";
+                    + n.herdMin() + "-" + n.herdMax() + ", " + n.rhythm().id() + "): ";
             Component line = ch.fits()
                     ? Component.literal(head + String.format(Locale.ROOT, "%.1f%%", 100 * chances.getOrDefault(n, 0.0)))
                             .withStyle(ChatFormatting.GREEN)
