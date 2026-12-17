@@ -304,9 +304,13 @@ public final class CityBuilder {
                 f.set(p, 3, 1, 3, k.planks().replace("_planks", "_fence"));
                 f.set(p, 3, 2, 3, k.carpet());
                 if (shop) {
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 1, 4, lx == 5 ? "air" : "barrel[facing=up]");
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 3, n, "air");
-                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 2, n, "air");
+                    // A serving hatch either side of the door, over a counter of barrels, under an awning: not the
+                    // whole front knocked out (0.24.6 playtest: "a house that has a huge hole").
+                    for (int lx = 1; lx <= 5; lx++) f.set(p, lx, 1, 4, lx == 3 ? "air" : "barrel[facing=up]");
+                    for (int lx : new int[] {1, 2, 4, 5}) {
+                        f.set(p, lx, 2, n, "air");
+                        f.set(p, lx, 3, n + 1, k.planks().replace("_planks", "_trapdoor") + "[facing=south,half=top,open=false]"); // the awning
+                    }
                 } else {
                     f.set(p, 1, 1, 5, k.potted(seed));
                 }
@@ -324,6 +328,13 @@ public final class CityBuilder {
         // The chimney.
         for (int y = top - 1; y <= top + 3; y++) f.set(p, 5, y, 1, k.chimney());
         f.set(p, 5, top + 4, 1, "campfire[lit=false]");
+    }
+
+    /** One house alone on its lot, front to +z: for checking its shape. */
+    public static Plan houseAlone(CityKit k, int storeys, boolean shop) {
+        Plan p = new Plan(CityGrid.LOT);
+        house(p, new Frame(0, 0, CityGrid.LOT, 0), k, storeys, shop, 7);
+        return p;
     }
 
     /** A roof over local x 0..n, z 0..n at height {@code y}: a gable with its ridge along local x, or a hip. */

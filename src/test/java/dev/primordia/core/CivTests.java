@@ -626,6 +626,23 @@ public final class CivTests {
                     RivalCityLayout.accepts(G, 0) && RivalCityLayout.accepts(S, 0) && !RivalCityLayout.movesOn(S, 0)
                     && !RivalCityLayout.accepts(RivalCityLayout.Site.WET, 5) && RivalCityLayout.movesOn(RivalCityLayout.Site.WET, 5));
         }
+        // 0.24.6 playtest: a shop's whole front was knocked out. Every house's walls stay closed but for its door,
+        // windows and (a shop's) two serving hatches, in every look and height.
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (int storeys = 1; storeys <= 3; storeys++)
+                for (boolean shop : new boolean[] {false, true}) {
+                    var h = dev.primordia.core.civ.CityBuilder.houseAlone(dev.primordia.core.civ.CityKit.of(look, null, null), storeys, shop);
+                    int n = dev.primordia.core.civ.CityGrid.LOT - 1, open = 0, top = storeys * dev.primordia.core.civ.CityBuilder.STOREY;
+                    StringBuilder where = new StringBuilder();
+                    for (int y = 1; y < top; y++)
+                        for (int a = 0; a <= n; a++)
+                            for (int[] c : new int[][] {{a, 0}, {a, n}, {0, a}, {n, a}}) {
+                                String b = h.get(c[0], y, c[1]);
+                                if (b == null || b.equals("air")) { open++; where.append(" ").append(c[0]).append(",").append(y).append(",").append(c[1]); }
+                            }
+                    // Each perimeter cell is seen twice at the corners only; holes allowed: 4 hatch cells on a shop.
+                    check("closed walls: " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
+                }
         check("no wall cells in a village", RivalCityLayout.wallCells(V).isEmpty() && RivalCityLayout.wallAt(21, 0, V).isEmpty());
         int r = RivalCityLayout.wallRing(T);
         check("gates where the avenues meet the wall", RivalCityLayout.wallAt(r, 0, T).orElseThrow() == RivalCityLayout.WallPart.GATE

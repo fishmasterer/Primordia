@@ -70,6 +70,7 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
         NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
         NeoForge.EVENT_BUS.addListener(Claims::onMobGrief);
+        NeoForge.EVENT_BUS.addListener(Claims::onTrample);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> bypass.remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent e) -> bypass.clear());
         ClaimCommands.register();
@@ -342,6 +343,18 @@ public final class Claims {
         if (!(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || !(e.getEntity().level() instanceof net.minecraft.server.level.ServerLevel level)) return;
         if (!enabled(level.getServer())) return;
         if (ownerAt(level.getServer(), level.dimension(), e.getEntity().blockPosition()).isPresent()) e.setCanGrief(false);
+    }
+
+    /**
+     * Nobody tramples claimed farmland but those who may break there: not a visitor jumping on a rival city's crops
+     * (0.24.6 playtest), nor their creatures, nor any mob. A tame creature answers for its owner.
+     */
+    private static void onTrample(BlockEvent.FarmlandTrampleEvent e) {
+        if (!(e.getLevel() instanceof net.minecraft.server.level.ServerLevel level) || !enabled(level.getServer())) return;
+        if (ownerAt(level.getServer(), level.dimension(), e.getPos()).isEmpty()) return;
+        UUID who = e.getEntity() instanceof ServerPlayer p ? p.getUUID()
+                : e.getEntity() instanceof net.minecraft.world.entity.OwnableEntity o ? o.getOwnerUUID() : null;
+        if (who == null || !may(level.getServer(), who, chunk(level.dimension(), e.getPos()), ClaimAction.BREAK)) e.setCanceled(true);
     }
 
     private static void onAttack(AttackEntityEvent e) {
