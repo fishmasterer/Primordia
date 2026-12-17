@@ -67,7 +67,7 @@ public final class WildSpawning {
                         + cond.weather().id()).withStyle(ChatFormatting.GOLD), false);
         var census = WildSpawner.census(level, p.getX(), p.getZ());
         var cfg = WildSpawner.config();
-        c.getSource().sendSuccess(() -> Component.literal("Herds within " + dev.primordia.core.wild.spawn.SpawnerRules.CAP_RADIUS
+        c.getSource().sendSuccess(() -> Component.literal("Herds within " + dev.primordia.core.wild.spawn.SpawnerRules.FAR
                 + " blocks: land " + census.herds.getOrDefault(Niche.Context.LAND, 0) + "/"
                 + dev.primordia.core.wild.spawn.SpawnerRules.cap(Niche.Context.LAND, habitat.density(), cfg)
                 + ", water " + census.herds.getOrDefault(Niche.Context.WATER, 0) + "/"

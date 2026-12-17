@@ -708,8 +708,8 @@ public class CreatureEntity extends TamableAnimal {
         guarding.clear();
         for (net.minecraft.nbt.Tag t : tag.getList("ApexGuarding", net.minecraft.nbt.Tag.TAG_INT_ARRAY)) guarding.add(net.minecraft.nbt.NbtUtils.loadUUID(t));
         if (tag.contains("WildSpawn")) wildMark = dev.primordia.neoforge.wild.spawn.WildMark.load(tag.getCompound("WildSpawn"));
-        else if (!tag.contains("WildSpawnVersion") && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
-            wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(); // the old never-despawning wildlife drains away
+        else if (!tag.contains("WildSpawnVersion") && impressedBy.isEmpty() && dev.primordia.neoforge.wild.spawn.WildSpawner.drainsFromOldWorld(this))
+            wildMark = dev.primordia.neoforge.wild.spawn.WildSpawner.oldWorldMark(level().getGameTime()); // the old never-despawning wildlife drains away
     }
 
     // ---- client animation --------------------------------------------------------------------------------
@@ -1373,6 +1373,14 @@ public class CreatureEntity extends TamableAnimal {
     /** Use {@link dev.primordia.neoforge.ownership.Ownership#assign} so the roster stays up to date. */
     public void setGroupOwner(@Nullable dev.primordia.core.ownership.Owner owner) {
         this.groupOwner = owner != null && owner.isGroup() ? owner : null;
+        if (groupOwner != null) wildMark = null; // a tribe member is no longer rotating wildlife, even if it turns wild again
+    }
+
+    /** Taming clears the spawned mark, so a creature that later turns wild again is never rotated out. */
+    @Override
+    public void setTame(boolean tame, boolean applyTamingSideEffects) {
+        super.setTame(tame, applyTamingSideEffects);
+        if (tame) wildMark = null;
     }
 
     /** Whether players can start an Impress encounter with this creature (Tide Pool micro-swimmers can't). */
@@ -1912,7 +1920,8 @@ public class CreatureEntity extends TamableAnimal {
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
         if (genome == null && !isTame()) {
-            setGenome(herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), blockPosition(), herd.seed, herd.slot, herd.playerDesigns)
+            setGenome(herd.slot >= 0 ? WildSpawns.designForSlot(level.getLevel(), herd.origin != null ? herd.origin : blockPosition(),
+                    herd.seed, herd.slot, herd.playerDesigns)
                     : WildSpawns.designFor(level.getLevel(), blockPosition(), herd.seed));
             if ((reason == MobSpawnType.NATURAL || reason == MobSpawnType.CHUNK_GENERATION)
                     && herd.members == dev.primordia.core.progress.StageGoals.ALPHA_HERD_SIZE) {
@@ -1929,23 +1938,26 @@ public class CreatureEntity extends TamableAnimal {
         final int slot;
         /** Whether this herd may be a player's design living wild. */
         final boolean playerDesigns;
+        /** Where the herd started: every member takes its species from this spot's biome, even across a border. */
+        @Nullable final BlockPos origin;
         int members;
 
         Herd(long seed) {
-            this(seed, -1, true);
+            this(seed, -1, true, null);
         }
 
-        Herd(long seed, int slot, boolean playerDesigns) {
+        Herd(long seed, int slot, boolean playerDesigns, @Nullable BlockPos origin) {
             super(false); // no babies
             this.seed = seed;
             this.slot = slot;
             this.playerDesigns = playerDesigns;
+            this.origin = origin;
         }
     }
 
-    /** Spawn group data for a herd the wild spawner places: one species slot of the biome, shared by every member. */
-    public static SpawnGroupData herd(long seed, int slot, boolean playerDesigns) {
-        return new Herd(seed, slot, playerDesigns);
+    /** Spawn group data for a herd the wild spawner places: one species slot of the origin's biome, shared by every member. */
+    public static SpawnGroupData herd(long seed, int slot, boolean playerDesigns, BlockPos origin) {
+        return new Herd(seed, slot, playerDesigns, origin.immutable());
     }
 
     /**

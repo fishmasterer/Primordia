@@ -12,7 +12,6 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.GameRules;
@@ -91,23 +90,36 @@ public final class WildSpawner {
             if (other.distanceToSqr(x + 0.5, other.getY(), z + 0.5) < spacing2) return Result.NO_COLUMN;
         if (census.near(x + 0.5, z + 0.5, SpawnerRules.SPACING)) return Result.NO_COLUMN;
 
+        // Only look within a band around the player's height, so a miner deep down or a flier high up gets wildlife
+        // at their own level rather than herds far above or below that despawn again (despawning is by 3D distance).
+        int py = player.getBlockY(), band = SpawnerRules.VERTICAL_BAND;
         int top, bottom;
         if (level.dimensionType().hasCeiling()) {
-            top = player.getBlockY() + 24;
-            bottom = player.getBlockY() - 24;
+            top = py + 24;
+            bottom = py - 24;
         } else {
             int surface = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
-            top = surface + 1;
-            bottom = Math.min(surface, player.getBlockY()) - 32;
+            top = Math.min(surface + 1, py + band);
+            bottom = Math.max(Math.min(surface, py) - 32, py - band);
         }
-        var biome = level.getBiome(new BlockPos(x, Mth.clamp(player.getBlockY(), bottom, top), z));
-        var habitat = WildSpawning.habitat(level, new BlockPos(x, Mth.clamp(player.getBlockY(), bottom, top), z));
-        List<Niche> roomy = new ArrayList<>();
-        for (Niche n : habitat.niches())
-            if (SpawnerRules.hasRoom(n.context(), census.herds, census.creatures, habitat.density(), cfg)) roomy.add(n);
-        if (roomy.isEmpty()) return Result.FULL;
+        if (top < bottom) return Result.NO_COLUMN;
         var cond = SpawnProbe.conditions(level, x, z, bottom, top);
-        Optional<SpawnRules.Pick> pick = SpawnRules.pick(SpawnRules.check(roomy, cond), odds(), random);
+        // Each point takes its niches from the biome at that point (a cave biome below a forest, for example).
+        List<SpawnRules.Check> checks = new ArrayList<>();
+        Set<String> seenNiches = new HashSet<>();
+        boolean room = false;
+        for (SpawnPoint point : cond.points()) {
+            var habitat = WildSpawning.habitat(level, new BlockPos(x, point.y(), z));
+            var one = new dev.primordia.core.wild.spawn.SpawnConditions(cond.time(), cond.weather(), List.of(point));
+            for (Niche n : habitat.niches()) {
+                if (!SpawnerRules.hasRoom(n.context(), census.herds, census.creatures, habitat.density(), cfg)) continue;
+                room = true;
+                var ch = SpawnRules.check(n, one);
+                if (ch.fits() && seenNiches.add(n.id())) checks.add(ch);
+            }
+        }
+        if (!room && !cond.points().isEmpty()) return Result.FULL;
+        Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), random);
         if (pick.isEmpty()) return Result.NOTHING_FITS;
         spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong());
         return Result.SPAWNED;
@@ -118,7 +130,7 @@ public final class WildSpawner {
         Random random = new Random(seed);
         Niche niche = pick.niche();
         int slot = niche.slot() >= 0 ? niche.slot() : Math.floorMod(niche.id().hashCode(), 4);
-        SpawnGroupData herd = CreatureEntity.herd(seed, slot, niche.context() == Niche.Context.LAND);
+        SpawnGroupData herd = CreatureEntity.herd(seed, slot, niche.context() == Niche.Context.LAND, at);
         long herdId = seed == 0 ? 1 : seed;
         List<CreatureEntity> out = new ArrayList<>();
         for (int i = 0; i < pick.herd(); i++) {
@@ -128,6 +140,11 @@ public final class WildSpawner {
             c.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, random.nextFloat() * 360f, 0);
             c.setWildMark(new WildMark(herdId, niche.id(), niche.context(), level.getGameTime()));
             herd = c.finalizeSpawn(level, level.getCurrentDifficultyAt(pos), MobSpawnType.NATURAL, herd);
+            // Bodies are sized by their design, so check the space once it is known: no spawning inside a wall.
+            if (!level.noBlockCollision(c, c.getBoundingBox().deflate(0.05))) {
+                c.discard();
+                continue;
+            }
             level.addFreshEntityWithPassengers(c);
             out.add(c);
         }
@@ -161,11 +178,12 @@ public final class WildSpawner {
     }
 
     /**
-     * Counts the wild herds within the cap radius (by herd, not by animal). Nest herds count as one herd each; old
+     * Counts the wild herds near a spot (by herd, not by animal), out to the far despawn range: herds that wander past
+     * the cap radius still count until they are actually gone, so they can't pile up just outside it. Nest herds count as one herd each; old
      * wild creatures without a herd count as a herd per three.
      */
     public static Census census(ServerLevel level, double x, double z) {
-        int r = SpawnerRules.CAP_RADIUS;
+        int r = SpawnerRules.FAR;
         AABB box = new AABB(x - r, level.getMinBuildHeight(), z - r, x + r, level.getMaxBuildHeight(), z + r);
         Census c = new Census();
         Set<Object> seen = new HashSet<>();
@@ -224,11 +242,12 @@ public final class WildSpawner {
 
     /** Existing worlds: an old wild creature with no owner, nest or rank gets the spawned mark so it can drain away. */
     public static boolean drainsFromOldWorld(CreatureEntity c) {
-        return !c.isTame() && c.groupOwner().isEmpty() && c.homeNest() == null && c.keptAt() == null
+        return !c.isTame() && !c.isPersistenceRequired() && c.groupOwner().isEmpty() && c.homeNest() == null && c.keptAt() == null
                 && c.rank() == StageGoals.Rank.NORMAL && !c.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
     }
 
-    public static WildMark oldWorldMark() {
-        return new WildMark(0, OLD_WORLD_NICHE, Niche.Context.LAND, 0);
+    /** Dated now, so old wildlife gets a day's grace before the age rule applies (it still goes if nobody comes near). */
+    public static WildMark oldWorldMark(long now) {
+        return new WildMark(0, OLD_WORLD_NICHE, Niche.Context.LAND, now);
     }
 }

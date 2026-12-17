@@ -45,14 +45,16 @@ Which file wins: a file naming the biome's id beats one matching by tag, which b
 Primordia places wild herds itself; vanilla never spawns a Primordia creature (they are in the `misc` mob group,
 so they don't share the cap with cows and sheep). Once a second per player it:
 
-1. Counts wild herds within 64 blocks (by herd, not by animal; land, water and air apart). Caps: 4 land herds
+1. Counts wild herds around the player (by herd, not by animal; land, water and air apart), out to 96 blocks so
+   herds that wander off still count until they are gone. Caps: 4 land herds
    times the habitat's density, 2 water schools, 1 air group, and at most 24 spawner creatures. `wildDensity` in
    the server config scales all of these (0 turns wild spawning off).
-2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd.
+2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd, and looks for
+   spawn points within 48 blocks of the player's height. Each point uses the habitat of its own biome.
 3. Rolls a niche that fits the column and places the herd. The third member leads it as the alpha.
 
 A spawner creature is removed when nobody has been within 96 blocks for 30 seconds, or when it is over a day old
 and nobody is within 48 blocks. Never removed: owned creatures, nest herds, giants and apexes, name-tagged,
 ridden or leashed creatures, anything fighting, downed or mid-Impress, and for three days anything someone fed,
-handled or impressed. Wild creatures from worlds saved before the spawner drain away the same way, except nest
-herds and ranked creatures.
+handled or impressed. Taming or joining a tribe clears the mark for good. Wild creatures from worlds saved before the
+spawner drain away the same way (with a day's grace), except nest herds, ranked, persistent and impressed ones.

@@ -12,8 +12,10 @@ public final class SpawnerRules {
 
     /** A pass looks for a column this far from the player. Vanilla uses 24 to 128; Cobblemon 16 to 64. */
     public static final int MIN_DISTANCE = 24, MAX_DISTANCE = 64;
-    /** Herds are counted, and the cap applies, within this many blocks of a player. */
+    /** The cap's radius as players read it; herds are counted out to {@link #FAR}, until they are actually gone. */
     public static final int CAP_RADIUS = 64;
+    /** A pass looks for spawn points no more than this far above or below the player. */
+    public static final int VERTICAL_BAND = 48;
     /** No new herd closer than this to another player or an existing herd. */
     public static final int SPACING = 24;
 

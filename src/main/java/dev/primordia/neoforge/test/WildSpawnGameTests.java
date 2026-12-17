@@ -74,7 +74,8 @@ public final class WildSpawnGameTests {
         BlockPos at = helper.absolutePos(rel);
         var point = SpawnProbe.points(helper.getLevel(), at.getX(), at.getZ(), at.getY() - 2, at.getY() + 2).stream()
                 .filter(p -> p.context() == Niche.Context.LAND).findFirst().orElseThrow();
-        var herd = WildSpawner.spawnHerd(helper.getLevel(), new SpawnRules.Pick(landNiche(size), point, size), at, seed);
+        var herd = WildSpawner.spawnHerd(helper.getLevel(), new SpawnRules.Pick(landNiche(size), point, size),
+                new BlockPos(at.getX(), point.y(), at.getZ()), seed);
         herd.forEach(c -> c.setNoAi(true));
         return herd;
     }
@@ -98,11 +99,11 @@ public final class WildSpawnGameTests {
     @GameTest(template = "floor")
     public static void herdCapHolds(GameTestHelper helper) {
         List<CreatureEntity> all = new java.util.ArrayList<>();
-        for (int i = 0; i < 4; i++) all.addAll(herdAt(helper, new BlockPos(1 + i, 1, 1), 2, 1000 + i));
+        for (int i = 0; i < 4; i++) all.addAll(herdAt(helper, new BlockPos(1 + (i % 2) * 4, 1, 1 + (i / 2) * 4), 1, 1000 + i));
         BlockPos c = helper.absolutePos(new BlockPos(3, 1, 3));
         var census = WildSpawner.census(helper.getLevel(), c.getX(), c.getZ());
         helper.assertTrue(census.herds.getOrDefault(Niche.Context.LAND, 0) >= 4, "Counted herds " + census.herds);
-        helper.assertTrue(census.creatures >= 8, "Counted creatures " + census.creatures);
+        helper.assertTrue(census.creatures >= 4, "Counted creatures " + census.creatures);
         helper.assertFalse(SpawnerRules.hasRoom(Niche.Context.LAND, census.herds, census.creatures, 1.0, SpawnerRules.Config.DEFAULT),
                 "No room for a fifth land herd");
         helper.assertTrue(SpawnerRules.hasRoom(Niche.Context.WATER, census.herds, census.creatures, 1.0, SpawnerRules.Config.DEFAULT),
@@ -163,6 +164,7 @@ public final class WildSpawnGameTests {
             c.saveWithoutId(tag);
             tag.remove("WildSpawnVersion");
             tag.remove("WildSpawn");
+            tag.putBoolean("PersistenceRequired", false); // the test helper pins what it spawns; natural wildlife isn't
             CreatureEntity loaded = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
             loaded.load(tag);
             helper.assertTrue((loaded.wildMark() != null) == (c == plain),
