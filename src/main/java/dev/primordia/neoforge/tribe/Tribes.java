@@ -403,7 +403,7 @@ public final class Tribes {
             if (!t.freeHatchDue(level.getGameTime(), maxMembers(server, t.id())) || t.copy().body() == null) continue;
             CreatureEntity kin = spawnKin(level, t);
             if (kin == null) continue;
-            kin.setAge(-TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin grow up in a minute and get to work
+            kin.hatchYoung(TribeRules.FREE_KIN_GROWTH_TICKS); // the first kin hatch small, grow up in a minute and get to work
             data.put(t.hatchFree(kin.getUUID(), level.getGameTime(), maxMembers(server, t.id())));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null) Notify.chat(chief, Notify.Tone.NOTE, "tribe.tribes.kin_hatched_at_totem");
@@ -443,7 +443,7 @@ public final class Tribes {
         c.setGenome(t.copy().body());
         // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
-        c.setAge(-dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
+        c.hatchYoung(dev.primordia.core.breeding.BreedingRules.GROWTH_TICKS);
         // The first free spot around the Totem's foot, so a kin never hatches inside a block.
         boolean placed = false;
         for (int tries = 0; tries < 16 && !placed; tries++) {
