@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tidepool;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.progress.Keys;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.genome.Genome;
@@ -68,7 +70,7 @@ public final class TidePool {
             if (beached(e.getEntity())) e.setCanceled(true);
             else if (isSpawnling(e.getEntity()) && isTool(e.getItemStack())) {
                 e.setCanceled(true);
-                e.getEntity().displayClientMessage(Component.literal("Spawnlings have no hands for tools."), true);
+                e.getEntity().displayClientMessage(Notify.text("tidepool.tide_pool.spawnlings_have_no_hands"), true);
             }
         });
         // No tools in the sea, as in Spore, where tools come with the tribe: a held tool mines no faster than a
@@ -248,7 +250,7 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("You hatched as a Spawnling! Eat drifting food to grow, and to evolve, call a mate (")
+        p.sendSystemMessage(Notify.text("tidepool.tide_pool.hatched_as_spawnling_eat")
                 .append(Keys.stance()).append(") and swim to it. Stay in the water: you dry out on land.")
                 .withStyle(ChatFormatting.AQUA));
         return true;
@@ -301,11 +303,10 @@ public final class TidePool {
         syncProgress(p);
         swimTo(p, pool.get());
         p.serverLevel().playSound(null, pool.get(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 1.6f);
-        p.sendSystemMessage(Component.literal("Generation " + hatchling.generation() + " of your species hatched in the pool. Grow to full size and crawl ashore to take back your body.")
-                .withStyle(ChatFormatting.AQUA));
-        if (waiting + staying > 0) p.sendSystemMessage(Component.literal(waiting > 0 && staying == 0 ? "Your pack waits in the Nest."
-                : waiting == 0 ? "Your pack stays where it is until you return." : waiting + " of your pack wait in the Nest; the rest stay where they are.")
-                .withStyle(ChatFormatting.GRAY));
+        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.generation_species_hatched_in", hatchling.generation());
+        if (waiting > 0 && staying == 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_waits_in_nest");
+        else if (waiting == 0 && staying > 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_stays_until_return");
+        else if (waiting > 0) Notify.chat(p, Notify.Tone.NOTE, "tidepool.tide_pool.pack_wait_in_nest", waiting);
         return true;
     }
 
@@ -329,13 +330,13 @@ public final class TidePool {
             p.refreshDimensions();
             Forms.sync(p);
             syncProgress(p);
-            p.sendSystemMessage(Component.literal("Your pool is gone, so you are back in your own body.").withStyle(ChatFormatting.YELLOW));
+            Notify.chat(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_are");
             return;
         }
         set(p, SpawnlingData.NONE);
         p.setData(Primordia.FORM, PlayerForm.HUMAN);
         dev.primordia.neoforge.entity.NestBlock.hatch(p);
-        p.sendSystemMessage(Component.literal("Your pool is gone, so you hatched on land instead.").withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "tidepool.tide_pool.pool_gone_so_hatched");
     }
 
     // ---- the body ------------------------------------------------------------------------------------------
@@ -409,7 +410,7 @@ public final class TidePool {
         if (p.tickCount % 10 == 0) { if (deep) lastDeep.add(p.getUUID()); else lastDeep.remove(p.getUUID()); }
         int m = TidePoolRules.moisture(d.moisture(), deep, wet, p.isInWaterOrRain());
         if (m != d.moisture()) {
-            if (m == TidePoolRules.MOISTURE_LOW - 1) p.displayClientMessage(Component.literal("You're drying out! Get back to deep water.").withStyle(ChatFormatting.GOLD), true);
+            if (m == TidePoolRules.MOISTURE_LOW - 1) Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.re_drying_out_get");
             d = d.withMoisture(m);
             set(p, d);
             if (m % 20 == 0 || m == TidePoolRules.MOISTURE_MAX) syncProgress(p);
@@ -423,10 +424,10 @@ public final class TidePool {
             // solid land in the pool's world), never a boat ride, a lily pad or an ice floe.
             if (canCrawlOutHere(p)) {
                 dev.primordia.neoforge.progress.Prompts.ashore(p, true);
-                if (d.ashore() == 0) p.displayClientMessage(Component.literal("Full grown! Hold ").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
+                if (d.ashore() == 0) p.displayClientMessage(Notify.text("tidepool.tide_pool.full_grown_hold").append(Keys.sneak()).append(" on land to crawl ashore for good.").withStyle(ChatFormatting.AQUA), true);
                 int t = p.isShiftKeyDown() ? d.ashore() + 1 : Math.max(1, d.ashore());
                 set(p, d.withAshore(t));
-                if (p.isShiftKeyDown() && t == 2) p.displayClientMessage(Component.literal("Crawling ashore...").withStyle(ChatFormatting.AQUA), true);
+                if (p.isShiftKeyDown() && t == 2) Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.crawling_ashore");
                 if (t >= ASHORE_TICKS) {
                     crawlAshore(p);
                     return;
@@ -460,7 +461,7 @@ public final class TidePool {
             int g = TidePoolRules.afterDeath(d.growth());
             if (g < d.growth()) {
                 set(p, d.withGrowth(g));
-                p.displayClientMessage(Component.literal("You lost " + (d.growth() - g) + " growth.").withStyle(ChatFormatting.GOLD), true);
+                Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.lost_growth", (d.growth() - g));
             }
         }
         afterRespawn(p);
@@ -525,8 +526,8 @@ public final class TidePool {
     public static boolean openSwimEditorByKey(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
         if (!Mates.met(p)) {
-            p.displayClientMessage(Mates.waiting(p) ? Component.literal("Your mate is waiting for you. Follow the glow.")
-                    : Component.literal("Find a mate to evolve: press ").append(Keys.stance()).append(" to call one, then swim to it."), true);
+            p.displayClientMessage(Mates.waiting(p) ? Notify.text("tidepool.tide_pool.mate_waiting_for_follow")
+                    : Notify.text("tidepool.tide_pool.find_mate_evolve_press").append(Keys.stance()).append(" to call one, then swim to it."), true);
             return false;
         }
         return openSwimEditor(p);
@@ -536,7 +537,7 @@ public final class TidePool {
     public static boolean openSwimEditor(ServerPlayer p) {
         if (!Stages.allows(p, StageRules.Feature.SWIM_EDITOR)) return false;
         if (!inWater(p)) {
-            p.displayClientMessage(Component.literal("Evolve in the water."), true);
+            p.displayClientMessage(Notify.text("tidepool.tide_pool.evolve_in_water"), true);
             return false;
         }
         Evolution.sync(p);
@@ -581,7 +582,7 @@ public final class TidePool {
                 Forms.revive(o, helper);
                 helper.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, o.getX(), o.getY() + 0.2, o.getZ(), 4, 0.2, 0.2, 0.2, 0);
             } else if (t == ticks) {
-                helper.displayClientMessage(Component.literal("Stay close to revive " + o.getName().getString() + "...").withStyle(ChatFormatting.GREEN), true);
+                Notify.bar(helper, Notify.Tone.NEWS, "tidepool.tide_pool.stay_close_revive", o.getName().getString());
             }
             return;
         }
@@ -616,7 +617,7 @@ public final class TidePool {
         afterRespawn(p, false);
         if (isSpawnling(p)) {
             p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TIDE_SPLASH.get(), SoundSource.PLAYERS, 0.8f, 1.6f);
-            p.displayClientMessage(Component.literal("You dried out and washed back to your pool.").withStyle(ChatFormatting.AQUA), true);
+            Notify.bar(p, Notify.Tone.NEWS, "tidepool.tide_pool.dried_out_washed_back");
         }
         syncProgress(p);
     }
@@ -653,8 +654,7 @@ public final class TidePool {
         Forms.sync(p);
         syncProgress(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        p.sendSystemMessage(Component.literal("You crawled ashore as a " + dietWord(land) + ". Visit your Nest to evolve your new body.")
-                .withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
         // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
         p.sendSystemMessage(Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
         return true;
@@ -684,8 +684,7 @@ public final class TidePool {
         syncProgress(p);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
-        p.sendSystemMessage(Component.literal("Generation " + land.generation() + " crawled ashore in your old body"
-                + (newMouth ? ", now a " + dietWord(land) + "." : ".") + " Any pack you left waits at your Nest.").withStyle(ChatFormatting.GREEN));
+        Notify.chat(p, Notify.Tone.NEWS, "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : "."));
         return true;
     }
 
@@ -764,7 +763,7 @@ public final class TidePool {
             float hit = dev.primordia.core.tidepool.SwimHunting.bite(capped, striking, kind, Forms.genome(sp).orElse(null));
             e.setAmount(hit);
             if (kind == dev.primordia.core.tidepool.MicroSwimmers.Kind.SHELLMITE && hit < capped * (striking ? dev.primordia.core.tidepool.SwimHunting.STRIKE : 1) && sp.tickCount % 10 == 0)
-                sp.displayClientMessage(Component.literal("The shell turns your bite. Fangs or a snout barb would crack it.").withStyle(ChatFormatting.GRAY), true);
+                Notify.bar(sp, Notify.Tone.NOTE, "tidepool.tide_pool.shell_turns_bite_fangs");
             if (striking) sp.serverLevel().sendParticles(net.minecraft.core.particles.ParticleTypes.CRIT,
                     target.getX(), target.getY() + target.getBbHeight() / 2, target.getZ(), 4, 0.1, 0.1, 0.1, 0.05);
         }

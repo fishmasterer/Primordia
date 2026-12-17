@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
@@ -198,12 +200,11 @@ public final class GuardPosts {
         else if (Data.get(p.server).of(t.get().id()).size() >= cap(p.server, t.get()))
             no = "Your town has " + cap(p.server, t.get()) + " guard posts, its most. Each Barracks gives " + TownEffects.GUARDS_PER_BARRACKS + ".";
         if (no != null) {
-            p.sendSystemMessage(Component.literal(no + " This post holds no guard.").withStyle(ChatFormatting.RED));
+            Notify.chat(p, Notify.Tone.DANGER, "civ.guard_posts.this_post_holds_no", no);
             return;
         }
         Data.get(p.server).add(t.get().id(), post(p.level(), pos));
-        p.sendSystemMessage(Component.literal("Guard post set. Hang a Guard's Shield (or any shield) on it for a Warden, a Tribe Bow (or any bow) for a Watcher (on a wall or tower), or leave it bare for a Brawler.")
-                .withStyle(ChatFormatting.YELLOW));
+        Notify.chat(p, Notify.Tone.HINT, "civ.guard_posts.guard_post_set_hang");
     }
 
     /** Land a town may post guards on: its own, and an Occupied city it holds (win-routes 4.6). */
@@ -245,11 +246,11 @@ public final class GuardPosts {
     static void describe(ServerPlayer p, BlockPos pos) {
         Optional<UUID> town = Data.get(p.server).townAt(post(p.level(), pos));
         if (town.isEmpty()) {
-            p.displayClientMessage(Component.literal("This post holds no guard: it isn't one of a town's posts.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.guard_posts.this_post_holds_no_2");
             return;
         }
         GuardRules.Kit kit = kitAt(p.serverLevel(), pos, town.get());
-        p.displayClientMessage(Component.literal(kit.displayName + " post" + (high(p.serverLevel(), pos, town.get()) ? " (high)" : "")).withStyle(ChatFormatting.YELLOW), true);
+        Notify.bar(p, Notify.Tone.HINT, "civ.guard_posts.post", kit.displayName, (high(p.serverLevel(), pos, town.get()) ? " (high)" : ""));
     }
 
     static boolean high(ServerLevel level, BlockPos pos, UUID town) {
@@ -384,8 +385,7 @@ public final class GuardPosts {
         soundAlarm(p.server, t.get().id());
         if (!was) for (UUID m : RivalCities.members(p.server, t.get())) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(m);
-            if (o != null) o.sendSystemMessage(Component.literal("The alarm rings in " + t.get().name() + ": every guard to its post, and out to "
-                    + GuardRules.ALARM_LEASH + " blocks.").withStyle(ChatFormatting.RED));
+            if (o != null) Notify.chat(o, Notify.Tone.DANGER, "civ.guard_posts.alarm_rings_in_every", t.get().name(), GuardRules.ALARM_LEASH);
         }
     }
 

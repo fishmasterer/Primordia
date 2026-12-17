@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.core.tribe.Tribe;
@@ -100,8 +102,7 @@ public final class TribeUpgradeData extends SavedData {
         if (!pay(p, s.nextMasteryDna(role))) return false;
         TribeUpgrades.State after = s.master(role);
         get(p.server).put(t.get().id(), after);
-        p.sendSystemMessage(Component.literal("Mastery " + after.rank(role) + " of " + TribeUpgrades.MASTERY_DNA.length + " for every "
-                + role + ": +" + Math.round(after.rank(role) * TribeUpgrades.MASTERY_SKILL * 100) + "% role skill.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "tribe.tribe_upgrade_data.mastery_for_every_role", after.rank(role), TribeUpgrades.MASTERY_DNA.length, role, Math.round(after.rank(role) * TribeUpgrades.MASTERY_SKILL * 100));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_CRAFT.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
         return true;
     }
@@ -165,7 +166,7 @@ public final class TribeUpgradeData extends SavedData {
         String part = missing.get(chief.getRandom().nextInt(missing.size()));
         var stack = GeneticSampleItem.of(part);
         if (!chief.getInventory().add(stack)) chief.drop(stack, false);
-        chief.sendSystemMessage(Component.literal("They leave you a Genetic Sample of a part from their bodies.").withStyle(ChatFormatting.AQUA));
+        Notify.chat(chief, Notify.Tone.NEWS, "tribe.tribe_upgrade_data.they_leave_genetic_sample");
         return Optional.of(part);
     }
 

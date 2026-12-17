@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.tribe.RivalRaidRules;

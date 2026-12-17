@@ -18,14 +18,14 @@ import java.util.Optional;
  * @param hidden   its hidden trait, once the player has dealt with it
  */
 public record RivalView(String name, int colour, Mood mood, Optional<Route> route, int progress, int target,
-                        boolean won, int members, String trait, Optional<String> hidden) {
+                        boolean won, int members, String trait, Optional<String> hidden, int meter) {
 
     public static RivalView of(RivalTribe r, int meter) {
         Optional<Route> route = r.leading();
         int p = route.map(r::progress).orElse(0), t = route.map(RivalTribe::target).orElse(0);
         RivalPersonality pers = r.personality();
         return new RivalView(r.name(), r.colour(), RivalRules.mood(meter), route, p, t, r.won(), r.members(),
-                pers.fixed().label, r.hiddenKnown() ? Optional.of(pers.hidden().label) : Optional.empty());
+                pers.fixed().label, r.hiddenKnown() ? Optional.of(pers.hidden().label) : Optional.empty(), meter);
     }
 
     /**

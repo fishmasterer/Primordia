@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.work;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.work.Blueprint;
@@ -63,8 +65,7 @@ public class BuildingPlansItem extends Item {
             String next = ids.get((ids.indexOf(blueprintOf(stack)) + 1) % ids.size());
             stack.set(Work.PLANS_BLUEPRINT.get(), next);
             Blueprint bp = Blueprints.get(next).get();
-            sp.displayClientMessage(Component.literal("Plans: " + bp.name() + " (" + bp.sizeX() + "×" + bp.sizeZ() + ", "
-                    + total(bp.cost()) + " blocks)").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(sp, Notify.Tone.NEWS, "work.building_plans_item.plans_blocks", bp.name(), bp.sizeX(), bp.sizeZ(), total(bp.cost()));
             sp.playNotifySound(PrimordiaSounds.PAGE_TURN.get(), SoundSource.PLAYERS, 1, 1);
         } else {
             report(sp);
@@ -84,18 +85,18 @@ public class BuildingPlansItem extends Item {
                     .filter(o -> o.distanceSq(ctx.getClickedPos().getX(), ctx.getClickedPos().getY(), ctx.getClickedPos().getZ()) < 64)
                     .min(Comparator.comparingDouble(o -> o.distanceSq(ctx.getClickedPos().getX(), ctx.getClickedPos().getY(), ctx.getClickedPos().getZ())));
             if (near.isEmpty()) {
-                sp.displayClientMessage(Component.literal("No plan of yours here to cancel"), true);
+                sp.displayClientMessage(Notify.text("work.building_plans_item.no_plan_yours_here"), true);
             } else {
                 near.get().cancel();
                 WorkData.get(level.getServer()).setDirty();
-                sp.displayClientMessage(Component.literal("Plan cancelled").withStyle(ChatFormatting.GRAY), true);
+                Notify.bar(sp, Notify.Tone.NOTE, "work.building_plans_item.plan_cancelled");
             }
             return InteractionResult.SUCCESS;
         }
         String id = blueprintOf(ctx.getItemInHand());
         Optional<Blueprint> bp = Blueprints.get(id);
         if (bp.isEmpty()) {
-            sp.displayClientMessage(Component.literal("No blueprints are loaded"), true);
+            sp.displayClientMessage(Notify.text("work.building_plans_item.no_blueprints_are_loaded"), true);
             return InteractionResult.FAIL;
         }
         BlockPos origin = ctx.getClickedFace() == Direction.UP ? ctx.getClickedPos().above() : ctx.getClickedPos().relative(ctx.getClickedFace());
@@ -111,17 +112,17 @@ public class BuildingPlansItem extends Item {
     static void report(ServerPlayer sp) {
         List<WorkOrder> open = WorkData.get(sp.server).board().open(Owner.player(sp.getUUID()));
         if (open.isEmpty()) {
-            sp.sendSystemMessage(Component.literal("No open plans. Right-click a block with the plans to start one.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(sp, Notify.Tone.NOTE, "work.building_plans_item.no_open_plans_right");
             return;
         }
         for (WorkOrder o : open) {
             Blueprint bp = Blueprints.get(o.blueprint()).orElse(null);
             String name = bp == null ? o.blueprint() : bp.name();
             int pct = bp == null ? 0 : (int) Math.round(100 * o.progress(Building.steps(bp, o.turns()).size()));
-            Component line = Component.literal(name + " at " + o.x() + ", " + o.y() + ", " + o.z() + ": " + pct + "%")
+            Component line = Notify.text("work.building_plans_item.at", name, o.x(), o.y(), o.z(), pct)
                     .withStyle(ChatFormatting.GOLD);
             if (o.status() == WorkOrder.Status.WAITING) {
-                line = line.copy().append(Component.literal(", needs ").withStyle(ChatFormatting.YELLOW))
+                line = line.copy().append(Notify.text("work.building_plans_item.needs").withStyle(ChatFormatting.YELLOW))
                         .append(Component.translatable(BuiltInRegistries.ITEM.get(ResourceLocation.parse(o.waitingFor())).getDescriptionId())
                                 .withStyle(ChatFormatting.YELLOW));
             }
@@ -150,13 +151,13 @@ public class BuildingPlansItem extends Item {
         Blueprints.get(id).ifPresent(bp -> {
             lines.add(Component.literal(bp.name()).withStyle(ChatFormatting.GOLD));
             bp.cost().entrySet().stream().sorted(Map.Entry.<String, Integer>comparingByValue().reversed()).limit(6)
-                    .forEach(e -> lines.add(Component.literal(e.getValue() + " × ")
+                    .forEach(e -> lines.add(Notify.text("work.building_plans_item.msg", e.getValue())
                             .append(Component.translatable(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(e.getKey())).getDescriptionId()))
                             .withStyle(ChatFormatting.DARK_GRAY)));
         });
-        lines.add(Component.literal("Right-click a block: plan it here").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Sneak + right-click air: next blueprint").withStyle(ChatFormatting.GRAY));
-        lines.add(Component.literal("Builders use chests and barrels near the site").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("work.building_plans_item.right_click_block_plan").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("work.building_plans_item.sneak_right_click_air").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("work.building_plans_item.builders_use_chests_barrels").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     static UUID newId() { return UUID.randomUUID(); }

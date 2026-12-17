@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.VehicleEvent;
 import dev.primordia.api.event.WorldClockEvent;
@@ -254,7 +256,7 @@ public final class Vehicles {
         VehicleSavedData data = VehicleSavedData.get(p.server);
         if (action == WorkshopPayloads.Action.SAVE) {
             data.saveDesign(town, d.get());
-            p.displayClientMessage(Component.literal("Saved \"" + d.get().name() + "\" to your town's blueprint book."), true);
+            p.displayClientMessage(Notify.text("civ.vehicles.saved_town_blueprint_book", d.get().name()), true);
             return;
         }
         if (action == WorkshopPayloads.Action.REFIT) {
@@ -265,8 +267,7 @@ public final class Vehicles {
             }
             data.saveDesign(town, d.get());
             int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
-            p.displayClientMessage(Component.literal("Refitting into \"" + d.get().name() + "\": ready in " + minutes + " minutes.")
-                    .withStyle(ChatFormatting.GREEN), false);
+            Notify.chat(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), minutes);
             p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
             return;
         }
@@ -278,8 +279,7 @@ public final class Vehicles {
         }
         data.saveDesign(town, d.get());
         int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
-        p.displayClientMessage(Component.literal("Building \"" + d.get().name() + "\": ready in " + minutes + " minutes, in front of the Workshop.")
-                .withStyle(ChatFormatting.GREEN), false);
+        Notify.chat(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_minutes", d.get().name(), minutes);
         p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
@@ -348,7 +348,7 @@ public final class Vehicles {
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
-        if (p != null) p.displayClientMessage(Component.literal("\"" + d.name() + "\" is ready at the Workshop.").withStyle(ChatFormatting.GREEN), false);
+        if (p != null) Notify.toast(p, "civ.toast.vehicle_ready", Notify.text("civ.vehicles.ready_at_workshop", d.name()));
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
     }
 
@@ -423,15 +423,14 @@ public final class Vehicles {
      */
     public static void whistleCrew(ServerPlayer p, VehicleEntity v) {
         if (v.getPassengers().stream().anyMatch(e -> e instanceof Player)) {
-            p.displayClientMessage(Component.literal("Get off first: a crew drives only an empty vehicle.").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.get_off_first_crew");
             return;
         }
         var next = v.crewMode().next();
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW) {
             int boarded = boardGuards(p, v);
             if (boarded == 0) {
-                p.displayClientMessage(Component.literal("No guard of yours within " + (int) dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE
-                        + " blocks to crew it. Give a creature the Guard job (sneak + whistle on it).").withStyle(ChatFormatting.GOLD), true);
+                Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.no_guard_yours_within", (int) dev.primordia.core.civ.vehicle.CrewOrders.CALL_RANGE);
                 return;
             }
         }
@@ -440,7 +439,7 @@ public final class Vehicles {
         String note = "";
         if (next != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && v.driver() != null && !VehicleRules.canDrive(v.design(), v.driver().getBbHeight()))
             note = " (too heavy for them to pull: it stays put)";
-        p.displayClientMessage(Component.literal(v.design().name() + ": " + next.describe() + note).withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.vehicles.named_line", v.design().name(), next.describe(), note);
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CREW_ORDER.get(), SoundSource.PLAYERS, 0.8f,
                 0.8f + next.ordinal() * 0.2f);
     }
@@ -589,8 +588,7 @@ public final class Vehicles {
         if (paid == ledger) {
             unpaid.put(t.id(), day);
             ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-            if (leader != null) leader.sendSystemMessage(Component.literal("Vehicle upkeep unpaid today (" + n + " wealth for "
-                    + n + " vehicles): your Workshops won't start a build until it is.").withStyle(ChatFormatting.GRAY));
+            if (leader != null) Notify.chat(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", n, n);
             return false;
         }
         unpaid.remove(t.id());

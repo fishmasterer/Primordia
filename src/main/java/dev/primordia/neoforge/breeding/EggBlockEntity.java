@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.breeding;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.breeding.BreedingRules;
 import dev.primordia.core.companion.Order;
@@ -132,14 +134,13 @@ public class EggBlockEntity extends BlockEntity {
 
         if (owner != null) {
             for (PartPlacement p : d.genome().parts()) Progression.unlockPart(owner, p.partId());
-            owner.sendSystemMessage(Component.literal("A " + d.genome().name() + " hatchling has hatched! It is fragile until it grows up; feed it to speed that up.")
-                    .withStyle(ChatFormatting.GREEN));
+            Notify.chat(owner, Notify.Tone.NEWS, "breeding.egg_block_entity.hatchling_has_hatched_fragile", d.genome().name());
             if (CreatureEntity.packSize(owner) > CreatureEntity.packLimit(owner)) {
                 if (Nests.hasRoom(owner)) {
                     Nests.sendHome(owner, c);
                 } else {
                     c.setOrder(Order.STAY);
-                    owner.sendSystemMessage(Component.literal("Your pack is full, so it waits by its shell.").withStyle(ChatFormatting.GRAY));
+                    Notify.chat(owner, Notify.Tone.NOTE, "breeding.egg_block_entity.pack_full_so_waits");
                 }
             }
         }

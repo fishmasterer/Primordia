@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.form;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.companion.Abilities;
 import dev.primordia.core.companion.StealthRules;
@@ -107,7 +109,7 @@ public final class Stealth {
         lastVisibility.put(id, vis);
         if (c == Change.HIDDEN) {
             p.playNotifySound(PrimordiaSounds.SCENT.get(), SoundSource.PLAYERS, 0.4f, 0.7f);
-            p.displayClientMessage(Component.literal("Hidden. Your next strike is an ambush.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "form.stealth.hidden_next_strike_ambush");
             shakeOffHunters(p, vis);
         } else if (p.tickCount % 10 == 0) {
             shakeOffHunters(p, vis);
@@ -128,7 +130,7 @@ public final class Stealth {
     private static void revealed(ServerPlayer p, Reveal why) {
         lastVisibility.remove(p.getUUID());
         if (why.cooldown && why != Reveal.STRUCK)
-            p.displayClientMessage(Component.literal("Revealed.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "form.stealth.revealed");
     }
 
     private static void visibility(LivingEvent.LivingVisibilityEvent e) {
@@ -146,7 +148,7 @@ public final class Stealth {
             var v = e.getEntity();
             level.sendParticles(ParticleTypes.CRIT, v.getX(), v.getY(0.6), v.getZ(), 18, 0.3, 0.3, 0.3, 0.35);
             level.playSound(null, v.getX(), v.getY(), v.getZ(), PrimordiaSounds.HIT_AMBUSH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-            attacker.displayClientMessage(Component.literal("Ambush!").withStyle(ChatFormatting.GOLD), true);
+            Notify.bar(attacker, Notify.Tone.NEWS, "form.stealth.ambush");
             dev.primordia.neoforge.progress.Prompts.done(attacker, dev.primordia.core.journal.InstinctPrompts.Prompt.STEALTH);
         }
         if (e.getEntity() instanceof ServerPlayer victim && isHidden(victim) && e.getSource().getEntity() != null) {

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.war.WhistleRules;
@@ -97,14 +99,14 @@ public final class WhistleOrders {
     public static int give(ServerPlayer p, Order order) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) {
-            p.displayClientMessage(Component.literal("You have no town's guards to order.").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.have_no_town_guards");
             return 0;
         }
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return 0;
         List<CreatureEntity> near = guardsNear(p, t.get());
         int n = WhistleRules.reaches(order, near.size(), t.get().style() == TownStyle.MARTIAL);
         if (n == 0) {
-            p.displayClientMessage(Component.literal("None of your guards can hear you (" + WhistleRules.RANGE + " blocks).").withStyle(ChatFormatting.GRAY), true);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.none_guards_can_hear", WhistleRules.RANGE);
             return 0;
         }
         BlockPos at = switch (order) {
@@ -128,7 +130,7 @@ public final class WhistleOrders {
             case POSTS -> "back to their posts";
         };
         String capped = n < near.size() ? " (a war party is " + n + ")" : "";
-        p.displayClientMessage(Component.literal(who + ": " + what + capped).withStyle(ChatFormatting.GOLD), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.whistle_orders.order_taken", who, what, capped);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1f,
                 switch (order) { case MOVE -> 1.0f; case FOLLOW -> 1.2f; case CHARGE -> 1.5f; case HOLD -> 0.7f; case POSTS -> 0.55f; });
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ORDERS);

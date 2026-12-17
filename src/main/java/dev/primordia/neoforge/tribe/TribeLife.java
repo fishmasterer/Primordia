@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.anim.Activity;
 import dev.primordia.core.sim.Roles;
@@ -426,7 +428,7 @@ public final class TribeLife {
             c.celebrate();
             if (calls++ < 3) Voices.say(c, Voice.Utterance.CALL);
         }
-        if (any) chief.displayClientMessage(Component.literal("The " + t.name() + " welcome you home.").withStyle(ChatFormatting.GOLD), true);
+        if (any) Notify.bar(chief, Notify.Tone.NEWS, "tribe.tribe_life.welcome_home", t.name());
     }
 
     /** For game tests. */

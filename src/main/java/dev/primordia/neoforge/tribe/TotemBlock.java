@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import com.mojang.serialization.MapCodec;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.stage.StageRules;
@@ -124,13 +126,13 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             if (led.isPresent()) {
                 // A chief may raise a new Totem only once the old one is gone, on the tribe's land or near the old spot.
                 if (server.dimension().location().toString().equals(led.get().totem().dim()) && Tribes.totemStands(server, led.get())) {
-                    p.sendSystemMessage(Component.literal("Your tribe's Totem still stands. Break it first to move it.").withStyle(ChatFormatting.RED));
+                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_still_stands");
                     return null;
                 }
                 boolean nearOld = server.dimension().location().toString().equals(led.get().totem().dim())
                         && pos.distSqr(Tribes.totemPos(led.get())) <= (double) TribeRules.NEST_RANGE * TribeRules.NEST_RANGE;
                 if (!inLand(server, led.get(), pos) && !nearOld) {
-                    p.sendSystemMessage(Component.literal("Your tribe's Totem must stand on its own land.").withStyle(ChatFormatting.RED));
+                    Notify.chat(p, Notify.Tone.DANGER, "tribe.totem_block.tribe_totem_must_stand");
                     return null;
                 }
             } else {
@@ -158,10 +160,10 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             totem.setTribe(t.id());
             carve(level, pos);
             TribeSavedData.get(p.server).put(t.withTotem(new Tribe.Totem(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())));
-            p.sendSystemMessage(Component.literal("The " + t.name() + " gathers at its new Totem.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.totem_block.gathers_at_new_totem", t.name());
         });
         if (Tribes.ledBy(p).isEmpty())
-            p.sendSystemMessage(Component.literal("Use the Totem when you are ready to found your tribe.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.totem_block.use_totem_when_are");
     }
 
     /** Carves both halves (the tribe was founded). */
@@ -230,16 +232,16 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         int value = Tribes.foodValue(stack);
         if (value <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (Tribes.intakeRoom(p.server, t.tribe().get()) < value) {
-            p.displayClientMessage(Component.literal("The tribe has eaten its fill of offerings today. Gatherers and hunters bring the rest."), true);
+            p.displayClientMessage(Notify.text("tribe.totem_block.tribe_has_eaten_fill"), true);
             return ItemInteractionResult.FAIL;
         }
         int stored = Tribes.feedTotem(p.server, t.tribe().get(), value);
         if (stored <= 0) {
-            p.displayClientMessage(Component.literal("The tribe's food store is full."), true);
+            p.displayClientMessage(Notify.text("tribe.totem_block.tribe_food_store_full"), true);
             return ItemInteractionResult.FAIL;
         }
         stack.consume(1, p);
-        p.displayClientMessage(Component.literal("+" + stored + " food for the tribe"), true);
+        p.displayClientMessage(Notify.text("tribe.totem_block.food_for_tribe", stored), true);
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.OFFER);
         return ItemInteractionResult.SUCCESS;
     }
@@ -250,14 +252,14 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             return InteractionResult.SUCCESS;
         if (t.tribe().isEmpty()) {
             if (t.placer().filter(p.getUUID()::equals).isEmpty()) {
-                p.sendSystemMessage(Component.literal("Only the creature who raised this Totem can found a tribe here.").withStyle(ChatFormatting.GRAY));
+                Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.only_creature_who_raised");
                 return InteractionResult.SUCCESS;
             }
             Tribes.openScreen(p, t);
             return InteractionResult.SUCCESS;
         }
         if (!mayLive(p, t)) {
-            p.sendSystemMessage(Component.literal("This Totem belongs to another tribe.").withStyle(ChatFormatting.GRAY));
+            Notify.chat(p, Notify.Tone.NOTE, "tribe.totem_block.this_totem_belongs_another");
             return InteractionResult.SUCCESS;
         }
         Tribes.openScreen(p, t);

@@ -164,9 +164,10 @@ public class AtlasScreen extends Screen {
         T.heading(g, font, c.name(), x, y, w);
         y += 14;
         if (c.met()) {
-            g.drawString(font, "Relation " + c.relation(), x, y, T.cardText(), false);
+            g.drawString(font, Tidepool.tr("relation.line", Tidepool.bandName(c.relation()), (c.relation() > 0 ? "+" : "") + c.relation()), x, y,
+                    dev.primordia.core.social.Reputation.band(c.relation()).colour, false);
             y += 10;
-            T.bar(g, x, y, w, (c.relation() + 100) / 200.0, c.relation() < 0 ? WAR : ALLIED);
+            Tidepool.relationBar(g, x, y, w, c.relation());
             y += 8;
             g.drawString(font, "Loyalty " + c.loyalty() + "/" + c.loyaltyCap(), x, y, T.cardText(), false);
             y += 10;

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +29,6 @@ public class GoalScentItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Sniff for a rough sense of where your goal lies.").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.goal_scent_item.sniff_for_rough_sense").withStyle(ChatFormatting.GRAY));
     }
 }

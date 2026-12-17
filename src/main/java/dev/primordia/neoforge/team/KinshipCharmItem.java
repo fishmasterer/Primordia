@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.team;
 
+import dev.primordia.neoforge.util.Notify;
+
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -33,7 +35,7 @@ public class KinshipCharmItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
-        lines.add(Component.literal("Use on a player to invite them to your team.").withStyle(net.minecraft.ChatFormatting.GRAY));
-        lines.add(Component.literal("They use theirs on you to accept.").withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Notify.text("team.kinship_charm_item.use_on_player_invite").withStyle(net.minecraft.ChatFormatting.GRAY));
+        lines.add(Notify.text("team.kinship_charm_item.they_use_theirs_on").withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 }

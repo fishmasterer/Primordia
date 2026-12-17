@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.stage;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.api.event.PlayerProgressEvent;
 import dev.primordia.core.stage.Stage;
@@ -84,7 +86,7 @@ public final class Transitions {
         String name = Forms.genome(p).map(g -> g.name()).filter(s -> !s.isBlank()).orElse("Your kind");
         String mark = Lineage.rows(p).stream().filter(r -> r.stage().equals(Stage.TIDE_POOL))
                 .map(r -> ", a " + r.mark().displayName).findFirst().orElse("");
-        title(p, Component.literal("You crawled ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
+        title(p, Notify.text("stage.transitions.crawled_ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.3, p.getZ(), 60, 1.2, 0.3, 1.2, 0.2);
         level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.8, 0.4, 0.8, 0.05);
@@ -110,14 +112,14 @@ public final class Transitions {
         Optional<Tribe> found = dev.primordia.neoforge.tribe.Tribes.ledBy(p);
         if (found.isEmpty()) return;
         Tribe t = found.get();
-        title(p, Component.literal(t.name()).withStyle(ChatFormatting.GOLD), Component.literal("Your tribe is founded"));
+        title(p, Component.literal(t.name()).withStyle(ChatFormatting.GOLD), Notify.text("stage.transitions.tribe_founded"));
         ServerLevel level = totemLevel(p.server, t).orElse(p.serverLevel());
         BlockPos totem = new BlockPos(t.totem().x(), t.totem().y(), t.totem().z());
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 30, 0.25, 0.4, 0.25, 0.02);
         level.sendParticles(ParticleTypes.LAVA, totem.getX() + 0.5, totem.getY() + 2.2, totem.getZ() + 0.5, 6, 0.2, 0.2, 0.2, 0);
         level.playSound(null, totem, PrimordiaSounds.STAGE_TOTEM.get(), SoundSource.BLOCKS, 0.8f, 0.8f);
         rings.add(new Ring(level, totem, t.claimRadius(), 0));
-        p.server.getPlayerList().broadcastSystemMessage(Component.literal(p.getName().getString() + " founded " + t.name() + ".")
+        p.server.getPlayerList().broadcastSystemMessage(Notify.text("stage.transitions.founded", p.getName().getString(), t.name())
                 .withStyle(ChatFormatting.GOLD), false);
         award(p, FOUNDED);
     }
@@ -141,9 +143,9 @@ public final class Transitions {
         }
         ItemStack banner = new ItemStack(dev.primordia.neoforge.goods.Goods.SPECIES_BANNER_ITEM.get());
         String name = found.map(Tribe::name).orElse("your tribe");
-        banner.set(DataComponents.CUSTOM_NAME, Component.literal("Banner of " + name).withStyle(ChatFormatting.GOLD));
+        banner.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Banner of " + name).withStyle(ChatFormatting.GOLD));
         if (!p.getInventory().add(banner)) p.drop(banner, false);
-        p.sendSystemMessage(Component.literal("Your tribe celebrates. You keep its banner.").withStyle(ChatFormatting.GOLD));
+        Notify.chat(p, Notify.Tone.NEWS, "stage.transitions.tribe_celebrates_keep_banner");
         award(p, UNITED);
     }
 

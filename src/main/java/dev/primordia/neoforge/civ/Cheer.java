@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.civ.CheerRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.neoforge.Primordia;
@@ -140,7 +142,7 @@ public final class Cheer {
         if (t.isEmpty()) return;
         Data.get(p.server).add(t.get().id(), n);
         p.serverLevel().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CHEER.get(), SoundSource.PLAYERS, 0.6f, 1.4f);
-        p.displayClientMessage(Component.literal("+" + n + " cheer (" + banked(p.server, t.get().id()) + ")").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.cheer.cheer", n, banked(p.server, t.get().id()));
     }
 
     /** Cheer as an item: only ever seen lying on the ground. */

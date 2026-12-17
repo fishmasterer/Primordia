@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.progress;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.UnlockRule;
@@ -93,19 +95,19 @@ public final class DailyInstincts {
         ListTag kinds = t.getList("kinds", Tag.TAG_STRING);
         int[] have = t.getIntArray("have");
         boolean canReroll = t.getInt("rerolls") < Instincts.REROLLS_PER_DAY;
-        net.minecraft.network.chat.MutableComponent msg = Component.literal("Today's instincts (+" + Instincts.INSTINCT_DNA + " DNA each):")
+        net.minecraft.network.chat.MutableComponent msg = Notify.text("progress.daily_instincts.today_instincts_dna_each", Instincts.INSTINCT_DNA)
                 .withStyle(ChatFormatting.GOLD);
         for (int i = 0; i < kinds.size(); i++) {
             Kind k = Kind.parse(kinds.getString(i));
             if (k == null) continue;
             boolean done = i < have.length && have[i] >= k.target;
-            msg.append(Component.literal("\n " + (done ? "\u2714 " : "\u2022 ") + k.text()).withStyle(done ? ChatFormatting.GREEN : ChatFormatting.WHITE));
+            msg.append(Notify.text("progress.daily_instincts.msg", (done ? "\u2714 " : "\u2022 "), k.text()).withStyle(done ? ChatFormatting.GREEN : ChatFormatting.WHITE));
             if (canReroll && !done) {
                 int n = i + 1;
-                msg.append(Component.literal(" [reroll]").withStyle(st -> st.withColor(ChatFormatting.AQUA)
+                msg.append(Notify.text("progress.daily_instincts.reroll").withStyle(st -> st.withColor(ChatFormatting.AQUA)
                         .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/instinct reroll " + n))
                         .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT,
-                                Component.literal("Swap this one for another (once a day)")))));
+                                Notify.text("progress.daily_instincts.swap_this_one_for")))));
             }
         }
         p.sendSystemMessage(msg);
@@ -132,8 +134,8 @@ public final class DailyInstincts {
         t.putIntArray("have", have);
         t.putInt("rerolls", t.getInt("rerolls") + 1);
         root(p).put(TAG, t);
-        p.sendSystemMessage(Component.literal("Instinct swapped: ").withStyle(ChatFormatting.GOLD)
-                .append(Component.literal(old.kind().text() + " \u2192 " + next.text()).withStyle(ChatFormatting.GRAY)));
+        p.sendSystemMessage(Notify.text("progress.daily_instincts.instinct_swapped").withStyle(ChatFormatting.GOLD)
+                .append(Notify.text("progress.daily_instincts.msg_2", old.kind().text(), next.text()).withStyle(ChatFormatting.GRAY)));
         return java.util.Optional.empty();
     }
 
@@ -143,7 +145,7 @@ public final class DailyInstincts {
                 .executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     if (!active(p)) {
-                        c.getSource().sendFailure(Component.literal("You have no instincts right now."));
+                        c.getSource().sendFailure(Notify.text("progress.daily_instincts.have_no_instincts_right"));
                         return 0;
                     }
                     today(p);
@@ -173,7 +175,7 @@ public final class DailyInstincts {
             changed = true;
             if (have[i] >= kind.target) {
                 int bonded = LoopGoals.bondedCount(p);
-                p.displayClientMessage(Component.literal("Instinct done: " + kind.text()).withStyle(ChatFormatting.GREEN), false);
+                Notify.chat(p, Notify.Tone.NEWS, "progress.daily_instincts.instinct_done", kind.text());
                 Progression.giveDna(p, Instincts.instinctDna(bonded), "instinct");
                 p.playNotifySound(PrimordiaSounds.REWARD_CHIME.get(), SoundSource.PLAYERS, 0.5f, 1.6f);
             }
@@ -205,7 +207,7 @@ public final class DailyInstincts {
             ItemStack sample = GeneticSampleItem.of(locked.get(p.getRandom().nextInt(locked.size())));
             if (!p.getInventory().add(sample)) p.drop(sample, false);
         }
-        p.sendSystemMessage(Component.literal("All of today's instincts done! ").withStyle(ChatFormatting.GOLD)
+        p.sendSystemMessage(Notify.text("progress.daily_instincts.all_today_instincts_done").withStyle(ChatFormatting.GOLD)
                 .append(Component.literal(locked.isEmpty() ? "+" + Instincts.ALL_DONE_DNA + " DNA." : "You found a Genetic Sample.")
                         .withStyle(ChatFormatting.GRAY)));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.GOAL_COMPLETE.get(), SoundSource.PLAYERS, 0.7f, 1.2f);

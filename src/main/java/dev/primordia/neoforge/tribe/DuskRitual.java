@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.core.tribe.RitualRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeLifeRules;
@@ -54,8 +56,7 @@ public final class DuskRitual {
             BlockPos totem = Tribes.totemPos(t);
             if (chief.distanceToSqr(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5) > RitualRules.NEAR * RitualRules.NEAR) continue;
             int stood = STOOD.merge(t.id(), 20, Integer::sum);
-            if (stood == 20) chief.displayClientMessage(Component.literal("The tribe gathers round you for the dusk ritual...")
-                    .withStyle(ChatFormatting.GOLD), true);
+            if (stood == 20) Notify.bar(chief, Notify.Tone.NEWS, "tribe.dusk_ritual.tribe_gathers_round_for");
             level.sendParticles(ParticleTypes.NOTE, totem.getX() + 0.5, totem.getY() + 2.5, totem.getZ() + 0.5, 2, 0.6, 0.3, 0.6, 1);
             if (stood % 60 == 0) level.playSound(null, totem, PrimordiaSounds.TRIBE_DRUM.get(), SoundSource.NEUTRAL, 1.0f, 0.9f + stood / 1000f);
             if (stood >= RitualRules.HOLD_TICKS) hold(server, level, t, chief);
@@ -67,8 +68,7 @@ public final class DuskRitual {
         long day = WorldClock.day(server);
         STOOD.remove(t.id());
         if (!RitualRules.canHold(day, HELD.getOrDefault(t.id(), Long.MIN_VALUE), t.food(), t.population())) {
-            if (chief != null) chief.displayClientMessage(Component.literal("Not enough food for a feast: the ritual needs "
-                    + RitualRules.feast(t.population()) + " food").withStyle(ChatFormatting.RED), true);
+            if (chief != null) Notify.bar(chief, Notify.Tone.DANGER, "tribe.dusk_ritual.not_enough_food_for", RitualRules.feast(t.population()));
             HELD.put(t.id(), day); // once a day, fed or not
             return false;
         }
@@ -84,9 +84,7 @@ public final class DuskRitual {
         BlockPos totem = Tribes.totemPos(t);
         level.sendParticles(ParticleTypes.FLAME, totem.getX() + 0.5, totem.getY() + 1, totem.getZ() + 0.5, 30, 1.5, 0.5, 1.5, 0.02);
         level.playSound(null, totem, PrimordiaSounds.TRIBE_HORN.get(), SoundSource.NEUTRAL, 1.2f, 1.0f);
-        if (chief != null) chief.sendSystemMessage(Component.literal("The " + t.name() + " feasts and dances (" + RitualRules.feast(t.population())
-                + " food). " + blessed + " members are quick until tomorrow's dusk, and the ritual keeps a prowler off tonight.")
-                .withStyle(ChatFormatting.GOLD));
+        if (chief != null) Notify.chat(chief, Notify.Tone.NEWS, "tribe.dusk_ritual.feasts_dances_food_members", t.name(), RitualRules.feast(t.population()), blessed);
         return true;
     }
 

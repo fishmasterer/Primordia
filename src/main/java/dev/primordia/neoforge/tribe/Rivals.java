@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.util.Notify;
+
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -176,8 +178,7 @@ public final class Rivals {
             Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter());
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
-                chief.sendSystemMessage(Component.literal("A rival tribe, the " + r.name() + ", has settled "
-                        + distanceWords(t, r) + ".").withStyle(ChatFormatting.GOLD));
+                Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
         }
         return have;
     }
@@ -411,16 +412,13 @@ public final class Rivals {
             int have = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
             if (have < RivalRules.DELIVERY_FOOD) {
                 if (chief != null && WorldClock.tryCooldown(server, "trader_food", t.id(), RivalRules.DELIVERY_GAP_TICKS))
-                    chief.sendSystemMessage(Component.literal("Your Traders need " + RivalRules.DELIVERY_FOOD
-                        + " food in the store to visit the " + r.name() + ".").withStyle(ChatFormatting.GRAY));
+                    Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.traders_need_food_in", RivalRules.DELIVERY_FOOD, r.name());
                 return;
             }
             Tribes.takeFood(server, t.id(), RivalRules.DELIVERY_FOOD);
             if (deliver(server, r.id()) && chief != null) {
                 RivalTribe after = RivalSavedData.get(server).get(r.id()).orElse(r);
-                if (!after.won()) chief.sendSystemMessage(Component.literal("Your Trader brought " + r.askToday(day).name().toLowerCase()
-                        + " to the " + r.name() + " (" + after.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + ").")
-                        .withStyle(ChatFormatting.GRAY));
+                if (!after.won()) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought", r.askToday(day).name().toLowerCase(), r.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
             }
         }
     }
@@ -549,13 +547,13 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         if (!mayDeal(p, r)) {
-            p.displayClientMessage(Component.literal("The " + r.name() + " ignores you."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.ignores", r.name()), true);
             return true;
         }
         if (r.nether() && NetherCamps.barter(p, r, held)) return true;
         if (r.won()) {
             if (Alliances.use(p, r, held)) return true;
-            p.displayClientMessage(Component.literal("The " + r.name() + " already follows you (" + routeWords(r) + ")."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.already_follows", r.name(), routeWords(r)), true);
             return true;
         }
         if (RivalTrials.offer(p, r, held)) return true;
@@ -563,7 +561,7 @@ public final class Rivals {
         long tick = WorldClock.now(p.server);
         if (isAsk(r.askToday(today), held) && !r.trade().ready(tick)) {
             long mins = Math.max(1, (r.trade().waitTicks(tick) + 1199) / 1200);
-            p.displayClientMessage(Component.literal("The " + r.name() + " has just traded. Come back in " + mins + " min."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.has_just_traded_come", r.name(), mins), true);
             return true;
         }
         if (isAsk(r.askToday(today), held)) {
@@ -575,8 +573,7 @@ public final class Rivals {
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
-            if (!now.won()) p.displayClientMessage(Component.literal("The " + r.name() + " takes today's trade ("
-                    + now.trade().deliveries() + "/" + RivalRules.ALLY_DELIVERIES + "). Come back in 5 min."), true);
+            if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_today_trade_come", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES), true);
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
@@ -584,7 +581,7 @@ public final class Rivals {
             if (dev.primordia.neoforge.goods.HideDrumItem.perform(p, r.id())) {
                 RivalTribe.Outcome o = r.gift();
                 apply(p.server, r, new RivalTribe.Outcome(o.rival(), dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER, o.dna()), "");
-                p.displayClientMessage(Component.literal("The " + r.name() + " dance to your drum."), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.dance_drum", r.name()), true);
                 dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             }
             return true;
@@ -593,7 +590,7 @@ public final class Rivals {
             // A Gift Bundle counts each food item in it as a gift, up to a few.
             int n = dev.primordia.neoforge.goods.GiftBundleItem.takeFood(held, dev.primordia.neoforge.goods.GiftBundleItem.MAX_RIVAL_FOOD);
             if (n == 0) {
-                p.displayClientMessage(Component.literal("The " + r.name() + " only takes food."), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.only_takes_food", r.name()), true);
                 return true;
             }
             RivalTribe cur = r;
@@ -603,7 +600,7 @@ public final class Rivals {
                 cur = o.rival();
             }
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift bundle (" + n + " food)."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.accepts_gift_bundle_food", r.name(), n), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
@@ -612,17 +609,17 @@ public final class Rivals {
             held.shrink(1);
             apply(p.server, r, r.gift(), "");
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Component.literal("The " + r.name() + " accepts your gift."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.accepts_gift", r.name()), true);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
         if (held.isEmpty() && p.isShiftKeyDown()) {
             int kept = steal(p.server, r);
             if (kept < 0) {
-                p.displayClientMessage(Component.literal("Their store is empty."), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.their_store_empty"), true);
                 return true;
             }
-            p.displayClientMessage(Component.literal("You stole " + kept + " food from the " + r.name() + "."), true);
+            p.displayClientMessage(Notify.text("tribe.rivals.stole_food_from", kept, r.name()), true);
             return true;
         }
         long day = WorldClock.day(p.server), period = trialPeriod(p.server);
@@ -633,11 +630,7 @@ public final class Rivals {
             case STAND_GROUND -> "stand through a bluff charge (use the Totem with an empty hand)";
         };
         var pers = r.personality();
-        p.displayClientMessage(Component.literal(r.name() + " (" + pers.fixed().label
-                + (r.hiddenKnown() ? ", " + pers.hidden().label : "") + "): "
-                + RivalRules.mood(meter(p.server, r)).name().toLowerCase() + ". Today they ask for "
-                + r.askToday(day).name().toLowerCase() + "; trial: "
-                + (r.trialOpen(period, p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server) + " min") + "."), true);
+        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(period, p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server) + " min")), true);
         return true;
     }
 
@@ -669,21 +662,17 @@ public final class Rivals {
         }
         TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
-        else chief.sendSystemMessage(Component.literal("You already hold this route's card from an earlier tribe: no DNA this time.")
-                .withStyle(ChatFormatting.GRAY));
+        else Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
         if (route == RivalTribe.Route.RAID) {
             int joined = RivalCamps.survivorsJoin(server, o.rival(), chief);
-            if (joined > 0) chief.sendSystemMessage(Component.literal(joined + " of their survivors joined your tribe.").withStyle(ChatFormatting.GRAY));
+            if (joined > 0) Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.their_survivors_joined_tribe", joined);
         }
         if (!winLine.isEmpty()) chief.sendSystemMessage(Component.literal(winLine).withStyle(ChatFormatting.GOLD));
         RivalView.Board b = board(server, tribe.get().id());
-        chief.sendSystemMessage(Component.literal("Rival tribes won: " + b.won() + " of " + b.needed() + " needed"
-                        + (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."))
-                .withStyle(ChatFormatting.GRAY));
+        Notify.chat(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         if (b.readyForTown()) Tribes.announceTown(server, tribe.get());
         else if (b.rivalsWon())
-            chief.sendSystemMessage(Component.literal("Enough rivals are won. Grow the tribe to " + TribeRules.TOWN_MEMBERS
-                    + " members to be ready to found a town.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.enough_rivals_are_won", TribeRules.TOWN_MEMBERS);
     }
 
     /**
@@ -723,8 +712,7 @@ public final class Rivals {
         for (RivalTribe r : RivalSavedData.get(server).of(t.id())) {
             if (r.won() || have.contains(r.id().toString())) continue;
             given.add(net.minecraft.nbt.StringTag.valueOf(r.id().toString()));
-            chief.sendSystemMessage(Component.literal("Your scouts report: the " + r.name() + " have made camp "
-                    + distanceWords(t, r) + " of your Totem.").withStyle(ChatFormatting.GOLD));
+            Notify.chat(chief, Notify.Tone.NEWS, "tribe.rivals.scouts_report_have_made", r.name(), distanceWords(t, r));
         }
         persisted.put(COMPASSES_GIVEN, given);
         chief.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, persisted);
