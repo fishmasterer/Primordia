@@ -128,7 +128,12 @@ public final class Relations {
     }
 
     public static Reputation.Band band(ServerPlayer p, String species) {
-        return Reputation.band(standing(p, species));
+        Reputation.Band b = Reputation.band(standing(p, species));
+        // Nether-born (three or more Nether parts): one step friendlier with every native Nether species.
+        if (b != Reputation.Band.ALLIED && !species.isEmpty() && dev.primordia.neoforge.nether.NetherParts.netherBorn(p)
+                && dev.primordia.neoforge.nether.NetherParts.nativeSpecies(p.server).contains(species))
+            b = Reputation.Band.values()[b.ordinal() + 1];
+        return b;
     }
 
     /** True once the player has met the species (befriended, hunted or hurt one). */
