@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -51,22 +52,24 @@ public final class TribeCombat {
         for (Tribe t : TribeSavedData.get(server).all()) heal(server, t);
     }
 
-    /** The healer heals each hurt member (itself too) within range. Returns how many it healed. */
+    /** Each healer heals each hurt member (itself too) within range. Returns how many heals it gave. */
     public static int heal(MinecraftServer server, Tribe t) {
-        var healerId = TribeCombatRules.healer(t);
-        if (healerId.isEmpty()) return 0;
+        List<UUID> healers = TribeCombatRules.healers(t);
+        if (healers.isEmpty()) return 0;
         ServerLevel level = Tribes.levelOf(server, t);
-        if (level == null || !(level.getEntity(healerId.get()) instanceof CreatureEntity healer) || !healer.isAlive()) return 0;
+        if (level == null) return 0;
         int healed = 0;
         float amount = TribeCombatRules.healAmount(TribeRoles.work(server, t).built(dev.primordia.core.tribe.HutKind.MENDER) > 0);
         double r2 = TribeCombatRules.HEAL_RANGE * TribeCombatRules.HEAL_RANGE;
-        for (TribeMember m : t.members()) {
-            UUID id = m.id();
-            if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned() || c.getHealth() >= c.getMaxHealth()) continue;
-            if (c.distanceToSqr(healer) > r2) continue;
-            c.heal(amount);
-            level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
-            healed++;
+        for (UUID h : healers) {
+            if (!(level.getEntity(h) instanceof CreatureEntity healer) || !healer.isAlive() || healer.isDowned()) continue;
+            for (TribeMember m : t.members()) {
+                if (!(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned() || c.getHealth() >= c.getMaxHealth()) continue;
+                if (c.distanceToSqr(healer) > r2) continue;
+                c.heal(amount);
+                level.sendParticles(ParticleTypes.HEART, c.getX(), c.getY() + c.getBbHeight() + 0.3, c.getZ(), 1, 0.2, 0.1, 0.2, 0);
+                healed++;
+            }
         }
         return healed;
     }

@@ -40,10 +40,14 @@ public final class JobTests {
     }
 
     static void catalogue() {
-        check("the five tribe jobs keep their ids, in default order",
-                JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER)));
-        check("every tribe job counts as itself off-screen", JobCatalogue.tribe(JobCatalogue.BUILTIN.values()).stream()
-                .allMatch(d -> d.simRole().equals(d.id())));
+        check("the five tribe jobs keep their ids, in default order, then the healer",
+                JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER, JobCatalogue.HEALER)));
+        check("the five old tribe jobs count as themselves off-screen", JobCatalogue.tribe(JobCatalogue.BUILTIN.values()).stream()
+                .filter(d -> !d.id().equals(JobCatalogue.HEALER)).allMatch(d -> d.simRole().equals(d.id())));
+        check("the healer counts as idle off-screen, and a Mender's Hut opens it",
+                JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.HEALER).equals(Roles.IDLE)
+                        && !new RoleAssignment.Unlocks(Diet.HERBIVORE, 0, 0).unlocked(JobCatalogue.HEALER)
+                        && new RoleAssignment.Unlocks(Diet.HERBIVORE, Map.of("mender", 1)).unlocked(JobCatalogue.HEALER));
         check("the hauler is a creature job and counts as a gatherer off-screen",
                 !JobCatalogue.BUILTIN.get(JobCatalogue.HAULER).tribe()
                         && JobCatalogue.simRole(JobCatalogue.BUILTIN, JobCatalogue.HAULER).equals(Roles.GATHERER));
@@ -51,8 +55,19 @@ public final class JobTests {
         check("the skill weights come from the job list", RoleSkills.DEFAULTS.keySet().equals(java.util.Set.copyOf(JobCatalogue.tribeIds()))
                 && RoleSkills.DEFAULTS.get(Roles.GUARD).equals(JobCatalogue.BUILTIN.get(Roles.GUARD).weights()));
         check("every job lists tasks", JobCatalogue.BUILTIN.values().stream().allMatch(d -> !d.tasks().isEmpty()));
-        check("the builder builds; with nothing to build it helps out",
-                JobCatalogue.BUILTIN.get(Roles.BUILDER).tasks().equals(List.of(Tasks.BUILD)));
+        check("the builder builds, then fetches wood and stone",
+                JobCatalogue.BUILTIN.get(Roles.BUILDER).tasks().equals(List.of(Tasks.BUILD, Tasks.FETCH)));
+        check("planks are fetched as their tree's logs, four to a log", dev.primordia.core.job.Fetching.want("minecraft:spruce_planks")
+                .equals(java.util.Optional.of(new dev.primordia.core.job.Fetching.Want(dev.primordia.core.job.Fetching.Kind.WOOD, "minecraft:spruce_log", "minecraft:spruce_planks", 4))));
+        check("stone is fetched from a rock face; glass is not fetched",
+                dev.primordia.core.job.Fetching.want("minecraft:cobblestone").orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.STONE
+                        && dev.primordia.core.job.Fetching.want("minecraft:glass").isEmpty() && dev.primordia.core.job.Fetching.want("minecraft:warped_planks").isEmpty());
+        check("with nothing to build: wood, then stone, then nothing",
+                dev.primordia.core.job.Fetching.stock(0, 0).orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.WOOD
+                        && dev.primordia.core.job.Fetching.stock(64, 0).orElseThrow().kind() == dev.primordia.core.job.Fetching.Kind.STONE
+                        && dev.primordia.core.job.Fetching.stock(64, 64).isEmpty());
+        check("trees are replanted with their own sapling", dev.primordia.core.job.Fetching.sapling("minecraft:birch_log").orElseThrow().equals("minecraft:birch_sapling")
+                && dev.primordia.core.job.Fetching.sapling("minecraft:mangrove_log").orElseThrow().equals("minecraft:mangrove_propagule"));
         check("the hunter scouts when there is no prey", JobCatalogue.BUILTIN.get(Roles.HUNTER).tasks().equals(List.of(Tasks.HUNT, Tasks.SCOUT)));
         JobDef miner = new JobDef("miner", null, null, "hut:quarry", Roles.BUILDER, 9, null, null);
         check("blank fields take defaults", miner.tribe() && miner.unlockHut().equals("quarry") && miner.tasks().isEmpty());
