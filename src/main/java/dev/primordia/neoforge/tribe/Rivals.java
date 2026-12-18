@@ -826,6 +826,7 @@ public final class Rivals {
         }
         TribeUpgradeData.rivalSample(chief, before.species()); // a part from their bodies to take to the editor (0.17)
         dev.primordia.neoforge.stage.Transitions.award(chief, "discover/rival_won");
+        dev.primordia.neoforge.data.Journals.note(chief, dev.primordia.core.journal.Chronicle.Kind.RIVAL, before.name(), route.name().toLowerCase(java.util.Locale.ROOT));
         dev.primordia.neoforge.progress.BodyGrowthEvents.rivalWon(chief, o.rival().id()); // and room on your body for it (0.26)
         if (pays) Progression.giveDna(chief, o.dna(), "won the " + before.name());
         else Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.already_hold_this_route");
