@@ -276,6 +276,11 @@ public final class HerdRhythmGoal extends Goal {
         c.setAwakeUntil(until);
     }
 
+    /** True for the herd member that keeps watch while the others sleep. */
+    public boolean keepsWatch() {
+        return sentry;
+    }
+
     boolean isSentry() {
         return sentry;
     }

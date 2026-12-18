@@ -1,0 +1,208 @@
+package dev.primordia.neoforge.wild;
+
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.wild.spawn.HerdRhythm;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.social.Social;
+import dev.primordia.neoforge.wild.spawn.HerdRhythmGoal;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+
+import javax.annotation.Nullable;
+import java.util.List;
+import java.util.Objects;
+
+/**
+ * The wild food chain in the world (rules in {@link FoodChain}): hungry wild meat-eaters stalk other species'
+ * herds, and a herd that notices calls the alarm, runs together and leaves its alpha facing the hunter. Only
+ * wildlife the spawner made takes part, on both sides; pets, tribes, cities, raiders, giants and the apex don't.
+ */
+public final class FoodChains {
+    private FoodChains() {}
+
+    /** One wild creature's part in the chain. Memory-only: a reloaded hunter is simply hungry again. */
+    public static final class State {
+        long satedUntil, retryAt, chaseUntil, lastCall = -1000;
+        @Nullable CreatureEntity prey;
+        @Nullable LivingEntity threat;
+        @Nullable Vec3 fleeTo;
+        long panicUntil;
+
+        /** The animal it is chasing, if any. */
+        @Nullable public CreatureEntity prey() { return prey; }
+
+        /** The hunter it is running from, if any. */
+        @Nullable public LivingEntity threat() { return threat; }
+    }
+
+    /** Wildlife the spawner made that lives free on land: the only creatures that hunt or are hunted. */
+    public static boolean inChain(CreatureEntity c) {
+        return c.isAlive() && c.wildMark() != null && HerdRhythmGoal.livesFree(c) && !c.isAquatic() && !c.isDowned()
+                && c.genome().isPresent();
+    }
+
+    /** A grown wild meat-eater whose last meal was long enough ago. Game tests make one hungry with {@link #starve}. */
+    public static boolean hungry(CreatureEntity c) {
+        if (!inChain(c) || c.isBaby() || c.diet() != Diet.CARNIVORE) return false;
+        long now = c.level().getGameTime();
+        State s = c.foodChain();
+        long first = s.satedUntil != 0 ? s.satedUntil
+                : FoodChain.firstHungryAt(c.wildMark().spawnedAt, c.getUUID().getLeastSignificantBits());
+        return now >= first && now >= s.retryAt;
+    }
+
+    /** Makes a hunter hungry now (game tests and the debug command). */
+    public static void starve(CreatureEntity c) {
+        c.foodChain().satedUntil = 1;
+        c.foodChain().retryAt = 0;
+    }
+
+    static boolean sameHerd(CreatureEntity a, CreatureEntity b) {
+        Object k = HerdRhythmGoal.herdKey(a);
+        return a == b || (k != null && k.equals(HerdRhythmGoal.herdKey(b)));
+    }
+
+    /** The herd around {@code c}, itself included. */
+    static List<CreatureEntity> herd(CreatureEntity c, double range) {
+        return c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(range),
+                m -> m.isAlive() && !m.isTame() && sameHerd(c, m));
+    }
+
+    /** The hungry packmates close enough to join a hunt, the hunter included. */
+    static List<CreatureEntity> pack(CreatureEntity hunter) {
+        return herd(hunter, FoodChain.ALARM_RANGE).stream().filter(m -> m == hunter || (hungry(m) && m.getTarget() == null)).toList();
+    }
+
+    /** The animal a hungry hunter would go for now, or null: another species' wildlife it can take on and reach. */
+    @Nullable
+    public static CreatureEntity pickPrey(CreatureEntity hunter) {
+        String species = Social.species(hunter);
+        int pack = pack(hunter).size();
+        List<CreatureEntity> around = hunter.level().getEntitiesOfClass(CreatureEntity.class,
+                hunter.getBoundingBox().inflate(FoodChain.SCAN_RANGE, 8, FoodChain.SCAN_RANGE),
+                m -> m != hunter && inChain(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
+                        && FoodChain.takesOn(hunter.getMaxHealth(), pack, m.getMaxHealth()));
+        CreatureEntity best = null;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        for (CreatureEntity m : around) {
+            double score = FoodChain.preyScore(m.isBaby(), m.getHealth() / m.getMaxHealth(), fromHerd(m, around), hunter.distanceTo(m));
+            if (score > bestScore) {
+                best = m;
+                bestScore = score;
+            }
+        }
+        return best;
+    }
+
+    /** How far {@code m} stands from the middle of its herd, among the creatures in {@code seen}. */
+    private static double fromHerd(CreatureEntity m, List<CreatureEntity> seen) {
+        double x = 0, z = 0;
+        int n = 0;
+        for (CreatureEntity o : seen)
+            if (sameHerd(m, o)) {
+                x += o.getX();
+                z += o.getZ();
+                n++;
+            }
+        if (n < 2) return 0;
+        double dx = m.getX() - x / n, dz = m.getZ() - z / n;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** The stalk is over: the hunter and its hungry packmates charge. The herd sees a charge coming. */
+    static void charge(CreatureEntity hunter, CreatureEntity prey) {
+        long until = hunter.level().getGameTime() + FoodChain.CHASE_TICKS;
+        for (CreatureEntity m : pack(hunter)) {
+            m.foodChain().prey = prey;
+            m.foodChain().chaseUntil = until;
+            m.setTarget(prey);
+        }
+        alarm(prey, hunter);
+    }
+
+    /** How this herd member is keeping watch right now. */
+    static FoodChain.Watch watch(CreatureEntity m) {
+        if (m.isAsleep()) return FoodChain.Watch.ASLEEP;
+        boolean sentry = HerdRhythmGoal.of(m).map(HerdRhythmGoal::keepsWatch).orElse(false);
+        return sentry ? FoodChain.Watch.SENTRY : FoodChain.Watch.AWAKE;
+    }
+
+    /**
+     * One look round by the herd of {@code prey} for a hunter creeping up: the first member to notice calls the alarm.
+     *
+     * @return true if the hunter was seen
+     */
+    static boolean look(CreatureEntity prey, CreatureEntity hunter) {
+        for (CreatureEntity m : herd(prey, FoodChain.ALARM_RANGE)) {
+            double range = FoodChain.noticeRange(watch(m), true);
+            if (m.getRandom().nextDouble() < FoodChain.noticeChance(m.distanceTo(hunter), range)) {
+                alarm(m, hunter);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * {@code caller} has seen (or felt) {@code hunter}: it calls, the herd in earshot wakes and runs together away
+     * from the hunter, and the alpha turns to face it.
+     */
+    public static void alarm(CreatureEntity caller, LivingEntity hunter) {
+        if (caller.level().isClientSide || !inChain(caller) || !hunter.isAlive()) return;
+        long now = caller.level().getGameTime();
+        State mine = caller.foodChain();
+        if (mine.threat == hunter && now - mine.lastCall < 40) return; // already calling about this one
+        mine.lastCall = now;
+        dev.primordia.neoforge.voice.Voices.say(caller, dev.primordia.core.voice.Voice.Utterance.CALL);
+        List<CreatureEntity> herd = herd(caller, FoodChain.ALARM_RANGE);
+        double x = 0, z = 0;
+        for (CreatureEntity m : herd) {
+            x += m.getX();
+            z += m.getZ();
+        }
+        double[] to = FoodChain.fleePoint(x / herd.size(), z / herd.size(), hunter.getX(), hunter.getZ());
+        for (CreatureEntity m : herd) {
+            m.setAwakeUntil(now + HerdRhythm.CALM_TICKS);
+            State s = m.foodChain();
+            if (FoodChain.response(m.isAlpha(), m.isBaby()) == FoodChain.Response.STAND) {
+                if (m.getTarget() == null) m.setTarget(hunter);
+                continue;
+            }
+            s.threat = hunter;
+            s.panicUntil = now + FoodChain.PANIC_TICKS;
+            // Each keeps its place in the herd as it runs, so they neither pile onto one block nor scatter.
+            s.fleeTo = new Vec3(to[0] + (m.getX() - x / herd.size()), m.getY(), to[1] + (m.getZ() - z / herd.size()));
+            s.lastCall = now;
+        }
+    }
+
+    /** Twice a second for each wild creature: ends a chase that caught its prey or got nowhere, and a spent panic. */
+    public static void tick(CreatureEntity c) {
+        State s = c.foodChain();
+        long now = c.level().getGameTime();
+        if (s.threat != null && (now >= s.panicUntil || !s.threat.isAlive())) {
+            s.threat = null;
+            s.fleeTo = null;
+        }
+        CreatureEntity prey = s.prey;
+        if (prey == null) return;
+        if (prey.isDeadOrDying()) { // caught: it eats, and the pack beside it shares the meal
+            for (CreatureEntity m : herd(c, 12)) {
+                State ms = m.foodChain();
+                ms.satedUntil = now + FoodChain.SATED_TICKS;
+                if (ms.prey == prey) ms.prey = null;
+            }
+            s.prey = null;
+            c.playEat();
+            dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
+        } else if (!Objects.equals(c.getTarget(), prey)) { // something else took over (a fight, a player)
+            s.prey = null;
+        } else if (now >= s.chaseUntil || !prey.isAlive() || prey.isTame()) { // outrun: try again later
+            s.prey = null;
+            s.retryAt = now + FoodChain.RETRY_TICKS;
+            c.setTarget(null);
+            c.getNavigation().stop();
+        }
+    }
+}
