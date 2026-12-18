@@ -1513,7 +1513,6 @@
  "primordia.ui.journal.scene.tidepool_ashore.2.sub": "Legs, a land mouth and 60 DNA.",
   "primordia.ui.editor.search": "Search parts",
   "primordia.ui.editor.no_match": "No parts match.",
-  "primordia.ui.editor.cat.tip": "Click to see the next kind of part.",
   "primordia.ui.editor.ability.any": "Any ability",
   "primordia.ui.editor.ability.only": "Gives %s",
   "primordia.ui.editor.cat.all": "All parts",
