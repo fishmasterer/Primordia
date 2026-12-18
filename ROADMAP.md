@@ -75,7 +75,7 @@ playthrough is measured against them before anything is tuned.
 | 0.13.0 | Look and editor foundation | Planned |
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
 | 0.12.0 to 0.23.0 | Shared foundations, Tribe, Civilization, combat depth, bond, Nether life, onboarding | Built and merged; see the pull requests for each release. Most of it not yet played |
-| 0.25.12 | Voyage: the Ship Editor rebuilt on the creature editor's layout (part list with pictures, parts snap onto mounts on the 3D ship, inspector, stat bars, undo) and ship paint for plates and trim | Built, passes core and game tests, seen in client screenshots, not yet played |
+| 0.25.13 | Voyage: the Ship Editor rebuilt on the creature editor's layout (part list with pictures, parts snap onto mounts on the 3D ship, inspector, stat bars, undo) and ship paint for plates and trim | Built, passes core and game tests, seen in client screenshots, not yet played |
 | 0.25.0 | Voyage step 1: Launch Pad, entering the stage, the ship record and the Dart flying at home | Built, passes core and game tests, not yet played |
 | 0.25.4 | Voyage: terraforming (Emitters by an outpost move its land from Barren to Living; the biome shifts, the ground greens, the colony makes more, and a Living outpost is safe with no gear) | Built, passes core and game tests, not yet played |
 | 0.25.3 | Voyage: Ship Editor (design your ship from a hull, drive, tank, bay and two tools) and outposts (colonies built with the Town Blueprint, a route home, free refuelling) | Built, passes core and game tests, not yet played |
