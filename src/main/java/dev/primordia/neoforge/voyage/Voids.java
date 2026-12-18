@@ -1,0 +1,675 @@
+package dev.primordia.neoforge.voyage;
+
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.primordia.core.voyage.Planet;
+import dev.primordia.core.voyage.PlanetRules;
+import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.SurveyRules;
+import dev.primordia.core.voyage.VoidRules;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import org.joml.Vector3f;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+
+/**
+ * The dangers and surprises over the planets ({@link VoidRules}): Corsairs, the raider ships that hunt pilots on the
+ * planets; the Pulse cannon, Ward shield and Survey scanner; the one-off events that can greet a landing (a Derelict,
+ * a meteor shower, an ion storm, a Fold); and the {@code /primordia space} test commands.
+ */
+public final class Voids {
+    private Voids() {}
+
+    public static final DeferredHolder<EntityType<?>, EntityType<CorsairEntity>> CORSAIR = Voyage.ENTITIES.register("corsair",
+            () -> EntityType.Builder.<CorsairEntity>of(CorsairEntity::new, MobCategory.MISC)
+                    .sized(1.7f, 1.2f).clientTrackingRange(16).updateInterval(1).build("corsair"));
+    public static final DeferredHolder<EntityType<?>, EntityType<FoldEntity>> FOLD = Voyage.ENTITIES.register("fold",
+            () -> EntityType.Builder.<FoldEntity>of(FoldEntity::new, MobCategory.MISC)
+                    .sized(3f, 3f).clientTrackingRange(16).updateInterval(10).fireImmune().build("fold"));
+
+    /** The events running now, by dimension id, and the server tick each ends. Memory-only: a restart calms the sky. */
+    private static final ServerScoped<Map<String, Running>> running = ServerScoped.of(HashMap::new); // memory-only: a restart calms the sky
+
+    record Running(VoidRules.Event event, long ends) {}
+
+    static void register(IEventBus modBus) {
+        modBus.addListener((net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent e) ->
+                e.put(CORSAIR.get(), ShipEntity.createAttributes().add(Attributes.FOLLOW_RANGE, 64).build()));
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (e.getServer().getTickCount() % 20 == 0) second(e.getServer());
+        });
+        dev.primordia.neoforge.clock.WorldClock.everyPlayer(1200, Voids::corsairMinute);
+        NeoForge.EVENT_BUS.addListener(Voids::commands);
+    }
+
+    static Random random(ServerLevel level) {
+        return new Random(level.getRandom().nextLong());
+    }
+
+    // ---- landing ----------------------------------------------------------------------------------------------
+
+    /** A ship has landed on a planet: maybe an event greets it. */
+    static void landed(ServerPlayer p, ServerLevel to, String id, Planet planet, BlockPos ground) {
+        VoidRules.rollEvent(planet.ring(), random(to)).ifPresent(ev -> start(to, ev, ground, p));
+    }
+
+    /** Starts an event in this level, around {@code at}. {@code by} hears about it first. */
+    public static void start(ServerLevel level, VoidRules.Event ev, BlockPos at, @Nullable ServerPlayer by) {
+        Random r = random(level);
+        int ring = Planets.at(level).map(Planet::ring).orElse(1);
+        switch (ev) {
+            case DERELICT -> {
+                BlockPos wreck = derelict(level, at, ring, r);
+                tell(level, by, "voyage.event.derelict", wreck.getX(), wreck.getZ());
+                return;
+            }
+            case FOLD -> {
+                FoldEntity f = FOLD.get().create(level);
+                if (f == null) return;
+                f.moveTo(at.getX() + 0.5, at.getY() + VoidRules.FOLD_HEIGHT, at.getZ() + 0.5);
+                f.life = ev.seconds * 20;
+                level.addFreshEntity(f);
+                tell(level, by, "voyage.event.fold");
+                return;
+            }
+            default -> {
+                running.get().put(Planets.dim(level), new Running(ev, level.getServer().getTickCount() + ev.seconds * 20L));
+                tell(level, by, "voyage.event." + ev.id);
+            }
+        }
+    }
+
+    static void tell(ServerLevel level, @Nullable ServerPlayer by, String key, Object... args) {
+        for (ServerPlayer pl : level.players()) Notify.chat(pl, Notify.Tone.NEWS, key, args);
+        if (by != null && by.level() != level) Notify.chat(by, Notify.Tone.NEWS, key, args);
+    }
+
+    /** Whether an event is running in this level now. */
+    public static boolean active(Level level, VoidRules.Event ev) {
+        Running run = running.get().get(Planets.dim(level));
+        return run != null && run.event() == ev;
+    }
+
+    /**
+     * A small wreck on the ground a short flight away: a broken hull of iron and glass with its engine still glowing,
+     * and a chest of salvage.
+     */
+    static BlockPos derelict(ServerLevel level, BlockPos near, int ring, Random r) {
+        double a = r.nextDouble() * Math.PI * 2;
+        int d = VoidRules.DERELICT_MIN + r.nextInt(VoidRules.DERELICT_MAX - VoidRules.DERELICT_MIN);
+        int x = near.getX() + (int) (Math.cos(a) * d), z = near.getZ() + (int) (Math.sin(a) * d);
+        level.getChunk(x >> 4, z >> 4);
+        BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+        if (g.getY() <= level.getMinBuildHeight() + 1) g = new BlockPos(x, 64, z);
+        // The hull: a tilted run of iron with a glass canopy and a burnt-out engine.
+        for (int i = -3; i <= 3; i++) {
+            level.setBlockAndUpdate(g.offset(i, 0, 0), Blocks.IRON_BLOCK.defaultBlockState());
+            if (Math.abs(i) <= 1) level.setBlockAndUpdate(g.offset(i, 1, 0), Blocks.LIGHT_GRAY_STAINED_GLASS.defaultBlockState());
+        }
+        level.setBlockAndUpdate(g.offset(-4, 0, 0), Blocks.MAGMA_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(g.offset(2, 0, 1), Blocks.IRON_BARS.defaultBlockState());
+        level.setBlockAndUpdate(g.offset(-2, 0, -1), Blocks.IRON_BARS.defaultBlockState());
+        level.setBlockAndUpdate(g.offset(3, 1, 0), Blocks.REDSTONE_LAMP.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, true));
+        BlockPos chest = g.offset(0, 0, 1);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, net.minecraft.core.Direction.SOUTH));
+        if (level.getBlockEntity(chest) instanceof ChestBlockEntity c) {
+            int slot = 0;
+            for (var e : VoidRules.derelictLoot(ring, r).entrySet())
+                c.setItem(slot++ * 3 % 27, stack(e.getKey(), e.getValue()));
+        }
+        return g;
+    }
+
+    static ItemStack stack(String id, int count) {
+        return new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(id)), count);
+    }
+
+    // ---- once a second -----------------------------------------------------------------------------------------
+
+    static void second(MinecraftServer server) {
+        long now = server.getTickCount();
+        var it = running.get().entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            ServerLevel level = Jumps.level(server, e.getKey());
+            if (level == null || now >= e.getValue().ends()) {
+                if (level != null) tell(level, null, "voyage.event.over." + e.getValue().event().id);
+                it.remove();
+                continue;
+            }
+            long sec = now / 20;
+            switch (e.getValue().event()) {
+                case METEOR_SHOWER -> {
+                    if (sec % VoidRules.METEOR_EVERY == 0) for (ServerPlayer p : level.players()) meteor(level, p);
+                }
+                case ION_STORM -> {
+                    if (sec % VoidRules.ION_EVERY == 0)
+                        for (ServerPlayer p : level.players())
+                            if (p.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && s.getY() >= VoidRules.ION_ALTITUDE) ion(level, s);
+                }
+                default -> {}
+            }
+        }
+    }
+
+    /** A stone burns down near a player and leaves raw ore where it lands. It hurts what it hits, never the ground. */
+    static void meteor(ServerLevel level, ServerPlayer p) {
+        Random r = random(level);
+        int x = p.getBlockX() + r.nextInt(61) - 30, z = p.getBlockZ() + r.nextInt(61) - 30;
+        BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z));
+        if (g.getY() <= level.getMinBuildHeight() + 1) return;
+        for (int i = 0; i < 24; i++)
+            level.sendParticles(i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.FLAME, x + 0.5 + i * 0.4, g.getY() + 1 + i * 1.2, z + 0.5, 2, 0.2, 0.2, 0.2, 0.01);
+        level.explode(null, x + 0.5, g.getY() + 0.5, z + 0.5, 1.5f, Level.ExplosionInteraction.NONE);
+        for (var e : VoidRules.meteorLoot(r).entrySet()) {
+            var item = new net.minecraft.world.entity.item.ItemEntity(level, x + 0.5, g.getY() + 1, z + 0.5, stack(e.getKey(), e.getValue()));
+            level.addFreshEntity(item);
+        }
+    }
+
+    /** A crack of the ion storm hits a ship flying high. */
+    static void ion(ServerLevel level, ShipEntity s) {
+        var bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt != null) {
+            bolt.moveTo(s.getX() + 2, s.getY() + 1, s.getZ() + 2);
+            bolt.setVisualOnly(true);
+            level.addFreshEntity(bolt);
+        }
+        s.hurt(level.damageSources().lightningBolt(), VoidRules.ION_DAMAGE);
+    }
+
+    // ---- Corsairs ---------------------------------------------------------------------------------------------
+
+    /** Once a minute for each player: Corsairs may find a pilot flying on a planet, away from their beacon. */
+    static void corsairMinute(ServerPlayer p) {
+        if (!(p.getVehicle() instanceof ShipEntity ship) || ship.getControllingPassenger() != p) return;
+        Optional<Planet> planet = Planets.at(p.level());
+        if (planet.isEmpty()) return;
+        Random r = random(p.serverLevel());
+        if (r.nextDouble() >= VoidRules.corsairChance(planet.get().ring())) return;
+        Optional<BlockPos> beacon = Voyage.Data.get(p.server).beacon(p.getUUID(), Planets.dim(p.level()));
+        if (beacon.isPresent() && beacon.get().distSqr(p.blockPosition()) < (double) VoidRules.BEACON_SAFE * VoidRules.BEACON_SAFE) return;
+        spawnCorsairs(p, VoidRules.corsairPack(planet.get().ring(), r));
+    }
+
+    /** Corsairs come out of the sky behind a player. */
+    public static int spawnCorsairs(ServerPlayer p, int n) {
+        ServerLevel level = p.serverLevel();
+        Random r = random(level);
+        int made = 0;
+        for (int i = 0; i < n; i++) {
+            CorsairEntity c = CORSAIR.get().create(level);
+            if (c == null) continue;
+            double a = r.nextDouble() * Math.PI * 2;
+            c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
+            c.prey = p.getUUID();
+            level.addFreshEntity(c);
+            made++;
+        }
+        if (made > 0) Notify.title(p, Notify.text("voyage.corsair.title"), Notify.text("voyage.corsair.sub"));
+        return made;
+    }
+
+    /** A pulse: a straight line of light from one to the other, and the hit. */
+    static void pulse(ServerLevel level, Entity from, LivingEntity to, ParticleOptions trail, DamageSource source, float damage) {
+        Vec3 a = from.position().add(0, 0.6, 0), b = to.position().add(0, to.getBbHeight() / 2, 0);
+        Vec3 step = b.subtract(a);
+        int n = (int) Math.max(4, step.length() * 2);
+        for (int i = 0; i <= n; i++) {
+            Vec3 at = a.add(step.scale(i / (double) n));
+            level.sendParticles(trail, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        }
+        level.playSound(null, from.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 0.6f, 1.6f);
+        to.hurt(source, damage);
+    }
+
+    static final DustParticleOptions CORSAIR_TRAIL = new DustParticleOptions(new Vector3f(1f, 0.25f, 0.2f), 1.2f);
+
+    /**
+     * A Corsair: a raider in a stripped Dart with red trim. It circles its prey at a distance and fires pulses, and
+     * gives up after half a minute with nothing in reach. Brought down, it drops fuel and metal; a player's first
+     * one also gives up the Ward shield. Corsairs are never saved: they leave with the chunk.
+     */
+    public static class CorsairEntity extends ShipEntity {
+        @Nullable java.util.UUID prey;
+        private int bored, cooldown;
+        private double orbit;
+
+        public CorsairEntity(EntityType<? extends ShipEntity> type, Level level) {
+            super(type, level);
+            orbit = level.getRandom().nextDouble() * Math.PI * 2;
+        }
+
+        @Override
+        public void onAddedToLevel() {
+            super.onAddedToLevel();
+            var hp = getAttribute(Attributes.MAX_HEALTH);
+            if (hp != null && hp.getBaseValue() != VoidRules.CORSAIR_HULL) {
+                hp.setBaseValue(VoidRules.CORSAIR_HULL);
+                setHealth(VoidRules.CORSAIR_HULL);
+            }
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+
+        @Override
+        public InteractionResult interact(Player player, InteractionHand hand) {
+            return InteractionResult.PASS;
+        }
+
+        @Nullable
+        @Override
+        public LivingEntity getControllingPassenger() {
+            return null;
+        }
+
+        @Override
+        protected boolean canAddPassenger(Entity passenger) {
+            return false;
+        }
+
+        /** What it hunts: its prey's ship if they fly, else its prey, else any pilot near. */
+        @Nullable
+        LivingEntity target() {
+            if (!(level() instanceof ServerLevel sl)) return null;
+            Entity p = prey == null ? null : sl.getEntity(prey);
+            if (p == null || !p.isAlive() || p.level() != level() || distanceTo(p) > VoidRules.CORSAIR_LEASH) {
+                p = null;
+                for (ServerPlayer pl : sl.players())
+                    if (pl.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && distanceTo(pl) < VoidRules.CORSAIR_LEASH && !pl.isCreative()) {
+                        p = pl;
+                        prey = pl.getUUID();
+                        break;
+                    }
+            }
+            if (p == null) return null;
+            if (p.getVehicle() instanceof ShipEntity s) return s;
+            return p instanceof LivingEntity l && !(p instanceof Player pl && (pl.isCreative() || pl.isSpectator())) ? l : null;
+        }
+
+        @Override
+        public void travel(Vec3 input) {
+            if (level().isClientSide || !isAlive()) return;
+            LivingEntity t = target();
+            Vec3 want;
+            if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
+            else {
+                orbit += 0.03;
+                Vec3 spot = t.position().add(Math.cos(orbit) * VoidRules.CORSAIR_ORBIT, 6, Math.sin(orbit) * VoidRules.CORSAIR_ORBIT);
+                Vec3 d = spot.subtract(position());
+                want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(0.55, d.length() * 0.1));
+                Vec3 face = t.position().subtract(position());
+                setYRot((float) (Math.toDegrees(Math.atan2(-face.x, face.z))));
+                yBodyRot = getYRot();
+            }
+            if (getY() >= dev.primordia.core.voyage.VoyageRules.ceiling(level().getMaxBuildHeight()) && want.y > 0) want = new Vec3(want.x, 0, want.z);
+            setDeltaMovement(getDeltaMovement().lerp(want, 0.1));
+            move(MoverType.SELF, getDeltaMovement());
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (level().isClientSide || !(level() instanceof ServerLevel sl)) return;
+            LivingEntity t = target();
+            if (t != null && --cooldown <= 0 && distanceTo(t) <= VoidRules.CORSAIR_RANGE && hasLineOfSight(t)) {
+                cooldown = VoidRules.CORSAIR_FIRE_TICKS;
+                if (random.nextDouble() < VoidRules.CORSAIR_ACCURACY)
+                    pulse(sl, this, t, CORSAIR_TRAIL, sl.damageSources().mobAttack(this), VoidRules.CORSAIR_DAMAGE);
+                else sl.sendParticles(ParticleTypes.SMOKE, t.getX() + 2, t.getY() + 2, t.getZ() + 2, 6, 0.4, 0.4, 0.4, 0.02);
+            }
+        }
+
+        @Override
+        protected void onSecond(ServerLevel level) {
+            if (target() == null) {
+                if (++bored > VoidRules.CORSAIR_PATIENCE) discard();
+            } else bored = 0;
+        }
+
+        @Override
+        public void die(DamageSource source) {
+            if (level() instanceof ServerLevel sl && !isRemoved() && !dead) {
+                sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 3, 0.8, 0.4, 0.8, 0);
+                for (var e : VoidRules.corsairLoot(Voids.random(sl)).entrySet()) spawnAtLocation(stack(e.getKey(), e.getValue()), 0.5f);
+                ServerPlayer by = source.getEntity() instanceof ServerPlayer sp ? sp : null;
+                if (by != null) downed(by);
+            }
+            super.die(source);
+        }
+
+        @Override
+        public void addAdditionalSaveData(CompoundTag tag) {}
+
+        @Override
+        public void readAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    /** A player brought a Corsair down: the first one gives up its Ward shield. */
+    static void downed(ServerPlayer p) {
+        Voyage.Data d = Voyage.Data.get(p.server);
+        if (d.drives(p.getUUID()).contains(VoidRules.CORSAIR_FIND)) {
+            Notify.bar(p, Notify.Tone.NEWS, "voyage.corsair.down");
+            return;
+        }
+        d.addDrive(p.getUUID(), VoidRules.CORSAIR_FIND);
+        Notify.toast(p, "voyage.toast.ward");
+        Notify.chat(p, Notify.Tone.NEWS, "voyage.corsair.first");
+        dev.primordia.neoforge.progress.Progression.giveDna(p, 50, "first corsair");
+    }
+
+    // ---- Folds ------------------------------------------------------------------------------------------------
+
+    /** A fold in space: a ring of light in the sky. A piloted ship that flies into it is thrown to another planet. */
+    public static class FoldEntity extends Entity {
+        int life = VoidRules.Event.FOLD.seconds * 20;
+
+        public FoldEntity(EntityType<?> type, Level level) {
+            super(type, level);
+            noPhysics = true;
+        }
+
+        @Override
+        protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData.Builder b) {}
+
+        @Override
+        public boolean isNoGravity() {
+            return true;
+        }
+
+        @Override
+        public boolean shouldBeSaved() {
+            return false;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            if (!(level() instanceof ServerLevel sl)) return;
+            if (--life <= 0) {
+                discard();
+                return;
+            }
+            if (tickCount % 4 == 0) {
+                double spin = tickCount * 0.15;
+                for (int i = 0; i < 16; i++) {
+                    double a = spin + i * Math.PI / 8;
+                    sl.sendParticles(i % 2 == 0 ? ParticleTypes.REVERSE_PORTAL : ParticleTypes.END_ROD,
+                            getX() + Math.cos(a) * 2.5, getY() + 1.5 + Math.sin(a) * 2.5, getZ(), 1, 0, 0, 0, 0);
+                }
+            }
+            if (tickCount % 10 == 0) for (ShipEntity s : sl.getEntitiesOfClass(ShipEntity.class, getBoundingBox().inflate(VoidRules.FOLD_REACH),
+                    s -> !(s instanceof CorsairEntity))) {
+                if (s.getControllingPassenger() instanceof ServerPlayer pilot) {
+                    String here = Planets.entryAt(sl).map(Map.Entry::getKey).orElse("");
+                    Optional<String> to = VoidRules.foldTarget(Planets.all(), here, Voids.random(sl));
+                    if (to.isPresent() && Jumps.jump(pilot, to.get(), true)) {
+                        Notify.chat(pilot, Notify.Tone.NEWS, "voyage.event.fold_through");
+                        discard();
+                        return;
+                    }
+                }
+            }
+        }
+
+        @Override
+        protected void readAdditionalSaveData(CompoundTag tag) {}
+
+        @Override
+        protected void addAdditionalSaveData(CompoundTag tag) {}
+    }
+
+    // ---- ship tools -------------------------------------------------------------------------------------------
+
+    /** The new tool mounts, once a second ({@code Voyage.tools}). */
+    static void tools(ServerLevel level, ShipEntity ship) {
+        var d = ship.design();
+        ServerPlayer pilot = ship.getControllingPassenger() instanceof ServerPlayer sp ? sp : null;
+        if (d.has(ShipPart.PULSE_CANNON) && pilot != null && (ship.tickCount / 20) % 2 == 0) {
+            LivingEntity best = null;
+            double bestD = VoidRules.CANNON_RANGE * VoidRules.CANNON_RANGE;
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, ship.getBoundingBox().inflate(VoidRules.CANNON_RANGE),
+                    e -> e.isAlive() && (e instanceof CorsairEntity || e instanceof Enemy) && !ship.hasPassenger(e))) {
+                double dd = e.distanceToSqr(ship);
+                if (dd < bestD && ship.hasLineOfSight(e)) { bestD = dd; best = e; }
+            }
+            if (best != null) pulse(level, ship, best, ParticleTypes.END_ROD, level.damageSources().playerAttack(pilot), VoidRules.CANNON_DAMAGE);
+        }
+        if (d.has(ShipPart.WARD_SHIELD) && ship.getHealth() < ship.getMaxHealth()
+                && ship.tickCount - ship.lastHit > VoidRules.WARD_CALM_SECONDS * 20) ship.heal(1);
+        if (d.has(ShipPart.SURVEY_SCANNER) && pilot != null) scan(level, ship, pilot);
+    }
+
+    /** The scanner reads one creature not yet in the pilot's journal each second. */
+    static void scan(ServerLevel level, ShipEntity ship, ServerPlayer pilot) {
+        var here = Planets.entryAt(level);
+        if (here.isEmpty()) return;
+        var firsts = PlanetLife.firsts(pilot, here.get().getKey());
+        for (var c : level.getEntitiesOfClass(dev.primordia.neoforge.entity.CreatureEntity.class,
+                ship.getBoundingBox().inflate(VoidRules.SCANNER_RANGE), c -> c.isAlive() && !c.isTame() && c.genome().isPresent())) {
+            String species = c.genome().get().id().toString();
+            if (firsts.contains(SurveyRules.SPECIES + species) || PlanetLife.isApex(c)) continue;
+            if (!PlanetLife.species(level, here.get().getValue()).stream().anyMatch(g -> g.id().toString().equals(species))) continue;
+            PlanetLife.survey(pilot, here.get().getKey(), here.get().getValue(), c);
+            return;
+        }
+    }
+
+    // ---- /primordia space (test commands) ---------------------------------------------------------------------
+
+    /** Every space test command, one line each, for the cheat sheet and {@code /primordia space help}. */
+    public static final List<String[]> HELP = List.of(
+            new String[]{"space ready", "finish Civilization, place your Launch Pad here and build a Dart with a full tank"},
+            new String[]{"space fuel <n>", "set your ship's fuel"},
+            new String[]{"space unlock", "unlock the ring 2 and 3 drives, the Ward shield and the Hauler finds"},
+            new String[]{"space waymarks", "give your town every planet's Waymark mark (opens the Kiln)"},
+            new String[]{"space tp <planet|home>", "fly there now (your ship comes too if you pilot it)"},
+            new String[]{"space corsairs [n]", "Corsairs attack you now"},
+            new String[]{"space event <derelict|meteor_shower|ion_storm|fold>", "start an event where you are"},
+            new String[]{"space chart", "open the star chart (pilot your ship first)"},
+            new String[]{"space help", "this list"});
+
+    static void commands(RegisterCommandsEvent e) {
+        e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("space")
+                        .then(Commands.literal("help").executes(c -> {
+                            for (String[] h : HELP) c.getSource().sendSuccess(() -> Component.literal("/primordia " + h[0] + "  " + h[1]), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("ready").executes(c -> ready(c.getSource().getPlayerOrException())))
+                        .then(Commands.literal("fuel").then(Commands.argument("n", IntegerArgumentType.integer(0, 99)).executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            var d = Voyage.Data.get(p.server);
+                            var r = d.ship(p.getUUID());
+                            if (r.isEmpty()) return fail(c.getSource(), "You have no ship. Try /primordia space ready");
+                            d.putShip(r.get().withFuel(IntegerArgumentType.getInteger(c, "n")));
+                            return ok(c.getSource(), "Fuel set to " + IntegerArgumentType.getInteger(c, "n"));
+                        })))
+                        .then(Commands.literal("unlock").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            var d = Voyage.Data.get(p.server);
+                            for (String f : List.of("ring2", "ring3", VoidRules.CORSAIR_FIND)) d.addDrive(p.getUUID(), f);
+                            return ok(c.getSource(), "Unlocked the Far and Deep drives, the Ark and the Ward shield. Fit them at the pad's Ship Editor.");
+                        }))
+                        .then(Commands.literal("waymarks").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            int n = 0;
+                            for (var e2 : Planets.all().entrySet())
+                                if (e2.getValue().life() != null && e2.getValue().life().hasWaymark()) {
+                                    PlanetLife.forTestsGiveMark(p, e2.getKey());
+                                    n++;
+                                }
+                            int marks = n;
+                            return ok(c.getSource(), "Gave " + marks + " Waymark marks. The Kiln is open on the chart.");
+                        }))
+                        .then(Commands.literal("tp").then(Commands.argument("planet", StringArgumentType.greedyString())
+                                .suggests((c, b) -> {
+                                    List<String> ids = new ArrayList<>(Planets.all().keySet());
+                                    ids.add(PlanetRules.HOME);
+                                    return SharedSuggestionProvider.suggest(ids, b);
+                                })
+                                .executes(c -> tp(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "planet")))))
+                        .then(Commands.literal("corsairs").executes(c -> ok(c.getSource(), spawnCorsairs(c.getSource().getPlayerOrException(), 2) + " Corsairs inbound"))
+                                .then(Commands.argument("n", IntegerArgumentType.integer(1, 8)).executes(c ->
+                                        ok(c.getSource(), spawnCorsairs(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "n")) + " Corsairs inbound"))))
+                        .then(Commands.literal("event").then(Commands.argument("event", StringArgumentType.word())
+                                .suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.Arrays.stream(VoidRules.Event.values()).map(v -> v.id), b))
+                                .executes(c -> {
+                                    ServerPlayer p = c.getSource().getPlayerOrException();
+                                    var ev = VoidRules.Event.byId(StringArgumentType.getString(c, "event"));
+                                    if (ev.isEmpty()) return fail(c.getSource(), "Unknown event");
+                                    BlockPos g = p.serverLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition());
+                                    start(p.serverLevel(), ev.get(), g, p);
+                                    return ok(c.getSource(), "Started " + ev.get().id);
+                                })))
+                        .then(Commands.literal("chart").executes(c -> {
+                            ServerPlayer p = c.getSource().getPlayerOrException();
+                            Optional<ShipEntity> s = Jumps.piloting(p);
+                            if (s.isEmpty()) return fail(c.getSource(), "Pilot your ship first");
+                            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new VoyagePayloads.Chart(Jumps.chart(p, s.get())));
+                            return 1;
+                        }))));
+    }
+
+    static int ok(CommandSourceStack s, String msg) {
+        s.sendSuccess(() -> Component.literal(msg), false);
+        return 1;
+    }
+
+    static int fail(CommandSourceStack s, String msg) {
+        s.sendFailure(Component.literal(msg));
+        return 0;
+    }
+
+    /** Skips to a flying start: Civilization done, a Launch Pad beside you in your town, and a Dart with a full tank. */
+    static int ready(ServerPlayer p) {
+        CommandSourceStack src = p.createCommandSourceStack();
+        if (Voyage.town(p).isEmpty()) dev.primordia.neoforge.stage.StageSkip.run(p, dev.primordia.core.stage.Stage.CIVILIZATION);
+        var town = Voyage.town(p);
+        if (town.isEmpty()) return fail(src, "Could not set up a town. Try /primordia skip civilization first.");
+        ServerLevel level = p.serverLevel();
+        // The star falls beside you, and you take its core: Civilization is done.
+        BlockPos g = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(-6, 0, 0)).below();
+        if (!dev.primordia.neoforge.stage.Stages.progress(p).completed().contains(dev.primordia.core.stage.Stage.CIVILIZATION)) {
+            BlockPos core = dev.primordia.neoforge.civ.Skyfall.forTestsLand(level, town.get().id(), g);
+            dev.primordia.neoforge.civ.Skyfall.forTestsUse(p, core);
+            level.setBlockAndUpdate(core, Blocks.AIR.defaultBlockState());
+        }
+        var d = Voyage.Data.get(p.server);
+        BlockPos pad = d.pad(town.get().id()).map(Voyage.Site::pos).orElse(null);
+        if (pad == null) {
+            for (int dx = 2; dx <= 10 && pad == null; dx++)
+                for (int dz = -4; dz <= 4 && pad == null; dz++) {
+                    BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(dx, 0, dz));
+                    if (level.getBlockState(at.below()).isSolid() && Voyage.forTestsPlacePad(p, level, at).isEmpty()) pad = at;
+                }
+            if (pad == null) return fail(src, "No spot on your town's land near you for the pad. Stand inside your town and try again.");
+        }
+        if (Voyage.forTestsBody(p).isEmpty()) {
+            for (var e : dev.primordia.core.voyage.Hull.DART.cost.entrySet()) p.getInventory().add(stack(e.getKey(), e.getValue()));
+            Voyage.forTestsUsePad(p, level, pad);
+        }
+        d.ship(p.getUUID()).ifPresent(r -> d.putShip(r.withFuel(r.stats().tank())));
+        BlockPos at = pad;
+        return ok(src, "Ready for space: your Launch Pad is at " + at.getX() + " " + at.getY() + " " + at.getZ()
+                + " with a Dart on it and a full tank. Step in, climb above y " + PlanetRules.CHART_ALTITUDE + " for the star chart.");
+    }
+
+    /** Goes to a planet (or home) now: as a jump if you pilot your ship, else on foot to the landing zone. */
+    static int tp(ServerPlayer p, String target) {
+        CommandSourceStack src = p.createCommandSourceStack();
+        if (Jumps.piloting(p).isPresent()) {
+            return Jumps.jump(p, target, true) ? ok(src, "Jumped to " + target) : fail(src, "Couldn't jump there (see the message above)");
+        }
+        String dim;
+        if (PlanetRules.HOME.equals(target)) dim = Jumps.homeDim(p);
+        else {
+            Optional<Planet> planet = Planets.get(target);
+            if (planet.isEmpty() || planet.get().dimension().isEmpty()) return fail(src, "No world for " + target);
+            dim = planet.get().dimension();
+        }
+        ServerLevel to = Jumps.level(p.server, dim);
+        if (to == null) return fail(src, "That world isn't loaded");
+        to.getChunk(0, 0);
+        BlockPos g = to.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.ZERO);
+        if (g.getY() <= to.getMinBuildHeight() + 1) g = new BlockPos(0, 80, 0);
+        p.teleportTo(to, g.getX() + 0.5, g.getY() + 1, g.getZ() + 0.5, p.getYRot(), p.getXRot());
+        return ok(src, "Went to " + target + " on foot (pilot your ship to bring it along)");
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    public static ShipEntity forTestsShip(ServerLevel level, BlockPos at, dev.primordia.core.voyage.ShipDesign d) {
+        ShipEntity s = Voyage.SHIP.get().create(level);
+        s.setUp(d, java.util.UUID.randomUUID(), 0);
+        s.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(s);
+        return s;
+    }
+
+    public static CorsairEntity forTestsCorsair(ServerLevel level, BlockPos at) {
+        CorsairEntity c = CORSAIR.get().create(level);
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        level.addFreshEntity(c);
+        return c;
+    }
+
+    public static BlockPos forTestsDerelict(ServerLevel level, BlockPos near) {
+        return derelict(level, near, 1, new Random(3));
+    }
+
+    public static void forTestsTools(ServerLevel level, ShipEntity ship) {
+        tools(level, ship);
+    }
+}

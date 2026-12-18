@@ -2821,6 +2821,45 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Corsairs, the Ward shield and a Derelict: the dangers over the planets (VoidRules). */
+    @GameTest(template = "floor", batch = "voyage_void", timeoutTicks = 100)
+    public static void corsairsFallWardsHoldAndDerelictsHoldLoot(GameTestHelper helper) {
+        var level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
+        var V = dev.primordia.neoforge.voyage.Voyage.Data.get(level.getServer());
+        // A Corsair has a raider's thin hull, and brought down by a player it drops fuel and gives up its Ward shield.
+        var c = dev.primordia.neoforge.voyage.Voids.forTestsCorsair(level, at);
+        helper.assertTrue(c.getMaxHealth() == dev.primordia.core.voyage.VoidRules.CORSAIR_HULL, "A Corsair's hull: " + c.getMaxHealth());
+        helper.assertTrue(c.interact(p, net.minecraft.world.InteractionHand.MAIN_HAND) == net.minecraft.world.InteractionResult.PASS, "No boarding a Corsair");
+        c.hurt(level.damageSources().playerAttack(p), 1000f);
+        helper.assertTrue(!c.isAlive(), "Brought down");
+        var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, c.getBoundingBox().inflate(4));
+        helper.assertTrue(drops.stream().anyMatch(i -> i.getItem().is(net.minecraft.world.item.Items.BLAZE_ROD)), "It drops fuel");
+        helper.assertTrue(V.drives(p.getUUID()).contains(dev.primordia.core.voyage.VoidRules.CORSAIR_FIND), "The first one gives up its Ward shield");
+        drops.forEach(net.minecraft.world.entity.Entity::discard);
+        // A Ward shield takes half off a hit.
+        var plain = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.east(4), dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+        var warded = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at.west(4),
+                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART).withTool(0, dev.primordia.core.voyage.ShipPart.WARD_SHIELD));
+        float before = plain.getHealth();
+        plain.hurt(level.damageSources().generic(), 10f);
+        warded.hurt(level.damageSources().generic(), 10f);
+        helper.assertTrue(before - plain.getHealth() == 10f && before - warded.getHealth() == 5f,
+                "Ward halves it: " + (before - plain.getHealth()) + " vs " + (before - warded.getHealth()));
+        plain.discard();
+        warded.discard();
+        // A Derelict: a wreck on the ground with a chest of salvage.
+        BlockPos wreck = dev.primordia.neoforge.voyage.Voids.forTestsDerelict(level, at);
+        var chest = level.getBlockEntity(wreck.offset(0, 0, 1));
+        helper.assertTrue(chest instanceof net.minecraft.world.level.block.entity.ChestBlockEntity cb && !cb.isEmpty(), "A chest of salvage at the wreck");
+        helper.assertTrue(level.getBlockState(wreck).is(Blocks.IRON_BLOCK), "A hull of iron");
+        for (int dx = -4; dx <= 3; dx++) for (int dy = 0; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++)
+            level.setBlockAndUpdate(wreck.offset(dx, dy, dz), Blocks.AIR.defaultBlockState());
+        V.forTestsForgetDrives(p.getUUID());
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "voyage_pad", timeoutTicks = 100)
     public static void theStarCoreBuildsALaunchPadThatStartsVoyage(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
