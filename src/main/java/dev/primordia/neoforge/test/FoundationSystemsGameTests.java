@@ -141,4 +141,61 @@ public final class FoundationSystemsGameTests {
                 "Out of range: nothing to look at");
         helper.succeed();
     }
+
+    /** A 3x3 roof on a pillar, 5 blocks up: a ledge. The floor around it is open ground. */
+    private static BlockPos roof(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int y = 1; y < 9; y++) for (int z = 0; z < 9; z++)
+            helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(4, y, 4), Blocks.STONE);
+        for (int x = 3; x <= 5; x++) for (int z = 3; z <= 5; z++) helper.setBlock(new BlockPos(x, 5, z), Blocks.STONE);
+        return helper.absolutePos(new BlockPos(4, 6, 4));
+    }
+
+    /** 0.24 playtest: rescues put city creatures on roofs, and they walked off and died. A roof is never open ground. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void rescues_never_land_on_a_roof(GameTestHelper helper) {
+        BlockPos top = roof(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 1));
+        c.setNoAi(true);
+        var level = helper.getLevel();
+        helper.assertTrue(!dev.primordia.neoforge.entity.Unstick.open(level, c, top), "The roof top is a ledge");
+        helper.assertTrue(dev.primordia.neoforge.entity.Unstick.open(level, c, helper.absolutePos(new BlockPos(1, 1, 1))),
+                "The floor is open ground");
+        BlockPos at = dev.primordia.neoforge.entity.Unstick.landing(level, c, top, 0, true, Integer.MAX_VALUE);
+        helper.assertTrue(at == null || at.getY() < top.getY() - 1, "A rescue near the roof doesn't land on it: " + at);
+        BlockPos asked = dev.primordia.neoforge.entity.Unstick.landing(level, c, top, 0, false, Integer.MAX_VALUE);
+        helper.assertTrue(asked != null, "A call the player asked for still lands by them");
+        helper.succeed();
+    }
+
+    /** A small walled room is not a ledge: pets still follow their owner indoors. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void a_small_room_is_still_open_ground(GameTestHelper helper) {
+        CreatureEntity c = penned(helper);
+        helper.assertTrue(dev.primordia.neoforge.entity.Unstick.open(helper.getLevel(), c, helper.absolutePos(new BlockPos(3, 1, 3))),
+                "A walled pen has no drop, so it is fine to land in");
+        helper.succeed();
+    }
+
+    /** Wide bodies take straight lines only over level, solid ground with room for the whole body. */
+    @GameTest(template = "floor", batch = "foundation")
+    public static void wide_body_straight_lines_need_room_and_ground(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int z = 0; z < 9; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE); // our own floor: the template's is smaller
+            for (int y = 1; y < 5; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        }
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1, 1, 4));
+        c.setNoAi(true);
+        Vec3 from = c.position(), to = helper.absoluteVec(new Vec3(7.5, 1, 4.5));
+        String why = dev.primordia.neoforge.entity.WideGroundNavigation.blocker(c, from, to);
+        helper.assertTrue(why == null, "Flat open floor is clear: " + why + " from " + from + " width " + c.getBbWidth());
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.STONE);
+        helper.assertTrue(!dev.primordia.neoforge.entity.WideGroundNavigation.clear(c, from, to), "A block in the way is not clear");
+        helper.setBlock(new BlockPos(4, 1, 4), Blocks.AIR);
+        for (int z = 2; z <= 6; z++) helper.setBlock(new BlockPos(4, 0, z), Blocks.AIR);
+        helper.assertTrue(!dev.primordia.neoforge.entity.WideGroundNavigation.clear(c, from, to), "A gap in the floor is not clear");
+        helper.assertTrue(dev.primordia.neoforge.entity.WideGroundNavigation.reach(2.0f) > dev.primordia.neoforge.entity.WideGroundNavigation.reach(0.6f),
+                "Wider bodies reach nodes from further away");
+        helper.succeed();
+    }
 }

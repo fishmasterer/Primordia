@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.StuckLadder;
+import dev.primordia.core.companion.StuckLadder.Step;
 import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -14,6 +15,11 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -23,7 +29,7 @@ import java.util.Set;
  * (0.16.4 playtest: "my tribe members get stuck in a hole"), hop aside off a snag, find a new path, land further
  * along its path on ground its body fits, and finally give up and rest. Making progress again resets the ladder.
  */
-final class Unstick {
+public final class Unstick {
     /** Moving less than this between checks counts as standing still. */
     static final double MOVED = 0.25;
     /** A walkable area this small (in standing spots) or no wider than this is a pit. */
@@ -51,8 +57,8 @@ final class Unstick {
         Vec3 now = c.position();
         Path path = c.getNavigation().getPath();
         int node = path == null ? -1 : path.getNextNodeIndex();
-        boolean moved = last == null || now.subtract(last).horizontalDistance() > MOVED || Math.abs(now.y - last.y) > 0.5
-                || (node > lastNode && lastNode >= 0);
+        boolean advanced = node > lastNode && lastNode >= 0;
+        boolean moved = last == null || now.subtract(last).horizontalDistance() > MOVED || Math.abs(now.y - last.y) > 0.5 || advanced;
         last = now;
         lastNode = node;
         BlockPos goal = goal(c);
@@ -64,7 +70,12 @@ final class Unstick {
             return;
         }
         double distance = now.distanceTo(Vec3.atBottomCenterOf(goal));
-        switch (ladder.check(goal.asLong(), distance, moved)) {
+        // Walked to the end of a path that stops short of an unreachable goal (inside a building, up on a roof):
+        // the goal is out of reach, not the creature stuck. Only a pit gets help; it is never teleported at the goal.
+        boolean endOfPartialPath = path != null && path.isDone() && !path.canReach();
+        Step step = ladder.check(goal.asLong(), distance, moved, advanced);
+        if (endOfPartialPath && step != Step.PIT_CHECK && step != Step.GIVE_UP) step = Step.NONE;
+        switch (step) {
             case NONE -> {}
             case SKIP_NODE -> {
                 if (path != null && path.getNextNodeIndex() < path.getNodeCount() - 1) {
@@ -123,8 +134,9 @@ final class Unstick {
             int i = Math.min(path.getNextNodeIndex() + TELEPORT_NODES, path.getNodeCount() - 1);
             aim = path.getNodePos(i);
         }
-        BlockPos at = landing(level, c, aim, 0);
-        if (at == null && !aim.equals(goal)) at = landing(level, c, goal, 0);
+        // Never higher than the path itself: a rescue lands on the street, not on the building beside it.
+        BlockPos at = landing(level, c, aim, 0, true, aim.getY() + 1);
+        if (at == null && !aim.equals(goal)) at = landing(level, c, goal, 0, true, goal.getY() + 1);
         if (at == null) return false;
         move(level, c, at);
         return true;
@@ -183,20 +195,53 @@ final class Unstick {
         return null; // a cliff
     }
 
-    /** The open ground just outside the pocket that lies closest to where the creature was going. */
+    /**
+     * The open ground just outside the pocket that lies closest to where the creature was going. Only ground it can
+     * walk on from (see {@link #open}): a wall top or a roof is a pocket of its own, so it is never picked (0.24
+     * playtest: city creatures lifted onto roofs walked off the edge and died).
+     */
     static BlockPos exit(ServerLevel level, CreatureEntity c, Set<BlockPos> pocket, BlockPos goal) {
         BlockPos from = c.blockPosition();
-        BlockPos best = null;
-        double bestD = Double.MAX_VALUE;
-        for (BlockPos p : BlockPos.betweenClosed(from.offset(-EXIT_REACH, -1, -EXIT_REACH), from.offset(EXIT_REACH, CLIMB, EXIT_REACH))) {
-            if (pocket.contains(p) || !fits(level, c, p) || !supported(level, c, p) || !safe(c, p)) continue;
-            double d = p.distSqr(goal);
-            if (d < bestD) {
-                bestD = d;
-                best = p.immutable();
-            }
+        List<BlockPos> spots = new ArrayList<>();
+        int maxY = Math.max(from.getY(), goal.getY()) + 1; // up out of a hole, not onto the wall beside it
+        for (BlockPos p : BlockPos.betweenClosed(from.offset(-EXIT_REACH, -1, -EXIT_REACH), from.offset(EXIT_REACH, CLIMB, EXIT_REACH)))
+            if (p.getY() <= maxY && !pocket.contains(p) && fits(level, c, p) && supported(level, c, p) && safe(c, p)) spots.add(p.immutable());
+        spots.sort(Comparator.comparingDouble(p -> p.distSqr(goal)));
+        return firstOpen(level, c, spots);
+    }
+
+    /** How many candidate spots a rescue tests for open ground before it gives up (each test is a small flood fill). */
+    static final int OPEN_CHECKS = 12;
+
+    /**
+     * Ground the creature can safely be put on: not a ledge. A roof, a wall top or a pillar is a small area that
+     * ends in a drop too deep to walk down, so it isn't open. A small room or pit (walled in, not dropping off) is
+     * fine: that is where a player standing indoors is.
+     */
+    public static boolean open(ServerLevel level, CreatureEntity c, BlockPos at) {
+        Set<BlockPos> area = pocket(level, c, at);
+        if (area == null) return true; // it can walk a long way from here
+        for (BlockPos p : area)
+            for (Direction d : Direction.Plane.HORIZONTAL)
+                if (cliff(level, c, p.relative(d))) return false;
+        return true;
+    }
+
+    /** Open air the creature could step into with nothing to land on within {@link #MAX_DROP} blocks. */
+    static boolean cliff(ServerLevel level, CreatureEntity c, BlockPos side) {
+        for (int drop = 0; drop <= MAX_DROP; drop++) {
+            BlockPos at = side.below(drop);
+            if (!fits(level, c, at)) return false; // a wall or the ground: not a drop
+            if (supported(level, c, at)) return false;
         }
-        return best;
+        return true;
+    }
+
+    /** The first of {@code spots} (best first) that is open ground, testing at most {@link #OPEN_CHECKS}. */
+    private static BlockPos firstOpen(ServerLevel level, CreatureEntity c, List<BlockPos> spots) {
+        for (int i = 0; i < Math.min(OPEN_CHECKS, spots.size()); i++)
+            if (open(level, c, spots.get(i))) return spots.get(i);
+        return null;
     }
 
     /** How far around a teleport target a creature looks for room to land. */
@@ -210,16 +255,29 @@ final class Unstick {
      * off, so wide creatures landed with their bodies in walls and suffocated (0.17 playtest).
      */
     static BlockPos landing(ServerLevel level, CreatureEntity c, BlockPos around, int minDist) {
-        BlockPos best = null;
-        double bestD = Double.MAX_VALUE;
+        return landing(level, c, around, minDist, true, Integer.MAX_VALUE);
+    }
+
+    /**
+     * {@link #landing}, choosing whether the spot must be open ground ({@code openOnly}: not a roof, wall top or
+     * ledge it would walk off) and how high it may be ({@code maxY}). Only a call the player asked for (the whistle's
+     * call back, coming back after the owner respawns) lands anywhere the body fits, because the player is standing
+     * there.
+     */
+    public static BlockPos landing(ServerLevel level, CreatureEntity c, BlockPos around, int minDist, boolean openOnly, int maxY) {
+        List<BlockPos> spots = new ArrayList<>();
+        Map<BlockPos, Double> score = new HashMap<>();
         for (BlockPos p : BlockPos.betweenClosed(around.offset(-LAND_REACH, -LAND_RISE, -LAND_REACH), around.offset(LAND_REACH, LAND_RISE, LAND_REACH))) {
+            if (p.getY() > maxY) continue;
             if (Math.max(Math.abs(p.getX() - around.getX()), Math.abs(p.getZ() - around.getZ())) < minDist) continue;
-            double d = p.distSqr(around) + c.getRandom().nextDouble() * 2;
-            if (d >= bestD || !fits(level, c, p) || !supported(level, c, p) || !safe(c, p)) continue;
-            bestD = d;
-            best = p.immutable();
+            if (!fits(level, c, p) || !supported(level, c, p) || !safe(c, p)) continue;
+            BlockPos at = p.immutable();
+            spots.add(at);
+            score.put(at, at.distSqr(around) + c.getRandom().nextDouble() * 2);
         }
-        return best;
+        spots.sort(Comparator.comparingDouble(score::get));
+        if (!openOnly) return spots.isEmpty() ? null : spots.get(0);
+        return firstOpen(level, c, spots);
     }
 
     /** The creature's hitbox standing at the bottom centre of {@code pos}. */

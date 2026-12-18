@@ -11,8 +11,10 @@ package dev.primordia.core.companion;
  * <ul>
  *   <li>standing still while it has somewhere to go (snagged on a fence corner, a door, a gap too narrow for it, a
  *       pit);</li>
- *   <li>moving but getting no closer: circling a node or pacing a ledge for {@link #CIRCLING_CHECKS} checks without
- *       getting a block nearer its goal.</li>
+ *   <li>moving but getting nowhere: circling a node or pacing a ledge for {@link #CIRCLING_CHECKS} checks without
+ *       getting a block nearer its goal <i>or</i> reaching a new node of its path. A long detour round a building
+ *       moves along the path, so it is never mistaken for circling (0.24 playtest: creatures walking on flat ground
+ *       were teleported).</li>
  * </ul>
  * After the last step it gives up and rests for {@link #REST_CHECKS} checks, so an unreachable goal costs nothing
  * for a while instead of a teleport every few seconds.
@@ -62,6 +64,14 @@ public final class StuckLadder {
      * @param moved    whether it moved, or advanced along its path, since the last check
      */
     public Step check(long goalKey, double distance, boolean moved) {
+        return check(goalKey, distance, moved, false);
+    }
+
+    /**
+     * One check, also told whether it reached a new node of its path since the last check ({@code advanced}): that is
+     * progress even when the path winds away from the goal for a while.
+     */
+    public Step check(long goalKey, double distance, boolean moved, boolean advanced) {
         if (goalKey == 0) {
             clear();
             goal = 0;
@@ -74,6 +84,8 @@ public final class StuckLadder {
         }
         if (distance <= best - CLOSER) {
             best = distance;
+            sinceCloser = 0;
+        } else if (advanced) {
             sinceCloser = 0;
         } else {
             sinceCloser++;
