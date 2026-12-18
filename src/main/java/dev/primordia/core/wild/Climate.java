@@ -22,7 +22,13 @@ public enum Climate {
     /** Basalt deltas: charcoal with one magma-orange detail, small, armoured and many-legged. */
     BASALT(0x34343A, 0x4E4E55, 0xF07A1A, new String[]{"skitter", "crawler", "critter", "hopper"}),
     /** Hush (Voyage): moon-grey stone with one cold lantern-blue detail; tall striders, hoppers and low crawlers. */
-    HUSH(0x9A9CA6, 0x5E606C, 0x7FE8FF, new String[]{"strider", "hopper", "crawler", "longneck", "skitter"});
+    HUSH(0x9A9CA6, 0x5E606C, 0x7FE8FF, new String[]{"strider", "hopper", "crawler", "longneck", "skitter"}),
+    /** Selke (Voyage): deep-sea indigo with a pale belly and one sea-green detail; swimmers and low reef crawlers. */
+    SELKE(0x24305E, 0xB9C6D8, 0x5CF2B8, new String[]{"swimmer", "stalker", "crawler"}),
+    /** Scald (Voyage): cooled-lava black with rust flanks and one ember detail; low, armoured, many-legged, a few brutes. */
+    SCALD(0x2B2628, 0x7A3A22, 0xFF8A1E, new String[]{"skitter", "crawler", "brute", "runner"}),
+    /** Brumal (Voyage): snow-white with slate-blue shading and one ice-blue detail; huge, heavy herd beasts. */
+    BRUMAL(0xE4E8EE, 0x8C9AAE, 0x9AD8FF, new String[]{"tank", "grazer", "brute", "longneck"});
 
     /** Nether coats: a fixed base and accent (and detail, or -1 to keep the species' own), and the biome's plans. */
     private final int base, accent, detail;
@@ -43,7 +49,7 @@ public enum Climate {
     public boolean isNether() { return plans != null; }
 
     /** A planet's climate: its species also wear the planet's own part family ({@code Planet.Life}). */
-    public boolean isAlien() { return this == HUSH; }
+    public boolean isAlien() { return this == HUSH || this == SELKE || this == SCALD || this == BRUMAL; }
 
     /** Names of the body plans this climate's species use ({@link BodyPlan#ALL}), or none to use them all. */
     public java.util.List<String> plans() { return plans == null ? java.util.List.of() : java.util.List.of(plans); }

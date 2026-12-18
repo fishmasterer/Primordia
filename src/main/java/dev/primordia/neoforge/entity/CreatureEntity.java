@@ -2266,6 +2266,9 @@ public class CreatureEntity extends TamableAnimal {
         super.finalizeSpawn(level, difficulty, reason, herd);
         // Nether natives (spawned or hatched from a Nether herd nest) are born heat-proof (Nether integration).
         if (!isTame() && level.getLevel().dimension() == net.minecraft.world.level.Level.NETHER) setHeatproof(true);
+        // So are the natives of a planet whose hazard is heat (Voyage: Scald's lava seas).
+        if (!isTame() && dev.primordia.neoforge.voyage.Planets.at(level.getLevel())
+                .map(pl -> pl.hazards().contains(dev.primordia.core.voyage.Hazard.HEAT.id)).orElse(false)) setHeatproof(true);
         if (!isTame() && colourVariant() < 0) setColourVariant(dev.primordia.core.genome.ColourMorph.roll(herd.seed, getRandom().nextLong()));
         if (genome == null && !isTame()) {
             // Every member reads its species from the same spot: the herd's origin, else where its first member

@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/abyssal_hide",
+ "slot": "body",
+ "family": "plate",
+ "socket": "surface",
+ "complexity": 10,
+ "cost": 80,
+ "reach": 0.3,
+ "stats": {
+  "health": 3,
+  "defence": 2
+ },
+ "abilities": [
+  "primordia:deep_body",
+  "primordia:swim"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_selke"
+ }
+}

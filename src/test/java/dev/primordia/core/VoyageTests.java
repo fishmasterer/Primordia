@@ -281,6 +281,15 @@ public final class VoyageTests {
             onlyGlow &= w.display().isPresent() && w.display().get() == dev.primordia.core.social.Display.GLOW;
         }
         check("where sound doesn't carry, a creature only asks for Glow", onlyGlow && taste.likes(dev.primordia.core.social.Display.GLOW));
+        check("an Abyssal hide takes the deep, a Mammoth pelt the cold", near(Hazard.PRESSURE.resist(Set.of("primordia:deep_body"), Set.of()), 1)
+                && near(Hazard.COLD.resist(Set.of("primordia:insulated"), Set.of()), 1) && Hazard.COLD.resist(Set.of("primordia:swim"), Set.of()) < 1);
+        var dance = taste.only(dev.primordia.core.social.Display.DANCE);
+        var call = taste.only(dev.primordia.core.social.Display.CALL);
+        check("an apex answers its world's voice alone", dance.likes(dev.primordia.core.social.Display.DANCE) && !dance.likes(dev.primordia.core.social.Display.GLOW)
+                && call.likes(dev.primordia.core.social.Display.CALL) && !call.likes(dev.primordia.core.social.Display.FLARE)
+                && call.nextWish(rng, true).display().orElse(null) == dev.primordia.core.social.Display.CALL);
+        for (var c : List.of(dev.primordia.core.wild.Climate.SELKE, dev.primordia.core.wild.Climate.SCALD, dev.primordia.core.wild.Climate.BRUMAL))
+            check(c + " keeps its own coat and plans", c.isAlien() && !c.plans().isEmpty());
         check("the Hush climate keeps its own coat and plans", dev.primordia.core.wild.Climate.HUSH.isAlien() && !dev.primordia.core.wild.Climate.HUSH.plans().isEmpty()
                 && !dev.primordia.core.wild.Climate.SOUL_SAND.isAlien());
     }

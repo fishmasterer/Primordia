@@ -3096,7 +3096,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.BLINK, dev.primordia.core.companion.Abilities.HOLLOW_BONES,
                 dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
                 dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL,
-                dev.primordia.core.companion.Abilities.SEALED);
+                dev.primordia.core.companion.Abilities.SEALED, dev.primordia.core.companion.Abilities.DEEP_BODY,
+                dev.primordia.core.companion.Abilities.INSULATED);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

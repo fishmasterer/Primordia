@@ -1,0 +1,88 @@
+{
+ "biomes": [
+  "primordia:brumal_tundra"
+ ],
+ "density": 0.8,
+ "ground": [
+  "minecraft:stone",
+  "minecraft:snow_block",
+  "minecraft:ice",
+  "minecraft:packed_ice",
+  "minecraft:blue_ice",
+  "minecraft:gravel",
+  "minecraft:powder_snow"
+ ],
+ "niches": [
+  {
+   "id": "great_herds",
+   "context": "land",
+   "bucket": "common",
+   "weight": 3,
+   "herd": [
+    4,
+    7
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "grazer",
+     "tank"
+    ]
+   }
+  },
+  {
+   "id": "snow_longnecks",
+   "context": "land",
+   "bucket": "common",
+   "weight": 2,
+   "herd": [
+    2,
+    4
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "longneck"
+    ]
+   }
+  },
+  {
+   "id": "ice_brutes",
+   "context": "land",
+   "bucket": "uncommon",
+   "weight": 2,
+   "herd": [
+    1,
+    2
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "brute",
+     "tank"
+    ]
+   }
+  },
+  {
+   "id": "pack_stalkers",
+   "context": "land",
+   "bucket": "rare",
+   "weight": 1,
+   "herd": [
+    2,
+    3
+   ],
+   "rhythm": "restless",
+   "body": {
+    "plans": [
+     "brute",
+     "stalker"
+    ],
+    "diet": [
+     "carnivore",
+     "omnivore"
+    ]
+   }
+  }
+ ]
+}

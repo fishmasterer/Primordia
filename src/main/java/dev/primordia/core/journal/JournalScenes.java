@@ -209,7 +209,7 @@ public final class JournalScenes {
             new Scene("planets", List.of(
                     step("Look at a creature and use the lens.", "Each species pays DNA once.", you(Spot.LEFT), item("primordia:survey_lens", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Use it on nothing to find the Waymark.", "The planet's apex guards it.", you(Spot.LEFT), item("primordia:survey_lens", Spot.MID), wild(Spot.RIGHT)),
-                    step("Survey every species to calm the apex.", "On Hush, only Glow is seen.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Survey every species to calm the apex.", "Each apex answers one display.", you(Spot.LEFT), glyph("display_glow", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("Take the Waymark's mark.", "The apex leaves the planet's parts.", you(Spot.LEFT), item("primordia:genetic_sample", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)))),
             new Scene("shipyard", List.of(
                     step("Use the pad with your ship on it.", "The Ship Editor opens.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), kin(Spot.RIGHT)),

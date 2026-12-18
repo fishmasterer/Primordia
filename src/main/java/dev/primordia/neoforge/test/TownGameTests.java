@@ -2507,6 +2507,73 @@ public final class TownGameTests {
         }
     }
 
+    /**
+     * Selke, Scald and Brumal each have what Hush has: a family of four parts that covers the planet's own hazard,
+     * species from the species generator, an apex built from the family that answers the planet's voice, and a
+     * Waymark that isn't on a landing zone.
+     */
+    @GameTest(template = "floor", batch = "voyage_life", timeoutTicks = 100)
+    public static void everyRingPlanetHasAFamilySpeciesAnApexAndAVoice(GameTestHelper helper) {
+        var level = helper.getLevel();
+        var loader = dev.primordia.neoforge.data.PartDataLoader.INSTANCE;
+        record Want(String id, String family, String prefix, dev.primordia.core.voyage.Hazard hazard, dev.primordia.core.social.Display voice) {}
+        var wants = java.util.List.of(
+                new Want("primordia:hush", "Lithic", "primordia:lithic_", dev.primordia.core.voyage.Hazard.NO_AIR, dev.primordia.core.social.Display.GLOW),
+                new Want("primordia:selke", "Abyssal", "primordia:abyssal_", dev.primordia.core.voyage.Hazard.PRESSURE, dev.primordia.core.social.Display.DANCE),
+                new Want("primordia:scald", "Scoria", "primordia:scoria_", dev.primordia.core.voyage.Hazard.HEAT, dev.primordia.core.social.Display.FLARE),
+                new Want("primordia:brumal", "Mammoth", "primordia:mammoth_", dev.primordia.core.voyage.Hazard.COLD, dev.primordia.core.social.Display.CALL));
+        java.util.Set<java.util.UUID> apexes = new java.util.HashSet<>();
+        java.util.Set<String> allSpecies = new java.util.HashSet<>();
+        for (Want w : wants) {
+            var planet = dev.primordia.neoforge.voyage.Planets.get(w.id()).orElseThrow();
+            helper.assertTrue(planet.life().family().equals(w.family()) && planet.hazards().contains(w.hazard().id), w.id() + " names its family and hazard");
+            var family = dev.primordia.neoforge.voyage.PlanetLife.family(planet);
+            helper.assertTrue(family.size() == 4 && family.stream().allMatch(x -> x.startsWith(w.prefix())), w.id() + "'s family is four parts: " + family);
+            java.util.Set<String> abilities = new java.util.HashSet<>();
+            java.util.Set<dev.primordia.core.part.PartSlot> slots = new java.util.HashSet<>();
+            for (String part : family) {
+                abilities.addAll(loader.all().get(part).abilities());
+                slots.add(loader.all().get(part).slot());
+            }
+            helper.assertTrue(slots.size() == 4, w.id() + "'s family has a body, a detail, a leg and a mouth: " + slots);
+            helper.assertTrue(w.hazard().resist(abilities, java.util.Set.of()) >= 1, w.id() + "'s family covers its hazard: " + abilities);
+            helper.assertTrue(dev.primordia.neoforge.voyage.PlanetLife.voice(planet).orElse(null) == w.voice(), w.id() + " speaks in " + w.voice());
+
+            var species = dev.primordia.neoforge.voyage.PlanetLife.species(level, planet);
+            helper.assertTrue(species.size() >= 3, w.id() + " has species: " + species.size());
+            for (var g : species) {
+                helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(g, loader), w.id() + ": a species is a body the game accepts");
+                helper.assertTrue(allSpecies.add(g.id().toString()), w.id() + ": a species is its own, not another planet's");
+            }
+            helper.assertTrue(species.stream().anyMatch(g -> g.parts().stream().anyMatch(x -> x.partId().startsWith(w.prefix()))), w.id() + ": they wear the planet's own parts");
+
+            var apex = dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(planet.life().apex()));
+            helper.assertTrue(dev.primordia.core.wild.WildDesigns.valid(apex, loader), w.id() + "'s apex is a body the game accepts: "
+                    + dev.primordia.core.part.GenomeValidator.validate(null, apex, loader, new dev.primordia.core.part.GenomeValidator.PlayerContext(
+                            java.util.Set.copyOf(apex.parts().stream().map(x -> x.partId()).toList()), Integer.MAX_VALUE, 999))
+                    + " moves " + dev.primordia.core.part.StatCalculator.profile(apex, loader).canMove());
+            helper.assertTrue(apexes.add(apex.id()), w.id() + "'s apex is its own");
+            helper.assertTrue(family.stream().allMatch(part -> apex.parts().stream().anyMatch(x -> x.partId().equals(part))), w.id() + "'s apex wears the whole family");
+
+            helper.assertTrue(planet.life().hasWaymark(), w.id() + " has a Waymark");
+            int wx = planet.life().waymark().get(0), wz = planet.life().waymark().get(1);
+            for (var zone : planet.zones()) {
+                double far = Math.hypot(zone.get(0) - wx, zone.get(1) - wz);
+                helper.assertTrue(far > 64, w.id() + "'s Waymark is clear of a landing zone: " + far);
+            }
+        }
+        // The apex of a planet with air answers its own world's voice and nothing else.
+        var scald = dev.primordia.neoforge.voyage.Planets.get("primordia:scald").orElseThrow();
+        CreatureEntity apex = dev.primordia.neoforge.Primordia.CREATURE.get().create(level);
+        apex.setGenome(dev.primordia.neoforge.progress.ApexDesigns.load(level, net.minecraft.resources.ResourceLocation.parse(scald.life().apex())));
+        apex.setRank(dev.primordia.core.progress.StageGoals.Rank.APEX);
+        var taste = dev.primordia.neoforge.social.ImpressEncounter.taste(apex);
+        helper.assertTrue(taste.likes(dev.primordia.core.social.Display.FLARE) && !taste.likes(dev.primordia.core.social.Display.DANCE)
+                && !taste.likes(dev.primordia.core.social.Display.CALL), "Scald's apex answers Flare alone");
+        apex.discard();
+        helper.succeed();
+    }
+
     // ---- Voyage, step 1: the Launch Pad and the ship --------------------------------------------------------------
 
     /**

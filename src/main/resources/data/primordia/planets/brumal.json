@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Heavy ice world, 1.4 gravity, giant herds. Needs a ring 2 drive."
+  "blurb": "Heavy ice world, 1.4 gravity, giant herds. Needs a ring 2 drive.",
+  "life": {
+    "family": "Mammoth",
+    "biome": "primordia:brumal_tundra",
+    "tag": "primordia:is_brumal",
+    "apex": "primordia:apex/brumal.json",
+    "waymark": [
+      160,
+      -120
+    ]
+  }
 }

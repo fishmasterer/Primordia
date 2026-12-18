@@ -23,5 +23,15 @@
     ]
   ],
   "edge": 1500,
-  "blurb": "Storm ocean with a few reefs. Deep water presses on lungs that aren't made for it."
+  "blurb": "Storm ocean with a few reefs. Deep water presses on lungs that aren't made for it.",
+  "life": {
+    "family": "Abyssal",
+    "biome": "primordia:selke_sea",
+    "tag": "primordia:is_selke",
+    "apex": "primordia:apex/selke.json",
+    "waymark": [
+      140,
+      120
+    ]
+  }
 }

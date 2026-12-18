@@ -1,0 +1,19 @@
+{
+ "name": "Undertow",
+ "length": 2.6,
+ "paint": {
+  "base": "24305E",
+  "accent": "B9C6D8",
+  "detail": "5CF2B8",
+  "pattern": "stripes"
+ },
+ "parts": [
+  "primordia:abyssal_paddles",
+  "primordia:abyssal_paddles",
+  "primordia:abyssal_jaws",
+  "primordia:eyes_glow",
+  "primordia:abyssal_hide",
+  "primordia:abyssal_ribbons",
+  "primordia:abyssal_ribbons"
+ ]
+}

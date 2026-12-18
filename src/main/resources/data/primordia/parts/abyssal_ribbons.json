@@ -1,0 +1,21 @@
+{
+ "model": "primordia:parts/abyssal_ribbons",
+ "slot": "detail",
+ "family": "feather",
+ "socket": "surface",
+ "complexity": 8,
+ "cost": 70,
+ "reach": 0.5,
+ "stats": {
+  "perception": 1,
+  "speed": 0.01
+ },
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_selke"
+ },
+ "display": {
+  "type": "primordia:dance",
+  "power": 3
+ }
+}

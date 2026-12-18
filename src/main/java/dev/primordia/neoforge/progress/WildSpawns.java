@@ -187,14 +187,20 @@ public final class WildSpawns {
         // The five Nether biomes each have their own coat and body plans (see NetherRules).
         var nether = biome.unwrapKey().flatMap(k -> dev.primordia.core.wild.NetherRules.climateOf(k.location().toString()));
         if (nether.isPresent()) return nether.get();
-        if (biome.is(HUSH)) return dev.primordia.core.wild.Climate.HUSH;
+        for (var planet : PLANET_CLIMATES.entrySet()) if (biome.is(planet.getKey())) return planet.getValue();
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_COLD_OVERWORLD)) return dev.primordia.core.wild.Climate.COLD;
         if (biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_HOT_OVERWORLD)) return dev.primordia.core.wild.Climate.HOT;
         return dev.primordia.core.wild.Climate.TEMPERATE;
     }
 
-    /** Hush's biomes (Voyage): their species take {@link dev.primordia.core.wild.Climate#HUSH}. */
-    static final TagKey<Biome> HUSH = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("primordia", "is_hush"));
+    /** The planets' biome tags (Voyage) with the climate their species take. */
+    static final java.util.Map<TagKey<Biome>, dev.primordia.core.wild.Climate> PLANET_CLIMATES = java.util.Map.of(
+            planetTag("is_hush"), dev.primordia.core.wild.Climate.HUSH, planetTag("is_selke"), dev.primordia.core.wild.Climate.SELKE,
+            planetTag("is_scald"), dev.primordia.core.wild.Climate.SCALD, planetTag("is_brumal"), dev.primordia.core.wild.Climate.BRUMAL);
+
+    private static TagKey<Biome> planetTag(String path) {
+        return TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("primordia", path));
+    }
 
     /**
      * The parts native to a biome: its fossil parts, and on a planet the parts of the planet's own family (which only

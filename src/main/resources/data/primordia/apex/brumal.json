@@ -1,0 +1,19 @@
+{
+ "name": "Old Rime",
+ "length": 2.7,
+ "paint": {
+  "base": "E4E8EE",
+  "accent": "8C9AAE",
+  "detail": "9AD8FF",
+  "pattern": "stripes"
+ },
+ "parts": [
+  "primordia:mammoth_pillars",
+  "primordia:mammoth_pillars",
+  "primordia:mammoth_tusks",
+  "primordia:eyes_glow",
+  "primordia:mammoth_pelt",
+  "primordia:mammoth_horn",
+  "primordia:mammoth_horn"
+ ]
+}

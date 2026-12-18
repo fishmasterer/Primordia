@@ -1,0 +1,20 @@
+{
+ "model": "primordia:parts/scoria_striders",
+ "slot": "leg",
+ "family": "plate",
+ "socket": "side",
+ "complexity": 8,
+ "cost": 60,
+ "reach": 1.0,
+ "stats": {
+  "speed": 0.02,
+  "defence": 1
+ },
+ "abilities": [
+  "primordia:lava_walk"
+ ],
+ "unlock": {
+  "type": "none",
+  "biome_tag": "primordia:is_scald"
+ }
+}
