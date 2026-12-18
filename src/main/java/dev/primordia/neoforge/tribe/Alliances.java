@@ -552,10 +552,47 @@ public final class Alliances {
         });
     }
 
+    static final String TAG_ALPHA = "PrimordiaRivalAlpha";
+
+    /** A strong wild creature of another species near the camp, out for the rival's food. */
+    static CreatureEntity spawnAlpha(ServerLevel level, RivalTribe r) {
+        Random rng = new Random(r.seed() ^ level.getGameTime());
+        double angle = rng.nextDouble() * Math.PI * 2;
+        int x = r.camp().x() + (int) Math.round(Math.cos(angle) * RivalRules.ALPHA_DISTANCE);
+        int z = r.camp().z() + (int) Math.round(Math.sin(angle) * RivalRules.ALPHA_DISTANCE);
+        BlockPos at = new BlockPos(x, 0, z);
+        if (!level.isLoaded(at)) return null;
+        var biome = level.getBiome(at);
+        String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+        Genome body = null;
+        for (int i = 0; i < dev.primordia.neoforge.progress.WildSpawns.SPECIES_PER_BIOME && body == null; i++) {
+            Genome g = dev.primordia.neoforge.progress.WildSpawns.designFor(level, biomeId, biome, i);
+            if (!g.id().equals(r.species())) body = g;
+        }
+        if (body == null) return null;
+        int y = Rivals.standY(level, x, z, r.camp().y());
+        CreatureEntity c = Primordia.CREATURE.get().create(level);
+        if (c == null) return null;
+        c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+        c.finalizeSpawn(level, level.getCurrentDifficultyAt(c.blockPosition()), MobSpawnType.EVENT, null);
+        c.setGenome(body);
+        c.setCustomName(Component.literal("Alpha " + body.name()).withStyle(ChatFormatting.RED));
+        c.getPersistentData().putBoolean(TAG_ALPHA, true);
+        var health = c.getAttribute(Attributes.MAX_HEALTH);
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rival_alpha_health");
+        if (health != null) health.addPermanentModifier(new AttributeModifier(id, 0.5, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        c.setHealth(c.getMaxHealth());
+        c.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.GLOWING, RivalRules.ALPHA_TICKS, 0, false, false));
+        c.setPersistenceRequired();
+        c.restrictTo(RivalCamps.campPos(r), 20);
+        level.addFreshEntity(c);
+        return c;
+    }
+
     static List<CreatureEntity> spawnAttackers(ServerLevel level, RivalTribe ally, Optional<RivalTribe> by) {
         List<CreatureEntity> out = new ArrayList<>();
         if (by.isEmpty()) {
-            CreatureEntity alpha = RivalTrials.spawnAlpha(level, ally);
+            CreatureEntity alpha = spawnAlpha(level, ally);
             if (alpha != null) {
                 alpha.getPersistentData().putBoolean(TAG_ATTACKER, true);
                 ours.get().add(alpha.getUUID());

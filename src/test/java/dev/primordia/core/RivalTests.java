@@ -5,7 +5,8 @@ import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalRules.Mood;
-import dev.primordia.core.tribe.RivalRules.Trial;
+import dev.primordia.core.tribe.MusicRules;
+import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.NetherCampRules;
@@ -129,8 +130,8 @@ public final class RivalTests {
         check("a pack with a release size still gets one first", RivalRules.due(late, 1) == 1 && RivalRules.due(late, 8) == 5);
         check("sizes 6, 8, 10, 7, 12", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10
                 && RivalRules.size(C, 3) == 7 && RivalRules.size(C, 4) == 12);
-        // Density check gap 3: five rivals as in Spore, but the town still needs three wins, so Tribe takes no longer.
-        check("five rivals, three to win", C.count() == 5 && C.winsNeeded() == 3);
+        // Tribe playtest, Dec 2026: five rivals as in Spore, and all five to win (before that, three were enough).
+        check("five rivals, five to win", C.count() == 5 && C.winsNeeded() == 5);
         check("an old pack without wins_needed must win them all", new RivalsConfig(4, List.of(5), 8, 10, 20).winsNeeded() == 4);
         check("wins needed never passes the count", new RivalsConfig(2, List.of(5), 8, 10, 20, 9).winsNeeded() == 2);
         RivalView.Board b = new RivalView.Board(List.of(), 3, 5, 3, 14);
@@ -261,7 +262,7 @@ public final class RivalTests {
         check("a new rival's trial is open", r.trialOpen(0));
         var p = r.trialPassed(0);
         check("a trial passes and raises the relation", p.rival().trials().passed() == 1 && p.meterDelta() > 0);
-        check("the next trial is open at once", p.rival().trialOpen(0) && p.rival().nextTrial() != r.nextTrial());
+        check("the next performance is open at once", p.rival().trialOpen(0));
         var f = p.rival().trialFailed(100);
         long back = 100 + RivalRules.TRIAL_RETRY_TICKS;
         check("a failed trial is a short breather, not a day", !f.rival().trialOpen(back - 1) && f.rival().trialOpen(back)
@@ -271,15 +272,33 @@ public final class RivalTests {
         check("three passed trials win back to back", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
         var down = r.chiefDefeated(100).rival();
         check("no trial while the chief is down", !down.trialOpen(200));
-        boolean noFood = true;
-        for (int n = 0; n < 30; n++) noFood &= RivalRules.trialOn(Diet.NONE, n * 13L, n) != Trial.FAVOURITE_FOOD;
-        check("a mouthless rival never asks for food", noFood);
-        for (Diet diet : new Diet[]{Diet.CARNIVORE, Diet.HERBIVORE, Diet.OMNIVORE})
-            for (long seed = 0; seed < 6; seed++) {
-                Set<Trial> kinds = new HashSet<>();
-                for (int n = 0; n < RivalRules.TRIALS_TO_WIN; n++) kinds.add(RivalRules.trialOn(diet, seed, n));
-                check("three in a row are one of each kind (" + diet + ", " + seed + ")", kinds.size() == 3);
+        music();
+    }
+
+    /** Befriending by music (MusicRules): what a rival wants to hear, its calls, and how a performance ends. */
+    static void music() {
+        check("a small tribe wants the drum, a big one all three", MusicRules.wanted(6).equals(List.of(Instrument.DRUM))
+                && MusicRules.wanted(8).equals(List.of(Instrument.DRUM, Instrument.FLUTE)) && MusicRules.wanted(12).size() == 3);
+        check("the built-in rivals cover one, two and three kinds", RivalsConfig.DEFAULT.sizes().stream().map(MusicRules::kinds)
+                .collect(java.util.stream.Collectors.toSet()).equals(Set.of(1, 2, 3)));
+        check("what the chief still lacks", MusicRules.missing(MusicRules.wanted(12), List.of(Instrument.DRUM)).equals(List.of(Instrument.FLUTE, Instrument.HORN))
+                && MusicRules.missing(MusicRules.wanted(6), List.of(Instrument.DRUM, Instrument.HORN)).isEmpty());
+        for (long seed = 0; seed < 20; seed++)
+            for (int size : new int[]{6, 8, 12}) {
+                List<Instrument> calls = MusicRules.calls(MusicRules.wanted(size), seed, (int) (seed % 3));
+                check("a performance has " + MusicRules.CALLS + " calls, each wanted kind at least once (" + size + ", " + seed + ")",
+                        calls.size() == MusicRules.CALLS && new HashSet<>(calls).equals(new HashSet<>(MusicRules.wanted(size))));
+                check("a retry is the same tune", calls.equals(MusicRules.calls(MusicRules.wanted(size), seed, (int) (seed % 3))));
             }
+        RivalTribe r = rival(Diet.CARNIVORE);
+        check("the rival's next calls are its own", r.nextCalls().equals(MusicRules.calls(r.wantedInstruments(), r.seed(), 0)));
+        var p = MusicRules.Performance.START;
+        check("going until the last call", p.right().right().right().result() == MusicRules.Result.GOING);
+        check("all right passes", p.right().right().right().right().result() == MusicRules.Result.PASSED);
+        check("one miss is forgiven", p.miss().right().right().right().result() == MusicRules.Result.PASSED);
+        check("two misses lose the audience at once", p.right().miss().miss().result() == MusicRules.Result.FAILED);
+        check("instruments read as a list", MusicRules.words(MusicRules.wanted(12)).equals("the Hide Drum, the Reed Flute and the Tusk Horn")
+                && MusicRules.words(MusicRules.wanted(8)).equals("the Hide Drum and the Reed Flute"));
     }
 
     static void giftsAndRegrowth() {
@@ -317,16 +336,18 @@ public final class RivalTests {
         var b = RivalView.board(rivals, List.of(-20), C, 14);
         RivalView v = b.rivals().get(0);
         check("view shows the trade route at 2 of 6", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 6 && v.mood() == Mood.WARY);
-        check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 3);
+        check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 5);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
         for (int d = 0; d < 3; d++) tr = tr.trialPassed(0).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
-        var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 13);
-        check("three won (of five) but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
-        var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 14);
+        RivalsConfig three = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 1, 150, 400, 3);
+        var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), three, 13);
+        check("three won (a pack asking for three of five) but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
+        var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), three, 14);
         check("three of five won and 14 reached: ready to found a town", done.readyForTown() && done.won() == 3);
+        check("the built-in settings want all five", !RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), C, 14).rivalsWon());
         var rec = RivalView.routesRecord(List.of(a, tr, td));
         // Density check gap 3: the Drum Circle lets a failed trial be retried at once.
         RivalTribe drum = rival(Diet.OMNIVORE);
@@ -365,12 +386,6 @@ public final class RivalTests {
         var pick = dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed, unplaced), r -> -80);
         check("only a placed hostile rival raids", pick.orElseThrow() == placed);
         check("no raid from wary rivals", dev.primordia.core.tribe.RivalRaidRules.raider(List.of(placed), r -> -20).isEmpty());
-        check("bluff passes after 20 s", RivalRules.bluff(400, false, 3) == RivalRules.Bluff.PASSED && RivalRules.bluff(100, false, 3) == RivalRules.Bluff.GOING);
-        check("striking fails the bluff", RivalRules.bluff(399, true, 3) == RivalRules.Bluff.STRUCK);
-        check("backing off fails the bluff", RivalRules.bluff(10, false, 30) == RivalRules.Bluff.BACKED_OFF);
-        check("favourite food suits the diet", RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("berries") || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("melon")
-                || RivalRules.favouriteFood(Diet.HERBIVORE, 7).contains("carrot"));
-        check("carnivores favour meat", RivalRules.favouriteFood(Diet.CARNIVORE, 3).startsWith("minecraft:cooked_"));
     }
 
     /** Rival feuds and living alliances (docs/rival-relations.md). */

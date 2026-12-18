@@ -79,7 +79,7 @@ public final class RivalCamps {
             if (e.getEntity() instanceof CreatureEntity c && e.getSource().getEntity() instanceof ServerPlayer p)
                 rivalOf(c).ifPresent(id -> {
                     struckBy.get().computeIfAbsent(id, k -> new HashSet<>()).add(p.getUUID());
-                    RivalTrials.struck(p, id);
+                    RivalMusic.struck(p, id);
                 });
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
@@ -216,7 +216,7 @@ public final class RivalCamps {
     /** Guards turn on the rival's own tribe near the camp while it is hostile, and on anyone who struck them. */
     static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
         boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
-        if (RivalTrials.bluffing(r.id())) return; // a bluff charge never turns into a fight
+        if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());
         AABB box = new AABB(camp, camp).inflate(RivalRaidRules.AGGRO_RANGE + 4);

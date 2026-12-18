@@ -52,8 +52,8 @@ public final class RivalGameTests {
         helper.assertTrue(Rivals.appear(server, big).size() == 5, "no extra rivals on a second check");
         double d = Math.hypot(all.get(1).camp().x() - big.totem().x(), all.get(1).camp().z() - big.totem().z());
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
-        helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 3
-                && Rivals.board(server, big.id()).won() == 0, "board 0 of 3 needed, 5 nearby");
+        helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 5
+                && Rivals.board(server, big.id()).won() == 0, "board 0 of 5 needed, 5 nearby");
         helper.succeed();
     }
 
@@ -202,22 +202,69 @@ public final class RivalGameTests {
         });
     }
 
+    /** A performance: the rival chief calls for instruments, the chief plays them, and a good one counts. */
     @GameTest(template = "floor", batch = "rivals")
-    public static void favouriteFoodPassesATrial(GameTestHelper helper) {
+    public static void playingTheCalledInstrumentsPassesAPerformance(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, 1);
         RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
-        // Find a seed whose first trial is the favourite food.
-        long seed = 0;
-        while (dev.primordia.core.tribe.RivalRules.trialOn(r.diet() == Diet.NONE ? Diet.OMNIVORE : r.diet(), seed, 0) != dev.primordia.core.tribe.RivalRules.Trial.FAVOURITE_FOOD) seed++;
-        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), seed, r.species(),
-                r.diet() == Diet.NONE ? Diet.OMNIVORE : r.diet(), r.colour(), r.camp(), r.members(), r.size(), r.food(),
+        var p = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        var D = dev.primordia.core.tribe.MusicRules.Instrument.DRUM;
+        var F = dev.primordia.core.tribe.MusicRules.Instrument.FLUTE;
+        dev.primordia.neoforge.tribe.RivalMusic.reset();
+        helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.played(p, D), "No performance: the drum is just a drum");
+        dev.primordia.neoforge.tribe.RivalMusic.forTestsRun(server, p.getUUID(), r.id(), List.of(D, F, D, D));
+        // One wrong answer is forgiven; the other three are right.
+        for (var answer : List.of(D, D, D, D)) {
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsTick(server);
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsCall(r.id()) != null, "The chief calls for an instrument");
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.played(p, answer), "The answer is heard");
+            // Skip the pause between calls.
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsSkipPause(r.id());
+        }
+        helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "The performance is over");
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and it counts");
+        // Two misses lose the audience.
+        dev.primordia.neoforge.tribe.RivalMusic.forTestsRun(server, p.getUUID(), r.id(), List.of(D, D, D, D));
+        for (int i = 0; i < 2; i++) {
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsTick(server);
+            dev.primordia.neoforge.tribe.RivalMusic.played(p, F);
+            dev.primordia.neoforge.tribe.RivalMusic.forTestsSkipPause(r.id());
+        }
+        helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Two wrong instruments end it");
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and nothing more counts");
+        helper.succeed();
+    }
+
+    /** The chief needs every instrument the rival wants before it will listen; the Hide Drum alone suits a small tribe. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aRivalListensOnlyToAChiefWithItsInstruments(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        Tribe t = tribe(helper, 1);
+        t = new Tribe(t.id(), p.getUUID(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 2, 0, 0, t.freeHatched(),
+                t.nextFreeHatch(), 0, t.foundedDay(), 1);
+        TribeSavedData.get(server).put(t);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
+        // A big rival (12) wants all three instruments.
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(), 12, 12, r.food(),
                 true, 0, 0, null, null, null, null);
         RivalSavedData.get(server).put(r);
-        var stack = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.RivalTrials.favouriteFood(r));
-        Rivals.trialPassed(server, r.id());
-        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "a passed trial counts");
-        helper.assertTrue(!stack.isEmpty(), "favourite food resolves to a real item");
+        dev.primordia.neoforge.tribe.RivalMusic.reset();
+        // The one in the inventory is a copy: adding a stack to an inventory empties the stack handed over.
+        var drum = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get());
+        p.getInventory().add(drum.copy());
+        helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
+        helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "but a big tribe wants the flute and horn too");
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.REED_FLUTE.get()));
+        p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.TUSK_HORN.get()));
+        Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "With all three it listens");
+        dev.primordia.neoforge.tribe.RivalMusic.reset();
         helper.succeed();
     }
 
@@ -235,17 +282,17 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
-    /** Closing the world takes the player away, which cancels a trial with no penalty. */
+    /** Closing the world takes the player away, which cancels a performance with no penalty. */
     @GameTest(template = "floor", batch = "restart_rival_trial")
     public static void aRivalTrialIsCancelledWhenTheWorldCloses(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         Tribe t = tribe(helper, 1);
         RivalTribe r = rivalAt(helper, t, new BlockPos(3, 1, 3));
         long retry = r.trials().retryAt();
-        dev.primordia.neoforge.tribe.RivalTrials.forTestsRun(server, t.chief(), r.id());
-        helper.assertTrue(dev.primordia.neoforge.tribe.RivalTrials.forTestsRunning(r.id()), "A trial is under way");
-        dev.primordia.neoforge.tribe.RivalTrials.stopping(server);
-        helper.assertTrue(!dev.primordia.neoforge.tribe.RivalTrials.forTestsRunning(r.id()), "Cancelled");
+        dev.primordia.neoforge.tribe.RivalMusic.forTestsRun(server, t.chief(), r.id(), List.of(dev.primordia.core.tribe.MusicRules.Instrument.DRUM));
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "A performance is under way");
+        dev.primordia.neoforge.tribe.RivalMusic.stopping(server);
+        helper.assertTrue(!dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Cancelled");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().retryAt() == retry, "Not counted as failed");
         helper.succeed();
     }

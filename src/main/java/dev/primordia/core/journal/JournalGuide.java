@@ -104,7 +104,7 @@ public final class JournalGuide {
                     "A Den makes room for 4 more members (2 Dens at most). From the second hut on, each one grows your tribe's land.")),
             new Page("rivals", "Rival tribes", List.of(
                     "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
-                    "Win each rival your own way: raid it, trade with it, or beat its trials.",
+                    "Win each rival one of two ways. Befriend it: play music at its Totem. Or conquer it: break its Totem and beat its chief.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner.",
@@ -213,7 +213,7 @@ public final class JournalGuide {
                     "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
             new Page("gifts", "Gifts and barter", List.of(
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
-                    "Play a Hide Drum while impressing a wild creature for a strong Dance. Played at a rival tribe's Totem once a day, it wins them over.",
+                    "Rival tribes are befriended by music. Use their Totem with a Hide Drum, then play each instrument their chief calls for. Bigger tribes also call for the Reed Flute and the Tusk Horn.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));

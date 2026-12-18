@@ -62,7 +62,7 @@ import java.util.UUID;
  * {@code core.tribe.RivalTribe}; this class reads the world for them and applies what they decide.
  *
  * <p>Hooks for the other routes: {@link #deliver} (a Trader's delivery), {@link #trialPassed} and
- * {@link #trialFailed} (the chief's trials), {@link #chiefDefeated} and {@link #guardDefeated} (raid fights).
+ * {@link #trialFailed} (a music performance, {@link RivalMusic}), {@link #chiefDefeated} and {@link #guardDefeated} (raid fights).
  */
 public final class Rivals {
     private Rivals() {}
@@ -81,7 +81,7 @@ public final class Rivals {
         RivalCamps.register();
         NetherCamps.register();
         RivalRaids.register();
-        RivalTrials.register();
+        RivalMusic.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> e.addListener(new ConfigLoader()));
@@ -580,7 +580,7 @@ public final class Rivals {
                     p.drop(new ItemStack(net.minecraft.world.item.Items.BUCKET), false);
     }
 
-    /** Real minutes, rounded up, until the chief can try a trial again after a failure. */
+    /** Real minutes, rounded up, until the rival will hear another performance after a failed one. */
     static long minutesToNextTrial(MinecraftServer server, RivalTribe r) {
         return Math.max(1, (r.trialWaitTicks(server.overworld().getGameTime()) + 1199) / 1200);
     }
@@ -588,7 +588,7 @@ public final class Rivals {
     public static void trialPassed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.trialPassed(server.overworld().getGameTime()),
-                "The chief of the " + r.name() + " respects you. They will follow your lead."));
+                "The " + r.name() + " are your friends now. Their carving joins your Totem."));
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
@@ -596,7 +596,7 @@ public final class Rivals {
                 apply(server, r, r.trialFailed(server.overworld().getGameTime(), drums(server, r)), ""));
     }
 
-    /** Whether the rival's player tribe has a finished Drum Circle, so a failed trial can be retried at once. */
+    /** Whether the rival's player tribe has a finished Drum Circle, so a failed performance can be tried again at once. */
     static boolean drums(MinecraftServer server, RivalTribe r) {
         return TribeSavedData.get(server).get(r.tribe())
                 .map(t -> TribeRoles.work(server, t).built(dev.primordia.core.tribe.HutKind.DRUM_CIRCLE) > 0).orElse(false);
@@ -608,14 +608,14 @@ public final class Rivals {
 
     public static void chiefDefeated(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
-                r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered."));
+                r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
     }
 
     /** The rival Totem was broken by {@code by} (null for anything else). */
     public static void totemBroken(ServerLevel level, BlockPos pos, ServerPlayer by) {
         String dim = level.dimension().location().toString();
         RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r ->
-                apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered."));
+                apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
     }
 
     /**
@@ -714,7 +714,7 @@ public final class Rivals {
             p.displayClientMessage(Notify.text("tribe.rivals.already_follows", r.name(), routeWords(r)), true);
             return true;
         }
-        if (RivalTrials.offer(p, r, held)) return true;
+        if (RivalMusic.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
         RivalRules.Ask ask = r.askToday(today);
         if (isAsk(ask, held)) {
@@ -730,19 +730,6 @@ public final class Rivals {
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
             if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES, load), true);
-            return true;
-        }
-        if (held.getItem() instanceof dev.primordia.neoforge.goods.HideDrumItem) {
-            // A performance: once a day, as warm as a large gift.
-            if (giftsLeft(p.server, r) == 0) {
-                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
-                return true;
-            }
-            if (dev.primordia.neoforge.goods.HideDrumItem.perform(p, r.id())) {
-                giveGift(p.server, r, dev.primordia.neoforge.goods.HideDrumItem.RIVAL_METER);
-                p.displayClientMessage(Notify.text("tribe.rivals.dance_drum", r.name()), true);
-                dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
-            }
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
@@ -787,14 +774,10 @@ public final class Rivals {
             return true;
         }
         long day = WorldClock.day(p.server);
-        RivalRules.Trial trial = r.nextTrial();
-        String trialWords = switch (trial) {
-            case FAVOURITE_FOOD -> "bring " + RivalTrials.favouriteFood(r).getDescription().getString();
-            case DEFEAT_ALPHA -> "defeat an alpha (use the Totem with an empty hand)";
-            case STAND_GROUND -> "stand through a bluff charge (use the Totem with an empty hand)";
-        };
+        // What they want to hear, or how long until they will listen again.
+        String music = dev.primordia.core.tribe.MusicRules.words(r.wantedInstruments());
         var pers = r.personality();
-        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? trialWords : "come back in " + minutesToNextTrial(p.server, r) + " min")), true);
+        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
         return true;
     }
 
@@ -855,7 +838,7 @@ public final class Rivals {
         return r.wonBy().map(w -> switch (w) {
             case RAID -> "conquered";
             case TRADE -> "trade allies";
-            case TRIALS -> "won by the chief's trials";
+            case TRIALS -> "befriended by music";
         }).orElse("");
     }
 
@@ -923,7 +906,16 @@ public final class Rivals {
         return new dev.primordia.core.progress.FoundingGoals.RivalStep("the " + r.name(), "the " + r.name() + ", " + distanceWords(t, r),
                 route.map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""),
                 route.map(r::progress).orElse(0), route.map(RivalTribe::target).orElse(0), ask,
-                hut == null ? "" : hut.title(), hut == null ? "" : hut.effect());
+                hut == null ? "" : hut.title(), hut == null ? "" : hut.effect(), missingInstrument(server, t, r));
+    }
+
+    /** The first instrument this rival wants to hear that the tribe's chief doesn't carry, or empty (also when offline). */
+    static String missingInstrument(MinecraftServer server, Tribe t, RivalTribe r) {
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        if (chief == null) return "";
+        List<dev.primordia.core.tribe.MusicRules.Instrument> missing =
+                dev.primordia.core.tribe.MusicRules.missing(r.wantedInstruments(), RivalMusic.owned(chief));
+        return missing.isEmpty() ? "" : missing.get(0).title;
     }
 
     static String distanceWords(Tribe t, RivalTribe r) {

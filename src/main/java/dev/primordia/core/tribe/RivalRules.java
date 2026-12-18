@@ -71,45 +71,16 @@ public final class RivalRules {
     /** What a rival can ask a Trader to carry. The day's ask rotates through the ones its diet allows. */
     public enum Ask { MEAT, FISH, BERRIES, CROPS, WOOD, STONE, WOOL, BONES, WATER }
 
-    // ---- the chief's trials ---------------------------------------------------------------------------------
+    // ---- music (the befriending route; the rules of a performance are in MusicRules) --------------------------
     /**
-     * Trials that win a rival. They run back to back, one of each kind in turn (core gameplay plan, step 2: the old
-     * one-per-half-day gate made the route 25 minutes of waiting).
+     * Passed performances that befriend a rival. They run back to back. (Saved as "trials": before Dec 2026 this
+     * route was the chief's trials, which music replaced after the Tribe playtest.)
      */
     public static final int TRIALS_TO_WIN = 3;
-    /** After a failed trial the chief needs a short breather before the next try (1 minute); a Drum Circle or banked goodwill skips it. */
+    /** After a failed performance the chief needs a short breather before the next try (1 minute); a Drum Circle or banked goodwill skips it. */
     public static final long TRIAL_RETRY_TICKS = 60 * 20;
-    /** Seconds to stand through a bluff charge without striking, and how far the chief may back off. */
-    public static final int BLUFF_SECONDS = 20;
-    public static final double BLUFF_RANGE = 16;
-    /** Time to defeat the alpha threatening the camp, and how far from the camp it appears. */
+    /** A wild alpha sent against an ally's camp appears this far from it and glows this long (Alliances). */
     public static final int ALPHA_TICKS = 3 * 60 * 20, ALPHA_DISTANCE = 12;
-    /** How far from its camp the chief may go before a running trial fails. */
-    public static final double TRIAL_RANGE = 64;
-    public enum Trial { FAVOURITE_FOOD, DEFEAT_ALPHA, STAND_GROUND }
-
-    /** How a bluff charge ended: still going, passed, or failed by striking or backing away. */
-    public enum Bluff { GOING, PASSED, STRUCK, BACKED_OFF }
-
-    public static Bluff bluff(int ticksStood, boolean struck, double distanceFromCamp) {
-        if (struck) return Bluff.STRUCK;
-        if (distanceFromCamp > BLUFF_RANGE) return Bluff.BACKED_OFF;
-        return ticksStood >= BLUFF_SECONDS * 20 ? Bluff.PASSED : Bluff.GOING;
-    }
-
-    /**
-     * The food item a rival's chief favours, as a vanilla item id: one of three for its diet, picked by its seed, so
-     * the chief reads the rival to know what to bring.
-     */
-    public static String favouriteFood(Diet diet, long seed) {
-        List<String> foods = switch (diet) {
-            case HERBIVORE -> List.of("minecraft:sweet_berries", "minecraft:melon_slice", "minecraft:carrot");
-            case CARNIVORE -> List.of("minecraft:cooked_beef", "minecraft:cooked_porkchop", "minecraft:cooked_mutton");
-            case OMNIVORE -> List.of("minecraft:cooked_salmon", "minecraft:honey_bottle", "minecraft:cooked_chicken");
-            case NONE -> List.of("minecraft:glow_berries");
-        };
-        return foods.get((int) Math.floorMod(seed, (long) foods.size()));
-    }
 
     // ---- gifts (Spore: gifts help, and fade) ----------------------------------------------------------------
     /** Goodwill from food the chief carries in, its cap, and the share lost each day. */
@@ -119,13 +90,13 @@ public final class RivalRules {
 
     // ---- stance (from the relations ledger meter, -100..100) --------------------------------------------------
     public enum Mood { FRIENDLY, WARY, HOSTILE }
-    /** Meter changes: a delivery, a passed trial, a gift, and an attack on their camp. */
+    /** Meter changes: a delivery, a passed performance, a gift, and an attack on their camp. */
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
 
     /**
      * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
      * {@link #GIFTS_PER_DAY} a day count, and gifts alone lift the relation no higher than {@link #GIFT_METER_CAP},
-     * short of an alliance. Trade and trials carry it the rest of the way.
+     * short of an alliance. Music and trade carry it the rest of the way.
      */
     public static final int GIFTS_PER_DAY = 3, GIFT_METER_CAP = 55;
 
@@ -225,15 +196,6 @@ public final class RivalRules {
     public static Ask askOn(Diet diet, long seed, long day) {
         List<Ask> asks = asksFor(diet);
         return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
-    }
-
-    /**
-     * The trial the rival chief sets after {@code passed} trials: suited to its species, so a no-mouth rival never asks
-     * for food, and stepping through the kinds so three in a row are one of each (two kinds repeat the first).
-     */
-    public static Trial trialOn(Diet diet, long seed, long passed) {
-        List<Trial> list = diet == Diet.NONE ? List.of(Trial.DEFEAT_ALPHA, Trial.STAND_GROUND) : List.of(Trial.values());
-        return list.get((int) Math.floorMod(passed + seed, (long) list.size()));
     }
 
     /** Goodwill after one day of fading. */

@@ -7,16 +7,15 @@ import java.util.List;
  * tribe population that releases the later ones, how far from the Totem their camps go, and how many must be won
  * before the tribe may found a town.
  *
- * <p>Spore has 5 rivals; the density check (gap 3) found 3 too few to choose between. The built-in file now settles
- * 5 but still asks for 3 wins, so the extra two are a choice of which rivals to win, not more work: the Tribe
- * stage's length stays about the same.
+ * <p>Spore has 5 rivals and all five must be won; the built-in file does the same since the Dec 2026 Tribe playtest
+ * (the owner's choice; before that 3 of the 5 were enough). A pack can still ask for fewer with {@code wins_needed}.
  *
  * @param winsNeeded rivals to win before the town; at most {@code count}, and {@code count} when 0 or less
  */
 public record RivalsConfig(int count, List<Integer> sizes, int releasePopulation, int minDistance, int maxDistance,
                            int winsNeeded) {
-    /** The built-in numbers: 5 rivals of 6, 8, 10, 7 and 12; all five at founding (core gameplay plan, step 2); 150 to 400 blocks away; 3 to win. */
-    public static final RivalsConfig DEFAULT = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 1, 150, 400, 3);
+    /** The built-in numbers: 5 rivals of 6, 8, 10, 7 and 12; all five at founding (core gameplay plan, step 2); 150 to 400 blocks away; all 5 to win. */
+    public static final RivalsConfig DEFAULT = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 1, 150, 400, 5);
 
     /** Every rival must be won (the old rule, for packs that don't say {@code wins_needed}). */
     public RivalsConfig(int count, List<Integer> sizes, int releasePopulation, int minDistance, int maxDistance) {

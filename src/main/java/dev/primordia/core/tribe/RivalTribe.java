@@ -1,7 +1,6 @@
 package dev.primordia.core.tribe;
 
 import dev.primordia.core.progress.Diet;
-import dev.primordia.core.tribe.RivalRules.Trial;
 
 import java.util.List;
 import java.util.Optional;
@@ -229,11 +228,16 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return NetherCampRules.NETHER.equals(camp.dim());
     }
 
-    // ---- the chief's trials -----------------------------------------------------------------------------------
+    // ---- music (saved as "trials", the route it replaced) -----------------------------------------------------------------------------------
 
-    /** The trial the chief sets next: one of each kind in turn ({@link RivalRules#trialOn}). */
-    public Trial nextTrial() {
-        return RivalRules.trialOn(diet, seed, trials.passed());
+    /** The instruments this rival wants to hear: more kinds the bigger it started ({@link MusicRules#wanted}). */
+    public List<MusicRules.Instrument> wantedInstruments() {
+        return MusicRules.wanted(size);
+    }
+
+    /** The calls of its next performance ({@link MusicRules#calls}). */
+    public List<MusicRules.Instrument> nextCalls() {
+        return MusicRules.calls(wantedInstruments(), seed, trials.passed());
     }
 
     /** Whether the chief can try a trial now: not yet won, chief home, and not catching breath after a failure. */
