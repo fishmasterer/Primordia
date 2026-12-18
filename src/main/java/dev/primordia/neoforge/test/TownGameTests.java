@@ -2913,6 +2913,33 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /**
+     * The pilot's own client is what moves a ship, so every client must be told whose ship it is. Once nothing told
+     * them: no client took the helm, the server waited for one, and the ship never left the pad.
+     */
+    @GameTest(template = "floor", batch = "voyage_void", timeoutTicks = 100)
+    public static void aShipTellsClientsWhoseItIs(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(2, 4, 2));
+        var ship = dev.primordia.neoforge.voyage.Voids.forTestsShip(level, at,
+                dev.primordia.core.voyage.ShipDesign.starter(dev.primordia.core.voyage.Hull.DART));
+        java.util.UUID owner = ship.owner();
+        helper.assertTrue(owner != null, "The ship has an owner");
+        var sent = ship.getEntityData().getNonDefaultValues();
+        helper.assertTrue(sent != null && sent.stream().anyMatch(v -> java.util.Optional.of(owner).equals(v.value())),
+                "What a client is sent about a ship names its owner");
+        // And a ship read back from the save still tells them.
+        var tag = new net.minecraft.nbt.CompoundTag();
+        ship.saveWithoutId(tag);
+        var again = dev.primordia.neoforge.voyage.Voyage.SHIP.get().create(level);
+        again.load(tag);
+        var resent = again.getEntityData().getNonDefaultValues();
+        helper.assertTrue(resent != null && resent.stream().anyMatch(v -> java.util.Optional.of(owner).equals(v.value())),
+                "A loaded ship still names its owner to clients");
+        ship.discard();
+        helper.succeed();
+    }
+
     /** Corsairs, the Ward shield and a Derelict: the dangers over the planets (VoidRules). */
     @GameTest(template = "floor", batch = "voyage_void", timeoutTicks = 100)
     public static void corsairsFallWardsHoldAndDerelictsHoldLoot(GameTestHelper helper) {
