@@ -11,8 +11,6 @@
     "size": 0.25
   },
   "tasks": [
-    "build",
-    "harvest",
-    "forage"
+    "build"
   ]
 }

@@ -81,7 +81,7 @@ public final class RivalCities {
     // ---- the ring ---------------------------------------------------------------------------------------------
 
     static void ensureRings(MinecraftServer server) {
-        if (!enabled()) return;
+        if (!enabled() || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // cities would land on other tests
         for (Town t : TownSavedData.get(server).all()) ensureRing(server, t);
         FreeCities.ensure(server);
     }

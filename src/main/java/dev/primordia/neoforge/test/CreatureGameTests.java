@@ -2546,6 +2546,8 @@ public final class CreatureGameTests {
         int[] jumps = {0};
         String[] first = {""};
         net.minecraft.world.phys.Vec3[] last = {c.position()};
+        String[] mover = {" (not by a teleport: no moveTo call)"};
+        c.jumpWatch = t -> { if (mover[0].startsWith(" (not")) mover[0] = " moved by " + TestTraces.ours(t); };
         helper.onEachTick(() -> {
             if (c.tickCount % 10 == 0) c.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 1.0);
             if (c.position().distanceTo(last[0]) > 1.5 && jumps[0]++ == 0) {
@@ -2558,7 +2560,7 @@ public final class CreatureGameTests {
             last[0] = c.position();
         });
         helper.runAfterDelay(150, () -> {
-            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground" + first[0]);
+            helper.assertTrue(jumps[0] == 0, "Never jumped elsewhere on open ground" + first[0] + (jumps[0] == 0 ? "" : mover[0]));
             helper.succeed();
         });
     }
