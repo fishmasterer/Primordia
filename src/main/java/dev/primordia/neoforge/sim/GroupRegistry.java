@@ -13,7 +13,8 @@ import dev.primordia.core.sim.SimMember;
 import dev.primordia.core.sim.Simulation;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.save.SaveFormats;
-import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
@@ -41,10 +42,9 @@ import java.util.random.RandomGenerator;
  *
  * <p>The ledger API ({@link #deposit}, {@link #withdraw}) is what jobs, building and trade spend through.
  */
-public final class GroupRegistry extends SavedData {
+public final class GroupRegistry extends WorldStore<GroupBook> {
     private static final Logger LOG = LogUtils.getLogger();
     public static final String NAME = "primordia_groups";
-    public static final Factory<GroupRegistry> FACTORY = new Factory<>(GroupRegistry::new, GroupRegistry::load, null);
 
     public static final Codec<Owner> OWNER_CODEC = Codec.STRING.comapFlatMap(
             s -> Owner.parse(s).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "Bad owner: " + s)),
@@ -89,12 +89,25 @@ public final class GroupRegistry extends SavedData {
             Codec.BOOL.optionalFieldOf("rival", false).forGetter(SimGroup::rival)
     ).apply(i, SimGroup::new));
 
-    private final GroupBook book = new GroupBook();
+    /** {@code Groups: [...]}; a group that can't be read is skipped. */
+    static final Codec<GroupBook> CODEC = WorldCodecs.root("Groups", WorldCodecs.list(GROUP_CODEC), List.of()).xmap(l -> {
+        GroupBook b = new GroupBook();
+        l.forEach(b::put);
+        return b;
+    }, b -> List.copyOf(b.all()));
+
+    public static final Kind<GroupBook, GroupRegistry> KIND =
+            WorldStore.kind(NAME, SaveFormats.GROUPS, CODEC, GroupBook::new, GroupRegistry::new).copyOnWrite(GroupBook::copy);
+    public static final Factory<GroupRegistry> FACTORY = KIND.factory();
+
+    private GroupRegistry(GroupBook book) {
+        super(KIND, book);
+    }
     /** Shared rules; datapacks can replace this later. */
     public static Economy economy = Economy.TRIBE;
 
     public static GroupRegistry get(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
+        return KIND.get(server);
     }
 
     /** World days, from game time (which never runs backwards, unlike the time of day). */
@@ -103,36 +116,34 @@ public final class GroupRegistry extends SavedData {
     }
 
     public Optional<SimGroup> find(UUID id) {
-        return book.find(id);
+        return get().find(id);
     }
 
     public Collection<SimGroup> all() {
-        return book.all();
+        return get().all();
     }
 
     public List<SimGroup> near(String dimension, int x, int z, int radius) {
-        return book.near(dimension, x, z, radius);
+        return get().near(dimension, x, z, radius);
     }
 
     public List<SimGroup> ownedBy(Owner owner) {
-        return book.ownedBy(owner);
+        return get().ownedBy(owner);
     }
 
     public void put(SimGroup g) {
-        book.put(g);
-        setDirty();
+        edit(b -> {
+            b.put(g);
+            return null;
+        });
     }
 
     public boolean remove(UUID id) {
-        boolean r = book.remove(id);
-        if (r) setDirty();
-        return r;
+        return editIf(b -> b.remove(id));
     }
 
     public boolean update(UUID id, UnaryOperator<SimGroup> change) {
-        boolean c = book.update(id, change);
-        if (c) setDirty();
-        return c;
+        return editIf(b -> b.update(id, change));
     }
 
     // ---- ledger --------------------------------------------------------------------------------------------
@@ -140,57 +151,44 @@ public final class GroupRegistry extends SavedData {
     /** Adds to a group's stores (up to its cap). Returns the amount it holds afterwards, or -1 with no such group. */
     public long deposit(UUID group, Resource r, long n) {
         update(group, g -> g.withStock(g.stock().add(r, n)));
-        return book.find(group).map(g -> g.stock().amount(r)).orElse(-1L);
+        return get().find(group).map(g -> g.stock().amount(r)).orElse(-1L);
     }
 
     /** Spends all of {@code cost} from a group's stores, or nothing if any part is short. */
     public boolean withdraw(UUID group, Map<Resource, Long> cost) {
-        Optional<SimGroup> g = book.find(group);
+        Optional<SimGroup> g = get().find(group);
         if (g.isEmpty()) return false;
         Optional<Stockpile> paid = g.get().stock().take(cost);
         if (paid.isEmpty()) return false;
-        book.put(g.get().withStock(paid.get()));
-        setDirty();
+        put(g.get().withStock(paid.get()));
         return true;
     }
 
     // ---- simulation ----------------------------------------------------------------------------------------
 
     public Simulation.Report catchUp(UUID id, long today, RandomGenerator rng) {
-        Simulation.Report r = book.catchUp(id, today, economy, rng);
-        if (r != null && r.days() > 0) setDirty();
-        return r;
+        Simulation.Report[] r = new Simulation.Report[1];
+        editIf(b -> {
+            r[0] = b.catchUp(id, today, economy, rng);
+            return r[0] != null && r[0].days() > 0;
+        });
+        return r[0];
     }
 
     public int advance(long today, int budget, RandomGenerator rng) {
-        int n = book.advance(today, budget, economy, rng);
-        if (n > 0) setDirty();
-        return n;
+        int[] n = new int[1];
+        editIf(b -> (n[0] = b.advance(today, budget, economy, rng)) > 0);
+        return n[0];
     }
 
     public List<UUID> absorbRivals(Predicate<SimGroup> busy) {
-        List<UUID> gone = book.absorbRivals(busy);
-        if (!gone.isEmpty()) setDirty();
-        return gone;
-    }
-
-    // ---- saving --------------------------------------------------------------------------------------------
-
-    static GroupRegistry load(CompoundTag tag, HolderLookup.Provider registries) {
-        CompoundTag t = Versioned.upgrade(tag, SaveFormats.GROUPS);
-        GroupRegistry r = new GroupRegistry();
-        for (Tag e : t.getList("Groups", Tag.TAG_COMPOUND)) {
-            GROUP_CODEC.parse(NbtOps.INSTANCE, e).resultOrPartial(err -> LOG.warn("Skipping a saved group: {}", err))
-                    .ifPresent(r.book::put);
-        }
-        return r;
-    }
-
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        ListTag list = new ListTag();
-        for (SimGroup g : book.all()) GROUP_CODEC.encodeStart(NbtOps.INSTANCE, g).result().ifPresent(list::add);
-        tag.put("Groups", list);
-        return Versioned.stamp(tag, SaveFormats.GROUPS);
+        Object[] gone = new Object[1];
+        editIf(b -> {
+            List<UUID> g = b.absorbRivals(busy);
+            gone[0] = g;
+            return !g.isEmpty();
+        });
+        @SuppressWarnings("unchecked") List<UUID> out = (List<UUID>) gone[0];
+        return out;
     }
 }

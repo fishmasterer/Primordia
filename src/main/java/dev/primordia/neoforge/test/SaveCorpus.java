@@ -40,10 +40,8 @@ public final class SaveCorpus {
      * Loads that knowingly drop something that carries no information. Each entry says what it drops; anything else a
      * load drops is a problem.
      */
-    private static final java.util.Map<String, java.util.function.Consumer<CompoundTag>> KNOWN_TRIMS = java.util.Map.of(
-            // A town whose designs and fleet are all gone is saved with two empty lists and not read back.
-            "primordia_vehicles", tag -> tag.getList("Towns", Tag.TAG_COMPOUND).removeIf(t -> t instanceof CompoundTag c
-                    && c.getList("Book", Tag.TAG_STRING).isEmpty() && c.getList("Fleet", Tag.TAG_COMPOUND).isEmpty()));
+    private static final java.util.Map<String, java.util.function.Consumer<CompoundTag>> KNOWN_TRIMS = java.util.Map.of();
+    // (None now: primordia_vehicles dropped towns with no designs and no fleet until it moved onto WorldStore.)
 
     public static Path root() {
         String p = System.getProperty(PROPERTY);

@@ -73,6 +73,19 @@ public abstract class WorldStore<T> extends SavedData {
         return out;
     }
 
+    /**
+     * Like {@link #edit}, for a change that may turn out to change nothing: {@code change} returns whether it did, and
+     * only then is the copy swapped in and the store marked dirty.
+     */
+    public final boolean editIf(java.util.function.Predicate<T> change) {
+        if (kind.copy == null) throw new IllegalStateException(kind.name + " holds an immutable value; use update");
+        T copy = kind.copy.apply(value);
+        if (!change.test(copy)) return false;
+        value = copy;
+        setDirty();
+        return true;
+    }
+
     public final Kind<T, ?> kind() {
         return kind;
     }

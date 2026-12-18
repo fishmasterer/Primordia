@@ -118,4 +118,12 @@ public final class GroupBook {
         }
         return gone;
     }
+
+    /** A copy to change apart from this one (groups are records, so only the map is copied). */
+    public GroupBook copy() {
+        GroupBook out = new GroupBook();
+        out.groups.putAll(groups);
+        out.cursor = cursor;
+        return out;
+    }
 }
