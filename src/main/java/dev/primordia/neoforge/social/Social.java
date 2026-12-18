@@ -90,6 +90,10 @@ public final class Social {
     /** A display key: checks stance, the body's power and the key's cooldown, then answers the nearest encounter. */
     public static boolean useDisplay(ServerPlayer p, Display d) {
         if (!inStance(p) || Forms.isDowned(p)) return false;
+        if (d == Display.CALL && dev.primordia.neoforge.voyage.PlanetLife.silent(p.level())) {
+            Notify.bar(p, Notify.Tone.NOTE, "voyage.life.no_sound");
+            return false;
+        }
         int power = power(p, d);
         if (power <= 0) {
             p.displayClientMessage(Notify.text("social.social.body_can_t_yet", d.displayName.toLowerCase()), true);

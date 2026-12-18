@@ -1422,6 +1422,7 @@ public final class CoreTests {
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {
                 String json = java.nio.file.Files.readString(f);
+                if (planetPart(json)) continue; // a planet's family is Voyage's reward, outside the home world's DNA budget
                 int c = jsonInt(json, "complexity"), cost = jsonInt(json, "cost");
                 total += cost;
                 if (json.contains("\"starter\"")) continue;
@@ -1692,6 +1693,19 @@ public final class CoreTests {
         check("bands run cold to warm in five colours", B.length == 5 && java.util.Arrays.stream(B).map(b -> b.colour).distinct().count() == 5);
         check("a declared alliance is not named like the Allied band", !dev.primordia.core.faction.Stance.ALLIED.displayName.equals(
                 dev.primordia.core.social.Reputation.Band.ALLIED.displayName));
+    }
+
+    /** Whether a part file belongs to a planet's family: its unlock names a tag some {@code planets/*.json} lists as its life's. */
+    static boolean planetPart(String partJson) {
+        try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/planets"))) {
+            for (var f : files.toList()) {
+                var m = java.util.regex.Pattern.compile("\"tag\"\\s*:\\s*\"([a-z_:]+)\"").matcher(java.nio.file.Files.readString(f));
+                while (m.find()) if (partJson.contains("\"" + m.group(1) + "\"")) return true;
+            }
+        } catch (java.io.IOException e) {
+            return false;
+        }
+        return false;
     }
 
     static int jsonInt(String json, String key) {
@@ -2511,6 +2525,8 @@ public final class CoreTests {
                 int t;
                 try { t = jsonInt(java.nio.file.Files.readString(f), "tiers"); } catch (java.io.IOException e) { t = -1; }
                 boolean look = looks.matcher(f.getFileName().toString()).matches();
+                // A planet's family has one tier: its apex gives each part once, and a first pays once.
+                try { if (planetPart(java.nio.file.Files.readString(f))) { right &= t == 0; continue; } } catch (java.io.IOException e) { right = false; }
                 right &= look ? t == 0 : t == 3;
                 if (t == 3) tiered++;
             }
@@ -2771,7 +2787,8 @@ public final class CoreTests {
                 dev.primordia.core.companion.Abilities.HEATPROOF, dev.primordia.core.companion.Abilities.FUNGIVORE,
                 dev.primordia.core.companion.Abilities.BLINK, dev.primordia.core.companion.Abilities.HOLLOW_BONES,
                 dev.primordia.core.companion.Abilities.LAVA_WALK, dev.primordia.core.companion.Abilities.SOUL_HOWL,
-                dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL);
+                dev.primordia.core.companion.Abilities.SLAG, dev.primordia.core.companion.Abilities.THERMAL,
+                dev.primordia.core.companion.Abilities.SEALED);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

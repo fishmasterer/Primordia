@@ -399,7 +399,7 @@ public class CreatureEntity extends TamableAnimal {
         getNavigation().stop();
         level().broadcastEntityEvent(this, (byte) 7);
         playSound(PrimordiaSounds.REWARD_CHIME.get(), 0.8f, 1.2f);
-        for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+        for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
         if (full) Nests.sendHome(player, this);
         else dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
     }
@@ -560,6 +560,11 @@ public class CreatureEntity extends TamableAnimal {
         return flee > 0 && distanceTo(p) < flee;
     }
 
+    /** A part only a planet's apex gives up ({@code SurveyRules.apexOnly}): joining your pack doesn't unlock it. */
+    private static boolean apexOnly(String partId) {
+        return dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get(partId).map(dev.primordia.core.voyage.SurveyRules::apexOnly).orElse(false);
+    }
+
     /** True if this wild creature's species is Dominated by that player (alphas and apexes don't back down). */
     public boolean dominatedBy(LivingEntity e) {
         return e instanceof Player p && !isTame() && !isAlpha() && !isApex() && !isGiant()
@@ -578,6 +583,8 @@ public class CreatureEntity extends TamableAnimal {
             return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
+            // A planet's apex lets anyone near who has surveyed all its species, so they can show it their light.
+            if (dev.primordia.neoforge.voyage.PlanetLife.isApex(this)) range = dev.primordia.neoforge.voyage.PlanetLife.mayCalm(p, this) ? 0 : 16;
         } else if (!diet().eatsMeat()) return false;
         else if (level().dimensionType().hasSkyLight() && level().isNight()) {
             // Predators are bolder at night: further on wary or hostile players, and close up on neutral ones.
@@ -2156,7 +2163,7 @@ public class CreatureEntity extends TamableAnimal {
             setTarget(null);
             getNavigation().stop();
             level().broadcastEntityEvent(this, (byte) 7);
-            for (var p : genome.parts()) Progression.unlockPart(player, p.partId());
+            for (var p : genome.parts()) if (!apexOnly(p.partId())) Progression.unlockPart(player, p.partId());
             if (!full) dev.primordia.neoforge.util.Notify.event(player, "pack", Notify.text("entity.creature_entity.has_befriended", getName().getString())
                     .withStyle(net.minecraft.ChatFormatting.GREEN));
             dev.primordia.neoforge.social.Social.impressed(player, this); // the gift route pays like the display route

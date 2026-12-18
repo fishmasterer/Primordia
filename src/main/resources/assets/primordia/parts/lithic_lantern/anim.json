@@ -1,0 +1,59 @@
+{
+ "format_version": "1.8.0",
+ "animations": {
+  "animation.primordia.lithic_lantern.flare": {
+   "animation_length": 1.0,
+   "bones": {
+    "stalk0": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "0.15": [
+       18,
+       0,
+       0
+      ],
+      "0.70": [
+       14,
+       0,
+       0
+      ],
+      "1.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   }
+  },
+  "animation.primordia.lithic_lantern.idle": {
+   "animation_length": 3.0,
+   "bones": {
+    "stalk1": {
+     "rotation": {
+      "0.00": [
+       0,
+       0,
+       0
+      ],
+      "1.50": [
+       -5,
+       0,
+       3
+      ],
+      "3.00": [
+       0,
+       0,
+       0
+      ]
+     }
+    }
+   },
+   "loop": true
+  }
+ }
+}

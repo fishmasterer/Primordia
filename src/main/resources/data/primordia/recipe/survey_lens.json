@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " A ",
+  "CSC",
+  " C "
+ ],
+ "key": {
+  "A": {
+   "item": "minecraft:amethyst_shard"
+  },
+  "C": {
+   "item": "minecraft:copper_ingot"
+  },
+  "S": {
+   "item": "minecraft:spyglass"
+  }
+ },
+ "result": {
+  "id": "primordia:survey_lens",
+  "count": 1
+ }
+}

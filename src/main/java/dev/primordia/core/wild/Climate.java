@@ -20,7 +20,9 @@ public enum Climate {
     /** Soul sand valley: bone-pale with one soul-blue detail, bony slow walkers and gliders. */
     SOUL_SAND(0xD8D0BC, 0xB0A68E, 0x4FD6E0, new String[]{"longneck", "strider", "runner", "crawler"}),
     /** Basalt deltas: charcoal with one magma-orange detail, small, armoured and many-legged. */
-    BASALT(0x34343A, 0x4E4E55, 0xF07A1A, new String[]{"skitter", "crawler", "critter", "hopper"});
+    BASALT(0x34343A, 0x4E4E55, 0xF07A1A, new String[]{"skitter", "crawler", "critter", "hopper"}),
+    /** Hush (Voyage): moon-grey stone with one cold lantern-blue detail; tall striders, hoppers and low crawlers. */
+    HUSH(0x9A9CA6, 0x5E606C, 0x7FE8FF, new String[]{"strider", "hopper", "crawler", "longneck", "skitter"});
 
     /** Nether coats: a fixed base and accent (and detail, or -1 to keep the species' own), and the biome's plans. */
     private final int base, accent, detail;
@@ -37,8 +39,11 @@ public enum Climate {
         this.plans = plans;
     }
 
-    /** One of the five Nether climates. */
+    /** A climate with a fixed coat and its own few body plans: the five Nether biomes and the planets. */
     public boolean isNether() { return plans != null; }
+
+    /** A planet's climate: its species also wear the planet's own part family ({@code Planet.Life}). */
+    public boolean isAlien() { return this == HUSH; }
 
     /** Names of the body plans this climate's species use ({@link BodyPlan#ALL}), or none to use them all. */
     public java.util.List<String> plans() { return plans == null ? java.util.List.of() : java.util.List.of(plans); }
