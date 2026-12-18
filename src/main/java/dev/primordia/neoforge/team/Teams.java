@@ -10,6 +10,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.TeamInfoPayload;
+import dev.primordia.neoforge.network.TeammatesPayload;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -46,6 +48,42 @@ public final class Teams {
                 p.server.execute(() -> broadcast(p.server, p.getUUID()));
             }
         });
+        NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 10 == 7) sendMates(p);
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
+    }
+
+    // ---- where teammates are -----------------------------------------------------------------------------
+
+    /** Memory-only: the last teammate list sent to each player, so only changes are sent. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, TeammatesPayload>> lastMates =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.concurrent.ConcurrentHashMap::new);
+
+    private static void sendMates(ServerPlayer p) {
+        TeammatesPayload now = mates(p);
+        TeammatesPayload before = lastMates.get().get(p.getUUID());
+        if (now.equals(before)) return;
+        if (Net.send(p, now)) lastMates.get().put(p.getUUID(), now);
+    }
+
+    /** This player's living, standing teammates in their dimension, nearest first, to the whole block. */
+    public static TeammatesPayload mates(ServerPlayer p) {
+        List<ServerPlayer> near = new ArrayList<>();
+        for (ServerPlayer o : p.serverLevel().players())
+            if (o != p && o.isAlive() && !o.isSpectator() && !Forms.isDowned(o) && allied(p.server, p.getUUID(), o.getUUID())) near.add(o);
+        if (near.isEmpty()) return TeammatesPayload.EMPTY;
+        near.sort(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(p)));
+        UUID leader = scoreboardMode() ? null : roster(p.server).leaderOf(p.getUUID()).orElse(null);
+        List<TeammatesPayload.Mate> out = new ArrayList<>();
+        for (ServerPlayer o : near) {
+            if (out.size() >= TeammatesPayload.MAX) break;
+            out.add(new TeammatesPayload.Mate(o.getId(), o.getName().getString(), o.getBlockX(), o.getBlockY(), o.getBlockZ(),
+                    o.getUUID().equals(leader)));
+        }
+        return new TeammatesPayload(out);
     }
 
     public static void setScoreboardModeForTest(@Nullable Boolean on) { scoreboardOverride = on; }
@@ -157,22 +195,87 @@ public final class Teams {
         if (scoreboardMode()) return;
         var d = data(p.server);
         var team = d.roster.teamOf(p.getUUID());
+        boolean wasLeader = d.roster.isLeader(p.getUUID());
         var rest = d.roster.leave(p.getUUID());
-        team.ifPresent(t -> {
-            Relations.leaveTeam(p.server, t, p.getUUID());
-            // A team that's gone takes its relations and loyalty bars with it.
-            if (!d.roster.teams().containsKey(t)) Relations.forget(p.server, dev.primordia.core.faction.Side.team(t));
-        });
-        if (rest.isEmpty()) { sendInfo(p); return; }
-        d.setDirty();
-        Notify.chat(p, Notify.Tone.NOTE, "team.teams.left_team");
-        for (UUID id : rest) {
-            ServerPlayer o = p.server.getPlayerList().getPlayer(id);
-            if (o == null) continue;
-            Notify.chat(o, Notify.Tone.NOTE, "team.teams.left_team_2", p.getName().getString());
-            sendInfo(o);
+        departed(p.server, team.orElse(null), p.getUUID(), rest, "team.teams.left_team_2");
+        if (!rest.isEmpty()) {
+            Notify.chat(p, Notify.Tone.NOTE, "team.teams.left_team");
+            // If they led, say who leads now.
+            d.roster.leaderOf(rest.iterator().next()).filter(l -> wasLeader).ifPresent(l -> {
+                for (UUID id : rest) {
+                    ServerPlayer o = p.server.getPlayerList().getPlayer(id);
+                    if (o != null) Notify.chat(o, Notify.Tone.NEWS, "team.teams.now_leads", d.names.getOrDefault(l, "?"));
+                }
+            });
         }
         sendInfo(p);
+    }
+
+    /** The leader removes a teammate. */
+    public static void kick(ServerPlayer leader, UUID target) {
+        if (scoreboardMode() || target == null) return;
+        var d = data(leader.server);
+        var team = d.roster.teamOf(leader.getUUID());
+        var rest = d.roster.kick(leader.getUUID(), target);
+        if (rest.isEmpty()) { sendInfo(leader); return; }
+        String name = d.names.getOrDefault(target, "?");
+        departed(leader.server, team.orElse(null), target, rest.get(), "team.teams.was_removed");
+        ServerPlayer gone = leader.server.getPlayerList().getPlayer(target);
+        if (gone != null) {
+            Notify.chat(gone, Notify.Tone.NOTE, "team.teams.you_were_removed", leader.getName().getString());
+            sendInfo(gone);
+        }
+        if (rest.get().isEmpty()) Notify.chat(leader, Notify.Tone.NOTE, "team.teams.was_removed", name);
+        sendInfo(leader);
+    }
+
+    /** The leader hands the lead to a teammate. */
+    public static void promote(ServerPlayer leader, UUID target) {
+        if (scoreboardMode() || target == null) return;
+        var d = data(leader.server);
+        if (!d.roster.promote(leader.getUUID(), target)) { sendInfo(leader); return; }
+        d.setDirty();
+        String name = d.names.getOrDefault(target, "?");
+        for (UUID id : d.roster.membersWith(leader.getUUID())) {
+            ServerPlayer o = leader.server.getPlayerList().getPlayer(id);
+            if (o != null) Notify.chat(o, Notify.Tone.NEWS, "team.teams.now_leads", name);
+        }
+        broadcast(leader.server, leader.getUUID());
+    }
+
+    /** The leader names the team. */
+    public static void rename(ServerPlayer leader, String name) {
+        if (scoreboardMode()) return;
+        var d = data(leader.server);
+        if (!d.roster.rename(leader.getUUID(), name)) { sendInfo(leader); return; }
+        d.setDirty();
+        String now = d.roster.nameOf(leader.getUUID()).orElse("");
+        for (UUID id : d.roster.membersWith(leader.getUUID())) {
+            ServerPlayer o = leader.server.getPlayerList().getPlayer(id);
+            if (o == null) continue;
+            if (now.isEmpty()) Notify.chat(o, Notify.Tone.NOTE, "team.teams.name_cleared", leader.getName().getString());
+            else Notify.chat(o, Notify.Tone.NEWS, "team.teams.renamed", leader.getName().getString(), now);
+        }
+        broadcast(leader.server, leader.getUUID());
+    }
+
+    /** After someone leaves or is removed: drops them from relations and tells those left behind. */
+    private static void departed(MinecraftServer server, @Nullable UUID team, UUID who, java.util.Set<UUID> rest, String key) {
+        var d = data(server);
+        if (team != null) {
+            Relations.leaveTeam(server, team, who);
+            // A team that's gone takes its relations and loyalty bars with it.
+            if (!d.roster.teams().containsKey(team)) Relations.forget(server, dev.primordia.core.faction.Side.team(team));
+        }
+        if (rest.isEmpty()) return;
+        d.setDirty();
+        String name = d.names.getOrDefault(who, "?");
+        for (UUID id : rest) {
+            ServerPlayer o = server.getPlayerList().getPlayer(id);
+            if (o == null) continue;
+            Notify.chat(o, Notify.Tone.NOTE, key, name);
+            sendInfo(o);
+        }
     }
 
     // ---- the team screen ---------------------------------------------------------------------------------
@@ -189,26 +292,55 @@ public final class Teams {
         }
     }
 
-    /** What the team screen shows this player. */
+    /** What the team menu shows this player. */
     public static TeamInfoPayload info(ServerPlayer p) {
         remember(p);
         var d = data(p.server);
         List<TeamInfoPayload.Member> members = new ArrayList<>();
         List<UUID> ids;
+        String name = "";
+        UUID leader = null;
         if (scoreboardMode()) {
             ids = new ArrayList<>(List.of(p.getUUID()));
             onlineTeammates(p).forEach(o -> ids.add(o.getUUID()));
+            var team = p.getTeam();
+            if (team != null) name = team.getName();
         } else {
             ids = d.roster.membersWith(p.getUUID());
+            name = d.roster.nameOf(p.getUUID()).orElse("");
+            leader = d.roster.leaderOf(p.getUUID()).orElse(null);
         }
         for (UUID id : ids) {
             ServerPlayer o = p.server.getPlayerList().getPlayer(id);
             if (o != null) remember(o);
-            String state = o == null ? "Away" : Forms.isDowned(o) ? "Down!" : o.level() != p.level() ? "Elsewhere"
-                    : o == p ? "You" : (int) o.distanceTo(p) + " blocks away";
-            members.add(new TeamInfoPayload.Member(d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state, o != null && Forms.isDowned(o), id.equals(p.getUUID())));
+            String state = o == null ? "Away" : Forms.isDowned(o) ? "Down!" : o.level() != p.level() ? "In " + dimensionName(o)
+                    : o == p ? "You" : (int) o.distanceTo(p) + " blocks " + compass(p, o);
+            members.add(new TeamInfoPayload.Member(id, d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state,
+                    o != null && Forms.isDowned(o), id.equals(p.getUUID()), id.equals(leader)));
         }
-        return new TeamInfoPayload(members, maxSize(), scoreboardMode());
+        return new TeamInfoPayload(name, members, maxSize(), scoreboardMode(), p.getUUID().equals(leader));
+    }
+
+    /** "the Nether", "the End", or the dimension's path made readable ("selke" → "Selke"). */
+    private static String dimensionName(ServerPlayer o) {
+        var key = o.level().dimension().location();
+        if (key.getNamespace().equals("minecraft")) {
+            return switch (key.getPath()) {
+                case "the_nether" -> "the Nether";
+                case "the_end" -> "the End";
+                default -> "the Overworld";
+            };
+        }
+        String path = key.getPath().replace('_', ' ');
+        return path.isEmpty() ? "another world" : Character.toUpperCase(path.charAt(0)) + path.substring(1);
+    }
+
+    /** Which way {@code to} lies from {@code from}, as one of the eight compass points (north is -Z). */
+    static String compass(Entity from, Entity to) {
+        double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
+        double deg = Math.toDegrees(Math.atan2(dx, -dz)); // 0 = north, 90 = east
+        String[] points = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        return points[(int) Math.floorMod(Math.round(deg / 45.0), 8L)];
     }
 
     public static void sendInfo(ServerPlayer p) {
