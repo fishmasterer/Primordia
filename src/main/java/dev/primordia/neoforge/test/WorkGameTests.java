@@ -206,6 +206,36 @@ public final class WorkGameTests {
         });
     }
 
+    /**
+     * Playtest, Dec 2026: "builders are way slower at building civilization buildings (and the tribe's watchtower)
+     * because they are taller and out of reach". A builder hands blocks up from the ground, so a ten-high pillar goes
+     * up at its normal pace: before, every block past its reach waited eight seconds, which is far past this timeout.
+     */
+    @GameTest(template = "floor", timeoutTicks = 500)
+    public static void builderBuildsTallAtFullPace(GameTestHelper helper) {
+        ServerPlayer p = owner(helper);
+        String pillar = "primordia:gametest_tall_pillar";
+        List<List<String>> layers = new java.util.ArrayList<>();
+        for (int i = 0; i < 10; i++) layers.add(List.of("P"));
+        if (Blueprints.get(pillar).isEmpty()) Blueprints.REGISTRY.builtin(pillar, Blueprint.of("Tall test pillar",
+                Map.of("P", "minecraft:oak_planks"), layers, new int[]{0, 0, 0}));
+        BlockPos o = helper.absolutePos(new BlockPos(3, 1, 3));
+        // The arena has a barrier roof: open the pillar's cell in it, and put it back when done.
+        var roof = helper.getBlockState(new BlockPos(3, 5, 3));
+        helper.setBlock(new BlockPos(3, 5, 3), Blocks.AIR);
+        WorkOrder order = new WorkOrder(UUID.randomUUID(), Owner.player(p.getUUID()), pillar,
+                helper.getLevel().dimension().location().toString(), o.getX(), o.getY(), o.getZ(), 0, true);
+        helper.assertTrue(WorkData.get(helper.getLevel().getServer()).board().add(order, 1).isEmpty(), "order refused");
+        CreatureEntity c = worker(helper, p, Job.BUILDER, new BlockPos(3, 1, 5));
+        helper.succeedWhen(() -> {
+            for (int y = 1; y <= 10; y++) helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, y, 3));
+            helper.assertTrue(order.status() == WorkOrder.Status.DONE, "order is " + order.status());
+            helper.assertTrue(c.getY() < o.getY() + 2, "The builder stayed on the ground, at " + c.getY() + " over " + o.getY());
+            for (int y = 6; y <= 10; y++) helper.setBlock(new BlockPos(3, y, 3), Blocks.AIR);
+            helper.setBlock(new BlockPos(3, 5, 3), roof);
+        });
+    }
+
     /** With nothing in the chest the order waits; filling the chest gets it going again. */
     @GameTest(template = "floor", timeoutTicks = 800)
     public static void builderWaitsForMaterials(GameTestHelper helper) {

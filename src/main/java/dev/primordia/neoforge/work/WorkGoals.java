@@ -78,9 +78,13 @@ public final class WorkGoals {
         return c.position().distanceTo(Vec3.atCenterOf(pos));
     }
 
-    /** Reach is measured from the eyes, as a player's is, so a builder on the ground reaches a wall's upper layers. */
+    /**
+     * Reach is measured from the eyes, and height above them is free up to {@link JobRules#LIFT}: a builder on the
+     * ground hands blocks up a tall wall instead of waiting to place each one from afar.
+     */
     static double reachTo(CreatureEntity c, BlockPos pos) {
-        return c.getEyePosition().distanceTo(Vec3.atCenterOf(pos));
+        Vec3 eye = c.getEyePosition(), aim = Vec3.atCenterOf(pos);
+        return JobRules.reach(aim.x - eye.x, aim.y - eye.y, aim.z - eye.z);
     }
 
     /**
@@ -94,12 +98,13 @@ public final class WorkGoals {
         BlockPos best = null;
         double bestD = Double.MAX_VALUE;
         Vec3 aim = Vec3.atCenterOf(target);
-        for (int dy = -6; dy <= 1; dy++) {
+        // Down as far as the lift goes, so a tower's top is built from its foot or any floor on the way up.
+        for (int dy = -6 - (int) JobRules.LIFT; dy <= 1; dy++) {
             for (int dx = -4; dx <= 4; dx++) {
                 for (int dz = -4; dz <= 4; dz++) {
                     if (dx == 0 && dz == 0) continue;
                     BlockPos feet = target.offset(dx, dy, dz);
-                    if (new Vec3(feet.getX() + 0.5, feet.getY() + eye, feet.getZ() + 0.5).distanceTo(aim) > JobRules.REACH) continue;
+                    if (JobRules.reach(aim.x - (feet.getX() + 0.5), aim.y - (feet.getY() + eye), aim.z - (feet.getZ() + 0.5)) > JobRules.REACH) continue;
                     if (!level.isLoaded(feet) || !level.getBlockState(feet.below()).isFaceSturdy(level, feet.below(), net.minecraft.core.Direction.UP)) continue;
                     boolean room = true;
                     for (int i = 0; i < h && room; i++) {

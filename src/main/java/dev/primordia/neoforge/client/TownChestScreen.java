@@ -127,17 +127,26 @@ public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu
             y = wrapped(g, "Not on your town's or tribe's land. Place it there and what goes in becomes your goods.", x, y, right - x, BAD);
             y += 4;
         } else {
-            t.heading(g, font, Tidepool.fitTitle(font, p.town(), right - x), x, y, right - x);
-            y += 13;
+            // A name too long for the title face is written whole in the body face, on as many lines as it needs
+            // (playtest, Dec 2026: "BITCHATATTA TOWN" was cut to "TOWA").
+            if (font.width(Tidepool.title(p.town())) <= right - x) {
+                t.heading(g, font, p.town(), x, y, right - x);
+                y += 13;
+            } else {
+                y = wrapped(g, p.town(), x, y, right - x, t.head()) + 3;
+            }
             if (p.tribe()) {
                 y = wrapped(g, "Before a town, food goes to the tribe's store. Materials and wealth wait for the Town Hall.", x, y, right - x, muted);
                 y += 3;
             }
+            // The bars stop short of the widest number, so "110/114" never runs over its bar.
+            int numW = 0;
+            for (OpenTownHallPayload.Good good : p.goods()) numW = Math.max(numW, font.width(good.today() + "/" + good.cap()));
             for (OpenTownHallPayload.Good good : p.goods()) {
                 int colour = good.id().equals("food") ? FOOD : good.id().equals("wealth") ? WEALTH : MATERIALS;
                 String name = Character.toUpperCase(good.id().charAt(0)) + good.id().substring(1);
                 g.drawString(font, name, x, y, ink, false);
-                int bx = x + 52, bw = right - bx - 34;
+                int bx = x + 52, bw = Math.max(12, right - bx - numW - 4);
                 t.bar(g, bx, y + 1, bw, good.cap() <= 0 ? 0 : Math.min(1.0, good.today() / (double) good.cap()), colour);
                 String n = good.today() + "/" + good.cap();
                 g.drawString(font, n, right - font.width(n), y, good.today() >= good.cap() ? BAD : ink, false);

@@ -233,10 +233,10 @@ public final class Tidepool {
         int lo = 0, hi = s.length();
         while (lo < hi) { // the longest prefix that fits with the ellipsis
             int mid = (lo + hi + 1) / 2;
-            if (font.width(title(s.substring(0, mid) + "…")) <= width) lo = mid;
+            if (font.width(title(s.substring(0, mid) + "...")) <= width) lo = mid;
             else hi = mid - 1;
         }
-        return s.substring(0, lo).stripTrailing() + "…";
+        return s.substring(0, lo).stripTrailing() + "..."; // three dots: the title face has no ellipsis glyph
     }
 
     /** 1240 → "1,240". */
