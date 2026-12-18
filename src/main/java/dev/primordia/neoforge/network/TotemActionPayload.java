@@ -19,13 +19,20 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int FOUND = 0, HATCH = 1, RENAME = 2, STORES = 3, ABILITY = 4, DISBAND = 5, ROLE = 6, PLAN_HUT = 7, CANCEL_HUT = 8;
     /** Buy a DNA upgrade (0.17): text "kin" for kin training or "mastery:&lt;role&gt;". */
     public static final int UPGRADE = 9;
+    /**
+     * Job system (redesign step 3): {@code AUTO} "on"/"off"; {@code UNLOCK_JOB} the job id (hands its count back to Auto);
+     * {@code PIN} "member-uuid|job" (an empty job unpins); {@code MOVE_JOB} "job|-1" or "job|1" (up or down the order).
+     */
+    public static final int AUTO = 10, UNLOCK_JOB = 11, PIN = 12, MOVE_JOB = 13;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
+    /** Other text (a member's id and a job) can be longer than a name. */
+    public static final int MAX_TEXT = 64;
     public static final Type<TotemActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_action"));
     public static final StreamCodec<ByteBuf, TotemActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, TotemActionPayload::pos,
             ByteBufCodecs.VAR_INT, TotemActionPayload::action,
-            ByteBufCodecs.stringUtf8(MAX_NAME), TotemActionPayload::text,
+            ByteBufCodecs.stringUtf8(MAX_TEXT), TotemActionPayload::text,
             TotemActionPayload::new);
 
     @Override

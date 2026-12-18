@@ -136,44 +136,7 @@ public class TotemScreen extends Screen {
         }
         addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab.stores")), x -> send(TotemActionPayload.STORES, ""),
                 tx, f.y() + 22, TAB_W, TAB_H).theme(T));
-        if (tab == 2 && tabs.command()) {
-            int y = f.y() + 22 + TAB_H + 20;
-            for (var r : tabs.roles()) {
-                if (r.unlocked()) {
-                    int bx = f.right() - 12 - 44;
-                    addRenderableWidget(TidepoolButton.of(Component.literal("-"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() - 1)), bx, y + 1, 20, 14).theme(T)).active = r.target() > 0;
-                    addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1)), bx + 24, y + 1, 20, 14).theme(T));
-                    if (totem.chief()) { // role mastery (0.17): DNA for a better role skill
-                        String label = r.nextMasteryDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town")
-                                : r.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", r.nextMasteryDna());
-                        var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + r.role()),
-                                bx - 78, y + 1, 74, 14).theme(T));
-                        m.active = r.nextMasteryDna() >= 0 && ClientState.dna() >= r.nextMasteryDna();
-                    }
-                }
-                y += ROW_H;
-            }
-            if (totem.chief()) { // kin training (0.17)
-                // Tiers past the third are citizen training and open once the tribe founds a town (0.20).
-                String label = tabs.nextKinDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town")
-                        : tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained")
-                        : Tidepool.tr(tabs.kinTier() >= dev.primordia.core.tribe.TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin",
-                                tabs.kinTier() + 1, tabs.nextKinDna());
-                var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
-                        .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
-                k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
-                // What the next tier gives, and the mark it puts on every kin (Fable's review, step 1).
-                int next = tabs.kinTier() + 1;
-                if (next <= dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS.length) {
-                    long more = Math.round((dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[next - 1]
-                            - (tabs.kinTier() > 0 ? dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] : 0)) * 100);
-                    var mark = dev.primordia.core.tribe.TribeUpgrades.KinMark.of(next);
-                    k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(mark.isPresent()
-                            ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
-                            : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
-                }
-            }
-        }
+        if (tab == 2) jobsWidgets(f);
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
             int py = f.y() + 22 + TAB_H + 6 + 130, x = f.x() + 12;
             addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { hutPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
@@ -202,7 +165,8 @@ public class TotemScreen extends Screen {
                 addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.hut_cancel"), b -> send(TotemActionPayload.CANCEL_HUT, ""),
                         f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
         }
-        if (tab == 1) {
+        if (tab == 1) membersWidgets(f);
+        if (tab == 1 && selectedMember == null) {
             var hatch = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
                     .bounds(f.right() - 12 - 100, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());
             hatch.active = totem.refusal().isEmpty();
@@ -228,7 +192,7 @@ public class TotemScreen extends Screen {
         if (!totem.founded()) renderFounding(g, f);
         else if (tab == 0) renderTribe(g, f);
         else if (tab == 1) renderMembers(g, f);
-        else if (tab == 2) renderRoles(g, f);
+        else if (tab == 2) renderJobs(g, f);
         else if (tab == 3) renderHuts(g, f);
         else renderRivals(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
@@ -326,43 +290,370 @@ public class TotemScreen extends Screen {
 
     private void renderMembers(GuiGraphics g, Tidepool.Rect f) {
         int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
+        var open = selectedMember == null ? null : member(selectedMember);
+        if (open != null) {
+            renderMember(g, f, open);
+            return;
+        }
         int bottom = f.bottom() - 34;
         int i = 0;
-        for (OpenTotemPayload.Member m : totem.members()) {
+        for (var m : tabs.workers()) {
             int col = i % 2, row = i / 2;
             int cx = x + col * (colW + 6), cy = top + row * 24;
             if (cy + 22 > bottom) break;
             T.card(g, cx, cy, colW, 22);
-            g.drawString(font, Tidepool.fit(font, m.name(), colW - 80), cx + 6, cy + 4, T.cardText(), false);
+            Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), cx + 4, cy + 3);
+            g.drawString(font, Tidepool.fit(font, m.name() + (m.pinned() ? " \u2691" : ""), colW - 86), cx + 16, cy + 3, T.cardText(), false);
             T.chip(g, font, cx + colW - 70, cy + 3, Tidepool.tr(m.kin() ? "tribe.kin" : "tribe.companion"), m.kin() ? Tidepool.DNA : Tidepool.SAND);
-            if (m.maxHealth() > 0) T.bar(g, cx + 6, cy + 15, colW - 12, m.health() / m.maxHealth(), Tidepool.HEALTH);
+            g.drawString(font, Tidepool.fit(font, activityText(m), colW - 60), cx + 16, cy + 12, m.reason().isEmpty() ? T.cardMuted() : Tidepool.BAD_LIGHT, false);
+            if (m.maxHealth() > 0) g.fill(cx + colW - 52, cy + 16, cx + colW - 52 + (int) (46 * Math.min(1, m.health() / m.maxHealth())), cy + 18, Tidepool.HEALTH);
             i++;
         }
-        if (totem.members().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_members"), f.cx(), top + 30, T.muted(), false);
+        if (tabs.workers().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_members"), f.cx(), top + 30, T.muted(), false);
         int fy = f.bottom() - 26;
         g.drawString(font, Tidepool.tr("tribe.hatch_cost", totem.hatchFood(), totem.hatchDna(), totem.population(), totem.cap()), x, fy, T.text(), false);
         if (!totem.refusal().isEmpty()) g.drawString(font, Tidepool.fit(font, totem.refusal(), w - 120), x, fy + 10, Tidepool.BAD, false);
     }
 
+    /** One member's page: every job skill as a bar with the best marked, why it has its job, and job buttons that pin. */
+    private void renderMember(GuiGraphics g, Tidepool.Rect f, dev.primordia.neoforge.network.TotemTabsPayload.Worker m) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
+        T.card(g, x, top, w, f.bottom() - 52 - top);
+        Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), x + 6, top + 5);
+        T.heading(g, font, m.name(), x + 18, top + 4, w - 24);
+        g.drawString(font, Tidepool.fit(font, activityText(m), w - 12), x + 6, top + 18, m.reason().isEmpty() ? T.cardText() : Tidepool.BAD_LIGHT, false);
+        String why = m.pinned() ? Tidepool.tr("jobs.why_pinned")
+                : m.job().equals(dev.primordia.core.sim.Roles.IDLE) ? Tidepool.tr("jobs.why_idle")
+                : Tidepool.tr(m.best() ? "jobs.why_best" : "jobs.why_fit", jobName(m.job()).toLowerCase(java.util.Locale.ROOT),
+                        String.format(java.util.Locale.ROOT, "%.1f", skillOf(m, m.job())));
+        g.drawString(font, Tidepool.fit(font, why, w - 12), x + 6, top + 29, T.cardMuted(), false);
+        if (m.skills().isEmpty()) {
+            g.drawString(font, Tidepool.tr("jobs.away"), x + 6, top + 44, T.cardMuted(), false);
+            return;
+        }
+        int bestIdx = 0;
+        for (int i = 1; i < m.skills().size(); i++) if (m.skills().get(i) > m.skills().get(bestIdx)) bestIdx = i;
+        int y = top + 44;
+        for (int i = 0; i < tabs.roles().size() && i < m.skills().size(); i++) {
+            var r = tabs.roles().get(i);
+            float sk = m.skills().get(i);
+            g.drawString(font, jobName(r.role()) + (i == bestIdx ? " \u2605" : ""), x + 6, y, r.unlocked() ? T.cardText() : T.cardMuted(), false);
+            T.bar(g, x + 90, y + 1, w - 140, (sk - 0.5) / 1.0, i == bestIdx ? Tidepool.SAND : Tidepool.GOOD);
+            g.drawString(font, String.format(java.util.Locale.ROOT, "%.1f", sk), x + w - 40, y, T.cardMuted(), false);
+            y += 12;
+        }
+    }
+
     // ---- Roles, Huts and Rivals tabs --------------------------------------------------------------------------
 
-    private void renderRoles(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
-        g.drawString(font, Tidepool.tr("tribe.order", tabs.order().substring(0, 1).toUpperCase() + tabs.order().substring(1), tabs.orderHint()),
-                x, top + 2, T.text(), false);
-        int y = top + 14;
-        for (var r : tabs.roles()) {
-            T.card(g, x, y, w, ROW_H - 2);
-            String name = r.role().substring(0, 1).toUpperCase() + r.role().substring(1) + " " + "★".repeat(r.mastery());
-            g.drawString(font, name, x + 6, y + 4, r.unlocked() ? T.cardText() : T.cardMuted(), false);
-            if (r.unlocked()) g.drawString(font, Tidepool.tr("tribe.role_count", r.count(), r.target()), x + 110, y + 4, T.cardText(), false);
-            else g.drawString(font, Tidepool.fit(font, r.hint(), w - 120), x + 110, y + 4, T.cardMuted(), false);
-            y += ROW_H;
+    // ---- Jobs tab (job system redesign, step 3) -----------------------------------------------------------------
+
+    /** The job picked on the Jobs tab, and the member opened on the Members tab; kept while the game runs. */
+    private static String selectedJob = dev.primordia.core.sim.Roles.GATHERER;
+    private static java.util.UUID selectedMember;
+    private static final int JOB_ROW = 22, LIST_W = 214;
+
+    private int jobsTop(Tidepool.Rect f) {
+        return f.y() + 22 + TAB_H + 6;
+    }
+
+    private dev.primordia.neoforge.network.TotemTabsPayload.Role selectedRole() {
+        for (var r : tabs.roles()) if (r.role().equals(selectedJob)) return r;
+        return tabs.roles().isEmpty() ? null : tabs.roles().get(0);
+    }
+
+    private int jobIndex(String job) {
+        for (int i = 0; i < tabs.roles().size(); i++) if (tabs.roles().get(i).role().equals(job)) return i;
+        return -1;
+    }
+
+    private float skillOf(dev.primordia.neoforge.network.TotemTabsPayload.Worker w, String job) {
+        int i = jobIndex(job);
+        return i < 0 || i >= w.skills().size() ? 1f : w.skills().get(i);
+    }
+
+    private void jobsWidgets(Tidepool.Rect f) {
+        int x = f.x() + 12, y = jobsTop(f) + 32;
+        boolean cmd = tabs.command();
+        var roles = tabs.roles();
+        for (int i = 0; i < roles.size(); i++) {
+            var r = roles.get(i);
+            int ry = y + i * JOB_ROW;
+            int idx = i;
+            if (!cmd) continue;
+            int bx = x + LIST_W - 4;
+            if (idx < roles.size() - 1) addRenderableWidget(TidepoolButton.of(Component.literal("\u25BC"), b -> send(TotemActionPayload.MOVE_JOB, r.role() + "|1"),
+                    bx - 12, ry + 4, 12, 12).theme(T));
+            if (idx > 0) addRenderableWidget(TidepoolButton.of(Component.literal("\u25B2"), b -> send(TotemActionPayload.MOVE_JOB, r.role() + "|-1"),
+                    bx - 25, ry + 4, 12, 12).theme(T));
+            if (!r.unlocked()) continue;
+            if (tabs.auto() && r.locked()) {
+                var lock = addRenderableWidget(TidepoolButton.of(Component.literal("\u26BF"), b -> send(TotemActionPayload.UNLOCK_JOB, r.role()),
+                        bx - 40, ry + 4, 13, 12).theme(T));
+                lock.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.jobs.lock_tip")));
+            }
+            addRenderableWidget(TidepoolButton.of(Component.literal("+"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() + 1)),
+                    bx - 56, ry + 4, 14, 12).theme(T));
+            addRenderableWidget(TidepoolButton.of(Component.literal("-"), b -> send(TotemActionPayload.ROLE, r.role() + ":" + (r.target() - 1)),
+                    bx - 72, ry + 4, 14, 12).theme(T)).active = r.target() > 0;
         }
-        g.drawString(font, Tidepool.tr("tribe.idle", tabs.idle()), x, f.bottom() - 26, T.muted(), false);
-        if (tabs.kinTier() > 0) Tidepool.right(g, font, Tidepool.tr("tribe.kin_tier", tabs.kinTier(), Math.round(dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] * 100)),
-                f.right() - 12 - 156, f.bottom() - 26, T.muted(), false);
+        var sel = selectedRole();
+        int px = x + LIST_W + 6, pw = f.right() - 12 - px;
+        if (sel != null && cmd) {
+            // The selected job's members, each with a pin; then the best of the rest, each with "Give job".
+            int cy = y + 12;
+            for (var w : workersIn(sel.role())) {
+                if (cy > f.bottom() - 72) break;
+                var pin = addRenderableWidget(TidepoolButton.of(Component.literal(w.pinned() ? "\u2691" : "\u2690"),
+                        b -> send(TotemActionPayload.PIN, w.id() + "|" + (w.pinned() ? "" : sel.role())), px + pw - 16, cy + 2, 14, 12).theme(T));
+                pin.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable(w.pinned() ? "primordia.ui.jobs.unpin" : "primordia.ui.jobs.pin")));
+                cy += 20;
+            }
+            if (sel.unlocked()) {
+                cy = Math.max(cy, y + 12) + 12;
+                for (var w : bestOfRest(sel.role())) {
+                    if (cy > f.bottom() - 52) break;
+                    addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.give"),
+                            b -> send(TotemActionPayload.PIN, w.id() + "|" + sel.role()), px + pw - 46, cy + 2, 44, 12).theme(T));
+                    cy += 20;
+                }
+            }
+            if (sel.unlocked() && totem.chief()) { // job mastery (0.17): DNA for a better job skill
+                String label = sel.nextMasteryDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town")
+                        : sel.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", sel.nextMasteryDna());
+                var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + sel.role()),
+                        px + pw - 78, y - 2, 78, 12).theme(T));
+                m.active = sel.nextMasteryDna() >= 0 && ClientState.dna() >= sel.nextMasteryDna();
+            }
+        }
+        if (cmd) {
+            var auto = addRenderableWidget(TidepoolButton.of(Component.translatable(tabs.auto() ? "primordia.ui.jobs.auto_on" : "primordia.ui.jobs.auto_off"),
+                    b -> send(TotemActionPayload.AUTO, tabs.auto() ? "off" : "on"), x, f.bottom() - 28, 64, 14).theme(T));
+            auto.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.jobs.auto_tip")));
+        }
+        if (totem.chief() && tabs.command()) { // kin training (0.17)
+            // Tiers past the third are citizen training and open once the tribe founds a town (0.20).
+            String label = tabs.nextKinDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town")
+                    : tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained")
+                    : Tidepool.tr(tabs.kinTier() >= dev.primordia.core.tribe.TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin",
+                            tabs.kinTier() + 1, tabs.nextKinDna());
+            var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
+                    .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
+            k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
+            // What the next tier gives, and the mark it puts on every kin (Fable's review, step 1).
+            int next = tabs.kinTier() + 1;
+            if (next <= dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS.length) {
+                long more = Math.round((dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[next - 1]
+                        - (tabs.kinTier() > 0 ? dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] : 0)) * 100);
+                var mark = dev.primordia.core.tribe.TribeUpgrades.KinMark.of(next);
+                k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(mark.isPresent()
+                        ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
+                        : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
+            }
+        }
+    }
+
+    /** The members working a job, best first. */
+    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workersIn(String job) {
+        return tabs.workers().stream().filter(w -> w.job().equals(job))
+                .sorted(java.util.Comparator.comparingDouble(w -> -skillOf(w, job))).toList();
+    }
+
+    /** The two members outside this job with the highest skill for it. */
+    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> bestOfRest(String job) {
+        return tabs.workers().stream().filter(w -> !w.job().equals(job) && w.here() && !w.skills().isEmpty())
+                .sorted(java.util.Comparator.comparingDouble(w -> -skillOf(w, job))).limit(2).toList();
+    }
+
+    /** "Harvesting", "Waiting: nothing ripe", "Resting", "Away". */
+    static String activityText(dev.primordia.neoforge.network.TotemTabsPayload.Worker w) {
+        if (!w.here()) return Tidepool.tr("jobs.away");
+        if (!w.reason().isEmpty()) return Tidepool.tr("jobs.waiting", reasonText(w.reason()));
+        if (!w.task().isEmpty()) return Tidepool.tr("jobs.task." + w.task());
+        return Tidepool.tr(w.job().equals(dev.primordia.core.sim.Roles.IDLE) ? "jobs.free" : "jobs.between");
+    }
+
+    /** A reason code in words, with its item if it names one. */
+    static String reasonText(String reason) {
+        String detail = dev.primordia.core.job.Reason.detail(reason);
+        String item = detail.isEmpty() ? "" : itemName(detail);
+        return Tidepool.tr("jobs.reason." + dev.primordia.core.job.Reason.code(reason), item);
+    }
+
+    private static String itemName(String id) {
+        var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(id));
+        return item == net.minecraft.world.item.Items.AIR ? id : Component.translatable(item.getDescriptionId()).getString();
+    }
+
+    private static String jobName(String job) {
+        return Component.translatable("primordia.ui.journal.pack.job." + job).getString();
+    }
+
+    /** "2 harvesting, 1 waiting: nothing ripe" for a job row. */
+    private String liveLine(String job) {
+        java.util.Map<String, Integer> tasks = new java.util.LinkedHashMap<>(), reasons = new java.util.LinkedHashMap<>();
+        for (var w : tabs.workers()) {
+            if (!w.job().equals(job) || !w.here()) continue;
+            if (!w.reason().isEmpty()) reasons.merge(w.reason(), 1, Integer::sum);
+            else if (!w.task().isEmpty()) tasks.merge(w.task(), 1, Integer::sum);
+        }
+        java.util.List<String> parts = new java.util.ArrayList<>();
+        tasks.forEach((t, n) -> parts.add(n + " " + Tidepool.tr("jobs.task." + t).toLowerCase(java.util.Locale.ROOT)));
+        int waiting = reasons.values().stream().mapToInt(Integer::intValue).sum();
+        if (waiting > 0) {
+            String common = reasons.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).get().getKey();
+            parts.add(Tidepool.tr("jobs.live_waiting", waiting, reasonText(common)));
+        }
+        return String.join(", ", parts);
+    }
+
+    private void renderJobs(GuiGraphics g, Tidepool.Rect f) {
+        int top = jobsTop(f), x = f.x() + 12, w = f.w() - 24;
+        // Top strip: the tribe's needs.
+        var n = tabs.needs();
+        int gw = (w - 16) / 3;
+        String[] labels = {Tidepool.tr("jobs.need_food", n.foodDays() >= 99 ? "-" : String.format(java.util.Locale.ROOT, "%.1f", n.foodDays())),
+                Tidepool.tr("jobs.need_materials"), Tidepool.tr("jobs.need_safety")};
+        double[] fill = {Math.min(1, n.foodDays() / 5.0), n.materials(), n.safety()};
+        String[] key = {"food", "materials", "safety"};
+        for (int i = 0; i < 3; i++) {
+            int gx = x + i * (gw + 8);
+            boolean pulling = key[i].equals(n.pulling());
+            g.drawString(font, Tidepool.fit(font, labels[i], gw), gx, top, pulling ? Tidepool.SAND : T.text(), false);
+            T.bar(g, gx, top + 10, gw, fill[i], pulling ? Tidepool.BAD : Tidepool.GOOD);
+        }
+        if (!n.pulling().isEmpty())
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), w), x, top + 20, Tidepool.SAND, false);
+        // Left: the job list.
+        int y = top + 32;
+        for (int i = 0; i < tabs.roles().size(); i++) {
+            var r = tabs.roles().get(i);
+            int ry = y + i * JOB_ROW;
+            if (r.role().equals(selectedJob)) T.cardSelected(g, x, ry, LIST_W, JOB_ROW - 2);
+            else T.card(g, x, ry, LIST_W, JOB_ROW - 2);
+            var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.tryParse(r.icon()));
+            if (item != net.minecraft.world.item.Items.AIR) {
+                g.pose().pushPose();
+                g.pose().translate(x + 3, ry + 2, 0);
+                g.pose().scale(0.95f, 0.95f, 1);
+                g.renderItem(new net.minecraft.world.item.ItemStack(item), 0, 0);
+                g.pose().popPose();
+            }
+            String name = jobName(r.role()) + " " + "\u2605".repeat(r.mastery());
+            g.drawString(font, Tidepool.fit(font, name, 80), x + 22, ry + 2, r.unlocked() ? T.cardText() : T.cardMuted(), false);
+            if (r.unlocked()) {
+                g.drawString(font, r.count() + "/" + r.target(), x + 104, ry + 2, T.cardText(), false);
+                g.drawString(font, Tidepool.fit(font, liveLine(r.role()), LIST_W - 100), x + 22, ry + 11, T.cardMuted(), false);
+            } else g.drawString(font, Tidepool.fit(font, r.hint(), LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
+        }
+        // Right: the selected job's members and the best of the rest.
+        var sel = selectedRole();
+        int px = x + LIST_W + 6, pw = f.right() - 12 - px;
+        if (sel != null) {
+            T.heading(g, font, jobName(sel.role()), px, y, pw - 82);
+            int cy = y + 12;
+            var in = workersIn(sel.role());
+            for (var wk : in) {
+                if (cy > f.bottom() - 72) break;
+                workerCard(g, px, cy, pw - 18, wk, sel.role());
+                cy += 20;
+            }
+            if (in.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.nobody"), pw), px, cy + 2, T.muted(), false);
+            if (sel.unlocked()) {
+                cy = Math.max(cy, y + 12) + (in.isEmpty() ? 12 : 0);
+                g.drawString(font, Tidepool.tr("jobs.best_of_rest"), px, cy + 2, T.muted(), false);
+                cy += 12;
+                for (var wk : bestOfRest(sel.role())) {
+                    if (cy > f.bottom() - 52) break;
+                    workerCard(g, px, cy, pw - 48, wk, sel.role());
+                    cy += 20;
+                }
+            }
+        }
+        // Footer: Auto, the order, and who is idle and why.
+        int fx = x + (tabs.command() ? 70 : 0), fy = f.bottom() - 26;
+        String order = tabs.order().substring(0, 1).toUpperCase(java.util.Locale.ROOT) + tabs.order().substring(1);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.order", order), 140), fx, fy - 2, T.text(), false);
+        long idle = tabs.workers().stream().filter(wk -> wk.here() && wk.job().equals(dev.primordia.core.sim.Roles.IDLE)).count();
+        String why = tabs.workers().stream().filter(wk -> wk.here() && !wk.reason().isEmpty()).map(wk -> dev.primordia.core.job.Reason.code(wk.reason()))
+                .collect(java.util.stream.Collectors.groupingBy(c -> c, java.util.stream.Collectors.counting())).entrySet().stream()
+                .max(java.util.Map.Entry.comparingByValue()).map(e -> reasonText(e.getKey())).orElse("");
+        g.drawString(font, Tidepool.fit(font, why.isEmpty() ? Tidepool.tr("tribe.idle", idle) : Tidepool.tr("jobs.idle_why", idle, why), 150),
+                fx, fy + 8, T.muted(), false);
         if (!tabs.command()) g.drawString(font, Tidepool.tr("tribe.no_command"), x, f.bottom() - 16, T.muted(), false);
+    }
+
+    /** A small member card: name, skill pips for {@code job}, and what it is doing. */
+    private void workerCard(GuiGraphics g, int x, int y, int w, dev.primordia.neoforge.network.TotemTabsPayload.Worker wk, String job) {
+        T.card(g, x, y, w, 18);
+        g.drawString(font, Tidepool.fit(font, wk.name(), w - 46), x + 4, y + 1, T.cardText(), false);
+        float skill = skillOf(wk, job);
+        int pips = Math.round((skill - 0.5f) * 5); // 0.5 to 1.5 as 0 to 5 pips
+        for (int i = 0; i < 5; i++) g.fill(x + w - 40 + i * 7, y + 3, x + w - 35 + i * 7, y + 7, i < pips ? Tidepool.SAND : Tidepool.FAINT);
+        g.drawString(font, Tidepool.fit(font, activityText(wk), w - 8), x + 4, y + 9, wk.reason().isEmpty() ? T.cardMuted() : Tidepool.BAD_LIGHT, false);
+    }
+
+    // ---- Members tab: cards and the member page --------------------------------------------------------------
+
+    private dev.primordia.neoforge.network.TotemTabsPayload.Worker member(java.util.UUID id) {
+        for (var w : tabs.workers()) if (w.id().equals(id)) return w;
+        return null;
+    }
+
+    /** A click on a job row picks it for the right-hand panel; a click on a member card opens its page. */
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (!totem.founded()) return false;
+        Tidepool.Rect f = frame();
+        int x = f.x() + 12;
+        if (tab == 2) {
+            int y = jobsTop(f) + 32;
+            for (int i = 0; i < tabs.roles().size(); i++) {
+                int ry = y + i * JOB_ROW;
+                if (mx >= x && mx < x + LIST_W - 80 && my >= ry && my < ry + JOB_ROW - 2) {
+                    selectedJob = tabs.roles().get(i).role();
+                    rebuildWidgets();
+                    return true;
+                }
+            }
+        }
+        if (tab == 1 && selectedMember == null) {
+            int top = f.y() + 22 + TAB_H + 6, w = f.w() - 24, colW = (w - 6) / 2, i = 0;
+            for (var m : tabs.workers()) {
+                int cx = x + (i % 2) * (colW + 6), cy = top + (i / 2) * 24;
+                if (cy + 22 > f.bottom() - 34) break;
+                if (mx >= cx && mx < cx + colW && my >= cy && my < cy + 22) {
+                    selectedMember = m.id();
+                    rebuildWidgets();
+                    return true;
+                }
+                i++;
+            }
+        }
+        return false;
+    }
+
+    private void membersWidgets(Tidepool.Rect f) {
+        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
+        var open = selectedMember == null ? null : member(selectedMember);
+        if (open == null) {
+            selectedMember = null;
+            return;
+        }
+        addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), z -> { selectedMember = null; rebuildWidgets(); },
+                f.right() - 12 - 50, f.bottom() - 28, 50, 14).theme(T));
+        if (!tabs.command() || !open.here()) return;
+        int bx = x, by = f.bottom() - 46;
+        for (var r : tabs.roles()) {
+            if (!r.unlocked()) continue;
+            var b = addRenderableWidget(TidepoolButton.of(Component.literal(jobName(r.role())), z -> send(TotemActionPayload.PIN, open.id() + "|" + r.role()),
+                    bx, by, 58, 14).theme(T));
+            b.active = !(open.pinned() && open.job().equals(r.role()));
+            bx += 62;
+        }
+        if (open.pinned()) addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.unpin"),
+                z -> send(TotemActionPayload.PIN, open.id() + "|"), bx, by, 58, 14).theme(T));
     }
 
     private void renderHuts(GuiGraphics g, Tidepool.Rect f) {
