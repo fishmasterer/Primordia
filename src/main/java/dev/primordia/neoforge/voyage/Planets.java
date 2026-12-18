@@ -59,6 +59,14 @@ public final class Planets {
 
     public static final ContentRegistry<Planet> REGISTRY = new ContentRegistry<>("planets");
 
+    static final Codec<Planet.Life> LIFE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.optionalFieldOf("family", "").forGetter(Planet.Life::family),
+            Codec.STRING.optionalFieldOf("biome", "").forGetter(Planet.Life::biome),
+            Codec.STRING.optionalFieldOf("tag", "").forGetter(Planet.Life::tag),
+            Codec.STRING.optionalFieldOf("apex", "").forGetter(Planet.Life::apex),
+            Codec.INT.listOf().optionalFieldOf("waymark", List.of()).forGetter(Planet.Life::waymark)
+    ).apply(i, Planet.Life::new));
+
     static final Codec<Planet> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("name").forGetter(Planet::name),
             Codec.INT.fieldOf("ring").forGetter(Planet::ring),
@@ -69,7 +77,8 @@ public final class Planets {
             Codec.STRING.listOf().optionalFieldOf("hazards", List.of()).forGetter(Planet::hazards),
             Codec.INT.listOf().listOf().optionalFieldOf("zones", List.of()).forGetter(Planet::zones),
             Codec.INT.optionalFieldOf("edge", 0).forGetter(Planet::edge),
-            Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb)
+            Codec.STRING.optionalFieldOf("blurb", "").forGetter(Planet::blurb),
+            LIFE.optionalFieldOf("life", Planet.Life.NONE).forGetter(Planet::life)
     ).apply(i, Planet::new));
 
     static final ResourceLocation GRAVITY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet_gravity");
@@ -88,6 +97,8 @@ public final class Planets {
             for (String h : p.hazards()) if (Hazard.byId(h).isEmpty()) problem.accept("unknown hazard " + h);
             for (List<Integer> z : p.zones()) if (z.size() != 2) problem.accept("a zone is an [x, z] pair");
             if (p.open() && p.dimension().isEmpty()) problem.accept("an open planet needs a dimension");
+            if (!p.life().waymark().isEmpty() && p.life().waymark().size() != 2) problem.accept("life.waymark is an [x, z] pair");
+            if (!p.life().apex().isEmpty() && ResourceLocation.tryParse(p.life().apex()) == null) problem.accept("life.apex isn't a file id");
         });
         ContentPipeline.register(ContentType.of("planets", CODEC, REGISTRY));
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {

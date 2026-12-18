@@ -46,6 +46,17 @@ public final class ShipClient {
     private static float meter;
     private static String hazard = "";
 
+    private static dev.primordia.core.journal.PlanetPage planets = dev.primordia.core.journal.PlanetPage.NONE;
+
+    /** The journal's Planets tab, sent just before the journal's pages. */
+    public static dev.primordia.core.journal.PlanetPage planets() {
+        return planets;
+    }
+
+    public static void planetPages(dev.primordia.neoforge.voyage.VoyagePayloads.PlanetPages msg) {
+        planets = dev.primordia.neoforge.voyage.PlanetLife.read(msg.pages());
+    }
+
     /** The server's exposure meter for this player, 0 to 1, and the hazard filling it. */
     public static void exposure(dev.primordia.neoforge.voyage.VoyagePayloads.Exposure msg) {
         meter = msg.meter();

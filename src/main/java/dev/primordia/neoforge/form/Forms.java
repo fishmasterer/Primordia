@@ -101,6 +101,9 @@ public final class Forms {
     /** Changes the player's body (empty = back to a normal player), reapplies stats and tells every client. */
     public static void set(ServerPlayer player, Optional<Genome> genome) {
         player.setData(Primordia.FORM, get(player).withBody(genome));
+        // The Journal keeps every body worn, for the Lineage tab.
+        genome.ifPresent(g -> dev.primordia.neoforge.data.Journals.update(player,
+                j -> j.wore(g, dev.primordia.neoforge.clock.WorldClock.day(player.server))));
         dev.primordia.neoforge.stage.Stages.recordSpecies(player);
         applyStats(player);
         player.refreshDimensions();
