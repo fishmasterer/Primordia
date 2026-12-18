@@ -54,6 +54,7 @@ public final class TribeRoles {
 
     public static void register() {
         dev.primordia.neoforge.job.Jobs.register();
+        dev.primordia.neoforge.job.JobWatch.register();
         WorldClock.every(TribeWorkRules.ROLE_RECHECK_TICKS, TribeRoles::recheckAll);
         TribeUpgradeData.register();
         TribeCombat.register();
@@ -318,6 +319,17 @@ public final class TribeRoles {
         Optional<Tribe> t = commandedBy(p);
         if (t.isEmpty()) return false;
         give(p, t.get(), next);
+        return true;
+    }
+
+    /** The order wheel's Work late: the Work order, and the coming night the tribe works until midnight. */
+    public static boolean workLate(ServerPlayer p) {
+        Optional<Tribe> t = commandedBy(p);
+        if (t.isEmpty()) return false;
+        if (work(p.server, t.get()).order() != TribeOrder.WORK) setOrder(p.server, t.get(), TribeOrder.WORK);
+        TribeDay.workLate(p.serverLevel(), t.get());
+        Notify.bar(p, Notify.Tone.NEWS, "tribe.work_late.set", t.get().name());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_HORN.get(), SoundSource.PLAYERS, 0.9f, 0.7f);
         return true;
     }
 

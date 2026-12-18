@@ -4,6 +4,7 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.anim.Activity;
+import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeLifeRules;
@@ -57,7 +58,8 @@ public final class TribeLife {
 
     public static void add(CreatureEntity c, GoalSelector goals) {
         goals.addGoal(GATHER_PRIORITY, new GatherGoal(c));
-        goals.addGoal(FREE_PRIORITY, new SleepGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new SleepGoal(c)); // the routine (ladder rung 5) comes before the job
+        goals.addGoal(GATHER_PRIORITY, new MealGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
     }
@@ -146,12 +148,12 @@ public final class TribeLife {
 
         @Override
         public boolean canUse() {
-            return !slow() && phase(c) == Phase.GATHER && free(c).isPresent();
+            return !slow() && routine(c) == DayRoutine.Doing.FIRE;
         }
 
         @Override
         public boolean canContinueToUse() {
-            return phase(c) == Phase.GATHER && free(c).isPresent();
+            return routine(c) == DayRoutine.Doing.FIRE;
         }
 
         @Override
@@ -159,6 +161,7 @@ public final class TribeLife {
             Optional<Tribe> ot = free(c);
             if (ot.isEmpty()) return;
             Tribe t = ot.get();
+            report(c, t, DayRoutine.Doing.FIRE);
             ServerLevel level = (ServerLevel) c.level();
             BlockPos hearth = hearth(level, t);
             int n = t.members().size(), i = indexOf(t, c.getUUID());
@@ -179,6 +182,16 @@ public final class TribeLife {
             if (TribeLifeRules.eatsAt(i, now)) c.playEat();
             music(level, t, hearth, now);
         }
+    }
+
+    /** What the day asks of a free member now ({@link TribeDay#doing}); work, for anyone not free for camp life. */
+    static DayRoutine.Doing routine(CreatureEntity c) {
+        return free(c).map(t -> TribeDay.doing(c, t)).orElse(DayRoutine.Doing.WORK);
+    }
+
+    /** Reports the routine as the member's activity, so the screens say "Sleeping" rather than idle. */
+    static void report(CreatureEntity c, Tribe t, DayRoutine.Doing d) {
+        dev.primordia.neoforge.job.Activities.working(c, TribeRoles.roleOf(t, c.getUUID()), dev.primordia.core.job.Ladder.Rung.ROUTINE, d.task);
     }
 
     /** The first member to reach an unlit campfire hearth lights it. */
@@ -207,35 +220,85 @@ public final class TribeLife {
 
     // ---- night ------------------------------------------------------------------------------------------------
 
-    /** Idle members and hatchlings sleep round the hearth at night; members with jobs keep working. */
+    /**
+     * Night: everyone off watch sleeps, in a Den's bed while there are beds ({@link TribeDay#bed}), else round the
+     * hearth. A hit wakes a sleeper.
+     */
     static final class SleepGoal extends Slow {
         SleepGoal(CreatureEntity c) { super(c); }
 
-        boolean sleeper() {
-            if (phase(c) != Phase.NIGHT) return false;
-            Optional<Tribe> t = free(c);
-            return t.isPresent() && (c.isBaby() || TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE));
+        @Override
+        public boolean canUse() { return !slow() && routine(c) == DayRoutine.Doing.SLEEP; }
+
+        @Override
+        public boolean canContinueToUse() {
+            return routine(c) == DayRoutine.Doing.SLEEP && c.getLastHurtByMobTimestamp() < c.tickCount - 100;
         }
-
-        @Override
-        public boolean canUse() { return !slow() && sleeper(); }
-
-        @Override
-        public boolean canContinueToUse() { return sleeper() && c.getLastHurtByMobTimestamp() < c.tickCount - 100; }
 
         @Override
         public void tick() {
             Optional<Tribe> ot = free(c);
             if (ot.isEmpty()) return;
             Tribe t = ot.get();
+            report(c, t, DayRoutine.Doing.SLEEP);
+            ServerLevel level = (ServerLevel) c.level();
             int n = t.members().size(), i = indexOf(t, c.getUUID());
-            Vec3 bed = around(hearth((ServerLevel) c.level(), t), i, n, TribeLifeRules.sleepRadius(n));
+            Vec3 bed = TribeDay.bed(level, t, i).orElseGet(() -> around(hearth(level, t), i, n, TribeLifeRules.sleepRadius(n)));
             if (flat(c, bed) > 1.5 && c.activity() != Activity.REST) {
                 moveTo(c, bed, 0.9);
                 return;
             }
             c.getNavigation().stop();
             c.setActivity(Activity.REST);
+        }
+    }
+
+    // ---- dawn meal and midday break ---------------------------------------------------------------------------
+
+    /**
+     * Dawn: walk to the stores (the Totem) and eat. Midday: stop where they work for a short break and a bite, half the
+     * camp at a time. Shown only: the food is the tribe's daily upkeep, already counted.
+     */
+    static final class MealGoal extends Slow {
+        private boolean ate;
+
+        MealGoal(CreatureEntity c) { super(c); }
+
+        DayRoutine.Doing now() {
+            DayRoutine.Doing d = routine(c);
+            return d == DayRoutine.Doing.MEAL || d == DayRoutine.Doing.BREAK ? d : DayRoutine.Doing.WORK;
+        }
+
+        @Override
+        public boolean canUse() { return !slow() && now() != DayRoutine.Doing.WORK; }
+
+        @Override
+        public boolean canContinueToUse() { return now() != DayRoutine.Doing.WORK; }
+
+        @Override
+        public void start() { ate = false; }
+
+        @Override
+        public void tick() {
+            Optional<Tribe> ot = free(c);
+            if (ot.isEmpty()) return;
+            Tribe t = ot.get();
+            DayRoutine.Doing d = now();
+            report(c, t, d);
+            if (d == DayRoutine.Doing.MEAL) {
+                int n = t.members().size(), i = indexOf(t, c.getUUID());
+                Vec3 at = around(Tribes.totemPos(t), i, n, TribeLifeRules.ringRadius(n));
+                if (flat(c, at) > 1.5) {
+                    moveTo(c, at, 1.0);
+                    return;
+                }
+            }
+            c.getNavigation().stop();
+            c.setActivity(Activity.NONE);
+            if (!ate) {
+                c.playEat();
+                ate = true;
+            }
         }
     }
 
@@ -436,5 +499,6 @@ public final class TribeLife {
         AWAY.get().remove(tribe);
         HEARTHS.get().remove(tribe);
         DRUMMED.get().remove(tribe);
+        TribeDay.forget(tribe);
     }
 }

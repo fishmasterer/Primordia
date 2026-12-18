@@ -68,7 +68,9 @@ public final class ItemLessons {
             Map.entry("guard_post", "defence"),
             Map.entry("war_banner", "defence"),
             Map.entry("spire_stone", "spire"),
-            Map.entry("star_core", "spire"));
+            Map.entry("star_core", "spire"),
+            // Voyage
+            Map.entry("launch_pad", "voyage"));
 
     /** Items with no page on purpose, and why. */
     public static final Map<String, String> NO_PAGE = Map.of(

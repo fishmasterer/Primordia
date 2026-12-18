@@ -196,6 +196,11 @@ public final class JournalScenes {
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
                     step("Raise the last banner.", "Your leader uses the Spire Stone.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("A star falls at nightfall.", "Take the Star Core from the crater.", you(Spot.LEFT), item("primordia:star_core", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)))),
+            new Scene("voyage", List.of(
+                    step("Craft a Launch Pad from the Star Core.", "Place it on your town's land.", item("primordia:star_core", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
+                    step("Use the pad to build a Dart.", "Iron, glass and more.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),
+                    step("Step in and fly.", "W where you look. Jump climbs.", you(Spot.LEFT), item("primordia:launch_pad", Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
+                    step("Use the pad to call it back.", "A wreck is rebuilt for half.", item("primordia:launch_pad", Spot.LEFT), kin(Spot.RIGHT), item("minecraft:chest", Spot.ABOVE_RIGHT)))),
             new Scene("migration", List.of(
                     step("You catch a Migration Scent.", "At levels 2, 3 and 4.", you(Spot.LEFT), item("primordia:migration_scent", Spot.ABOVE_LEFT), glyph("icon_level", Spot.RIGHT)),
                     step("Follow it with your pack.", "At least half of them.", you(Spot.LEFT), wild(Spot.MID), wild(Spot.RIGHT)),

@@ -1,0 +1,14 @@
+{
+  "name": "Scald",
+  "ring": 2,
+  "angle": 100,
+  "dimension": "",
+  "open": false,
+  "gravity": 1.0,
+  "hazards": [
+    "heat"
+  ],
+  "zones": [],
+  "edge": 1500,
+  "blurb": "Lava seas and ash. Needs a ring 2 drive."
+}

@@ -32,9 +32,9 @@ public final class Ladder {
         /** The member's own job's tasks, in order. */
         JOB(5),
         /** Shared by every job: carry dropped items and full loads to the stores, forage. */
-        HELP_OUT(6),
+        HELP_OUT(5),
         /** Chat, play, sit by the fire. */
-        FREE_TIME(7);
+        FREE_TIME(6);
 
         private final int priority;
 
