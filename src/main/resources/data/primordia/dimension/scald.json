@@ -1,0 +1,11 @@
+{
+  "type": "primordia:scald",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "primordia:scald",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "primordia:scald_ash"
+    }
+  }
+}

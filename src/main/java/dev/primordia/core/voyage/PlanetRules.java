@@ -33,6 +33,31 @@ public final class PlanetRules {
         return 1;
     }
 
+    /** How a first landing is remembered among the drive parts ({@link #driveRing} ignores these). */
+    public static String landedMark(String planetId) {
+        return "landed:" + planetId;
+    }
+
+    /** DNA for the first landing on a planet (anti-grind rule 1: only firsts pay). */
+    public static int firstLandingDna(Planet p) {
+        return 100 * Math.max(1, p.ring());
+    }
+
+    /**
+     * The drive a set of landings has earned, if it's new: landing on two different planets of a ring tunes the
+     * drive for the next ring out. Until each planet's Waymark exists, this is how the rings open.
+     *
+     * @param marks   the player's drive parts and landing marks
+     * @param planets every planet, by id
+     */
+    public static Optional<String> earnedDrive(Set<String> marks, java.util.Map<String, Planet> planets) {
+        int drive = driveRing(marks);
+        if (drive >= 3) return Optional.empty();
+        long landed = planets.entrySet().stream()
+                .filter(e -> e.getValue().ring() == drive && marks.contains(landedMark(e.getKey()))).count();
+        return landed >= 2 ? Optional.of("ring" + (drive + 1)) : Optional.empty();
+    }
+
     /**
      * Whether the pilot may jump.
      *

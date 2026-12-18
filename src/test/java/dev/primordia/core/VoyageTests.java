@@ -29,6 +29,7 @@ public final class VoyageTests {
         meshes();
         jumps();
         hazards();
+        drives();
         edges();
         System.out.println("Voyage tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -187,6 +188,20 @@ public final class VoyageTests {
                 .equals(Optional.of(PlanetRules.JumpRefusal.ALREADY_THERE)));
         check("the Kiln can't be jumped to", PlanetRules.jumpRefusal(true, 210, "kiln", planet(0, true, "primordia:kiln"), home, home, 3, 3)
                 .equals(Optional.of(PlanetRules.JumpRefusal.RING_LOCKED)));
+    }
+
+    static void drives() {
+        var planets = java.util.Map.of("a", planet(1, true, "x:a"), "b", planet(1, true, "x:b"), "c", planet(2, true, "x:c"),
+                "d", planet(2, true, "x:d"));
+        check("one landing opens nothing", PlanetRules.earnedDrive(Set.of(PlanetRules.landedMark("a")), planets).isEmpty());
+        check("two ring 1 landings tune a ring 2 drive", PlanetRules.earnedDrive(
+                Set.of(PlanetRules.landedMark("a"), PlanetRules.landedMark("b")), planets).equals(Optional.of("ring2")));
+        check("a drive already had isn't earned again", PlanetRules.earnedDrive(
+                Set.of(PlanetRules.landedMark("a"), PlanetRules.landedMark("b"), "ring2"), planets).isEmpty());
+        check("two ring 2 landings tune ring 3", PlanetRules.earnedDrive(
+                Set.of("ring2", PlanetRules.landedMark("c"), PlanetRules.landedMark("d")), planets).equals(Optional.of("ring3")));
+        check("landing marks aren't drives", PlanetRules.driveRing(Set.of(PlanetRules.landedMark("ring3"))) == 1);
+        check("farther first landings pay more", PlanetRules.firstLandingDna(planet(2, true, "x")) > PlanetRules.firstLandingDna(planet(1, true, "x")));
     }
 
     static void hazards() {
