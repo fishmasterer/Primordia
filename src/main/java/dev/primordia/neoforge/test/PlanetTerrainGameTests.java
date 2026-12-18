@@ -53,6 +53,7 @@ public final class PlanetTerrainGameTests {
         PLANETS.put("brumal", "brumal_tundra");
         PLANETS.put("fallow", "fallow_waste");
         PLANETS.put("verdance", "verdance_canopy");
+        PLANETS.put("loft", "loft_islands");
     }
 
     /** A planet's generator, sampled without a level. */
@@ -279,6 +280,22 @@ public final class PlanetTerrainGameTests {
                         (int) all[0], (int) all[all.length / 10], (int) all[all.length / 2], (int) all[all.length * 9 / 10], (int) all[all.length - 1], sea);
             }
         }
+        // Loft's ground is islands, which only the whole generator shows: a small, slower picture, 8 blocks a pixel.
+        Ground loft = planet(level, "loft");
+        BufferedImage isles = new BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB);
+        int land = 0;
+        for (int i = 0; i < 256; i++) for (int j = 0; j < 256; j++) {
+            int h = loft.at((i - 128) * 8, (j - 128) * 8);
+            if (h > loft.heights().getMinBuildHeight()) land++;
+            int tone = Math.max(0, Math.min(255, 60 + (h - 60) * 2));
+            isles.setRGB(i, j, h <= loft.heights().getMinBuildHeight() ? 0x203060 : tone << 16 | tone << 8 | tone);
+        }
+        try {
+            javax.imageio.ImageIO.write(isles, "png", new File(dir, "loft-isles.png"));
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+        LOG.info("loft: {} in 100 of it is island", land * 100 / (256 * 256));
         LOG.info("Planet maps written to {}. Stopping here.", dir.getAbsolutePath());
         Runtime.getRuntime().halt(0);
     }

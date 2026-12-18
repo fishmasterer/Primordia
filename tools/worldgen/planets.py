@@ -91,6 +91,16 @@ PLANETS = {
         "hills": 0.06,
         "rough": 0.7,
     },
+    "loft": {
+        # Islands over an endless drop. "ground" is the height of an island's top; "isles" says where an island
+        # is and how thick: a curve over the isles noise, in blocks, negative for open sky.
+        "noises": {"base": (-9, [1, 1]), "hills": (-7, [1, 1]), "rough": (-5, [1, 1]), "isles": (-8, [1, 1, 0.5])},
+        "ground": [(-1.0, -0.4), (0.0, -0.25), (1.0, -0.05)],
+        "hills": 0.04,
+        "rough": 0.5,
+        "isles": [(-1.0, -14), (0.02, -14), (0.16, 12), (0.5, 44), (1.0, 62)],
+        "pad_isle": 34,
+    },
 }
 
 
@@ -163,6 +173,14 @@ SCRIPTS = {
         layer("dunes", "ridge", 112, 0.7, (40, 100), 0.12, 7, wobble=0.15, width=0.2, field=0.5, field_scale=350),
         # Craters almost worn away.
         layer("old craters", "crater", 256, 0.3, (40, 120), 0.1, 9, bias=1.5, wobble=0.1),
+    ],
+    "loft": [
+        # Flat-topped rises on the islands.
+        layer("terraces", "mesa", 160, 0.5, (24, 70), 0.3, 12, bias=1.5, wobble=0.28),
+        # Standing stones, in groups.
+        layer("tors", "spire", 40, 0.6, (8, 13), 2.6, 30, bias=1.3, field=0.25, field_scale=220),
+        # Soft hills.
+        layer("knolls", "dome", 96, 0.5, (18, 44), 0.35, 12, bias=1.3, wobble=0.15),
     ],
     "verdance": [
         # Great rounded hills, as if over buried roots.
@@ -241,7 +259,6 @@ def build(p, spec):
     write(os.path.join(df, "sloped_cheese.json"), add(mul(SHARPNESS, f"primordia:{p}/depth"),
                                                       mul(f"primordia:{p}/open_ground", mul(spec["rough"], noise(f"primordia:{p}/rough", 1.0, 1.0)))))
 
-    sloped = f"primordia:{p}/sloped_cheese"
     path = os.path.join(ROOT, "noise_settings", p + ".json")
     with open(path) as f:
         settings = json.load(f)
@@ -251,10 +268,27 @@ def build(p, spec):
     router["ridges"] = {"type": "minecraft:flat_cache", "argument": noise(f"primordia:{p}/rough")}
     router["depth"] = f"primordia:{p}/depth"
     router["initial_density_without_jaggedness"] = slides(mul(SHARPNESS, f"primordia:{p}/depth"))
-    router["final_density"] = {"type": "minecraft:min",
-                               "argument1": {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
-                                   "type": "minecraft:blend_density", "argument": slides(caves(p, sloped))}})},
-                               "argument2": add("minecraft:overworld/caves/noodle", f"primordia:{p}/pad_solid")}
+    if "isles" in spec:
+        # An island: solid from its top (the scripted ground) down through its thickness, tapering to nothing at
+        # its edge. Every pad has an island under it. "above" and "below" are in blocks, positive inside the rock.
+        y = {"type": "minecraft:y_clamped_gradient", "from_y": -64, "to_y": 320, "from_value": -64.0, "to_value": 320.0}
+        top = add(128.0, mul(128.0, f"primordia:{p}/offset"))
+        thick = {"type": "minecraft:cache_2d", "argument": {"type": "minecraft:max",
+                 "argument1": spline(noise(f"primordia:{p}/isles"), spec["isles"]),
+                 "argument2": add(-14.0, mul(spec["pad_isle"] + 14.0, add(1.0, mul(-1.0, f"primordia:{p}/open_ground"))))}}
+        write(os.path.join(df, "thickness.json"), thick)
+        above = add(top, mul(-1.0, y))
+        below = add(y, mul(-1.0, add(top, mul(-1.0, f"primordia:{p}/thickness"))))
+        isle = add(mul(0.125, {"type": "minecraft:min", "argument1": above, "argument2": below}),
+                   mul(f"primordia:{p}/open_ground", mul(spec["rough"], noise(f"primordia:{p}/rough", 1.0, 1.0))))
+        router["final_density"] = {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
+            "type": "minecraft:blend_density", "argument": isle}})}
+    else:
+        sloped = f"primordia:{p}/sloped_cheese"
+        router["final_density"] = {"type": "minecraft:min",
+                                   "argument1": {"type": "minecraft:squeeze", "argument": mul(0.64, {"type": "minecraft:interpolated", "argument": {
+                                       "type": "minecraft:blend_density", "argument": slides(caves(p, sloped))}})},
+                                   "argument2": add("minecraft:overworld/caves/noodle", f"primordia:{p}/pad_solid")}
     write(path, settings)
 
 
