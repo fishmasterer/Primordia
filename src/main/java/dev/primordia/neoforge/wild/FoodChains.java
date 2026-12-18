@@ -66,7 +66,7 @@ public final class FoodChains {
         c.foodChain().retryAt = 0;
     }
 
-    static boolean sameHerd(CreatureEntity a, CreatureEntity b) {
+    public static boolean sameHerd(CreatureEntity a, CreatureEntity b) {
         Object k = HerdRhythmGoal.herdKey(a);
         return a == b || (k != null && k.equals(HerdRhythmGoal.herdKey(b)));
     }
@@ -194,6 +194,20 @@ public final class FoodChains {
         s.threat = from;
         s.fleeTo = null;
         s.panicUntil = c.level().getGameTime() + FoodChain.PANIC_TICKS / 2;
+    }
+
+    /** Ends this creature's fright now (someone it trusts settled it). */
+    public static void settle(CreatureEntity c) {
+        State s = c.foodChain();
+        s.threat = null;
+        s.fleeTo = null;
+        s.panicUntil = 0;
+    }
+
+    /** A meal it didn't hunt for: not hungry again for at least {@code ticks}. */
+    public static void feed(CreatureEntity c, int ticks) {
+        State s = c.foodChain();
+        s.satedUntil = Math.max(s.satedUntil, c.level().getGameTime() + ticks);
     }
 
     /** Twice a second for each wild creature: ends a chase that caught its prey or got nowhere, and a spent panic. */

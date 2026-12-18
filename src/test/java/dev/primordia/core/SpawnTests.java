@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.social.Approach;
+import dev.primordia.core.social.Memory;
 import dev.primordia.core.wild.FoodChain;
 import dev.primordia.core.wild.HerdLife;
 import dev.primordia.core.wild.spawn.BucketOdds;
@@ -40,6 +41,7 @@ public final class SpawnTests {
         foodChain();
         approach();
         herdLife();
+        memory();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -370,6 +372,23 @@ public final class SpawnTests {
         check("beside its guardian it mostly stays", HerdLife.next(2, true, 0.9) == HerdLife.Young.STAY);
         check("with a playmate it sometimes plays", HerdLife.next(2, true, 0.05) == HerdLife.Young.PLAY);
         check("alone it doesn't play", HerdLife.next(2, false, 0.05) == HerdLife.Young.STAY);
+    }
+
+    static void memory() {
+        check("a stranger is neither trusted nor feared", Memory.feeling(0) == Memory.Feeling.INDIFFERENT);
+        check("two meals by hand earn trust", Memory.feeling(Memory.change(Memory.change(0, Memory.FED), Memory.FED)) == Memory.Feeling.TRUSTS);
+        check("one hit is enough to be feared", Memory.feeling(Memory.change(0, Memory.HIT)) == Memory.Feeling.FEARS);
+        check("memory stops at the ends", Memory.change(95, 20) == Memory.MAX && Memory.change(-95, -20) == Memory.MIN);
+        check("trust makes a Neutral animal act Friendly", Memory.seenAs(dev.primordia.core.social.Reputation.Band.NEUTRAL, 40) == dev.primordia.core.social.Reputation.Band.FRIENDLY);
+        check("trust lifts a Wary animal to Neutral", Memory.seenAs(dev.primordia.core.social.Reputation.Band.WARY, 40) == dev.primordia.core.social.Reputation.Band.NEUTRAL);
+        check("trust alone never makes an animal Allied", Memory.seenAs(dev.primordia.core.social.Reputation.Band.FRIENDLY, 100) == dev.primordia.core.social.Reputation.Band.FRIENDLY);
+        check("fear makes a Neutral animal act Wary", Memory.seenAs(dev.primordia.core.social.Reputation.Band.NEUTRAL, -40) == dev.primordia.core.social.Reputation.Band.WARY);
+        check("fear can't go below Hostile", Memory.seenAs(dev.primordia.core.social.Reputation.Band.HOSTILE, -100) == dev.primordia.core.social.Reputation.Band.HOSTILE);
+        check("no strong feeling, the species decides", Memory.seenAs(dev.primordia.core.social.Reputation.Band.WARY, 10) == dev.primordia.core.social.Reputation.Band.WARY);
+        check("an animal that trusts you lets you pet it", Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.NEUTRAL, 40));
+        check("a stranger of a Neutral kind doesn't", !Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.NEUTRAL, 0));
+        check("a Friendly kind does", Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.FRIENDLY, 0));
+        check("unless this one fears you", !Memory.letsYouPet(dev.primordia.core.social.Reputation.Band.ALLIED, -40));
     }
 
     static void rhythm() {

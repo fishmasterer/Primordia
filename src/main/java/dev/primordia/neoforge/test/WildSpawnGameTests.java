@@ -592,6 +592,74 @@ public final class WildSpawnGameTests {
         helper.succeedWhen(() -> helper.assertTrue(grown.isAlpha() && !grown.foodChain().heir(), "Its day come, it leads the herd"));
     }
 
+    // ---- what single creatures remember of you ----------------------------------------------------------------
+
+    /** Feeding one animal wins its trust: it alone lets you closer and lets itself be petted; its herd mate doesn't. */
+    @GameTest(template = "floor", batch = "memory")
+    public static void fedAnimalTrustsYou(GameTestHelper helper) {
+        CreatureEntity fed = wildOne(helper, "starter", 7101, new BlockPos(1, 2, 1));
+        CreatureEntity other = wildOne(helper, "starter", 7101, new BlockPos(1, 2, 3));
+        fed.setNoAi(true);
+        other.setNoAi(true);
+        var p = visitor(helper, fed, new BlockPos(4, 2, 2), 0);
+        helper.assertFalse(dev.primordia.neoforge.social.Memories.pet(p, fed), "A stranger isn't let near enough to pet it");
+        helper.assertTrue(fed.foodChain().threat() == p, "It shies from the hand");
+        dev.primordia.neoforge.social.Memories.note(fed, p, dev.primordia.core.social.Memory.FED);
+        dev.primordia.neoforge.social.Memories.note(fed, p, dev.primordia.core.social.Memory.FED);
+        helper.assertTrue(dev.primordia.core.social.Memory.feeling(fed.memoryOf(p)) == dev.primordia.core.social.Memory.Feeling.TRUSTS, "Two meals: it trusts you, " + fed.memoryOf(p));
+        helper.assertTrue(fed.bandFor(p) == dev.primordia.core.social.Reputation.Band.FRIENDLY && other.bandFor(p) == dev.primordia.core.social.Reputation.Band.NEUTRAL,
+                "It treats you as Friendly, its herd mate as before: " + fed.bandFor(p) + ", " + other.bandFor(p));
+        helper.assertTrue(fed.fleeDistance(p) == 0 && (!other.isWildHerbivore() || other.fleeDistance(p) > 0), "It no longer shies away from you");
+        int before = fed.memoryOf(p);
+        helper.assertTrue(dev.primordia.neoforge.social.Memories.pet(p, fed), "Now it lets you pet it");
+        helper.assertTrue(fed.foodChain().threat() == null, "Petting settles its fright");
+        helper.assertTrue(fed.memoryOf(p) == before + dev.primordia.core.social.Memory.PETTED, "And it trusts you a little more");
+        dev.primordia.neoforge.social.Memories.pet(p, fed);
+        helper.assertTrue(fed.memoryOf(p) == before + dev.primordia.core.social.Memory.PETTED, "A second pat straight after adds nothing");
+        helper.succeed();
+    }
+
+    /** Hit one animal and it fears you, its herd saw it, and all of that is saved with each of them. */
+    @GameTest(template = "floor", batch = "memory")
+    public static void hitAnimalFearsYouAndTheHerdSaw(GameTestHelper helper) {
+        CreatureEntity hit = wildOne(helper, "hexapod", 7201, new BlockPos(1, 2, 1));
+        CreatureEntity witness = wildOne(helper, "hexapod", 7201, new BlockPos(3, 2, 1));
+        CreatureEntity stranger = wildOne(helper, "hexapod", 7202, new BlockPos(3, 2, 3));
+        for (CreatureEntity c : List.of(hit, witness, stranger)) c.setNoAi(true);
+        var p = visitor(helper, hit, new BlockPos(5, 2, 5), 0);
+        hit.hurt(helper.getLevel().damageSources().playerAttack(p), 1f);
+        helper.assertTrue(hit.memoryOf(p) == dev.primordia.core.social.Memory.HIT, "The one you hit remembers: " + hit.memoryOf(p));
+        helper.assertTrue(witness.memoryOf(p) == dev.primordia.core.social.Memory.SAW_HIT, "Its herd mate saw: " + witness.memoryOf(p));
+        helper.assertTrue(stranger.memoryOf(p) == 0, "Another herd has no stake in it");
+        helper.assertTrue(hit.bandFor(p).ordinal() < witness.bandFor(p).ordinal(), "It treats you worse than the rest of its kind does");
+        var tag = new net.minecraft.nbt.CompoundTag();
+        hit.saveWithoutId(tag);
+        CreatureEntity loaded = dev.primordia.neoforge.Primordia.CREATURE.get().create(helper.getLevel());
+        loaded.load(tag);
+        helper.assertTrue(loaded.memoryOf(p) == dev.primordia.core.social.Memory.HIT, "It still remembers after a save and load: " + loaded.memoryOf(p));
+        loaded.discard();
+        helper.succeed();
+    }
+
+    /** Food left on the ground: the animal walks over and eats it, and remembers who threw it. */
+    @GameTest(template = "floor", batch = "memory", timeoutTicks = 400)
+    public static void eatsFoodLeftForIt(GameTestHelper helper) {
+        CreatureEntity c = wildOne(helper, "hexapod", 7301, new BlockPos(1, 2, 1));
+        var p = visitor(helper, c, new BlockPos(5, 2, 1), 0);
+        dev.primordia.neoforge.wild.FoodChains.starve(c);
+        Vec3 at = helper.absoluteVec(new Vec3(4.5, 2, 4.5));
+        var item = new net.minecraft.world.entity.item.ItemEntity(helper.getLevel(), at.x, at.y, at.z,
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BEEF, 2));
+        item.setThrower(p);
+        item.setDeltaMovement(Vec3.ZERO);
+        helper.getLevel().addFreshEntity(item);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(item.getItem().getCount() == 1, "It should eat one of the two, left " + item.getItem().getCount() + running(c));
+            helper.assertTrue(c.memoryOf(p) == dev.primordia.core.social.Memory.OFFERING, "It remembers who left it: " + c.memoryOf(p));
+            helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(c), "Meat takes the edge off a hunter's hunger");
+        });
+    }
+
     // ---- step 5: swimmers -----------------------------------------------------------------------------------
 
     static Niche waterNiche(int herd) {

@@ -56,11 +56,12 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
 
     /**
      * The wild side: the spawner's mark (in {@code WildMark}'s own format), the players who impressed it, its herd's
-     * nest, and {@code preSpawner}: saved before the wild spawner existed (0.24 and older worlds), so a plain wild
+     * nest, what it remembers of single players ({@code memory}: player id to -100..100), and {@code preSpawner}: saved before the wild spawner existed (0.24 and older worlds), so a plain wild
      * creature with no mark is old never-despawning wildlife that drains away.
      */
-    public record Wild(Optional<CompoundTag> mark, List<UUID> impressedBy, Optional<Long> herdNest, boolean preSpawner) {
-        public static final Wild NONE = new Wild(Optional.empty(), List.of(), Optional.empty(), false);
+    public record Wild(Optional<CompoundTag> mark, List<UUID> impressedBy, Optional<Long> herdNest, boolean preSpawner,
+                       java.util.Map<UUID, Integer> memory) {
+        public static final Wild NONE = new Wild(Optional.empty(), List.of(), Optional.empty(), false, java.util.Map.of());
     }
 
     /** A companion's bond: when it was fed, groomed and so on, what it wants, its favourite, and its pouch. */
@@ -81,7 +82,8 @@ public record CreatureRecord(Optional<CompoundTag> genome, String order, Optiona
             CompoundTag.CODEC.lenientOptionalFieldOf("mark").forGetter(Wild::mark),
             lenientList(UUIDUtil.CODEC).lenientOptionalFieldOf("impressed_by", List.of()).forGetter(Wild::impressedBy),
             Codec.LONG.lenientOptionalFieldOf("herd_nest").forGetter(Wild::herdNest),
-            Codec.BOOL.lenientOptionalFieldOf("pre_spawner", false).forGetter(Wild::preSpawner)
+            Codec.BOOL.lenientOptionalFieldOf("pre_spawner", false).forGetter(Wild::preSpawner),
+            Codec.unboundedMap(UUIDUtil.STRING_CODEC, Codec.INT).lenientOptionalFieldOf("memory", java.util.Map.of()).forGetter(Wild::memory)
     ).apply(i, Wild::new));
     private static final Codec<Bond> BOND_CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.LONG_STREAM.xmap(LongStream::toArray, Arrays::stream).lenientOptionalFieldOf("times", new long[0]).forGetter(Bond::times),
