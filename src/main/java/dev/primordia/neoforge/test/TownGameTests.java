@@ -199,6 +199,20 @@ public final class TownGameTests {
         chest.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 10));
         chest.setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 20));
         chest.setItem(2, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 5));
+        // 0.24.6 playtest ("confusing what can be put in"): only goods and food go in, and the screen's page says so.
+        var dirt = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT);
+        helper.assertTrue(!chest.canPlaceItem(0, dirt) && chest.canPlaceItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG))
+                && chest.canPlaceItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD))
+                && chest.canPlaceItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD)), "The chest takes goods and food, not dirt");
+        var panel = dev.primordia.neoforge.civ.TownChests.panel(p, chest);
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        panel.write(buf);
+        var read = dev.primordia.neoforge.civ.TownChestPanel.read(buf);
+        helper.assertTrue(read.equals(panel) && panel.town().equals("Chestwick") && panel.goods().size() == 3 && !panel.next().isEmpty(),
+                "The chest's page names its town, today's three goods and the next level's cost: " + panel);
+        var menu = new dev.primordia.neoforge.civ.TownChestMenu(0, p.getInventory(), chest, panel);
+        helper.assertTrue(!menu.getSlot(3).mayPlace(dirt) && menu.slots.size() == 27 + 36, "Its slots refuse what it won't take");
+        menu.removed(p);
         int matCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.MATERIALS, citizens);
         int wealthCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.WEALTH, citizens);
         int over = dev.primordia.core.civ.TownGoods.overflowCap(dev.primordia.core.sim.Resource.MATERIALS, citizens, 1);
